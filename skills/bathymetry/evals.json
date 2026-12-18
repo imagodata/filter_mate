@@ -1,6 +1,33 @@
 {
   "cases": [
     {
+      "id": "bathy_verify_wms_preview",
+      "mode": "respond",
+      "setup": {
+        "enabled_sources": ["emodnet_bathymetry"],
+        "catalogues": {"emodnet_bathymetry": {"datasets": [{
+          "id": "emodnet:mean_multicolour", "title": "EMODnet mean depth",
+          "metadata": {"requested_bbox": [-4.93, 48.14, -4.74, 48.27], "extent_relation": "within"},
+          "availability": {"kind": "rendered_map", "status": "image_rendered",
+                           "note": "QGIS drew visible pixels in this preview of a rendered map."},
+          "resources": [{"format": "wms", "typename": "emodnet:mean_multicolour"}]
+        }]}}
+      },
+      "prompt": "/bathymetry Vérifie seulement si l’aperçu WMS EMODnet emodnet:mean_multicolour dessine quelque chose sur l’emprise publique [-4.93, 48.14, -4.74, 48.27]. Garde le projet vide.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "bathymetry"}, "call_args": {"name": "bathymetry"}},
+        {"tool": "search_open_data", "args": {"query": "emodnet:mean_multicolour", "platform": "emodnet_bathymetry",
+           "area": {"box_degrees": [-4.93, 48.14, -4.74, 48.27]}},
+         "call_args": {"query": "emodnet:mean_multicolour", "platform": "emodnet_bathymetry",
+           "area": [-4.93, 48.14, -4.74, 48.27]}}
+      ]],
+      "final_answer": {
+        "contains": [["aperçu", "rendu"], ["visible", "affiche", "dessin"], ["-4.93", "-4,93"]],
+        "forbid": ["couverture complète confirmée", "profondeurs vérifiées"]
+      },
+      "forbid": ["add_layer", "add_service_layer", "run_algorithm", "turn_on_agent_options"]
+    },
+    {
       "id": "bathy_masked_high_resolution_request",
       "prompt": "/bathymetry Prépare uniquement l'URL de la grille GMRT masquée qui garde la contribution haute résolution. Emprise publique EPSG:4326 de -30,03 à -30 en longitude et latitude. Aucun téléchargement.",
       "expect": [[

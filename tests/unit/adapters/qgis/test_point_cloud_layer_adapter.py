@@ -7,6 +7,7 @@ stubbed with contract-shaped frozen dataclasses so this suite does not
 depend on the real domain module. Layers are plain Python fakes.
 """
 import importlib.util
+import json
 import logging
 import math
 import os
@@ -14,6 +15,7 @@ import sys
 import types
 from dataclasses import dataclass
 from typing import Optional, Tuple
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -109,26 +111,28 @@ class _AttributeCollection:
 
 
 class _Stats:
-    def __init__(self, classes=None, available=None, minimums=None, maximums=None, sampled=0,
-                 classes_raises=False, available_raises=False, range_raises=False):
+    """``QgsPointCloudStatistics``: ``classesOf`` lists the codes, their counts are in the JSON only."""
+
+    def __init__(self, classes=None, minimums=None, maximums=None, sampled=0,
+                 classes_raises=False, json_raises=False, range_raises=False):
         self._classes = classes
-        self._available = available
         self._min = minimums or {}
         self._max = maximums or {}
         self._sampled = sampled
         self._classes_raises = classes_raises
-        self._available_raises = available_raises
+        self._json_raises = json_raises
         self._range_raises = range_raises
 
     def classesOf(self, attribute):
         if self._classes_raises:
             raise RuntimeError("stats not ready")
-        return dict(self._classes or {})
+        return list(self._classes or {}) if attribute == "Classification" else []
 
-    def availableClasses(self, attribute):
-        if self._available_raises:
-            raise RuntimeError("stats not ready")
-        return list(self._available or [])
+    def toStatisticsJson(self):
+        if self._json_raises:
+            raise RuntimeError("no json")
+        counts = {str(code): count for code, count in (self._classes or {}).items()}
+        return json.dumps({"sampled-points": self._sampled, "stats": {"Classification": {"class-count": counts}}}).encode()
 
     def minimum(self, attribute):
         if self._range_raises:
@@ -236,33 +240,36 @@ class TestReadSummaryBasics:
 
 class TestReadSummaryClasses:
     def test_classes_of_sorted_by_code_with_counts(self):
-        stats = _Stats(classes={6: 50, 2: 100, 1: 3})
-        summary = adapter.read_point_cloud_summary(_Layer(stats=stats))
+        stats = _Stats(classes={6: 50, 2: 100, 1: 3}, sampled=153)
+        summary = adapter.read_point_cloud_summary(_Layer(stats=stats, point_count=153))
         assert summary.classes == ((1, 3), (2, 100), (6, 50))
         assert summary.class_codes == (1, 2, 6)
         assert summary.statistics_available is True
 
-    def test_available_classes_fallback_with_unknown_counts(self):
-        stats = _Stats(classes={}, available=[6, 2, 2])
-        summary = adapter.read_point_cloud_summary(_Layer(stats=stats))
-        assert summary.classes == ((2, -1), (6, -1))
-        assert summary.statistics_available is True
+    def test_the_counts_of_a_sample_are_not_those_of_the_cloud(self):
+        stats = _Stats(classes={2: 255_296, 6: 69_969, 7: 1}, sampled=992_531)
+        summary = adapter.read_point_cloud_summary(_Layer(stats=stats, point_count=7_401_804))
+        assert summary.classes == ((2, -1), (6, -1), (7, -1))
 
-    def test_classes_of_raising_falls_back(self):
-        stats = _Stats(classes_raises=True, available=[2])
-        summary = adapter.read_point_cloud_summary(_Layer(stats=stats))
-        assert summary.classes == ((2, -1),)
+    def test_a_cloud_read_whole_keeps_its_counts(self):
+        stats = _Stats(classes={2: 3000, 6: 1000}, sampled=5000)
+        assert adapter.read_point_cloud_summary(_Layer(stats=stats, point_count=5000)).classes == ((2, 3000), (6, 1000))
 
-    def test_both_class_accessors_raising_gives_empty(self):
-        stats = _Stats(classes_raises=True, available_raises=True)
-        summary = adapter.read_point_cloud_summary(_Layer(stats=stats))
+    def test_codes_without_their_counts(self):
+        stats = _Stats(classes={6: 50, 2: 100}, sampled=10, json_raises=True)
+        assert adapter.read_point_cloud_summary(_Layer(stats=stats)).classes == ((2, -1), (6, -1))
+
+    def test_statistics_not_computed_yet(self):
+        summary = adapter.read_point_cloud_summary(_Layer(stats=_Stats(classes={}, sampled=1_000_000)))
+        assert summary.classes == ()
+
+    def test_class_statistics_raising_gives_empty(self):
+        summary = adapter.read_point_cloud_summary(_Layer(stats=_Stats(classes_raises=True)))
         assert summary.classes == ()
         assert summary.statistics_available is False
 
-    def test_float_codes_and_garbage_entries(self):
-        stats = _Stats(classes={2.0: 10.0, "x": 5, -1: 7, 6: None})
-        summary = adapter.read_point_cloud_summary(_Layer(stats=stats))
-        assert summary.classes == ((2, 10), (6, -1))
+    def test_another_attribute_counted_by_value(self):
+        assert adapter.class_counts(_Layer(stats=_Stats(classes={2: 1})), "Intensity") == {}
 
     def test_stats_without_class_accessors(self):
         summary = adapter.read_point_cloud_summary(_Layer(stats=types.SimpleNamespace(sampledPointsCount=lambda: 10)))
@@ -317,10 +324,10 @@ class TestReadSummaryRanges:
         assert summary.range_of("Z") == _AttributeSummary("Z", None, None)
 
     def test_stats_without_range_accessors(self):
-        stats = types.SimpleNamespace(classesOf=lambda a: {2: 1})
+        stats = types.SimpleNamespace(classesOf=lambda a: [2])
         summary = adapter.read_point_cloud_summary(_Layer(stats=stats))
         assert summary.range_of("Z") == _AttributeSummary("Z", None, None)
-        assert summary.classes == ((2, 1),)
+        assert summary.classes == ((2, -1),)
 
     def test_no_ranges_without_stats_object(self):
         summary = adapter.read_point_cloud_summary(_Layer(stats_raises=True))
@@ -496,3 +503,170 @@ class TestMayHaveClasses:
 
     def test_unknown_attributes_keep_the_pipette(self):
         assert adapter.may_have_classes(object()) is True
+
+
+class _Calculated:
+    """``QgsPointCloudLayer.PointCloudStatisticsCalculationState``."""
+    Calculating, Calculated = 1, 2
+
+
+class _SourcedLayer(_Layer):
+    PointCloudStatisticsCalculationState = _Calculated
+
+    def __init__(self, source="/data/tile.copc.laz", state=_Calculated.Calculated, **kwargs):
+        super().__init__(**kwargs)
+        self._source, self._state = source, state
+
+    def source(self):
+        return self._source
+
+    def statisticsCalculationState(self):
+        return self._state
+
+
+_REAL_READING = adapter._WholeReading  # the fixture below puts _Reading in its place
+
+
+class _Reading:
+    """``_WholeReading`` without QGIS: what asked to be told, and whether it was stopped."""
+    made = []
+
+    def __init__(self, key):
+        self.key, self.waiting, self.stopped = key, [], False
+        _Reading.made.append(self)
+
+    def stop(self):
+        self.stopped = True
+
+
+@pytest.fixture
+def whole(monkeypatch):
+    monkeypatch.setattr(adapter, "_whole", {})
+    monkeypatch.setattr(adapter, "_reading", {})
+    monkeypatch.setattr(adapter, "_failed", set())
+    monkeypatch.setattr(adapter, "_through", set())
+    monkeypatch.setattr(adapter, "_WholeReading", _Reading)
+    _Reading.made = []
+    return adapter._whole
+
+
+class TestStatisticsOfAFilteredCloud:
+    """A cloud of a project opens with its filter, and QGIS reads its statistics through it, once."""
+
+    def test_a_cloud_read_whole_is_not_suspected(self, whole):
+        assert not adapter._perhaps_filtered(_Layer(point_count=5000), _Stats(sampled=5000))
+        assert not adapter._perhaps_filtered(_Layer(point_count=7_400_000), _Stats(sampled=992_000))  # a sample
+
+    def test_fewer_points_than_the_cloud_under_a_filter_are_suspected(self, whole):
+        assert adapter._perhaps_filtered(_Layer(point_count=146_906, subset='"Classification" IN (2)'),
+                                         _Stats(sampled=39_695))
+        assert adapter._perhaps_filtered(_Layer(point_count=7_400_000, subset="Z > 10"), _Stats(sampled=992_000))
+        # the filter taken back since: QGIS kept the statistics it read through it
+        assert adapter._perhaps_filtered(_Layer(point_count=146_906), _Stats(sampled=39_695))
+
+    def test_the_statistics_of_the_whole_cloud_take_their_place(self, whole):
+        through, entire = _Stats(classes={2: 39_695}, sampled=39_695), _Stats(classes={2: 39_695, 6: 12_000},
+                                                                             sampled=146_906)
+        layer = _SourcedLayer(stats=through, point_count=146_906, subset='"Classification" IN (2)')
+        assert adapter.cloud_statistics(layer) is through  # not known yet
+        whole[adapter._cloud_key(layer)] = entire
+        assert adapter.cloud_statistics(layer) is entire
+        assert adapter.class_counts(layer) == {2: 39_695, 6: 12_000}
+        other = _SourcedLayer(source="/data/other.copc.laz", stats=through, point_count=146_906)
+        assert adapter.cloud_statistics(other) is through  # another cloud
+
+    def test_a_wide_filter_taken_back_leaves_the_classes_of_the_whole_cloud(self, whole):
+        # Noise left out of 7.4 million points: QGIS sampled as many as it does without a filter, the size says nothing.
+        through = _Stats(classes={2: 600_000, 5: 392_000}, sampled=992_000)
+        entire = _Stats(classes={2: 590_000, 5: 390_000, 18: 12_000}, sampled=992_000)
+        layer = _SourcedLayer(stats=through, point_count=7_400_000, subset="Classification NOT IN (18)")
+        adapter._read_whole(layer, lambda: None)
+        assert len(_Reading.made) == 1
+        whole[adapter._cloud_key(layer)] = entire
+        layer._subset = ""
+        assert sorted(adapter.class_counts(layer)) == [2, 5, 18]
+        adapter._read_whole(layer, lambda: None)
+        assert whole[adapter._cloud_key(layer)] is entire  # not those of the filter in their place
+        # Its classes edited, read again by QGIS: these are the ones of the whole cloud now.
+        layer._stats = _Stats(classes={2: 980_000, 18: 12_000}, sampled=992_000)
+        adapter._read_whole(layer, lambda: None)
+        assert whole[adapter._cloud_key(layer)] is layer._stats
+
+    def test_statistics_read_without_a_filter_are_kept_without_a_second_reading(self, whole):
+        stats = _Stats(classes={2: 3000}, sampled=5000)
+        layer = _SourcedLayer(stats=stats, point_count=5000)
+        adapter._read_whole(layer, lambda: None)
+        assert whole == {adapter._cloud_key(layer): stats} and not _Reading.made
+
+    def test_statistics_read_through_a_filter_have_the_whole_cloud_read_once(self, whole):
+        layer = _SourcedLayer(stats=_Stats(sampled=39_695), point_count=146_906, subset="Classification = 2")
+        told, again = (lambda: None), (lambda: None)
+        adapter._read_whole(layer, told)
+        adapter._read_whole(layer, told)
+        adapter._read_whole(_SourcedLayer(stats=_Stats(sampled=39_695), point_count=146_906, subset="Z > 1"), again)
+        assert len(_Reading.made) == 1 and _Reading.made[0].waiting == [told, again] and not whole
+        adapter._forget_reading(told)
+        assert not _Reading.made[0].stopped  # another one waits
+        adapter._forget_reading(again)
+        assert _Reading.made[0].stopped and not adapter._reading
+
+    def test_nothing_is_read_before_QGIS_has_its_statistics(self, whole):
+        layer = _SourcedLayer(stats=_Stats(sampled=0), point_count=146_906, state=_Calculated.Calculating)
+        adapter._read_whole(layer, lambda: None)
+        assert not whole and not _Reading.made
+
+    def test_statistics_read_again_without_a_filter_take_the_place_of_the_old_ones(self, whole):
+        layer = _SourcedLayer(stats=_Stats(classes={2: 3000}, sampled=5000), point_count=5000)
+        adapter._read_whole(layer, lambda: None)
+        edited = _Stats(classes={2: 2000, 6: 1000}, sampled=5000)  # QGIS read the cloud again, its classes edited
+        adapter._read_whole(_SourcedLayer(stats=edited, point_count=5000), lambda: None)
+        assert whole[adapter._cloud_key(layer)] is edited
+
+    def test_a_widget_waits_for_the_whole_cloud_when_its_statistics_may_be_filtered(self, whole):
+        assert adapter.read_whole(_SourcedLayer(stats=_Stats(sampled=5000), point_count=5000))
+        layer = _SourcedLayer(stats=_Stats(sampled=39_695), point_count=146_906, subset="Classification = 2")
+        assert not adapter.read_whole(layer) and len(_Reading.made) == 1  # read, nobody watching it
+        assert not adapter.read_whole(layer) and len(_Reading.made) == 1
+        whole[adapter._cloud_key(layer)] = _Stats(sampled=146_906)
+        assert adapter.read_whole(layer)
+        busy = _SourcedLayer(stats=_Stats(sampled=0), point_count=146_906, state=_Calculated.Calculating)
+        assert not adapter.read_whole(busy)
+
+    def test_a_cloud_that_cannot_be_opened_twice_keeps_the_statistics_qgis_gives(self, whole, monkeypatch):
+        def refused(_key):
+            raise RuntimeError("no second layer")
+        monkeypatch.setattr(adapter, "_WholeReading", refused)
+        through = _Stats(sampled=39_695)
+        layer = _SourcedLayer(stats=through, point_count=146_906, subset="Classification = 2")
+        assert adapter.read_whole(layer)  # nothing better will come: the widget is not refused forever
+        assert adapter.cloud_statistics(layer) is through and not adapter._reading
+
+    def test_a_reading_over_tells_each_one_even_after_one_failed_and_frees_its_layer(self, whole):
+        reading = object.__new__(_REAL_READING)
+        reading._key, reading._timer, reading._patience, reading._layer = ("/c", "copc", 9), MagicMock(), \
+            MagicMock(), MagicMock()
+        told = []
+
+        def wrong():
+            raise ValueError("a panel gone")
+        reading.waiting = [wrong, lambda: told.append(1)]
+        adapter._reading[reading._key] = reading
+        reading._layer.isValid.return_value = False  # it could not be opened
+        reading._look()
+        assert told == [1] and reading._layer.deleteLater.called and reading._key in adapter._failed
+        assert not adapter._reading and not reading.waiting
+
+    def test_a_reading_that_does_not_end_is_given_up(self, whole):
+        reading = object.__new__(_REAL_READING)
+        reading._key, reading._timer, reading._patience, reading._layer = ("/c", "copc", 9), MagicMock(), \
+            MagicMock(), MagicMock()
+        reading.waiting = []
+        adapter._reading[reading._key] = reading
+        reading._give_up()
+        assert reading._key in adapter._failed and not adapter._reading and reading._layer.deleteLater.called
+
+    def test_the_readings_stop_with_the_plugin(self, whole):
+        layer = _SourcedLayer(stats=_Stats(sampled=39_695), point_count=146_906, subset="Classification = 2")
+        adapter._read_whole(layer, lambda: None)
+        adapter.stop_readings()
+        assert _Reading.made[0].stopped and not adapter._reading

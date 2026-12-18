@@ -33,6 +33,10 @@ def _texts(off: str) -> Dict[str, str]:
         "rail": _tr("The panel has two stacks, each with a rail that lists its sections: AGENT and EXPLORING at the "
                     "top, FILTERING, EXPORTING and CONFIGURATION below. Click a chip of a rail to open its section, "
                     "drag it along the rail to put the sections in another order."),
+        "tabs": _tr("One row at the top opens everything: AGENT first, then a tab for each pair of panels that go "
+                    "together, EXPORTING, the list of all the panels and a button to create one. A tab opens its two "
+                    "panels, one on each side of the handle; the line above each one has its name, its menu and an "
+                    "arrow that folds it."),
         "exploring": _tr("EXPLORING holds the current layer and what you pick in it: features of a vector layer, a "
                          "range of values or classes of a raster, classes or heights of a point cloud. The other "
                          "sections work on what it selects."),
@@ -102,7 +106,7 @@ class WelcomeTour:
         sections = getattr(self._dock(), "_fm_sections", None)
         shown = getattr(sections, "section_shown", None)
         off, apart, can_move = (), (), False
-        rail = getattr(sections, "top_rail", None) is not None and not getattr(sections, "stacked", False)
+        listed = getattr(sections, "headers", None) if getattr(sections, "top_rail", None) is not None else None
         panels = self._panels()
         try:
             if callable(shown):
@@ -116,8 +120,8 @@ class WelcomeTour:
             ready = bool(load_settings().ready)
         except Exception:
             ready = False
-        return tour.DockFacts(off=off, rail=rail, panels=panels is not None, apart=apart, can_move=can_move,
-                              model_ready=ready)
+        return tour.DockFacts(off=off, rail=listed == "rails", tabs=listed == "rail", panels=panels is not None,
+                              apart=apart, can_move=can_move, model_ready=ready)
 
     def show(self) -> bool:
         """Tell it in the thread. False while a request runs: its answer is being written there."""
@@ -152,7 +156,7 @@ class WelcomeTour:
             if apart:
                 panels.detach_all()
             else:
-                panels.attach_all()
+                panels.attach_all(window=False)  # the panels window is no part of the tour
         except Exception:
             logger.exception("Tour: the sections could not be moved")
             return False

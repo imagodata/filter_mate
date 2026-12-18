@@ -119,9 +119,9 @@ def widget_ux(dock, editor, controller):
     menu.deleteLater()
     menu = form._predicates_menu.menu()
     menu.actions()[1].trigger()
-    check("deselecting every predicate disables Save", not form.is_valid())
+    check("no predicate is Intersect, as in FILTERING (core/modules/spatial.py): Save stays", form.is_valid())
     menu.actions()[0].trigger()
-    check("selecting predicates restores validity and keeps the expression", form.is_valid()
+    check("selecting predicates keeps the form valid and its expression", form.is_valid()
           and form.description()["expression"] == '"label" || \' / \' || "depth"')
     menu.deleteLater()
     form.show()
@@ -191,7 +191,7 @@ def linked_panel_checks(dock, source):
                        if dialog.targets.topLevelItem(n).data(0, Qt.ItemDataRole.UserRole) == targets[1].id())
     target_item.setCheckState(0, Qt.CheckState.Checked)
     dialog._predicates_menu.set_checked(0, False)
-    check("no predicate, no Save", not save.isEnabled())
+    check("no predicate is Intersect, Save stays", save.isEnabled())
     predicate = next(dialog.predicates.item(n) for n in range(dialog.predicates.count())
                      if dialog.predicates.item(n).data(Qt.ItemDataRole.UserRole) == "Intersect")
     predicate.setCheckState(Qt.CheckState.Checked)
@@ -215,14 +215,16 @@ def linked_panel_checks(dock, source):
     editor.finish()
     check("the end of the session closes the editor of a widget", not dialog.isVisible())
     button, _, _, group = first._views[first.widgets()[0]["id"]]
-    group.setChecked(False)
-    check("group checkbox updates the rail and source state", not button.isChecked() and not a.isEnabled()
-          and not first.widgets()[0]["on"], (button.isChecked(), a.isEnabled(), first.widgets()[0]["on"],
-                                             group.isCheckable(), a is first.control(first.widgets()[0]["id"]),
-                                             editor.editing))
+    check("alone in its card, a spatial filter has no box to tick and no button", not group.isCheckable()
+          and first.keys.isHidden())
+    controller.save(model.replaced_row(controller.modules(), dict(first.widgets()[0], on=False)))
+    button, a = first._views[first.widgets()[0]["id"]][:2]  # its control was made again
+    check("one stored off shows its button, to be turned on again", not button.isChecked() and not a.isEnabled()
+          and not first.widgets()[0]["on"] and not first.keys.isHidden() and not button.isHidden(),
+          (button.isChecked(), a.isEnabled(), first.widgets()[0]["on"], first.keys.isHidden(), button.isHidden()))
     button.click()
-    check("rail checkbox updates the group and source state", group.isChecked() and a.isEnabled()
-          and first.widgets()[0]["on"])
+    check("and its button turns it on", a.isEnabled() and first.widgets()[0]["on"],
+          (a.isEnabled(), first.widgets()[0]["on"]))
     stamp = settings(controller.modules()[-2])
     first._views[first.widgets()[0]["id"]][3].setCollapsed(True)
     check("group collapse is stored without changing filter criteria", controller.modules()[-2]["rows"][0].get("collapsed")
@@ -391,9 +393,12 @@ def main():
     editor.undo()
     editor.redo()
     holder = editor.rows["filtering.buffer"].holder
+    # With the cards, what few filters need of a buffer is in « More options », edited or not.
+    native = dock._fm_native
+    rare = native.filtering.options if native.cards else holder
     check("complete native buffer identity, values and expression survive moves and history",
-          editor.rows["filtering.buffer"].button is native_button and all(holder.isAncestorOf(w)
-          for w in (spin, shape, segments, override)) and spin.value() == 25 and segments.value() == 8
+          editor.rows["filtering.buffer"].button is native_button and holder.isAncestorOf(spin)
+          and all(rare.isAncestorOf(w) for w in (shape, segments, override)) and spin.value() == 25 and segments.value() == 8
           and shape.currentIndex() == expected_shape and override.toProperty().expressionString() == '"fid" * 3')
     check("borrowed module row keeps its original owner and control",
           editor.rows["m1.w1"].owner == "module_m1" and controller.tab("m1").control("m1.w1") is control)
@@ -405,10 +410,14 @@ def main():
     editor.finish()
     panels.attach_all()
     dock.pushButton_checkable_filtering_geometric_predicates.setChecked(False)
-    check("native predicate switch still disables the moved buffer and its widgets",
+    # With the row of tabs, the fields stay ready: the first use of one turns its key on again (LiveFields). The
+    # distance stays greyed: an expression gives it here.
+    ready = dock._fm_native.cards
+    check("native predicate switch still turns the moved buffer off",
           not dock.pushButton_checkable_filtering_buffer_value.isChecked()
           and not dock.pushButton_checkable_filtering_buffer_value.isEnabled()
-          and not spin.isEnabled() and not shape.isEnabled() and not segments.isEnabled())
+          and [field.isEnabled() for field in (spin, shape, segments)] == [False, ready, ready],
+          (ready, spin.isEnabled(), shape.isEnabled(), segments.isEnabled()))
     dock.pushButton_checkable_filtering_geometric_predicates.setChecked(True)
     dock.pushButton_checkable_filtering_buffer_value.setChecked(True)
     check("native buffer type and segments follow reactivation after a panel move",

@@ -1,42 +1,98 @@
 ---
 name: modules
-title: Create custom panels
-description: Project tabs, zones, ranges, charts
+title: Create custom panels and their widgets
+description: Panels, sliders, values, numbers, charts
 metadata:
-  version: 2
+  version: 8
   plugin_min: 5.1.5
   audience: chat
-  tools: create_module, set_module, remove_module, create_widget, remove_widget, describe_layer, field_values, layer_statistics
+  tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, split_module, apply_filter, describe_layer, field_values, layer_statistics
   risk: change
   trust: builtin
 ---
 
-# Custom panels of a project
+# Custom panels and their widgets
 
-A custom panel (the user may say panneau, onglet, tab or module) is a control panel saved with the QGIS project:
-lists of zones that filter other layers, ranges, values, numbers and charts. It works with AGENT turned off.
-Never use Python to build it, and never configure EXPLORING or FILTERING for this request.
+A custom panel (the user may say panneau, onglet, tab, module, widget, slider or dashboard) is a control panel
+saved with the QGIS project: lists of zones that filter other layers, ranges, values, numbers and charts, drawn by
+FilterMate from a description, never code. It works with AGENT turned off. Use it when the user wants to explore,
+play with values, follow a number or see a distribution. Never use Python to build a window or a panel, and never
+configure EXPLORING or FILTERING for this request.
 
-1. Read the actual layers and fields with describe_layer. Never guess a field or a target layer.
-2. create_module with a short title, at the bottom by default; layout groups puts the widgets of a layer
-   together. Keep the id it returns (m1).
-3. create_widget with module set to that id, one widget per call. The answer names it (widget.id, m1.w1).
-   Without module the widget goes to the dashboard of AGENT: always give module here.
+When the user asks you to prepare or propose panels for their project ("set up my project", "what panels would
+help here"), call propose_panels instead of building them: the user sees a card of panels and creates the ones they
+tick with its Create button. Never call it unasked. After the card, one sentence: do not repeat what it shows. To
+adjust a panel made from the card, use the tools below; Create is undone like a turn.
+
+## Method
+
+1. Read the actual layers and fields with describe_layer, field_values for the values a field takes,
+   layer_statistics for the range of a number. Never guess a field or a target layer.
+2. One widget per create_widget call. Without module it goes to the custom panel open, else to a new panel named
+   after its layer: the answer says which (module.id, module.title). For a panel of several layers or a title of
+   the user, create_module first (a short title, at the bottom by default; each widget is a card with its name
+   and its layer), then give its id (m1) as module. In a panel you make, a choice selects the features on the map
+   and Filter filters by them (module.auto false); auto true only when the user wants each choice to filter at once,
+   its lists, counts and charts following each other. The answer names the widget (widget.id, m1.w1); position (0
+   is the top) places it, else it goes last.
+3. Start from the question: the key field first; three or four widgets answer most requests, in this order:
+   - a stat with count first (the features shown, kept up to date); a sum or a mean of the key number next to it
+     when the user follows one. aggregate share is the part of some values of field (options.among: the values),
+     per the count for each feature of another layer (options.per: that layer); options.look compare sets the
+     choice against the whole layer. Figures of the same options.card stand side by side;
+   - a chart of the field that matters most: shape bars, columns or pie for the eight most frequent values plus
+     others, histogram for ten numeric bins. Scope selection follows the QGIS selection, extent the map extent,
+     layer the whole filtered layer (stats too). data_expression gives QGIS values instead of a field,
+     label_expression the label shown; a histogram keeps numeric class boundaries with labels from another field;
+   - a range on the key numeric field (two bounds over a histogram of that field);
+   - values on a field with few values (50 at most).
+   - pick: one thing chosen in a list, with a search (a district, then a place). key defaults to the unique key of
+     the layer, or to the values of the field when they are few. Two picks of the same options.card, the widest
+     first, are one cascade: a district chosen, the list under it keeps the places of it;
+   - period: two dates on a field of dates, with shortcuts (30 days, 12 months);
+   - record: the card of the feature chosen. field is its title; options.fields the fields it shows,
+     options.subtitle a field or an expression, options.related {layer, fields, field, among} what it tells of a
+     linked layer. It follows the pick and the results of its layer;
+   - results: the features left, one line each, a click chooses one. options.fields (3 columns), options.related
+     {layer, title} their count in a linked layer, options.sort (title, related or a field), descending, lines;
    - cross: a list of the features of layer that filters targets (vector layers). display is a field or a QGIS
-     expression for its labels. predicates (Intersect by default) and buffer (metres around the chosen
-     features) say which features of the targets are kept. centroid_targets, among targets, are tested by
-     their point on surface: for lines or polygons that cross the boundaries of the zones.
-   - range, values, stat, chart: as in the dashboard. Numeric fields for range and for a stat other than count,
-     at most 50 values. Charts accept shape bars, columns, histogram or pie; charts and stats accept scope
-     selection, extent or layer. Charts and stats accept a QGIS data_expression. Charts accept a separate
-     label_expression to display on the categories or histogram bins.
-   position (0 is the top) places the widget; without it, it goes last.
-4. Nested zones: one cross per level, widest first. Each lower zone layer is among the targets of the list
-   above it, then the network layers. The widgets run from the top down.
-5. Tell the user to choose their zones, set the bounds and click Filter in the panel: creating filters nothing.
-   The panel has its own Filter, Undo, Redo and Unfilter, and is renamed, moved or deleted from its menu.
+     expression for its labels. predicates (Intersect by default) and buffer (metres around the chosen features)
+     say which features of the targets are kept. centroid_targets, among targets, are tested by their point on
+     surface: for lines or polygons that cross the boundaries of the zones.
+   Titles in the user's words, short.
+4. Nested zones: one cross per level, widest first. Each lower zone layer is among the targets of the list above
+   it, then the network layers. The widgets run from the top down.
+5. Then say how to use it, as module.auto says: choose the zones, set the bounds, tick the values or click a bar:
+   the map selects them, then Filter filters (auto false), or the panel filters at each choice (auto true); creating
+   filters nothing.
+   The widgets of one layer narrow it together, with the filter it has; a stat filters nothing. Charts and lists
+   take the colours of the layer's symbology by themselves: there is no colour to set, and to change them you
+   restyle the layer. The panel has its own Filter, Undo, Redo and Unfilter, and is renamed, moved or deleted from
+   its menu. For a chart in the thread, a file or a page, use the skill charts.
 
-At most 8 panels and 12 widgets per panel; make at most three panels unless asked for more. set_module renames
-a panel, moves it (place), changes its icon or its layout. remove_widget takes the scoped id of a widget (m1.w1;
-a bare w1 is a widget of the dashboard). remove_module also takes back the filters the panel still holds. What
-you create or change is undone with the turn.
+## Statistics of one field
+
+A summary is a table of statistics of one field or data_expression, as the Statistical Summary panel of QGIS, kept
+up to date with the filter, the selection (scope as a chart) or the extent; any field type. Choose it over several
+stats when the user wants to describe a field (spread, median, quartiles, missing values); a stat stays the one
+number kept in view. statistics lists the rows in order: numbers count sum mean median stdev stdev_sample min max
+range minority majority variety q1 q3 iqr missing; text count distinct missing min max min_length max_length
+mean_length minority majority; dates count distinct missing min max range. Without it, a short set for the type.
+
+## Limits
+
+At most 12 widgets per panel; one widget that filters a field of a layer per panel. Make at most three panels unless
+asked for more, and prefer two short panels that open together (duo) to a long one. Vector layers only; numeric
+fields for range and for a stat other than count.
+related, per and the cascade need a link: a relation of the project, or a field with the same values in both layers.
+duo filtering puts a panel of the upper stack in the place of EXPLORING: what is chosen in it selects, and FILTERING
+below filters from it, other layers too, with a predicate and a buffer. Offer it for "filter from this chart".
+set_module renames a panel, moves it (place), changes its icon, its layout or auto. remove_widget takes the scoped id of a
+widget (m1.w1). remove_module also takes back the filters the panel still holds. A panel of more widgets than a
+dock shows (about six) becomes several with split_module, when the user asks. What you create or change is undone
+with the turn.
+
+## What never to do
+
+- Never stack widgets the user did not ask for.
+- Never set a filter with apply_filter on a field a widget of a panel controls: the panel would no longer show it.

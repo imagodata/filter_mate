@@ -174,6 +174,26 @@ C'est là que l'agent ajoute ou copie des données quand la demande ne nomme auc
         <translation>Connectez-vous à FilterMate dans les réglages de l’agent.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>Couches produites</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>Traitement terminé. L’annulation retire les résultats.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>Les permissions de l’Agent ont changé. Vérifiez à nouveau la proposition.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>Épingler une référence au projet</translation>
+    </message>
+    <message>
         <source>Check your FilterMate session, subscription and selected model in the agent settings.</source>
         <translation>Vérifiez votre session FilterMate, votre abonnement et le modèle choisi dans les réglages de l’agent.</translation>
     </message>
@@ -1147,6 +1167,26 @@ Le service est lu en arrière-plan : la copie peut être annulée. Êtes-vous d'
         <translation>Recherche sur {} de {}</translation>
     </message>
     <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>Recherche sur {} de {} avec repli sur {}</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>Dates déclarées en {}</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>Année {} non vérifiée dans les métadonnées</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>Année {} absente des résultats reçus</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>Catalogue indisponible, année {} non vérifiée</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="517"/>
         <location filename="../ui/controllers/agent_chat_controller.py" line="624"/>
         <source>Thinking…</source>
@@ -1198,9 +1238,80 @@ Le service est lu en arrière-plan : la copie peut être annulée. Êtes-vous d'
         <translation>L'agent demande avant d'agir</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>Comparaison de catalogue indisponible pour la référence {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>Emprise demandée au service (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>Catalogue de repli {} indisponible</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>Même emprise envoyée au catalogue de repli {}</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>Entités annoncées par le service ({})</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>Entités échantillonnées ({})</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>Entités lues par QGIS ({})</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>Pixels échantillonnés ({})</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>Les bornes du fichier couvrent une partie de l’emprise</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>Couverture complète non vérifiée</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>Emprise demandée (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>Filtre envoyé au service · {}</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Permission</source>
         <translation>Autorisation</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="183"/>
+        <source>Requested raster area (EPSG:4326) · {}</source>
+        <translation>Emprise raster demandée (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4755"/>
+        <source>Filter and export a ZIP for {}</source>
+        <translation>Filtrer et exporter {} en ZIP</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6013"/>
+        <source>Map preview area ({}) · {}</source>
+        <translation>Emprise de l’aperçu cartographique ({}) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6015"/>
+        <source>Map bounds cover part of the requested area</source>
+        <translation>Les bornes de la carte couvrent une partie de l’emprise demandée</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="588"/>
@@ -2566,6 +2677,22 @@ Acceptez-vous ?</translation>
         <translation>Ollama n'a pas pu répondre (erreur {}).</translation>
     </message>
     <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>Le fournisseur a refusé la demande d’appel d’outil de l’Agent.</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>Vérifiez que le serveur et le modèle configurés prennent en charge les appels d’outils.</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>Le modèle local a renvoyé l’appel d’outil de test.</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>Le modèle local a répondu sans renvoyer d’appel d’outil de test valide.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
         <source>Send the request again, or choose a smaller model in the settings.</source>
         <translation>Renvoyez la demande, ou choisissez un modèle plus petit dans les réglages.</translation>
@@ -2692,6 +2819,16 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="830"/>
         <source>Widget {} removed</source>
         <translation>Widget {} retiré</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4711"/>
+        <source>Panel {} split</source>
+        <translation>Panneau {} scindé</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4641"/>
+        <source>Proposing panels for the project</source>
+        <translation>Proposition de panneaux pour le projet</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1009"/>
@@ -3775,6 +3912,11 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Sources</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>No recorded Processing run for {}.</source>
+        <translation>Aucun traitement enregistré pour {}.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>The agent can search the sources ticked here. Your searches, and what the agent passes to a connector, are sent to them; a layer added from them is read from their servers.</source>
         <translation>L'agent peut interroger les sources cochées ici. Vos recherches, et ce que l'agent transmet à un connecteur, leur sont envoyés ; une couche ajoutée depuis elles est lue sur leurs serveurs.</translation>
@@ -3939,6 +4081,31 @@ Do you agree to all of them? No runs none of them.</source>
         <location filename="../ui/widgets/agent_panel.py" line="945"/>
         <source>Add</source>
         <translation>Ajouter</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="553"/>
+        <source>The replacement vector schema could not be verified.</source>
+        <translation>Le schéma du fichier vectoriel de remplacement n’a pas pu être vérifié.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="555"/>
+        <source>Vector geometry · {} → {}</source>
+        <translation>Géométrie vectorielle · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="557"/>
+        <source>Vector fields · added {} · removed {} · changed type {}</source>
+        <translation>Champs vectoriels · ajoutés {} · supprimés {} · type modifié {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="559"/>
+        <source>Feature values were not compared.</source>
+        <translation>Les valeurs des entités n’ont pas été comparées.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>Contrôles des fichiers avant acquisition · {} → {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="940"/>
@@ -6026,6 +6193,146 @@ Activer le serveur MCP ?</translation>
         <translation>Fermer</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_panels.py" line="35"/>
+        <source>Zones</source>
+        <translation>Zones</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="36"/>
+        <source>By {}</source>
+        <translation>Par {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="37"/>
+        <source>Explore {}</source>
+        <translation>Explorer {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="38"/>
+        <source>{} → {} network layers.</source>
+        <translation>{} → {} couches de réseau.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="39"/>
+        <source>{} → {} network layer.</source>
+        <translation>{} → {} couche de réseau.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="40"/>
+        <source>{} layers, each filtered by its own {} field.</source>
+        <translation>{} couches, chacune filtrée par son propre champ {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="41"/>
+        <source>{}: number of features.</source>
+        <translation>{} : nombre d’entités.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="42"/>
+        <source>{}: number of features, chart of {}.</source>
+        <translation>{} : nombre d’entités, graphique de {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="43"/>
+        <source>{}: number of features, range of {}.</source>
+        <translation>{} : nombre d’entités, plage de {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="44"/>
+        <source>{}: number of features, chart of {}, range of {}.</source>
+        <translation>{} : nombre d’entités, graphique de {}, plage de {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="53"/>
+        <source>The panels of FilterMate are being rearranged: click Create again once the layout is done.</source>
+        <translation>Les panneaux de FilterMate sont en cours de réorganisation : cliquez de nouveau sur Créer une fois la disposition terminée.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="55"/>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Ce projet utilise un format plus récent pour les panneaux personnalisés.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="56"/>
+        <source>The layers of the project changed since these panels were proposed: ask the agent again.</source>
+        <translation>Les couches du projet ont changé depuis la proposition de ces panneaux : redemandez à l’agent.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="58"/>
+        <source>The project has one of these panels already: ask the agent again.</source>
+        <translation>Le projet contient déjà un de ces panneaux : redemandez à l’agent.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="60"/>
+        <source>A project holds at most {} panels: untick some, or delete a panel.</source>
+        <translation>Un projet contient au plus {} panneaux : décochez-en, ou supprimez un panneau.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="73"/>
+        <source>list of {} → {}</source>
+        <translation>liste de {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="75"/>
+        <source>number of features of {}</source>
+        <translation>nombre d’entités de {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="76"/>
+        <source>values of {} ({})</source>
+        <translation>valeurs de {} ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="76"/>
+        <source>range of {} ({})</source>
+        <translation>plage de {} ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="77"/>
+        <source>chart of {} ({})</source>
+        <translation>graphique de {} ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="100"/>
+        <source>Panels proposed for this project</source>
+        <translation>Panneaux proposés pour ce projet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="100"/>
+        <source>Create</source>
+        <translation>Créer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="108"/>
+        <source>Panels proposed: {}</source>
+        <translation>Panneaux proposés : {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="112"/>
+        <source>Dismissed: no panel was created.</source>
+        <translation>Fermé : aucun panneau n’a été créé.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="135"/>
+        <source>These panels were proposed for another project or conversation: ask the agent again.</source>
+        <translation>Ces panneaux ont été proposés pour un autre projet ou une autre conversation : redemandez à l’agent.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="138"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Create again.</source>
+        <translation>Le mode Répondre ne modifie rien : choisissez un autre mode, puis cliquez de nouveau sur Créer.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="141"/>
+        <source>Wait for the end of the request, then click Create again.</source>
+        <translation>Attendez la fin de la requête, puis cliquez de nouveau sur Créer.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="178"/>
+        <source>Created: {}. Undoing the step takes them back.</source>
+        <translation>Créés : {}. Annuler l’étape les retire.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_processing.py" line="20"/>
         <source>Eligible</source>
         <translation>Éligible</translation>
@@ -6141,6 +6448,511 @@ Activer le serveur MCP ?</translation>
         <translation>Obsolète</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="85"/>
+        <source>No longer registered in QGIS</source>
+        <translation>Modèle retiré du registre QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="90"/>
+        <source>Processing steps</source>
+        <translation>Étapes Processing</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="257"/>
+        <source>Search the library</source>
+        <translation>Rechercher dans la bibliothèque</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>Rechercher la référence dans le chat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>Trouve un lien public à jour pour cette référence et cite les résultats possibles : {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="260"/>
+        <source>All resources</source>
+        <translation>Toutes les ressources</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="260"/>
+        <source>Collections</source>
+        <translation>Collections</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="261"/>
+        <source>Saved recipes</source>
+        <translation>Recettes enregistrées</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="261"/>
+        <source>Processing models</source>
+        <translation>Modèles Processing</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="331"/>
+        <source>Project model</source>
+        <translation>Modèle du projet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="331"/>
+        <source>Profile model</source>
+        <translation>Modèle du profil</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="332"/>
+        <source>Session model</source>
+        <translation>Modèle de la session</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="338"/>
+        <source>Project reference</source>
+        <translation>Référence du projet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="352"/>
+        <source>Open model draft</source>
+        <translation>Ouvrir un brouillon du modèle</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="353"/>
+        <source>Review reference…</source>
+        <translation>Examiner la référence…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="262"/>
+        <source>Data products</source>
+        <translation>Produits de données</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="317"/>
+        <source>Data product</source>
+        <translation>Produit de données</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Publisher</source>
+        <translation>Éditeur</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Resource type</source>
+        <translation>Type de ressource</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Declared coverage</source>
+        <translation>Couverture déclarée</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="105"/>
+        <source>Edition or acquisition date</source>
+        <translation>Édition ou date d’acquisition</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="105"/>
+        <source>Resolution or scale</source>
+        <translation>Résolution ou échelle</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Declared licence</source>
+        <translation>Licence déclarée</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Format</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Access method</source>
+        <translation>Mode d’accès</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="108"/>
+        <source>Unknown</source>
+        <translation>Inconnu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="111"/>
+        <source>Metadata references</source>
+        <translation>Références des métadonnées</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="114"/>
+        <source>Last reference check in QGIS</source>
+        <translation>Dernier contrôle de référence dans QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="149"/>
+        <source>Declared vertical reference</source>
+        <translation>Référence verticale déclarée</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="200"/>
+        <source>Check the LAT numerical grid and its resolution over the requested area.</source>
+        <translation>Vérifiez la grille numérique en LAT et sa résolution sur l’emprise demandée.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="202"/>
+        <source>Check the tile extent and its vertical reference before using the coastal elevation model.</source>
+        <translation>Vérifiez l’emprise de la dalle et sa référence verticale avant d’utiliser le modèle altimétrique côtier.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="204"/>
+        <source>Use the numerical grid and its source-type companion to assess the local data.</source>
+        <translation>Consultez la grille numérique et la grille des types de sources pour évaluer les données locales.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="43"/>
+        <source>EMODnet Bathymetry Consortium</source>
+        <translation>Consortium EMODnet Bathymétrie</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>European seas and the Caribbean tile.</source>
+        <translation>Mers européennes et dalle caribéenne.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>2024 edition</source>
+        <translation>Édition 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>1/16 arc-minute</source>
+        <translation>1/16 de minute d’arc</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="46"/>
+        <source>Lowest Astronomical Tide (LAT) for the standard DTM.</source>
+        <translation>Plus basse mer astronomique (LAT) pour le MNT standard.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="48"/>
+        <source>WCS GetCoverage of emodnet__mean on the chosen extent.</source>
+        <translation>Requête WCS GetCoverage sur emodnet__mean pour l’emprise choisie.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>Surveyed coastal areas of Finistère.</source>
+        <translation>Zones littorales levées dans le Finistère.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>2014 edition</source>
+        <translation>Édition 2014</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>Choose a tile in the Shom archive catalogue.</source>
+        <translation>Choisissez une dalle dans le catalogue d’archives du Shom.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="54"/>
+        <source>IGN69 for mainland France. Verify the selected tile metadata.</source>
+        <translation>IGN69 pour la France continentale. Vérifiez les métadonnées de la dalle choisie.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="56"/>
+        <source>Global ocean and land.</source>
+        <translation>Océans et terres émergées à l’échelle mondiale.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="57"/>
+        <source>2026 edition</source>
+        <translation>Édition 2026</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="57"/>
+        <source>15 arc-seconds</source>
+        <translation>15 secondes d’arc</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="58"/>
+        <source>Mean Sea Level assumed. Some shallow-water inputs use a different reference.</source>
+        <translation>Niveau moyen de la mer supposé. Certaines données en eaux peu profondes utilisent une autre référence.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="59"/>
+        <source>Choose a subset or the corresponding source-type grid on the GEBCO download page.</source>
+        <translation>Sélectionnez un extrait ou la grille des types de sources sur la page de téléchargement de GEBCO.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="60"/>
+        <source>Public domain with attribution under the GEBCO terms.</source>
+        <translation>Domaine public avec attribution selon les conditions de GEBCO.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="81"/>
+        <source>QGIS 4.4 · opened a numerical 10 × 9 GeoTIFF near Brest. Values ranged from 5.06 to 78.60.</source>
+        <translation>QGIS 4.4 · GeoTIFF numérique de 10 × 9 pixels ouvert près de Brest. Valeurs comprises entre 5,06 et 78,60.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="86"/>
+        <source>QGIS 4.4 · opened a 3 × 3 NetCDF subset near Brest. The subset had no CRS assigned in QGIS.</source>
+        <translation>QGIS 4.4 · extrait NetCDF de 3 × 3 pixels ouvert près de Brest. Aucun SCR n’était affecté à l’extrait dans QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="89"/>
+        <source>QGIS 4.4 · read the test point on tile 0141_6831 at 1 m resolution after assigning the published Lambert-93 CRS.</source>
+        <translation>QGIS 4.4 · point de contrôle lu dans la dalle 0141_6831 à 1 m de résolution après attribution du Lambert-93 publié.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="118"/>
+        <source>Source records in this project</source>
+        <translation>Provenance relevée dans ce projet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="140"/>
+        <source>Requested bounds (EPSG:4326) · {}</source>
+        <translation>Emprise demandée (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>No compatible assets in the primary catalogue</source>
+        <translation>Aucun fichier compatible dans le catalogue principal</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="430"/>
+        <source>No matching scenes in the primary catalogue</source>
+        <translation>Aucune scène correspondante dans le catalogue principal</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="431"/>
+        <source>Imagery fallback · {} → {} · {}</source>
+        <translation>Catalogue d’imagerie de repli · {} → {} · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="439"/>
+        <source>Primary scene reference · {}</source>
+        <translation>Scène de référence du catalogue principal · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="436"/>
+        <source>Declared resolution · {} m</source>
+        <translation>Résolution déclarée · {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="353"/>
+        <source>Check this product in chat</source>
+        <translation>Vérifier ce produit dans la conversation</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="392"/>
+        <source>Check whether {} / {} fits my area and intended use before adding it. {}</source>
+        <translation>Vérifie si {} / {} convient à mon emprise et à mon usage avant de l’ajouter. {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="347"/>
+        <source>Features reported by the service for the request · {}</source>
+        <translation>Entités annoncées par le service pour la requête · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="432"/>
+        <source>WFS count bounds ({}) · {}</source>
+        <translation>Emprise du comptage WFS ({}) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="350"/>
+        <source>Features in the acquired copy · {}</source>
+        <translation>Entités dans la copie acquise · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="352"/>
+        <source>Incomplete copy at acquisition</source>
+        <translation>Copie incomplète à l’acquisition</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="354"/>
+        <source>The copy count matches the service count for that request.</source>
+        <translation>Le nombre d’entités copiées correspond au nombre annoncé pour la requête.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="355"/>
+        <source>The copy count differs from the service count for that request.</source>
+        <translation>Le nombre d’entités copiées diffère du nombre annoncé pour la requête.</translation>
+    </message>
+    <message>
+        <source>Features excluded after checking the requested bounds · {}</source>
+        <translation>Entités écartées après vérification de l’emprise demandée · {}</translation>
+    </message>
+    <message>
+        <source>Features in the response within the requested bounds · {}</source>
+        <translation>Entités de la réponse dans l’emprise demandée · {}</translation>
+    </message>
+    <message>
+        <source>Features received before checking the requested bounds · {}</source>
+        <translation>Entités reçues avant vérification de l’emprise demandée · {}</translation>
+    </message>
+    <message>
+        <source>The acquired copy count differs from the count within the requested bounds.</source>
+        <translation>Le comptage de la copie diffère du comptage dans l’emprise demandée.</translation>
+    </message>
+    <message>
+        <source>Verified complete for the requested bounds</source>
+        <translation>Copie vérifiée complète sur l’emprise demandée</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="358"/>
+        <source>Requested area filter unconfirmed</source>
+        <translation>Filtrage sur l’emprise demandée non confirmé</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="317"/>
+        <source>The catalogue declares global bounds. Coverage of the requested area is unverified.</source>
+        <translation>Le catalogue déclare une emprise mondiale. La couverture de l’emprise demandée reste à vérifier.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="154"/>
+        <source>GMRT elevation grid</source>
+        <translation>Grille d’altitude GMRT</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="156"/>
+        <source>GMRT ocean survey contribution</source>
+        <translation>Contribution des levés océaniques GMRT</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="155"/>
+        <source>Compare the loaded grid with the required resolution and the sources of the background grid.</source>
+        <translation>Vérifie la résolution de la grille chargée et l’origine des données de fond.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="157"/>
+        <source>Request the masked grid when the analysis requires the GMRT high-resolution contribution.</source>
+        <translation>Demande la grille masquée si l’analyse requiert la contribution haute résolution de GMRT.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="13"/>
+        <source>Vector features</source>
+        <translation>Entités vectorielles</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="14"/>
+        <source>Metre-level positional accuracy</source>
+        <translation>Précision de positionnement métrique</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="16"/>
+        <source>Check the bounds of the requested WFS layer and the edition for your area.</source>
+        <translation>Vérifier l’emprise de la couche WFS et le millésime pour la zone étudiée.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="17"/>
+        <source>Numerical elevation grid</source>
+        <translation>Grille numérique d’altitude</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="18"/>
+        <source>GridServer sends a GeoTIFF for the requested longitude and latitude bounds.</source>
+        <translation>GridServer renvoie un GeoTIFF pour l’emprise demandée en longitude et latitude.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="19"/>
+        <source>Grid spacing depends on the request. Read the loaded raster for its native pixel size.</source>
+        <translation>Le pas de grille dépend de la requête. Lire la taille native des pixels dans le raster chargé.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="26"/>
+        <source>The WFS declares global bounds. Check coverage locally and obtain the regulatory zoning from the local plan.</source>
+        <translation>Le WFS déclare une emprise mondiale. Vérifier la couverture localement et récupérer le zonage réglementaire du plan local.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="29"/>
+        <source>Perrigny-lès-Dijon, Côte-d’Or. Check the published bounds for the requested area.</source>
+        <translation>Perrigny-lès-Dijon, Côte-d’Or. Comparer les bornes publiées à l’emprise demandée.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="30"/>
+        <source>Plan approved on 2009-12-31</source>
+        <translation>Plan approuvé le 31/12/2009</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="31"/>
+        <source>Download the archive from the public dataset page.</source>
+        <translation>Télécharger l’archive depuis la fiche publique du jeu de données.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="34"/>
+        <source>Satellite reflectance rasters</source>
+        <translation>Rasters de réflectance satellitaire</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="35"/>
+        <source>STAC search by area and acquisition date, then open the chosen band.</source>
+        <translation>Rechercher dans STAC par emprise et date d’acquisition, puis ouvrir la bande choisie.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="36"/>
+        <source>Acquisition date depends on the scene.</source>
+        <translation>La date d’acquisition dépend de la scène.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="37"/>
+        <source>Use the published scene footprint. Check cloud cover and usable pixels separately.</source>
+        <translation>Utiliser l’empreinte publiée. Vérifier séparément la couverture nuageuse et les pixels exploitables.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="38"/>
+        <source>10 m for the red and near-infrared bands used for NDVI.</source>
+        <translation>10 m pour les bandes rouge et proche infrarouge utilisées pour le NDVI.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="39"/>
+        <source>Copernicus Sentinel data terms</source>
+        <translation>Conditions d’utilisation des données Copernicus Sentinel</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="41"/>
+        <source>Global synthesis with a background grid where higher-resolution data are absent.</source>
+        <translation>Synthèse mondiale complétée par une grille de fond en l’absence de données à plus haute résolution.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>Ocean survey contribution. Gaps remain NoData.</source>
+        <translation>Contribution des levés océaniques. Les zones sans données restent en NoData.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>QGIS 3.44 · 931 buildings read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · 931 bâtiments lus près de Perrigny-lès-Dijon.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>QGIS 3.44 · 409 road segments read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · 409 tronçons de route lus près de Perrigny-lès-Dijon.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>QGIS 3.44 · 7 plan perimeters read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · 7 périmètres de plans lus près de Perrigny-lès-Dijon.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>QGIS 3.44 · 2 zoning features read from the DDT WFS.</source>
+        <translation>QGIS 3.44 · 2 entités de zonage lues dans le WFS de la DDT.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="54"/>
+        <source>QGIS 3.44 · both bands opened and NDVI checked on S2A_31TCJ_20210614_0_L2A.</source>
+        <translation>QGIS 3.44 · deux bandes ouvertes et NDVI contrôlé sur S2A_31TCJ_20210614_0_L2A.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="55"/>
+        <source>QGIS 3.44 · 3,465 of 3,520 valid pixels on a 0.03° Atlantic extent.</source>
+        <translation>QGIS 3.44 · 3 465 pixels valides sur 3 520 pour une emprise atlantique de 0,03° de côté.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="56"/>
+        <source>QGIS 3.44 · the raster opened, with 0 of 3,520 valid pixels on the same Atlantic extent.</source>
+        <translation>QGIS 3.44 · raster ouvert, aucun pixel valide sur 3 520 dans la même emprise atlantique.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="119"/>
         <source>Open QGIS Plugin Manager</source>
         <translation>Ouvrir le gestionnaire d’extensions QGIS</translation>
@@ -6154,6 +6966,10 @@ Activer le serveur MCP ?</translation>
         <location filename="../ui/controllers/agent_processing.py" line="315"/>
         <source>Output checks</source>
         <translation>Vérifications des sorties</translation>
+    </message>
+    <message>
+        <source>Selected Processing options</source>
+        <translation>Options de traitement sélectionnées</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_processing.py" line="49"/>
@@ -6256,9 +7072,129 @@ Activer le serveur MCP ?</translation>
         <translation>Détails du traitement</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="63"/>
+        <source>Collection revision · {}</source>
+        <translation>Révision de la collection · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="88"/>
+        <source>Required fields · {}</source>
+        <translation>Champs requis · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="112"/>
+        <source>Processing requirements</source>
+        <translation>Prérequis Processing</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="118"/>
+        <source>Outside the declared QGIS range</source>
+        <translation>Version de QGIS hors de la plage déclarée</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="122"/>
+        <source>Provider active</source>
+        <translation>Fournisseur actif</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="122"/>
+        <source>Provider inactive or missing</source>
+        <translation>Fournisseur inactif ou absent</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="126"/>
+        <source>Plugin loaded</source>
+        <translation>Extension chargée</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="128"/>
+        <source>Plugin installed</source>
+        <translation>Extension installée</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="128"/>
+        <source>Plugin missing</source>
+        <translation>Extension absente</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="5"/>
+        <source>Reachable lines from one origin</source>
+        <translation>Tronçons accessibles depuis un point de départ</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="11"/>
+        <source>Local polygon isochrones on QGIS 3</source>
+        <translation>Isochrones polygonales locales sous QGIS 3</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="19"/>
+        <source>Local polygon isochrones on QGIS 4</source>
+        <translation>Isochrones polygonales locales sous QGIS 4</translation>
+    </message>
+    <message>
+        <location filename="../skills/imagery-analysis/requirements.json" line="5"/>
+        <source>NDVI from aligned reflectance bands</source>
+        <translation>NDVI à partir de bandes de réflectance alignées</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="216"/>
+        <source>Missing fields · {}</source>
+        <translation>Champs manquants · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="343"/>
+        <source>Source collection · {} · {}</source>
+        <translation>Collection d’origine · {} · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="228"/>
+        <source>Save a recipe copy</source>
+        <translation>Enregistrer une copie de la recette</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="295"/>
+        <source>The project or Agent mode changed. Run the recipe again to review it.</source>
+        <translation>Le projet ou le mode de l’Agent a changé. Relancez la recette pour la vérifier.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="97"/>
+        <source>{} requires one layer of the expected geometry ({}).</source>
+        <translation>{} requiert une couche de la géométrie attendue ({}).</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="101"/>
+        <source>{} layer '{}' is missing required fields · {}</source>
+        <translation>Couche {} « {} » · champs requis manquants · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="433"/>
+        <source>Licence reference · {}</source>
+        <translation>Référence de la licence · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Available to the Agent</source>
+        <translation>Disponible pour l’Agent</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Unavailable to the Agent</source>
+        <translation>Indisponible pour l’Agent</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="345"/>
         <source>Valid vegetation index pixels</source>
         <translation>Pixels valides du NDVI</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="489"/>
+        <source>Raster results by zone</source>
+        <translation>Résultats raster par zone</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="501"/>
+        <source>{} of {} checked zones have no raster result</source>
+        <translation>{} zones sur {} contrôlées restent sans résultat raster</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_processing.py" line="346"/>
@@ -6309,6 +7245,41 @@ Activer le serveur MCP ?</translation>
         <location filename="../ui/controllers/agent_processing.py" line="330"/>
         <source>Native pixel dimensions · {} × {} {}</source>
         <translation>Dimensions natives des pixels · {} × {} {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="319"/>
+        <source>The loaded raster bounds contain the requested area.</source>
+        <translation>L’emprise du raster chargé contient la zone demandée.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="320"/>
+        <source>The loaded raster bounds cover only part of the requested area.</source>
+        <translation>L’emprise du raster chargé couvre une partie de la zone demandée.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="321"/>
+        <source>The loaded raster bounds lie outside the requested area.</source>
+        <translation>L’emprise du raster chargé se situe hors de la zone demandée.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="322"/>
+        <source>The loaded raster bounds could not be compared with the requested area.</source>
+        <translation>La comparaison entre l’emprise du raster chargé et la zone demandée est indisponible.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="324"/>
+        <source>The loaded pixel size differs from the catalogue resolution.</source>
+        <translation>La taille des pixels du raster chargé diffère de la résolution annoncée dans le catalogue.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="545"/>
+        <source>Accessed {}</source>
+        <translation>Consulté le {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="348"/>
+        <source>The Processing algorithm, project layers, selection or source information changed. Review the proposal again.</source>
+        <translation>L’algorithme de traitement, les couches du projet, la sélection ou les informations sur les sources ont changé. Vérifiez à nouveau la proposition.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_processing.py" line="336"/>
@@ -6422,8 +7393,8 @@ Activer le serveur MCP ?</translation>
     </message>
     <message>
         <location filename="../adapters/public_api/processing_proposals.py" line="15"/>
-        <source>Use bands from the same acquisition with a common reflectance scale and zero effective offset.</source>
-        <translation>Utiliser des bandes de la même acquisition, avec une échelle de réflectance commune et un décalage effectif nul.</translation>
+        <source>Use bands from the same acquisition. Apply only the scale and offset still needed for the values QGIS reads.</source>
+        <translation>Utilisez des bandes de la même acquisition. Indiquez le facteur et le décalage encore nécessaires pour les valeurs lues par QGIS.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_processing.py" line="286"/>
@@ -6499,6 +7470,110 @@ Activer le serveur MCP ?</translation>
         <location filename="../ui/controllers/agent_processing.py" line="332"/>
         <source>Licence unknown</source>
         <translation>Licence inconnue</translation>
+    </message>
+    <message>
+        <source>Catalogue replacement · {} → {}</source>
+        <translation>Remplacement de source · {} → {}</translation>
+    </message>
+    <message>
+        <source>Declared start date</source>
+        <translation>Date de début déclarée</translation>
+    </message>
+    <message>
+        <source>Declared end date</source>
+        <translation>Date de fin déclarée</translation>
+    </message>
+    <message>
+        <source>Catalogue update</source>
+        <translation>Mise à jour du catalogue</translation>
+    </message>
+    <message>
+        <source>Declared resolution (m)</source>
+        <translation>Résolution déclarée (m)</translation>
+    </message>
+    <message>
+        <source>Licence</source>
+        <translation>Licence</translation>
+    </message>
+    <message>
+        <source>Declared bounds (EPSG:4326)</source>
+        <translation>Bornes déclarées (EPSG:4326)</translation>
+    </message>
+    <message>
+        <source>Comparison area (EPSG:4326) · {}</source>
+        <translation>Emprise comparée (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Within bounds</source>
+        <translation>Dans les bornes</translation>
+    </message>
+    <message>
+        <source>Partial overlap</source>
+        <translation>Recouvrement partiel</translation>
+    </message>
+    <message>
+        <source>Outside bounds</source>
+        <translation>Hors des bornes</translation>
+    </message>
+    <message>
+        <source>Declared coverage · {} → {}</source>
+        <translation>Couverture déclarée · {} → {}</translation>
+    </message>
+    <message>
+        <source>WFS counts in the compared area · {} → {}</source>
+        <translation>Comptages WFS sur l’emprise comparée · {} → {}</translation>
+    </message>
+    <message>
+        <source>Earlier WFS count · {} · EPSG:4326 {}</source>
+        <translation>Comptage du WFS initial · {} · EPSG:4326 {}</translation>
+    </message>
+    <message>
+        <source>The WFS counts cover different areas.</source>
+        <translation>Les comptages WFS portent sur des emprises différentes.</translation>
+    </message>
+    <message>
+        <source>The replacement WFS count includes an attribute filter.</source>
+        <translation>Le comptage du WFS de remplacement tient compte d’un filtre attributaire.</translation>
+    </message>
+    <message>
+        <source>The WFS counts come from different methods.</source>
+        <translation>Les comptages WFS proviennent de méthodes différentes.</translation>
+    </message>
+    <message>
+        <source>Comparable WFS counts could not be verified.</source>
+        <translation>La comparaison des comptages WFS reste à vérifier.</translation>
+    </message>
+    <message>
+        <source>Earlier raster pixel dimensions · {} × {} {} · checked {}</source>
+        <translation>Dimensions des pixels du raster initial · {} × {} {} · vérifiées le {}</translation>
+    </message>
+    <message>
+        <source>Measured pixel dimensions changed.</source>
+        <translation>Les dimensions de pixel mesurées diffèrent.</translation>
+    </message>
+    <message>
+        <source>Measured pixel dimensions match.</source>
+        <translation>Les dimensions de pixel mesurées concordent.</translation>
+    </message>
+    <message>
+        <source>The grids use different coordinate systems or units.</source>
+        <translation>Les grilles utilisent des systèmes de coordonnées ou des unités différents.</translation>
+    </message>
+    <message>
+        <source>Comparable pixel dimensions could not be verified.</source>
+        <translation>La comparaison des dimensions de pixel reste à vérifier.</translation>
+    </message>
+    <message>
+        <source>Coverage of the observed raster bounds · {} → {}</source>
+        <translation>Couverture des bornes raster observées · {} → {}</translation>
+    </message>
+    <message>
+        <source>Downloaded file</source>
+        <translation>Fichier téléchargé</translation>
+    </message>
+    <message>
+        <source>File opened remotely</source>
+        <translation>Fichier ouvert à distance</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_processing.py" line="336"/>
@@ -6604,6 +7679,131 @@ Activer le serveur MCP ?</translation>
         <location filename="../core/agent/library.py" line="119"/>
         <source>Buildings and zoning study</source>
         <translation>Étude des bâtiments et du zonage</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="194"/>
+        <source>Regional population in Europe</source>
+        <translation>Population régionale en Europe</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="195"/>
+        <source>Compare population across European regions using GISCO 2024 boundaries and Eurostat counts for 2024.</source>
+        <translation>Comparez la population des régions européennes à partir des limites GISCO 2024 et des effectifs Eurostat de 2024.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="196"/>
+        <source>/analysis Help me compare population in Arlon and Luxembourg using the NUTS 2024 polygons and the Eurostat 2024 CSV from the library. First check whether both files are in the project. Verify one table row per code before proposing a join from NUTS_ID to geo with OBS_VALUE. Report unmatched codes and cite both sources.</source>
+        <translation>/analysis Aide-moi à comparer la population d’Arlon et de Luxembourg à partir des polygones NUTS 2024 et du CSV Eurostat 2024 de la bibliothèque. Vérifie que les deux fichiers sont dans le projet et que la table contient une ligne par code avant de proposer la jointure de NUTS_ID avec geo pour OBS_VALUE. Signale les codes sans correspondance et cite les deux sources.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="200"/>
+        <source>GISCO NUTS 3 boundaries 2024</source>
+        <translation>Limites NUTS 3 de GISCO, édition 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="201"/>
+        <source>Use the statistical regions at 1:10,000,000 for regional comparison. Review the GISCO use terms.</source>
+        <translation>Utilisez les régions statistiques au 1:10 000 000 pour la comparaison régionale. Consultez les conditions d’utilisation de GISCO.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="202"/>
+        <source>Eurostat population by NUTS 3</source>
+        <translation>Population Eurostat par région NUTS 3</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="203"/>
+        <source>The example CSV selects total residents on 1 January 2024 for BE341 and LU000. Join on geo.</source>
+        <translation>Le CSV d’exemple donne le nombre total d’habitants au 1ᵉʳ janvier 2024 pour BE341 et LU000. Utilisez le champ geo pour la jointure.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="204"/>
+        <source>NUTS 3 GeoJSON 2024</source>
+        <translation>GeoJSON des régions NUTS 3, édition 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="205"/>
+        <source>GISCO boundary use terms</source>
+        <translation>Conditions d’utilisation des limites GISCO</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="206"/>
+        <source>Eurostat 2024 CSV for Arlon and Luxembourg</source>
+        <translation>CSV Eurostat 2024 pour Arlon et Luxembourg</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="43"/>
+        <source>Statistical region polygons</source>
+        <translation>Polygones des régions statistiques</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>2024 boundaries</source>
+        <translation>Limites de l’édition 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>1:10,000,000</source>
+        <translation>1:10 000 000</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>NUTS level 3 statistical regions. Inspect the selected codes before the join.</source>
+        <translation>Régions statistiques NUTS de niveau 3. Vérifiez les codes sélectionnés avant la jointure.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="46"/>
+        <source>Download the GISCO GeoJSON and open it as a vector layer.</source>
+        <translation>Téléchargez le GeoJSON GISCO et ouvrez-le comme couche vectorielle.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="47"/>
+        <source>Non-commercial GISCO terms. Credit © EuroGeographics for the administrative boundaries.</source>
+        <translation>Conditions GISCO pour usage non commercial. Mentionnez « © EuroGeographics pour les limites administratives ».</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="49"/>
+        <source>Statistical table</source>
+        <translation>Table statistique</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>1 January 2024 in the example</source>
+        <translation>1ᵉʳ janvier 2024 dans l’exemple</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>Reported population for NUTS 3 regions.</source>
+        <translation>Population publiée pour les régions NUTS 3.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>One population count per NUTS 3 code and selected date.</source>
+        <translation>Un effectif de population par code NUTS 3 et par date choisie.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>Download a filtered CSV and open it as a table without geometry.</source>
+        <translation>Téléchargez un CSV filtré et ouvrez-le comme table sans géométrie.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>Eurostat statistical data reuse with attribution.</source>
+        <translation>Réutilisation des statistiques Eurostat avec attribution.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="101"/>
+        <source>QGIS 4.4 · opened the EPSG:3035 polygons for BE341 and LU000.</source>
+        <translation>QGIS 4.4 · polygones de BE341 et LU000 ouverts en EPSG:3035.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="102"/>
+        <source>QGIS 4.4 · the 2024 table joined 66,355 residents to BE341 and 672,050 to LU000.</source>
+        <translation>QGIS 4.4 · la jointure de la table 2024 associe 66 355 habitants à BE341 et 672 050 à LU000.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="160"/>
+        <source>Checked bounds (EPSG:4326) · {}</source>
+        <translation>Emprise vérifiée (EPSG:4326) · {}</translation>
     </message>
     <message>
         <location filename="../core/agent/library.py" line="113"/>
@@ -6756,6 +7956,11 @@ Activer le serveur MCP ?</translation>
         <translation>Choisir les couches en entrée</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="382"/>
+        <source>FilterMate</source>
+        <translation>FilterMate</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="102"/>
         <source>Pin reference to project</source>
         <translation>Épingler une référence au projet</translation>
@@ -6891,6 +8096,10 @@ Activer le serveur MCP ?</translation>
         <translation>L’algorithme actuel utilise une signature de paramètres différente.</translation>
     </message>
     <message>
+        <source>Review Processing options that are no longer available · {}</source>
+        <translation>Vérifiez les options de traitement indisponibles · {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="228"/>
         <source>The project or Agent mode changed. Review the Processing proposal again.</source>
         <translation>Le projet ou le mode de l’Agent a changé. Vérifiez à nouveau la proposition.</translation>
@@ -6944,6 +8153,11 @@ Activer le serveur MCP ?</translation>
         <translation>(vide)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Aucune entité</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>Type inconnu dans cette version</translation>
@@ -6967,6 +8181,116 @@ Activer le serveur MCP ?</translation>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="33"/>
         <source>Count</source>
         <translation>Nombre</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="597"/>
+        <source>{} selected of {}</source>
+        <translation>{} sélectionnées sur {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="359"/>
+        <source>More than {} features to read: filter the layer first.</source>
+        <translation>Plus de {} entités à lire : filtrez d’abord la couche.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="353"/>
+        <source>The statistics of a web service layer are not read: use a local copy of it.</source>
+        <translation>Les statistiques d’une couche de service web ne sont pas lues : utilisez-en une copie locale.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="350"/>
+        <source>The field {} is no longer in the layer.</source>
+        <translation>Le champ {} n’est plus dans la couche.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1005"/>
+        <source>Copy statistics</source>
+        <translation>Copier les statistiques</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="977"/>
+        <source>{} days</source>
+        <translation>{} jours</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="977"/>
+        <source>1 day</source>
+        <translation>1 jour</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="914"/>
+        <source>selected / total</source>
+        <translation>sélection / total</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="964"/>
+        <source>Mean length</source>
+        <translation>Longueur moyenne</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="963"/>
+        <source>Maximum length</source>
+        <translation>Longueur maximale</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="963"/>
+        <source>Minimum length</source>
+        <translation>Longueur minimale</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Missing (NULL)</source>
+        <translation>Manquantes (NULL)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Interquartile range</source>
+        <translation>Écart interquartile</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Third quartile</source>
+        <translation>Troisième quartile</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>First quartile</source>
+        <translation>Premier quartile</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>Distinct values</source>
+        <translation>Valeurs distinctes</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>Majority</source>
+        <translation>Majorité</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="960"/>
+        <source>Minority</source>
+        <translation>Minorité</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="960"/>
+        <source>Range</source>
+        <translation>Étendue</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="959"/>
+        <source>Sample standard deviation</source>
+        <translation>Écart-type d’échantillon</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="959"/>
+        <source>Standard deviation</source>
+        <translation>Écart-type</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="958"/>
+        <source>Median</source>
+        <translation>Médiane</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="34"/>
@@ -7318,6 +8642,66 @@ Activer le serveur MCP ?</translation>
         <source>This widget needs a numeric field or expression.</source>
         <translation>Ce widget nécessite un champ ou une expression numérique.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="126"/>
+        <source>A point cloud takes a range or a list of values: it has no features to count nor to draw.</source>
+        <translation>Un nuage de points prend une plage ou une liste de valeurs : il n'a pas d'entités à compter ni à dessiner.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Artifact</source>
+        <translation>Artefact</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="43"/>
+        <source>Class {0}</source>
+        <translation>Classe {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="74"/>
+        <source>Classes</source>
+        <translation>Classes</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="36"/>
+        <source>Miscellaneous built structure</source>
+        <translation>Divers - bâtis</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Permanent above-ground structure</source>
+        <translation>Sursol pérenne</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="111"/>
+        <source>QGIS does not give the elevations of “{0}”, an EPT cloud: filter a COPC copy of it.</source>
+        <translation>QGIS ne donne pas les altitudes de « {0} », un nuage EPT : filtrez-en une copie COPC.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="130"/>
+        <source>QGIS has not read the values of “{1}” in “{0}” yet: try again in a moment.</source>
+        <translation>QGIS n'a pas encore lu les valeurs de « {1} » dans « {0} » : réessayez dans un instant.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="96"/>
+        <source>The point cloud “{0}” has no attribute “{1}” to filter.</source>
+        <translation>Le nuage de points « {0} » n'a pas d'attribut « {1} » à filtrer.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Virtual point</source>
+        <translation>Point virtuel</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1338"/>
+        <source>{0} points</source>
+        <translation>{0} points</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="100"/>
+        <source>“{0}” is a measure: a range filters it, not a list of values.</source>
+        <translation>« {0} » est une mesure : une plage la filtre, pas une liste de valeurs.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -7634,8 +9018,8 @@ Activer le serveur MCP ?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="574"/>
-        <source>The style link follows the VALUE RANGE group: make it the active one first</source>
-        <translation>Le lien de style suit le groupe PLAGE DE VALEURS : rendez-le actif d'abord</translation>
+        <source>The style link follows the range of values: choose Values first</source>
+        <translation>Le lien de style suit la plage de valeurs : choisissez d'abord Valeurs</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="318"/>
@@ -7841,6 +9225,16 @@ Activer le serveur MCP ?</translation>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="493"/>
         <source>Local copy</source>
         <translation>Copie locale</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/coverage_dock_extras.py" line="331"/>
+        <source>height ≥ {0} m</source>
+        <translation>hauteur ≥ {0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/coverage_dock_extras.py" line="332"/>
+        <source>{0} colour(s) picked</source>
+        <translation>{0} couleur(s) prélevée(s)</translation>
     </message>
 </context>
 <context>
@@ -8388,6 +9782,401 @@ Activer le serveur MCP ?</translation>
         <translation>Afficher EXPLORING</translation>
     </message>
     <message>
+        <location filename="../ui/layout/stack_room.py" line="248"/>
+        <source>Drag to share the height · Double-click: fit the two panels</source>
+        <translation>Glisser pour répartir la hauteur · Double-clic : ajuster les deux panneaux</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="113"/>
+        <source>Explore + filter</source>
+        <translation>Explorer + filtrer</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="96"/>
+        <source>Every panel</source>
+        <translation>Tous les panneaux</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="79"/>
+        <source>Fold {title}</source>
+        <translation>Replier {title}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="79"/>
+        <source>Open {title}</source>
+        <translation>Ouvrir {title}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="81"/>
+        <source>Options of {title}</source>
+        <translation>Options de {title}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="82"/>
+        <source>Above the panels</source>
+        <translation>Au-dessus des panneaux</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="83"/>
+        <source>On the whole dock</source>
+        <translation>Sur tout le dock</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="84"/>
+        <source>Back to the panels</source>
+        <translation>Retour aux panneaux</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="44"/>
+        <source>Take back every choice of these panels</source>
+        <translation>Annuler tous les choix de ces panneaux</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="95"/>
+        <source>Take back: {criterion}</source>
+        <translation>Retirer : {criterion}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="75"/>
+        <source>Nothing chosen: everything is shown</source>
+        <translation>Aucun choix : tout est affiché</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_criteria.py" line="62"/>
+        <source>Selected: {layers}</source>
+        <translation>Sélection : {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_criteria.py" line="64"/>
+        <source>Shown: {layers}</source>
+        <translation>Affichés : {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/main_action.py" line="2"/>
+        <source>Filter</source>
+        <translation>Filtrer</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/main_action.py" line="5"/>
+        <source>Export</source>
+        <translation>Exporter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="40"/>
+        <source>Clear</source>
+        <translation>Effacer</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/action_margin.py" line="32"/>
+        <source>Actions on the map</source>
+        <translation>Actions sur la carte</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="132"/>
+        <source>Zoom to what is chosen</source>
+        <translation>Zoomer sur ce qui est choisi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="132"/>
+        <source>Zoom to what is shown</source>
+        <translation>Zoomer sur ce qui est affiché</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="131"/>
+        <source>No widget of these panels reads a layer drawn on the map</source>
+        <translation>Aucun widget de ces panneaux ne lit une couche dessinée sur la carte</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="134"/>
+        <source>Follow the choice: the map goes to it each time it changes</source>
+        <translation>Suivre le choix : la carte s’y déplace à chaque changement</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="136"/>
+        <source>Choose on the map: {layer}</source>
+        <translation>Choisir sur la carte : {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="138"/>
+        <source>Draw a zone: {layer}</source>
+        <translation>Dessiner une zone : {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="141"/>
+        <source>Write the choice to a new layer: {layer}</source>
+        <translation>Écrire le choix dans une nouvelle couche : {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="142"/>
+        <source>Nothing is chosen to write to a layer</source>
+        <translation>Aucun choix à écrire dans une couche</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="278"/>
+        <source>{count} features selected: a choice holds {most} at most.</source>
+        <translation>{count} entités sélectionnées : un choix en contient {most} au plus.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="310"/>
+        <source>{layer} has no field that tells its features apart: what is selected there cannot filter.</source>
+        <translation>{layer} n’a aucun champ qui distingue ses entités : ce qui y est sélectionné ne peut pas filtrer.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="314"/>
+        <source>On the map</source>
+        <translation>Sur la carte</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="369"/>
+        <source>{layer}: {count} features are too many for a layer in memory, {most} at most. EXPORTING writes them to a file.</source>
+        <translation>{layer} : {count} entités, c’est trop pour une couche en mémoire, {most} au plus. EXPORTING les écrit dans un fichier.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="378"/>
+        <source>{layer}: the layer could not be written.</source>
+        <translation>{layer} : la couche n’a pas pu être écrite.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="380"/>
+        <source>{layer}, choice</source>
+        <translation>{layer}, choix</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="385"/>
+        <source>New layer “{name}”: {count} features.</source>
+        <translation>Nouvelle couche « {name} » : {count} entités.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1396"/>
+        <source>Follow the choice</source>
+        <translation>Suivre le choix</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="40"/>
+        <source>No criterion</source>
+        <translation>Aucun critère</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="51"/>
+        <source>Replace</source>
+        <translation>Remplacer</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="53"/>
+        <source>Add</source>
+        <translation>Ajouter</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="281"/>
+        <source>Layers to filter</source>
+        <translation>Couches à filtrer</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="308"/>
+        <source>Buffer segments</source>
+        <translation>Segments du tampon</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="108"/>
+        <source>Expression</source>
+        <translation>Expression</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="52"/>
+        <source>Refine</source>
+        <translation>Affiner</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="54"/>
+        <source>Exclude</source>
+        <translation>Exclure</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="498"/>
+        <source>Takes the place of the filter already set.</source>
+        <translation>Prend la place du filtre déjà posé.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="499"/>
+        <source>Keeps what passes both filters.</source>
+        <translation>Garde ce qui passe les deux filtres.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="500"/>
+        <source>Keeps what passes one or the other.</source>
+        <translation>Garde ce qui passe l’un ou l’autre.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="501"/>
+        <source>Takes this choice away from what is shown.</source>
+        <translation>Retire ce choix de ce qui est affiché.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="502"/>
+        <source>The source layer and the others are combined in two ways: see the options.</source>
+        <translation>La couche source et les autres se combinent de deux façons : voir les options.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="55"/>
+        <source>With the filter already set</source>
+        <translation>Avec le filtre déjà posé</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="56"/>
+        <source>More options</source>
+        <translation>Plus d’options</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="301"/>
+        <source>Centroids instead of outlines</source>
+        <translation>Centroïdes au lieu des contours</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="303"/>
+        <source>Centroid of what is chosen</source>
+        <translation>Centroïde de ce qui est choisi</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="308"/>
+        <source>Buffer ends</source>
+        <translation>Bouts du tampon</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="309"/>
+        <source>Distance by an expression</source>
+        <translation>Distance par une expression</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="309"/>
+        <source>Covered at least</source>
+        <translation>Couverte au moins à</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="310"/>
+        <source>On the source layer</source>
+        <translation>Sur la couche source</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="311"/>
+        <source>On the other layers</source>
+        <translation>Sur les autres couches</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="399"/>
+        <source>Relation</source>
+        <translation>Relation</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="399"/>
+        <source>at</source>
+        <translation>à</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="93"/>
+        <source>Choose</source>
+        <translation>Choisir</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="106"/>
+        <source>One</source>
+        <translation>Une</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="106"/>
+        <source>One feature</source>
+        <translation>Une entité</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="107"/>
+        <source>Several</source>
+        <translation>Plusieurs</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="107"/>
+        <source>Several features, checked in a list</source>
+        <translation>Plusieurs entités, cochées dans une liste</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="108"/>
+        <source>The features an expression keeps</source>
+        <translation>Les entités que garde une expression</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="286"/>
+        <source>Shown by</source>
+        <translation>Affiché par</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="366"/>
+        <source>{count} features</source>
+        <translation>{count} entités</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="580"/>
+        <source>Nothing chosen</source>
+        <translation>Rien de choisi</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="587"/>
+        <source>All of {layer}</source>
+        <translation>Toute la couche {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="621"/>
+        <source>Follow the active layer</source>
+        <translation>Suivre la couche active</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="629"/>
+        <source>Engine: {0}…</source>
+        <translation>Moteur : {0}…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/export_band.py" line="29"/>
+        <source>To export: {layers}</source>
+        <translation>À exporter : {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/export_band.py" line="27"/>
+        <source>No layer to export</source>
+        <translation>Aucune couche à exporter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/layer_list.py" line="253"/>
+        <source>No other layer in the project</source>
+        <translation>Aucune autre couche dans le projet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/layer_list.py" line="356"/>
+        <source>Test “{layer}” by its centroids</source>
+        <translation>Tester « {layer} » par ses centroïdes</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="148"/>
+        <source>Counting the features to filter…</source>
+        <translation>Comptage des entités à filtrer…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="309"/>
+        <source>{count} chosen</source>
+        <translation>{count} choisis</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="384"/>
+        <source>{count} matching</source>
+        <translation>{count} concernées</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="312"/>
+        <source>{count} shown</source>
+        <translation>{count} affichés</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/dock_chrome.py" line="460"/>
+        <source>Opens with “{title}”</source>
+        <translation>S’ouvre avec « {title} »</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
         <source>Close</source>
         <translation>Fermer</translation>
@@ -8396,6 +10185,81 @@ Activer le serveur MCP ?</translation>
         <location filename="../ui/layout/dock_chrome.py" line="115"/>
         <source>Detach or dock the panel</source>
         <translation>Détacher ou ancrer le panneau</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1067"/>
+        <source>Attributes</source>
+        <translation>Attributs</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="973"/>
+        <source>Bands</source>
+        <translation>Bandes</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1066"/>
+        <source>Classes</source>
+        <translation>Classes</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="388"/>
+        <source>Hide the relation and the distance</source>
+        <translation>Masquer la relation et la distance</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
+        <source>Pipette</source>
+        <translation>Pipette</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="387"/>
+        <source>Show the relation and the distance</source>
+        <translation>Afficher la relation et la distance</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1066"/>
+        <source>The classes kept, in the list or with the pipette</source>
+        <translation>Les classes gardées, dans la liste ou à la pipette</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1084"/>
+        <source>The other tiles too</source>
+        <translation>Les autres dalles aussi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="961"/>
+        <source>The pixels an expression keeps</source>
+        <translation>Les pixels qu'une expression garde</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="958"/>
+        <source>The pixels whose value is in a range</source>
+        <translation>Les pixels dont la valeur est dans une plage</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1068"/>
+        <source>The points an expression keeps</source>
+        <translation>Les points qu'une expression garde</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="149"/>
+        <source>The points of a cloud are not chosen on the map: the widgets of the panel filter them</source>
+        <translation>Les points d'un nuage ne se choisissent pas sur la carte : les widgets du panneau les filtrent</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1067"/>
+        <source>The points whose attributes are in ranges</source>
+        <translation>Les points dont les attributs sont dans des plages</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="958"/>
+        <source>Values</source>
+        <translation>Valeurs</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
+        <source>What looks like the pixel clicked, or the object under the click</source>
+        <translation>Ce qui ressemble au pixel cliqué, ou l'objet sous le clic</translation>
     </message>
 </context>
 <context>
@@ -13002,6 +14866,11 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <translation>Nombre</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="265"/>
+        <source>Statistics</source>
+        <translation>Statistiques</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="116"/>
         <source>Chart</source>
         <translation>Graphique</translation>
@@ -13030,6 +14899,81 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
         <source>Changes to apply · click Filter</source>
         <translation>Modifications à appliquer · cliquez sur Filtrer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="798"/>
+        <source>Slow on {names} · click Filter</source>
+        <translation>Long sur {names} · cliquez sur Filtrer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="806"/>
+        <source>Applies automatically</source>
+        <translation>S’applique automatiquement</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1350"/>
+        <source>Apply automatically</source>
+        <translation>Appliquer automatiquement</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1355"/>
+        <source>Zoom to the result</source>
+        <translation>Zoomer sur le résultat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="156"/>
+        <source>Reset all: unfilter the layers of this panel and clear its choices. Undo puts both back.</source>
+        <translation>Tout réinitialiser : défiltre les couches de ce panneau et efface ses choix. Annuler rétablit les deux.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="158"/>
+        <source>Reset all</source>
+        <translation>Tout réinitialiser</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Previous by name (Up)</source>
+        <translation>Précédent par nom (Flèche haut)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Next by name (Down)</source>
+        <translation>Suivant par nom (Flèche bas)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="860"/>
+        <source>No previous or next feature: the layer has more than {} features. Type a name, then Enter.</source>
+        <translation>Pas d'entité précédente ni suivante : la couche a plus de {} entités. Tapez un nom, puis Entrée.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="353"/>
+        <source>The dashboard of this project is now the panel “{title}”.</source>
+        <translation>Le tableau de bord de ce projet est maintenant le panneau « {title} ».</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="355"/>
+        <source>Some of its widgets stay as they were: their layer is unavailable, or this version cannot read them.</source>
+        <translation>Certains de ses widgets restent tels quels : leur couche est indisponible, ou cette version ne sait pas les lire.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="379"/>
+        <source>Previous in the list (Up)</source>
+        <translation>Précédent dans la liste (Flèche haut)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="380"/>
+        <source>Previous feature</source>
+        <translation>Entité précédente</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="382"/>
+        <source>Next in the list (Down)</source>
+        <translation>Suivant dans la liste (Flèche bas)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="383"/>
+        <source>Next feature</source>
+        <translation>Entité suivante</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="191"/>
@@ -13237,6 +15181,101 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <translation>Modifier le widget</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split into panels…</source>
+        <translation>Scinder en panneaux…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split “{title}” into {count} panels?</source>
+        <translation>Scinder « {title} » en {count} panneaux ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split</source>
+        <translation>Scinder</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>• {title} · {count} widget(s)</source>
+        <translation>• {title} · {count} widget(s)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>A dock shows this panel whole: there is nothing to split.</source>
+        <translation>Un dock montre ce panneau en entier : il n'y a rien à scinder.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>The panel changed: look at its split again.</source>
+        <translation>Le panneau a changé : regardez de nouveau son découpage.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>{count} widgets · split into {panels} panels…</source>
+        <translation>{count} widgets · scinder en {panels} panneaux…</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>One panel per group of layers.</source>
+        <translation>Un panneau par groupe de couches.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The filters in one panel, what they show beside.</source>
+        <translation>Les filtres dans un panneau, ce qu'ils montrent à côté.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The numbers in one panel, the charts beside.</source>
+        <translation>Les nombres dans un panneau, les graphiques à côté.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The zones in one panel, the values beside.</source>
+        <translation>Les zones dans un panneau, les valeurs à côté.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>Equal parts, in the order shown.</source>
+        <translation>Parts égales, dans l'ordre affiché.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · figures</source>
+        <translation>{} · chiffres</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · numbers</source>
+        <translation>{} · nombres</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · charts</source>
+        <translation>{} · graphiques</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · values</source>
+        <translation>{} · valeurs</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="769"/>
+        <source>More settings</source>
+        <translation>Plus de réglages</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="463"/>
+        <source>Hide the settings</source>
+        <translation>Masquer les réglages</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="463"/>
+        <source>Show the settings</source>
+        <translation>Afficher les réglages</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="73"/>
         <source>Start with</source>
         <translation>Partir de</translation>
@@ -13255,6 +15294,31 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>Créer un panneau</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="1"/>
+        <source>Opens with</source>
+        <translation>S’ouvre avec</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="984"/>
+        <source>No other panel</source>
+        <translation>Aucun autre panneau</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="989"/>
+        <source>{title} (now with “{mate}”)</source>
+        <translation>{title} (aujourd’hui avec « {mate} »)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="994"/>
+        <source>New panel below…</source>
+        <translation>Nouveau panneau en bas…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="994"/>
+        <source>New panel above…</source>
+        <translation>Nouveau panneau en haut…</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -14104,6 +16168,16 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <source>Too many objects for the subset of the cloud: the preview and the filtered cloud keep every point of their class in the box around them; the targets are cut by the objects themselves</source>
         <translation>Trop d'objets pour le sous-ensemble du nuage : l'aperçu et le nuage filtré conservent tous les points de leur classe dans la boîte qui les entoure ; les cibles sont coupées par les objets eux-mêmes</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1306"/>
+        <source>Height above the terrain</source>
+        <translation>Hauteur au-dessus du terrain</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1923"/>
+        <source>{0} points</source>
+        <translation>{0} points</translation>
+    </message>
 </context>
 <context>
     <name>PointCloudFilterWidget</name>
@@ -14414,8 +16488,8 @@ Le raster source peut être une sortie de modèle : il est lu sans être modifi�
     </message>
     <message>
         <location filename="../processing/algorithms/ndvi_algorithm.py" line="35"/>
-        <source>Calculate (NIR − red) / (NIR + red) on aligned reflectance layers from the same acquisition. The optional extent is clipped to the input and snapped to its pixel grid. Missing values and division by zero produce NoData. Apply any required radiometric conversion first.</source>
-        <translation>Calcule (PIR − rouge) / (PIR + rouge) sur des couches de réflectance alignées issues de la même acquisition. L’emprise facultative est limitée à celle des entrées et calée sur leur grille. Les valeurs manquantes et la division par zéro produisent des pixels NoData. Appliquer d’abord les conversions radiométriques nécessaires.</translation>
+        <source>Calculate (NIR − red) / (NIR + red) on aligned reflectance layers from the same acquisition. The optional extent is clipped to the input and snapped to its pixel grid. Missing values and division by zero produce NoData. Any supplied scale and offset convert the values QGIS reads to reflectance before the calculation.</source>
+        <translation>Calcule (PIR − rouge) / (PIR + rouge) sur des couches de réflectance alignées issues de la même acquisition. L’emprise facultative est limitée à celle des entrées et calée sur leur grille. Les valeurs manquantes et la division par zéro produisent des pixels NoData. Un facteur et un décalage permettent de convertir les valeurs lues par QGIS en réflectance avant le calcul.</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
@@ -14426,6 +16500,31 @@ Le raster source peut être une sortie de modèle : il est lu sans être modifi�
         <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
         <source>Red band</source>
         <translation>Bande rouge</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red scale</source>
+        <translation>Facteur de réflectance du rouge</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red offset</source>
+        <translation>Décalage de réflectance du rouge</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared scale</source>
+        <translation>Facteur de réflectance du proche infrarouge</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared offset</source>
+        <translation>Décalage de réflectance du proche infrarouge</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="95"/>
+        <source>Reflectance requires a positive finite scale and a finite offset.</source>
+        <translation>La réflectance requiert un facteur fini strictement positif et un décalage fini.</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
@@ -14471,6 +16570,21 @@ Le raster source peut être une sortie de modèle : il est lu sans être modifi�
         <location filename="../processing/algorithms/ndvi_algorithm.py" line="82"/>
         <source>Choose distinct red and near-infrared bands.</source>
         <translation>Choisir deux bandes distinctes pour le rouge et le proche infrarouge.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="97"/>
+        <source>Select the red reflectance band declared for this STAC scene.</source>
+        <translation>Sélectionnez la bande de réflectance rouge déclarée pour cette scène STAC.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="99"/>
+        <source>Select the near-infrared reflectance band declared for this STAC scene.</source>
+        <translation>Sélectionnez la bande de réflectance du proche infrarouge déclarée pour cette scène STAC.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="103"/>
+        <source>Choose red and near-infrared bands from the same STAC scene.</source>
+        <translation>Sélectionnez les bandes rouge et proche infrarouge de la même scène STAC.</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/ndvi_algorithm.py" line="86"/>
@@ -17131,6 +19245,56 @@ onnxruntime vient de PyPI avec pip, le modèle de huggingface.co/{1}, chaque fic
         <source>Add the objects drawn by SAM to the project as a polygon layer, for Processing, an export or editing</source>
         <translation>Ajouter au projet les objets dessinés par SAM, en couche de polygones, pour Processing, un export ou l'édition</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="983"/>
+        <source>Band {0}</source>
+        <translation>Bande {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1348"/>
+        <source>Classes of the raster</source>
+        <translation>Classes du raster</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1354"/>
+        <source>Object</source>
+        <translation>Objet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1352"/>
+        <source>Pixels</source>
+        <translation>Pixels</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1359"/>
+        <source>Similar</source>
+        <translation>Semblables</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1721"/>
+        <source>The bands the range applies to, checked in Bands</source>
+        <translation>Les bandes auxquelles la plage s'applique, cochées dans Bandes</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="2504"/>
+        <source>The histogram is read from a sample of the pixels</source>
+        <translation>L'histogramme est lu sur un échantillon des pixels</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="982"/>
+        <source>{0} bands</source>
+        <translation>{0} bandes</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="2503"/>
+        <source>{0} pixels</source>
+        <translation>{0} pixels</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1602"/>
+        <source>{0} sampled pixels</source>
+        <translation>{0} pixels échantillonnés</translation>
+    </message>
 </context>
 <context>
     <name>RasterMaterialization</name>
@@ -17431,6 +19595,24 @@ onnxruntime vient de PyPI avec pip, le modèle de huggingface.co/{1}, chaque fic
     </message>
 </context>
 <context>
+    <name>ScrollCues</name>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="159"/>
+        <source>Top</source>
+        <translation>En haut</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="166"/>
+        <source>Widget {}</source>
+        <translation>Widget {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="171"/>
+        <source>Bottom</source>
+        <translation>En bas</translation>
+    </message>
+</context>
+<context>
     <name>SearchableJsonView</name>
     <message>
         <location filename="../ui/widgets/json_view/searchable_view.py" line="81"/>
@@ -17479,6 +19661,196 @@ onnxruntime vient de PyPI avec pip, le modèle de huggingface.co/{1}, chaque fic
         <location filename="../../ui/layout/section_panels.py" line="784"/>
         <source>Merge every section back into FilterMate</source>
         <translation>Tout fusionner dans FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open in the panels window</source>
+        <translation>Ouvrir dans la fenêtre des panneaux</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open all panels in the panels window</source>
+        <translation>Ouvrir tous les panneaux dans la fenêtre des panneaux</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="2999"/>
+        <source>Go to</source>
+        <translation>Aller à</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Bring back to the dock</source>
+        <translation>Remettre dans le dock</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>FilterMate panels</source>
+        <translation>Panneaux FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Full screen (F11)</source>
+        <translation>Plein écran (F11)</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Leave full screen (Esc)</source>
+        <translation>Quitter le plein écran (Échap)</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Columns</source>
+        <translation>Colonnes</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Zones</source>
+        <translation>Zones</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>The panels side by side, as in the dock</source>
+        <translation>Les panneaux côte à côte, comme dans le dock</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Every widget by what it does: the figures at the top, what chooses at the left, what shows in tiles</source>
+        <translation>Chaque widget selon ce qu’il fait : les chiffres en haut, ce qui choisit à gauche, ce qui montre en tuiles</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Filter</source>
+        <translation>Filtrer</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Unfilter</source>
+        <translation>Défiltrer</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Undo</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Redo</source>
+        <translation>Rétablir</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Reset all</source>
+        <translation>Tout réinitialiser</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Apply</source>
+        <translation>Appliquer</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>More</source>
+        <translation>Plus</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>{}: changes to apply</source>
+        <translation>{} : modifications à appliquer</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Applies automatically</source>
+        <translation>S’applique automatiquement</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Applies automatically: {}</source>
+        <translation>S’applique automatiquement : {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Filter {}</source>
+        <translation>Filtrer {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Filter the panels with changes to apply: {}</source>
+        <translation>Filtrer les panneaux qui ont des modifications à appliquer : {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>No panel has changes to apply</source>
+        <translation>Aucun panneau n’a de modifications à appliquer</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Unfilter: {}</source>
+        <translation>Défiltrer : {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>No panel is filtered</source>
+        <translation>Aucun panneau n’est filtré</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Undo in {}</source>
+        <translation>Annuler dans {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Nothing to undo</source>
+        <translation>Rien à annuler</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Redo in {}</source>
+        <translation>Rétablir dans {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Nothing to redo</source>
+        <translation>Rien à rétablir</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Columns while the layout of its panels is edited</source>
+        <translation>En colonnes tant que la disposition de ses panneaux est en cours de modification</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Columns: the window is too narrow for zones</source>
+        <translation>Colonnes : la fenêtre est trop étroite pour les zones</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Columns: a panel shows a widget of FilterMate itself</source>
+        <translation>Colonnes : un panneau montre un widget de FilterMate lui-même</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Use “{}”</source>
+        <translation>Utiliser « {} »</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Fold “{}”</source>
+        <translation>Replier « {} »</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Unfold “{}”</source>
+        <translation>Déplier « {} »</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Automatic size</source>
+        <translation>Taille automatique</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Reset the layout of the window</source>
+        <translation>Réinitialiser la disposition de la fenêtre</translation>
     </message>
 </context>
 <context>
@@ -18305,6 +20677,26 @@ onnxruntime vient de PyPI avec pip, le modèle de huggingface.co/{1}, chaque fic
         <location filename="../../ui/controllers/setup_wizard.py" line="107"/>
         <source>A rail of chips</source>
         <translation>Un rail de pastilles</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="127"/>
+        <source>One row of tabs</source>
+        <translation>Une rangée d’onglets</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="127"/>
+        <source>The default: a tab opens two panels that go together, one on each side of the handle.</source>
+        <translation>Par défaut : un onglet ouvre deux panneaux qui vont ensemble, un de chaque côté de la poignée.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="129"/>
+        <source>One row for the top of the panel and one for the bottom; a click on a chip opens its section.</source>
+        <translation>Une rangée pour le haut du panneau et une pour le bas ; un clic sur une pastille ouvre sa section.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>The default: one panel, where a click on a tab opens two sections.</source>
+        <translation>Par défaut : un seul panneau, où un clic sur un onglet ouvre deux sections.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="107"/>
@@ -19516,6 +21908,11 @@ Dossier : {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="33"/>
         <source>The panel has two stacks, each with a rail that lists its sections: AGENT and EXPLORING at the top, FILTERING, EXPORTING and CONFIGURATION below. Click a chip of a rail to open its section, drag it along the rail to put the sections in another order.</source>
         <translation>Le panneau a deux piles, chacune avec un rail qui liste ses sections : AGENT et EXPLORING en haut, FILTERING, EXPORTING et CONFIGURATION en bas. Cliquez sur une pastille d'un rail pour ouvrir sa section, faites-la glisser le long du rail pour mettre les sections dans un autre ordre.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>One row at the top opens everything: AGENT first, then a tab for each pair of panels that go together, EXPORTING, the list of all the panels and a button to create one. A tab opens its two panels, one on each side of the handle; the line above each one has its name, its menu and an arrow that folds it.</source>
+        <translation>Une rangée en haut ouvre tout : AGENT d’abord, puis un onglet pour chaque paire de panneaux qui vont ensemble, EXPORTING, la liste de tous les panneaux et un bouton pour en créer un. Un onglet ouvre ses deux panneaux, un de chaque côté de la poignée ; la ligne au-dessus de chacun porte son nom, son menu et une flèche qui le replie.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="49"/>

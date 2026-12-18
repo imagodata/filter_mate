@@ -1,4 +1,4 @@
-"""Transient chart choices as QGIS selection expressions, independent of filters and project storage."""
+"""Chart choices as QGIS selection expressions and as the condition a choice applied by Filtrer writes; no QGIS."""
 from typing import Any, Callable, Optional, Sequence, Tuple
 
 Quote = Callable[[Any], str]
@@ -43,3 +43,19 @@ def selection_expression(charts: Sequence[Tuple[str, Optional[dict]]], quote_fie
     """Cross the nonempty choices of the charts of one host and layer with AND."""
     expressions = (pick_expression(field, picked, quote_field, quote_value) for field, picked in charts)
     return " AND ".join(f"({expression})" for expression in expressions if expression)
+
+
+def picked_bars(bars, picked) -> list:
+    """The indices of the bars a choice holds: categories by value ("others" by its flag), classes within its bounds."""
+    if not picked:
+        return []
+    if "low" in picked and "high" in picked:
+        return [index for index, bar in enumerate(bars)
+                if "low" in bar and bar["low"] >= picked["low"] and bar["high"] <= picked["high"]]
+    return [index for index, bar in enumerate(bars)
+            if (picked.get("others", False) if bar.get("others") else bar.get("value") in picked.get("values", []))]
+
+
+def picked_count(bars, picked) -> int:
+    """The features of ``bars`` that a choice keeps."""
+    return sum(bars[index]["count"] for index in picked_bars(bars, picked))

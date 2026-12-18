@@ -5,13 +5,15 @@ import json
 import pytest
 
 from core.agent.messages import (
-    ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_MAX_TOKENS, STOP_TOOL_USE, Message, StreamFailure, TextDelta, TextPart,
-    ToolCallPart, ToolResultPart, TurnComplete,
+    REASON_TOOL_SUPPORT, ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_MAX_TOKENS, STOP_THINKING_ONLY, STOP_TOOL_USE, Message, StreamFailure,
+    TextDelta, TextPart, ToolCallPart, ToolResultPart, TurnComplete,
 )
 from core.agent.providers import KIND_OLLAMA, PRESETS, create_provider
 from core.agent.providers.base import ProviderConfig
 from core.agent.json_schema import validate
 from core.agent.providers.ollama_chat import CONTEXT_STEPS, context_for, native_base, wire_schema
+from core.agent.session import AgentSession
+from core.agent.session_io import dump
 from core.agent.tool_catalog import FILTERING_NOTE, FILTERING_TOOLS, ToolSpec, chat_tools, filtering_only
 from core.agent.system_prompt import SYSTEM_PROMPT
 
@@ -133,6 +135,13 @@ class TestRequest:
             assert set(tool["function"]["parameters"].get("properties", {})) == set(
                 named[tool["function"]["name"]].get("properties", {}))
 
+    def test_a_nullable_area_keeps_both_real_alternatives(self):
+        area = next(tool for tool in chat_tools() if tool.name == "search_open_data").input_schema["properties"]["area"]
+        wire = wire_schema(area)
+        assert [branch["type"] for branch in area["anyOf"]] == ["string", "array", "null"]
+        assert [branch["type"] for branch in wire["anyOf"]] == ["string", "array"]
+        assert wire["anyOf"][1]["minItems"] == wire["anyOf"][1]["maxItems"] == 4
+
     def test_context_steps(self):
         assert CONTEXT_STEPS == (16_384, 32_768, 65_536)
         assert context_for(1_000) == CONTEXT_STEPS[0]
@@ -200,11 +209,31 @@ class TestStream:
         assert any(isinstance(event, StreamFailure) for event in events)
         assert not any(isinstance(event, TurnComplete) for event in events)
 
-    def test_a_turn_that_only_thought_ends_the_request(self):
+    def test_a_tool_support_error_stream_reports_the_backend_capability(self):
+        error, = run(ollama().new_parser(), lines({"error": {"message": "tools param requires --jinja flag"}}))
+        assert isinstance(error, StreamFailure) and error.error.reason == REASON_TOOL_SUPPORT
+
+    def test_a_turn_that_only_thought_can_trigger_continuation(self):
         data = lines({"message": {"content": "", "thinking": "rien à ajouter"}, "done": False},
                      {"message": {"content": ""}, "done": True, "done_reason": "stop"})
         turn = turn_of(run(ollama().new_parser(), data))
-        assert turn.stop_reason == STOP_END and turn.message.parts == ()
+        assert turn.stop_reason == STOP_THINKING_ONLY and turn.message.parts == ()
+
+    def test_tool_thinking_goes_back_with_its_results_during_the_current_request(self):
+        provider = ollama()
+        session = AgentSession(provider, [TOOL], "S")
+        session.add_user_text("filtre")
+        turn = turn_of(run(provider.new_parser(), TOOL_TURN))
+        session.accept_turn(turn)
+        session.add_tool_results(tuple(ToolResultPart(call.call_id, "ok") for call in turn.message.tool_calls))
+        wire = json.loads(session.next_request().body)["messages"]
+        assert wire[2]["thinking"] == "je réfléchis" and wire[3]["tool_name"] == "apply_filter"
+        assert "réfléchis" not in repr(turn.message)
+        assert "réfléchis" not in dump(session.messages, preset="ollama", model="m")
+        session.add_user_text("autre question")
+        wire = json.loads(session.next_request().body)["messages"]
+        assert all("thinking" not in row for row in wire)
+        assert wire[3]["tool_name"] == "apply_filter"
 
     def test_last_line_without_newline(self):
         data = lines({"message": {"content": "ok"}, "done": True}).rstrip(b"\n")

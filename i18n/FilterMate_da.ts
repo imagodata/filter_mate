@@ -1726,6 +1726,26 @@ Dens værktøjer ser kun det af dit projekt, som agenten sender dem, og det, de 
         <translation>Tilladelse</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="183"/>
+        <source>Requested raster area (EPSG:4326) · {}</source>
+        <translation>Anmodet rasterområde (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4755"/>
+        <source>Filter and export a ZIP for {}</source>
+        <translation>Filtrér og eksportér {} som ZIP</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6013"/>
+        <source>Map preview area ({}) · {}</source>
+        <translation>Område for kortvisning ({}) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6015"/>
+        <source>Map bounds cover part of the requested area</source>
+        <translation>Kortets grænser dækker en del af det ønskede område</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="46"/>
         <source>Too many new accounts from this address today: try again tomorrow, or enter your own API key.</source>
         <translation>For mange nye konti fra denne adresse i dag: prøv igen i morgen, eller angiv din egen API-nøgle.</translation>
@@ -2481,6 +2501,16 @@ Er du enig?</translation>
         <translation>Widget {} fjernet</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4711"/>
+        <source>Panel {} split</source>
+        <translation>Panel {} opdelt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4641"/>
+        <source>Proposing panels for the project</source>
+        <translation>Foreslår paneler til projektet</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1009"/>
         <source>Recipe kept: {}</source>
         <translation>Opskrift gemt: {}</translation>
@@ -3093,6 +3123,113 @@ Accepterer du dem alle? Nej udfører ingen af dem.</translation>
         <source>Sign in to FilterMate Cloud again</source>
         <translation>Sign in to FilterMate Cloud again</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>Katalogsammenligning er ikke tilgængelig for reference {}.</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>Kataloget er ikke tilgængeligt, år {} er ikke verificeret</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>Kontrollér, at den konfigurerede server og model understøtter værktøjskald.</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>Angivne datoer i {}</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>Det alternative katalog {} er ikke tilgængeligt</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>Objekter læst af QGIS ({})</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>Objekter rapporteret af tjenesten ({})</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>Filens udstrækning dækker en del af området</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>Fuld dækning er ikke verificeret</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>Oprettede lag</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>Fastgør referencen til projektet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>Behandlingen er fuldført. Fortryd fjerner resultaterne.</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>Anmodet område (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>Det samme område blev sendt til det alternative katalog {}</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>Objekter i stikprøven ({})</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>Pixel i stikprøven ({})</translation>
+    </message>
+    <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>Søger i {} efter {}, med {} som alternativ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>Tjenestens filter · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>Område sendt til tjenesten (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>Agentens tilladelser er ændret. Gennemgå behandlingsforslaget igen.</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>Den lokale model svarede uden et gyldigt testkald til værktøjet.</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>Den lokale model returnerede testkaldet til værktøjet.</translation>
+    </message>
+    <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>Udbyderen afviste agentens anmodning om et værktøjskald.</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>År {} mangler i de modtagne resultater</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>År {} er ikke verificeret i katalogets metadata</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -3229,6 +3366,146 @@ Hvis du vælger Nej, bliver dataene i QGIS' midlertidige mappe og går tabt, nå
         <translation>Lagene som de var før dette trin i den seneste anmodning</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_panels.py" line="35"/>
+        <source>Zones</source>
+        <translation>Zoner</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="36"/>
+        <source>By {}</source>
+        <translation>Efter {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="37"/>
+        <source>Explore {}</source>
+        <translation>Udforsk {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="38"/>
+        <source>{} → {} network layers.</source>
+        <translation>{} → {} netværkslag.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="39"/>
+        <source>{} → {} network layer.</source>
+        <translation>{} → {} netværkslag.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="40"/>
+        <source>{} layers, each filtered by its own {} field.</source>
+        <translation>{} lag, hvert filtreret efter sit eget felt {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="41"/>
+        <source>{}: number of features.</source>
+        <translation>{}: antal objekter.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="42"/>
+        <source>{}: number of features, chart of {}.</source>
+        <translation>{}: antal objekter, diagram af {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="43"/>
+        <source>{}: number of features, range of {}.</source>
+        <translation>{}: antal objekter, interval for {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="44"/>
+        <source>{}: number of features, chart of {}, range of {}.</source>
+        <translation>{}: antal objekter, diagram af {}, interval for {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="53"/>
+        <source>The panels of FilterMate are being rearranged: click Create again once the layout is done.</source>
+        <translation>FilterMates paneler omarrangeres: klik på Opret igen, når layoutet er færdigt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="55"/>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Dette projekt bruger et nyere format til brugerdefinerede paneler.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="56"/>
+        <source>The layers of the project changed since these panels were proposed: ask the agent again.</source>
+        <translation>Projektets lag er ændret, siden disse paneler blev foreslået: spørg agenten igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="58"/>
+        <source>The project has one of these panels already: ask the agent again.</source>
+        <translation>Projektet har allerede et af disse paneler: spørg agenten igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="60"/>
+        <source>A project holds at most {} panels: untick some, or delete a panel.</source>
+        <translation>Et projekt rummer højst {} paneler: fjern markeringen af nogle, eller slet et panel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="73"/>
+        <source>list of {} → {}</source>
+        <translation>liste over {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="75"/>
+        <source>number of features of {}</source>
+        <translation>antal objekter i {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="76"/>
+        <source>values of {} ({})</source>
+        <translation>værdier i {} ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="76"/>
+        <source>range of {} ({})</source>
+        <translation>interval for {} ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="77"/>
+        <source>chart of {} ({})</source>
+        <translation>diagram af {} ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="100"/>
+        <source>Panels proposed for this project</source>
+        <translation>Foreslåede paneler til dette projekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="100"/>
+        <source>Create</source>
+        <translation>Opret</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="108"/>
+        <source>Panels proposed: {}</source>
+        <translation>Foreslåede paneler: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="112"/>
+        <source>Dismissed: no panel was created.</source>
+        <translation>Afvist: der blev ikke oprettet noget panel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="135"/>
+        <source>These panels were proposed for another project or conversation: ask the agent again.</source>
+        <translation>Disse paneler blev foreslået til et andet projekt eller en anden samtale: spørg agenten igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="138"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Create again.</source>
+        <translation>Tilstanden Svar ændrer intet: vælg en anden tilstand, og klik derefter på Opret igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="141"/>
+        <source>Wait for the end of the request, then click Create again.</source>
+        <translation>Vent til anmodningen er færdig, og klik derefter på Opret igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="178"/>
+        <source>Created: {}. Undoing the step takes them back.</source>
+        <translation>Oprettet: {}. Fortrydes trinnet, fjernes de igen.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_charts.py" line="38"/>
         <source>Others</source>
         <translation>Andre</translation>
@@ -3317,6 +3594,71 @@ Hvis du vælger Nej, bliver dataene i QGIS' midlertidige mappe og går tabt, nå
         <location filename="../ui/widgets/agent_panel.py" line="945"/>
         <source>Add</source>
         <translation>Tilføj</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="553"/>
+        <source>The replacement vector schema could not be verified.</source>
+        <translation>Det erstattende vektorlagsskema kunne ikke verificeres.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="555"/>
+        <source>Vector geometry · {} → {}</source>
+        <translation>Vektorgeometri · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="557"/>
+        <source>Vector fields · added {} · removed {} · changed type {}</source>
+        <translation>Vektorfelter · tilføjet {} · fjernet {} · ændret type {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="559"/>
+        <source>Feature values were not compared.</source>
+        <translation>Objekternes værdier blev ikke sammenlignet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>Filkontrol før indlæsning · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="565"/>
+        <source>Extent</source>
+        <translation>Udstrækning</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="382"/>
+        <source>FilterMate</source>
+        <translation>FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="83"/>
+        <source>Next</source>
+        <translation>Næste</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="380"/>
+        <source>No</source>
+        <translation>Nej</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="85"/>
+        <source>Raster</source>
+        <translation>Raster</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="844"/>
+        <source>Save as a recipe</source>
+        <translation>Gem som opskrift</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="361"/>
+        <source>Selected features only</source>
+        <translation>Kun valgte objekter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="378"/>
+        <source>Yes</source>
+        <translation>Ja</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="719"/>
@@ -4039,6 +4381,11 @@ Slå MCP-serveren til?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="798"/>
         <source>Sources</source>
         <translation>Kilder</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>No recorded Processing run for {}.</source>
+        <translation>Der er ingen registreret behandlingskørsel for {}.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="588"/>
@@ -6124,6 +6471,1883 @@ Slå MCP-serveren til?</translation>
         <source>{} · €{:.2f}/month excl. tax</source>
         <translation>{} · €{:.2f}/month excl. tax</translation>
     </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>Bygninger</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>Punktsky</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>Vektor</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="66"/>
+        <source>Algorithm</source>
+        <translation>Algoritme</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Coordinate system</source>
+        <translation>Koordinatsystem</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="317"/>
+        <source>Data sources</source>
+        <translation>Datakilder</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>File</source>
+        <translation>Fil</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Format</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Geometry</source>
+        <translation>Geometri</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Lines</source>
+        <translation>Linjer</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Mesh</source>
+        <translation>Mesh</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="286"/>
+        <source>NoData value</source>
+        <translation>NoData-værdi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Number</source>
+        <translation>Nummer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="307"/>
+        <source>Parameters</source>
+        <translation>Parametre</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Points</source>
+        <translation>Punkter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Polygons</source>
+        <translation>Polygoner</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="82"/>
+        <source>Previous</source>
+        <translation>Forrige</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Publisher</source>
+        <translation>Udgiver</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Reference</source>
+        <translation>Reference</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="76"/>
+        <source>References</source>
+        <translation>Referencer</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Table</source>
+        <translation>Tabel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="108"/>
+        <source>Unknown</source>
+        <translation>Ukendt</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="13"/>
+        <source>Vector features</source>
+        <translation>Vektorobjekter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2715"/>
+        <source>Agent library</source>
+        <translation>Agentbibliotek</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="260"/>
+        <source>Collections</source>
+        <translation>Samlinger</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="283"/>
+        <source>Export collection</source>
+        <translation>Eksportér samling</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="157"/>
+        <source>Find a collection, skill or source</source>
+        <translation>Find en samling, en færdighed eller en kilde</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="258"/>
+        <source>Import collection</source>
+        <translation>Importér samling</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="257"/>
+        <source>Search the library</source>
+        <translation>Søg i biblioteket</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>Find referencen i chatten</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>Find et aktuelt offentligt link til denne reference, og angiv de mulige kilder: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="62"/>
+        <source>Skills</source>
+        <translation>Færdigheder</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="196"/>
+        <source>/analysis Help me compare population in Arlon and Luxembourg using the NUTS 2024 polygons and the Eurostat 2024 CSV from the library. First check whether both files are in the project. Verify one table row per code before proposing a join from NUTS_ID to geo with OBS_VALUE. Report unmatched codes and cite both sources.</source>
+        <translation>/analysis Hjælp mig med at sammenligne befolkningen i Arlon og Luxembourg ved hjælp af NUTS-polygonerne fra 2024 og Eurostats CSV-fil fra 2024 i biblioteket. Kontrollér først, om begge filer findes i projektet. Kontrollér, at der er én tabelrække pr. kode, før du foreslår en sammenkædning fra NUTS_ID til geo med feltet OBS_VALUE. Angiv koder uden match, og angiv begge kilder.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="136"/>
+        <source>/bathymetry Compare the bathymetry products for my work area. Check reference datum, resolution, sign and units. Include the documentation for the best numerical grid.</source>
+        <translation>/bathymetry Sammenlign de batymetriske produkter for mit arbejdsområde. Kontrollér det lodrette referencesystem, opløsning, fortegn og enheder. Medtag dokumentationen for det bedst egnede numeriske gitter.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="144"/>
+        <source>/imagery-analysis Find a suitable Sentinel-2 scene for my work area and date range. Check the red and near-infrared bands, grid and reflectance scale, then prepare a reviewed NDVI calculation.</source>
+        <translation>/imagery-analysis Find en egnet Sentinel-2-scene til mit arbejdsområde og tidsinterval. Kontrollér det røde og nærinfrarøde bånd, gitteret og reflektansens skalering. Forbered derefter en NDVI-beregning til gennemgang.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="113"/>
+        <source>/network-analysis Prepare a ten-minute walking service area from the point I supply. Check the network, snap tolerance and output geometry. Show me the parameters to review.</source>
+        <translation>/network-analysis Forbered et område, der kan nås til fods på ti minutter fra det punkt, jeg angiver. Kontrollér netværket, snaptolerancen og resultatets geometri. Vis parametrene til gennemgang.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>1 January 2024 in the example</source>
+        <translation>1. januar 2024 i eksemplet</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>1/16 arc-minute</source>
+        <translation>1/16 bueminut</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="38"/>
+        <source>10 m for the red and near-infrared bands used for NDVI.</source>
+        <translation>10 m for det røde og nærinfrarøde bånd, der bruges til NDVI.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="57"/>
+        <source>15 arc-seconds</source>
+        <translation>15 buesekunder</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>1:10,000,000</source>
+        <translation>1:10.000.000</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>2014 edition</source>
+        <translation>2014-udgaven</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>2024 boundaries</source>
+        <translation>Grænser fra 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>2024 edition</source>
+        <translation>2024-udgaven</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="57"/>
+        <source>2026 edition</source>
+        <translation>2026-udgaven</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Access method</source>
+        <translation>Adgangsmetode</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="545"/>
+        <source>Accessed {}</source>
+        <translation>Tilgået {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="36"/>
+        <source>Acquisition date depends on the scene.</source>
+        <translation>Optagelsesdatoen afhænger af scenen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="434"/>
+        <source>Add reference…</source>
+        <translation>Tilføj reference…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="261"/>
+        <source>Algorithm default</source>
+        <translation>Algoritmens standardværdi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="75"/>
+        <source>Algorithm details</source>
+        <translation>Algoritmedetaljer</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="55"/>
+        <source>All availability states</source>
+        <translation>Alle tilgængelighedsstatusser</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="50"/>
+        <source>All outputs</source>
+        <translation>Alle resultater</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="122"/>
+        <source>All providers</source>
+        <translation>Alle udbydere</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="260"/>
+        <source>All resources</source>
+        <translation>Alle ressourcer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="423"/>
+        <source>Associate a project reference</source>
+        <translation>Tilknyt en projektreference</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/processing_trace.py" line="154"/>
+        <source>At least one valid pixel</source>
+        <translation>Mindst én gyldig pixel</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="54"/>
+        <source>Availability</source>
+        <translation>Tilgængelighed</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Available to the Agent</source>
+        <translation>Tilgængelig for agenten</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="124"/>
+        <source>BD TOPO buildings</source>
+        <translation>Bygninger fra BD TOPO</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="116"/>
+        <source>BD TOPO road segments</source>
+        <translation>Vejsegmenter fra BD TOPO</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="125"/>
+        <source>Building footprints for overlay. Check the edition and geographic coverage.</source>
+        <translation>Bygningsomrids til overlapningsanalyse. Kontrollér udgaven og den geografiske dækning.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="119"/>
+        <source>Buildings and zoning study</source>
+        <translation>Undersøgelse af bygninger og zoneinddeling</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="455"/>
+        <source>Built from the recorded Processing inputs and outputs.</source>
+        <translation>Oprettet ud fra registrerede input og resultater fra behandlingen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="292"/>
+        <source>Cancelled</source>
+        <translation>Annulleret</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="117"/>
+        <source>Candidate network input in France. Check access on foot and connectivity before routing.</source>
+        <translation>Muligt netværksgrundlag for Frankrig. Kontrollér adgang til fods og sammenhæng før ruteberegning.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="28"/>
+        <source>Candidate reference</source>
+        <translation>Mulig reference</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="86"/>
+        <source>Candidate version · {}</source>
+        <translation>Mulig version · {}</translation>
+    </message>
+    <message>
+        <source>Catalogue replacement · {} → {}</source>
+        <translation>Erstatning i kataloget · {} → {}</translation>
+    </message>
+    <message>
+        <source>Catalogue update</source>
+        <translation>Katalogopdatering</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="200"/>
+        <source>Check the LAT numerical grid and its resolution over the requested area.</source>
+        <translation>Kontrollér det numeriske gitter med LAT som reference og dets opløsning i det ønskede område.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="16"/>
+        <source>Check the bounds of the requested WFS layer and the edition for your area.</source>
+        <translation>Kontrollér udbredelsen af det ønskede WFS-lag og udgaven for dit område.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="122"/>
+        <source>Check the installed provider and algorithm after changing your QGIS setup.</source>
+        <translation>Kontrollér den installerede udbyder og algoritme, efter at du har ændret QGIS-konfigurationen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="202"/>
+        <source>Check the tile extent and its vertical reference before using the coastal elevation model.</source>
+        <translation>Kontrollér flisens udbredelse og dens højdereference før brug af kystområdets højdemodel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="218"/>
+        <source>Check these candidate products against my area and purpose: {}</source>
+        <translation>Kontrollér, om disse mulige produkter passer til mit område og formål: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="353"/>
+        <source>Check this product in chat</source>
+        <translation>Kontrollér dette produkt i chatten</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="392"/>
+        <source>Check whether {} / {} fits my area and intended use before adding it. {}</source>
+        <translation>Kontrollér, om {} / {} passer til mit område og den planlagte anvendelse, før du tilføjer det. {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="160"/>
+        <source>Checked bounds (EPSG:4326) · {}</source>
+        <translation>Kontrolleret udbredelse (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="207"/>
+        <source>Choose Propose, Act or Auto to run this Processing proposal.</source>
+        <translation>Vælg Foreslå, Udfør eller Auto for at køre dette behandlingsforslag.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="123"/>
+        <source>Choose a layer</source>
+        <translation>Vælg et lag</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="243"/>
+        <source>Choose a project layer</source>
+        <translation>Vælg et projektlag</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="151"/>
+        <source>Choose a scene with both readable reflectance assets over the work area.</source>
+        <translation>Vælg en scene, hvor begge reflektansbånd kan læses i arbejdsområdet.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="59"/>
+        <source>Choose a subset or the corresponding source-type grid on the GEBCO download page.</source>
+        <translation>Vælg et udsnit eller det tilsvarende gitter over kildetyper på GEBCO's downloadside.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>Choose a tile in the Shom archive catalogue.</source>
+        <translation>Vælg en flise i Shoms arkivkatalog.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="112"/>
+        <source>Choose input layers</source>
+        <translation>Vælg inputlag</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="134"/>
+        <source>Coastal bathymetry</source>
+        <translation>Kystnær batymetri</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="63"/>
+        <source>Collection revision · {}</source>
+        <translation>Samlingsrevision · {}</translation>
+    </message>
+    <message>
+        <source>Comparable WFS counts could not be verified.</source>
+        <translation>Sammenlignelige WFS-antal kunne ikke verificeres.</translation>
+    </message>
+    <message>
+        <source>Comparable pixel dimensions could not be verified.</source>
+        <translation>Sammenlignelige pixelmål kunne ikke verificeres.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="195"/>
+        <source>Compare population across European regions using GISCO 2024 boundaries and Eurostat counts for 2024.</source>
+        <translation>Sammenlign befolkningen i europæiske regioner ved hjælp af GISCO-grænserne fra 2024 og Eurostats befolkningstal for 2024.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="135"/>
+        <source>Compare rendered charts, numerical grids and surveys for a coastal area.</source>
+        <translation>Sammenlign renderede søkort, numeriske gitre og opmålinger for et kystområde.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="155"/>
+        <source>Compare the loaded grid with the required resolution and the sources of the background grid.</source>
+        <translation>Sammenlign det indlæste gitter med den nødvendige opløsning, og kontrollér kilderne til baggrundsgitteret.</translation>
+    </message>
+    <message>
+        <source>Comparison area (EPSG:4326) · {}</source>
+        <translation>Sammenligningsområde (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/processing_trace.py" line="139"/>
+        <source>Connected lines for each start point</source>
+        <translation>Sammenhængende linjer for hvert startpunkt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="347"/>
+        <source>Connectivity of reached lines</source>
+        <translation>Sammenhæng mellem nåede linjer</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="233"/>
+        <source>Continue to run</source>
+        <translation>Fortsæt kørslen</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="39"/>
+        <source>Copernicus Sentinel data terms</source>
+        <translation>Vilkår for Copernicus Sentinel-data</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="438"/>
+        <source>Copy QGIS command</source>
+        <translation>Kopiér QGIS-kommando</translation>
+    </message>
+    <message>
+        <source>Coverage of the observed raster bounds · {} → {}</source>
+        <translation>Dækning af den observerede rasterudbredelse · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="317"/>
+        <source>Data product</source>
+        <translation>Dataprodukt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="262"/>
+        <source>Data products</source>
+        <translation>Dataprodukter</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="90"/>
+        <source>Declared QGIS compatibility unknown</source>
+        <translation>Angivet QGIS-kompatibilitet ukendt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="88"/>
+        <source>Declared QGIS compatibility · {} to {}</source>
+        <translation>Angivet QGIS-kompatibilitet · {} til {}</translation>
+    </message>
+    <message>
+        <source>Declared bounds (EPSG:4326)</source>
+        <translation>Angivet udbredelse (EPSG:4326)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Declared coverage</source>
+        <translation>Angivet dækning</translation>
+    </message>
+    <message>
+        <source>Declared coverage · {} → {}</source>
+        <translation>Angivet dækning · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="92"/>
+        <source>Declared dependencies · {}</source>
+        <translation>Angivne afhængigheder · {}</translation>
+    </message>
+    <message>
+        <source>Declared end date</source>
+        <translation>Angivet slutdato</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Declared licence</source>
+        <translation>Angivet licens</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="336"/>
+        <source>Declared raster metadata · {}</source>
+        <translation>Angivne rastermetadata · {}</translation>
+    </message>
+    <message>
+        <source>Declared resolution (m)</source>
+        <translation>Angivet opløsning (m)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="436"/>
+        <source>Declared resolution · {} m</source>
+        <translation>Angivet opløsning · {} m</translation>
+    </message>
+    <message>
+        <source>Declared start date</source>
+        <translation>Angivet startdato</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="149"/>
+        <source>Declared vertical reference</source>
+        <translation>Angivet højdereference</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="308"/>
+        <source>Defaults</source>
+        <translation>Standardværdier</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Discrepancy</source>
+        <translation>Afvigelse</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="170"/>
+        <source>Dismiss</source>
+        <translation>Afvis</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Documentation</source>
+        <translation>Dokumentation</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>Download a filtered CSV and open it as a table without geometry.</source>
+        <translation>Hent en filtreret CSV-fil, og åbn den som en tabel uden geometri.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="46"/>
+        <source>Download the GISCO GeoJSON and open it as a vector layer.</source>
+        <translation>Hent GISCO-GeoJSON-filen, og åbn den som et vektorlag.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="31"/>
+        <source>Download the archive from the public dataset page.</source>
+        <translation>Hent arkivet fra datasættets offentlige side.</translation>
+    </message>
+    <message>
+        <source>Downloaded file</source>
+        <translation>Hentet fil</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="43"/>
+        <source>EMODnet Bathymetry Consortium</source>
+        <translation>EMODnet Bathymetry Consortium</translation>
+    </message>
+    <message>
+        <source>Earlier WFS count · {} · EPSG:4326 {}</source>
+        <translation>Tidligere WFS-antal · {} · EPSG:4326 {}</translation>
+    </message>
+    <message>
+        <source>Earlier raster pixel dimensions · {} × {} {} · checked {}</source>
+        <translation>Tidligere mål for rasterets pixels · {} × {} {} · kontrolleret {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="105"/>
+        <source>Edition or acquisition date</source>
+        <translation>Udgave eller optagelsesdato</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Eligible</source>
+        <translation>Egnet</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>European seas and the Caribbean tile.</source>
+        <translation>Europæiske have og flisen for Caribien.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="206"/>
+        <source>Eurostat 2024 CSV for Arlon and Luxembourg</source>
+        <translation>Eurostats CSV-fil fra 2024 for Arlon og Luxembourg</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="202"/>
+        <source>Eurostat population by NUTS 3</source>
+        <translation>Eurostats befolkning pr. NUTS 3-region</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>Eurostat statistical data reuse with attribution.</source>
+        <translation>Genbrug af Eurostats statistiske data med kildeangivelse.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="288"/>
+        <source>Expected {}</source>
+        <translation>Forventet: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="367"/>
+        <source>Export Processing report</source>
+        <translation>Eksportér behandlingsrapport</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="409"/>
+        <source>Export report…</source>
+        <translation>Eksportér rapport…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="169"/>
+        <source>Export…</source>
+        <translation>Eksportér…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="120"/>
+        <source>Extension reviewed</source>
+        <translation>Udvidelse gennemgået</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="292"/>
+        <source>Failed</source>
+        <translation>Mislykkedes</translation>
+    </message>
+    <message>
+        <source>Features excluded after checking the requested bounds · {}</source>
+        <translation>Objekter udeladt efter kontrol af den ønskede udbredelse · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="350"/>
+        <source>Features in the acquired copy · {}</source>
+        <translation>Objekter i den hentede kopi · {}</translation>
+    </message>
+    <message>
+        <source>Features in the response within the requested bounds · {}</source>
+        <translation>Objekter i svaret inden for den ønskede udbredelse · {}</translation>
+    </message>
+    <message>
+        <source>Features received before checking the requested bounds · {}</source>
+        <translation>Objekter modtaget før kontrol af den ønskede udbredelse · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="347"/>
+        <source>Features reported by the service for the request · {}</source>
+        <translation>Objekter som tjenesten har oplyst for forespørgslen · {}</translation>
+    </message>
+    <message>
+        <source>File opened remotely</source>
+        <translation>Fil åbnet fra en fjernkilde</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="143"/>
+        <source>Find a satellite scene and prepare NDVI from the red and near-infrared reflectance bands.</source>
+        <translation>Find en satellitscene, og forbered NDVI fra de røde og nærinfrarøde reflektansbånd.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="120"/>
+        <source>Find buildings and zoning, intersect the layers and prepare a map with sources and units.</source>
+        <translation>Find bygninger og zoneinddeling, beregn lagenes overlap, og forbered et kort med kilder og enheder.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="126"/>
+        <source>Flood prevention plan perimeters</source>
+        <translation>Afgrænsninger af planer for forebyggelse af oversvømmelse</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="128"/>
+        <source>Flood zoning in Perrigny-lès-Dijon</source>
+        <translation>Oversvømmelseszoner i Perrigny-lès-Dijon</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="200"/>
+        <source>GISCO NUTS 3 boundaries 2024</source>
+        <translation>GISCO-grænser for NUTS 3-regionerne i 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="205"/>
+        <source>GISCO boundary use terms</source>
+        <translation>Vilkår for brug af GISCO-grænser</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="154"/>
+        <source>GMRT elevation grid</source>
+        <translation>GMRT-højdegitter</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="324"/>
+        <source>GMRT grid · {} · elevations in metres · vertical datum unknown</source>
+        <translation>GMRT-gitter · {} · højder i meter · lodret referencesystem ukendt</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="156"/>
+        <source>GMRT ocean survey contribution</source>
+        <translation>Havopmålinger, der bidrager til GMRT</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="56"/>
+        <source>Global ocean and land.</source>
+        <translation>Hav og land i hele verden.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="41"/>
+        <source>Global synthesis with a background grid where higher-resolution data are absent.</source>
+        <translation>Global sammenstilling med baggrundsgitter i områder uden data i højere opløsning.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="19"/>
+        <source>Grid spacing depends on the request. Read the loaded raster for its native pixel size.</source>
+        <translation>Gitterafstanden afhænger af forespørgslen. Se den oprindelige pixelstørrelse i det indlæste raster.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="18"/>
+        <source>GridServer sends a GeoTIFF for the requested longitude and latitude bounds.</source>
+        <translation>GridServer sender en GeoTIFF for den ønskede længde- og breddegradsafgrænsning.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="121"/>
+        <source>Help me prepare a buildings and zoning study for my work area. Check the coverage, dates and declared licences before choosing the inputs. Verify the intersection and help me prepare the map and report.</source>
+        <translation>Hjælp mig med at undersøge bygninger og zoneinddeling i mit arbejdsområde. Kontrollér dækning, datoer og angivne licenser, før du vælger input. Kontrollér overlapningen, og hjælp mig med at forberede kortet og rapporten.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="54"/>
+        <source>IGN69 for mainland France. Verify the selected tile metadata.</source>
+        <translation>IGN69 for det franske fastland. Kontrollér den valgte flises metadata.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="283"/>
+        <source>Identical geometries</source>
+        <translation>Identiske geometrier</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="431"/>
+        <source>Imagery fallback · {} → {} · {}</source>
+        <translation>Alternativt billedkatalog · {} → {} · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="265"/>
+        <source>Imported file</source>
+        <translation>Importeret fil</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="177"/>
+        <source>Import…</source>
+        <translation>Importér…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="59"/>
+        <source>Include hidden and obsolete algorithms</source>
+        <translation>Medtag skjulte og forældede algoritmer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="352"/>
+        <source>Incomplete copy at acquisition</source>
+        <translation>Ufuldstændig kopi ved hentningen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="351"/>
+        <source>Input layers or their selections changed since this run.</source>
+        <translation>Inputlagene eller deres markeringer er ændret siden denne kørsel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="304"/>
+        <source>Input source, filter or selection changed: {}</source>
+        <translation>Inputkilde, filter eller markering ændret: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="302"/>
+        <source>Input unavailable in this project: {}</source>
+        <translation>Input ikke tilgængeligt i dette projekt: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="360"/>
+        <source>Inspection limit reached</source>
+        <translation>Inspektionsgrænsen er nået</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="366"/>
+        <source>JSON (*.json)</source>
+        <translation>JSON (*.json)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="114"/>
+        <source>Last reference check in QGIS</source>
+        <translation>Seneste kontrol af referencen i QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3476"/>
+        <source>Layers produced</source>
+        <translation>Oprettede lag</translation>
+    </message>
+    <message>
+        <source>Licence</source>
+        <translation>Licens</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="433"/>
+        <source>Licence reference · {}</source>
+        <translation>Licensreference · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="332"/>
+        <source>Licence unknown</source>
+        <translation>Ukendt licens</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Local example from DDT Côte-d’Or. Applies to Perrigny-lès-Dijon and the plan approved on 31 December 2009.</source>
+        <translation>Lokalt eksempel fra DDT Côte-d’Or. Det gælder Perrigny-lès-Dijon og planen, der blev godkendt den 31. december 2009.</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="11"/>
+        <source>Local polygon isochrones on QGIS 3</source>
+        <translation>Lokale polygonisokroner i QGIS 3</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="19"/>
+        <source>Local polygon isochrones on QGIS 4</source>
+        <translation>Lokale polygonisokroner i QGIS 4</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="127"/>
+        <source>Locate plan perimeters. For zoning, check a zoning layer for the named territory and date.</source>
+        <translation>Find planernes afgrænsninger. Kontrollér et lag med zoneinddeling for det angivne område og dato.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="46"/>
+        <source>Lowest Astronomical Tide (LAT) for the standard DTM.</source>
+        <translation>Laveste astronomiske tidevand (LAT) for standardterrænmodellen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="315"/>
+        <source>Mark as reviewed</source>
+        <translation>Markér som gennemgået</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="366"/>
+        <source>Markdown (*.md)</source>
+        <translation>Markdown (*.md)</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="58"/>
+        <source>Mean Sea Level assumed. Some shallow-water inputs use a different reference.</source>
+        <translation>Havets middelniveau antages som reference. Visse data fra lavt vand bruger en anden reference.</translation>
+    </message>
+    <message>
+        <source>Measured pixel dimensions changed.</source>
+        <translation>De målte pixelmål har ændret sig.</translation>
+    </message>
+    <message>
+        <source>Measured pixel dimensions match.</source>
+        <translation>De målte pixelmål stemmer overens.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="111"/>
+        <source>Metadata references</source>
+        <translation>Metadatareferencer</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="14"/>
+        <source>Metre-level positional accuracy</source>
+        <translation>Positionsnøjagtighed på meterniveau</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="216"/>
+        <source>Missing fields · {}</source>
+        <translation>Manglende felter · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="449"/>
+        <source>Model name</source>
+        <translation>Modelnavn</translation>
+    </message>
+    <message>
+        <location filename="../skills/imagery-analysis/requirements.json" line="5"/>
+        <source>NDVI from aligned reflectance bands</source>
+        <translation>NDVI fra reflektansbånd på samme gitter</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="204"/>
+        <source>NUTS 3 GeoJSON 2024</source>
+        <translation>NUTS 3 i GeoJSON fra 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>NUTS level 3 statistical regions. Inspect the selected codes before the join.</source>
+        <translation>Statistiske regioner på NUTS-niveau 3. Kontrollér de valgte koder før sammenkædningen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="236"/>
+        <source>Name for the map of the Processing output</source>
+        <translation>Navn på kortet for behandlingsresultatet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="330"/>
+        <source>Native pixel dimensions · {} × {} {}</source>
+        <translation>Oprindelige pixelmål · {} × {} {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="1"/>
+        <source>Near-infrared reflectance</source>
+        <translation>Nærinfrarød reflektans</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>No compatible assets in the primary catalogue</source>
+        <translation>Ingen kompatible filer i det primære katalog</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="85"/>
+        <source>No longer registered in QGIS</source>
+        <translation>Ikke længere registreret i QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="430"/>
+        <source>No matching scenes in the primary catalogue</source>
+        <translation>Ingen matchende scener i det primære katalog</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="47"/>
+        <source>Non-commercial GISCO terms. Credit © EuroGeographics for the administrative boundaries.</source>
+        <translation>GISCO's vilkår for ikkekommerciel brug. Angiv © EuroGeographics som kilde til de administrative grænser.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="21"/>
+        <source>Not registered</source>
+        <translation>Ikke registreret</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Not verified</source>
+        <translation>Ikke verificeret</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="17"/>
+        <source>Numerical elevation grid</source>
+        <translation>Numerisk højdegitter</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="336"/>
+        <source>Observed value range · {} to {}</source>
+        <translation>Observeret værdiinterval · {} til {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Obsolete</source>
+        <translation>Forældet</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>Ocean survey contribution. Gaps remain NoData.</source>
+        <translation>Bidrag fra havopmålinger. Manglende data forbliver NoData.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>One population count per NUTS 3 code and selected date.</source>
+        <translation>Ét befolkningstal pr. NUTS 3-kode og valgt dato.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="119"/>
+        <source>Open QGIS Plugin Manager</source>
+        <translation>Åbn QGIS' pluginhåndtering</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="120"/>
+        <source>Open documentation</source>
+        <translation>Åbn dokumentation</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="352"/>
+        <source>Open model draft</source>
+        <translation>Åbn modeludkast</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="246"/>
+        <source>Open recipe</source>
+        <translation>Åbn opskrift</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="168"/>
+        <source>Open reference…</source>
+        <translation>Åbn reference…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="315"/>
+        <source>Output checks</source>
+        <translation>Kontrol af resultater</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="49"/>
+        <source>Output geometry</source>
+        <translation>Resultatgeometri</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="278"/>
+        <source>Output inspection</source>
+        <translation>Inspektion af resultat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="225"/>
+        <source>Output layer name</source>
+        <translation>Navn på resultatlag</translation>
+    </message>
+    <message>
+        <source>Outside bounds</source>
+        <translation>Uden for udbredelsen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="118"/>
+        <source>Outside the declared QGIS range</source>
+        <translation>Uden for det angivne QGIS-versionsinterval</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="308"/>
+        <source>Part of the requested area lies outside the declared catalogue bounds.</source>
+        <translation>En del af det ønskede område ligger uden for den angivne katalogudbredelse.</translation>
+    </message>
+    <message>
+        <source>Partial overlap</source>
+        <translation>Delvist overlap</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="29"/>
+        <source>Perrigny-lès-Dijon, Côte-d’Or. Check the published bounds for the requested area.</source>
+        <translation>Perrigny-lès-Dijon, Côte-d’Or. Kontrollér den offentliggjorte udbredelse for det ønskede område.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="251"/>
+        <source>Pin a reference from an Agent search to see it here.</source>
+        <translation>Fastgør en reference fra en søgning med agenten for at se den her.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="102"/>
+        <source>Pin reference to project</source>
+        <translation>Fastgør reference til projektet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="286"/>
+        <source>Pixel size in CRS units</source>
+        <translation>Pixelstørrelse i koordinatsystemets enheder</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="30"/>
+        <source>Plan approved on 2009-12-31</source>
+        <translation>Plan godkendt 31.12.2009</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="113"/>
+        <source>Plugin has yet to load · {}</source>
+        <translation>Plugin endnu ikke indlæst · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="128"/>
+        <source>Plugin installed</source>
+        <translation>Plugin installeret</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="126"/>
+        <source>Plugin loaded</source>
+        <translation>Plugin indlæst</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="112"/>
+        <source>Plugin loaded · {}</source>
+        <translation>Plugin indlæst · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="128"/>
+        <source>Plugin missing</source>
+        <translation>Plugin mangler</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="157"/>
+        <source>Prepare a Processing proposal for {}</source>
+        <translation>Forbered et behandlingsforslag for {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="449"/>
+        <source>Prepare a reusable model</source>
+        <translation>Forbered en genanvendelig model</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="112"/>
+        <source>Prepare a ten-minute service area from a map point on a walkable network.</source>
+        <translation>Forbered et område, der kan nås på ti minutter fra et kortpunkt på et netværk, der er tilgængeligt til fods.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="86"/>
+        <source>Prepare in Agent</source>
+        <translation>Forbered i agenten</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="167"/>
+        <source>Prepare treatment</source>
+        <translation>Forbered behandling</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="439"/>
+        <source>Primary scene reference · {}</source>
+        <translation>Reference til den primære scene · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="69"/>
+        <source>Processing</source>
+        <translation>Behandling</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="37"/>
+        <source>Processing catalogue</source>
+        <translation>Behandlingskatalog</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="115"/>
+        <source>Processing catalogue refreshed.</source>
+        <translation>Behandlingskataloget er opdateret.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="187"/>
+        <source>Processing chain</source>
+        <translation>Behandlingskæde</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="170"/>
+        <source>Processing completed</source>
+        <translation>Behandling fuldført</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3437"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>Behandlingen er fuldført. Fortryd fjerner resultaterne.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="400"/>
+        <source>Processing details</source>
+        <translation>Behandlingsdetaljer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="119"/>
+        <source>Processing extension</source>
+        <translation>Behandlingsudvidelse</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="85"/>
+        <source>Processing history</source>
+        <translation>Behandlingshistorik</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="447"/>
+        <source>Processing model review is unavailable in the current Agent settings.</source>
+        <translation>Gennemgang af behandlingsmodeller er ikke tilgængelig med agentens nuværende indstillinger.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="261"/>
+        <source>Processing models</source>
+        <translation>Behandlingsmodeller</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="186"/>
+        <source>Processing proposal</source>
+        <translation>Behandlingsforslag</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="171"/>
+        <source>Processing proposal dismissed</source>
+        <translation>Behandlingsforslaget blev afvist</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="382"/>
+        <source>Processing report</source>
+        <translation>Behandlingsrapport</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="273"/>
+        <source>Processing reported a discrepancy. Open Processing details to see what was observed.</source>
+        <translation>Behandlingen registrerede en afvigelse. Åbn behandlingsdetaljerne for at se observationen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="112"/>
+        <source>Processing requirements</source>
+        <translation>Behandlingskrav</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="469"/>
+        <source>Processing run</source>
+        <translation>Behandlingskørsel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="90"/>
+        <source>Processing steps</source>
+        <translation>Behandlingstrin</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="235"/>
+        <source>Processing · {}</source>
+        <translation>Behandling · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="331"/>
+        <source>Profile model</source>
+        <translation>Profilmodel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="234"/>
+        <source>Profile skill</source>
+        <translation>Skill i profilen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="331"/>
+        <source>Project model</source>
+        <translation>Projektmodel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="229"/>
+        <source>Project recipe</source>
+        <translation>Projektopskrift</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="338"/>
+        <source>Project reference</source>
+        <translation>Projektreference</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="253"/>
+        <source>Project references</source>
+        <translation>Projektreferencer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="176"/>
+        <source>Project references…</source>
+        <translation>Projektreferencer…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="234"/>
+        <source>Project skill</source>
+        <translation>Skill i projektet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="122"/>
+        <source>Provider active</source>
+        <translation>Udbyder aktiv</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="122"/>
+        <source>Provider inactive or missing</source>
+        <translation>Udbyder inaktiv eller mangler</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="60"/>
+        <source>Public domain with attribution under the GEBCO terms.</source>
+        <translation>Offentligt domæne med kildeangivelse efter GEBCO's vilkår.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Publication</source>
+        <translation>Publikation</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="84"/>
+        <source>Publisher · {}</source>
+        <translation>Udgiver · {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>QGIS 3.44 · 2 zoning features read from the DDT WFS.</source>
+        <translation>QGIS 3.44 · 2 zoneobjekter læst fra DDT's WFS.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="55"/>
+        <source>QGIS 3.44 · 3,465 of 3,520 valid pixels on a 0.03° Atlantic extent.</source>
+        <translation>QGIS 3.44 · 3.465 af 3.520 pixels var gyldige i et område på 0,03° i Atlanterhavet.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>QGIS 3.44 · 409 road segments read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · 409 vejsegmenter læst nær Perrigny-lès-Dijon.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>QGIS 3.44 · 7 plan perimeters read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · 7 planafgrænsninger læst nær Perrigny-lès-Dijon.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>QGIS 3.44 · 931 buildings read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · 931 bygninger læst nær Perrigny-lès-Dijon.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="54"/>
+        <source>QGIS 3.44 · both bands opened and NDVI checked on S2A_31TCJ_20210614_0_L2A.</source>
+        <translation>QGIS 3.44 · Begge bånd åbnet og NDVI kontrolleret for S2A_31TCJ_20210614_0_L2A.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="56"/>
+        <source>QGIS 3.44 · the raster opened, with 0 of 3,520 valid pixels on the same Atlantic extent.</source>
+        <translation>QGIS 3.44 · Raster åbnet med 0 gyldige pixels af i alt 3.520 i det samme område i Atlanterhavet.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="86"/>
+        <source>QGIS 4.4 · opened a 3 × 3 NetCDF subset near Brest. The subset had no CRS assigned in QGIS.</source>
+        <translation>QGIS 4.4 · Åbnede et NetCDF-udsnit på 3 × 3 celler nær Brest. Udsnittet havde ikke fået tildelt et koordinatsystem i QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="81"/>
+        <source>QGIS 4.4 · opened a numerical 10 × 9 GeoTIFF near Brest. Values ranged from 5.06 to 78.60.</source>
+        <translation>QGIS 4.4 · Åbnede en numerisk GeoTIFF på 10 × 9 celler nær Brest. Værdierne gik fra 5,06 til 78,60.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="101"/>
+        <source>QGIS 4.4 · opened the EPSG:3035 polygons for BE341 and LU000.</source>
+        <translation>QGIS 4.4 · Åbnede polygonerne i EPSG:3035 for BE341 og LU000.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="89"/>
+        <source>QGIS 4.4 · read the test point on tile 0141_6831 at 1 m resolution after assigning the published Lambert-93 CRS.</source>
+        <translation>QGIS 4.4 · Aflæste testpunktet på flise 0141_6831 ved 1 m opløsning efter tildeling af det offentliggjorte Lambert-93-koordinatsystem.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="102"/>
+        <source>QGIS 4.4 · the 2024 table joined 66,355 residents to BE341 and 672,050 to LU000.</source>
+        <translation>QGIS 4.4 · Tabellen for 2024 knyttede 66.355 indbyggere til BE341 og 672.050 til LU000.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="188"/>
+        <source>QGIS profile</source>
+        <translation>QGIS-profil</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="193"/>
+        <source>QGIS validates the run and its temporary inputs before calculation.</source>
+        <translation>QGIS validerer kørslen og dens midlertidige input før beregningen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="489"/>
+        <source>Raster results by zone</source>
+        <translation>Rasterresultater pr. zone</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="5"/>
+        <source>Reachable lines from one origin</source>
+        <translation>Linjer, der kan nås fra ét startpunkt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="348"/>
+        <source>Reached network points</source>
+        <translation>Nåede netværkspunkter</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Readable output</source>
+        <translation>Læsbart resultat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="136"/>
+        <source>Recheck Processing availability</source>
+        <translation>Kontrollér behandlingens tilgængelighed igen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="1"/>
+        <source>Red reflectance</source>
+        <translation>Reflektans i rødt</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="194"/>
+        <source>Regional population in Europe</source>
+        <translation>Befolkning i europæiske regioner</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="376"/>
+        <source>Replace the existing report?</source>
+        <translation>Erstatte den eksisterende rapport?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="271"/>
+        <source>Replace this collection?</source>
+        <translation>Erstatte denne samling?</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>Reported population for NUTS 3 regions.</source>
+        <translation>Oplyst befolkning i NUTS 3-regioner.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="157"/>
+        <source>Request the masked grid when the analysis requires the GMRT high-resolution contribution.</source>
+        <translation>Anmod om det maskerede gitter, hvis analysen kræver GMRT-data i høj opløsning.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="358"/>
+        <source>Requested area filter unconfirmed</source>
+        <translation>Områdefilter for forespørgslen ikke bekræftet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="140"/>
+        <source>Requested bounds (EPSG:4326) · {}</source>
+        <translation>Ønsket udbredelse (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="346"/>
+        <source>Requested raster extent</source>
+        <translation>Ønsket rasterudbredelse</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="88"/>
+        <source>Required fields · {}</source>
+        <translation>Påkrævede felter · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="105"/>
+        <source>Resolution or scale</source>
+        <translation>Opløsning eller målestok</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Resource type</source>
+        <translation>Ressourcetype</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="185"/>
+        <source>Review</source>
+        <translation>Gennemgå</translation>
+    </message>
+    <message>
+        <source>Review Processing options that are no longer available · {}</source>
+        <translation>Gennemgå behandlingsmuligheder, der ikke længere er tilgængelige · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="169"/>
+        <source>Review and edit</source>
+        <translation>Gennemgå og redigér</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="353"/>
+        <source>Review reference…</source>
+        <translation>Gennemgå reference…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="227"/>
+        <source>Review the Processing availability shown in this collection.</source>
+        <translation>Kontrollér tilgængeligheden af behandlingerne i denne samling.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="28"/>
+        <source>Reviewed by hand on {}</source>
+        <translation>Gennemgået manuelt den {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>Run again with other inputs</source>
+        <translation>Kør igen med andre input</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="35"/>
+        <source>STAC search by area and acquisition date, then open the chosen band.</source>
+        <translation>STAC-søgning efter område og optagelsesdato, efterfulgt af åbning af det valgte bånd.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="34"/>
+        <source>Satellite reflectance rasters</source>
+        <translation>Satellitrastere med reflektans</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="228"/>
+        <source>Save a recipe copy</source>
+        <translation>Gem en kopi af opskriften</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="261"/>
+        <source>Saved recipes</source>
+        <translation>Gemte opskrifter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="41"/>
+        <source>Search algorithms by name, purpose or ID</source>
+        <translation>Søg efter algoritmer ved navn, formål eller ID</translation>
+    </message>
+    <message>
+        <source>Selected Processing options</source>
+        <translation>Valgte behandlingsmuligheder</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="150"/>
+        <source>Sentinel-2 L2A scenes</source>
+        <translation>Sentinel-2 L2A-scener</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="142"/>
+        <source>Sentinel-2 and NDVI</source>
+        <translation>Sentinel-2 og NDVI</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="332"/>
+        <source>Session model</source>
+        <translation>Sessionsmodel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Software</source>
+        <translation>Software</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="346"/>
+        <source>Some parameters were omitted from the trace. Review the inputs before running.</source>
+        <translation>Nogle parametre blev udeladt fra kørselsloggen. Gennemgå input før kørsel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="343"/>
+        <source>Source collection · {} · {}</source>
+        <translation>Kildesamling · {} · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="306"/>
+        <source>Source data revision unknown: {}</source>
+        <translation>Kildedatas revision ukendt: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="118"/>
+        <source>Source records in this project</source>
+        <translation>Registrerede kilder i dette projekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="349"/>
+        <source>Start points that could not be routed</source>
+        <translation>Startpunkter, der ikke kunne beregnes en rute fra</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="43"/>
+        <source>Statistical region polygons</source>
+        <translation>Polygoner for statistiske regioner</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="49"/>
+        <source>Statistical table</source>
+        <translation>Statistisk tabel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="283"/>
+        <source>Sum of planar areas (m²)</source>
+        <translation>Sum af plane arealer (m²)</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>Surveyed coastal areas of Finistère.</source>
+        <translation>Opmålte kystområder i Finistère.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3383"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>Agentens tilladelser er ændret. Gennemgå behandlingsforslaget igen.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="348"/>
+        <source>The Processing algorithm, project layers, selection or source information changed. Review the proposal again.</source>
+        <translation>Behandlingsalgoritmen, projektlagene, markeringen eller kildeoplysningerne er ændret. Gennemgå forslaget igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="203"/>
+        <source>The Processing proposal is unavailable while the project or Agent is busy.</source>
+        <translation>Behandlingsforslaget er ikke tilgængeligt, mens projektet eller agenten arbejder.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="256"/>
+        <source>The Processing provider changed. Review the updated proposal.</source>
+        <translation>Behandlingsudbyderen er ændret. Gennemgå det opdaterede forslag.</translation>
+    </message>
+    <message>
+        <source>The WFS counts come from different methods.</source>
+        <translation>WFS-antallene er målt med forskellige metoder.</translation>
+    </message>
+    <message>
+        <source>The WFS counts cover different areas.</source>
+        <translation>WFS-antallene dækker forskellige områder.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="26"/>
+        <source>The WFS declares global bounds. Check coverage locally and obtain the regulatory zoning from the local plan.</source>
+        <translation>WFS angiver en global udbredelse. Kontrollér lokal dækning, og hent den bindende zoneinddeling fra lokalplanen.</translation>
+    </message>
+    <message>
+        <source>The acquired copy count differs from the count within the requested bounds.</source>
+        <translation>Antallet i den hentede kopi afviger fra antallet inden for den ønskede udbredelse.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="310"/>
+        <source>The catalogue bounds could not be established for the requested area.</source>
+        <translation>Katalogudbredelsen kunne ikke fastslås for det ønskede område.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="317"/>
+        <source>The catalogue declares global bounds. Coverage of the requested area is unverified.</source>
+        <translation>Kataloget angiver global udbredelse. Dækningen af det ønskede område er ikke verificeret.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="355"/>
+        <source>The copy count differs from the service count for that request.</source>
+        <translation>Antallet i kopien afviger fra det antal, tjenesten angav for forespørgslen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="354"/>
+        <source>The copy count matches the service count for that request.</source>
+        <translation>Antallet i kopien svarer til det antal, tjenesten angav for forespørgslen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="344"/>
+        <source>The current algorithm has a different parameter signature.</source>
+        <translation>Den aktuelle algoritme har en anden parametersignatur.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="203"/>
+        <source>The example CSV selects total residents on 1 January 2024 for BE341 and LU000. Join on geo.</source>
+        <translation>CSV-eksemplet vælger den samlede befolkning pr. 1. januar 2024 for BE341 og LU000. Brug feltet geo til sammenkædningen.</translation>
+    </message>
+    <message>
+        <source>The grids use different coordinate systems or units.</source>
+        <translation>Gitrene bruger forskellige koordinatsystemer eller enheder.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="324"/>
+        <source>The loaded pixel size differs from the catalogue resolution.</source>
+        <translation>Pixelstørrelsen i det indlæste raster afviger fra katalogets opløsning.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="319"/>
+        <source>The loaded raster bounds contain the requested area.</source>
+        <translation>Det indlæste rasters udbredelse indeholder det ønskede område.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="322"/>
+        <source>The loaded raster bounds could not be compared with the requested area.</source>
+        <translation>Det indlæste rasters udbredelse kunne ikke sammenlignes med det ønskede område.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="320"/>
+        <source>The loaded raster bounds cover only part of the requested area.</source>
+        <translation>Det indlæste rasters udbredelse dækker kun en del af det ønskede område.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="321"/>
+        <source>The loaded raster bounds lie outside the requested area.</source>
+        <translation>Det indlæste rasters udbredelse ligger uden for det ønskede område.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="15"/>
+        <source>The network layer represents the routes allowed for the selected travel mode.</source>
+        <translation>Netværkslaget viser de ruter, der er tilladt for den valgte transportform.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="228"/>
+        <source>The project or Agent mode changed. Review the Processing proposal again.</source>
+        <translation>Projektet eller agenttilstanden er ændret. Gennemgå behandlingsforslaget igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="295"/>
+        <source>The project or Agent mode changed. Run the recipe again to review it.</source>
+        <translation>Projektet eller agenttilstanden er ændret. Kør opskriften igen for at gennemgå den.</translation>
+    </message>
+    <message>
+        <source>The replacement WFS count includes an attribute filter.</source>
+        <translation>Det erstattende WFS-antal omfatter et attributfilter.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="307"/>
+        <source>The requested area fits within the declared catalogue bounds.</source>
+        <translation>Det ønskede område ligger inden for den angivne katalogudbredelse.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="309"/>
+        <source>The requested area lies outside the declared catalogue bounds.</source>
+        <translation>Det ønskede område ligger uden for den angivne katalogudbredelse.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="314"/>
+        <source>The scene footprint covers only part of the search area.</source>
+        <translation>Scenens aftryk dækker kun en del af søgeområdet.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="313"/>
+        <source>The scene footprint covers the search area.</source>
+        <translation>Scenens aftryk dækker søgeområdet.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="315"/>
+        <source>The scene footprint lies outside the search area.</source>
+        <translation>Scenens aftryk ligger uden for søgeområdet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="237"/>
+        <source>Then create a print layout</source>
+        <translation>Opret derefter et udskriftslayout</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="74"/>
+        <source>Then create a print layout of the output: {}</source>
+        <translation>Opret derefter et udskriftslayout for resultatet: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="123"/>
+        <source>This candidate declares a different QGIS version range.</source>
+        <translation>Denne kandidat angiver et andet QGIS-versionsinterval.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="50"/>
+        <source>This library has reached its collection limit.</source>
+        <translation>Biblioteket har nået grænsen for antallet af samlinger.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>To check</source>
+        <translation>Skal kontrolleres</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Unavailable</source>
+        <translation>Ikke tilgængelig</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Unavailable to the Agent</source>
+        <translation>Ikke tilgængelig for agenten</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="15"/>
+        <source>Use bands from the same acquisition. Apply only the scale and offset still needed for the values QGIS reads.</source>
+        <translation>Brug bånd fra samme optagelse. Anvend kun den skalafaktor og forskydning, der stadig er nødvendig for de værdier, QGIS læser.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="166"/>
+        <source>Use in chat</source>
+        <translation>Brug i chatten</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="204"/>
+        <source>Use the numerical grid and its source-type companion to assess the local data.</source>
+        <translation>Brug det numeriske gitter og det tilhørende gitter over kildetyper til at vurdere de lokale data.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="37"/>
+        <source>Use the published scene footprint. Check cloud cover and usable pixels separately.</source>
+        <translation>Brug scenens offentliggjorte aftryk. Kontrollér skydække og brugbare pixels hver for sig.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="201"/>
+        <source>Use the statistical regions at 1:10,000,000 for regional comparison. Review the GISCO use terms.</source>
+        <translation>Brug de statistiske regioner i målestoksforhold 1:10.000.000 til regional sammenligning. Gennemgå GISCO's brugsvilkår.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="345"/>
+        <source>Valid vegetation index pixels</source>
+        <translation>Gyldige pixels i vegetationsindekset</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Verified</source>
+        <translation>Verificeret</translation>
+    </message>
+    <message>
+        <source>Verified complete for the requested bounds</source>
+        <translation>Verificeret komplet for den ønskede udbredelse</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="48"/>
+        <source>WCS GetCoverage of emodnet__mean on the chosen extent.</source>
+        <translation>WCS GetCoverage af emodnet__mean for den valgte udbredelse.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="432"/>
+        <source>WFS count bounds ({}) · {}</source>
+        <translation>Udbredelse for WFS-antal ({}) · {}</translation>
+    </message>
+    <message>
+        <source>WFS counts in the compared area · {} → {}</source>
+        <translation>WFS-antal i sammenligningsområdet · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="111"/>
+        <source>Walking accessibility</source>
+        <translation>Tilgængelighed til fods</translation>
+    </message>
+    <message>
+        <source>Within bounds</source>
+        <translation>Inden for udbredelsen</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="130"/>
+        <source>Zoning</source>
+        <translation>Zoneinddeling</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="155"/>
+        <source>{} algorithms</source>
+        <translation>{} algoritmer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="358"/>
+        <source>{} areas checked, {} disconnected, {} empty</source>
+        <translation>{} områder kontrolleret, {} uden forbindelse, {} tomme</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="101"/>
+        <source>{} layer '{}' is missing required fields · {}</source>
+        <translation>Laget {} »{}« mangler påkrævede felter · {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/layouts.py" line="130"/>
+        <source>{} more sources</source>
+        <translation>Yderligere {} kilder</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="501"/>
+        <source>{} of {} checked zones have no raster result</source>
+        <translation>{} af {} kontrollerede zoner har ikke et rasterresultat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="317"/>
+        <source>{} of {} pixels are valid</source>
+        <translation>{} af {} pixels er gyldige</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="315"/>
+        <source>{} of {} sampled pixels are valid, out of {} pixels in the raster</source>
+        <translation>{} af {} pixels i stikprøven er gyldige, ud af {} pixels i rasteret</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="97"/>
+        <source>{} requires one layer of the expected geometry ({}).</source>
+        <translation>{} kræver ét lag med den forventede geometri ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="164"/>
+        <source>{} · {}</source>
+        <translation>{} · {}</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
@@ -6131,6 +8355,11 @@ Slå MCP-serveren til?</translation>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="39"/>
         <source>(empty)</source>
         <translation>(tom)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Ingen objekter</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
@@ -6156,6 +8385,116 @@ Slå MCP-serveren til?</translation>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="33"/>
         <source>Count</source>
         <translation>Antal</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="597"/>
+        <source>{} selected of {}</source>
+        <translation>{} valgt af {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="359"/>
+        <source>More than {} features to read: filter the layer first.</source>
+        <translation>Mere end {} objekter at læse: filtrér laget først.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="353"/>
+        <source>The statistics of a web service layer are not read: use a local copy of it.</source>
+        <translation>Statistikken for et webtjenestelag læses ikke: brug en lokal kopi af det.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="350"/>
+        <source>The field {} is no longer in the layer.</source>
+        <translation>Feltet {} findes ikke længere i laget.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1005"/>
+        <source>Copy statistics</source>
+        <translation>Kopiér statistikken</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="977"/>
+        <source>{} days</source>
+        <translation>{} dage</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="977"/>
+        <source>1 day</source>
+        <translation>1 dag</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="914"/>
+        <source>selected / total</source>
+        <translation>valgt / i alt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="964"/>
+        <source>Mean length</source>
+        <translation>Gennemsnitlig længde</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="963"/>
+        <source>Maximum length</source>
+        <translation>Største længde</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="963"/>
+        <source>Minimum length</source>
+        <translation>Mindste længde</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Missing (NULL)</source>
+        <translation>Mangler (NULL)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Interquartile range</source>
+        <translation>Interkvartilbredde</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Third quartile</source>
+        <translation>Tredje kvartil</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>First quartile</source>
+        <translation>Første kvartil</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>Distinct values</source>
+        <translation>Forskellige værdier</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>Majority</source>
+        <translation>Flertal</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="960"/>
+        <source>Minority</source>
+        <translation>Mindretal</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="960"/>
+        <source>Range</source>
+        <translation>Variationsbredde</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="959"/>
+        <source>Sample standard deviation</source>
+        <translation>Stikprøvens standardafvigelse</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="959"/>
+        <source>Standard deviation</source>
+        <translation>Standardafvigelse</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="958"/>
+        <source>Median</source>
+        <translation>Median</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="34"/>
@@ -6506,6 +8845,66 @@ Slå MCP-serveren til?</translation>
         <location filename="../adapters/agent/agent_widgets.py" line="182"/>
         <source>This widget needs a numeric field or expression.</source>
         <translation>Denne widget kræver et numerisk felt eller udtryk.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="126"/>
+        <source>A point cloud takes a range or a list of values: it has no features to count nor to draw.</source>
+        <translation>En punktsky tager et interval eller en liste af værdier: den har ingen objekter at tælle eller tegne.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Artifact</source>
+        <translation>Artefakt</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="43"/>
+        <source>Class {0}</source>
+        <translation>Klasse {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="74"/>
+        <source>Classes</source>
+        <translation>Klasser</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="36"/>
+        <source>Miscellaneous built structure</source>
+        <translation>Diverse bygværker</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Permanent above-ground structure</source>
+        <translation>Permanent overjordisk struktur</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="111"/>
+        <source>QGIS does not give the elevations of “{0}”, an EPT cloud: filter a COPC copy of it.</source>
+        <translation>QGIS giver ikke højderne for »{0}«, en EPT-sky: filtrér en COPC-kopi af den.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="130"/>
+        <source>QGIS has not read the values of “{1}” in “{0}” yet: try again in a moment.</source>
+        <translation>QGIS har endnu ikke læst værdierne for »{1}« i »{0}«: prøv igen om lidt.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="96"/>
+        <source>The point cloud “{0}” has no attribute “{1}” to filter.</source>
+        <translation>Punktskyen »{0}« har ingen attribut »{1}« at filtrere.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Virtual point</source>
+        <translation>Virtuelt punkt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1338"/>
+        <source>{0} points</source>
+        <translation>{0} punkter</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="100"/>
+        <source>“{0}” is a measure: a range filters it, not a list of values.</source>
+        <translation>»{0}« er et mål: det filtreres med et interval, ikke med en liste af værdier.</translation>
     </message>
 </context>
 <context>
@@ -6873,8 +9272,8 @@ Slå MCP-serveren til?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="574"/>
-        <source>The style link follows the VALUE RANGE group: make it the active one first</source>
-        <translation>Typografilinket følger gruppen VÆRDIINTERVAL: gør den aktiv først</translation>
+        <source>The style link follows the range of values: choose Values first</source>
+        <translation>Stilkoblingen følger værdiintervallet: vælg først Værdier</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="803"/>
@@ -7025,6 +9424,16 @@ Slå MCP-serveren til?</translation>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="493"/>
         <source>Local copy</source>
         <translation>Lokal kopi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/coverage_dock_extras.py" line="331"/>
+        <source>height ≥ {0} m</source>
+        <translation>højde ≥ {0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/coverage_dock_extras.py" line="332"/>
+        <source>{0} colour(s) picked</source>
+        <translation>{0} farve(r) valgt</translation>
     </message>
 </context>
 <context>
@@ -7572,6 +9981,401 @@ Slå MCP-serveren til?</translation>
         <translation>Vis EXPLORING</translation>
     </message>
     <message>
+        <location filename="../ui/layout/stack_room.py" line="248"/>
+        <source>Drag to share the height · Double-click: fit the two panels</source>
+        <translation>Træk for at fordele højden · Dobbeltklik: tilpas de to paneler</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="113"/>
+        <source>Explore + filter</source>
+        <translation>Udforsk + filtrér</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="96"/>
+        <source>Every panel</source>
+        <translation>Alle paneler</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="79"/>
+        <source>Fold {title}</source>
+        <translation>Fold {title} sammen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="79"/>
+        <source>Open {title}</source>
+        <translation>Åbn {title}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="81"/>
+        <source>Options of {title}</source>
+        <translation>Indstillinger for {title}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="82"/>
+        <source>Above the panels</source>
+        <translation>Over panelerne</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="83"/>
+        <source>On the whole dock</source>
+        <translation>I hele docken</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="84"/>
+        <source>Back to the panels</source>
+        <translation>Tilbage til panelerne</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="44"/>
+        <source>Take back every choice of these panels</source>
+        <translation>Fortryd alle valg i disse paneler</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="95"/>
+        <source>Take back: {criterion}</source>
+        <translation>Fjern: {criterion}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="75"/>
+        <source>Nothing chosen: everything is shown</source>
+        <translation>Intet valgt: alt vises</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_criteria.py" line="62"/>
+        <source>Selected: {layers}</source>
+        <translation>Valgt: {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_criteria.py" line="64"/>
+        <source>Shown: {layers}</source>
+        <translation>Vist: {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/main_action.py" line="2"/>
+        <source>Filter</source>
+        <translation>Filtrér</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/main_action.py" line="5"/>
+        <source>Export</source>
+        <translation>Eksporter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="40"/>
+        <source>Clear</source>
+        <translation>Ryd</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/action_margin.py" line="32"/>
+        <source>Actions on the map</source>
+        <translation>Handlinger på kortet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="132"/>
+        <source>Zoom to what is chosen</source>
+        <translation>Zoom til det valgte</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="132"/>
+        <source>Zoom to what is shown</source>
+        <translation>Zoom til det viste</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="131"/>
+        <source>No widget of these panels reads a layer drawn on the map</source>
+        <translation>Ingen widget i disse paneler læser et lag, der er tegnet på kortet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="134"/>
+        <source>Follow the choice: the map goes to it each time it changes</source>
+        <translation>Følg valget: kortet går dertil, hver gang det ændres</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="136"/>
+        <source>Choose on the map: {layer}</source>
+        <translation>Vælg på kortet: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="138"/>
+        <source>Draw a zone: {layer}</source>
+        <translation>Tegn en zone: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="141"/>
+        <source>Write the choice to a new layer: {layer}</source>
+        <translation>Skriv valget til et nyt lag: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="142"/>
+        <source>Nothing is chosen to write to a layer</source>
+        <translation>Intet er valgt, der kan skrives til et lag</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="278"/>
+        <source>{count} features selected: a choice holds {most} at most.</source>
+        <translation>{count} objekter markeret: et valg indeholder højst {most}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="310"/>
+        <source>{layer} has no field that tells its features apart: what is selected there cannot filter.</source>
+        <translation>{layer} har intet felt, der skelner dets objekter: det, der er markeret der, kan ikke filtrere.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="314"/>
+        <source>On the map</source>
+        <translation>På kortet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="369"/>
+        <source>{layer}: {count} features are too many for a layer in memory, {most} at most. EXPORTING writes them to a file.</source>
+        <translation>{layer}: {count} objekter er for mange til et lag i hukommelsen, højst {most}. EXPORTING skriver dem til en fil.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="378"/>
+        <source>{layer}: the layer could not be written.</source>
+        <translation>{layer}: laget kunne ikke skrives.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="380"/>
+        <source>{layer}, choice</source>
+        <translation>{layer}, valg</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="385"/>
+        <source>New layer “{name}”: {count} features.</source>
+        <translation>Nyt lag “{name}”: {count} objekter.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1396"/>
+        <source>Follow the choice</source>
+        <translation>Følg valget</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="40"/>
+        <source>No criterion</source>
+        <translation>Intet kriterium</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="51"/>
+        <source>Replace</source>
+        <translation>Erstat</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="53"/>
+        <source>Add</source>
+        <translation>Tilføj</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="281"/>
+        <source>Layers to filter</source>
+        <translation>Lag, der skal filtreres</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="308"/>
+        <source>Buffer segments</source>
+        <translation>Buffersegmenter</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="108"/>
+        <source>Expression</source>
+        <translation>Udtryk</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="52"/>
+        <source>Refine</source>
+        <translation>Indsnævr</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="54"/>
+        <source>Exclude</source>
+        <translation>Udeluk</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="498"/>
+        <source>Takes the place of the filter already set.</source>
+        <translation>Træder i stedet for det filter, der allerede er sat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="499"/>
+        <source>Keeps what passes both filters.</source>
+        <translation>Beholder det, der passerer begge filtre.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="500"/>
+        <source>Keeps what passes one or the other.</source>
+        <translation>Beholder det, der passerer det ene eller det andet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="501"/>
+        <source>Takes this choice away from what is shown.</source>
+        <translation>Fjerner dette valg fra det viste.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="502"/>
+        <source>The source layer and the others are combined in two ways: see the options.</source>
+        <translation>Kildelaget og de andre kombineres på to måder: se indstillingerne.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="55"/>
+        <source>With the filter already set</source>
+        <translation>Med det filter, der allerede er sat</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="56"/>
+        <source>More options</source>
+        <translation>Flere indstillinger</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="301"/>
+        <source>Centroids instead of outlines</source>
+        <translation>Centroider i stedet for omrids</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="303"/>
+        <source>Centroid of what is chosen</source>
+        <translation>Centroide af det valgte</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="308"/>
+        <source>Buffer ends</source>
+        <translation>Bufferender</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="309"/>
+        <source>Distance by an expression</source>
+        <translation>Afstand via et udtryk</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="309"/>
+        <source>Covered at least</source>
+        <translation>Dækket mindst</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="310"/>
+        <source>On the source layer</source>
+        <translation>På kildelaget</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="311"/>
+        <source>On the other layers</source>
+        <translation>På de andre lag</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="399"/>
+        <source>Relation</source>
+        <translation>Relation</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="399"/>
+        <source>at</source>
+        <translation>ved</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="93"/>
+        <source>Choose</source>
+        <translation>Vælg</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="106"/>
+        <source>One</source>
+        <translation>Ét</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="106"/>
+        <source>One feature</source>
+        <translation>Ét objekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="107"/>
+        <source>Several</source>
+        <translation>Flere</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="107"/>
+        <source>Several features, checked in a list</source>
+        <translation>Flere objekter, afkrydset på en liste</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="108"/>
+        <source>The features an expression keeps</source>
+        <translation>De objekter, et udtryk beholder</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="286"/>
+        <source>Shown by</source>
+        <translation>Vist med</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="366"/>
+        <source>{count} features</source>
+        <translation>{count} objekter</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="580"/>
+        <source>Nothing chosen</source>
+        <translation>Intet valgt</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="587"/>
+        <source>All of {layer}</source>
+        <translation>Hele {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="621"/>
+        <source>Follow the active layer</source>
+        <translation>Følg det aktive lag</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="629"/>
+        <source>Engine: {0}…</source>
+        <translation>Motor: {0}…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/export_band.py" line="29"/>
+        <source>To export: {layers}</source>
+        <translation>Til eksport: {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/export_band.py" line="27"/>
+        <source>No layer to export</source>
+        <translation>Intet lag at eksportere</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/layer_list.py" line="253"/>
+        <source>No other layer in the project</source>
+        <translation>Intet andet lag i projektet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/layer_list.py" line="356"/>
+        <source>Test “{layer}” by its centroids</source>
+        <translation>Test “{layer}” via centroiderne</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="148"/>
+        <source>Counting the features to filter…</source>
+        <translation>Tæller de objekter, der skal filtreres…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="309"/>
+        <source>{count} chosen</source>
+        <translation>{count} valgt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="384"/>
+        <source>{count} matching</source>
+        <translation>{count} matchende</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="312"/>
+        <source>{count} shown</source>
+        <translation>{count} vist</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/dock_chrome.py" line="460"/>
+        <source>Opens with “{title}”</source>
+        <translation>Åbnes sammen med “{title}”</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
         <source>Close</source>
         <translation>Luk</translation>
@@ -7580,6 +10384,81 @@ Slå MCP-serveren til?</translation>
         <location filename="../ui/layout/dock_chrome.py" line="115"/>
         <source>Detach or dock the panel</source>
         <translation>Frigør eller fastgør panelet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1067"/>
+        <source>Attributes</source>
+        <translation>Attributter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="973"/>
+        <source>Bands</source>
+        <translation>Bånd</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1066"/>
+        <source>Classes</source>
+        <translation>Klasser</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="388"/>
+        <source>Hide the relation and the distance</source>
+        <translation>Skjul relationen og afstanden</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
+        <source>Pipette</source>
+        <translation>Pipette</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="387"/>
+        <source>Show the relation and the distance</source>
+        <translation>Vis relationen og afstanden</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1066"/>
+        <source>The classes kept, in the list or with the pipette</source>
+        <translation>De bevarede klasser, på listen eller med pipetten</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1084"/>
+        <source>The other tiles too</source>
+        <translation>Også de andre fliser</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="961"/>
+        <source>The pixels an expression keeps</source>
+        <translation>De pixels, som et udtryk bevarer</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="958"/>
+        <source>The pixels whose value is in a range</source>
+        <translation>De pixels, hvis værdi ligger i et interval</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1068"/>
+        <source>The points an expression keeps</source>
+        <translation>De punkter, som et udtryk bevarer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="149"/>
+        <source>The points of a cloud are not chosen on the map: the widgets of the panel filter them</source>
+        <translation>Punkterne i en sky vælges ikke på kortet: panelets widgets filtrerer dem</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1067"/>
+        <source>The points whose attributes are in ranges</source>
+        <translation>De punkter, hvis attributter ligger i intervaller</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="958"/>
+        <source>Values</source>
+        <translation>Værdier</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
+        <source>What looks like the pixel clicked, or the object under the click</source>
+        <translation>Det, der ligner den klikkede pixel, eller objektet under klikket</translation>
     </message>
 </context>
 <context>
@@ -12191,6 +15070,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <translation>Antal</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="265"/>
+        <source>Statistics</source>
+        <translation>Statistik</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="116"/>
         <source>Chart</source>
         <translation>Diagram</translation>
@@ -12219,6 +15103,81 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
         <source>Changes to apply · click Filter</source>
         <translation>Ændringer afventer · klik på Filtrer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="798"/>
+        <source>Slow on {names} · click Filter</source>
+        <translation>Langsomt for {names} · klik på Filtrer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="806"/>
+        <source>Applies automatically</source>
+        <translation>Anvendes automatisk</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1350"/>
+        <source>Apply automatically</source>
+        <translation>Anvend automatisk</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1355"/>
+        <source>Zoom to the result</source>
+        <translation>Zoom til resultatet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="156"/>
+        <source>Reset all: unfilter the layers of this panel and clear its choices. Undo puts both back.</source>
+        <translation>Nulstil alt: fjerner filteret fra lagene i dette panel og rydder dets valg. Fortryd sætter begge dele tilbage.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="158"/>
+        <source>Reset all</source>
+        <translation>Nulstil alt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Previous by name (Up)</source>
+        <translation>Forrige efter navn (Pil op)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Next by name (Down)</source>
+        <translation>Næste efter navn (Pil ned)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="860"/>
+        <source>No previous or next feature: the layer has more than {} features. Type a name, then Enter.</source>
+        <translation>Intet forrige eller næste objekt: laget har mere end {} objekter. Skriv et navn, og tryk på Enter.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="353"/>
+        <source>The dashboard of this project is now the panel “{title}”.</source>
+        <translation>Dashboardet for dette projekt er nu panelet »{title}«.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="355"/>
+        <source>Some of its widgets stay as they were: their layer is unavailable, or this version cannot read them.</source>
+        <translation>Nogle af dets widgets forbliver, som de var: deres lag er utilgængeligt, eller denne version kan ikke læse dem.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="379"/>
+        <source>Previous in the list (Up)</source>
+        <translation>Forrige i listen (Pil op)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="380"/>
+        <source>Previous feature</source>
+        <translation>Forrige objekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="382"/>
+        <source>Next in the list (Down)</source>
+        <translation>Næste i listen (Pil ned)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="383"/>
+        <source>Next feature</source>
+        <translation>Næste objekt</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="191"/>
@@ -12426,6 +15385,101 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <translation>Rediger widget</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split into panels…</source>
+        <translation>Opdel i paneler…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split “{title}” into {count} panels?</source>
+        <translation>Opdel “{title}” i {count} paneler?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split</source>
+        <translation>Opdel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>• {title} · {count} widget(s)</source>
+        <translation>• {title} · {count} widget(s)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>A dock shows this panel whole: there is nothing to split.</source>
+        <translation>En dock viser hele dette panel: der er intet at opdele.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>The panel changed: look at its split again.</source>
+        <translation>Panelet er ændret: se på opdelingen igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>{count} widgets · split into {panels} panels…</source>
+        <translation>{count} widgets · opdel i {panels} paneler…</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>One panel per group of layers.</source>
+        <translation>Ét panel pr. gruppe af lag.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The filters in one panel, what they show beside.</source>
+        <translation>Filtrene i ét panel, det de viser ved siden af.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The numbers in one panel, the charts beside.</source>
+        <translation>Tallene i ét panel, diagrammerne ved siden af.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The zones in one panel, the values beside.</source>
+        <translation>Zonerne i ét panel, værdierne ved siden af.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>Equal parts, in the order shown.</source>
+        <translation>Lige store dele, i den viste rækkefølge.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · figures</source>
+        <translation>{} · nøgletal</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · numbers</source>
+        <translation>{} · tal</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · charts</source>
+        <translation>{} · diagrammer</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · values</source>
+        <translation>{} · værdier</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="769"/>
+        <source>More settings</source>
+        <translation>Flere indstillinger</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="463"/>
+        <source>Hide the settings</source>
+        <translation>Skjul indstillingerne</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="463"/>
+        <source>Show the settings</source>
+        <translation>Vis indstillingerne</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="73"/>
         <source>Start with</source>
         <translation>Start med</translation>
@@ -12444,6 +15498,31 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>Opret panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="1"/>
+        <source>Opens with</source>
+        <translation>Åbnes sammen med</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="984"/>
+        <source>No other panel</source>
+        <translation>Intet andet panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="989"/>
+        <source>{title} (now with “{mate}”)</source>
+        <translation>{title} (nu sammen med “{mate}”)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="994"/>
+        <source>New panel below…</source>
+        <translation>Nyt panel forneden…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="994"/>
+        <source>New panel above…</source>
+        <translation>Nyt panel foroven…</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -13292,6 +16371,16 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1956"/>
         <source>Too many objects for the subset of the cloud: the preview and the filtered cloud keep every point of their class in the box around them; the targets are cut by the objects themselves</source>
         <translation>For mange objekter til punktskyens delmængde: forhåndsvisningen og den filtrerede punktsky beholder alle punkter i deres klasse i boksen omkring dem; målene afskæres af selve objekterne</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1306"/>
+        <source>Height above the terrain</source>
+        <translation>Højde over terræn</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1923"/>
+        <source>{0} points</source>
+        <translation>{0} punkter</translation>
     </message>
 </context>
 <context>
@@ -14199,6 +17288,126 @@ Rasteret tegnes som på kortet, med sin stil. SAM installeres én gang fra grupp
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="178"/>
         <source>Canceled while the objects were read</source>
         <translation>Annulleret under læsning af objekterne</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="26"/>
+        <source>Raster analysis</source>
+        <translation>Rasteranalyse</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
+        <source>Red band</source>
+        <translation>Rødt bånd</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="59"/>
+        <source>Align both inputs to the same coordinate system and pixel grid before calculating NDVI.</source>
+        <translation>Justér begge input til samme koordinatsystem og pixelgitter før beregning af NDVI.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="47"/>
+        <source>Analysis extent</source>
+        <translation>Analyseområde</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="35"/>
+        <source>Calculate (NIR − red) / (NIR + red) on aligned reflectance layers from the same acquisition. The optional extent is clipped to the input and snapped to its pixel grid. Missing values and division by zero produce NoData. Any supplied scale and offset convert the values QGIS reads to reflectance before the calculation.</source>
+        <translation>Beregner (NIR − rød) / (NIR + rød) ud fra justerede reflektanslag fra samme optagelse. Det valgfri analyseområde beskæres til input og justeres til deres pixelgitter. Manglende værdier og division med nul giver NoData. En angivet skaleringsfaktor og forskydning omregner de værdier, som QGIS læser, til reflektans før beregningen.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="86"/>
+        <source>Choose an output raster format supported by QGIS.</source>
+        <translation>Vælg et rasteroutputformat, som QGIS understøtter.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="82"/>
+        <source>Choose distinct red and near-infrared bands.</source>
+        <translation>Vælg forskellige bånd for rød og nærinfrarød.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="103"/>
+        <source>Choose red and near-infrared bands from the same STAC scene.</source>
+        <translation>Vælg det røde og det nærinfrarøde bånd fra samme STAC-scene.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="54"/>
+        <source>Choose valid red and near-infrared rasters.</source>
+        <translation>Vælg gyldige røde og nærinfrarøde rastere.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="1"/>
+        <source>NDVI</source>
+        <translation>NDVI</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="23"/>
+        <source>NDVI from red and near-infrared reflectance</source>
+        <translation>NDVI ud fra reflektans i rød og nærinfrarød</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared band</source>
+        <translation>Nærinfrarødt bånd</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared offset</source>
+        <translation>Forskydning for nærinfrarød reflektans</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared reflectance</source>
+        <translation>Nærinfrarød reflektans</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared scale</source>
+        <translation>Skaleringsfaktor for nærinfrarød reflektans</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red offset</source>
+        <translation>Forskydning for rød reflektans</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
+        <source>Red reflectance</source>
+        <translation>Rød reflektans</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red scale</source>
+        <translation>Skaleringsfaktor for rød reflektans</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="95"/>
+        <source>Reflectance requires a positive finite scale and a finite offset.</source>
+        <translation>Konvertering til reflektans kræver en positiv, endelig skaleringsfaktor og en endelig forskydning.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="99"/>
+        <source>Select the near-infrared reflectance band declared for this STAC scene.</source>
+        <translation>Vælg båndet for nærinfrarød reflektans, der er angivet for denne STAC-scene.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="97"/>
+        <source>Select the red reflectance band declared for this STAC scene.</source>
+        <translation>Vælg båndet for rød reflektans, der er angivet for denne STAC-scene.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="93"/>
+        <source>The QGIS raster calculation failed.</source>
+        <translation>Rasterberegningen i QGIS mislykkedes.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="63"/>
+        <source>The analysis extent does not overlap the input rasters.</source>
+        <translation>Analyseområdet overlapper ikke inputrastrene.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="77"/>
+        <source>The selected band is missing from one of the inputs.</source>
+        <translation>Det valgte bånd mangler i et af inputtene.</translation>
     </message>
 </context>
 <context>
@@ -16126,6 +19335,56 @@ onnxruntime kommer fra PyPI med pip, modellen fra huggingface.co/{1}, og hver fi
         <source>Add the objects drawn by SAM to the project as a polygon layer, for Processing, an export or editing</source>
         <translation>Tilføj objekterne tegnet med SAM til projektet som et polygonlag, til Processing, en eksport eller redigering</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="983"/>
+        <source>Band {0}</source>
+        <translation>Bånd {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1348"/>
+        <source>Classes of the raster</source>
+        <translation>Rasterets klasser</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1354"/>
+        <source>Object</source>
+        <translation>Objekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1352"/>
+        <source>Pixels</source>
+        <translation>Pixels</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1359"/>
+        <source>Similar</source>
+        <translation>Lignende</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1721"/>
+        <source>The bands the range applies to, checked in Bands</source>
+        <translation>De bånd, intervallet gælder for, markeret i Bånd</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="2504"/>
+        <source>The histogram is read from a sample of the pixels</source>
+        <translation>Histogrammet læses fra en stikprøve af pixels</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="982"/>
+        <source>{0} bands</source>
+        <translation>{0} bånd</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="2503"/>
+        <source>{0} pixels</source>
+        <translation>{0} pixels</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1602"/>
+        <source>{0} sampled pixels</source>
+        <translation>{0} pixels i stikprøven</translation>
+    </message>
 </context>
 <context>
     <name>RasterMaterialization</name>
@@ -16426,6 +19685,24 @@ onnxruntime kommer fra PyPI med pip, modellen fra huggingface.co/{1}, og hver fi
     </message>
 </context>
 <context>
+    <name>ScrollCues</name>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="159"/>
+        <source>Top</source>
+        <translation>Øverst</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="166"/>
+        <source>Widget {}</source>
+        <translation>Widget {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="171"/>
+        <source>Bottom</source>
+        <translation>Nederst</translation>
+    </message>
+</context>
+<context>
     <name>SearchableJsonView</name>
     <message>
         <location filename="../ui/widgets/json_view/searchable_view.py" line="81"/>
@@ -16474,6 +19751,196 @@ onnxruntime kommer fra PyPI med pip, modellen fra huggingface.co/{1}, og hver fi
         <location filename="../../ui/layout/section_panels.py" line="784"/>
         <source>Merge every section back into FilterMate</source>
         <translation>Flet alle sektioner tilbage i FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open in the panels window</source>
+        <translation>Åbn i panelvinduet</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open all panels in the panels window</source>
+        <translation>Åbn alle paneler i panelvinduet</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="2999"/>
+        <source>Go to</source>
+        <translation>Gå til</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Bring back to the dock</source>
+        <translation>Sæt tilbage i dokken</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>FilterMate panels</source>
+        <translation>FilterMate-paneler</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Full screen (F11)</source>
+        <translation>Fuld skærm (F11)</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Leave full screen (Esc)</source>
+        <translation>Forlad fuld skærm (Esc)</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Columns</source>
+        <translation>Kolonner</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Zones</source>
+        <translation>Zoner</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>The panels side by side, as in the dock</source>
+        <translation>Panelerne side om side, som i dokken</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Every widget by what it does: the figures at the top, what chooses at the left, what shows in tiles</source>
+        <translation>Hver widget efter hvad den gør: tallene øverst, det der vælger til venstre, det der viser i fliser</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Filter</source>
+        <translation>Filtrér</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Unfilter</source>
+        <translation>Fjern filter</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Undo</source>
+        <translation>Fortryd</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Redo</source>
+        <translation>Gentag</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Reset all</source>
+        <translation>Nulstil alt</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Apply</source>
+        <translation>Anvend</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>More</source>
+        <translation>Mere</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>{}: changes to apply</source>
+        <translation>{}: ændringer at anvende</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Applies automatically</source>
+        <translation>Anvendes automatisk</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Applies automatically: {}</source>
+        <translation>Anvendes automatisk: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Filter {}</source>
+        <translation>Filtrér {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Filter the panels with changes to apply: {}</source>
+        <translation>Filtrér panelerne med ændringer at anvende: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>No panel has changes to apply</source>
+        <translation>Intet panel har ændringer at anvende</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Unfilter: {}</source>
+        <translation>Fjern filter: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>No panel is filtered</source>
+        <translation>Intet panel er filtreret</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Undo in {}</source>
+        <translation>Fortryd i {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Nothing to undo</source>
+        <translation>Intet at fortryde</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Redo in {}</source>
+        <translation>Gentag i {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Nothing to redo</source>
+        <translation>Intet at gentage</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Columns while the layout of its panels is edited</source>
+        <translation>Kolonner, mens panelernes layout redigeres</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Columns: the window is too narrow for zones</source>
+        <translation>Kolonner: vinduet er for smalt til zoner</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Columns: a panel shows a widget of FilterMate itself</source>
+        <translation>Kolonner: et panel viser en widget fra FilterMate selv</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Use “{}”</source>
+        <translation>Brug “{}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Fold “{}”</source>
+        <translation>Fold “{}” sammen</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Unfold “{}”</source>
+        <translation>Fold “{}” ud</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Automatic size</source>
+        <translation>Automatisk størrelse</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Reset the layout of the window</source>
+        <translation>Nulstil vinduets layout</translation>
     </message>
 </context>
 <context>
@@ -17300,6 +20767,26 @@ onnxruntime kommer fra PyPI med pip, modellen fra huggingface.co/{1}, og hver fi
         <location filename="../../ui/controllers/setup_wizard.py" line="107"/>
         <source>A rail of chips</source>
         <translation>En bjælke med chips</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="127"/>
+        <source>One row of tabs</source>
+        <translation>Én række faneblade</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="127"/>
+        <source>The default: a tab opens two panels that go together, one on each side of the handle.</source>
+        <translation>Standarden: et faneblad åbner to paneler, der hører sammen, ét på hver side af håndtaget.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="129"/>
+        <source>One row for the top of the panel and one for the bottom; a click on a chip opens its section.</source>
+        <translation>Én række til den øverste del af panelet og én til den nederste; et klik på en chip åbner dens sektion.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>The default: one panel, where a click on a tab opens two sections.</source>
+        <translation>Standarden: ét panel, hvor et klik på et faneblad åbner to sektioner.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="107"/>
@@ -18514,6 +22001,11 @@ Mappe: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="33"/>
         <source>The panel has two stacks, each with a rail that lists its sections: AGENT and EXPLORING at the top, FILTERING, EXPORTING and CONFIGURATION below. Click a chip of a rail to open its section, drag it along the rail to put the sections in another order.</source>
         <translation>Panelet har to stakke, hver med en bjælke, der viser dets sektioner: AGENT og EXPLORING øverst, FILTERING, EXPORTING og CONFIGURATION nedenunder. Klik på en chip i en bjælke for at åbne dens sektion, og træk den langs bjælken for at sætte sektionerne i en anden rækkefølge.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>One row at the top opens everything: AGENT first, then a tab for each pair of panels that go together, EXPORTING, the list of all the panels and a button to create one. A tab opens its two panels, one on each side of the handle; the line above each one has its name, its menu and an arrow that folds it.</source>
+        <translation>Én række øverst åbner det hele: først AGENT, derefter et faneblad for hvert par paneler, der hører sammen, EXPORTING, listen over alle paneler og en knap til at oprette et. Et faneblad åbner sine to paneler, ét på hver side af håndtaget; linjen over hvert panel har dets navn, dets menu og en pil, der folder det sammen.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="49"/>

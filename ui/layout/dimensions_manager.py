@@ -641,6 +641,14 @@ class DimensionsManager(LayoutManagerBase):
             import traceback
             traceback.print_exc()
 
+    @staticmethod
+    def _fit_inner_buttons(field, height: int) -> None:
+        """The buttons inside a field are not taller than it: their lower border was cut."""
+        from qgis.PyQt.QtWidgets import QToolButton
+        for button in field.findChildren(QToolButton):
+            if button.parentWidget() is field and button.minimumHeight() > height:
+                button.setMinimumHeight(height)
+
     def apply_qgis_widget_dimensions(self) -> None:
         """
         Apply dimensions to QGIS custom widgets.
@@ -662,12 +670,14 @@ class DimensionsManager(LayoutManagerBase):
             for widget in self.dockwidget.findChildren(QgsFeaturePickerWidget):
                 widget.setMinimumHeight(combobox_height)
                 widget.setMaximumHeight(combobox_height)
+                self._fit_inner_buttons(widget, combobox_height)
                 widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
             # QgsFieldExpressionWidget
             for widget in self.dockwidget.findChildren(QgsFieldExpressionWidget):
                 widget.setMinimumHeight(input_height)
                 widget.setMaximumHeight(input_height)
+                self._fit_inner_buttons(widget, input_height)
                 widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
             # QgsProjectionSelectionWidget

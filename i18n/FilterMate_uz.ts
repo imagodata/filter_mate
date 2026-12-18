@@ -1726,6 +1726,26 @@ Uning vositalari loyihangizdan faqat agent o'zlariga yuborganini ko'radi, ularni
         <translation>Ruxsat</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="183"/>
+        <source>Requested raster area (EPSG:4326) · {}</source>
+        <translation>So‘ralgan rastr hududi (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4755"/>
+        <source>Filter and export a ZIP for {}</source>
+        <translation>{} ma’lumotini filtrlash va ZIP shaklida eksport qilish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6013"/>
+        <source>Map preview area ({}) · {}</source>
+        <translation>Xaritani oldindan ko‘rish hududi ({}) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6015"/>
+        <source>Map bounds cover part of the requested area</source>
+        <translation>Xarita chegaralari so‘ralgan hududning bir qismini qamrab oladi</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="46"/>
         <source>Too many new accounts from this address today: try again tomorrow, or enter your own API key.</source>
         <translation>Bugun bu manzildan juda ko'p yangi hisoblar ochildi: ertaga qayta urinib ko'ring yoki o'z API kalitingizni kiriting.</translation>
@@ -2481,6 +2501,16 @@ Rozimisiz?</translation>
         <translation>Vidjet olib tashlandi: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4711"/>
+        <source>Panel {} split</source>
+        <translation>{} paneli bo‘lindi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4641"/>
+        <source>Proposing panels for the project</source>
+        <translation>Loyiha uchun panellar taklif qilinmoqda</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1009"/>
         <source>Recipe kept: {}</source>
         <translation>Retsept saqlandi: {}</translation>
@@ -3093,6 +3123,113 @@ Hammasiga rozimisiz? Yo‘q tanlansa, hech biri bajarilmaydi.</translation>
         <source>Sign in to FilterMate Cloud again</source>
         <translation>Sign in to FilterMate Cloud again</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>{} manbasi uchun kataloglarni taqqoslash mavjud emas.</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>Katalog mavjud emas, {} yil tekshirilmagan</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>Sozlangan server va model vosita chaqiruvlarini qoʻllashini tekshiring.</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>{} da koʻrsatilgan sanalar</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>Zaxira katalog {} mavjud emas</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>QGIS oʻqigan obyektlar ({})</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>Xizmat xabar bergan obyektlar ({})</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>Fayl chegarasi hududning bir qismini qamrab oladi</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>Toʻliq qamrov tasdiqlanmagan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>Yaratilgan qatlamlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>Manbani loyihaga mahkamlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>Ishlov berish tugadi. Bekor qilish natijalarni olib tashlaydi.</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>Soʻralgan hudud (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>Ayni hudud {} zaxira katalogiga yuborildi</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>Namunadagi obyektlar ({})</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>Namunadagi piksellar ({})</translation>
+    </message>
+    <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>{} katalogida {} qidirilmoqda, zaxira katalog {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>Xizmat filtri · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>Xizmatga yuborilgan hudud (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>Agentning ruxsatlari oʻzgardi. Ishlov berish taklifini qayta koʻrib chiqing.</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>Mahalliy model yaroqli sinov vosita chaqiruvisiz javob berdi.</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>Mahalliy model sinov vosita chaqiruvini qaytardi.</translation>
+    </message>
+    <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>Provayder agentning vosita chaqiruvi soʻrovini rad etdi.</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>{} yil qaytarilgan natijalarda yoʻq</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>{} yil katalog metamaʼlumotlaridan tasdiqlanmadi</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -3229,6 +3366,146 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
         <translation>Oxirgi so'rovning shu bosqichidan oldingi qatlamlar holati</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_panels.py" line="35"/>
+        <source>Zones</source>
+        <translation>Zonalar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="36"/>
+        <source>By {}</source>
+        <translation>{} bo'yicha</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="37"/>
+        <source>Explore {}</source>
+        <translation>{} ni o'rganish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="38"/>
+        <source>{} → {} network layers.</source>
+        <translation>{} → {} ta tarmoq qatlami.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="39"/>
+        <source>{} → {} network layer.</source>
+        <translation>{} → {} ta tarmoq qatlami.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="40"/>
+        <source>{} layers, each filtered by its own {} field.</source>
+        <translation>{} ta qatlam, har biri o'z {} maydoni bo'yicha filtrlanadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="41"/>
+        <source>{}: number of features.</source>
+        <translation>{}: obyektlar soni.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="42"/>
+        <source>{}: number of features, chart of {}.</source>
+        <translation>{}: obyektlar soni, {} diagrammasi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="43"/>
+        <source>{}: number of features, range of {}.</source>
+        <translation>{}: obyektlar soni, {} oralig'i.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="44"/>
+        <source>{}: number of features, chart of {}, range of {}.</source>
+        <translation>{}: obyektlar soni, {} diagrammasi, {} oralig'i.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="53"/>
+        <source>The panels of FilterMate are being rearranged: click Create again once the layout is done.</source>
+        <translation>FilterMate panellari qayta joylashtirilmoqda: joylashuv tugagach, Yaratish tugmasini yana bosing.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="55"/>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Bu loyiha maxsus panellarning yangiroq formatidan foydalanadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="56"/>
+        <source>The layers of the project changed since these panels were proposed: ask the agent again.</source>
+        <translation>Panellar taklif qilinganidan beri loyiha qatlamlari o'zgardi: agentdan yana so'rang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="58"/>
+        <source>The project has one of these panels already: ask the agent again.</source>
+        <translation>Loyihada bu panellardan biri allaqachon bor: agentdan yana so'rang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="60"/>
+        <source>A project holds at most {} panels: untick some, or delete a panel.</source>
+        <translation>Loyihada ko'pi bilan {} ta panel bo'lishi mumkin: ba'zilarini belgidan chiqaring yoki panelni o'chiring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="73"/>
+        <source>list of {} → {}</source>
+        <translation>{} → {} ro'yxati</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="75"/>
+        <source>number of features of {}</source>
+        <translation>{} obyektlari soni</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="76"/>
+        <source>values of {} ({})</source>
+        <translation>{} qiymatlari ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="76"/>
+        <source>range of {} ({})</source>
+        <translation>{} oralig'i ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="77"/>
+        <source>chart of {} ({})</source>
+        <translation>{} diagrammasi ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="100"/>
+        <source>Panels proposed for this project</source>
+        <translation>Ushbu loyiha uchun taklif qilingan panellar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="100"/>
+        <source>Create</source>
+        <translation>Yaratish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="108"/>
+        <source>Panels proposed: {}</source>
+        <translation>Taklif qilingan panellar: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="112"/>
+        <source>Dismissed: no panel was created.</source>
+        <translation>Yopildi: hech qanday panel yaratilmadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="135"/>
+        <source>These panels were proposed for another project or conversation: ask the agent again.</source>
+        <translation>Bu panellar boshqa loyiha yoki suhbat uchun taklif qilingan: agentdan yana so'rang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="138"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Create again.</source>
+        <translation>Javob berish rejimi hech narsani o'zgartirmaydi: boshqa rejimni tanlang, so'ng Yaratish tugmasini yana bosing.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="141"/>
+        <source>Wait for the end of the request, then click Create again.</source>
+        <translation>So'rov tugashini kuting, so'ng Yaratish tugmasini yana bosing.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="178"/>
+        <source>Created: {}. Undoing the step takes them back.</source>
+        <translation>Yaratildi: {}. Qadamni bekor qilish ularni olib tashlaydi.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_charts.py" line="38"/>
         <source>Others</source>
         <translation>Boshqalar</translation>
@@ -3317,6 +3594,71 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
         <location filename="../ui/widgets/agent_panel.py" line="945"/>
         <source>Add</source>
         <translation>Qo'shish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="553"/>
+        <source>The replacement vector schema could not be verified.</source>
+        <translation>O‘rnini bosuvchi vektor fayli sxemasini tekshirib bo‘lmadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="555"/>
+        <source>Vector geometry · {} → {}</source>
+        <translation>Vektor geometriyasi · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="557"/>
+        <source>Vector fields · added {} · removed {} · changed type {}</source>
+        <translation>Vektor maydonlari · qo‘shilgan {} · olib tashlangan {} · turi o‘zgargan {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="559"/>
+        <source>Feature values were not compared.</source>
+        <translation>Obyekt qiymatlari taqqoslanmadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>Yuklashdan oldingi fayl tekshiruvlari · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="565"/>
+        <source>Extent</source>
+        <translation>Qamrov</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="382"/>
+        <source>FilterMate</source>
+        <translation>FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="83"/>
+        <source>Next</source>
+        <translation>Keyingi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="380"/>
+        <source>No</source>
+        <translation>Yo'q</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="85"/>
+        <source>Raster</source>
+        <translation>Raster</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="844"/>
+        <source>Save as a recipe</source>
+        <translation>Retsept sifatida saqlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="361"/>
+        <source>Selected features only</source>
+        <translation>Faqat tanlangan obyektlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="378"/>
+        <source>Yes</source>
+        <translation>Ha</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="719"/>
@@ -4039,6 +4381,11 @@ MCP serveri yoqilsinmi?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="798"/>
         <source>Sources</source>
         <translation>Manbalar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>No recorded Processing run for {}.</source>
+        <translation>{} uchun qayd etilgan ishlov berish jarayoni yo‘q.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="588"/>
@@ -6124,6 +6471,1883 @@ MCP serveri yoqilsinmi?</translation>
         <source>{} · €{:.2f}/month excl. tax</source>
         <translation>{} · €{:.2f}/month excl. tax</translation>
     </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>Binolar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>Nuqtalar buluti</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>Vektor</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="66"/>
+        <source>Algorithm</source>
+        <translation>Algoritm</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Coordinate system</source>
+        <translation>Koordinatalar tizimi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="317"/>
+        <source>Data sources</source>
+        <translation>Maʼlumot manbalari</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>File</source>
+        <translation>Fayl</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Format</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Geometry</source>
+        <translation>Geometriya</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Lines</source>
+        <translation>Chiziqlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Mesh</source>
+        <translation>Toʻr</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="286"/>
+        <source>NoData value</source>
+        <translation>NoData qiymati</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Number</source>
+        <translation>Son</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="307"/>
+        <source>Parameters</source>
+        <translation>Parametrlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Points</source>
+        <translation>Nuqtalar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Polygons</source>
+        <translation>Poligonlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="82"/>
+        <source>Previous</source>
+        <translation>Oldingi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Publisher</source>
+        <translation>Noshir</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Reference</source>
+        <translation>Maʼlumotnoma</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="76"/>
+        <source>References</source>
+        <translation>Maʼlumotnomalar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Table</source>
+        <translation>Jadval</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="108"/>
+        <source>Unknown</source>
+        <translation>Nomaʼlum</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="13"/>
+        <source>Vector features</source>
+        <translation>Vektor obyektlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2715"/>
+        <source>Agent library</source>
+        <translation>Agent kutubxonasi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="260"/>
+        <source>Collections</source>
+        <translation>Toʻplamlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="283"/>
+        <source>Export collection</source>
+        <translation>Toʻplamni eksport qilish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="157"/>
+        <source>Find a collection, skill or source</source>
+        <translation>Toʻplam, koʻnikma yoki manbani topish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="258"/>
+        <source>Import collection</source>
+        <translation>Toʻplamni import qilish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="257"/>
+        <source>Search the library</source>
+        <translation>Kutubxonadan qidirish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>Suhbatda manbani qidirish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>Bu manbaning amaldagi ochiq havolasini top va mumkin bo‘lgan mos natijalarning manbalarini ko‘rsat: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="62"/>
+        <source>Skills</source>
+        <translation>Koʻnikmalar</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="196"/>
+        <source>/analysis Help me compare population in Arlon and Luxembourg using the NUTS 2024 polygons and the Eurostat 2024 CSV from the library. First check whether both files are in the project. Verify one table row per code before proposing a join from NUTS_ID to geo with OBS_VALUE. Report unmatched codes and cite both sources.</source>
+        <translation>/analysis Kutubxonadagi NUTS 2024 poligonlari va Eurostatning 2024-yilgi CSV fayli bilan Arlon va Lyuksemburg aholisini taqqoslashga yordam ber. Avval ikkala fayl ham loyihada borligini tekshir. NUTS_ID ni geo bilan bog‘lab, OBS_VALUE qiymatini olishni taklif qilishdan oldin har bir kodga jadvalda bitta qator mos kelishini tekshir. Mos kelmagan kodlarni sanab o‘t va ikkala manbani ko‘rsat.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="136"/>
+        <source>/bathymetry Compare the bathymetry products for my work area. Check reference datum, resolution, sign and units. Include the documentation for the best numerical grid.</source>
+        <translation>/bathymetry Ish hududim uchun batimetrik mahsulotlarni taqqosla. Balandlik sanoq sathi, fazoviy aniqlik, ishora va birliklarni tekshir. Eng mos sonli to‘rning hujjatlarini ham keltir.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="144"/>
+        <source>/imagery-analysis Find a suitable Sentinel-2 scene for my work area and date range. Check the red and near-infrared bands, grid and reflectance scale, then prepare a reviewed NDVI calculation.</source>
+        <translation>/imagery-analysis Ish hududim va tanlangan davr uchun mos Sentinel-2 tasvirini top. Qizil va yaqin infraqizil diapazonlar, to‘r va qaytarish koeffitsiyenti masshtabini tekshir. So‘ng ko‘rib chiqish uchun NDVI hisobini tayyorla.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="113"/>
+        <source>/network-analysis Prepare a ten-minute walking service area from the point I supply. Check the network, snap tolerance and output geometry. Show me the parameters to review.</source>
+        <translation>/network-analysis Men ko‘rsatgan nuqtadan o‘n daqiqada piyoda yetib borish mumkin bo‘lgan hududni tayyorla. Tarmoq, nuqtani ulashning ruxsat etilgan og‘ishi va natija geometriyasini tekshir. Ko‘rib chiqishim uchun parametrlarni ko‘rsat.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>1 January 2024 in the example</source>
+        <translation>Misolda 2024-yil 1-yanvar</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>1/16 arc-minute</source>
+        <translation>1/16 yoy daqiqasi</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="38"/>
+        <source>10 m for the red and near-infrared bands used for NDVI.</source>
+        <translation>NDVI uchun ishlatiladigan qizil va yaqin infraqizil diapazonlarda 10 m.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="57"/>
+        <source>15 arc-seconds</source>
+        <translation>15 yoy soniyasi</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>1:10,000,000</source>
+        <translation>1:10 000 000</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>2014 edition</source>
+        <translation>2014-yilgi nashr</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>2024 boundaries</source>
+        <translation>2024-yilgi chegaralar</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>2024 edition</source>
+        <translation>2024-yilgi nashr</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="57"/>
+        <source>2026 edition</source>
+        <translation>2026-yilgi nashr</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Access method</source>
+        <translation>Kirish usuli</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="545"/>
+        <source>Accessed {}</source>
+        <translation>Kirilgan sana {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="36"/>
+        <source>Acquisition date depends on the scene.</source>
+        <translation>Olish sanasi tasvirga bog‘liq.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="434"/>
+        <source>Add reference…</source>
+        <translation>Manba qo‘shish…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="261"/>
+        <source>Algorithm default</source>
+        <translation>Algoritmning standart qiymati</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="75"/>
+        <source>Algorithm details</source>
+        <translation>Algoritm tafsilotlari</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="55"/>
+        <source>All availability states</source>
+        <translation>Barcha mavjudlik holatlari</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="50"/>
+        <source>All outputs</source>
+        <translation>Barcha natijalar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="122"/>
+        <source>All providers</source>
+        <translation>Barcha provayderlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="260"/>
+        <source>All resources</source>
+        <translation>Barcha resurslar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="423"/>
+        <source>Associate a project reference</source>
+        <translation>Loyiha manbasini biriktirish</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/processing_trace.py" line="154"/>
+        <source>At least one valid pixel</source>
+        <translation>Kamida bitta yaroqli piksel</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="54"/>
+        <source>Availability</source>
+        <translation>Mavjudlik</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Available to the Agent</source>
+        <translation>Agent uchun mavjud</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="124"/>
+        <source>BD TOPO buildings</source>
+        <translation>BD TOPO binolari</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="116"/>
+        <source>BD TOPO road segments</source>
+        <translation>BD TOPO yo‘l uchastkalari</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="125"/>
+        <source>Building footprints for overlay. Check the edition and geographic coverage.</source>
+        <translation>Ustma-ust tahlil qilish uchun bino konturlari. Nashr va geografik qamrovni tekshiring.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="119"/>
+        <source>Buildings and zoning study</source>
+        <translation>Binolar va hududlarni zonalash tahlili</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="455"/>
+        <source>Built from the recorded Processing inputs and outputs.</source>
+        <translation>Ishlov berishning qayd etilgan kirish ma’lumotlari va natijalaridan yaratildi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="292"/>
+        <source>Cancelled</source>
+        <translation>Bekor qilindi</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="117"/>
+        <source>Candidate network input in France. Check access on foot and connectivity before routing.</source>
+        <translation>Fransiyada tarmoq tahlili uchun mumkin bo‘lgan manba. Yo‘nalishni hisoblashdan oldin piyoda yurish mumkinligini va tarmoq bog‘langanini tekshiring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="28"/>
+        <source>Candidate reference</source>
+        <translation>Mumkin bo‘lgan manba</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="86"/>
+        <source>Candidate version · {}</source>
+        <translation>Mumkin bo‘lgan versiya · {}</translation>
+    </message>
+    <message>
+        <source>Catalogue replacement · {} → {}</source>
+        <translation>Katalog almashtirilishi · {} → {}</translation>
+    </message>
+    <message>
+        <source>Catalogue update</source>
+        <translation>Katalog yangilanishi</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="200"/>
+        <source>Check the LAT numerical grid and its resolution over the requested area.</source>
+        <translation>LAT sathiga bog‘langan sonli to‘rni va uning so‘ralgan hududdagi fazoviy aniqligini tekshiring.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="16"/>
+        <source>Check the bounds of the requested WFS layer and the edition for your area.</source>
+        <translation>So‘ralgan WFS qatlamining chegaralarini va hududingizga tegishli nashrini tekshiring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="122"/>
+        <source>Check the installed provider and algorithm after changing your QGIS setup.</source>
+        <translation>QGIS sozlamalari o‘zgargach, o‘rnatilgan provayder va algoritmni tekshiring.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="202"/>
+        <source>Check the tile extent and its vertical reference before using the coastal elevation model.</source>
+        <translation>Sohil balandlik modelidan foydalanishdan oldin plitka qamrovi va uning balandlik sanoq sathini tekshiring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="218"/>
+        <source>Check these candidate products against my area and purpose: {}</source>
+        <translation>Ushbu mahsulotlar hududim va maqsadimga mosligini tekshir: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="353"/>
+        <source>Check this product in chat</source>
+        <translation>Mahsulotni suhbatda tekshirish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="392"/>
+        <source>Check whether {} / {} fits my area and intended use before adding it. {}</source>
+        <translation>Qo‘shishdan oldin {} / {} hududimga va foydalanish maqsadimga mosligini tekshir. {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="160"/>
+        <source>Checked bounds (EPSG:4326) · {}</source>
+        <translation>Tekshirilgan chegaralar (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="207"/>
+        <source>Choose Propose, Act or Auto to run this Processing proposal.</source>
+        <translation>Ishlov berish taklifini ishga tushirish uchun «Taklif qilish», «Bajarish» yoki «Avto»ni tanlang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="123"/>
+        <source>Choose a layer</source>
+        <translation>Qatlam tanlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="243"/>
+        <source>Choose a project layer</source>
+        <translation>Loyiha qatlamini tanlash</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="151"/>
+        <source>Choose a scene with both readable reflectance assets over the work area.</source>
+        <translation>Ish hududida qaytarish koeffitsiyentining har ikki diapazoni o‘qiladigan tasvirni tanlang.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="59"/>
+        <source>Choose a subset or the corresponding source-type grid on the GEBCO download page.</source>
+        <translation>GEBCO yuklab olish sahifasidan hududiy qirqimni yoki unga mos manba turlari to‘rini tanlang.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>Choose a tile in the Shom archive catalogue.</source>
+        <translation>Shom arxiv katalogidan plitkani tanlang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="112"/>
+        <source>Choose input layers</source>
+        <translation>Kirish qatlamlarini tanlash</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="134"/>
+        <source>Coastal bathymetry</source>
+        <translation>Sohil batimetriyasi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="63"/>
+        <source>Collection revision · {}</source>
+        <translation>To‘plam tahriri · {}</translation>
+    </message>
+    <message>
+        <source>Comparable WFS counts could not be verified.</source>
+        <translation>WFS obyektlari sonini taqqoslash mumkinligi tasdiqlanmadi.</translation>
+    </message>
+    <message>
+        <source>Comparable pixel dimensions could not be verified.</source>
+        <translation>Piksel o‘lchamlarini taqqoslash mumkinligi tasdiqlanmadi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="195"/>
+        <source>Compare population across European regions using GISCO 2024 boundaries and Eurostat counts for 2024.</source>
+        <translation>Yevropa hududlari aholisini GISCO 2024 chegaralari va Eurostatning 2024-yilgi aholi ma’lumotlari bilan taqqoslang.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="135"/>
+        <source>Compare rendered charts, numerical grids and surveys for a coastal area.</source>
+        <translation>Sohil hududi uchun chizilgan xaritalar, sonli to‘rlar va o‘lchovlarni taqqoslang.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="155"/>
+        <source>Compare the loaded grid with the required resolution and the sources of the background grid.</source>
+        <translation>Yuklangan to‘rni talab etilgan fazoviy aniqlik bilan solishtiring va fon to‘rining manbalarini tekshiring.</translation>
+    </message>
+    <message>
+        <source>Comparison area (EPSG:4326) · {}</source>
+        <translation>Taqqoslanayotgan hudud (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/processing_trace.py" line="139"/>
+        <source>Connected lines for each start point</source>
+        <translation>Har bir boshlang‘ich nuqta uchun bog‘langan chiziqlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="347"/>
+        <source>Connectivity of reached lines</source>
+        <translation>Yetib borilgan chiziqlarning bog‘liqligi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="233"/>
+        <source>Continue to run</source>
+        <translation>Ishga tushirishni davom ettirish</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="39"/>
+        <source>Copernicus Sentinel data terms</source>
+        <translation>Copernicus Sentinel ma’lumotlaridan foydalanish shartlari</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="438"/>
+        <source>Copy QGIS command</source>
+        <translation>QGIS buyrug‘idan nusxa olish</translation>
+    </message>
+    <message>
+        <source>Coverage of the observed raster bounds · {} → {}</source>
+        <translation>Rastrning kuzatilgan chegaralari bo‘yicha qamrov · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="317"/>
+        <source>Data product</source>
+        <translation>Ma’lumot mahsuloti</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="262"/>
+        <source>Data products</source>
+        <translation>Ma’lumot mahsulotlari</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="90"/>
+        <source>Declared QGIS compatibility unknown</source>
+        <translation>QGIS bilan e’lon qilingan moslik noma’lum</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="88"/>
+        <source>Declared QGIS compatibility · {} to {}</source>
+        <translation>QGIS bilan e’lon qilingan moslik · {} dan {} gacha</translation>
+    </message>
+    <message>
+        <source>Declared bounds (EPSG:4326)</source>
+        <translation>E’lon qilingan chegaralar (EPSG:4326)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Declared coverage</source>
+        <translation>E’lon qilingan qamrov</translation>
+    </message>
+    <message>
+        <source>Declared coverage · {} → {}</source>
+        <translation>E’lon qilingan qamrov · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="92"/>
+        <source>Declared dependencies · {}</source>
+        <translation>E’lon qilingan bog‘liqliklar · {}</translation>
+    </message>
+    <message>
+        <source>Declared end date</source>
+        <translation>E’lon qilingan tugash sanasi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Declared licence</source>
+        <translation>E’lon qilingan litsenziya</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="336"/>
+        <source>Declared raster metadata · {}</source>
+        <translation>Rastrning e’lon qilingan metama’lumotlari · {}</translation>
+    </message>
+    <message>
+        <source>Declared resolution (m)</source>
+        <translation>E’lon qilingan fazoviy aniqlik (m)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="436"/>
+        <source>Declared resolution · {} m</source>
+        <translation>E’lon qilingan fazoviy aniqlik · {} m</translation>
+    </message>
+    <message>
+        <source>Declared start date</source>
+        <translation>E’lon qilingan boshlanish sanasi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="149"/>
+        <source>Declared vertical reference</source>
+        <translation>E’lon qilingan balandlik sanoq sathi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="308"/>
+        <source>Defaults</source>
+        <translation>Standart qiymatlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Discrepancy</source>
+        <translation>Tafovut</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="170"/>
+        <source>Dismiss</source>
+        <translation>Yopish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Documentation</source>
+        <translation>Hujjatlar</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>Download a filtered CSV and open it as a table without geometry.</source>
+        <translation>Filtrlangan CSV faylini yuklab olib, geometriyasiz jadval sifatida oching.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="46"/>
+        <source>Download the GISCO GeoJSON and open it as a vector layer.</source>
+        <translation>GISCO GeoJSON faylini yuklab olib, vektor qatlam sifatida oching.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="31"/>
+        <source>Download the archive from the public dataset page.</source>
+        <translation>Arxivni ma’lumotlar to‘plamining ochiq sahifasidan yuklab oling.</translation>
+    </message>
+    <message>
+        <source>Downloaded file</source>
+        <translation>Yuklab olingan fayl</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="43"/>
+        <source>EMODnet Bathymetry Consortium</source>
+        <translation>EMODnet Bathymetry konsorsiumi</translation>
+    </message>
+    <message>
+        <source>Earlier WFS count · {} · EPSG:4326 {}</source>
+        <translation>Avvalgi WFS obyektlari soni · {} · EPSG:4326 {}</translation>
+    </message>
+    <message>
+        <source>Earlier raster pixel dimensions · {} × {} {} · checked {}</source>
+        <translation>Rastr piksellarining avvalgi o‘lchamlari · {} × {} {} · tekshirilgan sana {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="105"/>
+        <source>Edition or acquisition date</source>
+        <translation>Nashr yoki tasvir olingan sana</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Eligible</source>
+        <translation>Foydalanish mumkin</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>European seas and the Caribbean tile.</source>
+        <translation>Yevropa dengizlari va Karib dengizi plitkasi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="206"/>
+        <source>Eurostat 2024 CSV for Arlon and Luxembourg</source>
+        <translation>Arlon va Lyuksemburg uchun Eurostat 2024 CSV fayli</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="202"/>
+        <source>Eurostat population by NUTS 3</source>
+        <translation>NUTS 3 bo‘yicha Eurostat aholi ma’lumotlari</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>Eurostat statistical data reuse with attribution.</source>
+        <translation>Eurostat statistik ma’lumotlaridan manba ko‘rsatilgan holda qayta foydalanish mumkin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="288"/>
+        <source>Expected {}</source>
+        <translation>Kutilgan qiymat {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="367"/>
+        <source>Export Processing report</source>
+        <translation>Ishlov berish hisobotini eksport qilish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="409"/>
+        <source>Export report…</source>
+        <translation>Hisobotni eksport qilish…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="169"/>
+        <source>Export…</source>
+        <translation>Eksport qilish…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="120"/>
+        <source>Extension reviewed</source>
+        <translation>Kengaytma ko‘rib chiqildi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="292"/>
+        <source>Failed</source>
+        <translation>Muvaffaqiyatsiz</translation>
+    </message>
+    <message>
+        <source>Features excluded after checking the requested bounds · {}</source>
+        <translation>So‘ralgan chegaralar tekshirilgach chiqarib tashlangan obyektlar · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="350"/>
+        <source>Features in the acquired copy · {}</source>
+        <translation>Olingan nusxadagi obyektlar · {}</translation>
+    </message>
+    <message>
+        <source>Features in the response within the requested bounds · {}</source>
+        <translation>Javobdagi so‘ralgan chegaralar ichida joylashgan obyektlar · {}</translation>
+    </message>
+    <message>
+        <source>Features received before checking the requested bounds · {}</source>
+        <translation>So‘ralgan chegaralar tekshirilguncha olingan obyektlar · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="347"/>
+        <source>Features reported by the service for the request · {}</source>
+        <translation>So‘rov uchun xizmat bildirgan obyektlar · {}</translation>
+    </message>
+    <message>
+        <source>File opened remotely</source>
+        <translation>Masofadan ochilgan fayl</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="143"/>
+        <source>Find a satellite scene and prepare NDVI from the red and near-infrared reflectance bands.</source>
+        <translation>Sun’iy yo‘ldosh tasvirini toping va qizil hamda yaqin infraqizil diapazonlardagi qaytarish koeffitsiyentidan NDVI hisobini tayyorlang.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="120"/>
+        <source>Find buildings and zoning, intersect the layers and prepare a map with sources and units.</source>
+        <translation>Binolar va zonalash ma’lumotlarini toping, qatlamlar kesishmasini hisoblang va manbalar hamda birliklar ko‘rsatilgan xaritani tayyorlang.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="126"/>
+        <source>Flood prevention plan perimeters</source>
+        <translation>Suv toshqinining oldini olish rejalari hududlari chegaralari</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="128"/>
+        <source>Flood zoning in Perrigny-lès-Dijon</source>
+        <translation>Perrigny-lès-Dijondagi suv toshqini zonalari</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="200"/>
+        <source>GISCO NUTS 3 boundaries 2024</source>
+        <translation>2024-yilgi GISCO NUTS 3 chegaralari</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="205"/>
+        <source>GISCO boundary use terms</source>
+        <translation>GISCO chegaralaridan foydalanish shartlari</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="154"/>
+        <source>GMRT elevation grid</source>
+        <translation>GMRT balandlik to‘ri</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="324"/>
+        <source>GMRT grid · {} · elevations in metres · vertical datum unknown</source>
+        <translation>GMRT to‘ri · {} · balandliklar metrda · balandlik sanoq sathi noma’lum</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="156"/>
+        <source>GMRT ocean survey contribution</source>
+        <translation>GMRT okean o‘lchovlari ma’lumotlari</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="56"/>
+        <source>Global ocean and land.</source>
+        <translation>Butun dunyo okeanlari va quruqliklari.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="41"/>
+        <source>Global synthesis with a background grid where higher-resolution data are absent.</source>
+        <translation>Aniqroq ma’lumot bo‘lmagan joylarda fon to‘ridan foydalanadigan global jamlanma.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="19"/>
+        <source>Grid spacing depends on the request. Read the loaded raster for its native pixel size.</source>
+        <translation>To‘r qadami so‘rovga bog‘liq. Yuklangan rastrning asl piksel o‘lchamini o‘qing.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="18"/>
+        <source>GridServer sends a GeoTIFF for the requested longitude and latitude bounds.</source>
+        <translation>GridServer so‘ralgan geografik uzunlik va kenglik chegaralari uchun GeoTIFF yuboradi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="121"/>
+        <source>Help me prepare a buildings and zoning study for my work area. Check the coverage, dates and declared licences before choosing the inputs. Verify the intersection and help me prepare the map and report.</source>
+        <translation>Ish hududimdagi binolar va zonalash tahlilini tayyorlashga yordam ber. Kirish ma’lumotlarini tanlashdan oldin qamrov, sanalar va e’lon qilingan litsenziyalarni tekshir. Kesishma natijasini tekshir, xarita va hisobotni tuzishga yordam ber.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="54"/>
+        <source>IGN69 for mainland France. Verify the selected tile metadata.</source>
+        <translation>Fransiyaning kontinental qismi uchun IGN69. Tanlangan plitkaning metama’lumotlarini tekshiring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="283"/>
+        <source>Identical geometries</source>
+        <translation>Bir xil geometriyalar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="431"/>
+        <source>Imagery fallback · {} → {} · {}</source>
+        <translation>Zaxira tasvirlar katalogi · {} → {} · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="265"/>
+        <source>Imported file</source>
+        <translation>Import qilingan fayl</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="177"/>
+        <source>Import…</source>
+        <translation>Import qilish…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="59"/>
+        <source>Include hidden and obsolete algorithms</source>
+        <translation>Yashirilgan va eskirgan algoritmlarni kiritish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="352"/>
+        <source>Incomplete copy at acquisition</source>
+        <translation>Olingan paytda to‘liq bo‘lmagan nusxa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="351"/>
+        <source>Input layers or their selections changed since this run.</source>
+        <translation>Bu ishga tushirishdan keyin kirish qatlamlari yoki ularning tanlangan obyektlari o‘zgardi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="304"/>
+        <source>Input source, filter or selection changed: {}</source>
+        <translation>Kirish manbasi, filtr yoki tanlov o‘zgardi: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="302"/>
+        <source>Input unavailable in this project: {}</source>
+        <translation>Bu loyihada kirish ma’lumoti mavjud emas: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="360"/>
+        <source>Inspection limit reached</source>
+        <translation>Tekshirish chegarasiga yetildi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="366"/>
+        <source>JSON (*.json)</source>
+        <translation>JSON (*.json)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="114"/>
+        <source>Last reference check in QGIS</source>
+        <translation>Manba QGISda oxirgi tekshirilgan sana</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3476"/>
+        <source>Layers produced</source>
+        <translation>Yaratilgan qatlamlar</translation>
+    </message>
+    <message>
+        <source>Licence</source>
+        <translation>Litsenziya</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="433"/>
+        <source>Licence reference · {}</source>
+        <translation>Litsenziyaga havola · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="332"/>
+        <source>Licence unknown</source>
+        <translation>Litsenziya noma’lum</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Local example from DDT Côte-d’Or. Applies to Perrigny-lès-Dijon and the plan approved on 31 December 2009.</source>
+        <translation>Côte-d’Or DDT idorasining mahalliy misoli. Perrigny-lès-Dijon va 2009-yil 31-dekabrda tasdiqlangan rejaga tegishli.</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="11"/>
+        <source>Local polygon isochrones on QGIS 3</source>
+        <translation>QGIS 3 da mahalliy poligon izoxronalari</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="19"/>
+        <source>Local polygon isochrones on QGIS 4</source>
+        <translation>QGIS 4 da mahalliy poligon izoxronalari</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="127"/>
+        <source>Locate plan perimeters. For zoning, check a zoning layer for the named territory and date.</source>
+        <translation>Reja hududlarining chegaralarini toping. Zonalash uchun ko‘rsatilgan hududga va sanaga mos zonalar qatlamini tekshiring.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="46"/>
+        <source>Lowest Astronomical Tide (LAT) for the standard DTM.</source>
+        <translation>Standart raqamli relyef modeli uchun eng past astronomik suv sathi (LAT).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="315"/>
+        <source>Mark as reviewed</source>
+        <translation>Ko‘rib chiqilgan deb belgilash</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="366"/>
+        <source>Markdown (*.md)</source>
+        <translation>Markdown (*.md)</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="58"/>
+        <source>Mean Sea Level assumed. Some shallow-water inputs use a different reference.</source>
+        <translation>O‘rtacha dengiz sathi asos qilib olinadi. Sayoz suv bo‘yicha ayrim ma’lumotlar boshqa sanoq sathidan foydalanadi.</translation>
+    </message>
+    <message>
+        <source>Measured pixel dimensions changed.</source>
+        <translation>O‘lchangan piksel o‘lchamlari o‘zgardi.</translation>
+    </message>
+    <message>
+        <source>Measured pixel dimensions match.</source>
+        <translation>O‘lchangan piksel o‘lchamlari mos keladi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="111"/>
+        <source>Metadata references</source>
+        <translation>Metama’lumotlarga havolalar</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="14"/>
+        <source>Metre-level positional accuracy</source>
+        <translation>Metr darajasidagi joylashuv aniqligi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="216"/>
+        <source>Missing fields · {}</source>
+        <translation>Yetishmayotgan maydonlar · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="449"/>
+        <source>Model name</source>
+        <translation>Model nomi</translation>
+    </message>
+    <message>
+        <location filename="../skills/imagery-analysis/requirements.json" line="5"/>
+        <source>NDVI from aligned reflectance bands</source>
+        <translation>Moslashtirilgan qaytarish koeffitsiyenti diapazonlaridan NDVI</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="204"/>
+        <source>NUTS 3 GeoJSON 2024</source>
+        <translation>2024-yilgi NUTS 3 GeoJSON fayli</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>NUTS level 3 statistical regions. Inspect the selected codes before the join.</source>
+        <translation>NUTS 3 darajasidagi statistik hududlar. Jadvallarni bog‘lashdan oldin tanlangan kodlarni tekshiring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="236"/>
+        <source>Name for the map of the Processing output</source>
+        <translation>Ishlov berish natijasi xaritasining nomi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="330"/>
+        <source>Native pixel dimensions · {} × {} {}</source>
+        <translation>Asl piksel o‘lchamlari · {} × {} {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="1"/>
+        <source>Near-infrared reflectance</source>
+        <translation>Yaqin infraqizil diapazondagi qaytarish koeffitsiyenti</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>No compatible assets in the primary catalogue</source>
+        <translation>Asosiy katalogda mos fayllar yo‘q</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="85"/>
+        <source>No longer registered in QGIS</source>
+        <translation>QGISda endi ro‘yxatdan o‘tmagan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="430"/>
+        <source>No matching scenes in the primary catalogue</source>
+        <translation>Asosiy katalogda mos tasvirlar yo‘q</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="47"/>
+        <source>Non-commercial GISCO terms. Credit © EuroGeographics for the administrative boundaries.</source>
+        <translation>GISCO shartlari notijorat foydalanishga ruxsat beradi. Ma’muriy chegaralar manbasi sifatida © EuroGeographics ko‘rsatilsin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="21"/>
+        <source>Not registered</source>
+        <translation>Ro‘yxatdan o‘tmagan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Not verified</source>
+        <translation>Tasdiqlanmagan</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="17"/>
+        <source>Numerical elevation grid</source>
+        <translation>Sonli balandlik to‘ri</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="336"/>
+        <source>Observed value range · {} to {}</source>
+        <translation>Kuzatilgan qiymatlar oralig‘i · {} dan {} gacha</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Obsolete</source>
+        <translation>Eskirgan</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>Ocean survey contribution. Gaps remain NoData.</source>
+        <translation>Okean o‘lchovlari ma’lumotlari. Bo‘sh joylar NoData sifatida qoladi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>One population count per NUTS 3 code and selected date.</source>
+        <translation>Har bir NUTS 3 kodi va tanlangan sana uchun bitta aholi soni.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="119"/>
+        <source>Open QGIS Plugin Manager</source>
+        <translation>QGIS plaginlar boshqaruvchisini ochish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="120"/>
+        <source>Open documentation</source>
+        <translation>Hujjatlarni ochish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="352"/>
+        <source>Open model draft</source>
+        <translation>Model qoralamasini ochish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="246"/>
+        <source>Open recipe</source>
+        <translation>Retseptni ochish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="168"/>
+        <source>Open reference…</source>
+        <translation>Manbani ochish…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="315"/>
+        <source>Output checks</source>
+        <translation>Natija tekshiruvlari</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="49"/>
+        <source>Output geometry</source>
+        <translation>Natija geometriyasi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="278"/>
+        <source>Output inspection</source>
+        <translation>Natijani tekshirish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="225"/>
+        <source>Output layer name</source>
+        <translation>Natija qatlami nomi</translation>
+    </message>
+    <message>
+        <source>Outside bounds</source>
+        <translation>Chegaralardan tashqarida</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="118"/>
+        <source>Outside the declared QGIS range</source>
+        <translation>QGISning e’lon qilingan versiyalar oralig‘idan tashqarida</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="308"/>
+        <source>Part of the requested area lies outside the declared catalogue bounds.</source>
+        <translation>So‘ralgan hududning bir qismi katalogning e’lon qilingan chegaralaridan tashqarida.</translation>
+    </message>
+    <message>
+        <source>Partial overlap</source>
+        <translation>Qisman ustma-ust</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="29"/>
+        <source>Perrigny-lès-Dijon, Côte-d’Or. Check the published bounds for the requested area.</source>
+        <translation>Perrigny-lès-Dijon, Côte-d’Or. So‘ralgan hudud uchun e’lon qilingan chegaralarni tekshiring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="251"/>
+        <source>Pin a reference from an Agent search to see it here.</source>
+        <translation>Agent qidiruvidan manbani mahkamlasangiz, u shu yerda ko‘rinadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="102"/>
+        <source>Pin reference to project</source>
+        <translation>Manbani loyihaga mahkamlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="286"/>
+        <source>Pixel size in CRS units</source>
+        <translation>Koordinatalar referens tizimi birliklaridagi piksel o‘lchami</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="30"/>
+        <source>Plan approved on 2009-12-31</source>
+        <translation>Reja 2009-yil 31-dekabrda tasdiqlangan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="113"/>
+        <source>Plugin has yet to load · {}</source>
+        <translation>Plagin hali yuklanmagan · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="128"/>
+        <source>Plugin installed</source>
+        <translation>Plagin o‘rnatilgan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="126"/>
+        <source>Plugin loaded</source>
+        <translation>Plagin yuklangan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="112"/>
+        <source>Plugin loaded · {}</source>
+        <translation>Plagin yuklangan · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="128"/>
+        <source>Plugin missing</source>
+        <translation>Plagin mavjud emas</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="157"/>
+        <source>Prepare a Processing proposal for {}</source>
+        <translation>{} uchun ishlov berish taklifini tayyorlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="449"/>
+        <source>Prepare a reusable model</source>
+        <translation>Qayta foydalaniladigan model tayyorlash</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="112"/>
+        <source>Prepare a ten-minute service area from a map point on a walkable network.</source>
+        <translation>Xaritadagi nuqtadan piyoda yurish tarmog‘i bo‘ylab o‘n daqiqada yetish mumkin bo‘lgan hududni tayyorlang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="86"/>
+        <source>Prepare in Agent</source>
+        <translation>Agentda tayyorlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="167"/>
+        <source>Prepare treatment</source>
+        <translation>Ishlov berishni tayyorlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="439"/>
+        <source>Primary scene reference · {}</source>
+        <translation>Asosiy tasvir manbasi · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="69"/>
+        <source>Processing</source>
+        <translation>Ishlov berish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="37"/>
+        <source>Processing catalogue</source>
+        <translation>Ishlov berish algoritmlari katalogi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="115"/>
+        <source>Processing catalogue refreshed.</source>
+        <translation>Ishlov berish algoritmlari katalogi yangilandi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="187"/>
+        <source>Processing chain</source>
+        <translation>Ishlov berish zanjiri</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="170"/>
+        <source>Processing completed</source>
+        <translation>Ishlov berish yakunlandi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3437"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>Ishlov berish yakunlandi. Amalni bekor qilish natijalarni olib tashlaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="400"/>
+        <source>Processing details</source>
+        <translation>Ishlov berish tafsilotlari</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="119"/>
+        <source>Processing extension</source>
+        <translation>Ishlov berish kengaytmasi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="85"/>
+        <source>Processing history</source>
+        <translation>Ishlov berish tarixi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="447"/>
+        <source>Processing model review is unavailable in the current Agent settings.</source>
+        <translation>Agentning joriy sozlamalarida ishlov berish modelini ko‘rib chiqib bo‘lmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="261"/>
+        <source>Processing models</source>
+        <translation>Ishlov berish modellari</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="186"/>
+        <source>Processing proposal</source>
+        <translation>Ishlov berish taklifi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="171"/>
+        <source>Processing proposal dismissed</source>
+        <translation>Ishlov berish taklifi rad etildi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="382"/>
+        <source>Processing report</source>
+        <translation>Ishlov berish hisoboti</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="273"/>
+        <source>Processing reported a discrepancy. Open Processing details to see what was observed.</source>
+        <translation>Ishlov berishda tafovut aniqlandi. Kuzatuvlarni ko‘rish uchun ishlov berish tafsilotlarini oching.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="112"/>
+        <source>Processing requirements</source>
+        <translation>Ishlov berish talablari</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="469"/>
+        <source>Processing run</source>
+        <translation>Ishlov berish jarayoni</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="90"/>
+        <source>Processing steps</source>
+        <translation>Ishlov berish qadamlari</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="235"/>
+        <source>Processing · {}</source>
+        <translation>Ishlov berish · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="331"/>
+        <source>Profile model</source>
+        <translation>Profil modeli</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="234"/>
+        <source>Profile skill</source>
+        <translation>Profil ko‘nikmasi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="331"/>
+        <source>Project model</source>
+        <translation>Loyiha modeli</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="229"/>
+        <source>Project recipe</source>
+        <translation>Loyiha retsepti</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="338"/>
+        <source>Project reference</source>
+        <translation>Loyiha manbasi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="253"/>
+        <source>Project references</source>
+        <translation>Loyiha manbalari</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="176"/>
+        <source>Project references…</source>
+        <translation>Loyiha manbalari…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="234"/>
+        <source>Project skill</source>
+        <translation>Loyiha ko‘nikmasi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="122"/>
+        <source>Provider active</source>
+        <translation>Provayder faol</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="122"/>
+        <source>Provider inactive or missing</source>
+        <translation>Provayder faol emas yoki mavjud emas</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="60"/>
+        <source>Public domain with attribution under the GEBCO terms.</source>
+        <translation>GEBCO shartlariga ko‘ra manbasi ko‘rsatilishi lozim bo‘lgan jamoat mulki.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Publication</source>
+        <translation>Nashr</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="84"/>
+        <source>Publisher · {}</source>
+        <translation>Nashriyotchi · {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>QGIS 3.44 · 2 zoning features read from the DDT WFS.</source>
+        <translation>QGIS 3.44 · DDT WFS xizmatidan 2 ta zonalash obyekti o‘qildi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="55"/>
+        <source>QGIS 3.44 · 3,465 of 3,520 valid pixels on a 0.03° Atlantic extent.</source>
+        <translation>QGIS 3.44 · Atlantika okeanidagi 0,03° hududda 3 520 pikseldan 3 465 tasi yaroqli.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>QGIS 3.44 · 409 road segments read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · Perrigny-lès-Dijon yaqinida 409 ta yo‘l uchastkasi o‘qildi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>QGIS 3.44 · 7 plan perimeters read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · Perrigny-lès-Dijon yaqinida 7 ta reja hududi chegarasi o‘qildi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>QGIS 3.44 · 931 buildings read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · Perrigny-lès-Dijon yaqinida 931 ta bino o‘qildi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="54"/>
+        <source>QGIS 3.44 · both bands opened and NDVI checked on S2A_31TCJ_20210614_0_L2A.</source>
+        <translation>QGIS 3.44 · S2A_31TCJ_20210614_0_L2A tasvirining ikkala diapazoni ochildi va NDVI tekshirildi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="56"/>
+        <source>QGIS 3.44 · the raster opened, with 0 of 3,520 valid pixels on the same Atlantic extent.</source>
+        <translation>QGIS 3.44 · Rastr ochildi. Atlantikaning ayni hududidagi 3 520 pikseldan 0 tasi yaroqli.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="86"/>
+        <source>QGIS 4.4 · opened a 3 × 3 NetCDF subset near Brest. The subset had no CRS assigned in QGIS.</source>
+        <translation>QGIS 4.4 · Brest yaqinidagi 3 × 3 hajmli NetCDF qirqimi ochildi. QGISda qirqimga koordinata tizimi biriktirilmagan.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="81"/>
+        <source>QGIS 4.4 · opened a numerical 10 × 9 GeoTIFF near Brest. Values ranged from 5.06 to 78.60.</source>
+        <translation>QGIS 4.4 · Brest yaqinidagi 10 × 9 hajmli sonli GeoTIFF ochildi. Qiymatlar 5,06 dan 78,60 gacha.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="101"/>
+        <source>QGIS 4.4 · opened the EPSG:3035 polygons for BE341 and LU000.</source>
+        <translation>QGIS 4.4 · BE341 va LU000 poligonlari EPSG:3035 tizimida ochildi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="89"/>
+        <source>QGIS 4.4 · read the test point on tile 0141_6831 at 1 m resolution after assigning the published Lambert-93 CRS.</source>
+        <translation>QGIS 4.4 · E’lon qilingan Lambert-93 koordinata tizimi belgilanganidan so‘ng 1 m aniqlikdagi 0141_6831 plitkasining nazorat nuqtasi o‘qildi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="102"/>
+        <source>QGIS 4.4 · the 2024 table joined 66,355 residents to BE341 and 672,050 to LU000.</source>
+        <translation>QGIS 4.4 · 2024-yilgi jadval bog‘langanda BE341 kodiga 66 355, LU000 kodiga esa 672 050 kishi mos keldi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="188"/>
+        <source>QGIS profile</source>
+        <translation>QGIS profili</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="193"/>
+        <source>QGIS validates the run and its temporary inputs before calculation.</source>
+        <translation>QGIS hisoblashdan oldin ishga tushirish sozlamalari va vaqtinchalik kirish ma’lumotlarini tekshiradi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="489"/>
+        <source>Raster results by zone</source>
+        <translation>Zonalar bo‘yicha rastr natijalari</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="5"/>
+        <source>Reachable lines from one origin</source>
+        <translation>Bitta boshlang‘ich nuqtadan yetib borish mumkin bo‘lgan chiziqlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="348"/>
+        <source>Reached network points</source>
+        <translation>Yetib borilgan tarmoq nuqtalari</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Readable output</source>
+        <translation>O‘qish mumkin bo‘lgan natija</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="136"/>
+        <source>Recheck Processing availability</source>
+        <translation>Ishlov berish imkoniyatlarini qayta tekshirish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="1"/>
+        <source>Red reflectance</source>
+        <translation>Qizil diapazondagi qaytarish koeffitsiyenti</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="194"/>
+        <source>Regional population in Europe</source>
+        <translation>Yevropa hududlari aholisi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="376"/>
+        <source>Replace the existing report?</source>
+        <translation>Mavjud hisobot almashtirilsinmi?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="271"/>
+        <source>Replace this collection?</source>
+        <translation>Bu to‘plam almashtirilsinmi?</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>Reported population for NUTS 3 regions.</source>
+        <translation>NUTS 3 hududlari uchun e’lon qilingan aholi soni.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="157"/>
+        <source>Request the masked grid when the analysis requires the GMRT high-resolution contribution.</source>
+        <translation>Tahlil uchun yuqori aniqlikdagi GMRT ma’lumotlari kerak bo‘lsa, niqobli to‘rni so‘rang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="358"/>
+        <source>Requested area filter unconfirmed</source>
+        <translation>So‘ralgan hudud filtri tasdiqlanmagan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="140"/>
+        <source>Requested bounds (EPSG:4326) · {}</source>
+        <translation>So‘ralgan chegaralar (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="346"/>
+        <source>Requested raster extent</source>
+        <translation>So‘ralgan rastr qamrovi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="88"/>
+        <source>Required fields · {}</source>
+        <translation>Majburiy maydonlar · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="105"/>
+        <source>Resolution or scale</source>
+        <translation>Fazoviy aniqlik yoki masshtab</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Resource type</source>
+        <translation>Resurs turi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="185"/>
+        <source>Review</source>
+        <translation>Ko‘rib chiqish</translation>
+    </message>
+    <message>
+        <source>Review Processing options that are no longer available · {}</source>
+        <translation>Endi mavjud bo‘lmagan ishlov berish variantlarini ko‘rib chiqish · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="169"/>
+        <source>Review and edit</source>
+        <translation>Ko‘rib chiqish va tahrirlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="353"/>
+        <source>Review reference…</source>
+        <translation>Manbani ko‘rib chiqish…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="227"/>
+        <source>Review the Processing availability shown in this collection.</source>
+        <translation>Bu to‘plamda ko‘rsatilgan ishlov berish imkoniyatlarini tekshiring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="28"/>
+        <source>Reviewed by hand on {}</source>
+        <translation>Qo‘lda ko‘rib chiqilgan sana {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>Run again with other inputs</source>
+        <translation>Boshqa kirish ma’lumotlari bilan qayta ishga tushirish</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="35"/>
+        <source>STAC search by area and acquisition date, then open the chosen band.</source>
+        <translation>STAC katalogida hudud va tasvir olingan sana bo‘yicha qidiring, so‘ng tanlangan diapazonni oching.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="34"/>
+        <source>Satellite reflectance rasters</source>
+        <translation>Sun’iy yo‘ldosh qaytarish koeffitsiyenti rastrlari</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="228"/>
+        <source>Save a recipe copy</source>
+        <translation>Retsept nusxasini saqlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="261"/>
+        <source>Saved recipes</source>
+        <translation>Saqlangan retseptlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="41"/>
+        <source>Search algorithms by name, purpose or ID</source>
+        <translation>Algoritmlarni nomi, maqsadi yoki identifikatori bo‘yicha qidirish</translation>
+    </message>
+    <message>
+        <source>Selected Processing options</source>
+        <translation>Tanlangan ishlov berish variantlari</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="150"/>
+        <source>Sentinel-2 L2A scenes</source>
+        <translation>Sentinel-2 L2A tasvirlari</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="142"/>
+        <source>Sentinel-2 and NDVI</source>
+        <translation>Sentinel-2 va NDVI</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="332"/>
+        <source>Session model</source>
+        <translation>Seans modeli</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Software</source>
+        <translation>Dasturiy ta’minot</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="346"/>
+        <source>Some parameters were omitted from the trace. Review the inputs before running.</source>
+        <translation>Ayrim parametrlar bajarilish jurnaliga yozilmagan. Ishga tushirishdan oldin kirish ma’lumotlarini ko‘rib chiqing.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="343"/>
+        <source>Source collection · {} · {}</source>
+        <translation>Manba to‘plami · {} · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="306"/>
+        <source>Source data revision unknown: {}</source>
+        <translation>Manba ma’lumotlarining tahriri noma’lum: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="118"/>
+        <source>Source records in this project</source>
+        <translation>Bu loyihadagi manba yozuvlari</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="349"/>
+        <source>Start points that could not be routed</source>
+        <translation>Yo‘nalish hisoblanmagan boshlang‘ich nuqtalar</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="43"/>
+        <source>Statistical region polygons</source>
+        <translation>Statistik hududlar poligonlari</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="49"/>
+        <source>Statistical table</source>
+        <translation>Statistik jadval</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="283"/>
+        <source>Sum of planar areas (m²)</source>
+        <translation>Tekislikdagi yuzalar yig‘indisi (m²)</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>Surveyed coastal areas of Finistère.</source>
+        <translation>Finistèrening o‘lchovdan o‘tgan sohil hududlari.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3383"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>Agent ruxsatlari o‘zgardi. Ishlov berish taklifini qayta ko‘rib chiqing.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="348"/>
+        <source>The Processing algorithm, project layers, selection or source information changed. Review the proposal again.</source>
+        <translation>Ishlov berish algoritmi, loyiha qatlamlari, tanlov yoki manba ma’lumotlari o‘zgardi. Taklifni qayta ko‘rib chiqing.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="203"/>
+        <source>The Processing proposal is unavailable while the project or Agent is busy.</source>
+        <translation>Loyiha yoki Agent bandligida ishlov berish taklifi mavjud emas.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="256"/>
+        <source>The Processing provider changed. Review the updated proposal.</source>
+        <translation>Ishlov berish provayderi o‘zgardi. Yangilangan taklifni ko‘rib chiqing.</translation>
+    </message>
+    <message>
+        <source>The WFS counts come from different methods.</source>
+        <translation>WFS obyektlari soni turli usullarda hisoblangan.</translation>
+    </message>
+    <message>
+        <source>The WFS counts cover different areas.</source>
+        <translation>WFS obyektlari soni turli hududlarni qamrab oladi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="26"/>
+        <source>The WFS declares global bounds. Check coverage locally and obtain the regulatory zoning from the local plan.</source>
+        <translation>WFS xizmati global chegaralarni e’lon qilgan. Mahalliy qamrovni tekshiring va qonuniy zonalash ma’lumotini mahalliy rejadan oling.</translation>
+    </message>
+    <message>
+        <source>The acquired copy count differs from the count within the requested bounds.</source>
+        <translation>Olingan nusxadagi obyektlar soni so‘ralgan chegaralar ichidagi sondan farq qiladi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="310"/>
+        <source>The catalogue bounds could not be established for the requested area.</source>
+        <translation>So‘ralgan hudud uchun katalog chegaralarini aniqlab bo‘lmadi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="317"/>
+        <source>The catalogue declares global bounds. Coverage of the requested area is unverified.</source>
+        <translation>Katalog global chegaralarni e’lon qilgan. So‘ralgan hudud qamrovi tasdiqlanmagan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="355"/>
+        <source>The copy count differs from the service count for that request.</source>
+        <translation>Nusxadagi obyektlar soni xizmat shu so‘rov uchun bildirgan sondan farq qiladi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="354"/>
+        <source>The copy count matches the service count for that request.</source>
+        <translation>Nusxadagi obyektlar soni xizmat shu so‘rov uchun bildirgan songa mos keladi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="344"/>
+        <source>The current algorithm has a different parameter signature.</source>
+        <translation>Joriy algoritm parametrlarining ta’rifi boshqacha.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="203"/>
+        <source>The example CSV selects total residents on 1 January 2024 for BE341 and LU000. Join on geo.</source>
+        <translation>CSV misolida BE341 va LU000 uchun 2024-yil 1-yanvardagi jami aholi soni tanlangan. Jadvalni geo maydoni orqali bog‘lang.</translation>
+    </message>
+    <message>
+        <source>The grids use different coordinate systems or units.</source>
+        <translation>To‘rlar turli koordinata tizimlari yoki birliklardan foydalanadi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="324"/>
+        <source>The loaded pixel size differs from the catalogue resolution.</source>
+        <translation>Yuklangan rastr pikselining o‘lchami katalogda ko‘rsatilgan fazoviy aniqlikdan farq qiladi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="319"/>
+        <source>The loaded raster bounds contain the requested area.</source>
+        <translation>Yuklangan rastr chegaralari so‘ralgan hududni o‘z ichiga oladi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="322"/>
+        <source>The loaded raster bounds could not be compared with the requested area.</source>
+        <translation>Yuklangan rastr chegaralarini so‘ralgan hudud bilan taqqoslab bo‘lmadi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="320"/>
+        <source>The loaded raster bounds cover only part of the requested area.</source>
+        <translation>Yuklangan rastr chegaralari so‘ralgan hududning faqat bir qismini qamrab oladi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="321"/>
+        <source>The loaded raster bounds lie outside the requested area.</source>
+        <translation>Yuklangan rastr chegaralari so‘ralgan hududdan tashqarida.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="15"/>
+        <source>The network layer represents the routes allowed for the selected travel mode.</source>
+        <translation>Tarmoq qatlami tanlangan harakatlanish usuli uchun ruxsat etilgan yo‘llarni ifodalaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="228"/>
+        <source>The project or Agent mode changed. Review the Processing proposal again.</source>
+        <translation>Loyiha yoki Agent rejimi o‘zgardi. Ishlov berish taklifini qayta ko‘rib chiqing.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="295"/>
+        <source>The project or Agent mode changed. Run the recipe again to review it.</source>
+        <translation>Loyiha yoki Agent rejimi o‘zgardi. Retseptni ko‘rib chiqish uchun uni qayta ishga tushiring.</translation>
+    </message>
+    <message>
+        <source>The replacement WFS count includes an attribute filter.</source>
+        <translation>O‘rnini bosuvchi WFS xizmatida obyektlar soni atribut filtri bilan hisoblangan.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="307"/>
+        <source>The requested area fits within the declared catalogue bounds.</source>
+        <translation>So‘ralgan hudud katalogning e’lon qilingan chegaralari ichida.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="309"/>
+        <source>The requested area lies outside the declared catalogue bounds.</source>
+        <translation>So‘ralgan hudud katalogning e’lon qilingan chegaralaridan tashqarida.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="314"/>
+        <source>The scene footprint covers only part of the search area.</source>
+        <translation>Tasvirning yer yuzidagi izi qidiruv hududining faqat bir qismini qamrab oladi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="313"/>
+        <source>The scene footprint covers the search area.</source>
+        <translation>Tasvirning yer yuzidagi izi qidiruv hududini qamrab oladi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="315"/>
+        <source>The scene footprint lies outside the search area.</source>
+        <translation>Tasvirning yer yuzidagi izi qidiruv hududidan tashqarida.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="237"/>
+        <source>Then create a print layout</source>
+        <translation>So‘ng bosib chiqarish maketini yaratish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="74"/>
+        <source>Then create a print layout of the output: {}</source>
+        <translation>So‘ng natija uchun bosib chiqarish maketini yaratish: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="123"/>
+        <source>This candidate declares a different QGIS version range.</source>
+        <translation>Bu variant boshqa QGIS versiyalari oralig‘ini e’lon qilgan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="50"/>
+        <source>This library has reached its collection limit.</source>
+        <translation>Kutubxonadagi to‘plamlarning eng katta soniga yetildi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>To check</source>
+        <translation>Tekshirilishi kerak</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Unavailable</source>
+        <translation>Mavjud emas</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Unavailable to the Agent</source>
+        <translation>Agent uchun mavjud emas</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="15"/>
+        <source>Use bands from the same acquisition. Apply only the scale and offset still needed for the values QGIS reads.</source>
+        <translation>Bitta tasvirdan olingan diapazonlardan foydalaning. QGIS o‘qigan qiymatlarga faqat hali qo‘llanmagan masshtab koeffitsiyenti va siljishni qo‘llang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="166"/>
+        <source>Use in chat</source>
+        <translation>Suhbatda ishlatish</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="204"/>
+        <source>Use the numerical grid and its source-type companion to assess the local data.</source>
+        <translation>Mahalliy ma’lumotlarni baholash uchun sonli to‘r va unga mos manba turlari to‘ridan foydalaning.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="37"/>
+        <source>Use the published scene footprint. Check cloud cover and usable pixels separately.</source>
+        <translation>Tasvirning e’lon qilingan yer yuzidagi izidan foydalaning. Bulut qoplami va foydalanish mumkin bo‘lgan piksellarni alohida tekshiring.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="201"/>
+        <source>Use the statistical regions at 1:10,000,000 for regional comparison. Review the GISCO use terms.</source>
+        <translation>Hududlarni taqqoslashda 1:10 000 000 masshtabdagi statistik hududlardan foydalaning. GISCO shartlarini ko‘rib chiqing.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="345"/>
+        <source>Valid vegetation index pixels</source>
+        <translation>O‘simlik indeksi yaroqli bo‘lgan piksellar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Verified</source>
+        <translation>Tasdiqlangan</translation>
+    </message>
+    <message>
+        <source>Verified complete for the requested bounds</source>
+        <translation>So‘ralgan chegaralar uchun to‘liqlik tasdiqlangan</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="48"/>
+        <source>WCS GetCoverage of emodnet__mean on the chosen extent.</source>
+        <translation>Tanlangan qamrovda emodnet__mean uchun WCS GetCoverage so‘rovi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="432"/>
+        <source>WFS count bounds ({}) · {}</source>
+        <translation>WFS obyektlari hisoblangan chegaralar ({}) · {}</translation>
+    </message>
+    <message>
+        <source>WFS counts in the compared area · {} → {}</source>
+        <translation>Taqqoslanayotgan hududdagi WFS obyektlari soni · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="111"/>
+        <source>Walking accessibility</source>
+        <translation>Piyoda yetib borish imkoniyati</translation>
+    </message>
+    <message>
+        <source>Within bounds</source>
+        <translation>Chegaralar ichida</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="130"/>
+        <source>Zoning</source>
+        <translation>Hududlarni zonalash</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="155"/>
+        <source>{} algorithms</source>
+        <translation>Algoritmlar soni: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="358"/>
+        <source>{} areas checked, {} disconnected, {} empty</source>
+        <translation>Tekshirilgan hududlar: {}, bog‘lanmagan: {}, bo‘sh: {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="101"/>
+        <source>{} layer '{}' is missing required fields · {}</source>
+        <translation>{} «{}» qatlamida majburiy maydonlar yo‘q · {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/layouts.py" line="130"/>
+        <source>{} more sources</source>
+        <translation>Yana {} ta manba</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="501"/>
+        <source>{} of {} checked zones have no raster result</source>
+        <translation>Tekshirilgan zonalarning {} tasida rastr natijasi yo‘q, jami {} ta zona tekshirilgan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="317"/>
+        <source>{} of {} pixels are valid</source>
+        <translation>{} ta piksel yaroqli, jami {} ta</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="315"/>
+        <source>{} of {} sampled pixels are valid, out of {} pixels in the raster</source>
+        <translation>Namunaning {} ta pikseli yaroqli, namunada {} ta, butun rastrda {} ta piksel bor</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="97"/>
+        <source>{} requires one layer of the expected geometry ({}).</source>
+        <translation>{} kutilgan geometriyaga ({}) ega bitta qatlamni talab qiladi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="164"/>
+        <source>{} · {}</source>
+        <translation>{} · {}</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
@@ -6131,6 +8355,11 @@ MCP serveri yoqilsinmi?</translation>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="39"/>
         <source>(empty)</source>
         <translation>(bo‘sh)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Obyekt yo‘q</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
@@ -6156,6 +8385,116 @@ MCP serveri yoqilsinmi?</translation>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="33"/>
         <source>Count</source>
         <translation>Soni</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="597"/>
+        <source>{} selected of {}</source>
+        <translation>{} ta tanlangan / jami {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="359"/>
+        <source>More than {} features to read: filter the layer first.</source>
+        <translation>Oʻqish uchun {} tadan ortiq obyekt bor: avval qatlamni filtrlang.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="353"/>
+        <source>The statistics of a web service layer are not read: use a local copy of it.</source>
+        <translation>Veb-xizmat qatlamining statistikasi oʻqilmaydi: uning mahalliy nusxasidan foydalaning.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="350"/>
+        <source>The field {} is no longer in the layer.</source>
+        <translation>{} maydoni endi qatlamda yoʻq.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1005"/>
+        <source>Copy statistics</source>
+        <translation>Statistikani nusxalash</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="977"/>
+        <source>{} days</source>
+        <translation>{} kun</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="977"/>
+        <source>1 day</source>
+        <translation>1 kun</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="914"/>
+        <source>selected / total</source>
+        <translation>tanlangan / jami</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="964"/>
+        <source>Mean length</source>
+        <translation>Oʻrtacha uzunlik</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="963"/>
+        <source>Maximum length</source>
+        <translation>Eng uzun uzunlik</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="963"/>
+        <source>Minimum length</source>
+        <translation>Eng qisqa uzunlik</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Missing (NULL)</source>
+        <translation>Yetishmaydi (NULL)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Interquartile range</source>
+        <translation>Kvartillararo oraliq</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Third quartile</source>
+        <translation>Uchinchi kvartil</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>First quartile</source>
+        <translation>Birinchi kvartil</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>Distinct values</source>
+        <translation>Turli qiymatlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>Majority</source>
+        <translation>Koʻpchilik</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="960"/>
+        <source>Minority</source>
+        <translation>Ozchilik</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="960"/>
+        <source>Range</source>
+        <translation>Oraliq</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="959"/>
+        <source>Sample standard deviation</source>
+        <translation>Tanlanma standart ogʻishi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="959"/>
+        <source>Standard deviation</source>
+        <translation>Standart ogʻish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="958"/>
+        <source>Median</source>
+        <translation>Mediana</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="34"/>
@@ -6506,6 +8845,66 @@ MCP serveri yoqilsinmi?</translation>
         <location filename="../adapters/agent/agent_widgets.py" line="182"/>
         <source>This widget needs a numeric field or expression.</source>
         <translation>Bu vidjetga sonli maydon yoki ifoda kerak.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="126"/>
+        <source>A point cloud takes a range or a list of values: it has no features to count nor to draw.</source>
+        <translation>Nuqtalar buluti oraliq yoki qiymatlar ro‘yxatini qabul qiladi: unda sanaladigan yoki chiziladigan obyektlar yo‘q.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Artifact</source>
+        <translation>Artefakt</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="43"/>
+        <source>Class {0}</source>
+        <translation>{0}-sinf</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="74"/>
+        <source>Classes</source>
+        <translation>Sinflar</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="36"/>
+        <source>Miscellaneous built structure</source>
+        <translation>Boshqa inshootlar</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Permanent above-ground structure</source>
+        <translation>Doimiy yer usti inshooti</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="111"/>
+        <source>QGIS does not give the elevations of “{0}”, an EPT cloud: filter a COPC copy of it.</source>
+        <translation>QGIS EPT buluti bo‘lgan «{0}» balandliklarini bermaydi: uning COPC nusxasini filtrlang.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="130"/>
+        <source>QGIS has not read the values of “{1}” in “{0}” yet: try again in a moment.</source>
+        <translation>QGIS «{0}» ichidagi «{1}» qiymatlarini hali o‘qimadi: birozdan so‘ng qayta urinib ko‘ring.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="96"/>
+        <source>The point cloud “{0}” has no attribute “{1}” to filter.</source>
+        <translation>«{0}» nuqtalar bulutida filtrlash uchun «{1}» atributi yo‘q.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Virtual point</source>
+        <translation>Virtual nuqta</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1338"/>
+        <source>{0} points</source>
+        <translation>{0} ta nuqta</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="100"/>
+        <source>“{0}” is a measure: a range filters it, not a list of values.</source>
+        <translation>«{0}» — o‘lchov kattaligi: uni qiymatlar ro‘yxati emas, oraliq filtrlaydi.</translation>
     </message>
 </context>
 <context>
@@ -6873,8 +9272,8 @@ MCP serveri yoqilsinmi?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="574"/>
-        <source>The style link follows the VALUE RANGE group: make it the active one first</source>
-        <translation>Uslub bog'lanishi QIYMATLAR ORALIG'I guruhiga ergashadi: avval uni faol qiling</translation>
+        <source>The style link follows the range of values: choose Values first</source>
+        <translation>Stil bog‘lanishi qiymatlar oralig‘iga ergashadi: avval «Qiymatlar»ni tanlang</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="803"/>
@@ -7025,6 +9424,16 @@ MCP serveri yoqilsinmi?</translation>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="493"/>
         <source>Local copy</source>
         <translation>Mahalliy nusxa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/coverage_dock_extras.py" line="331"/>
+        <source>height ≥ {0} m</source>
+        <translation>balandlik ≥ {0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/coverage_dock_extras.py" line="332"/>
+        <source>{0} colour(s) picked</source>
+        <translation>{0} ta rang tanlandi</translation>
     </message>
 </context>
 <context>
@@ -7572,6 +9981,401 @@ MCP serveri yoqilsinmi?</translation>
         <translation>EXPLORING ni ko'rsatish</translation>
     </message>
     <message>
+        <location filename="../ui/layout/stack_room.py" line="248"/>
+        <source>Drag to share the height · Double-click: fit the two panels</source>
+        <translation>Balandlikni taqsimlash uchun torting · Ikki marta bosish: ikkala panelni moslash</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="113"/>
+        <source>Explore + filter</source>
+        <translation>Ko‘rish + filtrlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="96"/>
+        <source>Every panel</source>
+        <translation>Barcha panellar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="79"/>
+        <source>Fold {title}</source>
+        <translation>{title} ni yig‘ish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="79"/>
+        <source>Open {title}</source>
+        <translation>{title} ni ochish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="81"/>
+        <source>Options of {title}</source>
+        <translation>{title} parametrlari</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="82"/>
+        <source>Above the panels</source>
+        <translation>Panellar ustida</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="83"/>
+        <source>On the whole dock</source>
+        <translation>Butun dokda</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="84"/>
+        <source>Back to the panels</source>
+        <translation>Panellarga qaytish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="44"/>
+        <source>Take back every choice of these panels</source>
+        <translation>Bu panellardagi barcha tanlovlarni bekor qilish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="95"/>
+        <source>Take back: {criterion}</source>
+        <translation>Olib tashlash: {criterion}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="75"/>
+        <source>Nothing chosen: everything is shown</source>
+        <translation>Hech narsa tanlanmagan: hammasi ko‘rsatilmoqda</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_criteria.py" line="62"/>
+        <source>Selected: {layers}</source>
+        <translation>Tanlangan: {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_criteria.py" line="64"/>
+        <source>Shown: {layers}</source>
+        <translation>Ko‘rsatilgan: {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/main_action.py" line="2"/>
+        <source>Filter</source>
+        <translation>Filtr</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/main_action.py" line="5"/>
+        <source>Export</source>
+        <translation>Eksport</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="40"/>
+        <source>Clear</source>
+        <translation>Tozalash</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/action_margin.py" line="32"/>
+        <source>Actions on the map</source>
+        <translation>Xaritadagi amallar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="132"/>
+        <source>Zoom to what is chosen</source>
+        <translation>Tanlanganga masshtablash</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="132"/>
+        <source>Zoom to what is shown</source>
+        <translation>Ko‘rsatilganga masshtablash</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="131"/>
+        <source>No widget of these panels reads a layer drawn on the map</source>
+        <translation>Bu panellardagi hech bir vidjet xaritada chizilgan qatlamni o‘qimaydi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="134"/>
+        <source>Follow the choice: the map goes to it each time it changes</source>
+        <translation>Tanlovni kuzatish: har o‘zgarganda xarita unga o‘tadi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="136"/>
+        <source>Choose on the map: {layer}</source>
+        <translation>Xaritada tanlash: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="138"/>
+        <source>Draw a zone: {layer}</source>
+        <translation>Hudud chizish: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="141"/>
+        <source>Write the choice to a new layer: {layer}</source>
+        <translation>Tanlovni yangi qatlamga yozish: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="142"/>
+        <source>Nothing is chosen to write to a layer</source>
+        <translation>Qatlamga yozish uchun hech narsa tanlanmagan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="278"/>
+        <source>{count} features selected: a choice holds {most} at most.</source>
+        <translation>{count} ta obyekt tanlandi: bitta tanlovda ko‘pi bilan {most} ta bo‘ladi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="310"/>
+        <source>{layer} has no field that tells its features apart: what is selected there cannot filter.</source>
+        <translation>{layer} qatlamida obyektlarini farqlaydigan maydon yo‘q: u yerda tanlangani filtrlay olmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="314"/>
+        <source>On the map</source>
+        <translation>Xaritada</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="369"/>
+        <source>{layer}: {count} features are too many for a layer in memory, {most} at most. EXPORTING writes them to a file.</source>
+        <translation>{layer}: {count} ta obyekt xotiradagi qatlam uchun juda ko‘p, ko‘pi bilan {most} ta. EXPORTING ularni faylga yozadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="378"/>
+        <source>{layer}: the layer could not be written.</source>
+        <translation>{layer}: qatlamni yozib bo‘lmadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="380"/>
+        <source>{layer}, choice</source>
+        <translation>{layer}, tanlov</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="385"/>
+        <source>New layer “{name}”: {count} features.</source>
+        <translation>Yangi qatlam “{name}”: {count} ta obyekt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1396"/>
+        <source>Follow the choice</source>
+        <translation>Tanlovni kuzatish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="40"/>
+        <source>No criterion</source>
+        <translation>Mezon yo‘q</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="51"/>
+        <source>Replace</source>
+        <translation>Almashtirish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="53"/>
+        <source>Add</source>
+        <translation>Qo'shish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="281"/>
+        <source>Layers to filter</source>
+        <translation>Filtrlanadigan qatlamlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="308"/>
+        <source>Buffer segments</source>
+        <translation>Bufer segmentlari</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="108"/>
+        <source>Expression</source>
+        <translation>Ifoda</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="52"/>
+        <source>Refine</source>
+        <translation>Aniqlashtirish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="54"/>
+        <source>Exclude</source>
+        <translation>Chiqarish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="498"/>
+        <source>Takes the place of the filter already set.</source>
+        <translation>Avval qo‘yilgan filtr o‘rnini egallaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="499"/>
+        <source>Keeps what passes both filters.</source>
+        <translation>Ikkala filtrdan o‘tganini saqlaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="500"/>
+        <source>Keeps what passes one or the other.</source>
+        <translation>Biridan yoki boshqasidan o‘tganini saqlaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="501"/>
+        <source>Takes this choice away from what is shown.</source>
+        <translation>Bu tanlovni ko‘rsatilgandan olib tashlaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="502"/>
+        <source>The source layer and the others are combined in two ways: see the options.</source>
+        <translation>Manba qatlam va boshqalari ikki xil usulda birlashtirilgan: parametrlarga qarang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="55"/>
+        <source>With the filter already set</source>
+        <translation>Avval qo‘yilgan filtr bilan</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="56"/>
+        <source>More options</source>
+        <translation>Boshqa parametrlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="301"/>
+        <source>Centroids instead of outlines</source>
+        <translation>Konturlar o‘rniga sentroidlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="303"/>
+        <source>Centroid of what is chosen</source>
+        <translation>Tanlanganning sentroidi</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="308"/>
+        <source>Buffer ends</source>
+        <translation>Bufer uchlari</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="309"/>
+        <source>Distance by an expression</source>
+        <translation>Ifoda bo‘yicha masofa</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="309"/>
+        <source>Covered at least</source>
+        <translation>Kamida qoplangan</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="310"/>
+        <source>On the source layer</source>
+        <translation>Manba qatlamda</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="311"/>
+        <source>On the other layers</source>
+        <translation>Boshqa qatlamlarda</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="399"/>
+        <source>Relation</source>
+        <translation>Munosabat</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="399"/>
+        <source>at</source>
+        <translation>masofa</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="93"/>
+        <source>Choose</source>
+        <translation>Tanlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="106"/>
+        <source>One</source>
+        <translation>Bitta</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="106"/>
+        <source>One feature</source>
+        <translation>Bitta obyekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="107"/>
+        <source>Several</source>
+        <translation>Bir nechta</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="107"/>
+        <source>Several features, checked in a list</source>
+        <translation>Ro‘yxatda belgilangan bir nechta obyekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="108"/>
+        <source>The features an expression keeps</source>
+        <translation>Ifoda saqlaydigan obyektlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="286"/>
+        <source>Shown by</source>
+        <translation>Ko‘rsatish maydoni</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="366"/>
+        <source>{count} features</source>
+        <translation>{count} ta obyekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="580"/>
+        <source>Nothing chosen</source>
+        <translation>Hech narsa tanlanmagan</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="587"/>
+        <source>All of {layer}</source>
+        <translation>Butun {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="621"/>
+        <source>Follow the active layer</source>
+        <translation>Faol qatlamni kuzatish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="629"/>
+        <source>Engine: {0}…</source>
+        <translation>Dvigatel: {0}…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/export_band.py" line="29"/>
+        <source>To export: {layers}</source>
+        <translation>Eksport uchun: {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/export_band.py" line="27"/>
+        <source>No layer to export</source>
+        <translation>Eksport qilinadigan qatlam yo‘q</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/layer_list.py" line="253"/>
+        <source>No other layer in the project</source>
+        <translation>Loyihada boshqa qatlam yo‘q</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/layer_list.py" line="356"/>
+        <source>Test “{layer}” by its centroids</source>
+        <translation>“{layer}”ni sentroidlari bo‘yicha tekshirish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="148"/>
+        <source>Counting the features to filter…</source>
+        <translation>Filtrlanadigan obyektlar sanalmoqda…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="309"/>
+        <source>{count} chosen</source>
+        <translation>{count} ta tanlangan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="384"/>
+        <source>{count} matching</source>
+        <translation>{count} ta mos</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="312"/>
+        <source>{count} shown</source>
+        <translation>{count} ta ko‘rsatilgan</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/dock_chrome.py" line="460"/>
+        <source>Opens with “{title}”</source>
+        <translation>“{title}” bilan birga ochiladi</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
         <source>Close</source>
         <translation>Yopish</translation>
@@ -7580,6 +10384,81 @@ MCP serveri yoqilsinmi?</translation>
         <location filename="../ui/layout/dock_chrome.py" line="115"/>
         <source>Detach or dock the panel</source>
         <translation>Panelni ajratish yoki biriktirish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1067"/>
+        <source>Attributes</source>
+        <translation>Atributlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="973"/>
+        <source>Bands</source>
+        <translation>Kanallar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1066"/>
+        <source>Classes</source>
+        <translation>Sinflar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="388"/>
+        <source>Hide the relation and the distance</source>
+        <translation>Aloqa va masofani yashirish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
+        <source>Pipette</source>
+        <translation>Pipetka</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="387"/>
+        <source>Show the relation and the distance</source>
+        <translation>Aloqa va masofani ko‘rsatish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1066"/>
+        <source>The classes kept, in the list or with the pipette</source>
+        <translation>Saqlanadigan sinflar: ro‘yxatdan yoki pipetka bilan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1084"/>
+        <source>The other tiles too</source>
+        <translation>Boshqa plitkalar ham</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="961"/>
+        <source>The pixels an expression keeps</source>
+        <translation>Ifoda saqlab qoladigan piksellar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="958"/>
+        <source>The pixels whose value is in a range</source>
+        <translation>Qiymati oraliqda bo‘lgan piksellar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1068"/>
+        <source>The points an expression keeps</source>
+        <translation>Ifoda saqlab qoladigan nuqtalar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="149"/>
+        <source>The points of a cloud are not chosen on the map: the widgets of the panel filter them</source>
+        <translation>Bulutning nuqtalari xaritada tanlanmaydi: ularni panel vidjetlari filtrlaydi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1067"/>
+        <source>The points whose attributes are in ranges</source>
+        <translation>Atributlari oraliqlarda bo‘lgan nuqtalar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="958"/>
+        <source>Values</source>
+        <translation>Qiymatlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
+        <source>What looks like the pixel clicked, or the object under the click</source>
+        <translation>Bosilgan pikselga yoki bosish ostidagi obyektga o‘xshashlar</translation>
     </message>
 </context>
 <context>
@@ -12191,6 +15070,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <translation>Soni</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="265"/>
+        <source>Statistics</source>
+        <translation>Statistika</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="116"/>
         <source>Chart</source>
         <translation>Diagramma</translation>
@@ -12219,6 +15103,81 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
         <source>Changes to apply · click Filter</source>
         <translation>O‘zgarishlar kutilmoqda · Filtrlashni bosing</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="798"/>
+        <source>Slow on {names} · click Filter</source>
+        <translation>{names} uchun sekin · Filtrlashni bosing</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="806"/>
+        <source>Applies automatically</source>
+        <translation>Avtomatik qo‘llanadi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1350"/>
+        <source>Apply automatically</source>
+        <translation>Avtomatik qo‘llash</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1355"/>
+        <source>Zoom to the result</source>
+        <translation>Natijaga masshtablash</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="156"/>
+        <source>Reset all: unfilter the layers of this panel and clear its choices. Undo puts both back.</source>
+        <translation>Hammasini tiklash: ushbu panel qatlamlaridan filtrni olib tashlaydi va uning tanlovlarini tozalaydi. Bekor qilish ikkalasini ham qaytaradi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="158"/>
+        <source>Reset all</source>
+        <translation>Hammasini tiklash</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Previous by name (Up)</source>
+        <translation>Nomi bo‘yicha oldingi (Yuqoriga strelka)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Next by name (Down)</source>
+        <translation>Nomi bo‘yicha keyingi (Pastga strelka)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="860"/>
+        <source>No previous or next feature: the layer has more than {} features. Type a name, then Enter.</source>
+        <translation>Oldingi yoki keyingi obyekt yo‘q: qatlamda {} tadan ortiq obyekt bor. Nom kiriting, so‘ng Enter tugmasini bosing.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="353"/>
+        <source>The dashboard of this project is now the panel “{title}”.</source>
+        <translation>Ushbu loyihaning boshqaruv paneli endi “{title}” panelidir.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="355"/>
+        <source>Some of its widgets stay as they were: their layer is unavailable, or this version cannot read them.</source>
+        <translation>Uning ba’zi vidjetlari avvalgidek qoladi: ularning qatlami mavjud emas yoki bu versiya ularni o‘qiy olmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="379"/>
+        <source>Previous in the list (Up)</source>
+        <translation>Ro‘yxatda oldingi (Yuqoriga strelka)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="380"/>
+        <source>Previous feature</source>
+        <translation>Oldingi obyekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="382"/>
+        <source>Next in the list (Down)</source>
+        <translation>Ro‘yxatda keyingi (Pastga strelka)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="383"/>
+        <source>Next feature</source>
+        <translation>Keyingi obyekt</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="191"/>
@@ -12426,6 +15385,101 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <translation>Vidjetni tahrirlash</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split into panels…</source>
+        <translation>Panellarga bo‘lish…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split “{title}” into {count} panels?</source>
+        <translation>“{title}” {count} ta panelga bo‘linsinmi?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split</source>
+        <translation>Bo‘lish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>• {title} · {count} widget(s)</source>
+        <translation>• {title} · {count} ta vidjet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>A dock shows this panel whole: there is nothing to split.</source>
+        <translation>Dok bu panelni to‘liq ko‘rsatadi: bo‘ladigan narsa yo‘q.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>The panel changed: look at its split again.</source>
+        <translation>Panel o‘zgardi: bo‘linishini qayta ko‘ring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>{count} widgets · split into {panels} panels…</source>
+        <translation>{count} ta vidjet · {panels} ta panelga bo‘lish…</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>One panel per group of layers.</source>
+        <translation>Har bir qatlamlar guruhi uchun bitta panel.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The filters in one panel, what they show beside.</source>
+        <translation>Filtrlar bir panelda, ular ko‘rsatadigani yonida.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The numbers in one panel, the charts beside.</source>
+        <translation>Sonlar bir panelda, diagrammalar yonida.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The zones in one panel, the values beside.</source>
+        <translation>Zonalar bir panelda, qiymatlar yonida.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>Equal parts, in the order shown.</source>
+        <translation>Teng qismlar, ko‘rsatilgan tartibda.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · figures</source>
+        <translation>{} · ko‘rsatkichlar</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · numbers</source>
+        <translation>{} · sonlar</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · charts</source>
+        <translation>{} · diagrammalar</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · values</source>
+        <translation>{} · qiymatlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="769"/>
+        <source>More settings</source>
+        <translation>Qo‘shimcha sozlamalar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="463"/>
+        <source>Hide the settings</source>
+        <translation>Sozlamalarni yashirish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="463"/>
+        <source>Show the settings</source>
+        <translation>Sozlamalarni ko‘rsatish</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="73"/>
         <source>Start with</source>
         <translation>Boshlash manbasi</translation>
@@ -12444,6 +15498,31 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>Panel yaratish</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="1"/>
+        <source>Opens with</source>
+        <translation>Birga ochiladi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="984"/>
+        <source>No other panel</source>
+        <translation>Boshqa panel yo‘q</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="989"/>
+        <source>{title} (now with “{mate}”)</source>
+        <translation>{title} (hozir “{mate}” bilan)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="994"/>
+        <source>New panel below…</source>
+        <translation>Pastda yangi panel…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="994"/>
+        <source>New panel above…</source>
+        <translation>Yuqorida yangi panel…</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -13292,6 +16371,16 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1956"/>
         <source>Too many objects for the subset of the cloud: the preview and the filtered cloud keep every point of their class in the box around them; the targets are cut by the objects themselves</source>
         <translation>Bulutning kichik to'plami uchun obyektlar juda ko'p: ko'rib chiqish va filtrlangan bulut o'z sinfining har bir nuqtasini atrofidagi qutida saqlaydi; nishonlar obyektlarning o'zi bo'yicha kesiladi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1306"/>
+        <source>Height above the terrain</source>
+        <translation>Relyef ustidagi balandlik</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1923"/>
+        <source>{0} points</source>
+        <translation>{0} ta nuqta</translation>
     </message>
 </context>
 <context>
@@ -14199,6 +17288,126 @@ Raster xaritadagidek, o'z uslubi bilan chiziladi. SAM FilterMate panelining TANL
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="178"/>
         <source>Canceled while the objects were read</source>
         <translation>Obyektlarni o'qish paytida bekor qilindi</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="26"/>
+        <source>Raster analysis</source>
+        <translation>Rastr tahlili</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
+        <source>Red band</source>
+        <translation>Qizil diapazon</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="59"/>
+        <source>Align both inputs to the same coordinate system and pixel grid before calculating NDVI.</source>
+        <translation>NDVI hisoblashdan oldin ikkala kirishni bir xil koordinatalar tizimi va piksel toʻriga tekislang.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="47"/>
+        <source>Analysis extent</source>
+        <translation>Tahlil qamrovi</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="35"/>
+        <source>Calculate (NIR − red) / (NIR + red) on aligned reflectance layers from the same acquisition. The optional extent is clipped to the input and snapped to its pixel grid. Missing values and division by zero produce NoData. Any supplied scale and offset convert the values QGIS reads to reflectance before the calculation.</source>
+        <translation>Bir marta tasvirga olishdan olingan va tekislangan qaytarish koeffitsiyenti qatlamlarida (NIR − qizil) / (NIR + qizil) hisoblanadi. Ixtiyoriy qamrov kirishlar chegarasiga qirqiladi va ularning piksel toʻriga tekislanadi. Qiymatlar yoʻqligi va nolga boʻlish NoData beradi. Berilgan masshtab va siljish hisoblashdan oldin QGIS oʻqigan qiymatlarni qaytarish koeffitsiyentiga aylantiradi.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="86"/>
+        <source>Choose an output raster format supported by QGIS.</source>
+        <translation>QGIS qoʻllaydigan chiqish rastr formatini tanlang.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="82"/>
+        <source>Choose distinct red and near-infrared bands.</source>
+        <translation>Qizil va yaqin infraqizil diapazonlar uchun alohida kanallarni tanlang.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="103"/>
+        <source>Choose red and near-infrared bands from the same STAC scene.</source>
+        <translation>Bitta STAC sahnasidan qizil va yaqin infraqizil kanallarni tanlang.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="54"/>
+        <source>Choose valid red and near-infrared rasters.</source>
+        <translation>Yaroqli qizil va yaqin infraqizil rastrlarni tanlang.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="1"/>
+        <source>NDVI</source>
+        <translation>NDVI</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="23"/>
+        <source>NDVI from red and near-infrared reflectance</source>
+        <translation>Qizil va yaqin infraqizil qaytarish koeffitsiyentidan NDVI</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared band</source>
+        <translation>Yaqin infraqizil kanal</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared offset</source>
+        <translation>Yaqin infraqizil qaytarish koeffitsiyenti siljishi</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared reflectance</source>
+        <translation>Yaqin infraqizil qaytarish koeffitsiyenti</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared scale</source>
+        <translation>Yaqin infraqizil qaytarish koeffitsiyenti masshtabi</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red offset</source>
+        <translation>Qizil qaytarish koeffitsiyenti siljishi</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
+        <source>Red reflectance</source>
+        <translation>Qizil qaytarish koeffitsiyenti</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red scale</source>
+        <translation>Qizil qaytarish koeffitsiyenti masshtabi</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="95"/>
+        <source>Reflectance requires a positive finite scale and a finite offset.</source>
+        <translation>Qaytarish koeffitsiyenti uchun musbat chekli masshtab va chekli siljish kerak.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="99"/>
+        <source>Select the near-infrared reflectance band declared for this STAC scene.</source>
+        <translation>Bu STAC sahnasi uchun koʻrsatilgan yaqin infraqizil qaytarish koeffitsiyenti kanalini tanlang.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="97"/>
+        <source>Select the red reflectance band declared for this STAC scene.</source>
+        <translation>Bu STAC sahnasi uchun koʻrsatilgan qizil qaytarish koeffitsiyenti kanalini tanlang.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="93"/>
+        <source>The QGIS raster calculation failed.</source>
+        <translation>QGIS rastr hisobi bajarilmadi.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="63"/>
+        <source>The analysis extent does not overlap the input rasters.</source>
+        <translation>Tahlil qamrovi kirish rastrlari bilan ustma-ust tushmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="77"/>
+        <source>The selected band is missing from one of the inputs.</source>
+        <translation>Tanlangan kanal kirishlardan birida yoʻq.</translation>
     </message>
 </context>
 <context>
@@ -16126,6 +19335,56 @@ onnxruntime PyPI'dan pip orqali olinadi, model huggingface.co/{1} manzilidan, ha
         <source>Add the objects drawn by SAM to the project as a polygon layer, for Processing, an export or editing</source>
         <translation>SAM bilan chizilgan obyektlarni Processing, eksport yoki tahrirlash uchun loyihaga poligon qatlami sifatida qo'shish</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="983"/>
+        <source>Band {0}</source>
+        <translation>{0}-kanal</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1348"/>
+        <source>Classes of the raster</source>
+        <translation>Raster sinflari</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1354"/>
+        <source>Object</source>
+        <translation>Obyekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1352"/>
+        <source>Pixels</source>
+        <translation>Piksellar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1359"/>
+        <source>Similar</source>
+        <translation>O‘xshashlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1721"/>
+        <source>The bands the range applies to, checked in Bands</source>
+        <translation>Oraliq qo‘llaniladigan kanallar Kanallar bo‘limida belgilanadi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="2504"/>
+        <source>The histogram is read from a sample of the pixels</source>
+        <translation>Gistogramma piksellar namunasidan olinadi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="982"/>
+        <source>{0} bands</source>
+        <translation>{0} ta kanal</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="2503"/>
+        <source>{0} pixels</source>
+        <translation>{0} ta piksel</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1602"/>
+        <source>{0} sampled pixels</source>
+        <translation>Namunadagi piksellar: {0}</translation>
+    </message>
 </context>
 <context>
     <name>RasterMaterialization</name>
@@ -16426,6 +19685,24 @@ onnxruntime PyPI'dan pip orqali olinadi, model huggingface.co/{1} manzilidan, ha
     </message>
 </context>
 <context>
+    <name>ScrollCues</name>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="159"/>
+        <source>Top</source>
+        <translation>Tepada</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="166"/>
+        <source>Widget {}</source>
+        <translation>Vidjet {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="171"/>
+        <source>Bottom</source>
+        <translation>Pastda</translation>
+    </message>
+</context>
+<context>
     <name>SearchableJsonView</name>
     <message>
         <location filename="../ui/widgets/json_view/searchable_view.py" line="81"/>
@@ -16474,6 +19751,196 @@ onnxruntime PyPI'dan pip orqali olinadi, model huggingface.co/{1} manzilidan, ha
         <location filename="../../ui/layout/section_panels.py" line="784"/>
         <source>Merge every section back into FilterMate</source>
         <translation>Barcha bo'limlarni FilterMate bilan qayta birlashtirish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open in the panels window</source>
+        <translation>Panellar oynasida ochish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open all panels in the panels window</source>
+        <translation>Barcha panellarni panellar oynasida ochish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="2999"/>
+        <source>Go to</source>
+        <translation>O‘tish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Bring back to the dock</source>
+        <translation>Dokka qaytarish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>FilterMate panels</source>
+        <translation>FilterMate panellari</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Full screen (F11)</source>
+        <translation>To‘liq ekran (F11)</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Leave full screen (Esc)</source>
+        <translation>To‘liq ekrandan chiqish (Esc)</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Columns</source>
+        <translation>Ustunlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Zones</source>
+        <translation>Zonalar</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>The panels side by side, as in the dock</source>
+        <translation>Panellar yonma-yon, dokdagi kabi</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Every widget by what it does: the figures at the top, what chooses at the left, what shows in tiles</source>
+        <translation>Har bir vidjet vazifasiga ko‘ra: raqamlar yuqorida, tanlaydiganlar chapda, ko‘rsatadiganlar plitkalarda</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Filter</source>
+        <translation>Filtr</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Unfilter</source>
+        <translation>Filtrni olib tashlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Undo</source>
+        <translation>Bekor qilish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Redo</source>
+        <translation>Qayta bajarish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Reset all</source>
+        <translation>Hammasini tiklash</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Apply</source>
+        <translation>Qo'llash</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>More</source>
+        <translation>Yana</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>{}: changes to apply</source>
+        <translation>{}: qo‘llanadigan o‘zgarishlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Applies automatically</source>
+        <translation>Avtomatik qo‘llanadi</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Applies automatically: {}</source>
+        <translation>Avtomatik qo‘llanadi: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Filter {}</source>
+        <translation>{}ni filtrlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Filter the panels with changes to apply: {}</source>
+        <translation>Qo‘llanadigan o‘zgarishlari bor panellarni filtrlash: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>No panel has changes to apply</source>
+        <translation>Hech bir panelda qo‘llanadigan o‘zgarish yo‘q</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Unfilter: {}</source>
+        <translation>Filtrni olib tashlash: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>No panel is filtered</source>
+        <translation>Hech bir panel filtrlanmagan</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Undo in {}</source>
+        <translation>{} ichida bekor qilish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Nothing to undo</source>
+        <translation>Bekor qilinadigan narsa yo‘q</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Redo in {}</source>
+        <translation>{} ichida qayta bajarish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Nothing to redo</source>
+        <translation>Qayta bajariladigan narsa yo‘q</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Columns while the layout of its panels is edited</source>
+        <translation>Panellari joylashuvi tahrirlanayotganda ustunlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Columns: the window is too narrow for zones</source>
+        <translation>Ustunlar: oyna zonalar uchun juda tor</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Columns: a panel shows a widget of FilterMate itself</source>
+        <translation>Ustunlar: bir panel FilterMate’ning o‘z vidjetini ko‘rsatmoqda</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Use “{}”</source>
+        <translation>“{}”dan foydalanish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Fold “{}”</source>
+        <translation>“{}”ni yig‘ish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Unfold “{}”</source>
+        <translation>“{}”ni yoyish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Automatic size</source>
+        <translation>Avtomatik o‘lcham</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Reset the layout of the window</source>
+        <translation>Oyna joylashuvini tiklash</translation>
     </message>
 </context>
 <context>
@@ -17300,6 +20767,26 @@ onnxruntime PyPI'dan pip orqali olinadi, model huggingface.co/{1} manzilidan, ha
         <location filename="../../ui/controllers/setup_wizard.py" line="107"/>
         <source>A rail of chips</source>
         <translation>Chiplar lentasi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="127"/>
+        <source>One row of tabs</source>
+        <translation>Bitta qator yorliqlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="127"/>
+        <source>The default: a tab opens two panels that go together, one on each side of the handle.</source>
+        <translation>Odatiy holat: yorliq birga ishlaydigan ikkita panelni ochadi, tutqichning har tomonida bittadan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="129"/>
+        <source>One row for the top of the panel and one for the bottom; a click on a chip opens its section.</source>
+        <translation>Panelning yuqori qismi uchun bitta qator va pastki qismi uchun bitta qator; chipni bosish uning bo‘limini ochadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>The default: one panel, where a click on a tab opens two sections.</source>
+        <translation>Odatiy holat: bitta panel, unda yorliqni bosish ikkita bo‘limni ochadi.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="107"/>
@@ -18514,6 +22001,11 @@ Papka: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="33"/>
         <source>The panel has two stacks, each with a rail that lists its sections: AGENT and EXPLORING at the top, FILTERING, EXPORTING and CONFIGURATION below. Click a chip of a rail to open its section, drag it along the rail to put the sections in another order.</source>
         <translation>Panelda ikkita stek bor, har birida o'z bo'limlarini sanab beradigan lenta bor: tepada AGENT va EXPLORING, pastda FILTERING, EXPORTING va CONFIGURATION. Bo'limni ochish uchun lentadagi chipni bosing, bo'limlar tartibini o'zgartirish uchun chipni lenta bo'ylab sudrang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>One row at the top opens everything: AGENT first, then a tab for each pair of panels that go together, EXPORTING, the list of all the panels and a button to create one. A tab opens its two panels, one on each side of the handle; the line above each one has its name, its menu and an arrow that folds it.</source>
+        <translation>Yuqoridagi bitta qator hammasini ochadi: avval AGENT, so‘ng birga ishlaydigan har bir panel juftligi uchun yorliq, EXPORTING, barcha panellar ro‘yxati va yangisini yaratish tugmasi. Yorliq o‘zining ikkita panelini ochadi, tutqichning har tomonida bittadan; har birining ustidagi qatorda uning nomi, menyusi va uni yig‘adigan strelka bor.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="49"/>

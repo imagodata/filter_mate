@@ -1,0 +1,436 @@
+"""The panels window: custom panels side by side in a window of their own, the same widgets as in the dock."""
+import sys
+
+import pytest
+
+import importlib
+
+from .test_module_tab_qt import PKG, QtCore, QtGui, QtWidgets, real_qt  # noqa: F401 - fixture
+
+pytestmark = pytest.mark.unit
+KEYS = ("module_m1", "module_m2", "module_m3")
+TITLES = {"module_m1": "Zones", "module_m2": "Roads", "module_m3": "Parcels of the whole commune of the valley"}
+
+
+def _app():
+    return QtWidgets.QApplication.instance()
+
+
+def _flush():
+    app = _app()
+    for _round in range(3):
+        app.processEvents()
+        app.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+
+
+class _Sections:
+    """The rails of the dock, as SectionPanels reaches them: the pages of the upper stack, in a layout of the dock."""
+
+    def __init__(self, contents, keys):
+        self.detached = set()
+        self._top_layout = QtWidgets.QVBoxLayout(contents)
+        self._pages = {}
+        self.opened = []
+        for key in keys:
+            page = QtWidgets.QWidget(contents)
+            page.setObjectName("page_" + key)
+            QtWidgets.QVBoxLayout(page).addWidget(QtWidgets.QLabel(key, page))
+            self._top_layout.addWidget(page)
+            self._pages[key] = page
+
+    def is_open(self, _key):
+        return False
+
+    def open_top(self, key):
+        self.opened.append(key)
+
+    def release_top(self, key):
+        page = self._pages.get(key)
+        self._top_layout.removeWidget(page)
+        return page
+
+    def place_top(self, key):
+        page = self._pages[key]
+        index = [name for name in self._pages if name not in self.detached].index(key)
+        self._top_layout.insertWidget(index, page)
+        page.show()
+
+    def refresh_rails(self):
+        pass
+
+    def section_shown(self, _key):
+        return True
+
+
+@pytest.fixture
+def window_module():
+    return importlib.import_module(PKG + ".ui.layout.panels_window")
+
+
+@pytest.fixture
+def registered():
+    registry = sys.modules[PKG + ".ui.layout.section_registry"]
+    for key in KEYS:
+        registry.REGISTRY.add(registry.Section(key, TITLES[key], "filter_multi.png", "top", custom=True))
+    yield registry.REGISTRY
+    for key in KEYS:
+        registry.REGISTRY.remove(key)
+
+
+@pytest.fixture
+def lone_window(window_module, registered):
+    window = window_module.PanelsWindow(None, None)
+    pages = {key: QtWidgets.QWidget() for key in KEYS}
+    yield window, pages
+    window.hide()
+    window.deleteLater()
+    for page in pages.values():
+        if page.parent() is None:
+            page.deleteLater()
+
+
+@pytest.fixture
+def setup(monkeypatch, registered):
+    """A main window, its dock with EXPLORING and three custom panels, and the panels of FilterMate on it."""
+    monkeypatch.setattr(sys.modules["qgis.gui"], "QgsDockWidget", QtWidgets.QDockWidget, raising=False)
+    section_panels = importlib.import_module(PKG + ".ui.layout.section_panels")
+    monkeypatch.setattr(section_panels, "_save", lambda _groups: None)
+    monkeypatch.setattr(section_panels, "_saved", lambda: ())
+    main = QtWidgets.QMainWindow()
+    main.resize(1200, 800)
+    dock = QtWidgets.QDockWidget("FilterMate", main)
+    dock.setObjectName("FilterMate")
+    dock.dockWidgetContents = QtWidgets.QWidget(dock)
+    dock.dockWidgetContents.setObjectName("dockWidgetContents")
+    dock.setWidget(dock.dockWidgetContents)
+    dock._fm_sections = _Sections(dock.dockWidgetContents, ("exploring",) + KEYS)
+    main.addDockWidget(QtCore.Qt.DockWidgetArea.RightDockWidgetArea, dock)
+    panels = section_panels.SectionPanels(dock, main)
+    remembered = []
+    monkeypatch.setattr(panels, "_remember", lambda: remembered.append(panels.windowed()))
+    main.show()
+    _flush()
+    yield panels, dock, main, remembered
+    panels.shutdown()
+    _flush()
+    main.close()
+    main.deleteLater()
+    _flush()
+
+
+def _close_as_the_user(window):
+    """What its close button does: the window system asks the window (its widget gets a spontaneous close event)."""
+    _app().sendEvent(window.windowHandle(), QtGui.QCloseEvent())
+
+
+def _pages(dock):
+    return dock._fm_sections._pages
+
+
+def _in_window(panels, key):
+    window = panels._panels_window
+    column = window.column(key)
+    return column is not None and column.area.widget() is _pages(panels._dock)[key]
+
+
+# --- the window alone --------------------------------------------------------------------------------------------
+
+def test_a_column_holds_the_page_itself_under_its_title_and_gives_it_back(lone_window):
+    window, pages = lone_window
+    window.add("module_m1", pages["module_m1"])
+    window.add("module_m2", pages["module_m2"])
+    window.add("module_m3", pages["module_m3"], index=0)
+    assert window.members == ["module_m3", "module_m1", "module_m2"]
+    assert window.page("module_m1") is pages["module_m1"]
+    column = window.column("module_m1")
+    assert column.area.widget() is pages["module_m1"] and column.title.full() == "Zones"
+    assert column.title.toolTip() == "Zones"
+    assert window.splitter.indexOf(column) == 1
+    assert window.take("module_m1") is pages["module_m1"]
+    assert pages["module_m1"].parent() is None  # out of the column: not deleted with it
+    assert window.members == ["module_m3", "module_m2"] and window.take("module_m1") is None
+
+
+def test_a_long_title_is_cut_rather_than_widen_its_column(lone_window):
+    window, pages = lone_window
+    for key in ("module_m3", "module_m1", "module_m2"):
+        window.add(key, pages[key])
+    window.resize(window.minimumSizeHint().width(), 300)  # three columns in the width of the banner
+    window.show()
+    _flush()
+    title = window.column("module_m3").title
+    assert title.sizePolicy().horizontalPolicy() == QtWidgets.QSizePolicy.Policy.Ignored
+    assert title.text() != TITLES["module_m3"] and title.text().endswith("\u2026")
+    assert title.fontMetrics().horizontalAdvance(title.text()) <= title.width()
+    assert title.full() == TITLES["module_m3"] and title.toolTip() == TITLES["module_m3"]
+
+
+def test_a_column_is_never_narrower_than_its_page(lone_window):
+    window, pages = lone_window
+    page = pages["module_m1"]
+    QtWidgets.QVBoxLayout(page).addWidget(QtWidgets.QLabel("x", page))
+    page.layout().itemAt(0).widget().setMinimumWidth(300)
+    window.add("module_m1", page)
+    window.add("module_m2", pages["module_m2"])
+    window.resize(400, 300)
+    window.show()
+    _flush()
+    column = window.column("module_m1")
+    assert column.area.minimumWidth() >= 300 and column.width() >= 300
+    assert not column.area.horizontalScrollBar().isVisible()
+    page.layout().itemAt(0).widget().setMinimumWidth(360)  # a wider row: the column follows
+    _flush()
+    assert column.area.minimumWidth() >= 360
+
+
+def test_the_columns_take_back_their_order_and_widths(lone_window):
+    window, pages = lone_window
+    for key in KEYS:
+        window.add(key, pages[key])
+    window.resize(900, 500)
+    window.show()
+    _flush()
+    window.set_order(["module_m2", "module_m3"])
+    assert window.members == ["module_m2", "module_m3", "module_m1"]
+    assert [window.splitter.widget(index).key for index in range(3)] == window.members
+    assert not window.set_sizes([100, 200])
+    assert window.set_sizes([100, 200, 300])
+    sizes = window.sizes()
+    assert sizes[0] < sizes[1] < sizes[2]
+
+
+def test_its_buttons_and_its_title_ask_the_panels_what_to_do(lone_window):
+    window, pages = lone_window
+    window.add("module_m1", pages["module_m1"])
+    back, menus = [], []
+    window.back_asked.connect(back.append)
+    window.menu_asked.connect(lambda key, place: menus.append((key, place)))
+    column = window.column("module_m1")
+    assert column.back.toolTip() == "Bring back to the dock"
+    column.back.click()
+    column.header.customContextMenuRequested.emit(QtCore.QPoint(3, 3))
+    assert back == ["module_m1"] and menus and menus[0][0] == "module_m1"
+
+
+def test_full_screen_by_its_button_or_f11_and_escape_leaves_it(lone_window):
+    window, pages = lone_window
+    window.add("module_m1", pages["module_m1"])
+    window.show_as(QtCore.QRect(40, 50, 700, 400), False, False)
+    _flush()
+    assert window.full_button.toolTip() == "Full screen (F11)"
+    window.full_button.click()
+    _flush()
+    assert window.full_screen() and window.full_button.inward
+    assert window.full_button.toolTip() == "Leave full screen (Esc)"
+    assert window.normal_geometry() == QtCore.QRect(40, 50, 700, 400)
+    escape = QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress, QtCore.Qt.Key.Key_Escape,
+                             QtCore.Qt.KeyboardModifier.NoModifier)
+    _app().sendEvent(window, escape)
+    _flush()
+    assert not window.full_screen() and not window.full_button.inward
+    window.toggle_full_screen()
+    _flush()
+    assert window.full_screen()
+    window.toggle_full_screen()
+    _flush()
+    assert not window.full_screen()
+    keys = [shortcut.key().toString() for shortcut in window.findChildren(getattr(QtGui, "QShortcut", None) or QtWidgets.QShortcut)]
+    assert "F11" in keys
+
+
+def test_closed_by_the_user_it_says_so(lone_window):
+    """Its close button: the window system asks (a spontaneous event). The application closing every window (QGIS
+    quits, QApplication.closeAllWindows) is not the user: said apart."""
+    window, pages = lone_window
+    window.add("module_m1", pages["module_m1"])
+    window.show()
+    _flush()
+    closed = []
+    window.closed_by_user.connect(lambda: closed.append("user"))
+    window.closed_by_application.connect(lambda: closed.append("application"))
+    _close_as_the_user(window)
+    assert closed == ["user"]
+    window.show()
+    _flush()
+    window.close()
+    assert closed == ["user", "application"]
+
+
+def test_what_a_column_was_given_besides_its_page_waits_in_the_dock(lone_window):
+    window, pages = lone_window
+    window.add("module_m1", pages["module_m1"])
+    bar = QtWidgets.QWidget()
+    window.box_layout("module_m1").addWidget(bar)
+    home = QtWidgets.QWidget()
+    window.dock = type("Dock", (), {"dockWidgetContents": home})()
+    window.take("module_m1")
+    assert bar.parent() is home and bar.isHidden()
+    home.deleteLater()
+
+
+# --- with the dock: the same widgets, moved -----------------------------------------------------------------------
+
+def test_a_panel_opens_in_the_window_with_its_own_widgets_and_comes_back(setup):
+    panels, dock, _main, remembered = setup
+    page = _pages(dock)["module_m1"]
+    assert panels.to_window("module_m1")
+    window = panels._panels_window
+    assert window.isVisible() and window.parent() is _main
+    assert _in_window(panels, "module_m1") and panels.in_window("module_m1")
+    assert panels.panel("module_m1") is None and panels.windowed() == ("module_m1",)
+    assert "module_m1" in dock._fm_sections.detached and remembered == [("module_m1",)]
+    assert window.contents.objectName() == "dockWidgetContents"  # the style sheet of the dock reaches it
+    assert panels.attach("module_m1")
+    assert page.parent() is dock.dockWidgetContents and not page.isHidden()
+    assert "module_m1" not in dock._fm_sections.detached
+    assert not window.isVisible()  # with no panel left, it closes
+    assert panels.windowed() == ()
+
+
+def test_a_section_of_filtermate_and_the_last_one_of_the_dock_stay(setup):
+    panels, _dock, _main, _remembered = setup
+    assert not panels.to_window("exploring")
+    assert panels.all_to_window() == list(KEYS)  # EXPLORING stays in the dock
+    assert panels.windowed() == KEYS
+    assert not panels.to_window("module_m1")  # already there
+
+
+def test_every_panel_goes_in_one_step(setup):
+    panels, _dock, _main, remembered = setup
+    panels.all_to_window()
+    assert remembered == [KEYS]
+    assert all(_in_window(panels, key) for key in KEYS)
+
+
+def test_never_in_the_window_and_in_a_panel_of_qgis_at_once(setup):
+    panels, dock, _main, _remembered = setup
+    page = _pages(dock)["module_m2"]
+    panels.all_to_window()
+    assert panels.detach("module_m2")
+    assert panels.windowed() == ("module_m1", "module_m3")
+    holder = panels.panel("module_m2")
+    assert holder is not None and holder.page("module_m2") is page
+    assert panels._panels_window.column("module_m2") is None
+    assert panels.to_window("module_m2", index=1)  # by way of the dock
+    assert panels.panel("module_m2") is None and panels.windowed() == ("module_m1", "module_m2", "module_m3")
+    assert _in_window(panels, "module_m2") and holder not in panels._panels
+
+
+def test_the_menu_of_a_panel_offers_the_window_then_the_dock(setup):
+    panels, _dock, _main, _remembered = setup
+    menu = panels.build_menu("module_m1", None)
+    assert {"action_section_window", "action_section_window_all"} <= {action.objectName() for action in menu.actions()}
+    panels.to_window("module_m1")
+    menu = panels.build_menu("module_m1", None)
+    texts = {action.objectName(): action.text() for action in menu.actions()}
+    assert texts["action_section_attach"] == "Bring back to the dock"
+    assert "action_section_window" not in texts
+    menu = panels.build_menu("module_m2", None)
+    action = next(action for action in menu.actions() if action.objectName() == "action_section_window_all")
+    assert action.text() == "Open all panels in the panels window"
+    action.trigger()
+    assert panels.windowed() == KEYS
+
+
+def test_closed_by_the_user_its_panels_come_back_to_the_dock(setup):
+    panels, dock, _main, remembered = setup
+    panels.all_to_window()
+    window = panels._panels_window
+    _flush()
+    _close_as_the_user(window)
+    assert panels.windowed() == KEYS  # not during the close event
+    _flush()
+    assert panels.windowed() == () and remembered[-1] == ()
+    assert [dock._fm_sections._top_layout.itemAt(index).widget().objectName() for index in range(4)] == [
+        "page_exploring", "page_module_m1", "page_module_m2", "page_module_m3"]
+
+
+def test_its_layout_is_said_and_put_back(setup):
+    panels, _dock, _main, _remembered = setup
+    assert panels.window_state() is None  # never used: nothing for the project
+    panels.all_to_window()
+    window = panels._panels_window
+    window.set_order(["module_m3", "module_m1", "module_m2"])
+    window.set_sizes([300, 200, 100])
+    panels._note_widths()
+    state = panels.window_state()
+    assert state["members"] == ["module_m3", "module_m1", "module_m2"]
+    assert len(state["sizes"]) == 3 and state["sizes"][0] > state["sizes"][2]
+    assert len(state["geometry"]) == 4 and state["full_screen"] is False
+    panels.attach_all(remember=False)
+    assert panels.windowed() == () and not window.isVisible()
+    came = panels.restore_window(state)
+    assert came == ["module_m3", "module_m1", "module_m2"] and window.members == came
+    assert window.isVisible()
+    sizes = window.sizes()
+    assert sizes[0] > sizes[1] > sizes[2]
+    # A layout without the window: its panels back in the dock.
+    assert panels.restore_window(None) == [] and panels.windowed() == ()
+
+
+def test_a_layout_naming_a_panel_the_dock_has_not_moves_the_others(setup):
+    panels, _dock, _main, _remembered = setup
+    state = {"members": ["module_m9", "module_m2", "module_m2", "exploring"], "sizes": [], "geometry": [0, 0, 600, 400]}
+    assert panels.restore_window(state) == ["module_m2"]
+    assert panels.windowed() == ("module_m2",)
+
+
+def test_where_it_stood_is_forgotten_with_its_project(setup):
+    panels, _dock, _main, _remembered = setup
+    panels.to_window("module_m1")
+    panels.attach_all(remember=False)
+    assert panels.window_state() is not None  # closed, it opens there again
+    panels.forget_window()
+    assert panels.window_state() is None
+
+
+def test_the_window_follows_the_dock_closed_and_shown_again(setup):
+    panels, dock, _main, _remembered = setup
+    panels.to_window("module_m1")
+    window = panels._panels_window
+    dock.close()
+    _flush()
+    assert not window.isVisible() and panels.windowed() == ("module_m1",)
+    dock.show()
+    _flush()
+    assert window.isVisible()
+
+
+def test_unloaded_nothing_is_left_behind(setup):
+    panels, dock, _main, _remembered = setup
+    panels.all_to_window()
+    window = panels._panels_window
+    destroyed = []
+    window.destroyed.connect(lambda *_args: destroyed.append(True))
+    panels.shutdown()
+    _flush()
+    assert destroyed == [True] and panels._panels_window is None
+    for key in KEYS:
+        assert _pages(dock)[key].parent() is dock.dockWidgetContents
+    assert not [widget for widget in _app().topLevelWidgets() if widget.objectName() == "FilterMatePanelsWindow"]
+
+
+def test_closed_by_the_application_its_panels_stay_and_it_comes_back(setup):
+    """QGIS closing every window, its quitting then canceled: the panels were not sent back to the dock, and the
+    window is there again, where it was."""
+    panels, _dock, main, _remembered = setup
+    panels.all_to_window()
+    window = panels._panels_window
+    _flush()
+    window.close()
+    assert not window.isVisible() and panels.windowed() == KEYS
+    _flush()
+    assert panels.windowed() == KEYS and window.isVisible() and main.isVisible()
+
+
+def test_activated_the_window_decides_nothing_and_it_shows_without_the_focus(setup):
+    """Filter in the window names its panels (its banner): the activation of the window chooses none of them. Shown by
+    itself (a project, Undo, the dock shown again), it does not take the focus from QGIS."""
+    panels, dock, _main, _remembered = setup
+    opened = []
+    dock._fm_modules = type("Modules", (), {"section_opened": lambda _self, key: opened.append(key)})()
+    panels.all_to_window()
+    window = panels._panels_window
+    _app().sendEvent(window, QtCore.QEvent(QtCore.QEvent.Type.WindowActivate))
+    assert opened == [] and not hasattr(window, "focused")
+    assert window.testAttribute(QtCore.Qt.WidgetAttribute.WA_ShowWithoutActivating)

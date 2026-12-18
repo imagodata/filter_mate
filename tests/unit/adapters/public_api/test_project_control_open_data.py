@@ -102,6 +102,23 @@ def test_a_stac_catalog_the_user_added_is_asked_whatever_its_name_resolves_to(re
     assert found["count"] == 0 and fetched == ["https://stac.example.org/search"] and resolver.asked == []
 
 
+def test_an_area_check_rejects_xyz_basemaps_before_querying(resolver, fetched):
+    with pytest.raises(ValueError, match="needs a WFS, WMS, WMTS or file catalogue"):
+        project_control.search_open_data("communes", platform="osm_tiles", area=[1.0, 45.0, 2.0, 46.0])
+    assert not fetched and not resolver.asked
+
+
+def test_scoped_file_check_rejects_an_unlisted_url_or_wrong_dataset_before_network(monkeypatch, resolver, fetched):
+    url = 'https://files.example.org/resource.geojson'
+    recorded = {'id': 'communes', 'platform': 'datagouv', 'service': 'datagouv'}
+    monkeypatch.setattr(project_control.source_metadata, 'candidate', lambda key: recorded if key == url else None)
+    area = [1.0, 45.0, 2.0, 46.0]
+    for query, source in [('roads', url), ('communes', url + '?another')]:
+        with pytest.raises(ValueError, match="Search the enabled catalogue first"):
+            project_control.search_open_data(query, area=area, resource_url=source)
+    assert not fetched and not resolver.asked
+
+
 # --- a link a model gives is checked, each name once per call ------------------------------------------------------
 
 class _Layer:
@@ -110,11 +127,32 @@ class _Layer:
             self.loadDefaultStyle = True
 
     def __init__(self, source, name, provider, options=None):
-        self.source = source
+        self._source = source
+        self._name = name
+        self._provider = provider
         self.options = options
+        self._properties = {}
 
     def isValid(self):
         return True
+
+    def name(self):
+        return self._name
+
+    def source(self):
+        return self._source
+
+    def providerType(self):
+        return self._provider
+
+    def project(self):
+        return None
+
+    def customProperty(self, key, default=""):
+        return self._properties.get(key, default)
+
+    def setCustomProperty(self, key, value):
+        self._properties[key] = value
 
 
 @pytest.fixture
@@ -124,9 +162,10 @@ def qgis_layers(monkeypatch, tmp_path):
     added = []
     monkeypatch.setattr(core, "QgsApplication", SimpleNamespace(qgisSettingsDirPath=lambda: str(tmp_path)), raising=False)
     monkeypatch.setattr(core, "QgsVectorLayer", _Layer, raising=False)
+    monkeypatch.setattr(core, "QgsRasterLayer", type("RasterLayer", (), {}), raising=False)
     project = SimpleNamespace(addMapLayer=added.append, transformContext=lambda: None)
     monkeypatch.setattr(core, "QgsProject", SimpleNamespace(instance=lambda: project), raising=False)
-    monkeypatch.setattr(project_control, "_summary", lambda layer: {"source": layer.source})
+    monkeypatch.setattr(project_control, "_summary", lambda layer: {"source": layer.source()})
 
     @contextmanager
     def writer(path):
@@ -155,6 +194,29 @@ def test_add_layer_resolves_each_name_once(resolver, qgis_layers, monkeypatch):
     assert resolver.asked == ["data.example.org"]
     project_control.add_layer("https://data.example.org/moved.geojson")
     assert resolver.asked == ["data.example.org"] * 2  # the next call resolves it again: nothing is kept between calls
+
+
+def test_direct_file_identity_distinguishes_exports_without_citing_private_paths(resolver, qgis_layers, monkeypatch):
+    source_metadata = project_control.source_metadata
+    requested = []
+
+    def fetch(url, **options):
+        requested.append(url)
+        if not options.get("headers_only"):
+            options["sink"](b'{"type": "FeatureCollection", "features": []}')
+        return SimpleNamespace(status=200, headers={"content-type": "application/geo+json"})
+
+    monkeypatch.setattr(project_control, "fetch", fetch)
+    origin = "https://data.example.org/"
+    for query in ("selection=east", "selection=west"):
+        project_control.add_layer(origin + "private-path/export.geojson?" + query, name="Export")
+    first, second = [source_metadata.sources_of(layer)[0] for layer in qgis_layers]
+    assert first["id"] != second["id"]
+    assert first["page"] == second["page"] == origin
+    assert first["platform"] == first["page"].split("/")[2]
+    assert first["file_access"] == "download" and first["service"] == "https_file"
+    assert "private-path" not in repr(first) and "selection" not in repr(second)
+    assert len(requested) == 4  # only the ordinary probe and download for each file
 
 
 def test_add_layer_still_refuses_a_name_resolving_to_a_local_address(resolver, qgis_layers, monkeypatch):
@@ -191,7 +253,11 @@ _FOUND = SimpleNamespace(status=200, headers={}, content=b'{"data": [{"id": "a",
 ], ids=["too long", "not JSON", "503"])
 def test_a_search_that_stalled_is_asked_once_more(monkeypatch, first):
     timeouts = _answers(monkeypatch, first, _FOUND)
-    assert project_control.search_open_data("communes")["count"] == 1
+    remember = MagicMock()
+    monkeypatch.setattr(project_control.source_metadata, "remember", remember)
+    answer = project_control.search_open_data("communes")
+    assert answer["count"] == 1
+    remember.assert_called_once_with("datagouv", "https://www.data.gouv.fr", "datagouv", answer["datasets"])
     assert timeouts == list(project_control.SEARCH_TIMEOUTS_MS) and timeouts[0] < timeouts[1]
 
 
@@ -213,6 +279,17 @@ def test_a_search_that_failed_for_good_is_asked_once(monkeypatch, answer, messag
     with pytest.raises(ValueError, match=message) as failure:
         project_control.search_open_data("communes")
     assert len(timeouts) == 1 and "asked twice" not in str(failure.value)
+
+
+@pytest.mark.parametrize("platform, failure", [
+    ("datagouv", b'{"error": "catalogue unavailable"}'),
+    ("opendatasoft", b'{"error_code": "UNAVAILABLE"}'),
+    ("open_canada", b'{"success": false, "result": {"results": []}}'),
+])
+def test_a_catalogue_error_document_is_not_an_empty_search_page(monkeypatch, platform, failure):
+    _answers(monkeypatch, SimpleNamespace(status=200, headers={}, content=failure))
+    with pytest.raises(ValueError, match="did not return a catalogue result page"):
+        project_control.search_open_data("Dijon 2025", platform=platform)
 
 
 # --- a web basemap: one of the list, checked by one tile, added under the layers ------------------------------------
@@ -435,3 +512,28 @@ def test_a_place_is_asked_to_a_geocoder_of_the_list(monkeypatch):
     with pytest.raises(ValueError, match="finds places, not datasets"):
         project_control.search_open_data("communes", platform="ign_geocoder")
     assert len(asked) == 1
+
+
+@pytest.mark.parametrize("scope, crs, filter_applied, encoding, count, status", [
+    ([2, 45, 3, 46], "EPSG:4326", False, None, 0, "equal"),
+    ([2, 45, 3, 46], "EPSG:4326", False, None, 5, "different"),
+    ([2, 45, 3, 46], "EPSG:4326", False, "geojson", 5, "different_method"),
+    ([2, 45, 3, 46], "EPSG:4326", None, None, 5, "unverified"),
+    ([2, 45, 4, 46], "EPSG:4326", False, None, 5, "different_area"),
+    ([2, 45, 3, 46], "EPSG:3857", False, None, 5, "different_area"),
+    ([2, 45, 3, 46], "", False, None, 5, "unverified"),
+    ([2, 45, 3, 46], "EPSG:4326", False, None, True, "unverified"),
+])
+def test_wfs_replacement_counts_require_matching_scope_and_method(scope, crs, filter_applied, encoding, count, status):
+    preview = {"bbox": [2, 45, 3, 46], "checked_at": "2026-12-13T00:00:00+00:00",
+               "status": "empty_reported", "server_count": 0,
+               "count_scope": {"bbox": [2, 45, 3, 46], "crs": "EPSG:4326"}}
+    fallback = {"reference": {"platform": "wfs1", "id": "test:historic", "service": "wfs", "wfs_preview": preview}}
+    observation = {"server_count": count, "attribute_filter_applied": filter_applied, "encoding": encoding,
+                   "count_scope": {"bbox": scope, "crs": crs}}
+    comparison = project_control.source_metadata.catalogue_comparison(fallback, {"requested_bbox": scope}, observation)
+    assert comparison["reference"]["wfs_preview"] == preview
+    expected = {"status": status}
+    if status in ("equal", "different"):
+        expected.update(reference_count=0, acquired_count=count)
+    assert comparison["wfs_counts"] == expected

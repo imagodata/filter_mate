@@ -596,14 +596,10 @@ class HistoryController(QObject):
         modules = getattr(dock, "_fm_modules", None)
         owns = getattr(modules, "owns_actions", None)
         if callable(owns) and owns() is True:
-            module_id = modules.active_id()
-            from ...core.modules.model import history_key
-            from ...core.services.cross_filter_service import get_cross_filter_service
-            history = get_cross_filter_service().history
-            key = history_key(module_id)
-            undo, redo = history.undo_stack(key), history.redo_stack(key)
-            title = next((tab["title"] for tab in modules.modules() if tab["id"] == module_id), module_id)
-            return UndoFocus(KIND_VECTOR, undo[-1:], redo[-1:], len(undo), len(redo), title), False
+            undo, redo, undo_left, redo_left, title = modules.steps()  # with its mate: they share the buttons
+            own = UndoFocus(KIND_VECTOR, undo, redo, undo_left, redo_left, title)
+            under_agent = getattr(modules, "under_agent", None)
+            return (self._with_agent_in_view(own) if callable(under_agent) and under_agent() else own), False
         agent_focus = getattr(dock, "agent_has_focus", None)
         if callable(agent_focus) and agent_focus():
             return self._agent_focus(), False
@@ -612,6 +608,22 @@ class HistoryController(QObject):
         if callable(may) and may() is True:
             return self._with_agent_turns(own), True
         return own, False
+
+    def _with_agent_in_view(self, own: UndoFocus) -> UndoFocus:
+        """``own``, the steps of the panels AGENT stands over, with those of the agent as one history: both are in
+        view, and Undo takes the newest change, Redo the first one undone."""
+        agent = self._agent_focus()
+        last = max((operation.op_id for operation in own.undo), default=0)
+        take_undo = bool(agent.undo) and agent.undo[-1].op_id > last
+        following = min((operation.op_id for operation in own.redo), default=None)
+        take_redo = bool(agent.redo) and (agent.redo[-1].op_id < following if following is not None
+                                          else agent.redo[-1].op_id > last)
+        if not (take_undo or take_redo):
+            return own
+        undone, redone = agent if take_undo else own, agent if take_redo else own
+        return replace(own, kind=KIND_AGENT if take_undo else own.kind, undo=undone.undo, undo_left=undone.undo_left,
+                       redo=redone.redo, redo_left=redone.redo_left,
+                       redo_kind=KIND_AGENT if take_redo else own.history_of(False))
 
     def agent_walk(self) -> tuple:
         """For Undo and Redo (``focus``): None when it walks another history than the turns of the agent, else whether
@@ -624,7 +636,7 @@ class HistoryController(QObject):
         """What Undo and Redo take out of the focus of the agent, from the history of the dock they walk."""
         dock = self._dock
         sections = getattr(dock, "_fm_sections", None)
-        on_filtering = (sections.bottom_key() == "filtering" if sections is not None
+        on_filtering = (getattr(sections, "acting_key", sections.bottom_key)() == "filtering" if sections is not None
                         else getattr(dock, "tabTools_current_index", 0) == 0)
         if (not on_filtering
                 and getattr(dock, "filtering_detached", False) is not True):  # FILTERING in its own panel acts

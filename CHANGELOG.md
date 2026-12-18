@@ -4,15 +4,200 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Custom panels open in pairs. "Opens with" in the menu of a panel names the panel of the other side of the splitter
+  that comes with it: opening one opens the other, whether in the dock or in panels of QGIS of their own. A new panel
+  can be made straight as the other half of one, and the Agent can pair the panels it makes. The project keeps the
+  pairs.
+- EXPLORING and FILTERING open together, whichever is clicked. Beside a custom panel, which brings its own zoom and
+  its own filters, they fold: the panel takes the room. EXPORTING and CONFIGURATION stay open.
+- One row of tabs at the top of the dock replaces the two rows of chips. AGENT is its first button and never leaves
+  it; then a tab for each pair of panels, with the number of criteria chosen in it; EXPORTING; the list of all the
+  panels; and "+" to create one. A tab opens its two panels, one on each side of the splitter. EXPLORING and
+  FILTERING each have a line with their name, their menu and an arrow that folds them; a custom panel shows its line
+  while it is folded only. A right-click on a tab gives the menus of both its panels, and a tab dragged out of the
+  dock takes both.
+- The upper and the lower panels can be different, not only the two of a pair. The chain between them opens them
+  together, or lets each half keep its own: a second row of tabs then chooses the lower panel, so that one panel works
+  on some layers above while another works on others below. Filter, Unfilter, Undo and Redo serve the two panels shown,
+  and the choices both make on one layer are crossed. The list of all the panels has the same switch.
+- The widgets of the panels shown count together, across the layers linked by a key (the relations of the project, the
+  foreign keys of a database): a district chosen above gives the places and the visits of that district everywhere,
+  and each list, chart and figure says what every choice but its own leaves ("24 of 36", "Café (20)"). Filter writes
+  the keys in the linked layers as well, Undo takes them back, and no figure moves between the choice and its filter.
+  A list of more than 2,000 keys (20,000 in a database, a GeoPackage or SpatiaLite) is not written: the panel names
+  the layer it left as it was.
+- AGENT opens above the lower panel of the pair, or on the whole dock (two buttons in its line), and its cross gives
+  the panels back. Filter still applies the criteria of the pair, and Undo takes the newest change, of the Agent or
+  of the panels.
+- A band above the splitter says what the two panels of a pair choose, each criterion with a cross that takes it
+  back, "Clear" for all of them, and how many features they select, then show.
+- EXPLORING and FILTERING are laid out again. The source layer stands at the top, and one card says how to choose in
+  it: One, Several or Expression. The band above the splitter names the choice, how many features of the layers to
+  filter it would keep, and holds the relation and the distance: "Centre, Port → 2 features · 43 matching, Intersect
+  at 150 m".
+  FILTERING is three cards: the layers to filter; what becomes of the filter already set, in four words (Replace,
+  Refine, Add, Exclude); and the options few filters need, folded. The link between the lists, the active layer to
+  follow and the engine are in the menus of the sections. The first use of a field turns its button on.
+- Several things to choose are one field that opens a list of check boxes: the layers to filter, the layers to export,
+  several features in EXPLORING, and the values of a widget when there are more than three. The field says what is
+  checked; the list has a search, All and None, and for each layer how many features the choice would keep.
+- What is chosen in EXPLORING is selected on the map at once, an expression included, and so are the features of the
+  layers to filter that Filter would keep. "Select" in the margin turns it off; with the rails or the headers stacked,
+  it stays off until it is clicked. A choice made in a panel keeps the map: EXPLORING, which reads its lists again
+  after each filter, no longer selects a feature nobody chose.
+- A feature picked in EXPLORING shows on the map without moving it: it was selected, and the map was not drawn again.
+  One feature clicked on the map no longer reduces the list of EXPLORING to that feature.
+- The bar says what it does: Filter is written at the left, Export takes its place while EXPORTING is open, and the
+  other buttons stand at the right. A bar on a side keeps its icons.
+- "Exclude" takes the choice away from what each layer shows, whatever its format. After a filter by a relation, it
+  started again from the whole layer in GeoPackage, SpatiaLite and PostgreSQL, and from the features shown in a
+  Shapefile or a temporary layer. AND NOT already worked this way in the Processing tools, the API and the Agent.
+  Excluding the same choice twice no longer makes the filter longer (on PostgreSQL it still does when the distance is
+  given by an expression).
+- On PostgreSQL, a layer filtered by "Exclude" without a distance, then used as a source with a distance given by an
+  expression, passed on the features it had excluded.
+- Filtering a GeoPackage or SpatiaLite layer by one feature made of several parts (an island and its mainland) used its
+  first part only. All of them count now.
+- "Replace" and "Add" on a temporary layer that already had a filter tested only the features the filter showed: those it
+  hid could be missed, or added without a test by "Disjoint". The whole layer is read, as for a file.
+- The distance and the number of segments of the buffer are kept for their layer as soon as they are typed. They were
+  kept when Filter was clicked only, and lost when the source layer changed before. A layer without a buffer type no
+  longer takes the segments of the layer shown before it.
+- The two rows of chips are still there: "Section headers" in CONFIGURATION, or the question of the setup. With them,
+  EXPLORING and FILTERING share the height as before.
+- A project can hold as many custom panels as it needs (the limit of eight is gone). The tabs without room are in the
+  list, and the open one always stays in view.
+- In a new custom panel, a choice selects on the map and Filter filters. Ticking a value, moving a bound or picking
+  in a list selects the features it would keep, across the two panels of a pair; Filter then filters by them. This
+  holds for a panel made in the dock and for one the Agent makes. "Apply automatically", in the menu of the panel,
+  makes each choice filter at once. Panels saved before keep their mode.
+- Filter, Undo, Redo and Unfilter act on the two panels of a pair together, as one step.
+- The splitter finds its place. When two custom panels open, each takes the height its widgets need; what is left
+  goes to the side that has lists and charts to show, and they grow with it. It follows a widget added or removed
+  and a group folded. A height set by dragging is kept for that pair of panels in that project; a double-click on
+  the handle fits the two panels again, EXPLORING and FILTERING included.
+- Charts and value lists of a panel take the colours of the map. They read the symbols of the layer (single symbol,
+  categories, graduated classes, rules) and follow them when they change. A value the map draws in several colours
+  without a majority, or does not draw, stays grey.
+- A Statistics widget shows the statistics of a field or an expression in a panel, as the Statistical Summary panel
+  of QGIS: numbers, text and dates each have their own. It follows the filter, the selection or the map extent, and
+  a right-click copies the table. The count widget shows its figure larger, and numbers keep the decimals they need.
+- The widgets of a panel are cards, without a column of buttons beside them. Each card has its name, the layer it
+  reads and an arrow that folds it, and the project remembers which ones are folded. A list, a range, a chart or a
+  count has no button to turn it on: it chooses something or nothing. A widget saved turned off now chooses nothing.
+  The column of buttons stays in FILTERING, in EXPORTING, and in a panel made of several spatial filters, whose
+  settings depend on one another. "Rows", in the menu of a panel, still shows its widgets one under the other.
+- The grey band behind the buttons beside the widgets is gone in EXPLORING, FILTERING, EXPORTING and the panels: the
+  buttons stand alone, 32 px wide, blue with an outline while they are on. The tools of EXPLORING stay together at
+  the top instead of spreading over its height, and the fields have the width the band took. The bar of actions has
+  no band either when it stands on a side of the dock, and a button that cannot be used has no grey box.
+- The upper panel of a pair has a margin of five actions, as EXPLORING: zoom to what is chosen, follow the choice,
+  choose on the map, draw a zone (a right-click offers the polygon, freehand and radius tools of QGIS), and write
+  the choice to a new layer in memory. They work on the layers the two panels read. What is selected with them is a
+  choice of the pair: the band counts it, Filter applies it, its cross takes it back. A selection made any other way
+  stays a selection. A choice holds 2,000 features at most, 200 when a spatial filter starts from it.
+- "Zoom to the result", in the menu of a panel, is now "Follow the choice": the map goes to the choice each time it
+  changes, before Filter too.
+- The icon of a widget says what it does: a slider for a range, a list to tick for values, and for a chart its shape
+  (bars, columns, histogram, pie). An icon chosen for a widget is kept.
+- A panel being edited shows one form at a time. Each widget is a line (its name, then its kind, layer and field);
+  its arrow, its name, the button of its row, or Space on it, unfolds its settings and folds those of the others. A panel of
+  twelve widgets is one screen instead of five. In the form of a spatial filter, the eight settings few widgets
+  change (how filters combine, the buffer, the simplification) fold under "More settings", open when one was set.
+- A panel of many widgets can be split into panels that work together. From seven widgets, the menu of the panel
+  offers "Split into panels…", and the panel says so above its rows while it is edited. The split is proposed
+  first: widgets of layers nothing links go apart; else the filters stay and what they show (numbers, statistics,
+  charts) goes beside; else numbers and charts part. It is a step of the editing session, which Undo takes back.
+  The new panels keep the place, the icon and the options of the first, and the widgets their choices. Panels on
+  the same layer each add their conditions to its filter: a value ticked in one, the counts and charts of the
+  other follow, at once when both are in view (one in a panel of QGIS of its own), else when it is shown. A split
+  never parts the filters of layers a spatial filter links: one pass chains them. In a panel that applies by
+  itself, the passes a split asks start when the editing session ends, so each panel holds its own conditions.
+- Custom panels can open side by side in a window of their own, for a second screen: "Open in the panels window"
+  and "Open all panels in the panels window" in the menu of their chip. Each column has its title and a button
+  that brings it back to the dock; F11 or the button of the window puts it full screen on its screen, Escape
+  leaves. The panels are the same as in the dock and filter the same way. Closing the window brings them back to
+  the dock. The project remembers which panels were in it, their order, their widths and where the window stood;
+  if that screen is gone, the window opens on the screen of QGIS.
+- The panels window lays its widgets out by role, in zones: the counts in a row of figures at the top, the lists,
+  ranges and spatial filters in a rail at the left grouped by panel, the charts and statistics in tiles that take
+  one to four columns as the window widens. The widgets are those of the panels, not copies. Its banner says which
+  panels have changes to apply; its Filter applies exactly those, one after the other, and Unfilter, Undo and Redo
+  name the panel they act on. It also says the line of each panel (its filter applied, or no longer on the layers),
+  and cuts it with an ellipsis when the window is narrow. "Columns" in the banner shows the panels side by side again, and the project keeps
+  the choice. The window shows columns while its panels are edited and when it is narrower than 700 px. It no
+  longer takes the focus when it opens by itself, scrolls sideways when its columns are wider than the screen, and
+  a QGIS closing that is canceled leaves its panels in it.
+- In zones, a widget can be dragged by its name to another place in its zone (a filter stays in the group of its
+  panel), a tile made one or more columns wider from its right edge and higher, in steps, from its bottom edge, and
+  the rail wider or narrower from its handle. Alt+arrows move the widget that has the focus, Alt+Shift+arrows size
+  a tile. A higher chart draws taller columns or a larger pie, a list shows more values. The project keeps these
+  settings with the window; "Automatic size" in the menu of a tile and "Reset the layout of the window" in the menu
+  of the banner bring back the automatic arrangement. The dock and the columns are not affected.
+- The Agent splits a panel too (split_module): the split proposed, or the panels the request describes. The skill
+  "panel-design" tells it how to lay panels out in the QGIS window: one question per panel, about six widgets, what
+  chooses above what shows. The split is undone with the turn. Undoing a turn now leaves in place the panels it
+  made or removed when one of its panels was changed since: they may hold widgets moved from it.
+- The widgets of a panel are drawn alike. Charts write in the font of the dock; bars align their labels and write
+  each count at its end; columns are no wider than a bar and carry their value; the legend of a pie gives the count
+  and the share. A chart with nothing to show says "No feature" on one line. The histogram of a range is drawn as
+  the histogram of a chart, and takes the classes of the map when the style has them. Where the map gives no colour,
+  a value keeps one colour of a fixed palette, also when the list is filtered. Numbers use the decimal separator of
+  the system; the boxes of a range show the ends of the field as they are and read "1 234,5" as well as "1234.5".
+  A list of values is as tall as its values, eight lines at most; All and None are buttons. A new chart, range or
+  list shows its name above it; widgets saved before are unchanged.
+- The wheel no longer changes a filter while a panel is scrolled. A notch of the wheel over a number, or over a list to
+  choose from, changed it without a click, and a panel that applies by itself filtered the layer at once. The guard
+  of the dock against this let every real wheel through, since Qt gives the field the focus just before the notch. A
+  field now takes the wheel once it was clicked or reached with Tab, and until it is scrolled away; a list of values
+  of a panel too. Until then the wheel scrolls the panel. This holds for the dock, the panels of QGIS and the panels window.
+- What a long panel says stays in view. Its errors, "Changes to apply" and "Reset all" were under its last widget,
+  seen only by scrolling to the end. They are now at the bottom of what the panel shows, on three lines at most, and
+  a click on an error about a widget goes to it. "Applies automatically" alone stays under the last widget.
+- A long panel keeps its place. At the top it stays at the top, at the bottom it stays at the bottom, and in between
+  the widget looked at does not move when one above it grows or shrinks. The same holds when a layout session begins
+  and ends, when the settings of a widget unfold, and when the panel is detached or brought back to the dock, which
+  used to show it from its top.
+- A long panel shows where it is. A light shade along the top or the bottom edge says there is more beyond it, and
+  goes when there is not. The scroll bars are 8 px wide instead of 4. "Go to" in the menu of a panel, and a right
+  click on its scroll bar, list its widgets and go straight to the one chosen.
+- In the panels window, in zones, the filters at the left and the charts scroll apart: going down to the last filter
+  no longer takes charts out of view and leaves half the window empty. Under QGIS 3, the scroll bar of the zones has
+  the look of the dock again (it had the light, wide bar of the system), and the charts the background of the window.
+- A busy OpenStreetMap server no longer ends a request of the Agent. The tool waits and asks again, and goes to the
+  other OpenStreetMap servers enabled in the Sources tab; Stop ends the wait. When every server stays busy, the Agent
+  says so once. An area or an extent written without commas between its points is read when its ring closes.
+- Ollama tool turns keep the context needed to continue within the same request. After a response with reasoning
+  alone, the Agent can continue with reduced reasoning if the request has attempted only reads.
 - The Agent reviews short Processing chains step by step. A downstream step uses the actual layer from the selected
   output. If a step is declined or its inputs change, earlier results stay in the project and are listed in the thread.
+- Propose mode offers the editable Processing proposal when a request calls for review. Timed service-area proposals
+  accept equivalent input structures when the duration, speed and origin are supplied.
 - The Agent library opens bundled and imported collections locally. A territorial study binds the buildings and zoning
   layers to a reviewed intersection and print layout. Processing details show output checks, source editions and pinned
   references, and offer Markdown and JSON reports, a QGIS console command, and a recipe or model for compatible runs.
+- Collection exports carry a content revision. The layer picker shows required fields and distinguishes layers with the
+  same name. A reviewed recipe can be saved as a project copy with its original revision and checked again at replay.
 - The imagery skill searches Sentinel-2 scenes and prepares `filtermate:ndvi`. The Processing algorithm uses two aligned
   reflectance bands, preserves the pixel grid when clipping, and keeps missing values and zero denominators as NoData.
+- The NDVI proposal accepts an explicit scale and offset for each input band. The applied values appear in the
+  Processing trace.
 - Source details show published Sentinel-2 footprints and measured GMRT grid coverage. Processing traces record valid
   NDVI pixels and check connectivity and reached points for service areas.
+- Processing reviews show when a loaded STAC raster's bounds or pixel size differ from the request or the catalogue.
+  NDVI checks the band roles and scene identifiers of recognised STAC inputs. Reports include the source identifier,
+  request bounds and access date.
+- STAC search puts scenes with a published footprint covering the requested area first.
+- The Agent can search the Copernicus Data Space catalogue. It identifies matches whose bands require a separate
+  access method and offers their item pages as references.
+- An imagery search can use a requested backup catalogue with the same area, dates and cloud limit.
+- The Agent library finds QGIS models, skills, project references and named data products. Product records link to
+  declared metadata and show the latest reference check in QGIS. WFS acquisitions record the service and copy counts.
+- When reusing a WFS layer for a new area, the Agent checks the current copy or spatial filter against the requested bounds.
+- Skill details show declared Processing requirements alongside the algorithms and providers registered in QGIS.
+  The network skill shows the polygon options for QGIS 3 and 4, and the imagery skill shows the NDVI provider.
+- The coastal collection adds EMODnet DTM 2024, GEBCO_2026 and Litto3D Finistère 2014, with references for their
+  published vertical datums and dated QGIS checks of all three numerical products.
 - The stdio MCP server (`python -m filtermate_api.mcp`) checks a raster selection made of objects (`segments`,
   `dock_objects`) where FastAPI is not installed. It runs in the Python of its client, with `mcp` alone, and took
   that rule from a module of REST routes: such a selection ended on `No module named 'fastapi'`.
@@ -58,6 +243,36 @@ All notable changes to FilterMate will be documented in this file.
   service returns for the rectangle of the source are compared. It combines with the other predicates (a target
   is kept when one of them holds). Every list of predicates, combine operators and buffer types reads one catalog
   (`filtermate_core/domain/filter_options.py`).
+- A temporary layer that has a spatial index, as some Processing algorithms make them, is drawn on the left of the line
+  in Compare, and the copy the Agent makes of it is drawn too. Up to QGIS 3.44 both stayed empty.
+- QGIS 3.44 no longer closes when a point cloud is chosen while QGIS still computes its statistics. In QGIS 3.28, the
+  point cloud panel of EXPLORING now takes them once they are ready.
+- The point cloud panel lists the classes the cloud holds, with their number of points when QGIS read the whole cloud
+  (it reads a sample of a large one, where a class of a few points may be missed). It listed the standard classes
+  whatever the cloud held; the classes of the LiDAR HD of the IGN, 64 to 67, were missing.
+- EXPLORING draws a raster and a point cloud as it draws a vector layer: the layer is chosen at the top, and one card
+  says how to choose in it, in three words (Values, Pipette or Expression for a raster; Classes, Attributes or
+  Expression for a point cloud). The card that described the layer is gone: its bands, pixel size or points are in the
+  tooltip of the layer chosen. The classes are rows, each with the colour of the map, its name, a bar as long as its
+  share and its count; a click keeps a class, the others turn pale. The histogram of a range has its ends below it
+  and "from … to …" under them; the rare settings are in folded cards.
+- The widgets of a custom panel read point clouds: a range of an attribute (the elevation, the intensity…) and a list
+  of its classes or of its returns. The classes are drawn as in EXPLORING, with the points of each when QGIS read the
+  whole cloud; none kept is all of them. Filter writes the filter of the cloud, Undo, Redo and Unfilter take it back
+  with those of the other layers of the panel, and the band above the splitter names the classes. A chart or a
+  statistic of a cloud is refused in plain words: a cloud has no features to count. The live preview of EXPLORING
+  is taken back before a panel filters the same cloud.
+- The classes of a point cloud take the colours of its legend, in EXPLORING as in the panels, when the cloud is drawn
+  by its classes, and follow them when they change.
+- A point cloud saved with a filter opens with it, and QGIS reads its statistics through that filter: the other
+  classes were missing from the lists, also once the filter was taken back. FilterMate has the whole cloud read once
+  more in the background, without a filter, and lists them all.
+- A panel keeps its cards while it is edited, EXPLORING and FILTERING included: they came back as the groups and rows of
+  before. In EXPLORING, "One", "Several" and "Expression" are put in another order by dragging these words, or with
+  Alt+Left and Alt+Right; a card of FILTERING has its grip on its title.
+- Each button of the margin of EXPORTING and FILTERING is level with its field, not with the name above it.
+- "Zoom to" goes to a point cloud, which it left out of the view; a panel deleted during the live preview of a raster
+  or of a point cloud takes its filter with it.
 
 ## [5.1.5] - 2026-12-07
 

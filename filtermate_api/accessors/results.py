@@ -35,6 +35,12 @@ class LayerSummary:
 
 
 @dataclass(frozen=True)
+class AddedCatalogueLayer(LayerSummary):
+    """An added layer and the source evidence observed for a catalogue replacement, when requested."""
+    replacement_source: Optional[Dict[str, Any]] = None
+
+
+@dataclass(frozen=True)
 class AddedServiceLayer(LayerSummary):
     """A layer of a web service just added, with what the caller should know of it (a BD TOPO layer of the
     Géoplateforme drawn only closer than a scale); a field of its own, not of every summary the lists give.
@@ -45,6 +51,8 @@ class AddedServiceLayer(LayerSummary):
     ``mode`` is what a WFS layer became over its ``area``: ``copy`` (few features: a layer of the temporary files),
     ``stream`` (many: on its service, cut to the area) or ``unknown`` (not counted: on its service, cut to the area);
     ``complete`` False for a copy that is not.
+    ``requested_bbox`` is the requested WFS area in longitude and latitude.
+    ``existing_extent_relation`` compares that area with the current copy or spatial filter on a reused layer.
     ``filter`` is the filter the server applies to it, when one was asked at the add."""
     note: str = ""
     existing: bool = False
@@ -52,6 +60,10 @@ class AddedServiceLayer(LayerSummary):
     area: str = ""
     complete: Optional[bool] = None
     filter: str = ""
+    vector_observation: Dict[str, Any] = field(default_factory=dict)
+    requested_bbox: List[float] = field(default_factory=list)
+    existing_extent_relation: str = ""
+    replacement_source: Optional[Dict[str, Any]] = None
 
 
 @dataclass(frozen=True)
@@ -177,6 +189,7 @@ class LayerDetails:
     editing: bool = False
     unsaved: bool = False
     source_records: List[Dict[str, Any]] = field(default_factory=list)
+    rendered_map_copy: bool = False
 
 
 @dataclass(frozen=True)
@@ -306,6 +319,7 @@ class AlgorithmRun:
     warnings: List[str] = field(default_factory=list)
     trace_id: str = ""
     output_discrepancies: List[Dict[str, Any]] = field(default_factory=list)
+    enum_selections: Dict[str, List[Dict[str, Any]]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -389,6 +403,9 @@ class LayoutExport:
     files: int = 0
     pages: int = 0
     atlas: bool = False
+    # Companion JSON in the same export, when source evidence was recorded.
+    sources_file: str = ""
+    note: str = ""
 
 
 @dataclass(frozen=True)
@@ -553,11 +570,23 @@ class SimilarResult:
 
 @dataclass(frozen=True)
 class OpenDataResult:
-    """Datasets an open data platform answered with; each has id, title, publisher, description, page, resources."""
+    """Open data matches. catalogue_only lists STAC scenes without a compatible raster URL.
+
+    A successful fallback identifies the catalogue that supplied the datasets.
+    """
     platform: str
     query: str
     datasets: List[Dict[str, Any]] = field(default_factory=list)
     count: int = 0
+    catalogue_only: List[Dict[str, Any]] = field(default_factory=list)
+    fallback: Optional[Dict[str, Any]] = None
+
+
+@dataclass(frozen=True)
+class ImagerySearchResult(OpenDataResult):
+    """For a scene search, the WGS84 bounds submitted to the catalogue."""
+
+    requested_bbox: Optional[List[float]] = None
 
 
 @dataclass(frozen=True)
@@ -601,6 +630,7 @@ class ElevationResult:
     attribution: str = ""
     note: str = ""
     arranged: str = ""
+    requested_bbox: List[float] = field(default_factory=list)  # Work area in EPSG:4326.
 
 
 @dataclass(frozen=True)
@@ -626,6 +656,7 @@ class PopulationResult:
     attribution: str = ""
     note: str = ""
     arranged: str = ""
+    requested_bbox: List[float] = field(default_factory=list)  # Work area in EPSG:4326.
 
 
 @dataclass(frozen=True)
@@ -641,6 +672,7 @@ class OsmResult:
     crs_authid: str = ""
     attribution: str = ""
     note: str = ""
+    requested_bbox: List[float] = field(default_factory=list)  # Bounds sent to Overpass in EPSG:4326.
 
 
 @dataclass(frozen=True)

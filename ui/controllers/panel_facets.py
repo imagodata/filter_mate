@@ -1,0 +1,146 @@
+# -*- coding: utf-8 -*-
+"""What the choices of the panels leave, for their widgets, the map and Filter (``adapters/modules/facets.py``).
+
+The panels of a project share one choice: the two that work together are read as one (``DuoActions.of``), and what the
+others choose counts in them too, whether their tab is open or not. The widgets driver asks
+for the figures (``WidgetsDriver.facets``), the pass of a panel for what it adds to the layers linked to its own.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any, Dict, List, Optional, Tuple
+
+from ...adapters.agent import agent_widgets
+from ...adapters.modules import links
+from ...adapters.modules.facets import Panel, Reading, Tables, cut, read
+from ...adapters.modules.rows import pick_field_refusal
+from ...adapters.modules.panel_pass import LINKED_EDITED, TOO_MANY_KEYS
+from ...core.modules import kinds, model
+from ...core.modules.apply_plan import FieldStep
+from ...core.modules.map_choice import CHUNK
+from ...core.modules.widget_types import NOTHING, clean_chart_filter, pick_refusal
+
+logger = logging.getLogger("FilterMate.Modules")
+
+# The keys of a link are written in the filter of a layer. A database looks them up; elsewhere QGIS compares each
+# feature with every one of them.
+MOST_KEYS, MOST_KEYS_COMPARED = 20_000, 2_000
+_DATABASES = ("postgres", "spatialite")
+_FILES = ("GPKG", "SQLITE")
+
+
+def most_keys(layer: Any) -> int:
+    """How many keys the filter of ``layer`` can hold."""
+    if layer.providerType() in _DATABASES or layer.providerType() == "ogr" and layer.storageType().upper() in _FILES:
+        return MOST_KEYS
+    return MOST_KEYS_COMPARED
+
+
+def condition(layer: Any, field: str, values: Tuple[Any, ...]) -> str:
+    """The features of ``layer`` whose ``field`` is one of ``values``; no feature without a value."""
+    if not values:
+        return NOTHING
+    name, quoted = agent_widgets.quote_field(field), agent_widgets.value_quoter(layer)
+    parts = [f"{name} IN ({', '.join(quoted(value) for value in values[start:start + CHUNK])})"
+             for start in range(0, len(values), CHUNK)]
+    return parts[0] if len(parts) == 1 else "(" + " OR ".join(parts) + ")"
+
+
+class PanelFacets:
+    def __init__(self, panels: Any) -> None:
+        self._panels = panels
+        self._tables = Tables()
+        self._held: Dict[Tuple[str, ...], Optional[Reading]] = {}
+        self._last: Dict[Tuple[str, ...], Optional[Reading]] = {}  # as ``_held`` before the last turn
+
+    def turn(self) -> None:
+        """Another refresh, or another choice: what was worked out for the last one is done again, the layers read
+        stay."""
+        self._last.update(self._held)
+        self._held.clear()
+        self._tables.turn()
+
+    def forget(self) -> None:
+        """Another project."""
+        self._held.clear()
+        self._last.clear()
+        self._tables.forget()
+        links.forget()
+
+    def of(self, host_id: str) -> Optional[Reading]:
+        """What the choices of the panel shown as ``host_id``, and of the one it works with, leave; None when its
+        widgets read their layers by themselves."""
+        panels = self._panels
+        modules = {module["id"]: module for module in panels.modules()}
+        name = next((key for key in modules if model.section_key(key) == host_id), None)
+        if name is None or panels.tab(name) is None:
+            return None
+        names = tuple(panels._duos.of(name, list(modules.values())))
+        if names not in self._held:
+            self._held[names] = self._read([modules[key] for key in names if key in modules],
+                                           [module for key, module in modules.items() if key not in names])
+        return self._held[names]
+
+    def alone(self, row: dict) -> Optional[Reading]:
+        """The layers of one widget as they show now, whatever the panels choose: for a widget that lists features, where
+        ``of`` says nothing (a spatial filter). None when its layer cannot be read."""
+        panels = self._panels
+        try:
+            found = read([Panel("", [row], {}, {})], lambda key: agent_widgets.widget_layer({"layer_id": key}),
+                         lambda layers: links.between(layers, panels._project), self._tables, panels._driver.stamp,
+                         self._written, lambda _row, _pick: False)
+        except (AttributeError, RuntimeError, TypeError, ValueError):
+            logger.debug("A layer was not read for its widget", exc_info=True)
+            return None
+        return found if found is not None and found.counts(row) else None
+
+    def known(self, host_id: str) -> Optional[Reading]:
+        """What ``of`` found last for the panel shown as ``host_id``, without reading anything; None for nothing."""
+        return next((reading for kept in (self._held, self._last) for names, reading in kept.items()
+                     if any(model.section_key(name) == host_id for name in names)), None)
+
+    def _shown(self, modules: List[dict]) -> List[Panel]:
+        tabs = [(module, self._panels.tab(module["id"])) for module in modules]
+        return [Panel(module["id"], tab.choices(), tab.picks(), module.get("applied") or {}, bool(module.get("auto")))
+                for module, tab in tabs if tab is not None]
+
+    def _read(self, modules: List[dict], beside: List[dict]) -> Optional[Reading]:
+        panels, shown = self._panels, self._shown(modules)
+        try:
+            return read(shown, lambda key: agent_widgets.widget_layer({"layer_id": key}),
+                        lambda layers: links.between(layers, panels._project), self._tables, panels._driver.stamp,
+                        self._written, lambda row, pick: clean_chart_filter(pick) is None or bool(pick_refusal(
+                            row, lambda item: pick_field_refusal(item, panels._project))), self._shown(beside))
+        except (AttributeError, RuntimeError, TypeError, ValueError):
+            logger.debug("The panels were not read together", exc_info=True)
+            return None
+
+    @staticmethod
+    def _written(row: dict) -> bool:
+        """Whether the filter of its layer holds what a widget asks (its applied choice, for a chart)."""
+        layer, kind = agent_widgets.widget_layer(row), kinds.get(row.get("kind"))
+        if layer is None or kind is None or kind.condition is None:
+            return False
+        own = cut(kind.condition(row, agent_widgets.quote_field, agent_widgets.value_quoter(layer)))
+        held = cut(agent_widgets.filter_of(layer)) if own else ()
+        return bool(own) and all(part in held for part in own)
+
+    def links_of(self, module_id: str) -> Tuple[List[FieldStep], Dict[str, str]]:
+        """What Filter of a panel writes on the layers linked to those of its choices: the steps, and the layers left as
+        they are, ``{name: why}``. One being edited holds the pass back only when the panel filters it already."""
+        self.turn()
+        reading = self.of(model.section_key(module_id))
+        applied = next((module.get("applied") or {} for module in self._panels.modules() if module["id"] == module_id), {})
+        steps: List[FieldStep] = []
+        left: Dict[str, str] = {}
+        for follow in reading.links(module_id) if reading is not None else ():
+            layer = agent_widgets.widget_layer({"layer_id": follow.layer_id})
+            if layer is None:
+                continue
+            if layer.isEditable() and follow.layer_id not in applied:
+                left[layer.name()] = LINKED_EDITED
+            elif len(follow.values) > most_keys(layer):
+                left[layer.name()] = TOO_MANY_KEYS
+            else:
+                steps.append(FieldStep(follow.layer_id, condition(layer, follow.field, follow.values)))
+        return steps, left

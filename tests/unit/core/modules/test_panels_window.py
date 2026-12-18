@@ -1,0 +1,258 @@
+"""The panels window: the widths its columns get back, where it opens, where each widget goes in zones, what the
+layout of the project keeps of it."""
+import json
+
+import pytest
+
+from core.modules import panel_layout as layout
+from core.modules import panels_window as rules
+
+pytestmark = pytest.mark.unit
+
+LEFT = (0, 0, 1920, 1040)  # the screen of QGIS
+RIGHT = (1920, 0, 2560, 1400)  # the second screen
+
+
+# --- the widths of the columns ------------------------------------------------------------------------------------
+
+def test_each_column_gets_back_the_width_it_had():
+    assert rules.column_sizes(["m1", "m2"], ["m1", "m2"], [300, 900]) == [300, 900]
+    assert rules.column_sizes(["m2", "m1"], ["m1", "m2"], [300, 900]) == [900, 300]
+
+
+def test_a_panel_the_window_did_not_hold_gets_the_mean_of_the_others():
+    assert rules.column_sizes(["m1", "m3", "m2"], ["m1", "m2"], [300, 900]) == [300, 600, 900]
+
+
+def test_no_width_known_shares_the_window_equally():
+    assert rules.column_sizes(["m1", "m2"], [], []) == []
+    assert rules.column_sizes(["m1"], ["m1", "m2"], [300]) == []  # widths that cannot be told apart
+    assert rules.column_sizes(["m1"], ["m1"], [0]) == []
+    assert rules.column_sizes(["m1"], ["m1"], [True]) == []
+
+
+# --- where it opens ----------------------------------------------------------------------------------------------
+
+def test_it_opens_where_it_stood_on_the_screen_that_still_holds_it():
+    assert rules.placed((2000, 100, 1500, 900), [LEFT, RIGHT], 0) == (2000, 100, 1500, 900)
+
+
+def test_a_window_partly_off_its_screen_is_brought_back_whole():
+    assert rules.placed((3800, 800, 1000, 900), [LEFT, RIGHT], 0) == (3480, 500, 1000, 900)
+
+
+def test_a_window_larger_than_its_screen_is_made_smaller():
+    assert rules.placed((1920, 0, 3000, 2000), [LEFT, RIGHT], 0) == (1920, 0, 2560, 1400)
+
+
+def test_its_screen_gone_it_opens_whole_in_the_middle_of_the_screen_of_qgis():
+    # The second screen is unplugged: the window kept on it opens on the screen of QGIS, no larger than it.
+    assert rules.placed((2000, 100, 2400, 900), [LEFT], 0) == (0, 70, 1920, 900)
+    assert rules.placed((5000, 100, 800, 600), [RIGHT, LEFT], 1) == (560, 220, 800, 600)
+
+
+def test_the_first_time_a_column_per_panel_in_the_middle_of_the_screen_of_qgis():
+    x, y, width, height = rules.placed(None, [LEFT, RIGHT], 0, columns=3)
+    assert width == 3 * rules.COLUMN_WIDTH and height == int(1040 * rules.HEIGHT_SHARE)
+    assert (x, y) == ((1920 - width) // 2, (1040 - height) // 2)
+    assert rules.placed(None, [(0, 0, 800, 600)], 0, columns=5)[2] == int(800 * rules.WIDTH_SHARE)
+    assert rules.placed(None, [LEFT], 0, columns=1)[2] == rules.MIN_WIDTH
+
+
+def test_no_screen_known_keeps_what_it_was_given():
+    assert rules.placed((10, 20, 600, 400), [], 0) == (10, 20, 600, 400)
+    assert rules.placed(None, [], 0, columns=2)[2:] == (max(rules.MIN_WIDTH, 2 * rules.COLUMN_WIDTH), 600)
+
+
+def test_a_screen_index_out_of_range_takes_the_first_one():
+    assert rules.placed((9000, 9000, 800, 600), [RIGHT], 5) == (2800, 400, 800, 600)
+
+
+# --- what the layout of the project keeps ------------------------------------------------------------------------
+
+def _state(window, panels=()):
+    return {"rails": {"top": [], "bottom": []}, "panels": [list(group) for group in panels], "rows": {}, "window": window}
+
+
+def test_the_window_round_trips_with_the_layout():
+    window = {"members": ["module_m2", "module_m1"], "sizes": [420, 640], "geometry": [1920, 0, 1400, 900],
+              "maximized": False, "full_screen": True}
+    assert layout.parse(layout.dumps(_state(window))) == (_state(window), 1)
+    in_columns = dict(window, layout="columns")
+    assert layout.parse(layout.dumps(_state(in_columns))) == (_state(in_columns), 1)
+
+
+def test_the_layout_of_the_window_is_zones_unless_it_says_columns():
+    """A project of the first window keeps no layout: it opens in zones. What is not one of the two is left out."""
+    assert "layout" not in layout.clean(_state({"members": ["module_m1"]}))["window"]
+    assert "layout" not in layout.clean(_state({"members": ["module_m1"], "layout": "grid"}))["window"]
+    assert layout.clean(_state({"members": [], "layout": "zones"}))["window"]["layout"] == "zones"
+    assert rules.layout_of(None) == rules.layout_of("grid") == rules.layout_of("zones") == rules.ZONES
+    assert rules.layout_of("columns") == rules.COLUMNS
+
+
+def test_a_layout_without_a_window_gets_none():
+    assert "window" not in layout.clean({"rails": {}, "panels": [], "rows": {}})
+    assert "window" not in layout.clean(_state("not a window"))
+
+
+def test_a_panel_in_a_panel_of_qgis_is_not_in_the_window_too():
+    cleaned = layout.clean(_state({"members": ["module_m1", "module_m2"], "sizes": [100, 200]}, [["module_m1"]]))
+    assert cleaned["window"]["members"] == ["module_m2"] and cleaned["window"]["sizes"] == [200]
+
+
+def test_what_cannot_be_read_is_left_out():
+    cleaned = layout.clean(_state({"members": ["module_m1", "module_m1", "", 3, "module_m2"], "sizes": [1, 2],
+                                   "geometry": [0, 0, 0, 500], "maximized": "yes"}))["window"]
+    assert cleaned == {"members": ["module_m1", "module_m2"], "sizes": [], "maximized": False, "full_screen": False}
+    cleaned = layout.clean(_state({"members": ["module_m1"], "sizes": [True], "geometry": [0, 0, 10 ** 9, 10]}))
+    assert cleaned["window"]["sizes"] == [] and "geometry" not in cleaned["window"]
+    cleaned = layout.clean(_state({"members": ["module_m1"], "sizes": [-5], "geometry": [-1920, 0, 800, 600]}))
+    assert cleaned["window"]["sizes"] == [] and cleaned["window"]["geometry"] == [-1920, 0, 800, 600]
+
+
+def test_an_empty_window_keeps_where_it_stood():
+    window = {"members": [], "sizes": [], "geometry": [100, 100, 800, 600], "maximized": True, "full_screen": False}
+    assert json.loads(layout.dumps(_state(window)))["window"] == window
+
+
+def test_a_window_whose_screen_is_gone_is_not_on_its_screen():
+    """Falling back to the screen of QGIS, it opens as a window: neither maximized nor full screen (section_panels)."""
+    assert rules.on_its_screen([2000, 100, 1000, 800], [LEFT, RIGHT])
+    assert not rules.on_its_screen([5200, 2400, 1100, 650], [LEFT, RIGHT])
+    assert not rules.on_its_screen(None, [LEFT])
+    assert rules.on_its_screen([5200, 2400, 1100, 650], [])  # no screen known: kept as it is
+
+
+# --- zones --------------------------------------------------------------------------------------------------------
+
+def test_each_kind_goes_to_its_zone():
+    """A count is a figure; what shows (statistics) or shows and picks (a chart) is a tile; what chooses, the rail."""
+    assert rules.zone_of("stat") == rules.FIGURES
+    assert rules.zone_of("summary") == rules.zone_of("chart") == rules.TILES
+    for kind in ("values", "range", "spatial", "cross"):
+        assert rules.zone_of(kind) == rules.RAIL
+    assert rules.zone_of("a kind of a later version") == rules.zone_of(None) == rules.RAIL
+
+
+def test_arrange_keeps_the_order_of_the_panels_then_of_their_rows():
+    arranged = rules.arrange([
+        ("module_m1", [("m1.w1", "values"), ("m1.w2", "stat"), ("m1.w3", "chart"), ("m1.w4", "range")]),
+        ("module_m2", [("m2.w1", "summary"), ("m2.w2", "stat")]),
+        ("module_m3", [("m3.w1", "spatial"), ("m3.w2", "chart")]),
+    ])
+    assert arranged[rules.FIGURES] == [("module_m1", "m1.w2"), ("module_m2", "m2.w2")]
+    assert arranged[rules.TILES] == [("module_m1", "m1.w3"), ("module_m2", "m2.w1"), ("module_m3", "m3.w2")]
+    # Grouped by panel, a group only for a panel with something to choose: m2 only shows.
+    assert arranged[rules.RAIL] == [("module_m1", ["m1.w1", "m1.w4"]), ("module_m3", ["m3.w1"])]
+
+
+def test_an_empty_zone_is_empty_and_an_empty_panel_has_its_group():
+    only_figures = rules.arrange([("module_m1", [("m1.w1", "stat")])])
+    assert only_figures == {rules.FIGURES: [("module_m1", "m1.w1")], rules.RAIL: [], rules.TILES: []}
+    assert rules.arrange([("module_m1", [])]) == {rules.FIGURES: [], rules.RAIL: [("module_m1", [])], rules.TILES: []}
+    assert rules.arrange([]) == {rules.FIGURES: [], rules.RAIL: [], rules.TILES: []}
+
+
+@pytest.mark.parametrize("width, columns", [
+    (0, 1), (279, 1), (280, 1), (571, 1), (572, 2), (605, 2), (864, 3), (1156, 4), (1600, 4), (5000, 4)])
+def test_the_tiles_take_one_to_four_columns_of_280_px_at_least(width, columns):
+    assert rules.tile_columns(width) == columns
+
+
+def test_the_figures_are_a_row_of_cards_that_wraps():
+    assert rules.figure_columns(1600) == 7  # (1600 + 12) // (200 + 12)
+    assert rules.figure_columns(424) == 2
+    assert rules.figure_columns(100) == 1
+
+
+def test_zones_only_when_chosen_wide_enough_and_not_edited():
+    assert rules.use_zones("zones", False, 1600)
+    assert rules.use_zones(None, False, rules.ZONES_FROM)  # a project of the first window: zones
+    assert not rules.use_zones("zones", False, rules.ZONES_FROM - 1)
+    assert not rules.use_zones("zones", True, 1600)  # a layout session on its panels: columns
+    assert not rules.use_zones("columns", False, 1600)
+
+
+# --- what the user sets in zones -----------------------------------------------------------------------------------
+
+def test_the_order_the_user_gave_comes_first_and_a_new_widget_at_the_end():
+    assert rules.ordered(["a", "b", "c", "new"], ["c", "a", "b"]) == ["c", "a", "b", "new"]
+    assert rules.ordered(["a", "b"], ["gone", "b"]) == ["b", "a"]
+    assert rules.ordered(["a", "b"], []) == ["a", "b"]
+
+
+def test_a_widget_moved_lands_among_the_others_at_the_place_it_is_dropped():
+    assert rules.moved(["a", "b", "c", "d"], "a", 2) == ["b", "c", "a", "d"]
+    assert rules.moved(["a", "b", "c"], "c", 0) == ["c", "a", "b"]
+    assert rules.moved(["a", "b", "c"], "b", 99) == ["a", "c", "b"]
+    assert rules.moved(["a", "b", "c"], "b", -3) == ["b", "a", "c"]
+    # the order kept for the window: the zone moved in its new order, the others as they were
+    assert rules.reordered(["x", "a", "y", "b"], ["b", "a"]) == ["x", "y", "b", "a"]
+
+
+def test_arrange_follows_the_order_the_user_gave_each_zone_the_rail_within_each_panel():
+    panels = [("m1", [("m1.w1", "range"), ("m1.w2", "chart"), ("m1.w3", "values")]),
+              ("m2", [("m2.w1", "chart"), ("m2.w2", "stat"), ("m2.w3", "stat")])]
+    out = rules.arrange(panels, ["m2.w1", "m2.w3", "m1.w3", "m1.w1"])
+    assert out[rules.TILES] == [("m2", "m2.w1"), ("m1", "m1.w2")]
+    assert out[rules.FIGURES] == [("m2", "m2.w3"), ("m2", "m2.w2")]
+    assert out[rules.RAIL] == [("m1", ["m1.w3", "m1.w1"])]  # a filter never leaves the group of its panel
+
+
+def test_tiles_flow_in_their_columns_a_span_larger_than_the_columns_shown_as_wide_as_they_are():
+    assert rules.flow([1, 1, 1], 2) == [(0, 0, 1), (0, 1, 1), (1, 0, 1)]
+    assert rules.flow([2, 1, 1, 3], 3) == [(0, 0, 2), (0, 2, 1), (1, 0, 1), (2, 0, 3)]
+    assert rules.flow([3, 1], 2) == [(0, 0, 2), (1, 0, 1)]  # clamped where shown; the span kept is not changed
+    assert rules.flow([2, 2], 1) == [(0, 0, 1), (1, 0, 1)]
+    assert rules.flow([], 4) == []
+
+
+def test_an_edge_dragged_snaps_to_whole_columns_and_whole_steps_of_height():
+    assert rules.span_of(300, 300, 4) == 1
+    assert rules.span_of(300 + 12 + 140, 300, 4) == 1  # less than half a column more
+    assert rules.span_of(300 + 12 + 160, 300, 4) == 2
+    assert rules.span_of(2000, 300, 3) == 3  # never more than the columns there are
+    assert rules.span_of(-50, 300, 3) == 1
+    assert rules.stepped(100) == 96 and rules.stepped(110) == 120
+    assert rules.stepped(10) == rules.HEIGHT_LIMITS[0]
+    assert rules.stepped(10 ** 6) == rules.HEIGHT_LIMITS[1]
+    assert rules.stepped(100, minimum=131) == 131  # never under what the tile needs
+
+
+def test_what_the_user_set_is_checked_as_it_is_read():
+    assert rules.clean_adjustments(None) == {}
+    assert rules.clean_adjustments({"order": ["a", "b", "a", 3, ""], "rail": 999,
+                                    "tiles": {"a": {"span": 2, "height": 250}, "b": {"span": 1}, "c": {"span": 9},
+                                              "d": {"height": -4, "span": True}, 7: {"span": 2}, "e": "wide"}}) == {
+        "order": ["a", "b"], "rail": rules.RAIL_LIMITS[1], "tiles": {"a": {"span": 2, "height": 240}}}
+    assert rules.clean_adjustments({"rail": 10})["rail"] == rules.RAIL_LIMITS[0]
+    assert rules.clean_adjustments({"rail": "300", "order": "ab", "tiles": []}) == {}
+
+
+def test_a_widget_removed_takes_what_was_set_for_it_along():
+    kept = {"order": ["a", "gone"], "tiles": {"gone": {"span": 2}, "a": {"height": 96}}, "rail": 300}
+    assert rules.pruned(kept, ["a", "b"]) == {"order": ["a"], "tiles": {"a": {"height": 96}}, "rail": 300}
+    assert rules.pruned({"order": ["gone"], "tiles": {"gone": {"span": 2}}}, ["a"]) == {}
+
+
+def test_the_layout_of_the_project_keeps_what_the_user_set_in_zones():
+    zones = {"order": ["m1.w2", "m1.w1"], "tiles": {"m1.w2": {"span": 2, "height": 288}}, "rail": 340}
+    state = {"rails": {"top": [], "bottom": ["module_m1"]},
+             "window": {"members": ["module_m1"], "sizes": [400], "zones": zones}}
+    parsed, _version = layout.parse(layout.dumps(state))
+    assert parsed["window"]["zones"] == zones
+    state["window"]["zones"] = {"rail": "wide", "tiles": {"x": {"span": 99}}}
+    parsed, _version = layout.parse(layout.dumps(state))
+    assert "zones" not in parsed["window"]
+
+
+def test_a_huge_or_negative_number_of_pixels_is_no_setting_and_never_raises():
+    huge = 10 ** 400
+    assert rules.clean_adjustments({"tiles": {"a": {"height": huge, "span": huge}}, "rail": huge}) == {}
+    assert rules.clean_adjustments({"tiles": {"a": {"height": -96}}, "rail": 0}) == {}
+    assert rules.clean_adjustments({"rail": 10000})["rail"] == rules.RAIL_LIMITS[1]
+    state = {"rails": {"top": [], "bottom": ["module_m1"]},
+             "window": {"members": ["module_m1"], "sizes": [400], "zones": {"rail": huge}}}
+    parsed, _version = layout.parse(layout.dumps(state))
+    assert "zones" not in parsed["window"]

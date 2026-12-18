@@ -2,8 +2,8 @@
 """
 Layout changes of the FilterMate 5 design (mockup), applied once after setupUi.
 
-* EXPLORING: the tool rail sits beside the scroll area so its grey band takes the
-  visible height, and its tools are spread evenly over that height.
+* EXPLORING: the tools sit beside the scroll area, one under the other from the top, without a band
+  behind them: they stay in view while the groups scroll.
 * Section headers (FILTERING, EXPORTING, CONFIGURATION) get the mockup height.
 * One spacing scale (``SPACING`` in ``ui/styles/mockup_design.py``, also used by mockup.qss):
   every block between the same edges and 8 px apart, 6 px between two widgets (rows, fields,
@@ -39,10 +39,14 @@ BAND = SPACING['fm_band']      # section header / collapsed group height
 DOCK_MARGIN = 2                # dockWidgetContents layout margin, part of EDGE
 QWIDGETSIZE_MAX = 16777215
 
+# A background keeps the size of the grip in a handle of any height; an image is stretched to it (26 px with the chain).
+# No grip on a handle turned off: one half only is open, there is nothing to share.
 _SPLITTER_SHEET = (
-    "QSplitter::handle:vertical {{ margin: 0px 30px; background-color: transparent; image: url({grip}); }}"
-    "QSplitter::handle:vertical:hover, QSplitter::handle:vertical:pressed"
-    " {{ background-color: transparent; image: url({hover}); }}"
+    "QSplitter::handle:vertical {{ margin: 0px 30px; background-color: transparent; image: none; }}"
+    "QSplitter::handle:vertical:enabled {{ background-image: url({grip}); background-repeat: no-repeat;"
+    " background-position: center; }}"
+    "QSplitter::handle:vertical:enabled:hover, QSplitter::handle:vertical:enabled:pressed"
+    " {{ background-image: url({hover}); }}"
 )
 
 
@@ -143,23 +147,7 @@ def link_buffer_type_to_value(value_button: Any, type_button: Any, combo: Any, s
         segments.valueChanged.connect(type_changed)
 
 
-GAP_ITEM = None  # an expanding gap in a rail plan
-
-
-def rail_plan(visible) -> list:
-    """Order of the rail items: an expanding gap above, between and below the visible buttons.
-
-    ``visible[i]`` tells whether button ``i`` is shown; hidden buttons keep their place
-    without a gap of their own, so the shown ones stay evenly spread.
-    """
-    plan = []
-    for index, shown in enumerate(visible):
-        if shown:
-            plan.append(GAP_ITEM)
-        plan.append(index)
-    if any(visible):
-        plan.append(GAP_ITEM)
-    return plan
+TOOL_GAP = 2  # px between two tools of EXPLORING
 
 
 # One order for the EXPLORING rail of the three layer kinds (2026-10-26), a kind showing only its own buttons:
@@ -202,16 +190,16 @@ def rail_rank(names) -> list:
 
 
 def rail_floor(button_heights, gap: int) -> int:
-    """Height under which the rail buttons would overlap: the shown buttons plus one gap around each."""
+    """Height under which the rail buttons would overlap: the shown buttons, one gap between two."""
     heights = [int(h) for h in button_heights]
-    return sum(heights) + gap * (len(heights) + 1) if heights else 0
+    return sum(heights) + gap * (len(heights) - 1) if heights else 0
 
 
 def rail_width(rail: Any) -> int:
     """Width the rail really takes: a scroll area keeps its widget at the larger of these two.
 
-    ``minimumSizeHint`` alone is the width of the buttons (36 px), and ignores the minimum width of the display
-    profile (56 px from 1920 x 1080 up), so the scroll area cut the rail, and the centred icons, on the right.
+    ``minimumSizeHint`` alone is the width of the buttons, and ignores the minimum width of the display profile (56 px
+    from 1920 x 1080 up until 5.1.5): the scroll area cut the rail, and the centred icons, on the right.
     """
     return max(rail.minimumWidth(), rail.minimumSizeHint().width())
 
@@ -224,23 +212,22 @@ def compact_height(available: int, count: int, gap: int, natural: int) -> int:
 
     A vector layer with eight tools and collapsed groups gives the rail a 260 px band for
     342 px of buttons (2026-10-18): rather than overlapping, or forcing EXPLORING taller (the
-    splitter could no longer shrink it), the buttons share the band with one gap around each,
+    splitter could no longer shrink it), the buttons share the band with one gap between two,
     never under :data:`COMPACT_BUTTON_MIN`.
     """
     if count <= 0:
         return natural
     if rail_floor([natural] * count, gap) <= available:
         return natural
-    return max(COMPACT_BUTTON_MIN, min(natural, (available - gap * (count + 1)) // count))
+    return max(COMPACT_BUTTON_MIN, min(natural, (available - gap * (count - 1)) // count))
 
 
-class _RailSpreader(QObject if QObject is not None else object):
-    """Keeps the EXPLORING tools spread over the whole height of their grey band.
+class _RailPacker(QObject if QObject is not None else object):
+    """Keeps the EXPLORING tools one under the other from the top, in their order, ``TOOL_GAP`` apart.
 
-    The buttons sit between expanding gaps of at least ``GAP``: the free height is shared
-    and the rail minimum stays the buttons plus those gaps (a spacing computed from the
-    height entered the minimum, and the splitter could no longer shrink EXPLORING). Rebuilt when a button is shown, hidden or added (raster /
-    point cloud tools of ``coverage_dock_extras``, tracking and linking hidden).
+    Until 5.1.5 they were spread over the height of a grey band. The band went (asked on 16/12/2026: the buttons
+    alone, as in the mockup), and so did the reason to spread them. Built again when a button is shown, hidden or
+    added (raster / point cloud tools of ``coverage_dock_extras``, tracking and linking hidden).
     """
 
     def __init__(self, rail: Any, layout: Any, dw: Any = None) -> None:
@@ -252,7 +239,7 @@ class _RailSpreader(QObject if QObject is not None else object):
         self._watched_bands = set()
         self._pending = False
         rail.installEventFilter(self)
-        self.spread()
+        self.pack()
 
     def eventFilter(self, watched, event):  # noqa: N802 - Qt override
         try:
@@ -289,16 +276,16 @@ class _RailSpreader(QObject if QObject is not None else object):
         if not self._pending:
             self._pending = True
             from qgis.PyQt.QtCore import QTimer
-            QTimer.singleShot(0, self.spread)
+            QTimer.singleShot(0, self.pack)
 
     def reset(self) -> None:
         """Rebuild even if no button changed: the dimensions manager resets the rail spacing and
-        resizes its spacers (``apply_dynamic_dimensions`` runs after this spreader is built)."""
+        resizes its spacers (``apply_dynamic_dimensions`` runs after this packer is built)."""
         self._state = None
         self._follow_rail_width()  # a lower minimum width (other screen) resizes nothing by itself
-        self.spread()
+        self.pack()
 
-    def spread(self) -> None:
+    def pack(self) -> None:
         self._pending = False
         try:
             layout = self._layout
@@ -317,17 +304,15 @@ class _RailSpreader(QObject if QObject is not None else object):
             self._state = state
             for button, _ in buttons:
                 if id(button) not in self._watched:
-                    button.installEventFilter(self)  # its show / hide re-spreads the rail
+                    button.installEventFilter(self)  # its show / hide packs the rail again
                     self._watched.add(id(button))
             from qgis.PyQt.QtWidgets import QSizePolicy, QSpacerItem
             while layout.count():
                 layout.takeAt(0)
-            for entry in rail_plan(visible):
-                if entry is GAP_ITEM:
-                    layout.addItem(QSpacerItem(0, GAP, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.MinimumExpanding))
-                else:
-                    layout.addWidget(buttons[entry][0], 0, buttons[entry][1])
-            layout.setSpacing(0)
+            for button, alignment in buttons:
+                layout.addWidget(button, 0, alignment)
+            layout.addItem(QSpacerItem(0, 0, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.MinimumExpanding))
+            layout.setSpacing(TOOL_GAP)  # a hidden button takes none
             margins = layout.contentsMargins()
             layout.setContentsMargins(margins.left(), 0, margins.right(), 0)
             layout.invalidate()
@@ -370,7 +355,7 @@ class _RailSpreader(QObject if QObject is not None else object):
             if available <= 0:
                 return
             natural = max(naturals)
-            height = compact_height(available, len(buttons), GAP, natural)
+            height = compact_height(available, len(buttons), TOOL_GAP, natural)
             for button in buttons:
                 wanted = min(height, int(button.property('fm_natural_height')))
                 if height >= natural:  # room enough: the natural sizes come back
@@ -384,7 +369,7 @@ class _RailSpreader(QObject if QObject is not None else object):
 
 
 def pack_exploring_rail(dw: Any) -> bool:
-    """EXPLORING tools spread evenly over the whole grey band (user request on the mockup)."""
+    """EXPLORING tools one under the other, from the top (mockup)."""
     layout = getattr(dw, 'verticalLayout_exploring_content', None)
     rail = getattr(dw, 'widget_exploring_keys', None)
     if layout is None or rail is None or layout.property('fm_packed'):
@@ -393,7 +378,7 @@ def pack_exploring_rail(dw: Any) -> bool:
         if layout.itemAt(index).spacerItem() is not None:
             layout.takeAt(index)
     layout.setProperty('fm_packed', True)
-    dw._fm_rail_spreader = _RailSpreader(rail, layout, dw)
+    dw._fm_rail_packer = _RailPacker(rail, layout, dw)
     return True
 
 
@@ -527,11 +512,8 @@ RAIL_LEFT_INSET = 0  # both rails start at the dock edge
 
 
 def rail_outside_scroll(dw: Any) -> bool:
-    """EXPLORING rail beside the scroll area instead of inside it (mockup).
-
-    Inside, the grey band took the height of the scrolled content (cut at the bottom, or
-    short); beside it, the band takes the visible height and only the groups scroll.
-    """
+    """EXPLORING rail beside the scroll area instead of inside it (mockup): only the groups scroll, the tools stay in
+    view."""
     rail = getattr(dw, 'widget_exploring_keys', None)
     grid = getattr(dw, 'gridLayout_main_actions', None)
     outer = getattr(dw, 'verticalLayout_main_content', None)
@@ -619,6 +601,14 @@ def section_height(config_data: Any) -> str:
     return SECTION_FIT if isinstance(value, str) and value.strip().lower() == SECTION_FIT else SECTION_FILL
 
 
+def rows_mode(dock: Any, config_data: Any = None) -> str:
+    """How the rows of the sections of ``dock`` are laid out: one gap apart under the row of tabs, where what is left
+    stays under them, else as ``APP.DOCKWIDGET.SECTION_HEIGHT`` says."""
+    if getattr(getattr(dock, '_fm_sections', None), 'headers', None) == 'rail':
+        return SECTION_FIT
+    return section_height(config_data if config_data is not None else getattr(dock, 'CONFIG_DATA', None))
+
+
 def row_items(row_count: int, mode: str) -> list:
     """Items of a values column of ``row_count`` rows: the row indexes, with one stretch (None) between two rows
     when the rows fill the section; none when they fit (the rows one gap apart, the room left under them)."""
@@ -646,7 +636,7 @@ def lay_out_rows(dw: Any, mode: Any = None) -> bool:
     when the setting changes; every spacer of the columns is rebuilt, so it can run any number of times.
     """
     if mode not in SECTION_HEIGHTS:
-        mode = section_height(getattr(dw, 'CONFIG_DATA', None))
+        mode = rows_mode(dw)
     from qgis.PyQt.QtWidgets import QSizePolicy
     done = False
     for section in ROW_SECTIONS:
@@ -955,6 +945,9 @@ def _set_layout(layout: Any, margins=None, spacing=None) -> None:
         layout.setSpacing(spacing)
 
 
+BARE = 'QgsCollapsibleGroupBoxBasic { border: none; }'  # what QGIS writes there
+
+
 class _CollapsedBand(QObject if QObject is not None else object):
     """Keeps a collapsed group exactly one title band high.
 
@@ -1012,6 +1005,7 @@ class _CollapsedBand(QObject if QObject is not None else object):
                 if group.minimumHeight() != BAND or group.maximumHeight() != BAND:
                     group.setMinimumHeight(BAND)
                     group.setMaximumHeight(BAND)
+                self._keep_edge()
             else:
                 if self._collapsed:
                     group.setMinimumHeight(self._expanded_min)
@@ -1020,6 +1014,14 @@ class _CollapsedBand(QObject if QObject is not None else object):
                     group.setMaximumHeight(QWIDGETSIZE_MAX)
         except RuntimeError:
             pass  # group deleted
+
+    def _keep_edge(self) -> None:
+        """QGIS takes the border off a collapsed group, in its own stylesheet: a card keeps its own (mockup of 16/12)."""
+        group = self._group
+        if group.property('fm_row_group') is True or group.property('fm_choice') == 'true':
+            own = group.styleSheet()
+            if BARE in own:
+                group.setStyleSheet(own.replace(BARE, ''))
 
     def _tint_arrow(self) -> None:
         """Collapse arrow in the muted text colour of the plugin theme.
@@ -1152,6 +1154,16 @@ def _crs_row_gap(dw: Any) -> None:
             layout.takeAt(index)  # QGIS puts 3 px between them, on top of the spacing
 
 
+def set_handle_height(splitter: Any, height: int) -> None:
+    """The handle ``height`` px high, what the style sheets add around it included."""
+    handle = splitter.handle(1) if splitter.count() > 1 else None
+    for width in range(height, 1, -1):
+        splitter.setHandleWidth(width)
+        if handle is None or handle.sizeHint().height() <= height:
+            return
+    splitter.setHandleWidth(height)  # could not be measured: keep a handle one can grab
+
+
 def harmonize_spacing(dw: Any) -> bool:
     """One spacing scale for the whole dock (see the module docstring); field heights are in mockup.qss.
 
@@ -1175,17 +1187,11 @@ def harmonize_spacing(dw: Any) -> bool:
         # dock-wide handle colours of default.qss / mockup.qss.
         splitter.setStyleSheet(_SPLITTER_SHEET.format(grip=_style_file('splitter_grip.svg'),
                                                       hover=_style_file('splitter_grip_hover.svg')))
-        handle = splitter.handle(1) if splitter.count() > 1 else None
-        for width in range(BLOCK, 1, -1):
-            splitter.setHandleWidth(width)
-            if handle is None or handle.sizeHint().height() <= BLOCK:
-                break
-        else:
-            splitter.setHandleWidth(BLOCK)  # could not be measured: keep a handle one can grab
+        set_handle_height(splitter, BLOCK)  # 24 px where the chain stands on it (``DuoView.refresh``, after this)
     # EXPLORING: rail on the dock edge, groups one gap beside it, no stacked margins.
     _set_layout(getattr(dw, 'verticalLayout_main_content', None), (0, 0, 0, 0), GAP)
-    if getattr(dw, '_fm_rail_spreader', None) is not None:
-        dw._fm_rail_spreader.reset()
+    if getattr(dw, '_fm_rail_packer', None) is not None:
+        dw._fm_rail_packer.reset()
     _set_layout(getattr(dw, 'horizontalLayout_exploring_rail_and_groups', None), (RAIL_LEFT_INSET, 0, 0, 0), RAIL_GAP)
     # A small right margin, like a default Qt layout, between the widgets and the scroll bar,
     # and one gap under the last widget so a scrolled panel does not end flush on the edge.
@@ -1378,7 +1384,8 @@ class _ListGroupGrowth(QObject if QObject is not None else object):
         try:
             group, layout = self._group, self._layout
             collapsed = group.isCollapsed() if hasattr(group, 'isCollapsed') else False
-            expanded = not collapsed and not group.isHidden()
+            # With the card of the duo its list is in what a field opens: nothing in it can use the height.
+            expanded = not collapsed and not group.isHidden() and group.property('fm_choice') != 'true'
             if expanded == self._expanded:
                 return
             self._expanded = expanded

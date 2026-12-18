@@ -27,6 +27,7 @@
 #dockWidgetContents #widget_module_row_tools QPushButton,
 #dockWidgetContents QPushButton#pushButton_spatial_selection,
 #dockWidgetContents QPushButton#pushButton_module_add_widget,
+#dockWidgetContents QPushButton#pushButton_module_split,
 #dockWidgetContents #widget_module_starters QPushButton,
 #dockWidgetContents QPushButton#pushButton_module_create {
     background-color: {fm_field};
@@ -40,6 +41,7 @@
 #dockWidgetContents #widget_layout_row_inspector QPushButton:hover,
 #dockWidgetContents #widget_module_row_tools QPushButton:hover,
 #dockWidgetContents QPushButton#pushButton_module_add_widget:hover,
+#dockWidgetContents QPushButton#pushButton_module_split:hover,
 #dockWidgetContents #widget_module_starters QPushButton:hover,
 #dockWidgetContents QPushButton#pushButton_module_create:hover {
     background-color: {fm_hover};
@@ -77,6 +79,22 @@
 #dockWidgetContents QWidget#widget_module_starters {
     background-color: {fm_bg};
 }
+/* What a custom panel says and « Reset all », over the bottom of the rows until the last one is in view. */
+#dockWidgetContents QWidget#widget_module_footer {
+    background-color: {fm_bg};
+    border: none;
+    border-top: 1px solid transparent;
+}
+#dockWidgetContents QWidget#widget_module_footer[fm_over="true"] {
+    border-top: 1px solid {fm_group_border};
+}
+#dockWidgetContents QLabel#label_module_status {
+    background: transparent;
+    color: {fm_text};
+}
+#dockWidgetContents QLabel#label_module_status[error="true"] {
+    color: {fm_danger};
+}
 /* The spatial filter at use time: its locked summary under the choice, and why it cannot filter. */
 #dockWidgetContents QLabel#label_spatial_summary {
     color: {fm_text_muted};
@@ -95,6 +113,8 @@
     border: none;
     color: {fm_text_muted};
     padding: 0px;
+    min-height: 24px;  /* else as high as the buttons of the margin: it hung under the name of its row */
+    max-height: 24px;
 }
 #dockWidgetContents QFrame#frame_layout_drop_indicator {
     background-color: {fm_accent};
@@ -112,6 +132,11 @@
 #dockWidgetContents QPlainTextEdit,
 #dockWidgetContents QLabel#label_raster_pixel_value {
     font-family: "IBM Plex Mono", "Consolas", "DejaVu Sans Mono", monospace;
+}
+/* The bounds of a range widget of a custom panel are figures of the panel: its font, as its charts and counts. */
+#dockWidgetContents QDoubleSpinBox#doubleSpinBox_agent_widget_low,
+#dockWidgetContents QDoubleSpinBox#doubleSpinBox_agent_widget_high {
+    font-family: "IBM Plex Sans", "Segoe UI", "Noto Sans", sans-serif;
 }
 #dockWidgetContents QLabel#label_raster_pixel_value {
     color: {fm_kind_raster};
@@ -154,15 +179,15 @@
     color: {fm_text_muted};
 }
 
-/* --- Icon rails -------------------------------------------------------- */
+/* --- The buttons beside the widgets: no band behind them (mockup) -------- */
 
 #dockWidgetContents QWidget#widget_exploring_keys,
 #dockWidgetContents QWidget#widget_filtering_keys,
 #dockWidgetContents QWidget#widget_module_keys,
 #dockWidgetContents QWidget#widget_exporting_keys {
-    background-color: {fm_rail};
+    background: transparent;
     border: none;
-    border-radius: 6px;
+    padding: 0px;
 }
 
 #dockWidgetContents #widget_exploring_keys QPushButton,
@@ -170,23 +195,24 @@
 #dockWidgetContents #widget_module_keys QPushButton,
 #dockWidgetContents #widget_exporting_keys QPushButton {
     background-color: transparent;
-    border: none;
-    border-radius: 6px;
+    border: 1px solid transparent;
+    border-radius: 4px;
     color: {fm_icon};
-    /* One rail button everywhere, icon at half its size (mockup: 44 / 22). */
-    min-width: 36px;
-    max-width: 36px;
-    min-height: 36px;
-    max-height: 36px;
+    /* 32 px with its border, as the margin of a custom panel ([fm_margin]). */
+    min-width: 30px;
+    max-width: 30px;
+    min-height: 30px;
+    max-height: 30px;
     padding: 0px;
-    qproperty-iconSize: 20px 20px;
+    margin: 0px;
+    qproperty-iconSize: 18px 18px;
 }
 #dockWidgetContents #widget_exploring_keys QPushButton:hover,
 #dockWidgetContents #widget_filtering_keys QPushButton:hover,
 #dockWidgetContents #widget_module_keys QPushButton:hover,
 #dockWidgetContents #widget_exporting_keys QPushButton:hover {
     background-color: {fm_hover};
-    border: none;
+    border: 1px solid transparent;
 }
 #dockWidgetContents #widget_exploring_keys QPushButton:checked,
 #dockWidgetContents #widget_filtering_keys QPushButton:checked,
@@ -197,7 +223,7 @@
 #dockWidgetContents #widget_module_keys QPushButton:pressed,
 #dockWidgetContents #widget_exporting_keys QPushButton:pressed {
     background-color: {fm_active};
-    border: none;
+    border: 1px solid {fm_active_border};
 }
 #dockWidgetContents #widget_exploring_keys QPushButton:disabled,
 #dockWidgetContents #widget_filtering_keys QPushButton:disabled,
@@ -250,6 +276,63 @@
     color: {fm_text};
     background: transparent;
 }
+/* The card of a widget in a custom panel: its name beside its arrow, its layer at the right (row_card.py). */
+#dockWidgetContents QGroupBox[fm_row_group="true"],
+#dockWidgetContents QgsCollapsibleGroupBox[fm_row_group="true"] {
+    background-color: {fm_group_on};
+}
+#dockWidgetContents QgsCollapsibleGroupBox[fm_row_group="true"]::title,
+#dockWidgetContents QGroupBox[fm_row_group="true"]::title {
+    left: 20px;
+}
+/* The three groups of EXPLORING as one card (ui/layout/native_duo.py): its segments say which one is in use. */
+#dockWidgetContents QgsCollapsibleGroupBox[fm_choice="true"] {
+    background-color: {fm_group_on};
+}
+/* A choice among a few words (ui/widgets/segments.py). */
+#dockWidgetContents QFrame#frame_segments {
+    background-color: {fm_group};
+    border: 1px solid {fm_group_border};
+    border-radius: 5px;
+    padding: 0px;
+    margin: 0px;
+}
+#dockWidgetContents QPushButton[fm_segment="true"],
+#dockWidgetContents QWidget#widget_raster_exploring_panel QPushButton[fm_segment="true"],
+#dockWidgetContents QWidget#widget_point_cloud_exploring_panel QPushButton[fm_segment="true"] {
+    background-color: transparent;
+    color: {fm_text};
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 0px 2px;
+    margin: 0px;
+    min-width: 0px;
+    min-height: 22px;
+    max-height: 24px;
+    font-weight: normal;
+}
+#dockWidgetContents QPushButton[fm_segment="true"]:hover,
+#dockWidgetContents QWidget#widget_raster_exploring_panel QPushButton[fm_segment="true"]:hover,
+#dockWidgetContents QWidget#widget_point_cloud_exploring_panel QPushButton[fm_segment="true"]:hover {
+    background-color: {fm_hover};
+}
+#dockWidgetContents QPushButton[fm_segment="true"]:checked,
+#dockWidgetContents QWidget#widget_raster_exploring_panel QPushButton[fm_segment="true"]:checked,
+#dockWidgetContents QWidget#widget_point_cloud_exploring_panel QPushButton[fm_segment="true"]:checked {
+    background-color: {fm_active};
+    border-color: {fm_active_border};
+    font-weight: 600;
+}
+#dockWidgetContents QPushButton[fm_segment="true"]:disabled,
+#dockWidgetContents QWidget#widget_raster_exploring_panel QPushButton[fm_segment="true"]:disabled,
+#dockWidgetContents QWidget#widget_point_cloud_exploring_panel QPushButton[fm_segment="true"]:disabled {
+    color: {fm_text_disabled};
+}
+#dockWidgetContents QPushButton[fm_segment="true"]:focus,
+#dockWidgetContents QWidget#widget_raster_exploring_panel QPushButton[fm_segment="true"]:focus,
+#dockWidgetContents QWidget#widget_point_cloud_exploring_panel QPushButton[fm_segment="true"]:focus {
+    border-color: {fm_accent};
+}
 /* Group check boxes: see "Check boxes and radio buttons" below (one indicator for all). */
 #dockWidgetContents QgsCollapsibleGroupBox QToolButton#collapseButton,
 #dockWidgetContents QgsCollapsibleGroupBox > QToolButton {
@@ -257,11 +340,120 @@
     border: none;
     color: {fm_text_muted};
 }
+/* default.qss sizes every QToolButton of the tool box like a section header (50 px): the arrow
+   of a row group was drawn in the middle of 50 px, 9 px under its title. */
 #dockWidgetContents QToolBox QgsCollapsibleGroupBox[fm_row_group="true"] > QToolButton#collapseButton {
     padding: 0px;
+    min-height: {fm_band_arrow};
+    max-height: {fm_band_arrow};
+    height: {fm_band_arrow};
 }
 #dockWidgetContents QgsCollapsibleGroupBox QWidget {
     font-weight: normal;
+}
+/* The line that stands for the folded settings of a row of a panel being edited. */
+#dockWidgetContents QLabel[fm_muted="true"] {
+    color: {fm_text_muted};
+}
+/* The name above a widget of a custom panel: as the title of the group of a count or of statistics. */
+#dockWidgetContents QGroupBox QLabel[fm_row_name="true"],
+#dockWidgetContents QgsCollapsibleGroupBox QLabel[fm_row_name="true"] {
+    color: {fm_text};
+    font-weight: 600;
+}
+/* What was just read on the map: the last pixel, the zone drawn. */
+#dockWidgetContents QLabel[fm_readout="true"] {
+    background-color: {fm_group_on};
+    color: {fm_text};
+    border: 1px solid {fm_group_border};
+    border-radius: 4px;
+    padding: 4px 8px;
+}
+/* The rows of the classes draw themselves on their card (ui/widgets/class_rows.py). */
+#dockWidgetContents QListWidget[fm_class_rows="true"] {
+    background: transparent;
+    border: none;
+    padding: 0px;
+    outline: 0;
+}
+/* All / None under the values of a list widget: two small buttons, the same in both themes. */
+#dockWidgetContents QPushButton#pushButton_agent_widget_tick {
+    background-color: {fm_field};
+    color: {fm_text};
+    border: 1px solid {fm_field_border};
+    border-radius: 4px;
+    min-height: 18px;
+    min-width: 0px;
+    margin: 0px;
+    padding: 1px 10px;
+}
+#dockWidgetContents QPushButton#pushButton_agent_widget_tick:hover {
+    background-color: {fm_hover};
+    border-color: {fm_accent};
+}
+#dockWidgetContents QPushButton#pushButton_agent_widget_tick:disabled {
+    color: {fm_text_disabled};
+    border-color: {fm_group_border};
+}
+
+/* The one before and the one after a feature: beside a list, on its card (ui/widgets/pick_control.py). */
+#dockWidgetContents QPushButton[fm_step="true"] {
+    background-color: {fm_field};
+    color: {fm_text};
+    border: 1px solid {fm_field_border};
+    border-radius: 4px;
+    min-width: 26px;
+    max-width: 26px;
+    min-height: 28px;
+    max-height: 28px;
+    margin: 0px;
+    padding: 0px;
+}
+#dockWidgetContents QPushButton[fm_step="true"]:hover {
+    background-color: {fm_hover};
+}
+#dockWidgetContents QPushButton[fm_step="true"]:focus {
+    border-color: {fm_accent};
+}
+#dockWidgetContents QPushButton[fm_step="true"]:disabled {
+    color: {fm_text_disabled};
+    border-color: {fm_group_border};
+}
+#dockWidgetContents QPushButton[fm_link="true"] {
+    background: transparent;
+    color: {fm_text_muted};
+    border: none;
+    min-height: 0px;
+    margin: 0px;
+    padding: 2px 4px;
+    text-align: left;
+}
+#dockWidgetContents QPushButton[fm_link="true"]:hover,
+#dockWidgetContents QPushButton[fm_link="true"]:focus {
+    color: {fm_accent};
+}
+#dockWidgetContents QDateEdit {
+    background-color: {fm_field};
+    color: {fm_text};
+    border: 1px solid {fm_field_border};
+    border-radius: 4px;
+    padding: 0px 4px;
+}
+#dockWidgetContents QDateEdit:hover {
+    border-color: {fm_field_hover};
+}
+#dockWidgetContents QDateEdit:focus {
+    border-color: {fm_accent};
+}
+
+/* The charts draw their words in the colour of their text: that of the plugin theme, whatever the one of QGIS. */
+#dockWidgetContents QWidget#widget_results_lines,
+#dockWidgetContents QWidget#widget_compare_line,
+#dockWidgetContents QWidget#widget_agent_chart,
+#dockWidgetContents QWidget#widget_agent_range_histogram,
+#dockWidgetContents QWidget#widget_raster_range_histogram,
+#dockWidgetContents QWidget#widget_raster_expression_histogram {
+    color: {fm_text};
 }
 
 /* Layer card of the raster / point cloud panels. */
@@ -302,6 +494,45 @@
 }
 #dockWidgetContents QFrame#frame_selection_strip QLabel#label_selection_strip_value[fm_kind="point_cloud"] {
     color: {fm_strip_point_cloud_text};
+}
+
+/* With the relation and the distance in it (ui/layout/native_filtering.py): « Centre → 33 chosen ». */
+#dockWidgetContents QFrame#frame_selection_strip[fm_joined="true"] {
+    padding: 0px;
+    margin: 0px;
+}
+#dockWidgetContents QFrame#frame_selection_strip[fm_joined="true"] QLabel {
+    padding: 0px;
+    margin: 0px;
+}
+#dockWidgetContents QFrame#frame_selection_strip[fm_joined="true"] QLabel#label_selection_strip_value {
+    font-family: "IBM Plex Sans", "Segoe UI", "Noto Sans", sans-serif;
+    font-weight: 600;
+    color: {fm_text};
+}
+#dockWidgetContents QWidget#widget_selection_strip_line,
+#dockWidgetContents QWidget#widget_selection_strip_form,
+#dockWidgetContents QWidget#widget_duo_band,
+#dockWidgetContents QWidget#widget_option_line,
+#dockWidgetContents QWidget#widget_card_band {
+    background: transparent;
+    border: none;
+}
+/* What a field of several choices opens: check_field.py draws its frame, layer_list.py the rows of its layers. */
+#dockWidgetContents QFrame#frame_check_popup QWidget#widget_check_popup_box,
+#dockWidgetContents QFrame#frame_check_popup QWidget#widget_check_popup_foot {
+    background: transparent;
+    border: none;
+}
+#dockWidgetContents QFrame#frame_check_popup QListWidget {
+    background: transparent;
+    border: none;
+}
+#dockWidgetContents QListView#listView_layers {
+    background: transparent;
+    border: none;
+    padding: 0px;
+    margin: 0px;
 }
 
 /* Centroid buttons beside the FILTERING source and target layers: one square icon button,
@@ -476,6 +707,14 @@
     border: 1px solid {fm_field_border};
     border-radius: 4px;
 }
+/* default.qss makes every tool button of the tool box 50 px high: these ones were cut by their field. */
+#dockWidgetContents QToolBox QgsFeaturePickerWidget QToolButton,
+#dockWidgetContents QToolBox QgsFieldExpressionWidget QToolButton {
+    min-height: 0px;
+    max-height: 28px;
+    height: 26px;
+    padding: 0px 4px;
+}
 #dockWidgetContents QgsFeaturePickerWidget QToolButton:hover,
 #dockWidgetContents QgsFieldExpressionWidget QToolButton:hover {
     border-color: {fm_field_hover};
@@ -488,6 +727,7 @@
 /* Drop-down button: the field's own surface and the chevron of the spin boxes. Unstyled, the
    native button took the QGIS palette: black on the light dock under Blend of Gray, grey on
    the dark one. */
+#dockWidgetContents QDateEdit::drop-down,
 #dockWidgetContents QComboBox::drop-down {
     subcontrol-origin: padding;
     subcontrol-position: top right;
@@ -495,6 +735,7 @@
     width: 20px;
     background: transparent;
 }
+#dockWidgetContents QDateEdit::down-arrow,
 #dockWidgetContents QComboBox::down-arrow {
     image: url("{spin_down_icon}");
     width: 10px;
@@ -594,6 +835,20 @@
     border: 1px solid {fm_text_disabled};
 }
 
+/* Its segments say it: no box beside « Choose ». */
+#dockWidgetContents QgsCollapsibleGroupBox[fm_choice="true"]::indicator,
+#dockWidgetContents QgsCollapsibleGroupBox[fm_choice="true"]::indicator:hover,
+#dockWidgetContents QgsCollapsibleGroupBox[fm_choice="true"]::indicator:checked,
+#dockWidgetContents QgsCollapsibleGroupBox[fm_choice="true"]::indicator:disabled,
+#dockWidgetContents QgsCollapsibleGroupBox[fm_choice="true"]::indicator:checked:disabled {
+    width: 0px;
+    height: 0px;
+    margin-right: -6px;  /* the gap Qt leaves after it: the title where the one of the other cards is */
+    border: none;
+    background: transparent;
+    image: none;
+}
+
 /* Band role chip without a role: dashed outline (a role paints the chip its colour). */
 #dockWidgetContents QToolButton[fm_band_chip="empty"] {
     background: transparent;
@@ -607,20 +862,34 @@
 #dockWidgetContents QToolButton[fm_band_chip="empty"]:hover {
     border-color: {fm_accent};
 }
+#dockWidgetContents QToolButton[fm_word_menu="true"]::menu-indicator,
 #dockWidgetContents QToolButton[fm_band_chip]::menu-indicator {
     image: none;
     width: 0px;
 }
+/* A word that opens a menu, in a card of a raster or of a point cloud. */
+#dockWidgetContents QToolButton[fm_word_menu="true"] {
+    background: transparent;
+    border: none;
+    padding: 3px 2px;
+    color: {fm_text_muted};
+}
+#dockWidgetContents QToolButton[fm_word_menu="true"]:hover {
+    color: {fm_text};
+    background-color: {fm_hover};
+    border-radius: 4px;
+}
 
 /* --- Plain buttons inside panels (presets, All / None, ...) -------------- */
+/* Those of a choice of words have their own rules, above. */
 
 #dockWidgetContents QWidget#widget_raster_exploring_panel QPushButton,
 #dockWidgetContents QWidget#widget_point_cloud_exploring_panel QPushButton {
     background-color: {fm_field};
     color: {fm_text};
     border: 1px solid {fm_field_border};
-    border-radius: 13px;
-    padding: 4px 11px;
+    border-radius: 4px;
+    padding: 3px 10px;
     min-height: 18px;
 }
 #dockWidgetContents QWidget#widget_raster_exploring_panel QPushButton:hover,
@@ -631,6 +900,12 @@
 #dockWidgetContents QWidget#widget_point_cloud_exploring_panel QPushButton:pressed {
     background-color: {fm_active};
     border-color: {fm_active_border};
+}
+/* What was picked on the map: a chip of the mockup, a click takes it away. */
+#dockWidgetContents QWidget#widget_raster_exploring_panel QPushButton[fm_chip="true"] {
+    border-color: {fm_active_border};
+    border-radius: 12px;
+    padding: 2px 10px;
 }
 
 /* --- FILTERING / EXPORTING / CONFIGURATION sections --------------------- */
@@ -717,9 +992,198 @@
 #dockWidgetContents QPushButton#pushButton_module_create:pressed {
     background-color: {fm_active};
 }
+/* The panels whose chip has no room in the rail, by name in its menu. */
+#dockWidgetContents QPushButton#pushButton_rail_more {
+    background-color: {fm_section};
+    color: {fm_text};
+    border: 1px solid {fm_section_border};
+    border-radius: 6px;
+    padding: 0px;
+    margin: 0px;
+    min-width: 22px;
+    max-width: 22px;
+    min-height: 32px;
+    max-height: 32px;
+    text-align: center;
+}
+#dockWidgetContents QPushButton#pushButton_rail_more:hover {
+    border-color: {fm_field_hover};
+}
+#dockWidgetContents QPushButton#pushButton_rail_more:pressed {
+    background-color: {fm_active};
+}
 #dockWidgetContents QLabel#label_section_rail_trailer {
     color: {fm_text_muted};
     padding: 0px 4px 0px 0px;
+}
+/* The row of tabs (ui/widgets/duo_tabs.py): one for each duo of panels, the open one filled. */
+#dockWidgetContents QPushButton#pushButton_rail_section[fm_tab="true"] {
+    background-color: {fm_field};
+    border: 1px solid {fm_field_border};
+    border-radius: 4px;
+    min-height: 30px;  /* 32 px with the borders */
+    max-height: 30px;
+    padding: 0px 8px 0px 8px;
+}
+#dockWidgetContents QPushButton#pushButton_rail_section[fm_tab="true"]:hover {
+    border-color: {fm_field_hover};
+}
+#dockWidgetContents QPushButton#pushButton_rail_section[fm_tab="true"]:checked {
+    background-color: {fm_active};
+    border-color: {fm_active_border};
+}
+#dockWidgetContents QPushButton#pushButton_duo_list,
+#dockWidgetContents QPushButton#pushButton_duo_create {
+    background-color: {fm_field};
+    color: {fm_text};
+    border: 1px solid {fm_field_border};
+    border-radius: 4px;
+    padding: 0px;
+    margin: 0px;
+    min-width: 30px;
+    max-width: 30px;
+    min-height: 30px;
+    max-height: 30px;
+    text-align: center;
+}
+#dockWidgetContents QPushButton#pushButton_duo_create {
+    font-size: 16px;
+}
+#dockWidgetContents QPushButton#pushButton_duo_list:hover,
+#dockWidgetContents QPushButton#pushButton_duo_create:hover {
+    border-color: {fm_field_hover};
+}
+#dockWidgetContents QPushButton#pushButton_duo_list:pressed,
+#dockWidgetContents QPushButton#pushButton_duo_create:pressed {
+    background-color: {fm_active};
+}
+/* The line above each half (ui/widgets/half_header.py). */
+#dockWidgetContents QLabel#label_half_title {
+    background: transparent;
+    border: none;
+    color: {fm_text};
+    font-weight: 600;
+    padding: 0px 0px 0px 2px;
+}
+#dockWidgetContents QPushButton[fm_half="true"] {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 0px;
+    margin: 0px;
+    min-width: 22px;
+    max-width: 22px;
+    min-height: 22px;
+    max-height: 22px;
+}
+#dockWidgetContents QPushButton[fm_half="true"]:hover {
+    background-color: {fm_hover};
+}
+#dockWidgetContents QPushButton[fm_half="true"]:checked,
+#dockWidgetContents QPushButton[fm_half="true"]:pressed {
+    background-color: {fm_active};
+    border-color: {fm_active_border};
+}
+/* The chain of the splitter (ui/widgets/chain_button.py): closed, the two halves of the dock open together. */
+#dockWidgetContents QPushButton[fm_chain="true"] {
+    background-color: {fm_field};
+    border: 1px solid {fm_field_border};
+    border-radius: 4px;
+    padding: 0px;
+    margin: 0px;
+    min-width: 24px;  /* 26 x 22 px with the borders */
+    max-width: 24px;
+    min-height: 20px;
+    max-height: 20px;
+}
+#dockWidgetContents QPushButton[fm_chain="true"]:hover {
+    border-color: {fm_field_hover};
+}
+#dockWidgetContents QPushButton[fm_chain="true"]:checked {
+    background-color: {fm_active};
+    border-color: {fm_active_border};
+}
+/* What can be done on the map, in the margin of the upper panel (ui/widgets/action_margin.py). */
+#dockWidgetContents QWidget#widget_module_actions {
+    background: transparent;
+    border: none;
+}
+#dockWidgetContents QPushButton[fm_margin="true"] {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 0px;
+    margin: 0px;
+    min-width: 30px;
+    max-width: 30px;
+    min-height: 30px;
+    max-height: 30px;
+}
+#dockWidgetContents QPushButton[fm_margin="true"]:hover {
+    background-color: {fm_hover};
+}
+#dockWidgetContents QPushButton[fm_margin="true"]:checked,
+#dockWidgetContents QPushButton[fm_margin="true"]:pressed {
+    background-color: {fm_active};
+    border-color: {fm_active_border};
+}
+/* The criteria of the duo, over the splitter (ui/widgets/criteria_band.py). */
+#dockWidgetContents QFrame#frame_criteria_band {
+    background-color: {fm_strip_vector_bg};
+    border: 1px solid {fm_strip_vector_border};
+    border-radius: 4px;
+}
+/* What Export would write (ui/widgets/export_band.py). */
+#dockWidgetContents QFrame#frame_export_band {
+    background-color: {fm_strip_vector_bg};
+    border: 1px solid {fm_strip_vector_border};
+    border-radius: 6px;
+}
+#dockWidgetContents QFrame#frame_export_band QLabel {
+    background: transparent;
+    border: none;
+    color: {fm_text};
+    font-weight: 600;
+    padding: 0px;
+}
+#dockWidgetContents QFrame#frame_criteria_band QLabel {
+    background: transparent;
+    border: none;
+    color: {fm_text};
+    padding: 0px;
+}
+#dockWidgetContents QFrame#frame_criteria_band QLabel#label_criteria_figures {
+    font-weight: 600;
+}
+#dockWidgetContents QFrame#frame_criteria_band QLabel#label_criteria_none {
+    color: {fm_text_muted};
+}
+#dockWidgetContents QPushButton[fm_criterion="true"] {
+    background-color: {fm_field};
+    color: {fm_text};
+    border: 1px solid {fm_active_border};
+    border-radius: 10px;
+    padding: 0px 8px 0px 8px;
+    margin: 0px;
+    min-height: 18px;  /* 20 px with the borders */
+    max-height: 18px;
+    font-weight: normal;
+    text-align: left;
+}
+#dockWidgetContents QPushButton[fm_criterion="true"]:hover {
+    background-color: {fm_hover};
+}
+#dockWidgetContents QPushButton[fm_criterion="true"]:disabled {
+    color: {fm_text_disabled};
+}
+#dockWidgetContents QPushButton#pushButton_criteria_clear {
+    background-color: transparent;
+    border-color: transparent;
+    color: {fm_strip_vector_text};
+    padding: 0px 4px 0px 4px;
+}
+#dockWidgetContents QPushButton#pushButton_criteria_clear:hover {
+    text-decoration: underline;
 }
 /* The section headers are QToolBox buttons (not QToolButton), styled by ::tab above.
    A QToolButton rule here would hit the tool buttons inside the sections. */
@@ -731,6 +1195,11 @@
     border: none;
     border-top: 1px solid {fm_group_border};
     border-radius: 0px;
+}
+/* On a side of the dock: the buttons alone, as those beside the widgets. */
+#dockWidgetContents QFrame#frame_actions[fm_side="true"] {
+    background: transparent;
+    border: none;
 }
 #dockWidgetContents #frame_actions QPushButton {
     background-color: transparent;
@@ -745,6 +1214,23 @@
 #dockWidgetContents #frame_actions QPushButton:checked {
     background-color: {fm_active};
 }
+/* With the row of tabs, the button that serves is written and in colour (ui/layout/main_action.py). */
+#dockWidgetContents #frame_actions QPushButton[fm_main="on"] {
+    background-color: {fm_accent};
+    color: {fm_accent_text};
+    border: none;
+    border-radius: 4px;
+    font-weight: 600;
+    padding: 0px 10px 0px 10px;
+}
+#dockWidgetContents #frame_actions QPushButton[fm_main="on"]:hover,
+#dockWidgetContents #frame_actions QPushButton[fm_main="on"]:pressed {
+    background-color: {fm_strip_vector_text};
+}
+#dockWidgetContents #frame_actions QPushButton[fm_main="on"]:disabled {
+    background-color: {fm_group_border};
+    color: {fm_text_disabled};
+}
 
 /* --- Splitter and scroll bars ------------------------------------------- */
 
@@ -754,15 +1240,27 @@
 #dockWidgetContents QSplitter::handle:hover {
     background-color: {fm_active};
 }
-#dockWidgetContents QScrollBar:vertical,
+/* 8 px: at 4, the handle of a long panel was hard to take with the mouse, and hardly said where the panel was. */
+#dockWidgetContents QScrollBar:vertical {
+    background: transparent;
+    border: none;
+    width: 8px;
+}
 #dockWidgetContents QScrollBar:horizontal {
     background: transparent;
     border: none;
+    height: 8px;
 }
-#dockWidgetContents QScrollBar::handle:vertical,
+#dockWidgetContents QScrollBar::handle:vertical {
+    background-color: {fm_scroll};
+    border-radius: 4px;
+    width: 8px;
+    min-height: 24px;
+}
 #dockWidgetContents QScrollBar::handle:horizontal {
     background-color: {fm_scroll};
-    border-radius: 3px;
+    border-radius: 4px;
+    min-width: 24px;
 }
 
 #dockWidgetContents QToolTip {
@@ -873,4 +1371,151 @@
     max-width: 32px;
     min-height: 32px;
     max-height: 32px;
+}
+
+/* --- The panels window (ui/layout/panels_window.py) ---------------------- */
+
+/* Its panels side by side: each column on the background of the dock, under a title band as
+   the title of a panel of QGIS; a gap of the background between two columns. */
+#dockWidgetContents QWidget#widget_panels_window_column {
+    background-color: {fm_bg};
+    border: 1px solid {fm_section_border};
+    border-radius: 4px;
+}
+#dockWidgetContents QWidget#widget_panels_window_header {
+    background-color: {fm_header};
+    border: none;
+    border-bottom: 1px solid {fm_section_border};
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+}
+#dockWidgetContents QLabel#label_panels_window_title {
+    background: transparent;
+    color: {fm_text};
+    font-weight: 600;
+}
+/* The banner: a band of the header colour over the whole width, under a rule. */
+#dockWidgetContents QWidget#widget_panels_window_bar {
+    background-color: {fm_header};
+    border: none;
+    border-bottom: 1px solid {fm_section_border};
+}
+#dockWidgetContents QLabel#label_panels_window_heading {
+    background: transparent;
+    color: {fm_text};
+    font-weight: 600;
+}
+/* What waits: a muted word; a panel with changes to apply, the accent; an error, the danger colour. */
+#dockWidgetContents QLabel#label_panels_window_note {
+    background: transparent;
+    color: {fm_text_muted};
+}
+#dockWidgetContents QLabel#label_panels_window_note[fm_note="pending"] {
+    color: {fm_accent};
+    font-weight: 600;
+}
+#dockWidgetContents QLabel#label_panels_window_note[fm_note="error"] {
+    color: {fm_danger};
+}
+/* Columns | Zones: two light buttons, the one chosen marked as a selected chip. */
+#dockWidgetContents QPushButton#pushButton_panels_window_columns,
+#dockWidgetContents QPushButton#pushButton_panels_window_zones {
+    background-color: transparent;
+    border: 1px solid {fm_field_border};
+    border-radius: 4px;
+    padding: 3px 10px;
+    min-height: 0px;
+    color: {fm_text_muted};
+    font-weight: 500;
+}
+#dockWidgetContents QPushButton#pushButton_panels_window_columns:hover,
+#dockWidgetContents QPushButton#pushButton_panels_window_zones:hover {
+    background-color: {fm_hover};
+    color: {fm_text};
+}
+#dockWidgetContents QPushButton#pushButton_panels_window_columns:checked,
+#dockWidgetContents QPushButton#pushButton_panels_window_zones:checked {
+    background-color: {fm_active};
+    border: 1px solid {fm_active_border};
+    color: {fm_text};
+    font-weight: 600;
+    padding: 3px 10px;
+}
+/* As wide as the gap: not the margins of the handles of the dock (default.qss), 60 px across. */
+#dockWidgetContents QSplitter#splitter_panels_window::handle,
+#dockWidgetContents QSplitter#splitter_panels_window_zones::handle {
+    background-color: transparent;
+    width: 6px;
+    margin: 0px;
+}
+#dockWidgetContents QSplitter#splitter_panels_window::handle:hover,
+#dockWidgetContents QSplitter#splitter_panels_window_zones::handle:hover {
+    background-color: {fm_active};
+}
+#dockWidgetContents QSplitter#splitter_panels_window::handle:pressed,
+#dockWidgetContents QSplitter#splitter_panels_window_zones::handle:pressed {
+    background-color: {fm_active_border};
+}
+
+/* Zones (ui/layout/panels_zones.py): the figures, the groups of the rail and the tiles on the surface of a group,
+   each under a rule, without a shadow; the background of the dock between them. */
+#dockWidgetContents QWidget#widget_panels_window_zones,
+#dockWidgetContents QWidget#widget_panels_window_figures,
+#dockWidgetContents QWidget#widget_panels_window_rail,
+#dockWidgetContents QWidget#widget_panels_window_tiles,
+#dockWidgetContents QScrollArea#scrollArea_panels_window_rail,
+#dockWidgetContents QScrollArea#scrollArea_panels_window_tiles,
+#dockWidgetContents QScrollArea#scrollArea_panels_window_rail > QWidget#qt_scrollarea_viewport,
+#dockWidgetContents QScrollArea#scrollArea_panels_window_tiles > QWidget#qt_scrollarea_viewport {
+    background-color: {fm_bg};
+}
+#dockWidgetContents QFrame#frame_panels_window_figure,
+#dockWidgetContents QFrame#frame_panels_window_group,
+#dockWidgetContents QFrame#frame_panels_window_tile {
+    background-color: {fm_group};
+    border: 1px solid {fm_group_border};
+    border-radius: 6px;
+}
+#dockWidgetContents QWidget#widget_panels_window_filter {
+    background: transparent;
+    border: none;
+}
+/* With the keyboard on it (Alt+arrows move it, Alt+Shift+arrows size a tile); dragged by its name: where it lands. */
+#dockWidgetContents QFrame#frame_panels_window_figure:focus,
+#dockWidgetContents QFrame#frame_panels_window_tile:focus {
+    border-color: {fm_active_border};
+}
+#dockWidgetContents QFrame#frame_panels_window_figure[fm_moving="true"],
+#dockWidgetContents QFrame#frame_panels_window_tile[fm_moving="true"],
+#dockWidgetContents QWidget#widget_panels_window_filter[fm_moving="true"] {
+    border: 1px dashed {fm_accent};
+    border-radius: 6px;
+}
+#dockWidgetContents QLabel#label_panels_window_group_title {
+    background: transparent;
+    color: {fm_text};
+    font-weight: 600;
+}
+#dockWidgetContents QFrame#frame_panels_window_tile QLabel#label_panels_window_name {
+    background: transparent;
+    color: {fm_text};
+    font-weight: 600;
+}
+#dockWidgetContents QFrame#frame_panels_window_figure QLabel#label_panels_window_name,
+#dockWidgetContents QWidget#widget_panels_window_filter QLabel#label_panels_window_name {
+    background: transparent;
+    color: {fm_text_muted};
+}
+#dockWidgetContents QToolButton#toolButton_panels_window_menu,
+#dockWidgetContents QToolButton#toolButton_panels_window_more {
+    background: transparent;
+    border: none;
+    color: {fm_text_muted};
+    padding: 0px 4px;
+}
+#dockWidgetContents QToolButton#toolButton_panels_window_menu:hover,
+#dockWidgetContents QToolButton#toolButton_panels_window_more:hover {
+    background-color: {fm_hover};
+    border-radius: 4px;
+    color: {fm_text};
 }

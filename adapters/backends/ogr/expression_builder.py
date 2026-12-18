@@ -823,9 +823,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
 
     def _keeps_old_subset(self, old_subset: Optional[str], combine_operator: Optional[str]) -> bool:
         """Whether ``old_subset`` is written into the new subset (see _combine_with_old_subset)."""
-        if not old_subset or not combine_operator:
-            return False
-        return not (combine_operator.strip().upper() == 'AND NOT' and self._is_geometric_filter(old_subset))
+        return bool(old_subset and combine_operator)
 
     def _combine_with_old_subset(self, old_subset: Optional[str], combine_operator: Optional[str], new_filter: str) -> str:
         """Same rule as SpatialiteExpressionBuilder.apply_filter (2026-10-17).
@@ -833,15 +831,13 @@ class OGRExpressionBuilder(GeometricFilterPort):
         2026-11-12 (user decision): the old subset is combined under AND / OR,
         whether an attribute filter, a previous geometric filter or the key
         list of a previous spatial step (FilterOrchestrator.
-        _determine_subset_strategy). A previous geometric filter is replaced
-        under AND NOT only, by ``NOT (new)``; with no filter, AND NOT also gives
+        _determine_subset_strategy). 2026-12-17: under AND NOT too, which takes
+        the new selection out of what the layer shows; with no filter it gives
         ``NOT (new)`` (the new selection taken out of the whole layer).
         """
         if self._keeps_old_subset(old_subset, combine_operator):
             return combine_target_subset(old_subset, combine_operator, new_filter)
-        # No filter, no operator (replace), or a geometric one under AND NOT
-        # (2026-11-12, review: AND NOT then wrote the new selection itself):
-        # NOT (new) under AND NOT
+        # No filter (NOT (new) under AND NOT), or no operator (replace)
         return combine_without_old_subset(new_filter, combine_operator)
 
     def _is_own_key_list(self, layer, subset: Optional[str]) -> bool:
@@ -897,8 +893,9 @@ class OGRExpressionBuilder(GeometricFilterPort):
 
         A second layer on the same data source, subset removed (same feature
         ids for OGR and SpatiaLite, PK values fetched from it for
-        PostgreSQL). When the source cannot be reopened (memory layer,
-        unknown URI), the layer itself is read and a WARNING says the result
+        PostgreSQL); a memory layer hands its features over (2026-12-16,
+        source_refusal.memory_copy). When the source cannot be reopened
+        (unknown URI), the layer itself is read and a WARNING says the result
         is limited to its current subset.
         """
         current = layer.subsetString()
@@ -910,7 +907,13 @@ class OGRExpressionBuilder(GeometricFilterPort):
         try:
             from qgis.core import QgsProviderRegistry, QgsVectorLayer
             provider = provider_key_of(layer)
-            if provider != 'memory':
+            if provider == 'memory':
+                from ..source_refusal import memory_copy
+                copy = memory_copy(layer)
+                if copy is not None:
+                    self._temp_layers_keep_alive.append(copy)
+                    return copy
+            else:
                 registry = QgsProviderRegistry.instance()
                 parts = dict(registry.decodeUri(provider, layer.source()))
                 if parts:

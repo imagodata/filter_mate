@@ -38,7 +38,9 @@ def _load_panel():
             package.__path__ = [str(path)]
             sys.modules[_PKG + name] = package
         module = importlib.import_module(f"{_PKG}.ui.widgets.coverage_panels.point_cloud_exploring_panel")
-        importlib.import_module(f"{_PKG}.ui.widgets.selection_strip")  # object_summary imports it later
+        for later in ("selection_strip", "card_titles", "class_rows", "segments", "row_controls",
+                      "coverage_panels.panel_cards"):  # imported when they are first needed, with the real Qt here
+            importlib.import_module(f"{_PKG}.ui.widgets.{later}")
     finally:
         for name, previous in saved.items():
             if previous is None:

@@ -83,6 +83,10 @@ weigh about 71,000 characters, near 18,000 tokens, before the conversation: thro
 tools nor the request. `core/agent/providers/ollama_chat.py` asks for `num_ctx` 32,768, or 65,536 for a longer
 request (two sizes only: each new size makes Ollama load the model again), and reads the lines of JSON Ollama streams.
 An address saved with `/v1` still works, and a consent given for it still counts.
+During a request, tool results go back to Ollama with the model's preceding tool turn, including its reasoning field.
+The reasoning stays out of the thread and the saved conversation. If Ollama stops with reasoning alone, the Agent
+can ask for the next turn once more with reduced reasoning. It keeps the original tool results and pauses for review
+if the request already attempted a write or the second response still has no answer. [Ollama streaming tool calls](https://docs.ollama.com/capabilities/tool-calling#tool-calling-with-streaming)
 The settings list the models Ollama has installed (`GET /api/tags`, `installed_models`; 2 s at most, read while the
 dialog stays usable), embedding models left out; a name already typed is kept.
 The Provider tab guides Ollama: when nothing answers at the address typed, a note says to install it (with the link of
@@ -549,56 +553,65 @@ handlers accept, and their kind):
 
 ## Widgets
 
-`create_widget` and `remove_widget`, tools of the chat alone. A widget is a description, never code
-(`core/agent/widgets.py`, plain Python), drawn by `ui/widgets/agent_widgets_strip.py` under the conversation:
+`create_widget` and `remove_widget` make and remove the widgets of the custom panels (2026-12-13: the agent hosts
+none; the strip of widgets under the conversation, its dashboard, is gone). A widget is a description, never code
+(`core/agent/widgets.py`, `core/modules/kinds.py`, plain Python), drawn by the panel that holds it
+(`ui/widgets/module_tab.py`):
 
 | Kind | Made from | What the user does |
 |---|---|---|
-| `range` | minimum and maximum of a numeric field among the features shown | two bounds; moving them filters the layer |
+| `range` | minimum and maximum of a numeric field among the features shown | two bounds over a histogram of the field |
 | `values` | the values of a field among the features shown (50 at most, NULL included) | tick or untick; All / None |
 | `stat` | count, or sum, mean, min, max of a numeric field | reads a number that follows the filters and edits |
-| `chart` | the features of each value of a field (the 8 most frequent and the others), or a histogram (10 bins) of a numeric field | reads bars that follow the filters and edits; it filters nothing |
+| `chart` | the features of each value of a field (the most frequent and the others), or a histogram of a numeric field | reads bars that follow the filters; a click selects, Filter applies the choice |
 
-- The model chooses the kind, the layer, the field, the aggregate and the title, nothing else: FilterMate builds the
-  filter of a widget from the field and values it holds, quoted by `QgsExpression`, and applies it through the public
-  API of the plugin (`apply_filter`, source `FilterMate widget`), or `setSubsetString` when two layers share a name.
-- The widgets of a layer narrow it together, with the filter the layer has: a widget replaces only the conditions it
-  wrote before (a bound at each end that is not the end of its field, the values ticked when not all are) in the
-  current filter, and keeps every other condition, whoever set it (`recomposed` in `core/agent/widgets.py`: the filter
-  is read as its conditions joined by AND, brackets and quotes respected). When the filter of the layer changes
-  otherwise and a condition of a widget is no longer in it, the widget lets go (`reflected`: the bound goes back to the
-  end of its field, every value is ticked again), unless the widget itself is writing it. One filtering widget per
-  field of a layer; 12 widgets at most. A backend that rewrites the text of a filter it is given would make a widget
-  let go at the next change of that filter: the text is compared as written.
-- What the user does with a widget is the user's own action: it is applied at once, whatever the mode of the chat,
-  and is not a step of the agent's history. Making or removing a widget is (class *project*), undone with the turn
-  (`("widgets", "", before, after)` in `adapters/agent/turn_effects.py`).
-- Kept in the project file (`FilterMateAgent/widgets`), with the state of each one, so they come back with it. A
-  widget whose layer went away says so. Removing a widget (its cross, `remove_widget`, or the Undo of the request that made
-  it) takes its conditions out of the filter of its layer, and only them (5.1.4; it used to leave them).
-- The widgets go with each request, after the project summary, as data: kind, layer, title, field, bounds or the
-  number of ticked values, never the values themselves.
-- The MCP servers do not offer these tools: the widgets live in the panel of the dock.
+- Where it goes: the panel `module` names (id or title); without one, the custom panel open in the dock
+  (`ModulesController.active_id`); without one open, a new panel named after the layer of the widget that applies
+  each choice by itself (`auto`). The answer says which panel (`note`), the panel and the widget made. The limits of
+  the panels hold: 12 widgets each, one filtering widget per field of a layer in a panel; the layout being
+  edited refuses the call.
+- `remove_widget` takes a scoped id (`m1.w1`); an id without its panel is refused. The filter a widget applied stays on
+  its layer until its panel filters again (or Unfilter).
+- The model chooses the kind, the layer, the field, the aggregate and the title, nothing else: the panel builds the
+  filter of a widget from the field and values it holds, and applies it through its Filter (by itself for a panel that
+  applies automatically), as a step of the history of FilterMate.
+- Making or removing a widget is a step of the agent (class *project*), undone with the turn: the panels are read before
+  the call and written back by the undo (`("modules", "", before, after)` in `adapters/agent/turn_effects.py`), a new
+  panel made for the widget going with it.
+- The panels go with each request, after the project summary, as data: ids, kinds, titles, layers, never the values
+  chosen (`modules_part` in `core/agent/request_context.py`).
+- A project of 5.1 kept the dashboard in `FilterMateAgent/widgets`: opened, it becomes one custom panel that applies by
+  itself, named after the layer of its widgets (else « Dashboard »), holding what they applied as it is on the layers
+  (`adapters/modules/dashboard.py`, `core/modules/dashboard.py`); the old entry goes once the panel is saved, the
+  project is then marked modified. A project that has no room for one more panel keeps the entry, as it was, and says so
+  in the log. A turn of the session that changed the dashboard before the update undoes without it (its effect passed over).
 
 ## Custom project tabs
 
-Use the **+** button beside the lower section chips to create a named tab, without an AI provider. Configure its
+Use the **+** button at the end of the row of tabs to create a named tab, without an AI provider. Configure its
 first widget before saving, or start with a copy of an existing tab, its icon and its position in the upper or lower stack.
 The widget and the tab are saved together: cancelling or invalid settings create no empty panel.
-The project can hold eight tabs, each with up to twelve widgets. They are saved with the QGIS project.
+The project can hold as many tabs as it needs, each with up to twelve widgets. They are saved with the QGIS project.
 
-Each tab uses the same left-hand button rail as FILTERING, aligned with its controls, and shares the dock's
+Each widget is a card: its name, the layer it reads, an arrow that folds it. A list, a range, a chart or a figure has
+no button to turn it on: it chooses something or nothing. A panel made only of several spatial filters, whose settings
+depend on one another, keeps the column of buttons of FILTERING, and so does a spatial filter saved turned off
+(`keyed` in `core/modules/model.py`). The upper panel of a pair has a margin of actions (`ui/widgets/action_margin.py`,
+`ui/controllers/panel_actions.py`): zoom to the choice, follow it, choose on the map, draw a zone, write the choice to
+a new layer. What is selected on the map with them is kept as a row without a widget (`core/modules/map_choice.py`,
+2,000 features at most) that Filter applies and the band says; `create_widget` never offers it.
+
+A tab shares the dock's
 original **Filter / Undo / Redo / Unfilter / Compare** buttons. Their placement and dimensions follow the
 normal dock settings, including a bar on a side or below a detached panel. Switching tabs changes which
 tab those buttons serve; no copies are created. Ctrl+Z, Ctrl+Y, the history and Compare follow that same tab.
-Rows use the existing fit/fill setting, and the section header names the tab once.
-Their button sizes and icons follow the current panel display profile, including detached panels.
-Drag a row by its rail button or title to move its controls and button together. Drop it between rows to reorder
-them, into another panel to transfer it, or onto another tab's chip. Holding over a chip opens that tab.
+Cards use the existing fit/fill setting. Their sizes and icons follow the current panel display profile, including
+detached panels.
+Drag a card by its title. Drop it between cards to reorder
+them, into another panel to transfer it, or onto another tab. Holding over a tab opens it.
 These moves save the layout and prepared values without filtering; applied conditions remain owned by their
 original tab until Filter or Unfilter is used. A destination that is full or already filters the same field refuses the move.
-Drag a custom tab's chip between the upper and lower rails or outside the dock to create a panel. A detached
-custom panel keeps its chip visible so it can be moved or grouped again.
+Drag a custom tab outside the dock to create a panel of QGIS.
 **Configure** in the tab's context menu reveals the controls to add, edit, move up or down,
 and remove widgets. A widget can be a numeric range, checked field values, a spatial list, a statistic or a
 chart. The widget editor lists the project's vector layers and their actual fields. For spatial lists,
@@ -840,6 +853,20 @@ address, else its content type), its size, and whether the server gives parts of
   client that gave up earlier would retry a download QGIS is still making.
 
 `search_open_data` blocks the interface until the platform answers or the network timeout of QGIS runs out.
+For a WFS, passing its exact layer identifier as `query` and a layer, WKT or bounding box as `area` checks the
+resource before acquisition. The service receives the requested bounds. The `availability` result records what QGIS
+could read, the check time and the publisher's extent separately. A sample or a reported count alone leaves full
+coverage unverified. No layer is added to the project during this check.
+For files from data.gouv.fr, Opendatasoft or CKAN, a search with `area` lists candidates. Pass one returned file URL
+as `resource_url` with the exact dataset `id` as `query` and the same `area` to check it. QGIS downloads up to 16 MiB
+into a temporary folder, opens the file and reports its native bounds and a feature or pixel sample. The coordinates
+are used locally. A readable table without geometry, a sample with NoData and an area outside the file bounds have
+distinct results. The check leaves the project and the original catalogue record unchanged.
+For imagery, `search_imagery` accepts one or two previously listed GeoTIFF URLs in `verify_assets` with `bbox` or
+`area`. Use the catalogue that returned the assets. The GDAL reader samples up to five positions by HTTP byte ranges
+and reports the observed grid, its bounds relative to the request and valid sample pixels. Two assets must belong to
+the same scene. Aligned grids report the number of common valid pixels. Sampling establishes local readability.
+Full coverage and reflectance calibration require their own checks.
 
 ### Storage of agent geodata (2026-11-26, on disk since 2026-11-29)
 
@@ -994,9 +1021,30 @@ features of OpenStreetMap that carry given tags in an area, from an Overpass ser
   per key asked (`addr:street` is `addr_street`) and `other_tags`; a column no feature fills is dropped.
 - The public servers are run by volunteers and often busy. Measured on 2026-11-15 on the hospitals of Lyon (34
   features): overpass.openstreetmap.fr answered in 2 s each time, overpass-api.de answered 502 or 429 twice out of
-  three and in 28 s the third. So the first is the default, and a refusal says to ask another server of the list
-  rather than the same again. An answer the server cut for its time or its memory (a 200 that ends with a
-  remark) is refused, never read as whole.
+  three and in 28 s the third. So the first is the default. An answer the server cut for its time or its memory
+  (a 200 that ends with a remark) is refused, never read as whole.
+- A busy server (429, 502, 503, 504) is the tool's to wait for, not the model's (2026-12-14: a model that read
+  "busy" asked again at once, eight times in one request, reading its whole conversation again each time). The
+  request goes to the other Overpass servers the user ticked, in the chat only and never to one that is not ticked;
+  once all are busy the tool waits (5, 15 then 30 s, or what `Retry-After` says) and asks again, as long as
+  `osm.RETRY_WINDOW_S` (75 s) allows. Stop ends the wait. Two requests to one server are `osm.SPACING_S` (2 s)
+  apart. A server that fails otherwise (silent, too slow, an error, an answer that is none) is left for the next
+  one too and not asked again. Two other servers at most are asked (`MAX_FALLBACKS`), none once
+  `osm.HANDOVER_WINDOW_S` (150 s) has passed, and a count that said nothing is not asked again of its server.
+  Servers that could not count or finish in their time say the area too large, and to ask a smaller one
+  (`osm.slow_refusal`): two of them end the call. What a server said never tells to try again: the refusal does,
+  once. The answer names the server that gave the features, and the source the layer records is
+  that one; a refusal names every server asked with how many times it was, and tells the model not to call the
+  tool again in this request. A query refused (400), too many features or an answer too large are said at once:
+  another server says the same; so is an answer that could not be kept (a full disk, the store past its size).
+  A project closed while a server is waited for or answers is said as such: the call keeps the store of the
+  project it started in, no other server is asked, and no layer goes to the project opened since. Another
+  application (MCP, REST) names one server and gets no other one: its wait counts one. The wait of an MCP client counts it all (`ADD_LAYER_TIMEOUT`, 555 s).
+- An area whose points are written with no comma between them (`POLYGON((x y x y ...))`) is read two by two
+  when the ring closes, and the answer says so; otherwise (a ring that does not close, one that also reads three
+  by three, a WKT that says Z or M) the refusal says what to write (`core/agent/work_area.repaired_wkt`). The
+  extent of `zoom_to`, `map_image`, a bookmark and the search of objects in an image is read the same way
+  (`work_area.wkt_geometry`); the WKT of a feature to write is left as written.
 - A part of an answer is never given as the whole. An answer without its `</osm>` is refused before it is read.
   One GDAL cannot read to its end is refused too, and that is asked after every feature: GDAL tells that it
   could not read further on a call that still gives a feature, then gives those it had read and ends without a
@@ -1007,7 +1055,7 @@ features of OpenStreetMap that carry given tags in an area, from an Overpass ser
   `Building` with `building`, `Name`, `fid`, `geom` are refused the same way, before anything is sent.
 - The address of a server the user added never comes back to the model: neither whole, nor by its host name
   (`Host ... not found` named it).
-- Checked by `tests/qgis_headless/check_agent_osm.py` in QGIS 3.22, LTR and latest (65 checks; an Overpass server
+- Checked by `tests/qgis_headless/check_agent_osm.py` in QGIS 3.22, LTR and latest (134 checks; Overpass servers
   of this machine that can be busy, stop short, be cut, redirect or go slow; with `FM_NET=1` the real ones).
 
 ### What the agent adds: where it goes and how it starts (2026-11-29)
@@ -1138,6 +1186,12 @@ including display settings in Auto and tools marked Allow. API keys and provider
 
 - **Open data platforms**: data.gouv.fr, Opendatasoft, national CKAN portals, WFS services (IGN Géoplateforme,
   Géorisques, IBGE, PRG).
+- **Replacing a catalogue product.** `add_layer` and `add_service_layer` accept `fallback_from` with the earlier
+  result’s `platform`, exact `id` and an optional `bbox` in WGS84. Both products must come from catalogue searches in
+  the current QGIS project. The tool opens the replacement and records the earlier citation without querying it again.
+  Processing details and reports show declared changes in dates, licence labels, resolution and bounds. If bounds are
+  available, the report compares them on the supplied area or the WFS request area. The observed read and access date
+  belong to the acquisition.
 - **Géorisques** (2026-11-15), the French natural and industrial risks of the BRGM, one MapServer for two platforms:
   `georisques_wms` draws the flood areas of the territories at risk by return period (`ALEA_SYNT_01_01FOR`,
   `ALEA_SYNT_01_02MOY` for 100 years, `ALEA_SYNT_01_04FAI`), the regulatory zones of the flood plans
@@ -1324,6 +1378,9 @@ request to the model**, and puts in it what they call for (`core/agent/preoffer.
   **skill**, as a `load_skill` the model made (`AgentSession.preload_skills`: an assistant message and its result, the
   history, the compaction and "already loaded" know it as such; the panel shows the load as it shows the model's). A skill
   brings the tools of the words, not every tool it names: `cartography` names 18,000 characters of tools, a color needs one.
+
+A request about a completed Processing run offers `processing_history`. Its recent-run list gives the available run
+identifiers. The output layer or the run identifier retrieves the recorded checks and citations for that run.
 
 Sober on purpose: a request the words say nothing of, or that only asks, compares or advises ("sans rien modifier",
 "propose"), joins no skill; the mode that only answers gets no tool that changes the project and no skill; nothing is offered
@@ -1565,20 +1622,66 @@ providers, algorithms, compatibility and documentation. FilterMate asks for revi
 
 ### Agent library
 
-Open **Agent library** in the activity menu to find collections, saved project recipes and custom skills. A collection
-can prepare an editable message or a Processing proposal. In **Buildings and zoning study**, choose a polygon layer
-for each role and review the intersection and print layout. The map uses the layer created by the intersection and
-credits the source editions recorded on it. Export or import collections as JSON in a project or a QGIS profile.
+Open **Agent library** in the activity menu to find collections, saved project recipes, skills, Processing models,
+data products and pinned references. Use the resource selector to narrow the search. Models in the project or profile
+are identified by their QGIS provider and algorithm ID. The details list their steps and availability. **Open model
+draft** opens the QGIS designer and leaves saving to the designer's actions.
+
+Select a skill to see its declared Processing requirements and what QGIS currently has registered. The network skill
+shows the native algorithm for reachable lines and the QNEAT3 and QNEAT providers for polygon isochrones, with their
+declared QGIS version ranges. The imagery skill reports whether `filtermate:ndvi` is available. You can also search by
+algorithm ID. Profile and project skills can use the same optional `requirements.json` manifest.
+
+A collection can prepare an editable message or a Processing proposal. In **Buildings and zoning study**, choose a polygon layer
+for each role and review the intersection and print layout. The picker identifies layers with the same name and shows
+missing fields when a collection requires them. Use **Save a recipe copy** in the review to keep the steps in the
+destination project. **History → Recipes** shows the collection ID and original revision. Each run checks the current
+tool permissions and required fields. The map uses the new intersection layer, credits its sources and gets a unique name.
+
+Collections travel as one JSON file. The import preview shows the file, the content revision and the prerequisites
+before you choose the project or profile. New exports include a revision that is checked on import. Existing version 1
+files still open. In the destination project, bind each role again and review the recipe before running or saving it.
+
 Reference search results can be pinned to the project and attached to a run from **Processing details**. Use **Mark as
 reviewed** in **Project references** after checking a reference. Reports include the date of the manual review.
 
-For WFS layers and STAC imagery, the source record compares the requested area with the catalogue bounds and uses
-the published STAC footprint when available. NDVI checks the recorded mask across the output grid, exhaustively for
+Product records show declared metadata with its references, the last public QGIS check, and any matching asset records
+in the project. **Check this product in chat** prepares an editable request with the product ID. For WFS layers and
+STAC imagery, source records compare the request with the catalogue bounds and use the published STAC footprint when
+available. For a loaded STAC raster, QGIS also compares the raster bounds with the request and shows the native pixel
+size. The Processing review updates its warnings as you choose inputs, including any difference between the observed
+pixel size and the declared resolution in metres. Global WFS bounds leave local coverage unverified. For a WFS
+acquisition, the record includes the service count when available, the count in a local copy, and whether the copy
+completed. These counts apply to the requested area and filter. NDVI checks the recorded mask across the output grid, exhaustively for
 small rasters and by sampling native pixels on larger ones. The report names any clip of the requested extent.
+When the project already holds a WFS layer, the Agent compares an explicitly requested area with the copy's
+recorded bounds or the service's active spatial filter. It reports full coverage of the bounds, partial overlap,
+disjoint areas or unknown coverage and preserves the existing layer.
+STAC search results with a published footprint covering the requested area come first. The catalogue order is kept
+among results with equivalent coverage evidence.
+Enable **Copernicus Data Space (STAC)** under **Sources** to look up Sentinel-2 scenes in the official catalogue.
+Matches without compatible HTTPS GeoTIFFs include the item ID, date, and published footprint evidence. The returned
+item page can be used as a reference. Use **Earth Search** when you need directly readable bands, and check the
+acquisition date, footprint and resolution before substituting a scene.
+Specify an enabled backup catalogue in the request to run the same search there if the first catalogue returns
+no compatible raster. The result retains the item references from the first catalogue and identifies the source of
+the replacement candidates.
 
-Use **Sentinel-2 and NDVI** to look for STAC scenes and review the selected red and near-infrared rasters. Verify the
-stored reflectance scale and offset against the product documentation before running. The NDVI report includes band
-provenance when acquired from search results, the extent, pixel size and declared output NoData value.
+The **Coastal bathymetry** collection links to the vertical references of EMODnet DTM 2024, GEBCO_2026 and Litto3D
+Finistère 2014. Their product cards report QGIS checks near Brest and identify where a source file needs a horizontal
+CRS assigned. Confirm that the selected grid or tile uses a compatible vertical reference before comparing heights
+or depths.
+
+Use **Sentinel-2 and NDVI** to look for STAC scenes and review the selected red and near-infrared rasters. For each
+band, compare the catalogue and product documentation with the pixel values read by QGIS. If conversion is needed,
+enter a scale and offset in the proposal. Each band is converted as `pixel × scale + offset`. The defaults are 1 and
+0. Some Earth Search COGs already have the offset applied even when their STAC metadata declares a nonzero offset.
+
+NDVI checks the roles of the identified STAC bands and requires the same scene when both are from the same
+collection and catalogue. For other inputs, verify their acquisition before running. The NDVI report includes the
+scales and offsets used, the output extent, pixel size and declared NoData value. For bands acquired from search
+results, it includes the scene identifier, licence when declared, access date, requested bounds and observations
+from the loaded raster.
 
 ### Bathymetry
 
@@ -1714,16 +1817,18 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
 
     python scripts/agent_eval.py                                        # scripted model, free, tests the bench itself
     python scripts/agent_eval.py --families                             # the tools as the chat offers them by default
+    python scripts/agent_eval.py --release --families                   # the 23 Agent release cases
     python scripts/agent_eval.py --coverage                             # the tools of the chat no case expects
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-354 cases in French and English (54 shared, 195 with the skills, 71 of the modes and permissions, 34 of coverage; 354
+376 cases in French and English (54 shared, 217 with the skills, 71 of the modes and permissions, 34 of coverage; 376
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.
-`--json` writes, for each case, the tools called and their arguments (on the simulated project, no data of a user), to
-read a failure without running it again.
+`--json` records each case's calls and arguments on the simulated project. A case may also check the live model's text
+for specific source identifiers or contradictions, such as a date incorrectly reported outside the requested period.
+`--release` records the selected case IDs in that JSON and reports an incomplete run if a release case is skipped.
 
 The custom-panel cases also check the resulting panels and widgets: their destination, order and requested fields,
 and that creating or configuring a panel leaves layer filters unchanged. `setup.modules` and `setup.widgets` supply
@@ -1847,4 +1952,6 @@ widget kinds are also available. Creation filters nothing: the user chooses the 
 shared Filter button. Rows run from top to bottom, followed by their attribute conditions. Undo,
 Redo and Unfilter follow the active tab; modified external filters are left alone. Its description travels with the QGIS project and
 its controls work with AGENT disabled. The turn records its tab edits for undo, preserving tabs changed since.
+`split_module` makes several tabs of one that holds too many widgets: the split FilterMate proposes, or the `parts`
+the user describes. The `panel-design` skill says how to order, group and split tabs that work together.
 Action widgets and the five additional widget kinds remain future work.

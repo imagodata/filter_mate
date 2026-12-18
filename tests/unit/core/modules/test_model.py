@@ -22,7 +22,8 @@ def row(row_id="m1.w1", **changes):
 
 
 def test_new_modules_get_first_free_ids_and_defaults():
-    assert tab() == dict(id="m1", title="Zones", place="bottom", icon="filter_multi.png", rows=[], applied={})
+    assert tab() == dict(id="m1", title="Zones", place="bottom", icon="filter_multi.png", rows=[], applied={},
+                         layout="groups")
     assert model.make_module([{"id": "m1"}, {"id": "m3"}], "B")["id"] == "m2"
     assert model.make_module([], " x " * 40)["title"] == (" x " * 40).strip()[:24]
 
@@ -80,12 +81,13 @@ def test_invalid_module_options_are_refused(changes):
 
 
 def test_module_and_row_limits_apply_to_additions_but_not_replacements():
-    modules = [dict(tab(str(n)), id=f"m{n}") for n in range(1, 9)]
-    with pytest.raises(model.ModuleError, match="8"):
-        model.make_module(modules, "Nine")
-    assert len(model.with_module(modules, dict(modules[0], title="Changed"))) == 8
-    with pytest.raises(model.ModuleError, match="8"):
-        model.with_module(modules, dict(tab(), id="m9"))
+    most = model.MAX_MODULES
+    modules = [dict(tab(str(n)), id=f"m{n}") for n in range(1, most + 1)]
+    with pytest.raises(model.ModuleError, match=str(most)):
+        model.make_module(modules, "One more")
+    assert len(model.with_module(modules, dict(modules[0], title="Changed"))) == most
+    with pytest.raises(model.ModuleError, match=str(most)):
+        model.with_module(modules, dict(tab(), id=f"m{most + 1}"))
     full = dict(tab(), rows=[row(f"m1.w{n}") for n in range(1, 13)])
     with pytest.raises(model.ModuleError, match="12"):
         model.with_row([full], "m1", row("m1.w13"))
@@ -117,7 +119,7 @@ def test_known_rows_use_registry_cleaner_and_row_defaults(monkeypatch):
     assert called == ["m1.w1"]
     assert saved["on"] is True and saved["icon"] == "identify_alt.png" and saved["aggregate"] == "count"
     changed = model.replaced_row(modules, dict(saved, on=False, icon="zoom.png"))
-    assert changed[0]["rows"][0]["on"] is False
+    assert changed[0]["rows"][0]["on"] is True  # a count has no key in a panel: nothing would turn it on again
     assert changed[0]["rows"][0]["icon"] == "zoom.png"
 
 
@@ -146,8 +148,8 @@ def test_unreadable_values_have_no_modules_or_version(text):
 
 
 def test_newer_versions_are_identified_without_interpreting_their_modules():
-    assert model.parse('{"version": 2, "modules": [{"id": "m1"}]}') == ([], 2)
-    assert model.parse('{"version": 2}') == ([], 2)
+    assert model.parse('{"version": 3, "modules": [{"id": "m1"}]}') == ([], 3)
+    assert model.parse('{"version": 3}') == ([], 3)
 
 
 def test_nonfinite_json_and_excessive_nesting_do_not_break_project_reading():
@@ -173,9 +175,9 @@ def test_reading_deduplicates_ids_and_discards_foreign_rows():
 
 def test_stored_limits_are_observed_and_invalid_icons_cannot_be_paths():
     modules = [dict(tab(), id=f"m{n}", icon="../private.png", rows=[row(f"m{n}.w{r}") for r in range(1, 15)])
-               for n in range(1, 11)]
+               for n in range(1, model.MAX_MODULES + 3)]
     read, _ = model.parse(json.dumps(dict(version=1, modules=modules)))
-    assert len(read) == 8 and all(len(m["rows"]) == 12 for m in read)
+    assert len(read) == model.MAX_MODULES and all(len(m["rows"]) == 12 for m in read)
     assert all(m["icon"] == model.DEFAULT_ICON for m in read)
 
 
@@ -190,8 +192,8 @@ def test_modules_and_rows_can_be_reordered_and_replaced_without_mutating_the_inp
     rows = model.with_row(rows, "m1", row("m1.w2"), position=0)
     assert [r["id"] for r in rows[0]["rows"]] == ["m1.w2", "m1.w1"]
     module, found = model.find_row(rows, "m1.w1")
-    changed = model.replaced_row(rows, dict(found, on=False))
-    assert changed[0]["rows"][1]["on"] is False and rows[0]["rows"][1]["on"] is True
+    changed = model.replaced_row(rows, dict(found, title="Renamed"))
+    assert changed[0]["rows"][1]["title"] == "Renamed" and rows[0]["rows"][1]["title"] == ""
     removed = model.without_row(rows, "m1.w1")
     assert len(removed[0]["rows"]) == 1 and len(rows[0]["rows"]) == 2
     assert [m["id"] for m in model.without_module(rows, "m1")] == ["m2"]
@@ -287,3 +289,116 @@ def test_model_keeps_what_a_spatial_pass_left():
     assert model.parse(model.dumps([dict(tab(), applied=text)])) == (modules, 1)
     odd = dict(applied, T=dict(applied["T"], left=["x"]))
     assert "left" not in model.parse(model.dumps([dict(tab(), applied=odd)]))[0][0]["applied"]["T"]
+
+
+def test_a_panel_that_applies_by_itself_is_project_data_older_versions_still_read():
+    plain = tab()
+    assert "auto" not in plain and "auto" not in model.dumps([plain])  # a panel that never asked: written as before
+    modules = model.changed_module([plain], "m1", auto=True)
+    assert modules[0]["auto"] is True and "auto" not in plain
+    assert model.parse(model.dumps(modules)) == (modules, model.FIRST_VERSION)
+    assert model.copy_module(modules, "m1", "Copy")["auto"] is True
+    assert model.make_module([], "Zones", auto=True)["auto"] is True
+    assert "auto" not in model.changed_module(modules, "m1", auto=False)[0]
+    assert model.changed_module(modules, "m1", title="Other")[0]["auto"] is True  # other edits keep it
+    with pytest.raises(model.ModuleError):
+        model.changed_module(modules, "m1", auto="yes")
+    with pytest.raises(model.ModuleError):
+        model.with_module([], dict(plain, auto=1))
+    # Read leniently: only a true boolean turns it on.
+    for stored in ("yes", 1, None, False):
+        text = json.dumps({"version": 1, "modules": [dict(plain, auto=stored)]})
+        assert "auto" not in model.parse(text)[0][0]
+    # The format version is unchanged: a version that does not know the key keeps the panel and leaves the key.
+    assert json.loads(model.dumps(modules))["version"] == 1
+
+
+def test_applying_by_itself_is_no_change_to_apply():
+    from core.modules.apply_plan import settings
+    assert settings(model.changed_module([tab()], "m1", auto=True)[0]) == settings(tab())
+
+
+def test_rows_take_back_the_choices_of_an_earlier_step_only_where_their_definition_is_the_same():
+    base = dict(id="m1.w1", kind="range", layer_id="L", layer_name="Layer", title="Depth", field="n")
+    earlier = model.with_row([tab()], "m1", dict(kinds.get("range").make(base, minimum=0, maximum=10), low=2))
+    earlier = model.with_row(earlier, "m1", row("m1.w2"))[0]
+    now = deepcopy(earlier)
+    now["rows"][0].update(low=7, high=9, on=False, title="Depth now", collapsed=True)
+    now["rows"].append(row("m1.w3"))
+    restored = model.with_choices(now, earlier["rows"])
+    first = restored["rows"][0]
+    assert (first["low"], first["high"], first["on"]) == (2, 10, True)  # the choice of the earlier step
+    assert first["title"] == "Depth now" and first["collapsed"] is True  # what only shows it stays
+    assert restored["rows"][1:] == now["rows"][1:] and now["rows"][0]["low"] == 7  # a copy; a new row as it is
+    edited = deepcopy(now)
+    edited["rows"][0]["field"] = "m"  # edited since: keeps what it holds
+    assert model.with_choices(edited, earlier["rows"])["rows"][0] == edited["rows"][0]
+
+
+def test_zooming_to_the_result_is_project_data_older_versions_still_read():
+    plain = tab()
+    assert "zoom" not in plain and "zoom" not in model.dumps([plain])  # a panel that never asked: written as before
+    modules = model.changed_module([plain], "m1", zoom=True)
+    assert modules[0]["zoom"] is True and "zoom" not in plain
+    assert model.parse(model.dumps(modules)) == (modules, model.FIRST_VERSION)
+    assert model.copy_module(modules, "m1", "Copy")["zoom"] is True
+    assert model.make_module([], "Zones", zoom=True)["zoom"] is True
+    assert "zoom" not in model.changed_module(modules, "m1", zoom=False)[0]
+    both = model.changed_module(modules, "m1", auto=True)[0]
+    assert both["zoom"] is True and both["auto"] is True  # the two options stand apart
+    with pytest.raises(model.ModuleError):
+        model.changed_module(modules, "m1", zoom="yes")
+    with pytest.raises(model.ModuleError):
+        model.with_module([], dict(plain, zoom=1))
+    for stored in ("yes", 1, None, False):
+        text = json.dumps({"version": 1, "modules": [dict(plain, zoom=stored)]})
+        assert "zoom" not in model.parse(text)[0][0]
+    assert json.loads(model.dumps(modules))["version"] == 1
+    from core.modules.apply_plan import settings
+    assert settings(modules[0]) == settings(plain)  # no change to apply
+
+
+def test_the_neutral_panel_chooses_nothing_and_keeps_what_only_shows_or_defines_a_row():
+    from core.modules.spatial import CUSTOM, make_spatial
+    ranged = dict(kinds.get("range").make(dict(id="m1.w1", kind="range", layer_id="L", layer_name="Layer",
+                                                title="Depth", field="n"), minimum=0, maximum=10),
+                  low=2, high=7, collapsed=True)
+    listed = dict(kinds.get("values").make(dict(id="m1.w2", kind="values", layer_id="L", layer_name="Layer",
+                                                 title="Type", field="t"), values=["a", "b", None]),
+                  chosen=["a"], on=False)
+    base = dict(kind="spatial", layer_id="Z", layer_name="Zones", title="Zone", field="")
+    picked = dict(make_spatial(dict(base, id="m1.w3"), key="id", targets=[dict(layer_id="L", layer_name="L")]),
+                  chosen=[12])
+    custom = dict(make_spatial(dict(base, id="m1.w4"), mode=CUSTOM, expression='"n" > 1', key="id",
+                               targets=[dict(layer_id="L", layer_name="L")]))
+    chart = dict(id="m1.w5", kind="chart", layer_id="L", applied_pick={"values": ["a"]}, picked={"values": ["a"]})
+    unknown = dict(id="m1.w6", kind="future", chosen=[1])
+    panel = dict(tab(), rows=[ranged, listed, picked, custom, chart, unknown], applied={"L": {"print": "x"}})
+    before = deepcopy(panel)
+
+    rows = model.neutral(panel)["rows"]
+
+    assert (rows[0]["low"], rows[0]["high"], rows[0]["collapsed"]) == (0, 10, True)
+    assert rows[1]["chosen"] == ["a", "b", None] and rows[1]["on"] is False  # every value; a row off stays off
+    assert rows[2]["chosen"] == []
+    assert rows[3] == custom  # its expression defines the row: kept
+    assert "applied_pick" not in rows[4] and rows[4]["picked"] == {"values": ["a"]}
+    assert rows[5] == unknown
+    assert panel == before  # a copy
+    assert model.neutral(model.neutral(panel)) == model.neutral(panel)
+
+
+def test_the_button_of_a_row_says_what_its_widget_does_unless_an_icon_was_chosen():
+    def stored(kind, **settings):
+        return dict(id="m1.w1", kind=kind, icon=kinds.get(kind).icon, **settings)
+    assert model.row_icon(stored("range")) == "widget_range.svg"
+    assert model.row_icon(stored("values")) == "widget_values.svg"
+    assert [model.row_icon(stored("chart", mode="categories", shape=shape)) for shape in ("", "bars", "columns", "pie")] \
+        == ["chart_bars.svg", "chart_bars.svg", "chart_columns.svg", "chart_pie.svg"]
+    assert model.row_icon(stored("chart", mode="histogram")) == "chart_histogram.svg"
+    assert model.row_icon(stored("spatial")) == "layers.png"
+    # An icon picked in the grid is kept; one no version knows, or a row of no known kind, falls back.
+    assert model.row_icon(dict(stored("values"), icon="zoom.png")) == "zoom.png"
+    assert model.row_icon(dict(stored("values"), icon="../secret.png")) == "widget_values.svg"
+    assert model.row_icon({"kind": "unknown", "icon": "zoom.png"}) == "zoom.png"
+    assert model.row_icon({"kind": "unknown"}) == model.DEFAULT_ICON

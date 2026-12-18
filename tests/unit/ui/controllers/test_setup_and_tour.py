@@ -87,7 +87,7 @@ class FakePanels:
         self.kept = [tuple(group) for group in self.panels]
 
     def detached(self):
-        return tuple(key for key in DETACHABLE if any(key in group for group in self.panels))
+        return tuple(key for key in DETACHABLE + tuple(self.windowed) if any(key in group for group in self.panels))
 
     def groups(self):
         return tuple(tuple(group) for group in self.panels)
@@ -137,11 +137,17 @@ class FakePanels:
         self._remember()
         return left
 
-    def attach_all(self, remember=True):
+    def attach_all(self, remember=True, window=True):
         for key in self.detached():
-            self.attach(key, remember)
+            if window or not self.in_window(key):
+                self.attach(key, remember)
         if remember:
             self.kept = []
+
+    windowed = ()  # the panels of the panels window (a group of ``panels`` too, as SectionPanels.detached says)
+
+    def in_window(self, key):
+        return key in self.windowed
 
     def arrange(self, groups, remember=True):
         before = self.groups()
@@ -226,7 +232,7 @@ def chat(world):
     """The AgentChatController, as much of it as the setup and the tour use."""
     panel = FakePanel()
     dock = types.SimpleNamespace(_fm_panels=FakePanels(), _fm_sections=types.SimpleNamespace(
-        section_shown=lambda key: True, top_rail=object()))
+        section_shown=lambda key: True, top_rail=object(), headers="rail"))
     chat = types.SimpleNamespace(panel=panel, _parent_widget=dock, _settings_cards=[], busy=False, status=[],
                                  shown=[], started=[], opened=[])
     chat.chat_busy = lambda: chat.busy
@@ -277,7 +283,9 @@ def test_the_layout_is_asked_with_the_buttons_ticked_as_it_is(world, chat):
     _answer(world, chat)  # look
     layout = chat.panel.questions[-1]
     assert [question.header for question in layout] == ["Layout", "Headers", "Rows", "Heights", "Buttons"]
-    assert [option.label for option in layout[1].options if option.selected] == ["A rail of chips"]
+    assert [option.label for option in layout[1].options if option.selected] == ["One row of tabs"]
+    assert [option.label for option in layout[1].options] == ["One row of tabs", "A rail of chips",
+                                                              "Headers, one above the other"]
     assert [option.label for option in layout[2].options if option.selected] == ["Spread over the height"]
     assert [(option.label, option.description) for option in layout[2].options] == [
         ("Spread over the height", "The rows share the whole height of the section."), ("Packed at the top", "")]
@@ -536,10 +544,10 @@ def test_the_tour_tells_each_section_then_offers_what_it_said(world, chat):
     assert world.tour.WelcomeTour(chat).show() is True
     said = chat.panel.said
     texts = [text for kind, text in said if kind == "text"]
-    assert texts[1].startswith("The panel has two stacks, each with a rail")
+    assert texts[1].startswith("One row at the top opens everything: AGENT first")
     assert [text.split()[0] for text in texts[2:7]] == ["EXPLORING", "FILTERING", "EXPORTING", "AGENT",
                                                         "CONFIGURATION"]
-    assert any(text.startswith("By default every section is in this panel") for text in texts)
+    assert any("Right-click its header" in text for text in texts)
     assert said.count(("end", "")) == len(texts)  # each paragraph on its own
     assert [text for kind, text in said if kind == "link"] == [
         "Take every section out of FilterMate", "Set up FilterMate", "Connect a model"]
@@ -560,6 +568,27 @@ def test_the_links_of_the_tour_do_what_they_say(world, chat):
     assert links[0] == "Merge every section back into FilterMate"
     chat.panel.links[links[0]]()
     assert panels.detached() == ()
+
+
+def test_the_panels_window_is_no_arrangement_of_the_setup_nor_of_the_tour(world, chat):
+    """Its panels are not "apart" for the layout question, and "everything in FilterMate" leaves them in it: "as
+    before" could not reopen it."""
+    panels = chat._parent_widget._fm_panels = FakePanels(groups=[["module_m1"]])
+    panels.windowed = ("module_m1",)
+    chat.wizard = world.setup.SetupWizard(chat)
+    chat.wizard.start()
+    _answer(world, chat)  # features
+    _answer(world, chat)  # look
+    layout = chat.panel.questions[-1]
+    assert [option.label for option in layout[0].options if option.selected] == ["All in the FilterMate panel"]
+    assert len(layout[0].options) == 2  # nothing apart but the window: "As they are now" is not a choice
+
+    panels.panels.append(["filtering"])
+    chat.panel.said.clear()
+    world.tour.WelcomeTour(chat).show()
+    assert ("link", "Merge every section back into FilterMate") in chat.panel.said
+    chat.panel.links["Merge every section back into FilterMate"]()
+    assert panels.detached() == ("module_m1",)
 
 
 def test_the_tour_names_a_section_turned_off(world, chat):
@@ -632,8 +661,16 @@ def test_unticking_a_tool_is_a_change_and_the_link_puts_it_back(world, chat):
     assert world.applied[-1] == {vector: "reset", cloud: "zone, reset"}
 
 
+def test_with_the_two_rails_the_tour_speaks_of_them(world, chat):
+    chat._parent_widget._fm_sections.headers = "rails"
+    world.tour.WelcomeTour(chat).show()
+    texts = [text for kind, text in chat.panel.said if kind == "text"]
+    assert texts[1].startswith("The panel has two stacks, each with a rail")
+    assert any(text.startswith("By default every section is in this panel") for text in texts)
+
+
 def test_with_the_headers_stacked_the_tour_speaks_of_headers(world, chat):
-    chat._parent_widget._fm_sections.stacked = True
+    chat._parent_widget._fm_sections.headers = "stacked"
     world.tour.WelcomeTour(chat).show()
     texts = [text for kind, text in chat.panel.said if kind == "text"]
     assert not any("rail" in text for text in texts)

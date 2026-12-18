@@ -71,7 +71,8 @@ THEMES = ("auto", "light", "dark", "default")
 PROFILES = ("auto", "compact", "normal", "hidpi")
 LANGUAGES = ("auto", "en", "fr")
 ACTION_BARS = ("bottom", "top", "left", "right", "sections")  # sections: each section shows its own buttons
-HEADERS = ("rail", "stacked")  # a rail of chips per stack (the default), or the headers one above the other
+# One row of tabs (the default), a rail of chips per stack, or the headers one above the other.
+HEADERS = ("rail", "rails", "stacked")
 HEIGHTS = ("fill", "fit")  # the rows of FILTERING / EXPORTING spread (the default), or one gap apart at the top
 SIZINGS = ("auto", "manual")  # the panels of the sections taken out of the dock sized by FilterMate, or left as set
 # Where the sections are: in the FilterMate panel, in panels of QGIS, or some of them apart (as they are now).

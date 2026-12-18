@@ -553,6 +553,121 @@ def test_undo_and_redo_hand_back_the_stages_of_the_pass_they_go_to(env):
     assert env.runner.redo(tab["id"], project).stages == second.stages
 
 
+def test_undo_and_redo_hand_back_the_rows_of_the_pass_they_go_to(env):
+    """What a panel that applies by itself shows again after an Undo or a Redo: the rows of that pass."""
+    zones = Layer("Z", subset=USER)
+    project = Project(zones)
+    first, _report = _again(env, _panel(env), project, _values(env, ["a"], layer="Z"))
+    tab, _report = _again(env, first, project, _values(env, ["b"], layer="Z"))
+    project.entries["FilterMate", "modules"] = env.model.dumps([tab])
+
+    assert env.runner.undo(tab["id"], project).rows == first["rows"]
+    assert env.runner.undo(tab["id"], project).rows is None  # before the panel: nothing to say
+    assert env.runner.redo(tab["id"], project).rows == first["rows"]
+    assert env.runner.redo(tab["id"], project).rows == tab["rows"]
+
+
+def _chart(env, values=None, layer="L", name=None):
+    row = env.kinds.get("chart").make(dict(id="w", kind="chart", layer_id=layer, layer_name=name or layer, field="t",
+                                           title=""))
+    return dict(row, applied_pick=dict(values=list(values), named=["a", "b"], others=False)) if values else row
+
+
+def _picked(env, tab, project, *rows):
+    """Filter the panel ``tab`` with ``rows``, its charts with their choices: the panel as the controller saves it,
+    with the charts of the report (what ``ModulesController._apply_report`` does)."""
+    again = dict(_panel(env, *rows), id=tab["id"], applied=tab.get("applied", {}))
+    done = _run(env, again, project, rows_before=tab["rows"])
+    assert len(done.reports) == 1 and not done.reports[0].error, done.reports
+    report = done.reports[0]
+    return env.model.with_applied_picks(dict(again, applied=report.applied), report.charts), report
+
+
+def _picks(charts):
+    return [(chart["id"], (chart.get("applied_pick") or {}).get("values")) for chart in charts]
+
+
+def test_undo_and_redo_hand_back_the_choices_the_charts_applied(env):
+    """The choice a chart applied follows the step Undo or Redo goes to, the first one undone included (review 7)."""
+    zones = Layer("Z", subset=USER)
+    project = Project(zones)
+    first, report = _picked(env, _panel(env, _chart(env, layer="Z")), project, _chart(env, ["a"], layer="Z"))
+    assert _picks(report.charts) == [("m1.w1", ["a"])] and zones.subset == f'({USER}) AND ("t" IN (\'a\'))'
+    tab, _report = _picked(env, first, project, _chart(env, ["b"], layer="Z"))
+    project.entries["FilterMate", "modules"] = env.model.dumps([tab])
+
+    assert _picks(env.runner.undo(tab["id"], project).charts) == [("m1.w1", ["a"])]
+    assert _picks(env.runner.undo(tab["id"], project).charts) == [("m1.w1", None)]  # before the first pass
+    assert zones.subset == USER
+    assert _picks(env.runner.redo(tab["id"], project).charts) == [("m1.w1", ["a"])]
+    assert _picks(env.runner.redo(tab["id"], project).charts) == [("m1.w1", ["b"])]
+    assert env.runner.undo("m9", project).charts is None  # no step: the charts keep what they hold
+
+
+def test_unfilter_takes_back_the_choices_of_the_charts_and_its_undo_gives_them_back(env):
+    zones = Layer("Z", subset=USER)
+    project = Project(zones)
+    tab, _report = _picked(env, _panel(env, _chart(env, layer="Z")), project, _chart(env, ["a"], layer="Z"))
+    project.entries["FilterMate", "modules"] = env.model.dumps([tab])
+
+    released = env.runner.unfilter(tab, project)
+
+    assert not released.error and zones.subset == USER and _picks(released.charts) == [("m1.w1", None)]
+    assert _picks(env.runner.undo(tab["id"], project).charts) == [("m1.w1", ["a"])]
+
+
+def test_unfilter_of_one_layer_leaves_the_panel_its_filter_on_the_others(env):
+    zones, towns = Layer("Z", subset=USER), Layer("T")
+    project = Project(zones, towns)
+    rows = [_chart(env, layer="Z"), _chart(env, layer="T")]
+    picked = [_chart(env, ["a"], layer="Z"), _chart(env, ["b"], layer="T")]
+    tab, _report = _picked(env, _panel(env, *rows), project, *picked)
+    project.entries["FilterMate", "modules"] = env.model.dumps([tab])
+    assert set(tab["applied"]) == {"Z", "T"}
+
+    released = env.runner.unfilter(tab, project, only={"Z"})
+
+    assert not released.error and zones.subset == USER and towns.subset == '"t" IN (\'b\')'
+    assert released.applied == {"T": tab["applied"]["T"]}
+    assert [values for _row, values in _picks(released.charts)] == [None, ["b"]]
+    assert [values for _row, values in _picks(env.runner.undo(tab["id"], project).charts)] == [["a"], ["b"]]
+    assert zones.subset == f'({USER}) AND ("t" IN (\'a\'))'
+
+
+def test_a_layer_ticked_is_left_without_any_filter(env):
+    """Chosen in the bubble of Unfilter: what FILTERING wrote under the panel, or after it, goes too."""
+    zones, towns = Layer("Z", subset=USER), Layer("T", subset=USER)
+    project = Project(zones, towns)
+    tab, _report = _picked(env, _panel(env, _chart(env, layer="Z"), _chart(env, layer="T")), project,
+                           _chart(env, ["a"], layer="Z"), _chart(env, ["b"], layer="T"))
+    released = env.runner.unfilter(tab, project, whole={"Z"})
+    assert not released.error and zones.subset == "" and towns.subset == USER and released.applied == {}
+
+
+def test_a_chart_whose_layer_is_gone_is_left_out_without_a_word(env):
+    zones = Layer("Z")
+    project = Project(zones)
+    tab = _panel(env, _chart(env, ["a"], layer="away"), _values(env, ["b"], layer="Z"))
+
+    done = _run(env, tab, project)
+
+    assert not done.reports[0].error and done.reports[0].skipped == {} and zones.subset == '"t" IN (\'b\')'
+
+
+def test_a_chart_is_found_by_the_name_of_its_layer_as_the_other_rows(env, monkeypatch):
+    zones = Layer("Z", name="Zones")
+    project = Project(zones)
+    monkeypatch.setattr(env.panel_pass, "layer_of", lambda row, project=None: next(
+        (layer for layer in project.layers.values() if row.get("layer_id") == layer.id()
+         or row.get("layer_name") == layer.name()), None))
+    tab = _panel(env, _chart(env, ["a"], layer="old-id", name="Zones"))
+
+    done = _run(env, tab, project)
+
+    assert not done.reports[0].error and zones.subset == '"t" IN (\'a\')'
+    assert set(done.reports[0].applied) == {"Z"}
+
+
 # --- the rulings: the choice's key, nothing leaks from FILTERING ------------------------------------------------
 
 def test_the_choice_reads_the_key_of_the_row(env):
@@ -931,3 +1046,44 @@ def test_a_pass_after_5_1_5_reads_the_entry_in_the_words_of_the_widgets(env, pas
     env.runner.agent_widgets._WRITTEN["L"] = (f'({USER}) AND ("pop" >= 5)', rewritten)
     stored = {"L": {"print": env.fingerprint(rewritten), "conditions": ['"pop" >= 5']}}
     assert pass_of(_module(env, stored), layer).applied["L"]["base"] == USER
+
+
+# --- the layers linked by a key ----------------------------------------------------------------------------------
+
+def _field_step(layer, condition):
+    return importlib.import_module(PKG + ".core.modules.apply_plan").FieldStep(layer, condition)
+
+
+def test_the_links_filter_the_layers_under_those_of_the_widgets_and_leave_with_them(env):
+    places, visits = Layer("L", subset=USER), Layer("V", subset='"year" = 2026')
+    project = Project(places, visits)
+    tab = _panel(env, _range(env, 20, 100))
+    done = _run(env, tab, project, links=[_field_step("V", '"place" IN (1, 2)')])
+    report = done.reports[0]
+    assert not report.error and visits.subset == '("year" = 2026) AND ("place" IN (1, 2))'
+    assert report.applied["V"]["conditions"] == ['"place" IN (1, 2)']
+    # Another choice: the keys of the last one go, the filter of the user stays
+    tab = dict(tab, applied=report.applied)
+    tab, _report = _again(env, tab, project, _range(env, 40, 100), links=[_field_step("V", '"place" IN (2)')])
+    assert visits.subset == '("year" = 2026) AND ("place" IN (2))'
+    # Nothing chosen any more: the linked layer has its own filter back
+    tab, _report = _again(env, tab, project, _range(env, 0, 100))
+    assert visits.subset == '"year" = 2026' and places.subset == USER
+
+
+def test_a_linked_layer_gone_or_with_too_many_keys_is_left_and_the_second_is_named(env):
+    places, visits = Layer("L"), Layer("V")
+    project = Project(places, visits)
+    done = _run(env, _panel(env, _range(env, 20, 100)), project, links=[_field_step("gone", '"place" IN (1)')],
+                unlinked={"Visits": env.panel_pass.TOO_MANY_KEYS})
+    report = done.reports[0]
+    assert not report.error and visits.subset == "" and "gone" not in report.applied
+    assert report.skipped["Visits"] == env.panel_pass.TOO_MANY_KEYS
+
+
+def test_a_linked_layer_being_edited_refuses_the_pass(env):
+    places, visits = Layer("L"), Layer("V")
+    visits.editable = True
+    done = _run(env, _panel(env, _range(env, 20, 100)), Project(places, visits),
+                links=[_field_step("V", '"place" IN (1)')])
+    assert done.reports[0].error == env.panel_pass.EDITING.format("V") and places.subset == visits.subset == ""

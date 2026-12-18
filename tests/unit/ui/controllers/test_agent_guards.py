@@ -439,7 +439,7 @@ class TestSkillFromElsewhere:
         listed = tool.input_schema["properties"]["name"]["enum"]
         assert "naming" not in listed and "naming" not in tool.description and "zz-team" not in tool.description
         # the skills written for another application, by the tools it is served: not the ones of the chat alone
-        assert "qgis" in listed and "pyqgis" not in listed and "dashboards" not in listed
+        assert "qgis" in listed and "pyqgis" not in listed and "modules" not in listed
         refused = bridge._executor.execute(ToolCallPart("c1", "load_skill", {"name": "naming"}))
         assert refused.is_error and asked == [] and kept == []
         assert not bridge._executor.execute(ToolCallPart("c2", "load_skill", {"name": "qgis"})).is_error
@@ -475,58 +475,19 @@ class TestSkillFromElsewhere:
         assert sources.refresh() == [] and set(sources.skills.EXTRA) == {"naming"}
 
 
-class TestRemoveWidgetOnAProtectedLayer:
-    """remove_widget names a widget, so the policy sees no layer in the call: the tool itself keeps the filter of a
-    protected layer as it is (audit of 2026-11-30: the conditions of the widget were taken out of that filter)."""
-
-    def _host(self, monkeypatch, protected, writes=True):
-        written, released = [], []
-        widgets = [{"id": "w1", "layer_id": "L1"}, {"id": "w2", "layer_id": "L2"}]
-        monkeypatch.setattr(chat_controller, "agent_widgets", SimpleNamespace(
-            read_widgets=lambda: list(widgets), write_widgets=written.append,
-            writes_filter=lambda before, after, layer_id: writes))
-        monkeypatch.setattr(chat_controller, "widget_summary", lambda found, share_values=True: [w["id"] for w in found])
-
-        def name_of(reference):
-            if protected == "unreadable":
-                raise RuntimeError("project closing")
-            return "Parcels" if reference == protected else None
-
-        def remove_dashboard_widget(_host, before, after, widget_id, *, remember):
-            assert before == widgets and not remember
-            written.append(after)
-            released.append(widget_id)
-            return ""
-
-        host = SimpleNamespace(_protection=SimpleNamespace(name_of=name_of), _widgets_host=object(),
-                               _widgets_driver=SimpleNamespace(remove_dashboard_widget=remove_dashboard_widget))
-        return host, written, released
-
-    def _remove(self, host, widget_id="w1"):
-        return chat_controller.AgentChatController._remove_widget_tool(host, {"widget_id": widget_id})
-
-    def test_the_widget_of_a_protected_layer_stays_with_its_filter(self, monkeypatch):
-        host, written, released = self._host(monkeypatch, protected="L1")
-        with pytest.raises(chat_controller.ToolFailure) as refused:
-            self._remove(host)
-        assert "'Parcels'" in str(refused.value) and "cross" in str(refused.value)
-        assert written == [] and released == []
-
-    def test_protection_that_cannot_be_read_refuses(self, monkeypatch):
-        host, written, released = self._host(monkeypatch, protected="unreadable")
-        with pytest.raises(chat_controller.ToolFailure) as refused:
-            self._remove(host)
-        assert str(refused.value) == PROTECTION_UNREADABLE and written == [] and released == []
-
-    def test_a_widget_that_writes_nothing_in_the_filter_is_taken_away(self, monkeypatch):
-        host, written, released = self._host(monkeypatch, protected="L1", writes=False)
-        assert self._remove(host) == {"widgets": ["w2"]}
-        assert len(written) == 1 and released == ["w1"]
-
-    def test_the_widget_of_another_layer_is_taken_away(self, monkeypatch):
-        host, written, released = self._host(monkeypatch, protected="L1")
-        assert self._remove(host, "w2") == {"widgets": ["w1"]}
-        assert released == ["w2"]
+@pytest.mark.parametrize("name, arguments", [
+    ("create_widget", {"kind": "range", "layer": "Parcels", "field": "area"}),
+    ("create_widget", {"kind": "range", "layer": "Parcels", "field": "area", "module": "m1"}),
+    ("remove_widget", {"widget_id": "m1.w1"}),
+    ("remove_widget", {"widget_id": "w1"}),  # an id of the former dashboard: refused there, never written elsewhere
+])
+def test_the_widget_tools_act_on_the_custom_panels_only(name, arguments):
+    """2026-12-13: the dashboard of AGENT is gone; a widget is a row of a custom panel (adapters/agent/modules_tools)."""
+    called = []
+    host = SimpleNamespace(_module_tool=lambda *given: called.append(given) or {"module": {}})
+    tool = getattr(chat_controller.AgentChatController, f"_{name}_tool")
+    assert tool(host, arguments) == {"module": {}}
+    assert called == [(name, arguments, True)]
 
 
 def test_closing_the_dock_stops_a_dictation_under_way():

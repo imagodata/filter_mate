@@ -41,6 +41,230 @@ def turn(stop, *parts, usage=Usage(1, 2)):
     return TurnComplete(Message(ROLE_ASSISTANT, parts), stop, usage)
 
 
+def test_source_navigation_names_only_the_available_link_tool():
+    chat = session(tools=chat_tools())
+    chat.add_user_text("Le site demande d'activer son service. Affiche seulement la configuration des sources.")
+    hint = "For the user's request to see the Sources settings, call show_settings_link"
+    assert hint in json.loads(chat.next_request().body)["system"][0]["text"]
+    limited = chat.next_request(allows_tool=lambda spec: spec.name != "show_settings_link")
+    assert hint not in json.loads(limited.body)["system"][0]["text"]
+
+    chat.accept_turn(turn(STOP_TOOL_USE, call("show_settings_link", target="sources")))
+    chat.add_tool_results([ToolResultPart("c1", '{"shown":"Sources"}')])
+    assert hint not in json.loads(chat.next_request().body)["system"][0]["text"]
+
+    chat.add_followup_text("Just show me the source settings.")
+    assert hint in json.loads(chat.next_request().body)["system"][0]["text"]
+    chat.add_user_text("Do not show only the source settings. Explain what data is available.")
+    assert hint not in json.loads(chat.next_request().body)["system"][0]["text"]
+
+
+def test_processing_report_guidance_waits_for_the_record_reader_to_be_offered():
+    by_name = {spec.name: spec for spec in chat_tools()}
+    chat = session(tools=[by_name["load_skill"]])
+    chat.add_user_text("/deliver Donne les résultats du rapport Markdown du traitement sur la couche NDVI.")
+    hint = "Read the recorded run for the named output with processing_history."
+
+    def guidance_sent():
+        return hint in json.loads(chat.next_request().body)["system"][0]["text"]
+
+    assert not guidance_sent()
+    chat.accept_turn(turn(STOP_TOOL_USE, call("load_skill", name="deliver")))
+    chat.add_tool_results([ToolResultPart("c1", '{"name":"deliver","instructions":"Read the recorded report."}')])
+    chat.offer([by_name["processing_history"]])
+    assert guidance_sent()
+
+    chat.accept_turn(turn(STOP_TOOL_USE, call("processing_history", layer="NDVI")))
+    chat.add_tool_results([ToolResultPart("c1", "No matching Processing run", is_error=True)])
+    assert not guidance_sent()
+
+    chat.add_user_text("Explique où se trouve l’historique des traitements dans QGIS.")
+    assert not guidance_sent()
+
+
+def test_catalogue_guidance_requires_a_year_and_a_named_fallback_portal():
+    chat = session(tools=chat_tools())
+    request = "Cherche les transports de 2024 sur data.gouv.fr. Si ce millésime manque, vérifie OpenDataSoft au même endroit."
+    hint = "Start with one search_datasets call to the primary catalogue."
+    chat.add_user_text(request)
+    assert hint in json.loads(chat.next_request().body)["system"][0]["text"]
+    chat.add_user_text(request.replace("2024", "la dernière année"))
+    assert hint not in json.loads(chat.next_request().body)["system"][0]["text"]
+    chat.add_user_text(request.replace("OpenDataSoft", "un autre portail"))
+    assert hint not in json.loads(chat.next_request().body)["system"][0]["text"]
+
+
+@pytest.mark.parametrize("prompt, successful, other_tool, correction, reminder", [
+    ("Filtre les communes et envoie-les en ZIP.", True, "", "", True),
+    ("Filter the communes and export a ZIP.", True, "filter_and_export_zip", "", False),
+    ("Filter the communes and export a ZIP.", True, "export_layers", "", False),
+    ("Filter the communes and export a ZIP.", False, "", "", False),
+    ("Filter the communes and export a ZIP.", True, "", "Only filter them.", False),
+    ("Filtre les communes.", True, "", "", False),
+])
+def test_the_remaining_zip_is_noted_only_after_a_separate_successful_filter(prompt, successful, other_tool,
+                                                                         correction, reminder):
+    chat = session()
+    chat.add_user_text(prompt)
+    if correction:
+        chat.add_followup_text(correction)
+    calls = [call("apply_filter")]
+    results = [ToolResultPart("c1", '{"ok": true}', is_error=not successful)]
+    if other_tool:
+        calls.append(call(other_tool, "c2"))
+        results.append(ToolResultPart("c2", "Declined", is_error=True))
+    chat.accept_turn(turn(STOP_TOOL_USE, *calls))
+    chat.add_tool_results(results)
+    assert ("ZIP is still due" in chat.messages[-1].text) == reminder
+
+
+def test_filtered_zip_guidance_applies_only_while_combined_delivery_is_available_and_pending():
+    chat = session(tools=chat_tools())
+    chat.add_user_text("Filtre les communes du 31 et envoie-les en ZIP avec leurs styles QGIS.")
+    hint = "Once you know the layer and its fields, pass the expression to that tool."
+
+    def guidance_sent(**options):
+        return hint in json.loads(chat.next_request(**options).body)["system"][0]["text"]
+
+    assert guidance_sent()
+    assert not guidance_sent(allows_tool=lambda spec: spec.name != "filter_and_export_zip")
+    chat.accept_turn(turn(STOP_TOOL_USE, call("preview_filter")))
+    chat.add_tool_results([ToolResultPart("c1", '{"valid": true}')])
+    assert guidance_sent()
+    chat.accept_turn(turn(STOP_TOOL_USE, call("apply_filter")))
+    chat.add_tool_results([ToolResultPart("c1", '{"success": true}')])
+    assert not guidance_sent()
+
+
+def test_catalogue_year_findings_keep_the_returned_periods_and_unavailable_portal_separate():
+    chat = session(tools=chat_tools())
+    chat.add_user_text("Cherche les bâtiments pour 2025, puis vérifie l’autre portail si besoin.")
+    search = call("search_datasets", query="bâtiments Dijon", platform="datagouv",
+                  fallback={"platform": "opendatasoft", "year": 2025})
+    chat.accept_turn(turn(STOP_TOOL_USE, search))
+    result = ToolResultPart("c1", json.dumps({
+        "platform": "datagouv", "requested_year": 2025,
+        "primary": {"status": "no_match_in_results", "returned_periods": ["2023"]},
+        "fallback": {"platform": "opendatasoft", "status": "unavailable"},
+        "datasets": [{"title": "Both catalogues are empty", "metadata": {"updated": "2026-03-05"}}],
+    }))
+
+    chat.add_tool_results([result])
+
+    original, findings = chat.messages[-1].parts
+    assert original == result
+    assert "datagouv: In the returned results" in findings.text
+    assert "Periods declared in the returned results: 2023" in findings.text
+    assert "opendatasoft: The catalogue was unavailable. Whether it has a dataset for 2025 is unknown" in findings.text
+    assert "These searches did not confirm a match for 2025. The unavailable catalogue could still have" in findings.text
+    assert "2026" not in findings.text and "Both catalogues are empty" not in findings.text
+
+
+@pytest.mark.parametrize("resource_format", ["wfs", "geojson"])
+def test_wfs_check_reports_the_service_count_and_the_readable_sample(resource_format):
+    chat = session(tools=chat_tools())
+    chat.add_user_text("Vérifie la lecture sur cette emprise sans ajouter de couche.")
+    search = call("search_open_data", query="BDTOPO_V3:batiment", platform="ign_wfs", area=[1, 42, 2, 43])
+    chat.accept_turn(turn(STOP_TOOL_USE, search))
+    result = ToolResultPart("c1", json.dumps({"datasets": [{
+        "resources": [{"format": resource_format}],
+        "availability": {"status": "sample_readable", "server_count": 120, "features_read": 1},
+    }]}))
+
+    chat.add_tool_results([result])
+
+    if resource_format == "wfs":
+        original, findings = chat.messages[-1].parts
+        assert original == result
+        assert "Features reported by the WFS service: 120" in findings.text
+        assert "Features read by QGIS within the requested area: 1" in findings.text
+        assert "did not measure what portion of the area contains data" in findings.text
+        assert "Full coverage of the area remains unverified" in findings.text
+    else:
+        assert chat.messages[-1].parts == (result,)
+
+
+def test_official_plugin_findings_preserve_the_link_and_local_state():
+    chat = session(tools=chat_tools())
+    chat.add_user_text("Vérifie QNEAT3 et cherche des extensions sur le dépôt officiel QGIS.")
+    chat.accept_turn(turn(STOP_TOOL_USE, call("search_processing_extensions", source="qgis_plugins", query="isochrone")))
+    result = ToolResultPart("c1", json.dumps({"source": "qgis_plugins", "results": [
+        {"plugin_id": "QNEAT3", "url": "https://plugins.qgis.org/plugins/QNEAT3/",
+         "local_plugin": {"listed": False, "loaded": False}},
+        {"plugin_id": "unrelated", "url": "https://plugins.example.org/unrelated/",
+         "local_plugin": {"listed": True, "loaded": True}},
+    ]}))
+
+    chat.add_tool_results([result])
+
+    original, findings = chat.messages[-1].parts
+    assert original == result
+    assert "[QNEAT3](https://plugins.qgis.org/plugins/QNEAT3/)" in findings.text
+    assert "not loaded and absent from the local plugin list" in findings.text
+    assert "unrelated" not in findings.text
+
+
+@pytest.mark.parametrize("tool,arguments,report,expected", [
+    ("check_dataset_file", {"dataset_id": "stops"}, {"datasets": [{"availability": {
+        "status": "sample_readable", "features_read": 1, "bounds_relation": "partial"}}]},
+     ("1 vector feature.", "file bounds cover only part", "total number of features or pixels",
+      "in the area and data completeness remain unknown")),
+    ("add_service_layer", {"platform": "ign_wfs", "typename": "commune"},
+     {"layer_id": "wfs_1", "mode": "stream"},
+     ("only to add this layer", "QGIS added the WFS layer as a live service stream")),
+    ("add_service_layer", {"platform": "ign_wfs", "typename": "batiment"},
+     {"layer_id": "copy_1", "mode": "copy", "vector_observation": {
+         "mode": "copy", "encoding": "geojson", "server_count": 931, "copied_count": 930,
+         "outside_count": 1, "copy_complete": True, "area_filter_applied": True}},
+     ("QGIS added a local copy of the WFS layer", "including 1 outside", "found 930 features")),
+    ("describe_layer", {"layer": "Bâtiments"}, {"source_records": [{"service": "wfs", "vector_observation": {
+        "mode": "copy", "encoding": "geojson", "server_count": 931, "copied_count": 930,
+        "outside_count": 1, "copy_complete": True, "area_filter_applied": True}}]},
+     ("contained 931 features before the local bounds check", "including 1 outside", "found 930 features")),
+    ("describe_layer", {"layer": "Bâtiments"}, {"source_records": [{"service": "wfs", "vector_observation": {
+        "mode": "copy", "server_count": 120, "copied_count": 87, "copy_complete": False}}]},
+     ("announced 120 features", "held 87 features", "effect on geographic coverage remain unverified")),
+    ("run_algorithm", {"algorithm_id": "native:zonalstatisticsfb"}, {
+        "algorithm": "native:zonalstatisticsfb", "layers": [{"zonal_coverage": {
+            "mean_field": "alt_mean", "zones_checked": 4, "zones_without_values": 2, "complete": False}}]},
+     ("checked 4 output zones", "among those checked: 2", "covered only part of the output zones")),
+    ("processing_history", {"layer": "NDVI"}, {"run_id": "ndvi-run", "algorithm_id": "filtermate:ndvi",
+        "sources": [{"id": "S2A_REFERENCE"}, {"id": "S2A_CATALOGUE", "page": "https://example.org/scene"}],
+        "report_export": "Recorded run can be exported.",
+        "checks": [{"rule": "ndvi_valid_pixels", "status": "mismatch",
+            "observed": {"valid_pixels": 0, "checked_pixels": 3, "total_pixels": 3, "method": "exact"}}]},
+     ("Recorded source identifiers: S2A_REFERENCE, S2A_CATALOGUE", "Cite these identifiers as inline code: `S2A_REFERENCE`.",
+      "Valid NDVI pixels observed: 0 among 3 checked", "counted all output pixels", "discrepancy",
+      "does not diagnose why pixels are invalid", "Processing details link and choose Export report")),
+    ("processing_history", {"layer": "NDVI"}, {"layer_name": "NDVI", "status": "no_recorded_run"},
+     ("no recorded Processing run for the requested layer", "report for this layer is unavailable",
+      "original output layer of a recorded run, its run ID or a previously exported report", "create a new run")),
+    ("processing_catalogue", {"query": "isochrone", "geometry": "polygon"}, {
+        "algorithms": [], "total": 0, "requested_output_geometry": "polygon"},
+     ("local QGIS Processing catalogue matches this search for polygon output", "signature verified it",
+      "cite the links returned by that repository search", "only describes the running QGIS session")),
+    ("processing_catalogue", {"algorithm_id": "native:unlisted"}, {
+        "id": "native:unlisted", "status": "not_registered", "provider_registered": True},
+     ("no algorithm with the identifier supplied to this tool", "signature verified it")),
+    ("diagnose_processing", {"algorithm_id": "qneat3:unlisted"}, {"algorithm": {
+        "id": "qneat3:unlisted", "status": "not_registered", "provider_registered": False}},
+     ("no algorithm with the identifier supplied to this tool", "provider named by that identifier is absent")),
+    ("diagnose_processing", {"plugin_id": "QNEAT3"}, {"plugin": {"id": "QNEAT3", "listed": False, "loaded": False}},
+     ("absent from the local plugin list", "its algorithm signatures and output geometries unverified")),
+])
+def test_result_findings_keep_the_observed_scope(tool, arguments, report, expected):
+    chat = session(tools=chat_tools())
+    chat.add_user_text("Examine le résultat.")
+    chat.accept_turn(turn(STOP_TOOL_USE, call(tool, **arguments)))
+    result = ToolResultPart("c1", json.dumps(report))
+
+    chat.add_tool_results([result])
+
+    original, findings = chat.messages[-1].parts
+    assert original == result
+    assert all(fact in findings.text for fact in expected)
+
+
 class TestValidate:
     @pytest.mark.parametrize("value,schema", [
         (1, {"type": "integer"}), (1.0, {"type": "integer"}), (True, {"type": "boolean"}), (None, {"type": "null"}),

@@ -10,6 +10,7 @@ export root: never a path from the model.
 from __future__ import annotations
 
 import html
+import json
 import logging
 import math
 import os
@@ -114,6 +115,24 @@ def _page_size(layout, page: str, orientation: str):
     return size.width(), size.height()
 
 
+def _zoom_to_extent(item, extent):
+    if not all(math.isfinite(value) and value > 0 for value in (extent.width(), extent.height())):
+        raise ValueError('the map extent needs a usable width and height')
+    current = item.extent()
+    if all(math.isfinite(value) and value > 0 for value in (current.width(), current.height())):
+        item.zoomToExtent(extent)
+        return
+
+    # Older QGIS can keep an invalid initial extent and reuse its aspect ratio in zoomToExtent.
+    from qgis.core import QgsRectangle
+    frame = item.rect()
+    if not all(math.isfinite(value) and value > 0 for value in (frame.width(), frame.height())):
+        raise ValueError('the map frame needs a usable width and height before setting its extent')
+    ratio = frame.width() / frame.height()
+    width = max(extent.width(), extent.height() * ratio)
+    item.setExtent(QgsRectangle.fromCenterAndSize(extent.center(), width, width / ratio))
+
+
 def _source_credits(layout, layers, width, height, mm):
     from qgis.core import QgsLayoutItemLabel, QgsLayoutPoint, QgsLayoutSize
     from qgis.PyQt.QtCore import QCoreApplication
@@ -200,7 +219,7 @@ def create_layout(name: str, title: str = '', page: str = 'A4', orientation: str
     map_item.setFrameEnabled(True)
     layout.addLayoutItem(map_item)
     rectangle, origin = _extent(extent, extent_layer, shown, crs)
-    map_item.zoomToExtent(rectangle)
+    _zoom_to_extent(map_item, rectangle)
     items = ['map']
     if title:
         label = QgsLayoutItemLabel(layout)
@@ -324,7 +343,7 @@ def _create_from_template(name: str, template: str, chosen: List[Any], shown: Li
             main.setKeepLayerSet(True)
         crs = main.crs() if main.crs().isValid() else project.crs()
         rectangle, origin = _extent(extent, extent_layer, shown, crs)
-        main.zoomToExtent(rectangle)
+        _zoom_to_extent(main, rectangle)
         scale = main.scale()
     if not project.layoutManager().addLayout(layout):
         raise ValueError(f"the layout {name!r} could not be added to the project")
@@ -332,6 +351,65 @@ def _create_from_template(name: str, template: str, chosen: List[Any], shown: Li
             'extent_from': origin, 'scale': round(scale) if scale is not None and math.isfinite(scale) else None,
             'layers': [layer.name() for layer in chosen] or 'shown in the layer tree',
             'note': f"Made from the template {template!r}: its texts are as it has them (set_text in edit_layout)."}
+
+
+def _collect_layout_sources(layout, collected, atlas=None):
+    """Record the effective sources for the current layout or atlas feature."""
+    from qgis.core import QgsLayoutFrame, QgsLayoutItemAttributeTable, QgsLayoutItemMap
+    from ..agent.processing_trace import report_sources
+    from ..agent.source_metadata import sources_of
+
+    coverage = atlas.coverageLayer() if atlas is not None else None
+    hidden = coverage if atlas is not None and atlas.hideCoverage() else None
+    used = [(coverage, 'atlas_coverage')] if coverage is not None else []
+    pages = layout.pageCollection()
+    for item in layout_items(layout):
+        if not item.isVisible() or item.excludeFromExports() or not pages.shouldExportPage(item.page()):
+            continue
+        if isinstance(item, QgsLayoutItemMap):
+            used.extend((layer, 'map') for layer in item.layersToRender(item.createExpressionContext()) if layer != hidden)
+        elif isinstance(item, QgsLayoutFrame) and isinstance(table := item.multiFrame(), QgsLayoutItemAttributeTable):
+            if not (item.hidePageIfEmpty() or item.hideBackgroundIfEmpty()) or not item.isEmpty():
+                used.append((table.sourceLayer(), 'attribute_table'))
+    for layer, role in used:
+        if layer is None or not layer.isValid():
+            continue
+        layer_id = layer.id()
+        if layer_id not in collected:
+            collected[layer_id] = {'layer': layer.name(), 'roles': [], 'sources': report_sources(sources_of(layer))}
+        roles = collected[layer_id]['roles']
+        if role not in roles:
+            roles.append(role)
+
+
+def _attach_layout_sources(answer, path, files, collected, incomplete=False):
+    """Keep the map export usable when its companion could not be written."""
+    notes = [answer['note']] if answer.get('note') else []
+    if incomplete:
+        notes.append('Some sources could not be collected for this export.')
+    rows = [entry for entry in collected.values() if entry['sources']]
+    if rows:
+        manifest = {'schema': 1, 'files': [os.path.basename(name) for name in files], 'layers': rows}
+        if incomplete:
+            manifest['incomplete'] = True
+        created = False
+        try:
+            with open(path, 'x', encoding='utf-8') as output:
+                created = True
+                json.dump(manifest, output, ensure_ascii=False, indent=2)
+                output.write('\n')
+        except (OSError, ValueError, TypeError):
+            logger.warning('Could not write the layout source manifest', exc_info=True)
+            if created:
+                try:
+                    os.unlink(path)
+                except OSError:
+                    logger.warning('Could not remove the incomplete layout source manifest', exc_info=True)
+            notes.append('The source manifest could not be written.')
+        else:
+            answer['sources_file'] = path
+    if notes:
+        answer['note'] = ' '.join(notes)
 
 
 def export_layout(name: str, folder: str, file_format: str = 'pdf', dpi: int = 150, georeference: bool = True,
@@ -346,6 +424,7 @@ def export_layout(name: str, folder: str, file_format: str = 'pdf', dpi: int = 1
     ``atlas``: one page per feature of its coverage layer as filtered now (set_atlas), in a new sub-folder
     ``<name>_atlas`` (``_2``... when taken): one PDF of every page (``single_file``) or one file per feature, named
     by the atlas.
+    ``sources_file`` accompanies the export when its layers have recorded provenance.
 
     Raises:
         ValueError: An unknown layout or format, a resolution out of range, a folder that cannot be made, an
@@ -381,9 +460,11 @@ def export_layout(name: str, folder: str, file_format: str = 'pdf', dpi: int = 1
             os.path.join(folder, f"{stem}_{page}.{file_format}") for page in range(2, pages + 1)]
 
     stem, index = safe, 2
-    while any(os.path.exists(candidate) for candidate in written(stem)):
+    candidates = written(stem)
+    while any(os.path.lexists(candidate) for candidate in (*candidates, candidates[0] + '.sources.json')):
         stem, index = f"{safe}_{index}", index + 1
-    path = written(stem)[0]
+        candidates = written(stem)
+    path = candidates[0]
     exporter = QgsLayoutExporter(layout)
     if file_format == 'pdf':
         result = exporter.exportToPdf(path, settings)
@@ -394,11 +475,19 @@ def export_layout(name: str, folder: str, file_format: str = 'pdf', dpi: int = 1
     if not _ok(result) or not os.path.isfile(path):
         from ...infrastructure.logging.redaction import mask_home_dir
         raise ValueError(f"the layout could not be exported ({mask_home_dir(exporter.errorMessage()) or result})")
-    files = [candidate for candidate in written(stem) if os.path.isfile(candidate)]
+    files = [candidate for candidate in candidates if os.path.isfile(candidate)]
     answer = {'name': layout.name(), 'format': file_format, 'dpi': int(dpi), 'path': path,
               'bytes': sum(os.path.getsize(item) for item in files)}
     if len(files) > 1:
         answer['files'] = len(files)
+    collected = {}
+    incomplete = False
+    try:
+        _collect_layout_sources(layout, collected)
+    except Exception:
+        incomplete = True
+        logger.warning('Could not collect all layout sources', exc_info=True)
+    _attach_layout_sources(answer, path + '.sources.json', files, collected, incomplete)
     return answer
 
 
@@ -441,15 +530,32 @@ def _export_atlas(layout, folder: str, safe: str, file_format: str, settings, si
 def _write_atlas(atlas, target: str, safe: str, file_format: str, settings, single_file: bool,
                  count: int) -> Dict[str, Any]:
     from qgis.core import QgsLayoutExporter
-    if file_format == 'pdf' and single_file:
-        path = os.path.join(target, f"{safe}.pdf")
-        result = QgsLayoutExporter.exportToPdf(atlas, path, settings)
-    elif file_format == 'pdf':
-        result = QgsLayoutExporter.exportToPdfs(atlas, os.path.join(target, safe), settings)
-    elif file_format == 'svg':
-        result = QgsLayoutExporter.exportToSvg(atlas, os.path.join(target, safe), settings)
-    else:
-        result = QgsLayoutExporter.exportToImage(atlas, os.path.join(target, safe), file_format, settings)
+    collected = {}
+    incomplete = False
+
+    def collect(feature):
+        # QGIS sets the atlas expression context before emitting featureChanged.
+        nonlocal incomplete
+        if feature.isValid():
+            try:
+                _collect_layout_sources(atlas.layout(), collected, atlas)
+            except Exception:
+                incomplete = True
+                logger.warning('Could not collect all sources for an atlas feature', exc_info=True)
+
+    atlas.featureChanged.connect(collect)
+    try:
+        if file_format == 'pdf' and single_file:
+            path = os.path.join(target, f"{safe}.pdf")
+            result = QgsLayoutExporter.exportToPdf(atlas, path, settings)
+        elif file_format == 'pdf':
+            result = QgsLayoutExporter.exportToPdfs(atlas, os.path.join(target, safe), settings)
+        elif file_format == 'svg':
+            result = QgsLayoutExporter.exportToSvg(atlas, os.path.join(target, safe), settings)
+        else:
+            result = QgsLayoutExporter.exportToImage(atlas, os.path.join(target, safe), file_format, settings)
+    finally:
+        atlas.featureChanged.disconnect(collect)
     files = sorted(os.path.join(target, item) for item in os.listdir(target)
                    if item.lower().endswith('.' + file_format))
     if not _ok(result) or not files:
@@ -460,6 +566,7 @@ def _write_atlas(atlas, target: str, safe: str, file_format: str, settings, sing
               'atlas': True}
     if not (file_format == 'pdf' and single_file) and len(files) < count:
         answer['note'] = 'pages of the same file name replaced each other: a file_name that differs per feature'
+    _attach_layout_sources(answer, os.path.join(target, 'filtermate-sources.json'), files, collected, incomplete)
     return answer
 
 
@@ -811,7 +918,7 @@ def _set_map(layout, item, change: Dict[str, Any]) -> None:
         if layer is None:
             raise ValueError(f"layer {change['extent_layer']!r} not found")
         rectangle, _ = _extent(None, change['extent_layer'], [layer], item.crs())
-        item.zoomToExtent(rectangle)
+        _zoom_to_extent(item, rectangle)
     scale = _number(change, 'scale', 1, 1e9)
     if scale is not None:
         item.setScale(scale)
@@ -885,8 +992,8 @@ def _edit(layout, change: Dict[str, Any]) -> Dict[str, Any]:
             if change.get('layers') or change.get('extent_layer'):
                 _set_map(layout, item, change)
             else:
-                item.zoomToExtent(target.extent().buffered(max(target.extent().width(), target.extent().height())
-                                                           * 2.0))
+                outline = target.extent()
+                _zoom_to_extent(item, outline.buffered(max(outline.width(), outline.height()) * 2.0))
             overview = QgsLayoutItemMapOverview('FilterMate overview', item)
             overview.setLinkedMap(target)
             item.overviews().addOverview(overview)
@@ -1069,8 +1176,15 @@ def _finger_text(item) -> list:
     except (RuntimeError, AttributeError, TypeError, ValueError):
         pass
     try:
-        font = item.font()
-        shown.append([str(font.family()), round(float(font.pointSizeF()), 1), bool(font.bold()),
+        if hasattr(item, 'textFormat'):
+            text_format = item.textFormat()
+            font = text_format.font()
+            size, unit = text_format.size(), text_format.sizeUnit()
+            measurement = [round(float(size), 1), int(getattr(unit, 'value', unit))]
+        else:
+            font = item.font()
+            measurement = [round(float(font.pointSizeF()), 1), font.pixelSize()]
+        shown.append([str(font.family()), measurement, bool(font.bold()),
                       bool(font.italic()), bool(font.underline())])
     except (RuntimeError, AttributeError, TypeError, ValueError):
         pass

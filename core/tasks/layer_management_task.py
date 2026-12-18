@@ -688,6 +688,15 @@ class LayersManagementEngineTask(QgsTask):
             if same_setting(mine, theirs, lambda text: self.return_typped_value(text, 'load')[0], key):
                 del asked["filtering"][key]
 
+    @staticmethod
+    def _provider_geometry_column(layer):
+        """The geometry column as the provider names it (QGIS 3.42 and later), "" when it does not say."""
+        try:
+            name = getattr(layer.dataProvider(), "geometryColumnName", str)()
+            return name if isinstance(name, str) else ""
+        except (RuntimeError, AttributeError, TypeError):
+            return ""
+
     def _persist_verified_geometry_field(self, infos, layer):
         """Replace a stored geometry column that no longer matches the layer URI.
 
@@ -699,10 +708,13 @@ class LayersManagementEngineTask(QgsTask):
         (deferred to the main thread) and in the FilterMate database.
         """
         try:
-            if provider_key_of(layer) not in ('postgres', 'spatialite'):
+            if provider_key_of(layer) == 'ogr':  # a GeoPackage written without its column (2026-12-17)
+                detected = self._provider_geometry_column(layer)
+            elif provider_key_of(layer) not in ('postgres', 'spatialite'):
                 return
-            from qgis.core import QgsDataSourceUri
-            detected = QgsDataSourceUri(source_of(layer)).geometryColumn()
+            else:
+                from qgis.core import QgsDataSourceUri
+                detected = QgsDataSourceUri(source_of(layer)).geometryColumn()
         except (RuntimeError, AttributeError, TypeError):
             return
         stored = infos.get("layer_geometry_field")
@@ -944,7 +956,7 @@ class LayersManagementEngineTask(QgsTask):
 
             # METHOD 0: Directly ask the layer (most reliable)
             try:
-                geom_col = layer.geometryColumn()
+                geom_col = self._provider_geometry_column(layer) or layer.geometryColumn()
                 if geom_col and geom_col.strip():
                     detected_geom_field = geom_col
                     logger.debug(f"Geometry column from layer.geometryColumn(): '{detected_geom_field}'")
@@ -974,18 +986,22 @@ class LayersManagementEngineTask(QgsTask):
                                         table_name = part.split('=')[1]
                                         break
 
+                            conn = sqlite3.connect(source_path)
+                            cursor = conn.cursor()
                             if table_name:
-                                conn = sqlite3.connect(source_path)
-                                cursor = conn.cursor()
                                 cursor.execute(
                                     "SELECT column_name FROM gpkg_geometry_columns WHERE table_name = ?",
                                     (table_name,)
                                 )
-                                result = cursor.fetchone()
-                                if result and result[0]:
-                                    detected_geom_field = result[0]
-                                    logger.debug(f"Geometry column from gpkg_geometry_columns: '{detected_geom_field}'")
-                                conn.close()
+                            else:
+                                # 2026-12-17: a file opened without "|layername=" is its first table. Left to the
+                                # default below, its spatial filter named a column it has not and kept nothing.
+                                cursor.execute("SELECT column_name FROM gpkg_geometry_columns ORDER BY rowid LIMIT 1")
+                            result = cursor.fetchone()
+                            if result and result[0]:
+                                detected_geom_field = result[0]
+                                logger.debug(f"Geometry column from gpkg_geometry_columns: '{detected_geom_field}'")
+                            conn.close()
                 except (OSError, RuntimeError, AttributeError) as e:
                     logger.debug(f"Could not query GeoPackage metadata: {e}")
 
@@ -1156,6 +1172,8 @@ class LayersManagementEngineTask(QgsTask):
         # Apply config default for is_linking
         default_is_linking = self._get_default_is_linking()
         new_layer_variables["exploring"]["is_linking"] = default_is_linking
+        from ..domain.exploring_tools import selects_by_default
+        new_layer_variables["exploring"]["is_selecting"] = selects_by_default(self.CONFIG_DATA)
         new_layer_variables["filtering"] = json.loads(self.json_template_layer_filtering)
 
         # VERIFICATION v2.9.32: Log default centroid checkbox values to confirm they are False

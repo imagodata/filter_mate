@@ -10,9 +10,9 @@ import time
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from qgis.core import Qgis, QgsProject, QgsWkbTypes
+from qgis.core import Qgis, QgsProcessingParameters, QgsProject, QgsWkbTypes
 
-from ...core.agent.processing_policy import FILE_DESTINATIONS, LAYER_DESTINATIONS
+from ...core.agent.processing_policy import FILE_DESTINATIONS, LAYER_DESTINATIONS, ZONAL_STATISTICS, layer_destination_choice
 from ..public_api import processing_tools as tools
 from ..public_api.processing_catalogue import _outputs, _source_shapes
 from ..public_api.processing_proposals import _portable_value, bindings
@@ -178,11 +178,43 @@ def _report_value(value):
     return value
 
 
+def report_sources(rows):
+    """Share the catalogue evidence without private locations or source fingerprints."""
+    sources = []
+    for row in rows:
+        clean = _report_value(row)
+        page = source_metadata._catalogue_link(row.get("page"))
+        if page:
+            clean["page"] = page
+        metadata = row.get("metadata", {})
+        if "licence_reference" in metadata:
+            licence_reference = source_metadata._catalogue_link(metadata["licence_reference"])
+            if licence_reference:
+                clean["metadata"]["licence_reference"] = licence_reference
+                licence = metadata.get("licence")
+                # The public declaration can contain the bilingual separator " / ", which resembles a local path.
+                if (licence_reference, licence) in source_metadata.declared_licences(row):
+                    clean["metadata"]["licence"] = licence
+            else:
+                clean["metadata"].pop("licence_reference", None)
+        if comparison := source_metadata.catalogue_comparison(row.get("catalogue_fallback"), metadata,
+                                                               row.get("vector_observation"),
+                                                               grid=row.get("grid_observation"),
+                                                               schema=row.get("vector_schema")):
+            clean["catalogue_fallback"] = _report_value(comparison)
+            if reference_page := comparison["reference"].get("page"):
+                clean["catalogue_fallback"]["reference"]["page"] = reference_page
+        else:
+            clean.pop("catalogue_fallback", None)
+        sources.append(clean)
+    return sources
+
+
 def report_payload(record):
     """The shareable details of a run. Project references and source fingerprints stay in its journal."""
     fields = ("run_id", "algorithm_id", "name", "started", "qgis_version", "provider", "provider_version", "project_crs",
               "status", "elapsed_ms", "error", "measures", "warnings", "messages", "omitted", "not_made", "model_steps",
-              "checks", "units")
+              "checks", "units", "enum_selections")
     payload = {key: record[key] for key in fields if key in record}
     payload["schema"] = SCHEMA
     payload["inputs"] = [{key: row.get(key) for key in ("parameter", "name", "crs", "selected_only", "selected_count")}
@@ -195,14 +227,7 @@ def report_payload(record):
     for key in ("parameters", "defaults"):
         payload[key] = {name: bindings_by_parameter.get(name, value) for name, value in record.get(key, {}).items()}
     report = _report_value(payload)
-    sources = []
-    for row in record.get("sources", ()):
-        clean = _report_value(row)
-        page = source_metadata._catalogue_link(row.get("page"))
-        if page:
-            clean["page"] = page
-        sources.append(clean)
-    if sources:
+    if sources := report_sources(record.get("sources", ())):
         report["sources"] = sources
     references = []
     for row in record.get("references", ()):
@@ -222,6 +247,13 @@ def _record_is_valid(item):
     for key in ("parameters", "defaults", "measures", "names", "units"):
         if key in item and not isinstance(item[key], dict):
             return False
+    enums = item.get("enum_selections", {})
+    if not isinstance(enums, dict) or not all(
+            isinstance(key, str) and isinstance(rows, list) and all(
+                isinstance(row, dict) and type(row.get("index")) is int
+                and "label" in row and (row["label"] is None or isinstance(row["label"], str)) for row in rows)
+            for key, rows in enums.items()):
+        return False
     for key in ("messages", "warnings", "omitted", "not_made"):
         if key in item and (not isinstance(item[key], list) or not all(isinstance(value, str) for value in item[key])):
             return False
@@ -259,7 +291,8 @@ def find(run_id, project=None):
 
 
 def for_layer(layer):
-    return find(str(layer.customProperty(LAYER_PROPERTY, ""))) if layer is not None else None
+    run_id = str(layer.customProperty(LAYER_PROPERTY, "")) if layer is not None else ""
+    return find(run_id) if _TRACE_ID.fullmatch(run_id) else None
 
 
 def attach_reference(run_id, value, project):
@@ -293,6 +326,7 @@ class ProcessingAttempt:
         self.project_changed = False
         self.output_types = {}
         self.requested_ndvi_extent = None
+        self.zonal_statistics = ()
         self.record = {
             "run_id": uuid4().hex, "algorithm_id": tools._plain(algorithm_id, 200),
             "started": datetime.now(timezone.utc).isoformat(), "qgis_version": Qgis.QGIS_VERSION,
@@ -344,11 +378,11 @@ class ProcessingAttempt:
                     sources[key] = source
         if sources:
             self.record["sources"] = list(sources.values())
-        parameters, defaults, masked = {}, {}, []
+        parameters, defaults, masked, enums = {}, {}, [], {}
         for key, item in definitions.items():
             if item.type() in LAYER_DESTINATIONS:
                 if key in given:
-                    parameters[key] = given[key]
+                    parameters[key] = layer_destination_choice(given[key])
                 continue
             if item.type() in FILE_DESTINATIONS or (tools._hidden(item) and key not in values):
                 continue
@@ -362,17 +396,28 @@ class ProcessingAttempt:
                 parameters[key] = safe
             else:
                 defaults[key] = safe
+            if safe is not None and item.type() == "enum":
+                try:
+                    options = item.options()
+                    selected = (QgsProcessingParameters.parameterAsEnums(item, values, context) if item.allowMultiple()
+                                else [QgsProcessingParameters.parameterAsEnum(item, values, context)])
+                    if all(type(index) is int and 0 <= index < len(options) for index in selected):
+                        enums[key] = [{"index": index, "label": _safe(str(options[index]))} for index in selected]
+                except (ValueError, RuntimeError, TypeError):
+                    logger.debug("Could not record Processing choices for %s", key, exc_info=True)
         self.record.update(parameters=parameters, defaults=defaults, omitted=masked,
                            names={key: tools._plain(str(value), 200) for key, value in (names or {}).items()
                                   if key in definitions and definitions[key].type() in LAYER_DESTINATIONS})
+        if enums:
+            self.record["enum_selections"] = enums
         if algorithm.id() in SERVICE_AREAS:
             units = {"DEFAULT_SPEED": "km/h", "POINT_TOLERANCE": "m", "TOLERANCE": "m"}
             if parameters.get("STRATEGY", defaults.get("STRATEGY")) == 1:
                 units.update(TRAVEL_COST2="h", TRAVEL_COST="h")
             self.record["units"] = {key: unit for key, unit in units.items() if key in parameters or key in defaults}
+        elif algorithm.id() == ZONAL_STATISTICS:
+            self.zonal_statistics = QgsProcessingParameters.parameterAsEnums(definitions["STATISTICS"], values, context)
         elif algorithm.id() == "filtermate:ndvi" and values.get("EXTENT"):
-            from qgis.core import QgsProcessingParameters
-
             red = self.project.mapLayer(values.get("RED", ""))
             if red is not None:
                 try:
@@ -383,7 +428,7 @@ class ProcessingAttempt:
 
     def layer(self, row, layer):
         self.record["layers"].append({key: row[key] for key in ("output", "layer_id", "name", "layer_kind")})
-        source_metadata.keep(layer, self.record.get("sources", []))
+        source_metadata.keep_lineage(layer, self.record.get("sources", []))
         output = row["output"]
         try:
             checks = output_checks(row, layer, self.output_types.get(output))
@@ -399,6 +444,15 @@ class ProcessingAttempt:
                 checks.append(service_area_check(row, layer))
             elif algorithm == "filtermate:ndvi" and row["layer_kind"] == "raster":
                 checks.extend(ndvi_checks(row, layer, self.requested_ndvi_extent))
+            elif algorithm == ZONAL_STATISTICS and row["layer_kind"] == "vector":
+                observed = processing_checks.zonal_result_coverage(layer, self.zonal_statistics)
+                status = "unverified"
+                if observed and observed["zones_without_values"]:
+                    status = "mismatch"
+                elif observed and observed["complete"] and observed["zones_checked"]:
+                    status = "passed"
+                checks.append(_check(output, "zonal_raster_coverage", observed, 0, status))
+                row["zonal_coverage"] = dict(observed or {}, status=status)
         except (ValueError, RuntimeError, TypeError):
             logger.debug("Could not inspect Processing result %s for %s", output, algorithm, exc_info=True)
             if not any(item["rule"] == "inspection" for item in checks):

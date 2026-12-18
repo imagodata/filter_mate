@@ -12,29 +12,99 @@ from dataclasses import dataclass, field, replace
 from typing import Callable, Collection, Dict, List, Optional, Protocol, Sequence, Tuple, Union
 
 from .compaction import _size, compact, trim_results
+from .filtered_zip import filtered_zip
 from .mcp_client import PREFIX as CONNECTOR_TOOL_PREFIX
 from .messages import (
-    ROLE_ASSISTANT, ROLE_USER, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_TOOL_USE, Message, ProviderError, StreamFailure,
-    TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
+    ROLE_ASSISTANT, ROLE_USER, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_THINKING_ONLY, STOP_TOOL_USE, Message, OpaquePart,
+    ProviderError, StreamFailure, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
+)
+from .open_data import (
+    catalogue_year_findings, file_availability_findings, layer_wfs_copy_findings,
+    wfs_acquisition_findings, wfs_availability_findings,
+)
+from .preoffer import requested_read_tools, wants_filtered_zip
+from .processing_policy import (
+    local_catalogue_findings, local_diagnosis_findings, processing_run_findings, zonal_result_findings,
 )
 from .providers.base import HttpRequest, Provider
 from .skills import loaded_skill_key, loaded_skills
-from .tool_catalog import ToolSpec, documented_arguments
+from .source_search import qgis_plugin_findings
+from .tool_catalog import (
+    CHECK_DATASET_FILE, FILTER_AND_EXPORT_ZIP, SEARCH_DATASETS, SHOW_SETTINGS_LINK, ToolSpec, documented_arguments,
+)
 from .tool_executor import ToolExecutor, skill_noted
 from .tool_schema import for_model
 
 STATUS_DONE = "done"
+STATUS_CONTINUE = "continue"
 STATUS_RUN_TOOLS = "run_tools"
 STATUS_STOPPED = "stopped"
 
 REASON_TURN_LIMIT = "turn_limit"
 REASON_TRUNCATED = "truncated"
 REASON_REFUSED = "refused"
+REASON_NO_ANSWER = "no_answer"
 
 # Why a request broke off before its end, as the note left in the conversation says it.
 CAUSE_FAILED = "failed"
 CAUSE_STOPPED = "stopped"
 CAUSE_REFUSED = "refused"
+
+_READ_GUIDANCE = {
+    SHOW_SETTINGS_LINK: ("For the user's request to see the Sources settings, call show_settings_link with "
+                         'target "sources". The button completes this read-only navigation. The user controls it.'),
+    "processing_history": ("Read the recorded run for the named output with processing_history. Base the reply on its "
+                           "checks, exact source IDs and report availability."),
+    SEARCH_DATASETS: ("Start with one search_datasets call to the primary catalogue. Set fallback.platform to the "
+                      "requested alternative and fallback.year to the user's target year. The tool reuses the query "
+                      "for the alternative when needed and returns separate observations for each catalogue."),
+}
+
+_REGISTRY_SCOPE = ("For a local capability check, report the catalogue result and its scope. "
+                   "Name an exact algorithm ID only if a catalogue match or its signature verified it. "
+                   "When the user only asked for a local check, conclude with the local observations. "
+                   "When the current request also asked for official plugin candidates, cite the links returned "
+                   "by that repository search. This registry result only describes the running QGIS session.")
+_FILTERED_ZIP_GUIDANCE = (
+    "For one filtered vector layer in a GeoPackage ZIP, make filter_and_export_zip your next write. "
+    "Once you know the layer and its fields, pass the expression to that tool. Read the field type if needed and "
+    "quote text codes as string literals, including administrative codes stored as text. The tool verifies and "
+    "applies the filter before export with the usual permissions for both steps. Preview the expression separately "
+    "when it is uncertain or the user requests a preview. Use styles qml for QGIS styles."
+)
+
+_RESULT_FINDINGS = {
+    SEARCH_DATASETS: (catalogue_year_findings,
+                      "Report each portal separately and say what the returned results establish. "
+                      "For an unavailable portal, keep availability of the requested year unknown. "
+                      "End a completed comparison with the separate findings for each portal."),
+    "search_open_data": (wfs_availability_findings,
+                         "In your answer give the exact counts from the WFS check and distinguish the server's count "
+                         "from QGIS's read. Keep sample results and full coverage separate."),
+    CHECK_DATASET_FILE: (file_availability_findings,
+                         "State how many features or pixels QGIS sampled, the bounds relation and the limits of the sample. "
+                         "For one vector feature, state that QGIS sampled one feature and the total feature count in "
+                         "the area is unknown. Use entité vectorielle in French."),
+    "add_service_layer": (wfs_acquisition_findings,
+                          "If the request is only to add this layer, finish with the layer name, the area used and the "
+                          "confirmed acquisition mode. Inspect, zoom or filter only when needed for a requested step."),
+    "describe_layer": (layer_wfs_copy_findings,
+                       "Distinguish the reported count from the copied count. Describe bounds exclusions only when "
+                       "the checks recorded them. When the cause is unverified, report the counts and the uncertainty."),
+    "run_algorithm": (zonal_result_findings,
+                       "Report the created layer and recorded coverage. Name the mean field if the result has one. "
+                       "When the user only asked for the calculation, finish with those facts."),
+    "processing_history": (processing_run_findings,
+                           "Quote recorded source identifiers exactly and report any discrepancy requested by the user. "
+                           "Use recorded page URLs exactly. Use the observations in the trace to explain the scope "
+                           "of a coverage check and the effect of missing values."),
+    "processing_catalogue": (local_catalogue_findings, _REGISTRY_SCOPE),
+    "diagnose_processing": (local_diagnosis_findings, _REGISTRY_SCOPE),
+    "search_processing_extensions": (qgis_plugin_findings,
+                                     "Cite the official QGIS link for each candidate you discuss. "
+                                     "Report the observed local state. Treat repository entries as candidates. "
+                                     "Report algorithm IDs and output geometries only when verified for that plugin."),
+}
 
 
 @dataclass(frozen=True)
@@ -117,17 +187,26 @@ NOT_RUN = "Not run: the request was stopped before this call."
 IMAGE_GONE = " (An image of the map came with this answer; it is no longer sent: call the tool again to see it.)"
 
 
-def _without_images(message: Message) -> Message:
-    """An image goes with the request it was taken in only: sent again with each later one, it would weigh on all."""
-    if not any(isinstance(part, ToolResultPart) and part.images for part in message.parts):
-        return message
-    return Message(message.role, tuple(
+def _without_request_parts(message: Message) -> Message:
+    """Keep request-only images and provider blocks out of subsequent requests."""
+    parts = tuple(
         ToolResultPart(part.call_id, part.content + IMAGE_GONE, part.is_error)
-        if isinstance(part, ToolResultPart) and part.images else part for part in message.parts))
+        if isinstance(part, ToolResultPart) and part.images else part
+        for part in message.parts if not (isinstance(part, OpaquePart) and part.transient))
+    return message if parts == message.parts else Message(message.role, parts)
 
 
 def _holds_results(message: Message) -> bool:
     return message.role == ROLE_USER and any(isinstance(part, ToolResultPart) for part in message.parts)
+
+
+def _failed_batch(asked: Message, answered: Message):
+    calls = asked.tool_calls
+    results = [part for part in answered.parts if isinstance(part, ToolResultPart)]
+    if not calls or len(calls) != len(results) or any(not part.is_error for part in results):
+        return None
+    # Provider call IDs change on each retry. Arguments and the actual errors describe the attempted work.
+    return [(replace(_documented(call), call_id=""), result.content) for call, result in zip(calls, results)]
 
 
 class AgentSession:
@@ -155,6 +234,9 @@ class AgentSession:
         self._messages: List[Message] = []
         self._turns = 0
         self._request_start = 0
+        self._summary_only = False
+        self._zip_pending = False
+        self._requested_reads: set[str] = set()
         self.usage = Usage()
         # Requests summed up so far, to say so in the interface.
         self.summarized = 0
@@ -223,7 +305,7 @@ class AgentSession:
         A conversation past ``max_history_chars`` first loses its oldest requests, summed up in their place.
         """
         first = not self._messages or self._restored
-        self._messages = [_without_images(message) for message in self._messages]
+        self._messages = [_without_request_parts(message) for message in self._messages]
         writes = list(self._writers)
         trimmed = 0
         size = sum(_size(message) for message in self._messages)
@@ -250,6 +332,9 @@ class AgentSession:
         self._messages.append(Message(ROLE_USER, parts))
         self._restored = False
         self._turns = 0
+        self._summary_only = False
+        self._zip_pending = wants_filtered_zip(text)
+        self._requested_reads = requested_read_tools(text)
         begin = getattr(self._provider, 'begin_request', None)
         if callable(begin):
             begin()
@@ -260,8 +345,12 @@ class AgentSession:
         This only builds the call: the executor still validates availability, permissions and user-skill review.
         It costs no model turn and grants no permission.
         """
-        # 9 letters and digits, as preload_skills: Mistral refuses any other form of id (a 400, and the request is lost)
-        call = ToolCallPart('us' + uuid.uuid4().hex[:7], 'load_skill', {'name': name})
+        return self.request_tool('load_skill', {'name': name})
+
+    def request_tool(self, name: str, arguments: dict) -> ToolCallPart:
+        """Record an explicit request as a normal tool exchange before calling the model."""
+        # 9 letters and digits, as preload_skills: Mistral refuses any other form of id.
+        call = ToolCallPart('us' + uuid.uuid4().hex[:7], name, arguments)
         self._messages.append(Message(ROLE_ASSISTANT, (call,)))
         return call
 
@@ -295,6 +384,9 @@ class AgentSession:
         Keep the request's undo boundary, history budget and turn limit: this continues the same exchange.
         """
         self._messages.append(Message(ROLE_USER, (TextPart(text),)))
+        self._summary_only = False
+        self._zip_pending = False
+        self._requested_reads = requested_read_tools(text)
 
     def keep_partial_answer(self, text: str) -> None:
         """Keep the text already shown before a user correction interrupts the provider stream."""
@@ -402,8 +494,21 @@ class AgentSession:
         hook = getattr(self._provider, 'retry_request', None)
         return hook(error) is not False if callable(hook) else True
 
-    def next_request(self) -> HttpRequest:
-        return self._provider.build_request(self._system, self._messages, self._tools)
+    def next_request(self, *, allows_tool: Optional[Callable[[ToolSpec], bool]] = None,
+                     system: Optional[str] = None) -> HttpRequest:
+        """Build this turn's request while keeping the conversation's tools and history."""
+        instructions = self._system if system is None else system
+        if self._summary_only:
+            instructions += ("\n\nGive a short answer in the user's language using the tool results already returned. "
+                             "Report which actions succeeded, which failed, and what remains pending.")
+            return self._provider.build_request(instructions, self._messages, ())
+        tools = tuple(tool for tool in self._tools if allows_tool(tool)) if allows_tool is not None else self._tools
+        hints = [_READ_GUIDANCE[tool.name] for tool in tools if tool.name in self._requested_reads]
+        if self._zip_pending and any(tool.name == FILTER_AND_EXPORT_ZIP for tool in tools):
+            hints.append(_FILTERED_ZIP_GUIDANCE)
+        if hints:
+            instructions += "\n\n" + "\n".join(hints)
+        return self._provider.build_request(instructions, self._messages, tools)
 
     def new_parser(self):
         return self._provider.new_parser()
@@ -420,6 +525,18 @@ class AgentSession:
         calls = turn.message.tool_calls
         if turn.stop_reason == STOP_REFUSAL:
             return TurnDecision(STATUS_STOPPED, reason=REASON_REFUSED, kept=self.interrupt_request(CAUSE_REFUSED))
+        if self._summary_only and calls:
+            return TurnDecision(STATUS_STOPPED, reason=REASON_NO_ANSWER, kept=self._changes_done())
+        if turn.stop_reason == STOP_THINKING_ONLY:
+            if not self._summary_only and self._turns < self._limits.max_model_turns:
+                # After an attempted write, ask only for a report. A model repeating its last call cannot run it again.
+                self._summary_only = any(call.name in self._writers for message in self._messages[self._request_start:]
+                                         for call in message.tool_calls)
+                resume = getattr(self._provider, "continue_after_thinking", None)
+                lower_effort = callable(resume) and resume()
+                if self._summary_only or lower_effort:
+                    return TurnDecision(STATUS_CONTINUE)
+            return TurnDecision(STATUS_STOPPED, reason=REASON_NO_ANSWER, kept=self._changes_done())
         if calls and turn.stop_reason != STOP_TOOL_USE:
             return TurnDecision(STATUS_STOPPED, text=turn.message.text, reason=REASON_TRUNCATED)
         if calls:
@@ -461,10 +578,35 @@ class AgentSession:
                 shortened.append(result)
             results = shortened
         parts = tuple(results)
+        for call, result in zip(calls, results):
+            self._requested_reads.discard(call.name)
+            if result.is_error or call.name not in _RESULT_FINDINGS:
+                continue
+            report, instruction = _RESULT_FINDINGS[call.name]
+            try:
+                findings = report(json.loads(result.content))
+            except ValueError:
+                continue
+            if findings:
+                parts += (TextPart(f"Use these findings in the user's language. {instruction}\n" + "\n".join(findings)),)
+        if self._zip_pending:
+            if any(call.name in ("export_layers", FILTER_AND_EXPORT_ZIP) for call in calls):
+                self._zip_pending = False
+            elif any(call.name == "apply_filter" and not result.is_error for call, result in zip(calls, results)):
+                self._zip_pending = False
+                parts += (TextPart("The filter succeeded. If the requested ZIP is still due, call export_layers "
+                                   "for the filtered layer with zip true and the requested style. "
+                                   "Use the applied filter as expected_subset. Then report the actual delivery."),)
         left = self._limits.max_model_turns - self._turns
         if 0 < left <= self._limits.warn_turns_left:
             parts += (TextPart(TURNS_LEFT_NOTE.format(left)),)
         self._messages.append(Message(ROLE_USER, parts))
+        if self._turns >= 3 and results and all(result.is_error for result in results):
+            recent = self._messages[max(self._request_start + 1, len(self._messages) - 6):]
+            if len(recent) == 6 and (last := _failed_batch(*recent[4:])) is not None:
+                # Give the model chances to correct an error, then let it explain an unchanged failure.
+                if last == _failed_batch(*recent[:2]) == _failed_batch(*recent[2:4]):
+                    self._summary_only = True
 
     def assistant_text(self) -> str:
         """Text of the last answer of the model."""
@@ -521,10 +663,14 @@ def run_exchange(session: AgentSession, text: str, transport: Transport, executo
             return result
         decision = session.accept_turn(turn)
         result.decision = decision
+        if decision.status == STATUS_CONTINUE:
+            continue
         if decision.status != STATUS_RUN_TOOLS:
             return result
 
         def run(call: ToolCallPart) -> ToolResultPart:
+            if call.name == FILTER_AND_EXPORT_ZIP:
+                return executor.execute(call, handler=lambda args: filtered_zip(call.call_id, args, run))
             if executor.needs_confirmation(call):
                 result.confirmations.append(call)
                 if not confirm(call):

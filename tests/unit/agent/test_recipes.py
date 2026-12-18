@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from core.agent import library
 from core.agent.permissions import AGENT_OWN, ASK, PermissionPolicy, REFUSE, RUN
 from core.agent.postures import ACT, AUTO, PROPOSE, RESPOND, posture_level
 from core.agent.recipes import (
@@ -16,6 +17,32 @@ from core.agent.system_prompt import SYSTEM_PROMPT
 from core.agent.tool_catalog import CHAT_ONLY, REMOVE_RECIPE, RUN_RECIPE, SAVE_RECIPE, ToolSpec, chat_tools
 
 pytestmark = pytest.mark.unit
+
+
+def test_collection_export_verifies_the_revision_and_keeps_older_files_readable():
+    original = next(row for row in library.BUILT_IN if row["id"] == "territorial-study")
+    encoded = library.write_collection(original)
+    document = json.loads(encoded)
+    assert library.read_collection(json.dumps(original).encode()) == library.read_collection(encoded)
+    assert document["revision"] == library.revision(library.collection(original))
+    document["recipe"]["roles"][0]["fields"] = ["building_id"]
+    with pytest.raises(ValueError, match="declared revision"):
+        library.read_collection(json.dumps(document).encode())
+    document.pop("revision")
+    updated = library.read_collection(library.write_collection(document))
+    assert updated["recipe"]["roles"][0]["fields"] == ["building_id"]
+
+
+def test_manual_collection_copy_keeps_its_origin_and_requires_a_distinct_name():
+    origin = {"id": "territorial-study", "revision": "a" * 64,
+              "roles": [{"parameter": "INPUT", "label": "Buildings", "geometry": "polygon", "fields": ["id"]}]}
+    step = {"tool": "run_algorithm", "arguments": {"algorithm_id": "native:intersection"}, "label": "Intersection"}
+    copies = saved([], "Municipal study", "Review buildings", [step], collection=origin)
+    assert parse(dumps(copies)) == copies and copies[0]["collection"] == origin
+    with pytest.raises(RecipeError, match="distinct name"):
+        saved(copies, "municipal study", "Review buildings", [step], collection=origin)
+    invalid = dict(copies[0], collection=dict(origin, revision="invalid"))
+    assert parse(dumps([invalid])) == []
 
 
 def _tools():

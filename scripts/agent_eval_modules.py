@@ -4,11 +4,9 @@ This checks descriptions, destinations and order. It does not simulate Qt, proje
 spatial filtering or Undo; those belong to the QGIS benches. A spatial fixture names its stable ``key``
 explicitly: sample values alone cannot prove that a field uniquely identifies every feature.
 """
-import copy
 
-from agent import widgets
 from agent.tool_executor import ToolFailure
-from modules import kinds, model
+from modules import kinds, model, split
 from modules.errors import WidgetError
 
 
@@ -18,7 +16,6 @@ class SimulatedPanels:
         self.modules = []
         for panel in setup.get("modules", []):
             self.modules = model.with_module(self.modules, panel)
-        self.widgets = copy.deepcopy(setup.get("widgets", []))
 
     def _panel(self, reference):
         for panel in self.modules:
@@ -54,9 +51,6 @@ class SimulatedPanels:
         options = dict(aggregate=args.get("aggregate", ""), values=values, numeric=numeric,
                        minimum=min(numbers) if numbers else None, maximum=max(numbers) if numbers else None,
                        integer=bool(numbers) and all(isinstance(value, int) for value in numbers))
-        if panel is None:
-            return widgets.make(self.widgets, kind, layer["id"], name, title=args.get("title", ""),
-                                field=field, **options)
         if descriptor.role == kinds.FIELD and any(row["layer_id"] == layer["id"] and row["field"] == field
                                                   and kinds.get(row["kind"]) is not None
                                                   and kinds.get(row["kind"]).role == kinds.FIELD
@@ -85,11 +79,13 @@ class SimulatedPanels:
             options.update(key=key, display=display, targets=targets,
                            predicates=args.get("predicates", ["Intersect"]), buffer=args.get("buffer", 0))
         base = dict(id=model.new_row_id(panel), kind=kind, layer_id=layer["id"], layer_name=name,
-                    field=field, title=args.get("title", ""), show_title=False)
+                    field=field, title=args.get("title", ""),
+                    show_title=bool(args.get("show_title", kinds.named_when_new(kind))))  # as rows.create_row
         return descriptor.make(base, **options)
 
     def summary(self):
         return [dict(id=panel["id"], title=panel["title"], place=panel["place"], layout=panel.get("layout", "rows"),
+                     auto=panel.get("auto") is True,
                      rows=[dict({key: row.get(key, True if key == "on" else "")
                                  for key in ("id", "kind", "title", "layer_name", "on")},
                                 **(kinds.get(row["kind"]).summary(row, True) if kinds.get(row["kind"]) else {}))
@@ -102,9 +98,9 @@ class SimulatedPanels:
             raise ToolFailure(str(exc)) from None
 
     def _run(self, name, args):
-        made = None
+        made, created = None, None
         if name == "create_module":
-            panel = model.make_module(self.modules, **args)
+            panel = model.make_module(self.modules, **dict({"auto": True}, **args))  # as ModuleTools: auto unless said
             self.modules = model.with_module(self.modules, panel)
             module_id = panel["id"]
         elif name == "set_module":
@@ -119,26 +115,42 @@ class SimulatedPanels:
             return {"modules": self.summary()}
         elif name == "create_widget":
             reference = args.get("module", args.get("module_id", ""))
-            panel = self._panel(reference) if reference else None
+            # Without a panel: the one open (none on the bench), else a new one named after the layer that applies
+            # by itself, as adapters/agent/modules_tools.py makes it.
+            modules = self.modules
+            panel = self._panel(reference) if reference else model.make_module(
+                modules, self.project._layer(args["layer"])[0], auto=True)
+            if not reference:
+                modules = model.with_module(modules, panel)
             row = self._row(args, panel)
-            if panel is None:
-                self.widgets.append(row)
-                return {"widget": copy.deepcopy(row), "widgets": widgets.summary(self.widgets)}
             module_id, made = panel["id"], row["id"]
-            self.modules = model.with_row(self.modules, module_id, row, args.get("position"))
+            self.modules = model.with_row(modules, module_id, row, args.get("position"))
         elif name == "remove_widget":
             row_id = args["widget_id"]
             if "." not in row_id:
-                self.widgets = [row for row in self.widgets if row["id"] != row_id]
-                return {"widgets": widgets.summary(self.widgets)}
+                raise ToolFailure("A widget id names its custom panel (m1.w1): see the custom tabs of the project.")
             module_id = row_id.split(".")[0]
             self.modules = model.without_row(self.modules, row_id)
+        elif name == "split_module":
+            # As adapters/agent/modules_tools.py splits a panel, in English (the dock translates the titles).
+            panel = self._panel(args["module_id"])
+            module_id = panel["id"]
+            if args.get("parts") is not None:
+                found = split.chosen(panel, args["parts"])
+            else:
+                found = split.proposal(panel, room=model.MAX_MODULES - len(self.modules))
+                if found is None:
+                    raise ToolFailure(f"The custom panel {panel['title']} ({module_id}) holds {len(panel['rows'])} "
+                                      f"widgets: FilterMate proposes no split. Nothing was changed.")
+            self.modules, created = split.made(self.modules, module_id, found)
         else:
             raise ToolFailure("Unknown custom panel tool.")
         summaries = self.summary()
         answer = {"modules": summaries, "module": next(panel for panel in summaries if panel["id"] == module_id)}
         if made:
             answer["widget"] = next(row for row in answer["module"]["rows"] if row["id"] == made)
+        if created is not None:
+            answer.update(created=list(created), how=found.how)
         return answer
 
 

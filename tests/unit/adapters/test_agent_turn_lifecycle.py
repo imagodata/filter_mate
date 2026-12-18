@@ -57,9 +57,6 @@ class Effects:
     def before_call(self, call, step=0):
         pass
 
-    def keep_widgets(self, attempt):
-        pass
-
     def finish(self):
         return (("notes", "", (), ("a note",)),) if self._turn else ()
 
@@ -204,26 +201,6 @@ def test_an_unrecorded_call_is_warned_where_operators_look(monkeypatch, checkpoi
     assert "apply_filter" in caplog.text and "undo restores the filters" in caplog.text
 
 
-def test_a_filter_let_run_hands_its_widgets_to_the_turn(monkeypatch, checkpoint_module):
-    """Audit of 2026-11-30 (L7): the capture of a filter dropped, the widgets it read (or not) stay the turn's, never
-    read again after the filter moved them."""
-    kept = []
-
-    class Failing(Effects):
-        def before_call(self, call, step=0):
-            self.read = "before"
-            raise ValueError("not serialisable")
-
-        def keep_widgets(self, attempt):
-            kept.append((self, getattr(attempt, "read", None)))
-
-    checkpoint_module._test_holder.project = Project([Layer("roads")])
-    monkeypatch.setattr(checkpoint_module, "EffectsRecorder", Failing)
-    checkpoint = checkpoint_module.TurnCheckpoint()
-    checkpoint.begin(types.SimpleNamespace(name="apply_filter", arguments={}))
-    assert kept == [(checkpoint._effects, "before")]
-
-
 def test_a_turn_kept_open_is_recorded(checkpoint_module):
     holder, history = checkpoint_module._test_holder, checkpoint_module._test_service.history
     layer = Layer("roads")
@@ -340,6 +317,7 @@ def test_a_count_widget_does_not_count_a_web_service(monkeypatch, packages):
     """2026-11-12: featureCount() of a WFS layer can be a request to its server, at each refresh of the widgets."""
     _module(monkeypatch, ".adapters.qgis.source_capability_probe", counts_cheaply=lambda layer: not layer.remote)
     _module(monkeypatch, ".adapters.qgis.feature_count", exact_feature_count=lambda layer: layer.featureCount())
+    _module(monkeypatch, ".adapters.qgis.point_cloud_capability", is_point_cloud_layer=lambda layer: False)
     for name in ("qgis.PyQt.QtCore",):
         monkeypatch.setitem(sys.modules, name, MagicMock())
     module = _load(monkeypatch, "adapters.agent.agent_widgets", "adapters/agent/agent_widgets.py")

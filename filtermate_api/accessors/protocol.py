@@ -302,7 +302,8 @@ class FilterMateAccessor(Protocol):
         """Set export options of the project in FilterMate's EXPORTING panel, all or none."""
         ...
 
-    def add_layer(self, source: str, name: str = "", kind: str = "vector") -> LayerSummary:
+    def add_layer(self, source: str, name: str = "", kind: str = "vector",
+                  fallback_from: Optional[Dict[str, Any]] = None) -> LayerSummary:
         """Add a layer from a file or a public https URL; raises FilterRejected on any other source."""
         ...
 
@@ -311,13 +312,13 @@ class FilterMateAccessor(Protocol):
         ...
 
     def search_open_data(self, query: str, platform: str = "datagouv", limit: int = 10,
-                         extra_domains: Optional[str] = None) -> OpenDataResult:
+                         extra_domains: Optional[str] = None, area=None, resource_url: Optional[str] = None) -> OpenDataResult:
         """Datasets of an allowed platform; raises FilterRejected on a platform not allowed or unreachable."""
         ...
 
     def add_service_layer(self, platform: str, typename: str, name: str = "",
                           extra_domains: Optional[str] = None, area: Optional[str] = None,
-                          filter: str = "") -> AddedServiceLayer:
+                          filter: str = "", fallback_from: Optional[Dict[str, Any]] = None) -> AddedServiceLayer:
         """Add a layer of a WFS platform; raises FilterRejected when it does not offer it."""
         ...
 
@@ -347,8 +348,11 @@ class FilterMateAccessor(Protocol):
 
     def add_osm_features(self, platform: str, tags: List[Dict[str, Any]], extent_wkt: str = "", crs: str = "",
                          geometry: str = "as_mapped", name: str = "",
-                         extra_domains: Optional[str] = None, area: Optional[str] = None) -> OsmResult:
-        """Add the OpenStreetMap features that carry given tags in an area; raises FilterRejected when refused."""
+                         extra_domains: Optional[str] = None, area: Optional[str] = None,
+                         fallbacks: Optional[List[str]] = None) -> OsmResult:
+        """Add the OpenStreetMap features that carry given tags in an area; raises FilterRejected when refused.
+
+        ``fallbacks``: other Overpass servers the caller may be answered by when ``platform`` is busy."""
         ...
 
     def check_osm(self, platform: str, extra_domains: Optional[str] = None) -> None:
@@ -382,7 +386,8 @@ class FilterMateAccessor(Protocol):
 
     def search_imagery(self, bbox: Optional[List[float]] = None, start: str = "", end: str = "", max_cloud: float = 20.0,
                        collections: Optional[List[str]] = None, limit: int = 5, platform: str = "earth_search",
-                       extra_domains: Optional[str] = None, area: Optional[str] = None) -> OpenDataResult:
+                       extra_domains: Optional[str] = None, area: Optional[str] = None,
+                       fallback_platform: str = "", verify_assets: Optional[List[str]] = None) -> OpenDataResult:
         """Scenes of a STAC catalog; raises FilterRejected on a catalog not allowed or unreachable."""
         ...
 

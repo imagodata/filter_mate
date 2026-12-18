@@ -20,7 +20,9 @@ from urllib.parse import parse_qs
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from qgis.core import Qgis, QgsApplication, QgsProject, QgsVectorLayer, QgsWkbTypes  # noqa: E402
+from qgis.core import (  # noqa: E402
+    Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsProject, QgsRectangle, QgsVectorLayer, QgsWkbTypes,
+)
 from qgis.PyQt.QtCore import QTimer  # noqa: E402
 
 RESULTS = []
@@ -134,7 +136,9 @@ def closed_ways_document():
 
 def serve_overpass(state):
     """An Overpass server on this machine. ``state``: ``status`` (what it answers), ``body`` (its document),
-    ``delay`` (seconds before it answers); what was asked is kept in ``state["asked"]``."""
+    ``delay`` (seconds before it answers); what was asked is kept in ``state["asked"]``. ``first`` (optional): the
+    statuses of its next answers, one per request, before ``status`` is answered again; ``retry_after``: the
+    ``Retry-After`` it sends with a status that is not 200."""
 
     class Overpass(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -157,20 +161,23 @@ def serve_overpass(state):
             length = int(self.headers.get("Content-Length") or 0)
             form = parse_qs(self.rfile.read(length).decode("utf-8"))
             state["asked"].append({"path": self.path, "query": (form.get("data") or [""])[0],
-                                   "type": self.headers.get("Content-Type", "")})
-            if state["delay"]:
-                time.sleep(state["delay"])
-            body = state["body"] if state["status"] == 200 else b"<html>busy</html>"
+                                   "type": self.headers.get("Content-Type", ""), "at": time.monotonic()})
             counting = "out count" in (form.get("data") or [""])[0]
-            if counting and state["status"] == 200:
+            if state["delay"] and not (counting and state.get("quick_count")):
+                time.sleep(state["delay"])
+            status = state["first"].pop(0) if state.get("first") else state["status"]
+            body = state["body"] if status == 200 else b"<html>busy</html>"
+            if counting and status == 200:
                 # What an Overpass server answers to ``out count`` (2026-11-29): the total of what the tags match.
-                body = json.dumps({"elements": [{"type": "count", "id": 0, "tags": {
+                body = state.get("count_body") or json.dumps({"elements": [{"type": "count", "id": 0, "tags": {
                     "nodes": "0", "ways": "0", "relations": "0", "total": str(state.get("count", 4))}}]}).encode()
-            self.send_response(state["status"])
-            if state["status"] in (301, 302, 307, 308):
+            self.send_response(status)
+            if status in (301, 302, 307, 308):
                 self.send_header("Location", "/elsewhere")
-            self.send_header("Content-Type", "application/json" if counting and state["status"] == 200 else
-                             "application/osm3s+xml" if state["status"] == 200 else "text/html")
+            if status != 200 and state.get("retry_after"):
+                self.send_header("Retry-After", str(state["retry_after"]))
+            self.send_header("Content-Type", "application/json" if counting and status == 200 else
+                             "application/osm3s+xml" if status == 200 else "text/html")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             try:
@@ -193,6 +200,413 @@ def kinds_of(project, made):
     return found
 
 
+REAL = {}  # the waits of the tool as the plugin ships them, kept by ``quick``
+
+
+def quick(osm_features, osm):
+    """The waits of the tool made short, for every check that is not about them: a busy server is asked again four
+    times in a fraction of a second, and two requests follow each other at once."""
+    REAL.setdefault("waits", (osm.WAITS_S, osm.RETRY_WINDOW_S, osm_features.SPACING_S))
+    osm_features.SPACING_S = 0.0
+    osm.WAITS_S = (0.02, 0.02, 0.02)
+
+
+def check_busy(project, work):
+    """Busy servers (2026-12-14): the tool waits and asks again, goes to another server the user enabled, spaces its
+    requests, and what it says at the end tells a model to stop. A model that read "busy" asked again eight times."""
+    from filter_mate.adapters.agent import bounded_http, data_store
+    from filter_mate.adapters.public_api import operations, osm_features
+    from filter_mate.core.agent import osm
+    from filter_mate.core.agent.sources import make_source, platform_domains, platform_name
+
+    quick(osm_features, osm)
+    waits, window, spacing = REAL["waits"]
+    states = [{"status": 200, "body": osm_document(), "delay": 0.0, "asked": []} for _ in range(2)]
+    servers = [serve_overpass(state) for state in states]
+    sources = [make_source(f"http://127.0.0.1:{server.server_address[1]}/api/interpreter", "overpass", f"Banc {index}")
+               for index, server in enumerate(servers)]
+    first, second = (platform_name(source) for source in sources)
+    domains = platform_domains(sources)
+    one, two = states
+    root = data_store.store_for(project).root
+
+    def kept():
+        from osgeo import gdal
+        return {name for name in (gdal.ReadDirRecursive(root) or []) if name.endswith("openstreetmap.gpkg")}
+
+    def ask(fallbacks=(), platform=first):
+        return osm_features.add_osm_features(platform, tags=HOSPITALS, extent_wkt=LYON, crs="EPSG:4326",
+                                             geometry="points", extra_domains=domains, fallbacks=list(fallbacks))
+
+    def sent(state):
+        return ["count" if "out count;" in row["query"] else "features" for row in state["asked"]]
+
+    def clear():
+        for state in states:
+            del state["asked"][:]
+            state.update(status=200, first=[], retry_after=0, delay=0.0, quick_count=False, count_body=b"",
+                         body=osm_document())
+        project.removeAllMapLayers()
+
+    try:
+        files = kept()
+        one["first"] = [429, 502]
+        made = ask()
+        check("busy: a server busy twice is asked again by the tool, and gives the features the third time",
+              made["feature_count"] == 2 and made["platform"] == first and sent(one) == ["count", "count", "count", "features"]
+              and "was busy at first" in made["note"] and "of waiting" in made["note"], (made, sent(one)))
+        clear()
+        one["first"] = [200, 504]  # counted, then busy for the features
+        made = ask()
+        check("busy: once counted, the features alone are asked again",
+              made["feature_count"] == 2 and sent(one) == ["count", "features", "features"], sent(one))
+        clear()
+        one["first"], one["retry_after"] = [429], 1
+        started = time.monotonic()
+        made = ask()
+        waited = time.monotonic() - started
+        check("busy: a server that says for how long it wants to be left alone is not asked before",
+              made["feature_count"] == 2 and 0.9 <= waited < 3.0
+              and one["asked"][1]["at"] - one["asked"][0]["at"] >= 0.9, round(waited, 2))
+        clear()
+        one["status"] = 429
+        started = time.monotonic()
+        made = ask(fallbacks=[second])
+        waited = time.monotonic() - started
+        check("fallback: a busy server is left for the next one the user enabled, at once",
+              made["feature_count"] == 2 and made["platform"] == second and sent(one) == ["count"]
+              and sent(two) == ["count", "features"] and f"{first}: " in made["note"]
+              and "too many requests (429)" in made["note"] and f"{second} answered in its place" in made["note"]
+              and "of waiting" not in made["note"] and waited < 2.0, (made, sent(one), sent(two), round(waited, 1)))
+        clear()
+        one["first"] = [200, 503]
+        one["status"] = 503
+        made = ask(fallbacks=[second])
+        check("fallback: counted by the first server, the features are asked of the second without counting again",
+              made["platform"] == second and sent(one) == ["count", "features"] and sent(two) == ["features"],
+              (sent(one), sent(two)))
+        clear()
+        check("fallback: a server that answers is the only one asked", ask(fallbacks=[second])["platform"] == first
+              and sent(two) == [] and "busy" not in ask(fallbacks=[second])["note"], sent(two))
+        clear()
+        one["status"] = 429
+        made = ask(fallbacks=[first, "overpass_nowhere", "datagouv", second])
+        check("fallback: the server named twice, a name that is none and a source of another kind take no place",
+              made["platform"] == second and sent(one) == ["count"], (made["platform"], sent(one)))
+        clear()
+        # A server that fails otherwise than busy is left for the next one too, and not asked again.
+        one["status"], two["status"] = 500, 503
+        said = refused(ask, fallbacks=[second])
+        check("fallback: a server that answers an error is asked once, the busy one to the end; both are said",
+              sent(one) == ["count"] and sent(two) == ["count"] * 4
+              and f"{first}, asked once: the server answered with an error (500)" in said
+              and f"{second}, asked 4 times: the server is busy (503)" in said and "Do not call add_osm_features again" in said
+              and "try again" not in said and "another" not in said, (said, sent(one), sent(two)))
+        clear()
+        one["status"], two["body"] = 429, b"<html>Welcome</html>" * 50
+        said = refused(ask, fallbacks=[second])
+        two["body"] = osm_document()
+        check("fallback: one that answers something else ends nothing: the busy server named is asked again",
+              # Counted by the second server, which then answers something else: the first is asked the features.
+              sent(one) == ["count"] + ["features"] * 3 and sent(two) == ["count", "features"]
+              and f"{second}, asked once: answered with something that is not OpenStreetMap data" in said
+              and f"{first}, asked 4 times: " in said
+              and "too many requests (429)" in said and "Do not call add_osm_features again" in said
+              and "try again" not in said, (said, sent(one), sent(two)))
+        clear()
+        margin = osm_features.COUNT_MARGIN_S
+        osm_features.COUNT_MARGIN_S = 1 - osm.COUNT_TIMEOUT_S  # one second to count
+        one["delay"] = 2.5
+        made = ask(fallbacks=[second])
+        one["delay"], osm_features.COUNT_MARGIN_S = 0.0, margin
+        check("fallback: a server too slow to count is left for the next one, the area is not said too large",
+              made["platform"] == second and made["feature_count"] == 2 and "could not even count" in made["note"]
+              and f"{second} answered in its place" in made["note"], made)
+        clear()
+        osm_features.COUNT_MARGIN_S = 1 - osm.COUNT_TIMEOUT_S
+        one["delay"] = 2.5
+        said = refused(ask)
+        one["delay"], osm_features.COUNT_MARGIN_S = 0.0, margin
+        check("a server alone too slow to count says so as before, once", "could not even count" in said
+              and "the area is too large for it" in said and sent(one) == ["count"], (said, sent(one)))
+        clear()
+        osm.WAITS_S = (0.2, 0.2, 0.2)
+        one["status"], one["retry_after"], two["status"] = 429, 2, 503
+        said = refused(ask, fallbacks=[second])
+        quick(osm_features, osm)
+        check("busy: a server that asked to be left alone is not asked before, while the other one is",
+              sent(one) == ["count"] and sent(two) == ["count"] * 4 and f"{first}, asked once: " in said
+              and f"{second}, asked 4 times: " in said and "after 1 s of waiting" in said, (said, sent(one), sent(two)))
+        clear()
+        layers, files = len(project.mapLayers()), kept()
+        one["status"], two["status"] = 429, 502
+        said = refused(ask, fallbacks=[second])
+        check("busy to the end: every server is asked four times, then the model is told to stop",
+              sent(one) == ["count"] * 4 and sent(two) == ["count"] * 4 and f"{first}, asked 4 times: " in said
+              and f"{second}, asked 4 times: " in said and "too many requests (429)" in said and "busy (502)" in said
+              and "Nothing was added" in said
+              and "Do not call add_osm_features again in this request" in said and "tell the user" in said
+              and "another" not in said and "try again" not in said
+              and len(project.mapLayers()) == layers and kept() == files, (said, sent(one), sent(two)))
+        clear()
+        one["status"] = 504
+        said = refused(ask)
+        check("busy to the end, one server enabled: the Sources tab is where another one is ticked",
+              sent(one) == ["count"] * 4 and "busy (504)" in said and "Do not call add_osm_features again" in said
+              and "one OpenStreetMap server could be asked" in said and "is enabled in the Sources tab" in said, said)
+        clear()
+        one["status"] = 400
+        said = refused(ask, fallbacks=[second])
+        check("a query refused (400) is refused by every server: asked once, of the first one only",
+              "refused the query (400)" in said and sent(one) == ["count"] and sent(two) == [], (said, sent(two)))
+        clear()
+        osm.WAITS_S, osm.RETRY_WINDOW_S = (1.0, 1.0, 1.0), 1.8
+        one["status"] = 429
+        said = refused(ask)
+        osm.RETRY_WINDOW_S = window
+        check("busy: past the time a call may wait, nothing more is asked", "asked 2 times" in said
+              and sent(one) == ["count"] * 2, (said, sent(one)))
+        clear()
+        osm.WAITS_S = waits  # the real waits: 5 s before the second round
+        one["status"] = 429
+        busy = []
+        stop = QTimer()
+        stop.setSingleShot(True)
+        stop.timeout.connect(lambda: (busy.append(operations.busy_reason()), bounded_http.abort_active()))
+        stop.start(600)
+        started = time.monotonic()
+        said = refused(ask)
+        waited = time.monotonic() - started
+        stop.stop()
+        check("busy: Stop ends the wait at once, nothing added, FilterMate free again",
+              said == "stopped" and waited < 2.5 and sent(one) == ["count"] and busy and "add_osm_features" in busy[0]
+              and operations.busy_reason() == "" and not bounded_http._ACTIVE and len(project.mapLayers()) == layers,
+              (said, round(waited, 1), busy))
+        clear()
+        quick(osm_features, osm)
+        osm_features.SPACING_S = 0.6
+        one["delay"] = 0.4  # the time of an answer is not counted in what is left between two requests
+        ask()
+        ask()
+        gaps = [later["at"] - sooner["at"] for sooner, later in zip(one["asked"], one["asked"][1:])]
+        osm_features.SPACING_S, one["delay"] = 0.0, 0.0
+        check("spacing: a server is left alone between the end of a request and the next, within a call or between two",
+              len(gaps) == 3 and min(gaps) >= 0.95, [round(gap, 2) for gap in gaps])
+        clear()
+        ask()
+        osm_features.SPACING_S = 5.0  # the next request waits for its turn
+        stop.start(400)
+        started = time.monotonic()
+        said = refused(ask)
+        waited = time.monotonic() - started
+        stop.stop()
+        osm_features.SPACING_S = 0.0
+        check("spacing: Stop ends the wait for its turn too", said == "stopped" and waited < 2.5
+              and operations.busy_reason() == "", (said, round(waited, 1)))
+        clear()
+        # The source a layer records is the server that gave its features, which is not always the one named.
+        from filter_mate.adapters.agent.source_metadata import sources_of
+        listed = osm_features.SERVERS
+        osm_features.SERVERS = listed + (osm.OverpassServer("banc_two", "Banc", osm_features._server(second, domains), ""),)
+        one["status"] = 429
+        try:
+            made = ask(fallbacks=[second])
+        finally:
+            osm_features.SERVERS = listed
+        source, = sources_of(project.mapLayer(made["layers"][0]["layer_id"]))
+        check("fallback: the layer records the server that gave its features, not the busy one named",
+              made["platform"] == second and source["platform"] == "banc_two", source)
+        clear()
+        # The same server under another writing of its name is one server: asked once a round, and said as alone.
+        one["status"] = 429
+        said = refused(ask, fallbacks=[first.upper(), first + "/"])
+        check("fallback: a server named again under another writing is not asked twice a round",
+              sent(one) == ["count"] * 4 and said.count(", asked 4 times: ") == 1
+              and "is enabled in the Sources tab" in said, (said, sent(one)))
+        clear()
+        # Two other servers at most: a list of ten sources ticked does not make ten servers asked in a row.
+        more = [{"status": 429, "body": osm_document(), "delay": 0.0, "asked": []} for _ in range(2)]
+        others = [serve_overpass(state) for state in more]
+        try:
+            added = [make_source(f"http://127.0.0.1:{server.server_address[1]}/api/interpreter", "overpass", "Banc")
+                     for server in others]
+            third, fourth = (platform_name(source) for source in added)
+            more[1]["status"] = 200  # the fourth would answer: it is never asked
+            one["status"], two["status"] = 429, 502
+            said = refused(osm_features.add_osm_features, first, tags=HOSPITALS, extent_wkt=LYON, crs="EPSG:4326",
+                           geometry="points", extra_domains=platform_domains(sources + added),
+                           fallbacks=[second, third, fourth])
+            check("fallback: two other servers at most are asked, whatever the user enabled",
+                  osm_features.MAX_FALLBACKS == 2 and sent(more[1]) == [] and sent(more[0]) == ["count"] * 4
+                  and said.count(", asked 4 times: ") == 3 and fourth not in said, (said, sent(more[0]), sent(more[1])))
+        finally:
+            for server in others:
+                server.shutdown()
+                server.server_close()
+        clear()
+        # --- what a second review found (2026-12-14) ---------------------------------------------------------------
+        timed_out = json.dumps({"elements": [], "remark": 'runtime error: Query timed out in "query" at line 3 after '
+                                                          '41 seconds.'}).encode()
+        one["count_body"] = two["count_body"] = timed_out
+        said = refused(ask, fallbacks=[second])
+        check("two servers that cannot count the area: the area is what is wrong, a smaller one is what to ask",
+              sent(one) == ["count"] and sent(two) == ["count"] and "the area is too large for them" in said
+              and "Ask a smaller area" in said and "Do not call" not in said and "could not answer right now" not in said
+              and f"{first}, asked once: could not count" in said, (said, sent(one), sent(two)))
+        clear()
+        one["count_body"], two["status"] = timed_out, 503
+        said = refused(ask, fallbacks=[second])
+        check("one too slow for the area, the other busy to the end: told to stop, and that a smaller area is lighter",
+              sent(one) == ["count"] and sent(two) == ["count"] * 4 and "Do not call add_osm_features again" in said
+              and "A smaller area, or fewer tags, is lighter" in said and "too large" not in said, (said, sent(one)))
+        clear()
+        one["count_body"] = json.dumps({"elements": [], "remark": "runtime error: open64: 0 Success /osm3s_osm_base "
+                                        "Dispatcher_Client::request_read_and_idx::timeout. The server is probably too "
+                                        "busy to handle your request."}).encode()
+        made = ask(fallbacks=[second])
+        check("a count that says the server too busy is a busy server, not an area too large",
+              made["platform"] == second and "too busy" in made["note"], made["note"])
+        clear()
+        one["count_body"], one["status"] = b"<html>no count here</html>", 200
+        one["first"] = [200, 429, 429]
+        made = ask()
+        check("a count that says nothing is not asked again of that server at every round",
+              made["feature_count"] == 2 and sent(one) == ["count", "features", "features", "features"], sent(one))
+        clear()
+        one["body"] = osm_document()[:-40]  # cut before its end
+        made = ask(fallbacks=[second])
+        check("an answer cut before its end is left for the next server, and nothing says to try again",
+              made["platform"] == second and f"{first}: the answer was cut before its end; " in made["note"]
+              and "try again" not in made["note"] and "another server" not in made["note"], made["note"])
+        clear()
+        one["body"] = two["body"] = osm_document()[:-40]
+        said = refused(ask, fallbacks=[second])
+        check("every answer cut: the model is told to stop, never to try again",
+              said.count("the answer was cut before its end") == 2 and "Do not call add_osm_features again" in said
+              and "try again" not in said and "ask another" not in said, said)
+        clear()
+        one["body"] = osm_document(remark='runtime error: Query timed out in "query" at line 3 after 61 seconds.')
+        said = refused(ask, fallbacks=[second])
+        check("a query the server ran out of time on is said at once: another server has the same limits",
+              "ran out of time" in said and sent(two) == [], (said, sent(two)))
+        clear()
+        one["body"] = osm_document(remark="runtime error: open64: 0 Success /osm3s_osm_base "
+                                          "Dispatcher_Client::request_read_and_idx::timeout. The server is probably "
+                                          "too busy to handle your request.")
+        made = ask(fallbacks=[second])
+        check("an answer that ends on a server too busy is a busy server: the next one is asked",
+              made["platform"] == second and "too busy" in made["note"], made["note"])
+        clear()
+        one["status"], two["body"] = 429, b"<?xml version='1.0'?>\n<osm version='0.6'>\n</osm>\n"
+        said = refused(ask, fallbacks=[second])
+        check("another server that holds nothing there: the refusal says which server answered",
+              "no feature with these tags" in said and f"{second} answered in its place" in said
+              and "too many requests (429)" in said, said)
+        clear()
+        one["status"], one["retry_after"] = 429, 3600
+        started = time.monotonic()
+        said = refused(ask)
+        check("a server that asks for an hour is not waited for, and the refusal says for how long it asked",
+              time.monotonic() - started < 2.0 and sent(one) == ["count"]
+              and "it asks to be left alone for 60 min" in said and "Do not call add_osm_features again" in said, said)
+        clear()
+        heavy = osm_features.MAX_BYTES
+        osm_features.MAX_BYTES = 300
+        said = refused(ask, fallbacks=[second])
+        osm_features.MAX_BYTES = heavy
+        check("an answer too large for the tool is said at once, no other server is asked for it",
+              "weighs more than" in said and sent(two) == [], (said, sent(two)))
+        clear()
+        capacity = data_store.AgentDataStore.check_capacity
+
+        def full(self, extra=0):
+            if extra:
+                raise ValueError("the disk of the temporary folder of QGIS would have less than 1 GB free")
+        data_store.AgentDataStore.check_capacity = full
+        try:
+            said = refused(ask, fallbacks=[second])
+        finally:
+            data_store.AgentDataStore.check_capacity = capacity
+        check("a full disk is no fault of a server: said as it is, at once, and no other server downloads it again",
+              said == "the disk of the temporary folder of QGIS would have less than 1 GB free" and sent(two) == []
+              and len(project.mapLayers()) == 0, (said, sent(two)))
+        clear()
+        one["delay"], one["quick_count"] = 1.0, True  # counted at once, slow to give the features
+        stop.start(300)
+        said = refused(ask, fallbacks=[second])
+        stop.stop()
+        check("Stop while the features come: stopped, and the next server is not asked",
+              said == "stopped" and sent(one) == ["count", "features"] and sent(two) == [], (said, sent(two)))
+        clear()
+        time.sleep(1.1)  # the request stopped ends on its server
+        clear()
+        handover = osm_features.HANDOVER_WINDOW_S
+        osm_features.HANDOVER_WINDOW_S = 0.3
+        one["delay"], one["status"] = 0.5, 500
+        said = refused(ask, fallbacks=[second])
+        osm_features.HANDOVER_WINDOW_S = handover
+        check("a server that took the whole time of a call is not followed by another, and is not said to be alone",
+              sent(one) == ["count"] and sent(two) == [] and f"{first}, asked once: " in said
+              and "Do not call add_osm_features again" in said and "could be asked" not in said, (said, sent(two)))
+        clear()
+        # A project closed while a server is waited for: said as such, and nothing more is asked of a server.
+        osm.WAITS_S = (0.6, 0.6, 0.6)
+        one["status"] = 429
+        close = QTimer()
+        close.setSingleShot(True)
+        close.timeout.connect(project.clear)
+        close.start(150)
+        said = refused(ask)
+        close.stop()
+        quick(osm_features, osm)
+        check("a project closed while a busy server is waited for: said as such, nothing more asked",
+              said == "the project was closed" and sent(one) == ["count"] and operations.busy_reason() == "",
+              (said, sent(one)))
+        clear()
+        one["delay"] = 0.5  # closed while the server counts: the features asked next have nowhere to go
+        close.start(150)
+        said = refused(ask)
+        close.stop()
+        one["delay"] = 0.0
+        check("a project closed during a request: said as such, never as a full disk",
+              said == "the project was closed" and len(project.mapLayers()) == 0, (said, sent(one)))
+        clear()
+        one["delay"], one["quick_count"] = 0.6, True  # closed while the features come
+        close.start(200)
+        said = refused(ask, fallbacks=[second])
+        close.stop()
+        check("a project closed while the features come: said as such, and no other server is asked",
+              said == "the project was closed" and sent(two) == [] and len(project.mapLayers()) == 0, (said, sent(two)))
+        clear()
+        root = data_store.store_for(project).root  # the store of the project opened since
+        servers[0].shutdown()
+        servers[0].server_close()
+        made = ask(fallbacks=[second])
+        check("fallback: a server that does not answer at all is left for the next one too",
+              made["platform"] == second and f"{first}: did not answer" in made["note"]
+              and f"{second} answered in its place" in made["note"], made)
+        clear()
+        two["status"] = 503
+        said = refused(ask, fallbacks=[second])
+        check("a silent server and a busy one: both are said, and the model is told to stop",
+              f"{first}, asked once: did not answer" in said and f"{second}, asked 4 times: the server is busy (503)" in said
+              and "Do not call add_osm_features again" in said and sent(two) == ["count"] * 4, said)
+        servers[1].shutdown()
+        servers[1].server_close()
+        said = refused(ask, fallbacks=[second])
+        check("no server reached: each one is said, asked once, and the model is told to stop",
+              said.count("did not answer") == 2 and said.count(", asked once: ") == 2 and "of waiting" not in said
+              and "Do not call add_osm_features again in this request" in said and "try again" not in said, said)
+    finally:
+        osm.WAITS_S, osm.RETRY_WINDOW_S, osm_features.SPACING_S = waits, window, spacing
+        for server in servers:
+            server.shutdown()
+            server.server_close()
+        project.removeAllMapLayers()
+        for name in kept():
+            shutil.rmtree(os.path.join(root, name), ignore_errors=True)
+
+
 def check_features(project, work):
     from filter_mate.adapters.agent import bounded_http, data_store
     from filter_mate.adapters.agent.turn_effects import EffectsRecorder, apply_effects
@@ -201,6 +615,7 @@ def check_features(project, work):
     from filter_mate.core.agent.messages import ToolCallPart
     from filter_mate.core.agent.sources import make_source, platform_domains, platform_name
 
+    quick(osm_features, osm)
     state = {"status": 200, "body": osm_document(), "delay": 0.0, "asked": []}
     server = serve_overpass(state)
     mine = make_source(f"http://127.0.0.1:{server.server_address[1]}/api/interpreter", "overpass", "Banc")
@@ -263,9 +678,18 @@ def check_features(project, work):
               made["crs_authid"] == "EPSG:4326" and points.crs().authid() == "EPSG:4326"
               and points.metadata().rights() == [osm.ATTRIBUTION] and made["attribution"] == osm.ATTRIBUTION
               and abs(next(points.getFeatures()).geometry().asPoint().x() - 4.80) < 1e-6, made)
+        from filter_mate.adapters.agent.source_metadata import sources_of
+
+        source, = sources_of(points)
+        check("acquisition: OSM layers from one request retain the same source, date, licence and bounds",
+              [source] == sources_of(polygons) and source['id'] == 'openstreetmap' and source['accessed']
+              and source['metadata']['licence'] == 'Open Database License 1.0'
+              and source['metadata']['requested_bbox'] == [4.78, 45.70, 4.92, 45.80]
+              and '127.0.0.1' not in json.dumps(source), source)
         sent = state["asked"][-1]
         check("features: the server is asked the query written from the tags and the area",
-              sent["query"] == osm.overpass_query(osm.read_tags(HOSPITALS + [{"key": "building"}]), [4.78, 45.70, 4.92, 45.80])
+              made['requested_bbox'] == [4.78, 45.70, 4.92, 45.80]
+              and sent["query"] == osm.overpass_query(osm.read_tags(HOSPITALS + [{"key": "building"}]), made['requested_bbox'])
               and sent["type"].startswith("application/x-www-form-urlencoded") and sent["path"] == "/api/interpreter",
               sent)
         check("features: data stay in the store, the answer and config are discarded",
@@ -281,6 +705,13 @@ def check_features(project, work):
         apply_effects(effects, undo=False)
         back = sorted(layer.name() for layer in project.mapLayers().values() if layer.name().startswith("Ville"))
         check("features: redoing opens them again", back == ["Ville (points)", "Ville (polygons)"], back)
+        points = project.mapLayer(made["layers"][0]["layer_id"])
+        polygons = project.mapLayer(made["layers"][1]["layer_id"])
+        check("acquisition: redo retains the distinct bindings for both OSM tables",
+              sources_of(points) == sources_of(polygons) == [source])
+        points.setDataSource(polygons.source(), points.name(), 'ogr')
+        check("acquisition: switching tables in the same GeoPackage does not keep the previous binding",
+              points.isValid() and not sources_of(points) and sources_of(polygons) == [source])
         project.removeMapLayers([layer.id() for layer in project.mapLayers().values() if layer.id() != data.id()])
 
         made = ask(tags=HOSPITALS, geometry="points")
@@ -377,6 +808,10 @@ def check_features(project, work):
                 ("an unknown kind", {"tags": HOSPITALS, "geometry": "areas"}, "geometry is one of"),
                 ("an area too large", {"tags": HOSPITALS, "extent_wkt": "POLYGON((4 45, 6 45, 6 47, 4 47, 4 45))"}, "10,000 at most"),
                 ("a point", {"tags": HOSPITALS, "extent_wkt": "POINT(4.84 45.76)"}, "a point or a line"),
+                # 2026-12-14: read as one point and refused as "a point or a line", which said nothing of the commas.
+                ("an area whose points have no comma and do not close",
+                 {"tags": HOSPITALS, "extent_wkt": "POLYGON((4.78 45.70 4.92 45.70 4.92 45.80 4.78 45.80))"},
+                 "no comma between its points (8 numbers in a row)"),
                 ("a CRS written as a definition", {"tags": HOSPITALS, "crs": "+proj=longlat +nadgrids=https://x.org/g"}, "unknown CRS"),
                 # A GeoPackage tells no column from another by its case: these took the place of a column of the layer.
                 ("a key that is a column of every layer, in capitals", {"tags": [{"key": "OSM_ID"}]}, "column every layer has"),
@@ -386,6 +821,13 @@ def check_features(project, work):
             said = refused(ask, **arguments)
             check(f"refused: {label}, nothing added nor kept", needle in said and len(project.mapLayers()) == count
                   and kept() == files and temporary() == drafts, said)
+        made = ask(tags=HOSPITALS, geometry="points",
+                   extent_wkt="POLYGON((4.78 45.70 4.92 45.70 4.92 45.80 4.78 45.80 4.78 45.70))")
+        check("area: a closed ring written without commas is read two by two, and the answer says so",
+              made["feature_count"] == 2 and [round(value, 2) for value in made["requested_bbox"]] == [4.78, 45.7, 4.92, 45.8]
+              and "read two by two" in made["note"], made)
+        project.removeMapLayers([row["layer_id"] for row in made["layers"]])
+        files = kept()
         asked = len(state["asked"])
         said = refused(ask, tags=[{"key": 'a"]'}])
         check("refused: a tag that is none is never sent", said and len(state["asked"]) == asked, said)
@@ -623,6 +1065,114 @@ def check_tools(project, work):
                 shutil.rmtree(os.path.join(root, folder), ignore_errors=True)
 
 
+def check_tools_busy(project, work):
+    """The chat tool with two OpenStreetMap servers the user added, each with a key in its address: the second one
+    answers when the first is busy, and neither address is ever read by a model (2026-12-14)."""
+    from filter_mate.adapters.public_api import osm_features
+    from filter_mate.core.agent import osm
+    from filter_mate.core.agent.messages import ToolCallPart
+    from filter_mate.core.agent.sources import make_source, model_name, platform_aliases, platform_domains
+    from filter_mate.core.agent.tool_catalog import chat_tools
+    from filter_mate.core.agent.tool_executor import ToolExecutor
+    from filter_mate.filtermate_api.agent_tools import build_handlers
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
+
+    class PublicApi:
+        @staticmethod
+        def get_active_filters():
+            return {}
+
+    quick(osm_features, osm)
+    states = [{"status": 200, "body": osm_document(), "delay": 0.0, "asked": []} for _ in range(2)]
+    servers = [serve_overpass(state) for state in states]
+    sources = [make_source(f"http://127.0.0.1:{server.server_address[1]}/api/interpreter?key=SECRET{index}", "overpass",
+                           f"Banc {index}") for index, server in enumerate(servers)]
+    first, second = (model_name(source) for source in sources)
+    root = os.path.join(QgsApplication.qgisSettingsDirPath(), "filtermate", "open_data")
+
+    def tool(platforms, **arguments):
+        executor = ToolExecutor(chat_tools(), build_handlers(
+            QGISFilterMateAccessor(PublicApi(), None), os.path.join(work, "exports"), platforms=platforms,
+            platform_aliases=platform_aliases(sources), extra_domains=platform_domains(sources)))
+        result = executor.execute(ToolCallPart("c", "add_osm_features", dict(
+            arguments, tags=HOSPITALS, extent_wkt=LYON, crs="EPSG:4326", geometry="points")))
+        return result.is_error, result.content
+
+    def hidden(content):
+        return "SECRET" not in content and "127.0.0.1" not in content
+
+    try:
+        states[0]["status"] = 429
+        error, content = tool([first, second], platform=first)
+        answer = {} if error else json.loads(content)
+        check("tool: the other server the user enabled answers when the one named is busy, and the answer names it",
+              not error and answer["platform"] == second and answer["feature_count"] == 2
+              and answer["note"].startswith(f"{first}: ") and "too many requests (429)" in answer["note"]
+              and f"{second} answered in its place" in answer["note"]
+              and hidden(content), content)
+        del states[1]["asked"][:]
+        error, content = tool([first], platform=first)
+        check("tool: a server that is not ticked is never asked, busy server or not",
+              error and "too many requests (429)" in content and "Do not call add_osm_features again" in content
+              and "is enabled in the Sources tab" in content and hidden(content), content)
+        check("tool: nothing was sent to the server that is not ticked", states[1]["asked"] == [], states[1]["asked"])
+        states[1]["status"] = 502
+        error, content = tool([first, second], platform=first)
+        check("tool: both busy to the end: both are named as the model knows them, and it is told to stop",
+              error and f"{first}, asked 4 times: " in content and f"{second}, asked 4 times: " in content
+              and "busy (502)" in content
+              and "Do not call add_osm_features again in this request" in content and hidden(content), content)
+    finally:
+        for server in servers:
+            server.shutdown()
+            server.server_close()
+        project.removeAllMapLayers()
+        for folder in (os.listdir(root) if os.path.isdir(root) else []):
+            if folder.startswith("osm-"):
+                shutil.rmtree(os.path.join(root, folder), ignore_errors=True)
+
+
+def check_extents(project):
+    """The other tools that take an extent as WKT (zoom_to, map_image, bookmark, the search of objects in an image) read
+    a ring written without commas as the work area does (2026-12-14): two by two when one reading is possible, and a
+    refusal that says what to write otherwise, where QGIS read the first numbers as one point."""
+    from filter_mate.adapters.public_api import drawn_objects, layer_tree, map_images, project_control
+
+    ring = "POLYGON((4.78 45.70 4.92 45.70 4.92 45.80 4.78 45.80 4.78 45.70))"
+    opened = "POLYGON((4.78 45.70 4.92 45.70 4.92 45.80 4.78 45.80))"
+    degrees = QgsCoordinateReferenceSystem("EPSG:4326")
+
+    def box(rect):
+        return [round(value, 2) for value in (rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum())]
+
+    class Image:
+        def crs(self):
+            return degrees
+
+        def extent(self):
+            return QgsRectangle(0, 40, 10, 50)
+
+    rect, _crs = project_control._asked_extent(ring, "EPSG:4326", None)
+    check("zoom_to: a closed ring written without commas is read two by two", box(rect) == [4.78, 45.7, 4.92, 45.8], box(rect))
+    check("zoom_to: a ring without commas that does not close says what to write",
+          "no comma between its points (8 numbers in a row)" in project_control.zoom_problem(opened, "EPSG:4326")
+          and project_control.zoom_problem(LYON, "EPSG:4326") == "", project_control.zoom_problem(opened, "EPSG:4326"))
+    check("map_image: the same ring gives the same extent", box(map_images._extent_in(degrees, ring, "")) == [4.78, 45.7, 4.92, 45.8]
+          and "no comma between its points" in refused(map_images._extent_in, degrees, opened, ""),
+          refused(map_images._extent_in, degrees, opened, ""))
+    found = drawn_objects._search_area(Image(), ring, "EPSG:4326", QgsRectangle(0, 40, 10, 50))
+    check("objects of an image: the same ring gives the same area", box(found) == [4.78, 45.7, 4.92, 45.8]
+          and "no comma between its points" in refused(drawn_objects._search_area, Image(), opened, "", None), box(found))
+    made = layer_tree.bookmark("add", "Banc sans virgules", extent_wkt=ring, crs="EPSG:4326")
+    kept = layer_tree._by_name("Banc sans virgules")
+    check("bookmark: the same ring gives the same extent", kept is not None and box(kept.extent()) == [4.78, 45.7, 4.92, 45.8],
+          made)
+    said = refused(layer_tree.bookmark, "add", "Banc ouvert", extent_wkt=opened, crs="EPSG:4326")
+    check("bookmark: a ring without commas that does not close makes no bookmark",
+          "no comma between its points" in said and layer_tree._by_name("Banc ouvert") is None, said)
+    layer_tree.bookmark("remove", "Banc sans virgules")
+
+
 def check_live(project):
     """The real servers: the hospitals of Lyon, from the first of the list that answers."""
     from filter_mate.adapters.public_api import osm_features
@@ -667,6 +1217,9 @@ def main():
     check_features(project, work)
     check_count(project, work)
     check_tools(project, work)
+    check_tools_busy(project, work)
+    check_busy(project, work)
+    check_extents(project)
     if os.environ.get("FM_NET") == "1":
         check_live(project)
 

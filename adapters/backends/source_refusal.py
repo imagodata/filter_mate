@@ -22,11 +22,12 @@ PostgreSQL source selection, EXPLORING and the public API; and the copy of a
 layer without its subset these readings use (unfiltered_copy).
 """
 import logging
+import re
 
 try:
-    from ...filtermate_core.domain.layer_facts import provider_key_of
+    from ...filtermate_core.domain.layer_facts import name_of, provider_key_of, source_of
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.layer_facts import provider_key_of
+    from filtermate_core.domain.layer_facts import name_of, provider_key_of, source_of
 
 logger = logging.getLogger('FilterMate.Adapters.Backends.SourceRefusal')
 
@@ -118,7 +119,7 @@ def unfiltered_copy(layer):
     (a layer made in a worker must not outlive it); it has none of the layer's
     variables (with_layer_context). No default style is read and no CRS is
     asked for: only its features are read. A memory layer opened again is a
-    new, empty one: None.
+    new, empty one: it is given the features of the other (memory_copy).
 
     Read by the SpatiaLite source preparation (spatialite/filter_executor) and,
     since 2026-11-18, by the hybrid subsets of a filter that replaces the
@@ -128,7 +129,7 @@ def unfiltered_copy(layer):
         from qgis.core import QgsProviderRegistry, QgsVectorLayer
         provider = provider_key_of(layer)
         if provider == 'memory':
-            return None
+            return memory_copy(layer)
         registry = QgsProviderRegistry.instance()
         parts = dict(registry.decodeUri(provider, layer.source()))
         for key in ('subset', 'sql', 'filter'):
@@ -146,6 +147,33 @@ def unfiltered_copy(layer):
     except Exception as exc:  # nosec B110 - read through the layer instead, or not at all
         logger.debug(f"Unfiltered reading of {layer.name()} unavailable: {exc}")
     logger.warning(f"{layer.name()} cannot be read without its current filter")
+    return None
+
+
+def memory_copy(layer):
+    """A second memory layer with the features of ``layer``, those its subset hides too; None when it cannot be made.
+
+    2026-12-16: read through its subset, a layer combined by « Add » or « Replace » with Disjoint got the features the
+    subset hid without a test, those that meet the source among them. The provider hands its features over as
+    QgsVectorLayer.clone() makes it do (same feature ids, shared until one side changes), without the style and the
+    joins of the layer, which are not read in a worker.
+
+    Without its spatial index: « index=yes » in the source makes an empty one, which QGIS fills with the features handed
+    over from a version after 3.44 only. Before, the copy found nothing in a rectangle (so does a clone()); after, it
+    took 1.5 s for 300,000 points.
+    """
+    try:
+        from qgis.core import QgsVectorLayer
+        source = re.sub(r'(?<=[?&])index=yes(?:&|$)', '', source_of(layer))
+        copy = QgsVectorLayer(source, f"{name_of(layer)} (unfiltered)", 'memory')
+        copy.dataProvider().handlePostCloneOperations(layer.dataProvider())
+        if copy.subsetString():
+            copy.setSubsetString('')
+        if copy.isValid() and not copy.subsetString():
+            return copy
+    except Exception as exc:  # nosec B110 - read through the layer instead, or not at all
+        logger.debug(f"The features of {name_of(layer)} were not copied: {exc}")
+    logger.warning(f"{name_of(layer)} cannot be read without its current filter")
     return None
 
 

@@ -15,18 +15,22 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 if __package__ == "agent":  # standalone evaluation scripts put core/ on sys.path, without QGIS
     from modules import kinds as widget_kinds
     from modules import model as module_model
-    from modules.widget_types import CHART_FORMATS, MAX_WIDGET_EXPRESSION, SUMMARY_SCOPES
+    from modules.widget_types import CHART_FORMATS, MAX_WIDGET_EXPRESSION, PANEL_AGGREGATES, SUMMARY_SCOPES
     from modules.cross import PREDICATES
 else:
     from ..modules import kinds as widget_kinds
     from ..modules import model as module_model
-    from ..modules.widget_types import CHART_FORMATS, MAX_WIDGET_EXPRESSION, SUMMARY_SCOPES
+    from ..modules.widget_types import CHART_FORMATS, MAX_WIDGET_EXPRESSION, PANEL_AGGREGATES, SUMMARY_SCOPES
     from ..modules.cross import PREDICATES
 from .code_checks import KINDS as CODE_KINDS, MAX_CODE, NAME_PATTERN as CODE_NAME_PATTERN
-from .processing_policy import MAX_PROPOSAL_STEPS
+from .processing_policy import MAX_PROPOSAL_STEPS, SERVICE_AREA_REQUEST_SCHEMA
 from .skills import Approved, names as skill_names, skill_list
 
 CATALOG_PATH = Path(__file__).with_name("tool_catalog.json")
+FILTER_AND_EXPORT_ZIP = "filter_and_export_zip"
+SEARCH_DATASETS = "search_datasets"
+CHECK_DATASET_FILE = "check_dataset_file"
+PROPOSE_PROCESSING_MAP = "propose_processing_map"
 
 # Left out of the chat. undo_filter / redo_filter only walk the dock's history, not what
 # the agent did (a turn is undone as a whole by the dock); filter_status is a vector-only
@@ -86,13 +90,28 @@ def load_catalog(path: Optional[Path] = None) -> Tuple[ToolSpec, ...]:
         return tuple(tool_from_entry(entry) for entry in json.load(stream)["tools"])
 
 
-def _for_chat(tool: ToolSpec) -> ToolSpec:
-    """``tool`` without the arguments its handler in the plugin never reads (``NOT_IN_CHAT_ARGUMENTS``)."""
-    left_out = NOT_IN_CHAT_ARGUMENTS.get(tool.name)
-    if not left_out:
+def _for_chat(tool: ToolSpec, *, chat_descriptions: bool) -> ToolSpec:
+    """The schema a chat client uses for a shared tool."""
+    if tool.name == "search_open_data" and chat_descriptions:
+        return replace(tool, title="Check a service on an area", description=(
+            "Read or render a known WFS, WMS or WMTS layer for the requested area. "
+            "When the current request names one namespace:layer WFS ID, set query to @request_layer to use it exactly. "
+            "Otherwise give the exact service layer ID. Always give area. Returns availability without adding a layer. "
+            "For a portal file use check_dataset_file. For catalogue keywords use search_datasets."))
+    left_out = NOT_IN_CHAT_ARGUMENTS.get(tool.name, ())
+    if not left_out and tool.name != "export_layers":
         return tool
     properties = {name: value for name, value in tool.input_schema.get("properties", {}).items()
                   if name not in left_out}
+    if tool.name == "export_layers":
+        properties["expected_subset"] = {"type": "string", "minLength": 1, "maxLength": 500000,
+                                         "description": "Optional exact current filter for one vector layer."}
+        if chat_descriptions:
+            raster = properties["raster_format"]
+            properties["raster_format"] = {
+                **raster, "enum": [*raster["enum"], "none"],
+                "description": "Omit for a vector-only delivery. The value 'none' is valid only for vector layers.",
+            }
     return replace(tool, input_schema={**tool.input_schema, "properties": properties})
 
 
@@ -153,6 +172,8 @@ SHOW_CODE = "show_code"
 CREATE_WIDGET = "create_widget"
 REMOVE_WIDGET = "remove_widget"
 CREATE_MODULE, SET_MODULE, REMOVE_MODULE = "create_module", "set_module", "remove_module"
+PROPOSE_PANELS = "propose_panels"
+SPLIT_MODULE = "split_module"
 SHOW_CHART = "show_chart"
 EXPORT_CHART = "export_chart"
 CHART_TO_LAYOUT = "add_chart_to_layout"
@@ -177,8 +198,63 @@ SETTINGS_TABS = ("provider", "sources", "permissions", "memory", "integrations")
 SETTINGS_TAB_ALIASES = {"autonomy": "permissions", "tools": "permissions", "other_applications": "integrations"}
 # The forms of the feedback page of the site a link may open (infrastructure/feedback_forms.py).
 FEEDBACK_FORMS = ("usage", "feature", "testers", "services")
+_PROPOSAL_STEPS = {'type': 'array', 'maxItems': MAX_PROPOSAL_STEPS, 'items': {
+    'type': 'object', 'properties': {
+        'id': {'type': 'string', 'pattern': '^[A-Za-z][A-Za-z0-9_]{0,39}$'},
+        'algorithm_id': {'type': 'string', 'minLength': 1, 'maxLength': 200},
+        'parameters': {'type': 'object', 'additionalProperties': True},
+        'names': {'type': 'object', 'additionalProperties': True}},
+    'required': ['id', 'algorithm_id'], 'additionalProperties': False}}
+_PROPOSAL_OBJECTIVE = {'type': 'string', 'maxLength': 250, 'default': ''}
+_PROPOSAL_LAYOUT = {'type': 'string', 'maxLength': 100, 'description': 'Exact title as requested, with spaces and accents.'}
+
 # Tools of the chat alone: the history of the agent lives in QGIS, not behind the REST API.
 CHAT_ONLY = (
+    ToolSpec(
+        SEARCH_DATASETS,
+        'Search an enabled catalogue by keywords. Put the subject and place in query. '
+        'For a requested second catalogue, give fallback with its platform and the target year in the first call. '
+        'The tool reuses the query and reports both catalogues and any unavailable source in this call.',
+        {'type': 'object', 'additionalProperties': False, 'required': ['query'], 'properties': {
+            'query': {'type': 'string', 'minLength': 1, 'maxLength': 200},
+            'platform': {'type': 'string', 'maxLength': 200, 'default': 'datagouv',
+                         'description': 'Enabled catalogue, for example datagouv, opendatasoft or ign_wfs.'},
+            'limit': {'type': 'integer', 'minimum': 1, 'maximum': 20, 'default': 10},
+            'fallback': {'type': 'object', 'additionalProperties': False, 'required': ['platform', 'year'], 'properties': {
+                'platform': {'type': 'string', 'minLength': 1, 'maxLength': 200, 'description': 'Enabled secondary catalogue.'},
+                'year': {'type': 'integer', 'minimum': 1, 'maximum': 9999, 'description': 'The requested four-digit year.'},
+            }},
+        }}, title='Search dataset catalogues', read_only=True, open_world=True, chat_only=True),
+    ToolSpec(
+        CHECK_DATASET_FILE,
+        'Verify the readability and bounds of one file from a prior search_datasets result. '
+        'Give its exact catalogue ID, file URL and requested area. QGIS checks a sample without adding a layer. '
+        'Report the exact sampled count from features_read or pixels_read and the observed bounds_relation.',
+        {'type': 'object', 'additionalProperties': False,
+         'required': ['platform', 'dataset_id', 'resource_url', 'area'], 'properties': {
+             'platform': {'type': 'string', 'minLength': 1, 'maxLength': 200,
+                          'description': 'The enabled data.gouv.fr, Opendatasoft or CKAN catalogue ID.'},
+             'dataset_id': {'type': 'string', 'minLength': 1, 'maxLength': 200,
+                            'description': 'The exact id field of the catalogue result.'},
+             'resource_url': {'type': 'string', 'minLength': 1, 'maxLength': 2000,
+                              'description': 'The exact HTTPS URL of the file in the dataset resources.'},
+             'area': {'anyOf': [
+                 {'type': 'array', 'minItems': 4, 'maxItems': 4, 'items': {'type': 'number'}},
+                 {'type': 'string', 'minLength': 1, 'maxLength': 100000},
+             ], 'description': 'Requested [west, south, east, north] in degrees, project layer name or WKT extent.'},
+         }}, title='Check a catalogue file', read_only=True, open_world=True, chat_only=True),
+    ToolSpec(
+        FILTER_AND_EXPORT_ZIP,
+        'Filter one vector layer and deliver the filtered features in a GeoPackage ZIP in this call. '
+        'Use when the user asks for both actions. Use styles qml for QGIS styles.',
+        {'type': 'object', 'additionalProperties': False, 'required': ['layer_name', 'expression'], 'properties': {
+            'layer_name': {'type': 'string', 'minLength': 1, 'maxLength': 1000, 'description': 'Vector layer ID or name.'},
+            'expression': {'type': 'string', 'minLength': 1, 'maxLength': 500000,
+                           'description': 'SQL expression without WHERE. Replaces the current filter.'},
+            'styles': {'type': 'string', 'enum': ['none', 'qml'], 'default': 'none'},
+            'package_name': {'type': 'string', 'maxLength': 100, 'default': 'export'},
+            'subfolder': {'type': 'string', 'maxLength': 300, 'default': 'export'},
+        }}, title='Filter and export a ZIP', destructive=True, manages_history=True, chat_only=True),
     ToolSpec(
         'bathymetry_sources',
         'Read local recommendations for bathymetric grids, surveys and WMS sources. Optional bounds describe '
@@ -222,55 +298,64 @@ CHAT_ONLY = (
         title='Propose a Processing extension', read_only=True, chat_only=True),
     ToolSpec(
         'processing_history',
-        'Read the Processing provenance of an Agent output layer, a run_id, or the last ten Processing runs of the project. '
-        'Returns runtime versions, output layer identifiers, status and warnings. Review or replay from the layer menu.',
+        'Give layer (an Agent output name or ID) or run_id to read recorded Processing checks, warnings and source '
+        'citations. Omit both to list the ten most recent runs with their IDs and statuses.',
         {'type': 'object', 'properties': {
-            'run_id': {'type': 'string', 'maxLength': 64, 'default': ''},
-            'layer': {'type': 'string', 'maxLength': 200, 'default': ''}},
+            'run_id': {'type': 'string', 'maxLength': 64, 'default': '',
+                       'description': 'Exact Processing run ID from the journal or processing_run in a layer description.'},
+            'layer': {'type': 'string', 'maxLength': 200, 'default': '', 'description': 'Output layer name or layer ID.'}},
          'additionalProperties': False},
         title='Read Processing history', read_only=True, chat_only=True),
     ToolSpec(
-        'propose_processing',
-        'Show an editable proposal for a registered QGIS algorithm or a short chain. Use steps for a chain. '
-        'A layer parameter can use {"step":"earlier_id","output":"OUTPUT"} to bind an earlier step result. '
-        'To prepare a timed service area from a map point use service_area with its project network layer, '
-        'origin coordinates and CRS, duration and explicitly chosen speed. This proposal produces reachable lines '
-        'and optional boundary points. Use a confirmed polygon-producing algorithm for polygon isochrones. '
-        'The user can review and run the proposal from its card.',
+        'propose_service_area',
+        'Open the review of reachable lines from an exact point on a project network. '
+        'Use directly when the network and inputs are known. QGIS resolves the native algorithm and parameters. '
+        'Give the origin coordinates and CRS, travel time in minutes, speed in km/h and snap distance in metres.',
+        {**SERVICE_AREA_REQUEST_SCHEMA, 'properties': {
+            key: value for key, value in SERVICE_AREA_REQUEST_SCHEMA['properties'].items() if key != 'boundary'}},
+        title='Prepare a service area', read_only=True, chat_only=True),
+    ToolSpec(
+        'propose_processing_chain',
+        'Review two or more Processing steps before they run. Use the exact output key to link steps, '
+        'for example {"INPUT":{"step":"buffer","output":"OUTPUT"}}.',
         {'type': 'object', 'properties': {
-            'algorithm_id': {'type': 'string', 'maxLength': 200, 'default': ''},
-            'objective': {'type': 'string', 'maxLength': 250, 'default': ''},
+            'steps': {**_PROPOSAL_STEPS, 'minItems': 2}, 'objective': _PROPOSAL_OBJECTIVE},
+         'required': ['steps'], 'additionalProperties': False},
+        title='Prepare a Processing chain', read_only=True, chat_only=True),
+    ToolSpec(
+        PROPOSE_PROCESSING_MAP,
+        'Review one Processing algorithm and a print layout of its output in one editable proposal. '
+        'For a spatial intersection, give native:intersection with INPUT and OVERLAY. '
+        'The layout uses the output produced after approval.',
+        {'type': 'object', 'properties': {
+            'algorithm_id': {'type': 'string', 'minLength': 1, 'maxLength': 200},
             'parameters': {'type': 'object', 'additionalProperties': True, 'default': {}},
             'names': {'type': 'object', 'additionalProperties': True, 'default': {}},
-            'steps': {'type': 'array', 'minItems': 2, 'maxItems': MAX_PROPOSAL_STEPS, 'items': {
-                'type': 'object', 'properties': {
-                    'id': {'type': 'string', 'pattern': '^[A-Za-z][A-Za-z0-9_]{0,39}$'},
-                    'algorithm_id': {'type': 'string', 'minLength': 1, 'maxLength': 200},
-                    'parameters': {'type': 'object', 'additionalProperties': True},
-                    'names': {'type': 'object', 'additionalProperties': True}},
-                'required': ['id', 'algorithm_id'], 'additionalProperties': False}},
-            'service_area': {'type': 'object', 'properties': {
-                'network': {'type': 'string', 'maxLength': 300, 'minLength': 1},
-                'origin': {'type': 'object', 'properties': {'x': {'type': 'number'}, 'y': {'type': 'number'},
-                                                          'crs': {'type': 'string', 'maxLength': 64}},
-                           'required': ['x', 'y', 'crs'], 'additionalProperties': False},
-                'minutes': {'type': 'number', 'minimum': 0.001},
-                'speed_kmh': {'type': 'number', 'minimum': 0.001},
-                'snap_metres': {'type': 'number', 'minimum': 0.001, 'default': 100},
-                'boundary': {'type': 'boolean', 'default': False},
-                'speed_field': {'type': 'string', 'maxLength': 200, 'default': ''},
-                'direction_field': {'type': 'string', 'maxLength': 200, 'default': ''},
-                'forward': {'type': 'string', 'maxLength': 200, 'default': ''},
-                'backward': {'type': 'string', 'maxLength': 200, 'default': ''},
-                'both': {'type': 'string', 'maxLength': 200, 'default': ''},
-                'default_direction': {'type': 'string', 'enum': ['forward', 'backward', 'both'], 'default': 'both'}},
-                'required': ['network', 'origin', 'minutes', 'speed_kmh'], 'additionalProperties': False}},
+            'layout_name': {**_PROPOSAL_LAYOUT, 'minLength': 1},
+            'objective': _PROPOSAL_OBJECTIVE},
+         'required': ['algorithm_id', 'layout_name'], 'additionalProperties': False},
+        title='Prepare a Processing map', read_only=True, chat_only=True),
+    ToolSpec(
+        'propose_processing',
+        'Review one algorithm, a chain or a timed service_area. Link chain inputs as '
+        '{"INPUT":{"step":"earlier_id","output":"OUTPUT"}} with the exact output key. '
+        'layout_name maps the sole layer output of the final operation.',
+        {'type': 'object', 'properties': {
+            'algorithm_id': {'type': 'string', 'maxLength': 200, 'default': ''},
+            'objective': _PROPOSAL_OBJECTIVE,
+            'layout_name': {**_PROPOSAL_LAYOUT, 'default': ''},
+            'parameters': {'type': 'object', 'additionalProperties': True, 'default': {},
+                           'description': 'Native inputs for algorithm_id. Put service_area at the top level.'},
+            'names': {'type': 'object', 'additionalProperties': True, 'default': {}},
+            'steps': _PROPOSAL_STEPS,
+            'service_area': SERVICE_AREA_REQUEST_SCHEMA},
          'additionalProperties': False},
         title='Prepare a Processing proposal', read_only=True, chat_only=True),
     ToolSpec(
         'processing_catalogue',
         'Browse all registered QGIS Processing algorithms, including unavailable and hidden entries. '
         'Search by intent or id and filter by provider, output geometry and known availability. '
+        'An empty geometry search can also show matching algorithms with other declared outputs. '
         'Pass an exact algorithm_id to check its current eligibility and read its inputs and outputs. '
         'Continue a search with its next_offset and revision.',
         {'type': 'object', 'properties': {
@@ -294,15 +379,17 @@ CHAT_ONLY = (
         'known state, version and declared dependencies. Runs no algorithm and changes nothing.',
         {'type': 'object', 'properties': {
             'algorithm_id': {'type': 'string', 'maxLength': 200, 'default': ''},
-            'plugin_id': {'type': 'string', 'maxLength': 200, 'default': ''},
+            'plugin_id': {'type': 'string', 'maxLength': 200, 'default': '',
+                          'description': 'Exact Python plugin package ID, including case and digits, such as QNEAT3.'},
             'skill': {'type': 'string', 'maxLength': 40, 'default': ''}},
          'additionalProperties': False},
         title='Diagnose QGIS Processing', read_only=True, chat_only=True),
     ToolSpec(
         'search_processing_extensions',
         'Find candidate plugins, Processing models or scripts from the selected public QGIS catalogue or GitHub '
-        'when web_search is enabled. Use public task keywords only. Returns links and declared metadata. Opens no results '
-        'and installs nothing. Use processing-diagnostics to compare candidates with this QGIS session.',
+        'when web_search is enabled. Use public task keywords only. Cite each recommended candidate using its returned URL. '
+        'Leave limit unset for the default of 5. Opens no results and installs nothing. '
+        'Use processing-diagnostics to compare candidates with this QGIS session.',
         {'type': 'object', 'properties': {
             'query': {'type': 'string', 'minLength': 1, 'maxLength': 350},
             'source': {'type': 'string', 'enum': ['qgis_plugins', 'qgis_hub', 'github']},
@@ -545,44 +632,48 @@ CHAT_ONLY = (
         chat_only=True),
     ToolSpec(
         name=CREATE_WIDGET, title="Make a widget for the user",
-        description=("Save one vector-layer widget. Set module for a custom panel. "
-                     "Range and values filter, cross filters targets on Filter. Returns widget and widgets or module."),
+        description=("Save one widget in a custom panel: module, else the open one, else a new one. "
+                     "A choice in it selects, Filter filters. Returns widget, module."),
         input_schema={"type": "object", "properties": {
             # A spatial filter is made as "cross" until the agent sets its choice and settings (PR 7).
             "kind": {"type": "string", "enum": [name for name in widget_kinds.names()
                                                  if name != widget_kinds.SPATIAL]},
-            "module": {"type": "string", "maxLength": 24,
-                       "description": "Custom panel, id (m1) or title; else the dashboard"},
-            "display": {"type": "string", "maxLength": 1000, "description": "cross: label field or expression"},
+            "module": {"type": "string", "maxLength": 24, "description": "Panel id (m1) or title"},
+            "display": {"type": "string", "maxLength": 1000, "description": "cross: label"},
             "targets": {"type": "array", "minItems": 1, "maxItems": 50, "description": "cross: layers to filter",
                         "items": {"type": "string", "minLength": 1, "maxLength": 1000}},
             "centroid_targets": {"type": "array", "maxItems": 50,
-                                 "description": "cross: targets tested by their centroid",
+                                 "description": "cross",
                                  "items": {"type": "string", "minLength": 1, "maxLength": 1000}},
             "predicates": {"type": "array", "minItems": 1, "maxItems": len(PREDICATES),
                            "description": "cross; default Intersect",
                            "items": {"type": "string", "enum": list(PREDICATES)}},
             "buffer": {"type": "number", "minimum": 0, "maximum": 1000000, "description": "cross: metres"},
             "position": {"type": "integer", "minimum": 0, "maximum": 11,
-                         "description": "In its panel, 0 the top; default last"},
-            "layer": {"type": "string", "minLength": 1, "maxLength": 1000, "description": "Vector layer, name or id"},
-            "field": {"type": "string", "maxLength": 200, "description": "Numeric for range, histogram and non-count stats"},
-            "data_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "QGIS value for chart or stat"},
-            "label_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "QGIS chart label"},
-            "shape": {"type": "string", "enum": list(CHART_FORMATS), "description": "Chart format"},
-            "scope": {"type": "string", "enum": list(SUMMARY_SCOPES), "description": "Chart or stat data scope"},
-            "aggregate": {"type": "string", "enum": ["count", "sum", "mean", "min", "max"], "default": "count",
+                         "description": "0 the top; default last"},
+            "layer": {"type": "string", "minLength": 1, "maxLength": 1000,
+                      "description": "Vector or point cloud"},
+            "field": {"type": "string", "maxLength": 200, "description": "Numeric for range, histogram, stat but count"},
+            "data_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "chart, stat: QGIS value"},
+            "label_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "chart"},
+            "shape": {"type": "string", "enum": list(CHART_FORMATS), "description": "chart"},
+            "scope": {"type": "string", "enum": list(SUMMARY_SCOPES), "description": "chart, stat"},
+            "aggregate": {"type": "string", "enum": list(PANEL_AGGREGATES), "default": "count",
                           "description": "stat"},
-            "title": {"type": "string", "maxLength": 60, "description": "In the words of the user"}},
+            # What the other kinds take (modules_tools.WIDGET_OPTIONS): the skill says it, and so does a refusal.
+            "options": {"type": "object", "description": "see skill modules"},
+            # summary: its keys are in the skill modules, and a key refused is answered with those of the field (the
+            # enum would weigh 260 characters more than a tool may, test_tool_weight.py).
+            "statistics": {"type": "array", "items": {"type": "string"}},
+            "title": {"type": "string", "maxLength": 60, "description": "The user's words"}},
             "required": ["kind", "layer"], "additionalProperties": False},
         chat_only=True),
     ToolSpec(
         name=REMOVE_WIDGET, title="Remove a widget",
-        description=("Remove a widget by its widget_id: w1 for one of the dashboard of AGENT (listed with each "
-                     "request), m1.w1 for one of a custom panel. The filter it set stays on its layer until the "
-                     "user or you change it. Returns widgets or module."),
+        description=("Remove a widget of a custom panel. The filter it set stays on its layer until the panel "
+                     "filters again. Returns module."),
         input_schema={"type": "object", "properties": {
-            "widget_id": {"type": "string", "minLength": 1, "maxLength": 20}},
+            "widget_id": {"type": "string", "minLength": 1, "maxLength": 20, "description": "m1.w1"}},
             "required": ["widget_id"], "additionalProperties": False},
         chat_only=True),
     ToolSpec(
@@ -591,21 +682,31 @@ CHAT_ONLY = (
                      "create_widget(module=id). Filters nothing."),
         input_schema={"type": "object", "properties": {
             "title": {"type": "string", "minLength": 1, "maxLength": 24},
-            "place": {"type": "string", "enum": ["top", "bottom"], "default": "bottom"},
+            # No default here: the executor would fill it in, and a panel made with ``duo`` goes facing its mate
+            "place": {"type": "string", "enum": ["top", "bottom"], "description": "bottom, or facing duo"},
             "icon": {"type": "string", "enum": list(module_model.ICONS)},
-            "layout": {"type": "string", "enum": list(module_model.LAYOUTS), "default": "rows",
-                       "description": "groups: the widgets of a layer together"}},
+            "layout": {"type": "string", "enum": list(module_model.LAYOUTS), "default": module_model.DEFAULT_LAYOUT,
+                       "description": "groups: each widget in a titled card"},
+            "auto": {"type": "boolean", "default": False,
+                     "description": "false: a choice selects on the map, Filter filters; true: it filters at once"},
+            "duo": {"type": "string", "maxLength": 24,
+                    "description": "panel of the other place that opens with it (m1); filtering: FILTERING below, "
+                                   "it filters from what is chosen here"}},
             "required": ["title"], "additionalProperties": False}, chat_only=True),
     ToolSpec(
         name=SET_MODULE, title="Change a custom panel",
-        description="Rename or move a custom panel, change its icon or its layout. Filters nothing.",
+        description=("Rename or move a custom panel, change its icon, its layout, whether it applies each choice by "
+                     "itself or the panel it opens with. Filters nothing."),
         input_schema={"type": "object", "properties": {
             "module_id": {"type": "string", "minLength": 1, "maxLength": 20},
             "title": {"type": "string", "minLength": 1, "maxLength": 24},
             "place": {"type": "string", "enum": ["top", "bottom"]},
             "icon": {"type": "string", "enum": list(module_model.ICONS)},
             "layout": {"type": "string", "enum": list(module_model.LAYOUTS)},
-            "position": {"type": "integer", "minimum": 0, "maximum": 7}},
+            "auto": {"type": "boolean"},
+            "duo": {"type": "string", "maxLength": 24,
+                    "description": "panel of the other place that opens with it, or filtering; \"\" for none"},
+            "position": {"type": "integer", "minimum": 0, "maximum": module_model.MAX_MODULES - 1}},
             "required": ["module_id"], "additionalProperties": False}, chat_only=True),
     ToolSpec(
         name=REMOVE_MODULE, title="Remove a custom panel",
@@ -613,6 +714,30 @@ CHAT_ONLY = (
         input_schema={"type": "object", "properties": {
             "module_id": {"type": "string", "minLength": 1, "maxLength": 20}},
             "required": ["module_id"], "additionalProperties": False}, chat_only=True),
+    ToolSpec(
+        name=SPLIT_MODULE, title="Split a custom panel",
+        description=("Make several custom panels of one, placed after it: each of parts takes the widgets it names, "
+                     "the others stay; without parts, the split FilterMate proposes. Undone with the turn. Returns "
+                     "created and how."),
+        input_schema={"type": "object", "properties": {
+            "module_id": {"type": "string", "minLength": 1, "maxLength": 20},
+            "parts": {"type": "array", "minItems": 1, "maxItems": module_model.MAX_ROWS - 1, "items": {
+                "type": "object", "properties": {
+                    "title": {"type": "string", "minLength": 1, "maxLength": 24},
+                    "widgets": {"type": "array", "minItems": 1, "maxItems": module_model.MAX_ROWS - 1,
+                                "items": {"type": "string", "minLength": 1, "maxLength": 20},
+                                "description": "m1.w3"}},
+                "required": ["title", "widgets"], "additionalProperties": False}}},
+            "required": ["module_id"], "additionalProperties": False}, chat_only=True),
+    ToolSpec(
+        name=PROPOSE_PANELS, title="Propose custom panels for the project",
+        description=("Read the project and show the user a card of custom panels it could use, created only when "
+                     "they click Create. Creates nothing."),
+        input_schema={"type": "object", "properties": {
+            "layer": {"type": "string", "maxLength": 1000, "description": "Layer to explore; default the active one"},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 8, "default": 3}},
+            "additionalProperties": False},
+        read_only=True, chat_only=True),
     ToolSpec(
         name=SHOW_CHART, title="Draw a chart in the chat",
         description=("Draw a Python chart in the thread (QGIS 3/Qt5 and QGIS 4/Qt6) from a layer as filtered now (FilterMate reads it: never type its "
@@ -1007,10 +1132,11 @@ def with_skill_tool(tools, offered: Optional[set] = None, approved: Optional[App
 SKILL_TOOLS = (skill_tool(),)
 
 
-def chat_tools(path: Optional[Path] = None) -> Tuple[ToolSpec, ...]:
-    """The tools the chat offers."""
+def chat_tools(path: Optional[Path] = None, *, chat_descriptions: bool = True) -> Tuple[ToolSpec, ...]:
+    """The tool registry. Embedded MCP uses the shared catalogue descriptions."""
     from .tool_index import SUMMARIES
-    tools = (tuple(_for_chat(tool) for tool in load_catalog(path) if tool.name not in NOT_IN_CHAT) + SETTINGS_TOOLS
+    tools = (tuple(_for_chat(tool, chat_descriptions=chat_descriptions)
+                   for tool in load_catalog(path) if tool.name not in NOT_IN_CHAT) + SETTINGS_TOOLS
              + SKILL_TOOLS + CHAT_ONLY)
     offered = with_skill_tool(tools, {tool.name for tool in tools})
     return tuple(replace(tool, summary=SUMMARIES.get(tool.name, tool.summary)) for tool in offered)
@@ -1025,7 +1151,7 @@ FILTERING_TOOLS = frozenset({
     "list_layers", "filter_state", "list_favorites", "describe_layer", "field_values", "layer_statistics",
     "sample_features", "preview_filter", "map_context", "apply_filter", "cross_filter", "geometry_filter",
     "point_cloud_filter", "clear_filters", "apply_favorite", "save_favorite", "zoom_to", "select_features",
-    "set_layers_visibility", "export_layers", "undo_agent_step", "save_recipe", "add_project_note", "ask_user",
+    "set_layers_visibility", "export_layers", FILTER_AND_EXPORT_ZIP, "undo_agent_step", "save_recipe", "add_project_note", "ask_user",
 })
 FILTERING_NOTE = ("\n\nOnly the tools for reading and filtering the project are offered with this local model. For "
                   "styles, Processing, editing, layouts, layers to add or remove, widgets: say so, and that the user can "
@@ -1062,7 +1188,8 @@ FAMILY_TITLES = {
 _FAMILY_OF = {}
 for _name in ("list_layers", "filter_state", "list_favorites", "describe_layer", "field_values", "layer_statistics",
               "sample_features", "identify_at", "map_context", "find_algorithms", "describe_algorithm",
-              'diagnose_processing', 'processing_catalogue', 'propose_processing', 'processing_history',
+              'diagnose_processing', 'processing_catalogue', 'propose_processing', 'propose_processing_chain',
+              'propose_service_area', PROPOSE_PROCESSING_MAP, 'processing_history',
               "layer_options", "export_options", "describe_layout", "suggest_crs", "list_style_presets", 'qgis_capabilities',
               "list_palettes", "list_database_tables", "filter_status", "view_map"):
     _FAMILY_OF[_name] = FAMILY_READ
@@ -1072,20 +1199,21 @@ for _name in ("preview_filter", "apply_filter", "undo_filter", "redo_filter", "c
               "ask_user"):
     _FAMILY_OF[_name] = FAMILY_FILTER
 for _name in ("set_layer_style", "set_labels", "apply_style_preset", "design_style", "make_cartogram",
-              "create_widget", "remove_widget", "create_module", "set_module", "remove_module"):
+              "create_widget", "remove_widget", "create_module", "set_module", "remove_module", "propose_panels",
+              "split_module"):
     _FAMILY_OF[_name] = FAMILY_STYLE
 for _name in ("update_features", "delete_features", "add_features", "add_field", "join_layers", "set_form",
               "relations", "group_layers", "rename_layer", "duplicate_layer", "local_copy", "remove_layers",
               "run_algorithm", "open_model", "contour_lines", "segment_objects", "similar_objects", "add_layer",
               "add_service_layer", "add_basemap", "add_elevation", "add_population", "add_osm_features",
-              "add_database_table", "export_layers", "add_project_note", "remove_project_note", "save_recipe",
+              "add_database_table", "export_layers", FILTER_AND_EXPORT_ZIP, "add_project_note", "remove_project_note", "save_recipe",
               "remove_recipe", "run_recipe", "bookmark", "map_theme", "set_project_crs", "flash_features", "set_active_layer",
               "show_message", "set_export_options", 'control_qgis'):
     _FAMILY_OF[_name] = FAMILY_DATA
 for _name in ("create_layout", "export_layout", "edit_layout", "set_atlas", "open_layout", "preview_atlas",
               "add_chart_to_layout", "show_chart", "export_chart", "show_infographic", "export_infographic"):
     _FAMILY_OF[_name] = FAMILY_LAYOUT
-for _name in ("search_open_data", "search_imagery", "find_place", "run_pyqgis", "show_code", "run_chart_code",
+for _name in ("search_open_data", SEARCH_DATASETS, CHECK_DATASET_FILE, "search_imagery", "find_place", "run_pyqgis", "show_code", "run_chart_code",
               "load_skill", "change_settings", "apply_settings_profile", "turn_on_agent_options", "describe_settings",
               "get_setting", "diagnose_performance", "export_settings_profile", "show_settings_link",
               "agent_options", "turn_off_agent_options"):

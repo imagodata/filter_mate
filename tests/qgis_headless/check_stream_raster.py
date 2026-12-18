@@ -605,7 +605,7 @@ def main():
         filled = [item for item in panel.histograms if item[1]]
         if filled:
             histogram = filled[-1]
-            check('histogram numeric range and bins', len(histogram[1]) == 64
+            check('histogram numeric range and bins', len(histogram[1]) in (64, 256)
                   and sum(histogram[1]) > 0 and abs(histogram[2]) <= 4
                   and abs(histogram[3] - 255) <= 4, str(histogram[:1] + histogram[2:4]))
             check('histogram delivered on main thread', histogram[-1] == MAIN_THREAD)

@@ -37,7 +37,8 @@ def _mockup():
 def test_indicators_keep_one_size_in_every_state():
     """default.qss widened the border to 2 px on hover / checked: the label moved when a box was ticked."""
     indicator_rules = [(sel, body) for sel, body in _rules(_mockup())
-                       if "::indicator" in sel and "#checkBox_filtering_use_centroids" not in sel]
+                       if "::indicator" in sel and "#checkBox_filtering_use_centroids" not in sel
+                       and 'fm_choice="true"' not in sel]  # « Choose » has no box: its segments say it
     assert indicator_rules
     for selectors, body in indicator_rules:
         for width in re.findall(r"border(?:-width)?\s*:\s*(\d+)px", body):
@@ -78,7 +79,7 @@ def test_raster_band_rows_use_no_qgis_palette_colours():
 
 
 def test_combo_arrow_is_the_spin_box_chevron():
-    bodies = {sel: body for sel, body in _rules(_mockup())}
+    bodies = {one.strip(): body for sel, body in _rules(_mockup()) for one in sel.split(",")}
     assert "<spin_down_icon>" in bodies["#dockWidgetContents QComboBox::down-arrow"]
     assert "transparent" in bodies["#dockWidgetContents QComboBox::drop-down"]
 

@@ -224,9 +224,17 @@ def band_range(layer: QgsRasterLayer, band: int, sample_size: int = 250000) -> T
     return float(stats.minimumValue), float(stats.maximumValue), float(stats.mean)
 
 
-def band_histogram(layer: QgsRasterLayer, band: int, bins: int = 64, minimum: Optional[float] = None,
+HISTOGRAM_BINS = 64
+WHOLE_BINS = 256  # four of them make one of the 64
+
+
+def band_histogram(layer: QgsRasterLayer, band: int, bins: Optional[int] = None, minimum: Optional[float] = None,
                    maximum: Optional[float] = None, sample_size: int = 250000) -> Tuple[List[int], float, float]:
-    """Histogram of a band: ``(counts, minimum, maximum)``; empty counts when unavailable."""
+    """Histogram of a band: ``(counts, minimum, maximum)``; empty counts when unavailable.
+
+    ``bins`` None: 64, or 256 for whole numbers no more than 255 apart, which never share a bin then (land cover
+    classes: their pixels are counted from it).
+    """
     if minimum is None or maximum is None:
         low, high, _ = band_range(layer, band, sample_size)
         minimum = low if minimum is None else minimum
@@ -234,6 +242,10 @@ def band_histogram(layer: QgsRasterLayer, band: int, bins: int = 64, minimum: Op
     if (minimum is None or maximum is None or not math.isfinite(minimum) or not math.isfinite(maximum)
             or maximum < minimum):
         return [], minimum if minimum is not None and math.isfinite(minimum) else 0.0, maximum if maximum is not None and math.isfinite(maximum) else 0.0
+    if bins is None:
+        kind = _data_type_name(layer.dataProvider().dataType(band))
+        whole = kind == 'Byte' or 'Int' in kind
+        bins = WHOLE_BINS if whole and maximum - minimum < WHOLE_BINS else HISTOGRAM_BINS
     if maximum == minimum:
         import numpy as np
         extent = layer.extent()

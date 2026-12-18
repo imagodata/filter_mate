@@ -1726,6 +1726,26 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>ፈቃድ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="183"/>
+        <source>Requested raster area (EPSG:4326) · {}</source>
+        <translation>የተጠየቀው የራስተር ክልል (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4755"/>
+        <source>Filter and export a ZIP for {}</source>
+        <translation>{} አጣርተህ በZIP ላክ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6013"/>
+        <source>Map preview area ({}) · {}</source>
+        <translation>የካርታ ቅድመ እይታ ክልል ({}) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6015"/>
+        <source>Map bounds cover part of the requested area</source>
+        <translation>የካርታው ወሰኖች ከተጠየቀው ክልል ከፊሉን ይሸፍናሉ</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="46"/>
         <source>Too many new accounts from this address today: try again tomorrow, or enter your own API key.</source>
         <translation>ዛሬ ከዚህ አድራሻ ብዙ አዳዲስ መለያዎች ተፈጥረዋል: ነገ እንደገና ይሞክሩ፣ ወይም የራስዎን API ቁልፍ ያስገቡ።</translation>
@@ -2481,6 +2501,16 @@ Do you agree?</source>
         <translation>ዊጅት {} ተወግዷል</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4711"/>
+        <source>Panel {} split</source>
+        <translation>ፓነል {} ተከፍሏል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4641"/>
+        <source>Proposing panels for the project</source>
+        <translation>ለፕሮጀክቱ ፓነሎችን በማቅረብ ላይ</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1009"/>
         <source>Recipe kept: {}</source>
         <translation>ሬሲፒ ተቀምጧል፦ {}</translation>
@@ -3093,6 +3123,113 @@ Do you agree to all of them? No runs none of them.</source>
         <source>Sign in to FilterMate Cloud again</source>
         <translation>Sign in to FilterMate Cloud again</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>ለማጣቀሻ {} የካታሎግ ንጽጽር አይገኝም።</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>ካታሎጉ አይገኝም፣ ዓመት {} አልተረጋገጠም</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>የተዋቀሩት አገልጋይ እና ሞዴል የመሣሪያ ጥሪዎችን መደገፋቸውን ያረጋግጡ።</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>በ{} የተገለጹ ቀኖች</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>አማራጭ ካታሎግ {} አይገኝም</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>QGIS ያነበባቸው ጂኦግራፊያዊ ነገሮች ({})</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>አገልግሎቱ የዘገባቸው ጂኦግራፊያዊ ነገሮች ({})</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>የፋይሉ ወሰን የአካባቢውን አንድ ክፍል ይሸፍናል</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>ሙሉ ሽፋን አልተረጋገጠም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>የተፈጠሩ ንብርብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>ማጣቀሻውን በፕሮጀክቱ ውስጥ ይሰኩ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>ሂደቱ ተጠናቋል። መቀልበስ ውጤቶቹን ያስወግዳል።</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>የተጠየቀ አካባቢ (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>ተመሳሳዩ አካባቢ ወደ አማራጭ ካታሎግ {} ተልኳል</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>በናሙናው የተካተቱ ጂኦግራፊያዊ ነገሮች ({})</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>በናሙናው የተካተቱ ፒክስሎች ({})</translation>
+    </message>
+    <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>በ{} ውስጥ {} በመፈለግ ላይ፣ {} አማራጭ ካታሎግ ነው</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>የአገልግሎት ማጣሪያ · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>ወደ አገልግሎቱ የተላከ አካባቢ (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>የኤጀንቱ ፈቃዶች ተለውጠዋል። የሂደቱን ሐሳብ እንደገና ይገምግሙ።</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>የአካባቢው ሞዴል የሚሰራ የሙከራ መሣሪያ ጥሪ ሳይመልስ መልስ ሰጠ።</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>የአካባቢው ሞዴል የሙከራ መሣሪያ ጥሪውን መልሷል።</translation>
+    </message>
+    <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>አቅራቢው የኤጀንቱን የመሣሪያ ጥሪ ጥያቄ ውድቅ አድርጓል።</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>ዓመት {} በተመለሱት ውጤቶች ውስጥ የለም</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>ዓመት {} ከካታሎጉ ሜታዳታ አልተረጋገጠም</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -3229,6 +3366,146 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>ከመጨረሻው ጥያቄ ከዚህ ደረጃ በፊት የነበሩ ንብርብሮች</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_panels.py" line="35"/>
+        <source>Zones</source>
+        <translation>ዞኖች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="36"/>
+        <source>By {}</source>
+        <translation>በ{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="37"/>
+        <source>Explore {}</source>
+        <translation>{}ን አስስ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="38"/>
+        <source>{} → {} network layers.</source>
+        <translation>{} → {} የአውታረ መረብ ንብርብሮች።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="39"/>
+        <source>{} → {} network layer.</source>
+        <translation>{} → {} የአውታረ መረብ ንብርብር።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="40"/>
+        <source>{} layers, each filtered by its own {} field.</source>
+        <translation>{} ንብርብሮች፣ እያንዳንዳቸው በራሳቸው {} መስክ የተጣሩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="41"/>
+        <source>{}: number of features.</source>
+        <translation>{}: የባህሪያት ብዛት።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="42"/>
+        <source>{}: number of features, chart of {}.</source>
+        <translation>{}: የባህሪያት ብዛት፣ የ{} ገበታ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="43"/>
+        <source>{}: number of features, range of {}.</source>
+        <translation>{}: የባህሪያት ብዛት፣ የ{} ክልል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="44"/>
+        <source>{}: number of features, chart of {}, range of {}.</source>
+        <translation>{}: የባህሪያት ብዛት፣ የ{} ገበታ፣ የ{} ክልል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="53"/>
+        <source>The panels of FilterMate are being rearranged: click Create again once the layout is done.</source>
+        <translation>የFilterMate ፓነሎች እየተደራጁ ነው: አቀማመጡ ከተጠናቀቀ በኋላ እንደገና «ፍጠር»ን ይጫኑ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="55"/>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>ይህ ፕሮጀክት ለብጁ ፓነሎች አዲስ ቅርጸት ይጠቀማል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="56"/>
+        <source>The layers of the project changed since these panels were proposed: ask the agent again.</source>
+        <translation>የፕሮጀክቱ ንብርብሮች እነዚህ ፓነሎች ከቀረቡ በኋላ ተለውጠዋል: ወኪሉን እንደገና ይጠይቁ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="58"/>
+        <source>The project has one of these panels already: ask the agent again.</source>
+        <translation>ፕሮጀክቱ ከእነዚህ ፓነሎች አንዱ አስቀድሞ አለው: ወኪሉን እንደገና ይጠይቁ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="60"/>
+        <source>A project holds at most {} panels: untick some, or delete a panel.</source>
+        <translation>አንድ ፕሮጀክት ቢበዛ {} ፓነሎችን ይይዛል: አንዳንዶቹን ምልክት ያንሱ ወይም ፓነል ይሰርዙ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="73"/>
+        <source>list of {} → {}</source>
+        <translation>የ{} → {} ዝርዝር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="75"/>
+        <source>number of features of {}</source>
+        <translation>የ{} የባህሪያት ብዛት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="76"/>
+        <source>values of {} ({})</source>
+        <translation>የ{} እሴቶች ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="76"/>
+        <source>range of {} ({})</source>
+        <translation>የ{} ክልል ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="77"/>
+        <source>chart of {} ({})</source>
+        <translation>የ{} ገበታ ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="100"/>
+        <source>Panels proposed for this project</source>
+        <translation>ለዚህ ፕሮጀክት የቀረቡ ፓነሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="100"/>
+        <source>Create</source>
+        <translation>ፍጠር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="108"/>
+        <source>Panels proposed: {}</source>
+        <translation>የቀረቡ ፓነሎች: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="112"/>
+        <source>Dismissed: no panel was created.</source>
+        <translation>ተትቷል: ምንም ፓነል አልተፈጠረም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="135"/>
+        <source>These panels were proposed for another project or conversation: ask the agent again.</source>
+        <translation>እነዚህ ፓነሎች ለሌላ ፕሮጀክት ወይም ውይይት ቀርበው ነበር: ወኪሉን እንደገና ይጠይቁ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="138"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Create again.</source>
+        <translation>የ«መልስ» ሁነታ ምንም አይቀይርም: ሌላ ሁነታ ይምረጡ፣ ከዚያ እንደገና «ፍጠር»ን ይጫኑ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="141"/>
+        <source>Wait for the end of the request, then click Create again.</source>
+        <translation>የጥያቄው መጨረሻ እስኪደርስ ይጠብቁ፣ ከዚያ እንደገና «ፍጠር»ን ይጫኑ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="178"/>
+        <source>Created: {}. Undoing the step takes them back.</source>
+        <translation>ተፈጥረዋል: {}። እርምጃውን መቀልበስ ያስወግዳቸዋል።</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_charts.py" line="38"/>
         <source>Others</source>
         <translation>ሌሎች</translation>
@@ -3317,6 +3594,71 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/widgets/agent_panel.py" line="945"/>
         <source>Add</source>
         <translation>አክል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="553"/>
+        <source>The replacement vector schema could not be verified.</source>
+        <translation>የመተኪያውን ቬክተር መዋቅር ማረጋገጥ አልተቻለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="555"/>
+        <source>Vector geometry · {} → {}</source>
+        <translation>የቬክተር ጂኦሜትሪ · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="557"/>
+        <source>Vector fields · added {} · removed {} · changed type {}</source>
+        <translation>የቬክተር መስኮች · የተጨመሩ {} · የተወገዱ {} · ዓይነታቸው የተቀየረ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="559"/>
+        <source>Feature values were not compared.</source>
+        <translation>የባህሪያት እሴቶች አልተነጻጸሩም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>ከማግኘት በፊት የተደረጉ የፋይል ምርመራዎች · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="565"/>
+        <source>Extent</source>
+        <translation>ክልል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="382"/>
+        <source>FilterMate</source>
+        <translation>FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="83"/>
+        <source>Next</source>
+        <translation>ቀጣይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="380"/>
+        <source>No</source>
+        <translation>አይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="85"/>
+        <source>Raster</source>
+        <translation>ራስተር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="844"/>
+        <source>Save as a recipe</source>
+        <translation>እንደ ሬሲፒ አስቀምጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="361"/>
+        <source>Selected features only</source>
+        <translation>የተመረጡ ባህሪያት ብቻ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="378"/>
+        <source>Yes</source>
+        <translation>አዎ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="719"/>
@@ -4039,6 +4381,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/agent_panel.py" line="798"/>
         <source>Sources</source>
         <translation>ምንጮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>No recorded Processing run for {}.</source>
+        <translation>ለ{} የተመዘገበ የሂደት ክንውን የለም።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="588"/>
@@ -6124,6 +6471,1883 @@ Turn the MCP server on?</source>
         <source>{} · €{:.2f}/month excl. tax</source>
         <translation>{} · €{:.2f}/month excl. tax</translation>
     </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>ሕንፃዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>የነጥብ ደመና</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>ቬክተር</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="66"/>
+        <source>Algorithm</source>
+        <translation>አልጎርይዝም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Coordinate system</source>
+        <translation>የመጋጠሚያ ሥርዓት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="317"/>
+        <source>Data sources</source>
+        <translation>የውሂብ ምንጮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>File</source>
+        <translation>ፋይል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Format</source>
+        <translation>ቅርጸት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Geometry</source>
+        <translation>ጂኦሜትሪ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Lines</source>
+        <translation>መስመሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Mesh</source>
+        <translation>መረብ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="286"/>
+        <source>NoData value</source>
+        <translation>የNoData ዋጋ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Number</source>
+        <translation>ቁጥር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="307"/>
+        <source>Parameters</source>
+        <translation>መለኪያዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Points</source>
+        <translation>ነጥቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Polygons</source>
+        <translation>ፖሊጎኖች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="82"/>
+        <source>Previous</source>
+        <translation>ቀዳሚ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Publisher</source>
+        <translation>አሳታሚ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Reference</source>
+        <translation>ማጣቀሻ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="76"/>
+        <source>References</source>
+        <translation>ማጣቀሻዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Table</source>
+        <translation>ሰንጠረዥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="108"/>
+        <source>Unknown</source>
+        <translation>ያልታወቀ</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="13"/>
+        <source>Vector features</source>
+        <translation>የቬክተር ነገሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2715"/>
+        <source>Agent library</source>
+        <translation>የኤጀንት ቤተ መጻሕፍት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="260"/>
+        <source>Collections</source>
+        <translation>ስብስቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="283"/>
+        <source>Export collection</source>
+        <translation>ስብስብ ወደ ውጭ ላክ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="157"/>
+        <source>Find a collection, skill or source</source>
+        <translation>ስብስብ፣ ችሎታ ወይም ምንጭ ይፈልጉ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="258"/>
+        <source>Import collection</source>
+        <translation>ስብስብ አስመጣ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="257"/>
+        <source>Search the library</source>
+        <translation>በቤተ መጻሕፍቱ ውስጥ ፈልግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>ማጣቀሻውን በውይይት ውስጥ ፈልግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>ለዚህ ማጣቀሻ የሚሰራ ይፋዊ አገናኝ ፈልግ እና የተገኙትን አማራጮች ጥቀስ፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="62"/>
+        <source>Skills</source>
+        <translation>ችሎታዎች</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="196"/>
+        <source>/analysis Help me compare population in Arlon and Luxembourg using the NUTS 2024 polygons and the Eurostat 2024 CSV from the library. First check whether both files are in the project. Verify one table row per code before proposing a join from NUTS_ID to geo with OBS_VALUE. Report unmatched codes and cite both sources.</source>
+        <translation>/analysis በቤተ መጻሕፍቱ ያሉትን የNUTS 2024 ባለብዙ ጎን ቅርጾችና የEurostat 2024 CSV ፋይል በመጠቀም የአርሎንና የሉክሰምበርግን ሕዝብ ለማነጻጸር እርዳኝ። መጀመሪያ ሁለቱም ፋይሎች በፕሮጀክቱ ውስጥ መኖራቸውን አረጋግጥ። NUTS_IDን ከgeo ጋር በማገናኘት OBS_VALUEን ለማምጣት ከመጠቆምህ በፊት ለእያንዳንዱ ኮድ አንድ የሰንጠረዥ ረድፍ ብቻ መኖሩን አረጋግጥ። ያልተዛመዱትን ኮዶችና ሁለቱንም ምንጮች ጥቀስ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="136"/>
+        <source>/bathymetry Compare the bathymetry products for my work area. Check reference datum, resolution, sign and units. Include the documentation for the best numerical grid.</source>
+        <translation>/bathymetry ለሥራ አካባቢዬ የቀረቡትን የውኃ ጥልቀት ምርቶች አነጻጽር። የከፍታ ማጣቀሻ ደረጃውን፣ ጥራቱን፣ የእሴቶቹን ምልክትና መለኪያ ክፍሎች አረጋግጥ። በጣም ተስማሚውን አሃዛዊ ፍርግርግ ሰነድ አካትት።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="144"/>
+        <source>/imagery-analysis Find a suitable Sentinel-2 scene for my work area and date range. Check the red and near-infrared bands, grid and reflectance scale, then prepare a reviewed NDVI calculation.</source>
+        <translation>/imagery-analysis ለሥራ አካባቢዬና ለተመረጠው ጊዜ ተስማሚ የSentinel-2 ምስል ፈልግ። የቀይና የቅርብ ኢንፍራሬድ ባንዶችን፣ ፍርግርጉንና የነጸብራቅ መጠን ማስተካከያውን አረጋግጥ። ከዚያ ለግምገማ የNDVI ስሌት አዘጋጅ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="113"/>
+        <source>/network-analysis Prepare a ten-minute walking service area from the point I supply. Check the network, snap tolerance and output geometry. Show me the parameters to review.</source>
+        <translation>/network-analysis ከምሰጥህ ነጥብ በአሥር ደቂቃ በእግር መድረስ የሚቻልበትን ቦታ አዘጋጅ። አውታረ መረቡን፣ ነጥቡን ለማገናኘት የሚፈቀደውን ርቀትና የውጤቱን ጂኦሜትሪ አረጋግጥ። ለግምገማ ግቤቶቹን አሳየኝ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>1 January 2024 in the example</source>
+        <translation>በምሳሌው ጃንዋሪ 1፣ 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>1/16 arc-minute</source>
+        <translation>1/16 የቅስት ደቂቃ</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="38"/>
+        <source>10 m for the red and near-infrared bands used for NDVI.</source>
+        <translation>ለNDVI ጥቅም ላይ ለዋሉት የቀይና የቅርብ ኢንፍራሬድ ባንዶች 10 ሜትር።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="57"/>
+        <source>15 arc-seconds</source>
+        <translation>15 የቅስት ሰከንድ</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>1:10,000,000</source>
+        <translation>1:10,000,000</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>2014 edition</source>
+        <translation>የ2014 እትም</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>2024 boundaries</source>
+        <translation>የ2024 ድንበሮች</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>2024 edition</source>
+        <translation>የ2024 እትም</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="57"/>
+        <source>2026 edition</source>
+        <translation>የ2026 እትም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Access method</source>
+        <translation>የመዳረሻ ዘዴ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="545"/>
+        <source>Accessed {}</source>
+        <translation>የታየበት ቀን {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="36"/>
+        <source>Acquisition date depends on the scene.</source>
+        <translation>የተወሰደበት ቀን እንደ ምስሉ ይለያያል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="434"/>
+        <source>Add reference…</source>
+        <translation>ማጣቀሻ አክል…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="261"/>
+        <source>Algorithm default</source>
+        <translation>የአልጎርይዝሙ ነባሪ እሴት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="75"/>
+        <source>Algorithm details</source>
+        <translation>የአልጎርይዝሙ ዝርዝሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="55"/>
+        <source>All availability states</source>
+        <translation>ሁሉም የተደራሽነት ሁኔታዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="50"/>
+        <source>All outputs</source>
+        <translation>ሁሉም ውጤቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="122"/>
+        <source>All providers</source>
+        <translation>ሁሉም አቅራቢዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="260"/>
+        <source>All resources</source>
+        <translation>ሁሉም ግብዓቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="423"/>
+        <source>Associate a project reference</source>
+        <translation>የፕሮጀክት ማጣቀሻን አገናኝ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/processing_trace.py" line="154"/>
+        <source>At least one valid pixel</source>
+        <translation>ቢያንስ አንድ የሚሰራ ፒክስል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="54"/>
+        <source>Availability</source>
+        <translation>ተደራሽነት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Available to the Agent</source>
+        <translation>ወኪሉ ሊጠቀምበት ይችላል</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="124"/>
+        <source>BD TOPO buildings</source>
+        <translation>የBD TOPO ሕንፃዎች</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="116"/>
+        <source>BD TOPO road segments</source>
+        <translation>የBD TOPO የመንገድ ክፍሎች</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="125"/>
+        <source>Building footprints for overlay. Check the edition and geographic coverage.</source>
+        <translation>ለተደራራቢነት ትንታኔ የሚያገለግሉ የሕንፃ ወሰኖች። እትሙንና ጂኦግራፊያዊ ሽፋኑን ያረጋግጡ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="119"/>
+        <source>Buildings and zoning study</source>
+        <translation>የሕንፃዎችና የዞን ክፍፍል ጥናት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="455"/>
+        <source>Built from the recorded Processing inputs and outputs.</source>
+        <translation>ከተመዘገቡት የማቀናበሪያ ግብዓቶችና ውጤቶች ተፈጥሯል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="292"/>
+        <source>Cancelled</source>
+        <translation>ተሰርዟል</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="117"/>
+        <source>Candidate network input in France. Check access on foot and connectivity before routing.</source>
+        <translation>በፈረንሳይ ለአውታረ መረብ ትንታኔ ሊያገለግል የሚችል ግብዓት። መስመር ከማስላትዎ በፊት የእግረኞች መዳረሻና ትስስሩን ያረጋግጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="28"/>
+        <source>Candidate reference</source>
+        <translation>እጩ ማጣቀሻ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="86"/>
+        <source>Candidate version · {}</source>
+        <translation>እጩ ስሪት · {}</translation>
+    </message>
+    <message>
+        <source>Catalogue replacement · {} → {}</source>
+        <translation>የካታሎግ ምትክ · {} → {}</translation>
+    </message>
+    <message>
+        <source>Catalogue update</source>
+        <translation>የካታሎግ ዝማኔ</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="200"/>
+        <source>Check the LAT numerical grid and its resolution over the requested area.</source>
+        <translation>በLAT ደረጃ የተመሰረተውን አሃዛዊ ፍርግርግና በተጠየቀው አካባቢ ያለውን ጥራት ያረጋግጡ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="16"/>
+        <source>Check the bounds of the requested WFS layer and the edition for your area.</source>
+        <translation>የተጠየቀውን የWFS ንብርብር ወሰኖችና ለአካባቢዎ የተዘጋጀውን እትም ያረጋግጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="122"/>
+        <source>Check the installed provider and algorithm after changing your QGIS setup.</source>
+        <translation>የQGIS ቅንብርን ከቀየሩ በኋላ የተጫኑትን አቅራቢና አልጎርይዝም ያረጋግጡ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="202"/>
+        <source>Check the tile extent and its vertical reference before using the coastal elevation model.</source>
+        <translation>የባሕር ዳርቻ ከፍታ ሞዴልን ከመጠቀምዎ በፊት የሰድሩን ስፋትና የከፍታ ማጣቀሻ ደረጃ ያረጋግጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="218"/>
+        <source>Check these candidate products against my area and purpose: {}</source>
+        <translation>እነዚህ እጩ ምርቶች ለአካባቢዬና ለዓላማዬ ተስማሚ መሆናቸውን አረጋግጥ፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="353"/>
+        <source>Check this product in chat</source>
+        <translation>ይህን ምርት በውይይቱ አረጋግጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="392"/>
+        <source>Check whether {} / {} fits my area and intended use before adding it. {}</source>
+        <translation>ከማከልህ በፊት {} / {} ለአካባቢዬና ለታሰበው አጠቃቀም ተስማሚ መሆኑን አረጋግጥ። {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="160"/>
+        <source>Checked bounds (EPSG:4326) · {}</source>
+        <translation>የተረጋገጡ ወሰኖች (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="207"/>
+        <source>Choose Propose, Act or Auto to run this Processing proposal.</source>
+        <translation>ይህን የማቀናበሪያ ሐሳብ ለማስኬድ «ሀሳብ አቅርብ»፣ «ተግብር» ወይም «ራስ-ሰር» ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="123"/>
+        <source>Choose a layer</source>
+        <translation>ንብርብር ምረጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="243"/>
+        <source>Choose a project layer</source>
+        <translation>የፕሮጀክት ንብርብር ምረጥ</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="151"/>
+        <source>Choose a scene with both readable reflectance assets over the work area.</source>
+        <translation>በሥራ አካባቢው ሁለቱም የነጸብራቅ ባንዶች ሊነበቡ የሚችሉበትን ምስል ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="59"/>
+        <source>Choose a subset or the corresponding source-type grid on the GEBCO download page.</source>
+        <translation>በGEBCO ማውረጃ ገጽ ላይ ንዑስ ክፍል ወይም የሚዛመደውን የምንጭ ዓይነቶች ፍርግርግ ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>Choose a tile in the Shom archive catalogue.</source>
+        <translation>በShom መዝገብ ካታሎግ ውስጥ ሰድር ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="112"/>
+        <source>Choose input layers</source>
+        <translation>የግብዓት ንብርብሮች ምረጥ</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="134"/>
+        <source>Coastal bathymetry</source>
+        <translation>የባሕር ዳርቻ ጥልቀት መለኪያ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="63"/>
+        <source>Collection revision · {}</source>
+        <translation>የስብስብ ማሻሻያ · {}</translation>
+    </message>
+    <message>
+        <source>Comparable WFS counts could not be verified.</source>
+        <translation>ሊነጻጸሩ የሚችሉ የWFS ቆጠራዎችን ማረጋገጥ አልተቻለም።</translation>
+    </message>
+    <message>
+        <source>Comparable pixel dimensions could not be verified.</source>
+        <translation>ሊነጻጸሩ የሚችሉ የፒክስል መጠኖችን ማረጋገጥ አልተቻለም።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="195"/>
+        <source>Compare population across European regions using GISCO 2024 boundaries and Eurostat counts for 2024.</source>
+        <translation>የGISCO 2024 ድንበሮችንና የEurostat 2024 ቆጠራን በመጠቀም የአውሮፓ ክልሎችን ሕዝብ ያነጻጽሩ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="135"/>
+        <source>Compare rendered charts, numerical grids and surveys for a coastal area.</source>
+        <translation>ለባሕር ዳርቻ አካባቢ የሚታዩትን ካርታዎች፣ አሃዛዊ ፍርግርጎችና የመለኪያ መረጃዎች ያነጻጽሩ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="155"/>
+        <source>Compare the loaded grid with the required resolution and the sources of the background grid.</source>
+        <translation>የተጫነውን ፍርግርግ ከሚፈለገው ጥራት ጋር ያነጻጽሩ፣ የዳራውን ፍርግርግ ምንጮችም ያረጋግጡ።</translation>
+    </message>
+    <message>
+        <source>Comparison area (EPSG:4326) · {}</source>
+        <translation>የማነጻጸሪያ አካባቢ (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/processing_trace.py" line="139"/>
+        <source>Connected lines for each start point</source>
+        <translation>ለእያንዳንዱ መነሻ ነጥብ የተገናኙ መስመሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="347"/>
+        <source>Connectivity of reached lines</source>
+        <translation>ሊደረስባቸው የሚችሉ መስመሮች ትስስር</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="233"/>
+        <source>Continue to run</source>
+        <translation>ወደ ማስኬድ ቀጥል</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="39"/>
+        <source>Copernicus Sentinel data terms</source>
+        <translation>የCopernicus Sentinel ውሂብ አጠቃቀም ውሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="438"/>
+        <source>Copy QGIS command</source>
+        <translation>የQGIS ትዕዛዝን ቅዳ</translation>
+    </message>
+    <message>
+        <source>Coverage of the observed raster bounds · {} → {}</source>
+        <translation>በታዩት የራስተር ወሰኖች የተገመገመ ሽፋን · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="317"/>
+        <source>Data product</source>
+        <translation>የውሂብ ምርት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="262"/>
+        <source>Data products</source>
+        <translation>የውሂብ ምርቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="90"/>
+        <source>Declared QGIS compatibility unknown</source>
+        <translation>የተገለጸው የQGIS ተኳሃኝነት አይታወቅም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="88"/>
+        <source>Declared QGIS compatibility · {} to {}</source>
+        <translation>የተገለጸ የQGIS ተኳሃኝነት · ከ{} እስከ {}</translation>
+    </message>
+    <message>
+        <source>Declared bounds (EPSG:4326)</source>
+        <translation>የተገለጹ ወሰኖች (EPSG:4326)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Declared coverage</source>
+        <translation>የተገለጸ ሽፋን</translation>
+    </message>
+    <message>
+        <source>Declared coverage · {} → {}</source>
+        <translation>የተገለጸ ሽፋን · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="92"/>
+        <source>Declared dependencies · {}</source>
+        <translation>የተገለጹ ጥገኝነቶች · {}</translation>
+    </message>
+    <message>
+        <source>Declared end date</source>
+        <translation>የተገለጸ የማብቂያ ቀን</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Declared licence</source>
+        <translation>የተገለጸ ፈቃድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="336"/>
+        <source>Declared raster metadata · {}</source>
+        <translation>የተገለጸ የራስተር ሜታውሂብ · {}</translation>
+    </message>
+    <message>
+        <source>Declared resolution (m)</source>
+        <translation>የተገለጸ ጥራት (ሜትር)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="436"/>
+        <source>Declared resolution · {} m</source>
+        <translation>የተገለጸ ጥራት · {} ሜትር</translation>
+    </message>
+    <message>
+        <source>Declared start date</source>
+        <translation>የተገለጸ የመጀመሪያ ቀን</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="149"/>
+        <source>Declared vertical reference</source>
+        <translation>የተገለጸ የከፍታ ማጣቀሻ ደረጃ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="308"/>
+        <source>Defaults</source>
+        <translation>ነባሪ እሴቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Discrepancy</source>
+        <translation>አለመጣጣም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="170"/>
+        <source>Dismiss</source>
+        <translation>ዝጋ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Documentation</source>
+        <translation>ሰነዶች</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>Download a filtered CSV and open it as a table without geometry.</source>
+        <translation>የተጣራውን CSV ያውርዱ እና ጂኦሜትሪ እንደሌለው ሰንጠረዥ ይክፈቱ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="46"/>
+        <source>Download the GISCO GeoJSON and open it as a vector layer.</source>
+        <translation>የGISCO GeoJSON ፋይልን ያውርዱ እና እንደ ቬክተር ንብርብር ይክፈቱ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="31"/>
+        <source>Download the archive from the public dataset page.</source>
+        <translation>ከውሂብ ስብስቡ ይፋዊ ገጽ የማኅደር ፋይሉን ያውርዱ።</translation>
+    </message>
+    <message>
+        <source>Downloaded file</source>
+        <translation>የወረደ ፋይል</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="43"/>
+        <source>EMODnet Bathymetry Consortium</source>
+        <translation>የEMODnet Bathymetry ጥምረት</translation>
+    </message>
+    <message>
+        <source>Earlier WFS count · {} · EPSG:4326 {}</source>
+        <translation>ቀዳሚ የWFS ቆጠራ · {} · EPSG:4326 {}</translation>
+    </message>
+    <message>
+        <source>Earlier raster pixel dimensions · {} × {} {} · checked {}</source>
+        <translation>ቀዳሚ የራስተር ፒክስል መጠኖች · {} × {} {} · የተረጋገጠበት ቀን {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="105"/>
+        <source>Edition or acquisition date</source>
+        <translation>እትም ወይም የተወሰደበት ቀን</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Eligible</source>
+        <translation>ለመጠቀም ብቁ</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>European seas and the Caribbean tile.</source>
+        <translation>የአውሮፓ ባሕሮችና የካሪቢያን ሰድር።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="206"/>
+        <source>Eurostat 2024 CSV for Arlon and Luxembourg</source>
+        <translation>ለአርሎንና ለሉክሰምበርግ የEurostat 2024 CSV</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="202"/>
+        <source>Eurostat population by NUTS 3</source>
+        <translation>የEurostat ሕዝብ ቆጠራ በNUTS 3</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>Eurostat statistical data reuse with attribution.</source>
+        <translation>የEurostat ስታቲስቲክስን ምንጩን በመጥቀስ እንደገና መጠቀም ይቻላል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="288"/>
+        <source>Expected {}</source>
+        <translation>የሚጠበቀው {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="367"/>
+        <source>Export Processing report</source>
+        <translation>የማቀናበሪያ ሪፖርት ላክ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="409"/>
+        <source>Export report…</source>
+        <translation>ሪፖርት ላክ…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="169"/>
+        <source>Export…</source>
+        <translation>ላክ…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="120"/>
+        <source>Extension reviewed</source>
+        <translation>ቅጥያው ተገምግሟል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="292"/>
+        <source>Failed</source>
+        <translation>አልተሳካም</translation>
+    </message>
+    <message>
+        <source>Features excluded after checking the requested bounds · {}</source>
+        <translation>የተጠየቁት ወሰኖች ከተመረመሩ በኋላ የተለዩ ባህሪያት · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="350"/>
+        <source>Features in the acquired copy · {}</source>
+        <translation>በተገኘው ቅጂ ውስጥ ያሉ ባህሪያት · {}</translation>
+    </message>
+    <message>
+        <source>Features in the response within the requested bounds · {}</source>
+        <translation>በተጠየቁት ወሰኖች ውስጥ ያሉ የምላሹ ባህሪያት · {}</translation>
+    </message>
+    <message>
+        <source>Features received before checking the requested bounds · {}</source>
+        <translation>የተጠየቁት ወሰኖች ከመመርመራቸው በፊት የደረሱ ባህሪያት · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="347"/>
+        <source>Features reported by the service for the request · {}</source>
+        <translation>ለጥያቄው በአገልግሎቱ የተገለጹ ባህሪያት · {}</translation>
+    </message>
+    <message>
+        <source>File opened remotely</source>
+        <translation>በርቀት የተከፈተ ፋይል</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="143"/>
+        <source>Find a satellite scene and prepare NDVI from the red and near-infrared reflectance bands.</source>
+        <translation>የሳተላይት ምስል ፈልገው ከቀይና ከቅርብ ኢንፍራሬድ ነጸብራቅ ባንዶች የNDVI ስሌት ያዘጋጁ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="120"/>
+        <source>Find buildings and zoning, intersect the layers and prepare a map with sources and units.</source>
+        <translation>የሕንፃዎችና የዞን ክፍፍል ውሂብ ያግኙ፣ የንብርብሮቹን መጋጠሚያ ይወስኑ፣ ምንጮችንና መለኪያ ክፍሎችን የሚያሳይ ካርታም ያዘጋጁ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="126"/>
+        <source>Flood prevention plan perimeters</source>
+        <translation>የጎርፍ መከላከያ ዕቅዶች የአካባቢ ወሰኖች</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="128"/>
+        <source>Flood zoning in Perrigny-lès-Dijon</source>
+        <translation>የጎርፍ ዞኖች በPerrigny-lès-Dijon</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="200"/>
+        <source>GISCO NUTS 3 boundaries 2024</source>
+        <translation>የGISCO NUTS 3 ድንበሮች፣ 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="205"/>
+        <source>GISCO boundary use terms</source>
+        <translation>የGISCO ድንበሮች አጠቃቀም ውሎች</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="154"/>
+        <source>GMRT elevation grid</source>
+        <translation>የGMRT ከፍታ ፍርግርግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="324"/>
+        <source>GMRT grid · {} · elevations in metres · vertical datum unknown</source>
+        <translation>የGMRT ፍርግርግ · {} · ከፍታዎች በሜትር · የከፍታ ማጣቀሻው አይታወቅም</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="156"/>
+        <source>GMRT ocean survey contribution</source>
+        <translation>የGMRT የውቅያኖስ መለኪያ ውሂብ</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="56"/>
+        <source>Global ocean and land.</source>
+        <translation>በዓለም ዙሪያ ያሉ ውቅያኖሶችና መሬቶች።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="41"/>
+        <source>Global synthesis with a background grid where higher-resolution data are absent.</source>
+        <translation>ከፍተኛ ጥራት ያለው ውሂብ በሌለበት የዳራ ፍርግርግ የሚጠቀም ዓለም አቀፍ የተጣመረ ውሂብ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="19"/>
+        <source>Grid spacing depends on the request. Read the loaded raster for its native pixel size.</source>
+        <translation>የፍርግርግ ክፍተት በጥያቄው ላይ ይወሰናል። የመጀመሪያውን የፒክስል መጠን ከተጫነው ራስተር ያንብቡ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="18"/>
+        <source>GridServer sends a GeoTIFF for the requested longitude and latitude bounds.</source>
+        <translation>GridServer ለተጠየቁት የኬንትሮስና የኬክሮስ ወሰኖች GeoTIFF ይልካል።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="121"/>
+        <source>Help me prepare a buildings and zoning study for my work area. Check the coverage, dates and declared licences before choosing the inputs. Verify the intersection and help me prepare the map and report.</source>
+        <translation>ለሥራ አካባቢዬ የሕንፃዎችና የዞን ክፍፍል ጥናት ለማዘጋጀት እርዳኝ። ግብዓቶችን ከመምረጥህ በፊት ሽፋኑን፣ ቀናቱንና የተገለጹትን ፈቃዶች አረጋግጥ። መጋጠሚያውን አረጋግጥና ካርታውንና ሪፖርቱን ለማዘጋጀት እርዳኝ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="54"/>
+        <source>IGN69 for mainland France. Verify the selected tile metadata.</source>
+        <translation>ለአህጉራዊ ፈረንሳይ IGN69። የተመረጠውን ሰድር ሜታውሂብ ያረጋግጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="283"/>
+        <source>Identical geometries</source>
+        <translation>ተመሳሳይ ጂኦሜትሪዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="431"/>
+        <source>Imagery fallback · {} → {} · {}</source>
+        <translation>ተተኪ የምስሎች ካታሎግ · {} → {} · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="265"/>
+        <source>Imported file</source>
+        <translation>የገባ ፋይል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="177"/>
+        <source>Import…</source>
+        <translation>አስገባ…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="59"/>
+        <source>Include hidden and obsolete algorithms</source>
+        <translation>የተደበቁና ያረጁ አልጎርይዝሞችን አካትት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="352"/>
+        <source>Incomplete copy at acquisition</source>
+        <translation>በተወሰደበት ጊዜ ያልተሟላ ቅጂ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="351"/>
+        <source>Input layers or their selections changed since this run.</source>
+        <translation>የግብዓት ንብርብሮች ወይም ምርጫዎቻቸው ይህ ሥራ ከተከናወነ በኋላ ተቀይረዋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="304"/>
+        <source>Input source, filter or selection changed: {}</source>
+        <translation>የግብዓት ምንጭ፣ ማጣሪያ ወይም ምርጫ ተቀይሯል፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="302"/>
+        <source>Input unavailable in this project: {}</source>
+        <translation>በዚህ ፕሮጀክት ይህ ግብዓት አይገኝም፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="360"/>
+        <source>Inspection limit reached</source>
+        <translation>የፍተሻ ወሰን ላይ ደርሷል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="366"/>
+        <source>JSON (*.json)</source>
+        <translation>JSON (*.json)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="114"/>
+        <source>Last reference check in QGIS</source>
+        <translation>ማጣቀሻው በQGIS ለመጨረሻ ጊዜ የተረጋገጠበት ቀን</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3476"/>
+        <source>Layers produced</source>
+        <translation>የተፈጠሩ ንብርብሮች</translation>
+    </message>
+    <message>
+        <source>Licence</source>
+        <translation>ፈቃድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="433"/>
+        <source>Licence reference · {}</source>
+        <translation>የፈቃድ ማጣቀሻ · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="332"/>
+        <source>Licence unknown</source>
+        <translation>ፈቃዱ አይታወቅም</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Local example from DDT Côte-d’Or. Applies to Perrigny-lès-Dijon and the plan approved on 31 December 2009.</source>
+        <translation>የCôte-d’Or DDT የአካባቢ ምሳሌ። ለPerrigny-lès-Dijon እና ዲሴምበር 31፣ 2009 ለጸደቀው ዕቅድ ይሠራል።</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="11"/>
+        <source>Local polygon isochrones on QGIS 3</source>
+        <translation>በQGIS 3 የእኩል ጉዞ ጊዜ ባለብዙ ጎን ቅርጾች</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="19"/>
+        <source>Local polygon isochrones on QGIS 4</source>
+        <translation>በQGIS 4 የእኩል ጉዞ ጊዜ ባለብዙ ጎን ቅርጾች</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="127"/>
+        <source>Locate plan perimeters. For zoning, check a zoning layer for the named territory and date.</source>
+        <translation>የዕቅዶቹን የአካባቢ ወሰኖች ያግኙ። ለዞን ክፍፍሉ ከተጠቀሱት አካባቢና ቀን ጋር የሚዛመድ የዞን ንብርብር ያረጋግጡ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="46"/>
+        <source>Lowest Astronomical Tide (LAT) for the standard DTM.</source>
+        <translation>ለመደበኛው ዲጂታል የመሬት ሞዴል በሥነ ፈለክ ተጽዕኖ የሚከሰተው ዝቅተኛው የባሕር ውኃ ደረጃ (LAT)።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="315"/>
+        <source>Mark as reviewed</source>
+        <translation>የተገመገመ ብለህ ምልክት አድርግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="366"/>
+        <source>Markdown (*.md)</source>
+        <translation>Markdown (*.md)</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="58"/>
+        <source>Mean Sea Level assumed. Some shallow-water inputs use a different reference.</source>
+        <translation>አማካይ የባሕር ወለል እንደ መነሻ ተወስዷል። አንዳንድ የጥልቀት መረጃዎች ጥልቀት ላነሳቸው ውኃዎች ሌላ ማጣቀሻ ይጠቀማሉ።</translation>
+    </message>
+    <message>
+        <source>Measured pixel dimensions changed.</source>
+        <translation>የተለኩት የፒክስል መጠኖች ተቀይረዋል።</translation>
+    </message>
+    <message>
+        <source>Measured pixel dimensions match.</source>
+        <translation>የተለኩት የፒክስል መጠኖች ይጣጣማሉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="111"/>
+        <source>Metadata references</source>
+        <translation>የሜታውሂብ ማጣቀሻዎች</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="14"/>
+        <source>Metre-level positional accuracy</source>
+        <translation>በሜትር ደረጃ የአቀማመጥ ትክክለኛነት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="216"/>
+        <source>Missing fields · {}</source>
+        <translation>የጎደሉ መስኮች · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="449"/>
+        <source>Model name</source>
+        <translation>የሞዴል ስም</translation>
+    </message>
+    <message>
+        <location filename="../skills/imagery-analysis/requirements.json" line="5"/>
+        <source>NDVI from aligned reflectance bands</source>
+        <translation>NDVI ከተሰለፉ የነጸብራቅ ባንዶች</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="204"/>
+        <source>NUTS 3 GeoJSON 2024</source>
+        <translation>NUTS 3 GeoJSON 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>NUTS level 3 statistical regions. Inspect the selected codes before the join.</source>
+        <translation>የNUTS ደረጃ 3 ስታቲስቲክሳዊ ክልሎች። ከማገናኘትዎ በፊት የተመረጡትን ኮዶች ይመርምሩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="236"/>
+        <source>Name for the map of the Processing output</source>
+        <translation>የማቀናበሪያ ውጤቱ የካርታ ስም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="330"/>
+        <source>Native pixel dimensions · {} × {} {}</source>
+        <translation>የመጀመሪያ የፒክስል መጠኖች · {} × {} {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="1"/>
+        <source>Near-infrared reflectance</source>
+        <translation>የቅርብ ኢንፍራሬድ ነጸብራቅ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>No compatible assets in the primary catalogue</source>
+        <translation>በዋናው ካታሎግ ተኳሃኝ ፋይሎች የሉም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="85"/>
+        <source>No longer registered in QGIS</source>
+        <translation>ከQGIS ምዝገባ ወጥቷል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="430"/>
+        <source>No matching scenes in the primary catalogue</source>
+        <translation>በዋናው ካታሎግ የሚዛመዱ ምስሎች የሉም</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="47"/>
+        <source>Non-commercial GISCO terms. Credit © EuroGeographics for the administrative boundaries.</source>
+        <translation>የGISCO ውሎች ለንግድ ያልሆነ ጥቅም ይፈቅዳሉ። ለአስተዳደራዊ ድንበሮች © EuroGeographics ይጥቀሱ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="21"/>
+        <source>Not registered</source>
+        <translation>አልተመዘገበም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Not verified</source>
+        <translation>አልተረጋገጠም</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="17"/>
+        <source>Numerical elevation grid</source>
+        <translation>አሃዛዊ የከፍታ ፍርግርግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="336"/>
+        <source>Observed value range · {} to {}</source>
+        <translation>የታዩት እሴቶች ክልል · ከ{} እስከ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Obsolete</source>
+        <translation>ያረጀ</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>Ocean survey contribution. Gaps remain NoData.</source>
+        <translation>የውቅያኖስ መለኪያ ውሂብ። ባዶ ቦታዎቹ በNoData ይቆያሉ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>One population count per NUTS 3 code and selected date.</source>
+        <translation>ለእያንዳንዱ የNUTS 3 ኮድና ለተመረጠው ቀን አንድ የሕዝብ ቆጠራ እሴት።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="119"/>
+        <source>Open QGIS Plugin Manager</source>
+        <translation>የQGIS ተሰኪ አስተዳዳሪን ክፈት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="120"/>
+        <source>Open documentation</source>
+        <translation>ሰነዶችን ክፈት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="352"/>
+        <source>Open model draft</source>
+        <translation>የሞዴል ረቂቅ ክፈት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="246"/>
+        <source>Open recipe</source>
+        <translation>የሥራ ሂደትን ክፈት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="168"/>
+        <source>Open reference…</source>
+        <translation>ማጣቀሻ ክፈት…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="315"/>
+        <source>Output checks</source>
+        <translation>የውጤት ፍተሻዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="49"/>
+        <source>Output geometry</source>
+        <translation>የውጤት ጂኦሜትሪ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="278"/>
+        <source>Output inspection</source>
+        <translation>የውጤት ምርመራ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="225"/>
+        <source>Output layer name</source>
+        <translation>የውጤት ንብርብር ስም</translation>
+    </message>
+    <message>
+        <source>Outside bounds</source>
+        <translation>ከወሰኖቹ ውጭ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="118"/>
+        <source>Outside the declared QGIS range</source>
+        <translation>ከተገለጹት የQGIS ስሪቶች ውጭ</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="308"/>
+        <source>Part of the requested area lies outside the declared catalogue bounds.</source>
+        <translation>የተጠየቀው አካባቢ በከፊል ከካታሎጉ የተገለጹ ወሰኖች ውጭ ነው።</translation>
+    </message>
+    <message>
+        <source>Partial overlap</source>
+        <translation>ከፊል መደራረብ</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="29"/>
+        <source>Perrigny-lès-Dijon, Côte-d’Or. Check the published bounds for the requested area.</source>
+        <translation>Perrigny-lès-Dijon፣ Côte-d’Or። ለተጠየቀው አካባቢ የታተሙትን ወሰኖች ያረጋግጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="251"/>
+        <source>Pin a reference from an Agent search to see it here.</source>
+        <translation>ከወኪሉ ፍለጋ ውጤቶች ማጣቀሻ አስቀምጡ እዚህ እንዲታይ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="102"/>
+        <source>Pin reference to project</source>
+        <translation>ማጣቀሻውን በፕሮጀክቱ አስቀምጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="286"/>
+        <source>Pixel size in CRS units</source>
+        <translation>የፒክስል መጠን በመጋጠሚያ ማጣቀሻ ሥርዓት መለኪያዎች</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="30"/>
+        <source>Plan approved on 2009-12-31</source>
+        <translation>ዕቅዱ የጸደቀው ዲሴምበር 31፣ 2009 ነው</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="113"/>
+        <source>Plugin has yet to load · {}</source>
+        <translation>ተሰኪው ገና አልተጫነም · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="128"/>
+        <source>Plugin installed</source>
+        <translation>ተሰኪው ተጭኗል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="126"/>
+        <source>Plugin loaded</source>
+        <translation>ተሰኪው ነቅቷል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="112"/>
+        <source>Plugin loaded · {}</source>
+        <translation>ተሰኪው ነቅቷል · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="128"/>
+        <source>Plugin missing</source>
+        <translation>ተሰኪው የለም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="157"/>
+        <source>Prepare a Processing proposal for {}</source>
+        <translation>ለ{} የማቀናበሪያ ሐሳብ አዘጋጅ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="449"/>
+        <source>Prepare a reusable model</source>
+        <translation>እንደገና ሊያገለግል የሚችል ሞዴል አዘጋጅ</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="112"/>
+        <source>Prepare a ten-minute service area from a map point on a walkable network.</source>
+        <translation>ከካርታው ላይ ከተመረጠው ነጥብ በእግረኛ አውታረ መረብ በአሥር ደቂቃ ሊደረስበት የሚችለውን አካባቢ ያዘጋጁ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="86"/>
+        <source>Prepare in Agent</source>
+        <translation>በወኪሉ ውስጥ አዘጋጅ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="167"/>
+        <source>Prepare treatment</source>
+        <translation>ማቀናበሪያውን አዘጋጅ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="439"/>
+        <source>Primary scene reference · {}</source>
+        <translation>የዋናው ምስል ማጣቀሻ · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="69"/>
+        <source>Processing</source>
+        <translation>ማቀናበር</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="37"/>
+        <source>Processing catalogue</source>
+        <translation>የማቀናበሪያ አልጎርይዝሞች ካታሎግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="115"/>
+        <source>Processing catalogue refreshed.</source>
+        <translation>የማቀናበሪያ ካታሎጉ ታድሷል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="187"/>
+        <source>Processing chain</source>
+        <translation>የማቀናበሪያ ሰንሰለት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="170"/>
+        <source>Processing completed</source>
+        <translation>ማቀናበር ተጠናቋል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3437"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>ማቀናበር ተጠናቋል። መልሶ መቀልበስ ውጤቶቹን ያስወግዳል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="400"/>
+        <source>Processing details</source>
+        <translation>የማቀናበሪያ ዝርዝሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="119"/>
+        <source>Processing extension</source>
+        <translation>የማቀናበሪያ ቅጥያ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="85"/>
+        <source>Processing history</source>
+        <translation>የማቀናበሪያ ታሪክ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="447"/>
+        <source>Processing model review is unavailable in the current Agent settings.</source>
+        <translation>በአሁኑ የወኪሉ ቅንብሮች የማቀናበሪያ ሞዴሉን መገምገም አይቻልም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="261"/>
+        <source>Processing models</source>
+        <translation>የማቀናበሪያ ሞዴሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="186"/>
+        <source>Processing proposal</source>
+        <translation>የማቀናበሪያ ሐሳብ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="171"/>
+        <source>Processing proposal dismissed</source>
+        <translation>የማቀናበሪያ ሐሳቡ ውድቅ ሆኗል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="382"/>
+        <source>Processing report</source>
+        <translation>የማቀናበሪያ ሪፖርት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="273"/>
+        <source>Processing reported a discrepancy. Open Processing details to see what was observed.</source>
+        <translation>በማቀናበር ጊዜ አለመጣጣም ተገኝቷል። የተመዘገበውን ለማየት የማቀናበሪያ ዝርዝሮችን ይክፈቱ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="112"/>
+        <source>Processing requirements</source>
+        <translation>የማቀናበሪያ መስፈርቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="469"/>
+        <source>Processing run</source>
+        <translation>የማቀናበሪያ ሂደት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="90"/>
+        <source>Processing steps</source>
+        <translation>የማቀናበሪያ ደረጃዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="235"/>
+        <source>Processing · {}</source>
+        <translation>ማቀናበር · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="331"/>
+        <source>Profile model</source>
+        <translation>የመገለጫ ሞዴል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="234"/>
+        <source>Profile skill</source>
+        <translation>የመገለጫ ክህሎት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="331"/>
+        <source>Project model</source>
+        <translation>የፕሮጀክት ሞዴል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="229"/>
+        <source>Project recipe</source>
+        <translation>የፕሮጀክት የሥራ ሂደት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="338"/>
+        <source>Project reference</source>
+        <translation>የፕሮጀክት ማጣቀሻ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="253"/>
+        <source>Project references</source>
+        <translation>የፕሮጀክት ማጣቀሻዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="176"/>
+        <source>Project references…</source>
+        <translation>የፕሮጀክት ማጣቀሻዎች…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="234"/>
+        <source>Project skill</source>
+        <translation>የፕሮጀክት ክህሎት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="122"/>
+        <source>Provider active</source>
+        <translation>አቅራቢው ንቁ ነው</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="122"/>
+        <source>Provider inactive or missing</source>
+        <translation>አቅራቢው ንቁ አይደለም ወይም የለም</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="60"/>
+        <source>Public domain with attribution under the GEBCO terms.</source>
+        <translation>በGEBCO ውሎች መሠረት ምንጩን በመጥቀስ ሕዝብ ሊጠቀምበት የሚችል ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Publication</source>
+        <translation>ሕትመት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="84"/>
+        <source>Publisher · {}</source>
+        <translation>አሳታሚ · {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>QGIS 3.44 · 2 zoning features read from the DDT WFS.</source>
+        <translation>QGIS 3.44 · ከDDT WFS አገልግሎት 2 የዞን ባህሪያት ተነበዋል።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="55"/>
+        <source>QGIS 3.44 · 3,465 of 3,520 valid pixels on a 0.03° Atlantic extent.</source>
+        <translation>QGIS 3.44 · በአትላንቲክ 0.03° ክልል ውስጥ ከ3,520 ፒክስሎች 3,465 የሚሰሩ ናቸው።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>QGIS 3.44 · 409 road segments read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · በPerrigny-lès-Dijon አቅራቢያ 409 የመንገድ ክፍሎች ተነበዋል።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>QGIS 3.44 · 7 plan perimeters read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · በPerrigny-lès-Dijon አቅራቢያ 7 የዕቅድ አካባቢ ወሰኖች ተነበዋል።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>QGIS 3.44 · 931 buildings read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · በPerrigny-lès-Dijon አቅራቢያ 931 ሕንፃዎች ተነበዋል።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="54"/>
+        <source>QGIS 3.44 · both bands opened and NDVI checked on S2A_31TCJ_20210614_0_L2A.</source>
+        <translation>QGIS 3.44 · የS2A_31TCJ_20210614_0_L2A ምስል ሁለቱም ባንዶች ተከፍተው NDVI ተረጋግጧል።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="56"/>
+        <source>QGIS 3.44 · the raster opened, with 0 of 3,520 valid pixels on the same Atlantic extent.</source>
+        <translation>QGIS 3.44 · ራስተሩ ተከፍቷል። በዚያው የአትላንቲክ ክልል ውስጥ ከ3,520 ፒክስሎች 0 የሚሰሩ ናቸው።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="86"/>
+        <source>QGIS 4.4 · opened a 3 × 3 NetCDF subset near Brest. The subset had no CRS assigned in QGIS.</source>
+        <translation>QGIS 4.4 · በብሬስት አቅራቢያ 3 × 3 የNetCDF ንዑስ ክፍል ተከፍቷል። በQGIS ለክፍሉ የመጋጠሚያ ሥርዓት አልተሰጠም።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="81"/>
+        <source>QGIS 4.4 · opened a numerical 10 × 9 GeoTIFF near Brest. Values ranged from 5.06 to 78.60.</source>
+        <translation>QGIS 4.4 · በብሬስት አቅራቢያ 10 × 9 አሃዛዊ GeoTIFF ተከፍቷል። እሴቶቹ ከ5.06 እስከ 78.60 ናቸው።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="101"/>
+        <source>QGIS 4.4 · opened the EPSG:3035 polygons for BE341 and LU000.</source>
+        <translation>QGIS 4.4 · የBE341 እና LU000 ባለብዙ ጎን ቅርጾች በEPSG:3035 ተከፍተዋል።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="89"/>
+        <source>QGIS 4.4 · read the test point on tile 0141_6831 at 1 m resolution after assigning the published Lambert-93 CRS.</source>
+        <translation>QGIS 4.4 · የታተመው Lambert-93 የመጋጠሚያ ሥርዓት ከተሰየመ በኋላ የፍተሻው ነጥብ በ1 ሜትር ጥራት በ0141_6831 ሰድር ላይ ተነቧል።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="102"/>
+        <source>QGIS 4.4 · the 2024 table joined 66,355 residents to BE341 and 672,050 to LU000.</source>
+        <translation>QGIS 4.4 · የ2024 ሰንጠረዥ ከተገናኘ በኋላ BE341 ከ66,355 ነዋሪዎች፣ LU000 ደግሞ ከ672,050 ነዋሪዎች ጋር ተዛምዷል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="188"/>
+        <source>QGIS profile</source>
+        <translation>የQGIS መገለጫ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="193"/>
+        <source>QGIS validates the run and its temporary inputs before calculation.</source>
+        <translation>QGIS ከስሌቱ በፊት የአፈጻጸሙን ቅንብርና ጊዜያዊ ግብዓቶች ያረጋግጣል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="489"/>
+        <source>Raster results by zone</source>
+        <translation>የራስተር ውጤቶች በዞን</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="5"/>
+        <source>Reachable lines from one origin</source>
+        <translation>ከአንድ መነሻ ሊደረስባቸው የሚችሉ መስመሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="348"/>
+        <source>Reached network points</source>
+        <translation>የተደረሰባቸው የአውታረ መረብ ነጥቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Readable output</source>
+        <translation>ሊነበብ የሚችል ውጤት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="136"/>
+        <source>Recheck Processing availability</source>
+        <translation>የማቀናበሪያ ተደራሽነትን እንደገና አረጋግጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="1"/>
+        <source>Red reflectance</source>
+        <translation>የቀይ ባንድ ነጸብራቅ</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="194"/>
+        <source>Regional population in Europe</source>
+        <translation>የአውሮፓ ክልሎች ሕዝብ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="376"/>
+        <source>Replace the existing report?</source>
+        <translation>ያለውን ሪፖርት ልተካ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="271"/>
+        <source>Replace this collection?</source>
+        <translation>ይህን ስብስብ ልተካ?</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>Reported population for NUTS 3 regions.</source>
+        <translation>ለNUTS 3 ክልሎች የተገለጸ የሕዝብ ብዛት።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="157"/>
+        <source>Request the masked grid when the analysis requires the GMRT high-resolution contribution.</source>
+        <translation>ትንታኔው ከፍተኛ ጥራት ያለው የGMRT ውሂብ የሚፈልግ ከሆነ፣ ጭምብል የተተገበረበትን ፍርግርግ ይጠይቁ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="358"/>
+        <source>Requested area filter unconfirmed</source>
+        <translation>የተጠየቀው አካባቢ ማጣሪያ አልተረጋገጠም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="140"/>
+        <source>Requested bounds (EPSG:4326) · {}</source>
+        <translation>የተጠየቁ ወሰኖች (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="346"/>
+        <source>Requested raster extent</source>
+        <translation>የተጠየቀው የራስተር ስፋት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="88"/>
+        <source>Required fields · {}</source>
+        <translation>አስፈላጊ መስኮች · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="105"/>
+        <source>Resolution or scale</source>
+        <translation>ጥራት ወይም ልኬት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Resource type</source>
+        <translation>የግብዓት ዓይነት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="185"/>
+        <source>Review</source>
+        <translation>ገምግም</translation>
+    </message>
+    <message>
+        <source>Review Processing options that are no longer available · {}</source>
+        <translation>ከአሁን በኋላ የማይገኙትን የማቀናበሪያ አማራጮች ገምግም · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="169"/>
+        <source>Review and edit</source>
+        <translation>ገምግም እና አርትዕ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="353"/>
+        <source>Review reference…</source>
+        <translation>ማጣቀሻውን ገምግም…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="227"/>
+        <source>Review the Processing availability shown in this collection.</source>
+        <translation>በዚህ ስብስብ የሚታዩትን የማቀናበሪያ አማራጮች ተደራሽነት ይገምግሙ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="28"/>
+        <source>Reviewed by hand on {}</source>
+        <translation>በእጅ የተገመገመበት ቀን {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>Run again with other inputs</source>
+        <translation>በሌሎች ግብዓቶች እንደገና አስኪድ</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="35"/>
+        <source>STAC search by area and acquisition date, then open the chosen band.</source>
+        <translation>የSTAC ካታሎጉን በአካባቢና በምስል ቀን ፈልገው የተመረጠውን ባንድ ይክፈቱ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="34"/>
+        <source>Satellite reflectance rasters</source>
+        <translation>የሳተላይት ነጸብራቅ ራስተሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="228"/>
+        <source>Save a recipe copy</source>
+        <translation>የሥራ ሂደቱን ቅጂ አስቀምጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="261"/>
+        <source>Saved recipes</source>
+        <translation>የተቀመጡ የሥራ ሂደቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="41"/>
+        <source>Search algorithms by name, purpose or ID</source>
+        <translation>በስም፣ በዓላማ ወይም በመለያ አልጎርይዝሞችን ፈልግ</translation>
+    </message>
+    <message>
+        <source>Selected Processing options</source>
+        <translation>የተመረጡ የማቀናበሪያ አማራጮች</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="150"/>
+        <source>Sentinel-2 L2A scenes</source>
+        <translation>የSentinel-2 L2A ምስሎች</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="142"/>
+        <source>Sentinel-2 and NDVI</source>
+        <translation>Sentinel-2 እና NDVI</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="332"/>
+        <source>Session model</source>
+        <translation>የክፍለ ጊዜ ሞዴል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Software</source>
+        <translation>ሶፍትዌር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="346"/>
+        <source>Some parameters were omitted from the trace. Review the inputs before running.</source>
+        <translation>አንዳንድ ግቤቶች በክንውን መዝገቡ ውስጥ የሉም። ከማስኬድዎ በፊት ግብዓቶቹን ይገምግሙ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="343"/>
+        <source>Source collection · {} · {}</source>
+        <translation>የምንጭ ስብስብ · {} · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="306"/>
+        <source>Source data revision unknown: {}</source>
+        <translation>የምንጭ ውሂቡ ስሪት አይታወቅም፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="118"/>
+        <source>Source records in this project</source>
+        <translation>በዚህ ፕሮጀክት ያሉ የምንጭ መዝገቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="349"/>
+        <source>Start points that could not be routed</source>
+        <translation>መስመር ሊሰላላቸው ያልቻሉ መነሻ ነጥቦች</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="43"/>
+        <source>Statistical region polygons</source>
+        <translation>የስታቲስቲክስ ክልሎች ባለብዙ ጎን ቅርጾች</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="49"/>
+        <source>Statistical table</source>
+        <translation>የስታቲስቲክስ ሰንጠረዥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="283"/>
+        <source>Sum of planar areas (m²)</source>
+        <translation>የጠፍጣፋ ስፋቶች ድምር (m²)</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>Surveyed coastal areas of Finistère.</source>
+        <translation>የተለኩ የFinistère የባሕር ዳርቻ አካባቢዎች።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3383"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>የወኪሉ ፈቃዶች ተቀይረዋል። የማቀናበሪያ ሐሳቡን እንደገና ይገምግሙ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="348"/>
+        <source>The Processing algorithm, project layers, selection or source information changed. Review the proposal again.</source>
+        <translation>የማቀናበሪያ አልጎርይዝሙ፣ የፕሮጀክቱ ንብርብሮች፣ ምርጫው ወይም የምንጭ መረጃው ተቀይሯል። ሐሳቡን እንደገና ይገምግሙ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="203"/>
+        <source>The Processing proposal is unavailable while the project or Agent is busy.</source>
+        <translation>ፕሮጀክቱ ወይም ወኪሉ እየሠራ ሳለ የማቀናበሪያ ሐሳቡ አይገኝም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="256"/>
+        <source>The Processing provider changed. Review the updated proposal.</source>
+        <translation>የማቀናበሪያ አቅራቢው ተቀይሯል። የዘመነውን ሐሳብ ይገምግሙ።</translation>
+    </message>
+    <message>
+        <source>The WFS counts come from different methods.</source>
+        <translation>የWFS ቆጠራዎቹ በተለያዩ ዘዴዎች ተደርገዋል።</translation>
+    </message>
+    <message>
+        <source>The WFS counts cover different areas.</source>
+        <translation>የWFS ቆጠራዎቹ የሚሸፍኑት የተለያዩ ቦታዎችን ነው።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="26"/>
+        <source>The WFS declares global bounds. Check coverage locally and obtain the regulatory zoning from the local plan.</source>
+        <translation>WFS ዓለም አቀፍ ወሰኖችን ገልጿል። የአካባቢውን ሽፋን ያረጋግጡ እና ሕጋዊውን የዞን ክፍፍል ከአካባቢው ዕቅድ ያግኙ።</translation>
+    </message>
+    <message>
+        <source>The acquired copy count differs from the count within the requested bounds.</source>
+        <translation>በተገኘው ቅጂ ያለው ቆጠራ በተጠየቁት ወሰኖች ውስጥ ካለው ቆጠራ ይለያል።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="310"/>
+        <source>The catalogue bounds could not be established for the requested area.</source>
+        <translation>ለተጠየቀው አካባቢ የካታሎጉን ወሰኖች መወሰን አልተቻለም።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="317"/>
+        <source>The catalogue declares global bounds. Coverage of the requested area is unverified.</source>
+        <translation>ካታሎጉ ዓለም አቀፍ ወሰኖችን ገልጿል። የተጠየቀው አካባቢ ሽፋን አልተረጋገጠም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="355"/>
+        <source>The copy count differs from the service count for that request.</source>
+        <translation>የቅጂው ቆጠራ ለዚያ ጥያቄ ከአገልግሎቱ ከተገለጸው ቆጠራ ይለያል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="354"/>
+        <source>The copy count matches the service count for that request.</source>
+        <translation>የቅጂው ቆጠራ ለዚያ ጥያቄ ከአገልግሎቱ ከተገለጸው ቆጠራ ጋር ይጣጣማል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="344"/>
+        <source>The current algorithm has a different parameter signature.</source>
+        <translation>የአሁኑ አልጎርይዝም የተለየ የግቤት መግለጫ አለው።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="203"/>
+        <source>The example CSV selects total residents on 1 January 2024 for BE341 and LU000. Join on geo.</source>
+        <translation>የCSV ምሳሌው የጃንዋሪ 1፣ 2024 የBE341 እና LU000 ጠቅላላ ነዋሪዎችን ይመርጣል። ሰንጠረዡን በgeo መስክ ያገናኙ።</translation>
+    </message>
+    <message>
+        <source>The grids use different coordinate systems or units.</source>
+        <translation>ፍርግርጎቹ የተለያዩ የመጋጠሚያ ሥርዓቶችን ወይም መለኪያ ክፍሎችን ይጠቀማሉ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="324"/>
+        <source>The loaded pixel size differs from the catalogue resolution.</source>
+        <translation>የተጫነው ራስተር የፒክስል መጠን በካታሎጉ ከተገለጸው ጥራት ይለያል።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="319"/>
+        <source>The loaded raster bounds contain the requested area.</source>
+        <translation>የተጫነው ራስተር ወሰኖች የተጠየቀውን አካባቢ ይይዛሉ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="322"/>
+        <source>The loaded raster bounds could not be compared with the requested area.</source>
+        <translation>የተጫነውን ራስተር ወሰኖች ከተጠየቀው አካባቢ ጋር ማነጻጸር አልተቻለም።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="320"/>
+        <source>The loaded raster bounds cover only part of the requested area.</source>
+        <translation>የተጫነው ራስተር ወሰኖች የሚሸፍኑት የተጠየቀውን አካባቢ ከፊል ብቻ ነው።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="321"/>
+        <source>The loaded raster bounds lie outside the requested area.</source>
+        <translation>የተጫነው ራስተር ወሰኖች ከተጠየቀው አካባቢ ውጭ ናቸው።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="15"/>
+        <source>The network layer represents the routes allowed for the selected travel mode.</source>
+        <translation>የአውታረ መረቡ ንብርብር ለተመረጠው የጉዞ ዓይነት የሚፈቀዱትን መስመሮች ይወክላል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="228"/>
+        <source>The project or Agent mode changed. Review the Processing proposal again.</source>
+        <translation>ፕሮጀክቱ ወይም የወኪሉ ሁነታ ተቀይሯል። የማቀናበሪያ ሐሳቡን እንደገና ይገምግሙ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="295"/>
+        <source>The project or Agent mode changed. Run the recipe again to review it.</source>
+        <translation>ፕሮጀክቱ ወይም የወኪሉ ሁነታ ተቀይሯል። ለግምገማ የሥራ ሂደቱን እንደገና ያስኪዱ።</translation>
+    </message>
+    <message>
+        <source>The replacement WFS count includes an attribute filter.</source>
+        <translation>የምትክ WFS ቆጠራ የባህሪ ማጣሪያን ያካትታል።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="307"/>
+        <source>The requested area fits within the declared catalogue bounds.</source>
+        <translation>የተጠየቀው አካባቢ ካታሎጉ በገለጻቸው ወሰኖች ውስጥ ነው።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="309"/>
+        <source>The requested area lies outside the declared catalogue bounds.</source>
+        <translation>የተጠየቀው አካባቢ ካታሎጉ ከገለጻቸው ወሰኖች ውጭ ነው።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="314"/>
+        <source>The scene footprint covers only part of the search area.</source>
+        <translation>የምስሉ የመሬት ሽፋን ከመፈለጊያ አካባቢው ከፊሉን ብቻ ይሸፍናል።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="313"/>
+        <source>The scene footprint covers the search area.</source>
+        <translation>የምስሉ የመሬት ሽፋን የፍለጋውን አካባቢ ይሸፍናል።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="315"/>
+        <source>The scene footprint lies outside the search area.</source>
+        <translation>የምስሉ የመሬት ሽፋን ከመፈለጊያ አካባቢው ውጭ ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="237"/>
+        <source>Then create a print layout</source>
+        <translation>ከዚያ የሕትመት አቀማመጥ ፍጠር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="74"/>
+        <source>Then create a print layout of the output: {}</source>
+        <translation>ከዚያ ለውጤቱ የሕትመት አቀማመጥ ፍጠር፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="123"/>
+        <source>This candidate declares a different QGIS version range.</source>
+        <translation>ይህ አማራጭ የተለየ የQGIS ስሪቶች ክልል ገልጿል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="50"/>
+        <source>This library has reached its collection limit.</source>
+        <translation>ይህ ቤተ መጻሕፍት የስብስቦች ከፍተኛ ቁጥር ላይ ደርሷል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>To check</source>
+        <translation>የሚረጋገጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Unavailable</source>
+        <translation>አይገኝም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Unavailable to the Agent</source>
+        <translation>ወኪሉ ሊጠቀምበት አይችልም</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="15"/>
+        <source>Use bands from the same acquisition. Apply only the scale and offset still needed for the values QGIS reads.</source>
+        <translation>በአንድ የምስል ቀረጻ የተገኙትን ባንዶች ይጠቀሙ። QGIS ባነበባቸው እሴቶች ላይ የቀሩትን የማባዣ እና የማካካሻ እሴቶች ብቻ ይተግብሩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="166"/>
+        <source>Use in chat</source>
+        <translation>በውይይት ውስጥ ተጠቀም</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="204"/>
+        <source>Use the numerical grid and its source-type companion to assess the local data.</source>
+        <translation>የአካባቢውን ውሂብ ለመገምገም አሃዛዊውን ፍርግርግና አብሮት የሚቀርበውን የምንጭ ዓይነቶች ፍርግርግ ይጠቀሙ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="37"/>
+        <source>Use the published scene footprint. Check cloud cover and usable pixels separately.</source>
+        <translation>የታተመውን የምስሉን የመሬት ሽፋን ይጠቀሙ። የደመና ሽፋንንና ጥቅም ላይ ሊውሉ የሚችሉ ፒክስሎችን ለየብቻ ያረጋግጡ።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="201"/>
+        <source>Use the statistical regions at 1:10,000,000 for regional comparison. Review the GISCO use terms.</source>
+        <translation>ለክልሎች ንጽጽር በ1:10,000,000 ልኬት የተዘጋጁትን የስታቲስቲክስ ክልሎች ይጠቀሙ። የGISCO አጠቃቀም ውሎችን ይገምግሙ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="345"/>
+        <source>Valid vegetation index pixels</source>
+        <translation>የሚሰሩ የዕፅዋት መረጃ ጠቋሚ ፒክስሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Verified</source>
+        <translation>ተረጋግጧል</translation>
+    </message>
+    <message>
+        <source>Verified complete for the requested bounds</source>
+        <translation>በተጠየቁት ወሰኖች ውስጥ ሙሉ መሆኑ ተረጋግጧል</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="48"/>
+        <source>WCS GetCoverage of emodnet__mean on the chosen extent.</source>
+        <translation>በተመረጠው ስፋት ላይ ለemodnet__mean የWCS GetCoverage ጥያቄ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="432"/>
+        <source>WFS count bounds ({}) · {}</source>
+        <translation>የWFS ቆጠራ ወሰኖች ({}) · {}</translation>
+    </message>
+    <message>
+        <source>WFS counts in the compared area · {} → {}</source>
+        <translation>በተነጻጻሪው አካባቢ ያሉ የWFS ቆጠራዎች · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="111"/>
+        <source>Walking accessibility</source>
+        <translation>በእግር መድረስ የመቻል ሁኔታ</translation>
+    </message>
+    <message>
+        <source>Within bounds</source>
+        <translation>በወሰኖቹ ውስጥ</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="130"/>
+        <source>Zoning</source>
+        <translation>የዞን ክፍፍል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="155"/>
+        <source>{} algorithms</source>
+        <translation>{} አልጎርይዝሞች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="358"/>
+        <source>{} areas checked, {} disconnected, {} empty</source>
+        <translation>የተመረመሩ አካባቢዎች {}፣ ያልተገናኙ {}፣ ባዶ {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="101"/>
+        <source>{} layer '{}' is missing required fields · {}</source>
+        <translation>{} ንብርብር «{}» አስፈላጊ መስኮች የሉትም · {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/layouts.py" line="130"/>
+        <source>{} more sources</source>
+        <translation>{} ተጨማሪ ምንጮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="501"/>
+        <source>{} of {} checked zones have no raster result</source>
+        <translation>ከተመረመሩት ዞኖች ለ{} የራስተር ውጤት የለም፣ ጠቅላላ የተመረመሩ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="317"/>
+        <source>{} of {} pixels are valid</source>
+        <translation>{} ፒክስሎች የሚሰሩ ናቸው፣ ጠቅላላ ፒክስሎች {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="315"/>
+        <source>{} of {} sampled pixels are valid, out of {} pixels in the raster</source>
+        <translation>{} ፒክስሎች የሚሰሩ ናቸው፣ በናሙናው {} ፒክስሎች አሉ፣ በራስተሩ ጠቅላላ {} ፒክስሎች ናቸው</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="97"/>
+        <source>{} requires one layer of the expected geometry ({}).</source>
+        <translation>{} የሚጠበቀውን ጂኦሜትሪ ({}) የሚይዝ አንድ ንብርብር ይፈልጋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="164"/>
+        <source>{} · {}</source>
+        <translation>{} · {}</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
@@ -6131,6 +8355,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="39"/>
         <source>(empty)</source>
         <translation>(ባዶ)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>ምንም ባህሪ የለም</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
@@ -6156,6 +8385,116 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="33"/>
         <source>Count</source>
         <translation>ብዛት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="597"/>
+        <source>{} selected of {}</source>
+        <translation>{} ከ{} ተመርጠዋል</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="359"/>
+        <source>More than {} features to read: filter the layer first.</source>
+        <translation>ከ{} በላይ ነገሮች ለማንበብ አሉ፦ መጀመሪያ ንብርብሩን ያጣሩ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="353"/>
+        <source>The statistics of a web service layer are not read: use a local copy of it.</source>
+        <translation>የድር አገልግሎት ንብርብር ስታቲስቲክስ አይነበብም፦ የአካባቢ ቅጂውን ይጠቀሙ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="350"/>
+        <source>The field {} is no longer in the layer.</source>
+        <translation>መስኩ {} ከእንግዲህ በንብርብሩ ውስጥ የለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1005"/>
+        <source>Copy statistics</source>
+        <translation>ስታቲስቲክሱን ቅዳ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="977"/>
+        <source>{} days</source>
+        <translation>{} ቀናት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="977"/>
+        <source>1 day</source>
+        <translation>1 ቀን</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="914"/>
+        <source>selected / total</source>
+        <translation>የተመረጡ / ጠቅላላ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="964"/>
+        <source>Mean length</source>
+        <translation>አማካይ ርዝመት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="963"/>
+        <source>Maximum length</source>
+        <translation>ከፍተኛ ርዝመት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="963"/>
+        <source>Minimum length</source>
+        <translation>ዝቅተኛ ርዝመት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Missing (NULL)</source>
+        <translation>የጎደሉ (NULL)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Interquartile range</source>
+        <translation>በሩቦች መካከል ያለ ክልል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Third quartile</source>
+        <translation>ሦስተኛ ሩብ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>First quartile</source>
+        <translation>የመጀመሪያ ሩብ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>Distinct values</source>
+        <translation>የተለያዩ እሴቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>Majority</source>
+        <translation>አብላጫ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="960"/>
+        <source>Minority</source>
+        <translation>አናሳ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="960"/>
+        <source>Range</source>
+        <translation>ክልል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="959"/>
+        <source>Sample standard deviation</source>
+        <translation>የናሙና መደበኛ ልዩነት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="959"/>
+        <source>Standard deviation</source>
+        <translation>መደበኛ ልዩነት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="958"/>
+        <source>Median</source>
+        <translation>መካከለኛ እሴት</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="34"/>
@@ -6506,6 +8845,66 @@ Turn the MCP server on?</source>
         <location filename="../adapters/agent/agent_widgets.py" line="182"/>
         <source>This widget needs a numeric field or expression.</source>
         <translation>ይህ መግብር የቁጥር መስክ ወይም አገላለጽ ይፈልጋል።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="126"/>
+        <source>A point cloud takes a range or a list of values: it has no features to count nor to draw.</source>
+        <translation>የነጥብ ደመና ክልል ወይም የእሴቶች ዝርዝር ይቀበላል፦ ለመቁጠር ወይም ለመሳል የሚሆኑ ነገሮች የሉትም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Artifact</source>
+        <translation>አርቲፋክት</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="43"/>
+        <source>Class {0}</source>
+        <translation>ምድብ {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="74"/>
+        <source>Classes</source>
+        <translation>ምድቦች</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="36"/>
+        <source>Miscellaneous built structure</source>
+        <translation>ሌላ የተገነባ መዋቅር</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Permanent above-ground structure</source>
+        <translation>ቋሚ ከምድር በላይ መዋቅር</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="111"/>
+        <source>QGIS does not give the elevations of “{0}”, an EPT cloud: filter a COPC copy of it.</source>
+        <translation>QGIS የEPT ደመና የሆነውን «{0}» ከፍታዎች አይሰጥም፦ የCOPC ቅጂውን አጣራ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="130"/>
+        <source>QGIS has not read the values of “{1}” in “{0}” yet: try again in a moment.</source>
+        <translation>QGIS በ«{0}» ውስጥ ያሉትን የ«{1}» እሴቶች እስካሁን አላነበበም፦ ከጥቂት ጊዜ በኋላ እንደገና ሞክር።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="96"/>
+        <source>The point cloud “{0}” has no attribute “{1}” to filter.</source>
+        <translation>የነጥብ ደመና «{0}» ለማጣራት «{1}» ባህሪ የለውም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Virtual point</source>
+        <translation>ምናባዊ ነጥብ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1338"/>
+        <source>{0} points</source>
+        <translation>{0} ነጥቦች</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="100"/>
+        <source>“{0}” is a measure: a range filters it, not a list of values.</source>
+        <translation>«{0}» መለኪያ ነው፦ በክልል ይጣራል እንጂ በእሴቶች ዝርዝር አይደለም።</translation>
     </message>
 </context>
 <context>
@@ -6873,8 +9272,8 @@ Turn the MCP server on?</source>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="574"/>
-        <source>The style link follows the VALUE RANGE group: make it the active one first</source>
-        <translation>የቅጥ ትስስሩ የእሴት ክልል ቡድኑን ይከተላል፦ መጀመሪያ እሱን ንቁ ያድርጉት</translation>
+        <source>The style link follows the range of values: choose Values first</source>
+        <translation>የቅጥ ትስስሩ የእሴቶችን ክልል ይከተላል፦ መጀመሪያ እሴቶችን ምረጥ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="803"/>
@@ -7025,6 +9424,16 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="493"/>
         <source>Local copy</source>
         <translation>የአካባቢ ቅጂ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/coverage_dock_extras.py" line="331"/>
+        <source>height ≥ {0} m</source>
+        <translation>ከፍታ ≥ {0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/coverage_dock_extras.py" line="332"/>
+        <source>{0} colour(s) picked</source>
+        <translation>{0} ቀለም(ሞች) ተመርጠዋል</translation>
     </message>
 </context>
 <context>
@@ -7572,6 +9981,401 @@ Turn the MCP server on?</source>
         <translation>EXPLORING አሳይ</translation>
     </message>
     <message>
+        <location filename="../ui/layout/stack_room.py" line="248"/>
+        <source>Drag to share the height · Double-click: fit the two panels</source>
+        <translation>ከፍታውን ለመከፋፈል ይጎትቱ · ሁለቴ ጠቅ ማድረግ፦ ሁለቱን ፓነሎች ያመጣጥናል</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="113"/>
+        <source>Explore + filter</source>
+        <translation>አስስ + አጣራ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="96"/>
+        <source>Every panel</source>
+        <translation>ሁሉም ፓነሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="79"/>
+        <source>Fold {title}</source>
+        <translation>{title}ን እጠፍ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="79"/>
+        <source>Open {title}</source>
+        <translation>{title}ን ክፈት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="81"/>
+        <source>Options of {title}</source>
+        <translation>የ{title} አማራጮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="82"/>
+        <source>Above the panels</source>
+        <translation>ከፓነሎቹ በላይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="83"/>
+        <source>On the whole dock</source>
+        <translation>በሙሉ መትከያው ላይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="84"/>
+        <source>Back to the panels</source>
+        <translation>ወደ ፓነሎቹ ተመለስ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="44"/>
+        <source>Take back every choice of these panels</source>
+        <translation>የእነዚህን ፓነሎች ምርጫዎች ሁሉ መልስ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="95"/>
+        <source>Take back: {criterion}</source>
+        <translation>አስወግድ፦ {criterion}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="75"/>
+        <source>Nothing chosen: everything is shown</source>
+        <translation>ምንም አልተመረጠም፦ ሁሉም ይታያል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_criteria.py" line="62"/>
+        <source>Selected: {layers}</source>
+        <translation>የተመረጡ፦ {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_criteria.py" line="64"/>
+        <source>Shown: {layers}</source>
+        <translation>የሚታዩ፦ {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/main_action.py" line="2"/>
+        <source>Filter</source>
+        <translation>አጣራ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/main_action.py" line="5"/>
+        <source>Export</source>
+        <translation>ላክ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="40"/>
+        <source>Clear</source>
+        <translation>አጽዳ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/action_margin.py" line="32"/>
+        <source>Actions on the map</source>
+        <translation>በካርታው ላይ ያሉ ድርጊቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="132"/>
+        <source>Zoom to what is chosen</source>
+        <translation>ወደ ተመረጠው አጉላ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="132"/>
+        <source>Zoom to what is shown</source>
+        <translation>ወደሚታየው አጉላ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="131"/>
+        <source>No widget of these panels reads a layer drawn on the map</source>
+        <translation>ከእነዚህ ፓነሎች መቆጣጠሪያዎች አንዱም በካርታው ላይ የተሳለ ንብርብር አያነብም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="134"/>
+        <source>Follow the choice: the map goes to it each time it changes</source>
+        <translation>ምርጫውን ተከተል፦ በተለወጠ ቁጥር ካርታው ወደ እሱ ይሄዳል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="136"/>
+        <source>Choose on the map: {layer}</source>
+        <translation>በካርታው ላይ ምረጥ፦ {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="138"/>
+        <source>Draw a zone: {layer}</source>
+        <translation>ዞን ሳል፦ {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="141"/>
+        <source>Write the choice to a new layer: {layer}</source>
+        <translation>ምርጫውን ወደ አዲስ ንብርብር ጻፍ፦ {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="142"/>
+        <source>Nothing is chosen to write to a layer</source>
+        <translation>ወደ ንብርብር የሚጻፍ ምርጫ የለም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="278"/>
+        <source>{count} features selected: a choice holds {most} at most.</source>
+        <translation>{count} ገጽታዎች ተመርጠዋል፦ አንድ ምርጫ ቢበዛ {most} ይይዛል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="310"/>
+        <source>{layer} has no field that tells its features apart: what is selected there cannot filter.</source>
+        <translation>{layer} ገጽታዎቹን የሚለይ መስክ የለውም፦ እዚያ የተመረጠው ማጣራት አይችልም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="314"/>
+        <source>On the map</source>
+        <translation>በካርታው ላይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="369"/>
+        <source>{layer}: {count} features are too many for a layer in memory, {most} at most. EXPORTING writes them to a file.</source>
+        <translation>{layer}፦ {count} ገጽታዎች በማህደረ ትውስታ ላለ ንብርብር በጣም ብዙ ናቸው፣ ቢበዛ {most}። EXPORTING ወደ ፋይል ይጽፋቸዋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="378"/>
+        <source>{layer}: the layer could not be written.</source>
+        <translation>{layer}፦ ንብርብሩ ሊጻፍ አልቻለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="380"/>
+        <source>{layer}, choice</source>
+        <translation>{layer}፣ ምርጫ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="385"/>
+        <source>New layer “{name}”: {count} features.</source>
+        <translation>አዲስ ንብርብር “{name}”፦ {count} ገጽታዎች።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1396"/>
+        <source>Follow the choice</source>
+        <translation>ምርጫውን ተከተል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="40"/>
+        <source>No criterion</source>
+        <translation>ምንም መስፈርት የለም</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="51"/>
+        <source>Replace</source>
+        <translation>ተካ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="53"/>
+        <source>Add</source>
+        <translation>አክል</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="281"/>
+        <source>Layers to filter</source>
+        <translation>የሚጣሩ ንብርብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="308"/>
+        <source>Buffer segments</source>
+        <translation>የቋት ክፍሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="108"/>
+        <source>Expression</source>
+        <translation>አገላለጽ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="52"/>
+        <source>Refine</source>
+        <translation>አጥራ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="54"/>
+        <source>Exclude</source>
+        <translation>አስወግድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="498"/>
+        <source>Takes the place of the filter already set.</source>
+        <translation>አስቀድሞ የተቀመጠውን ማጣሪያ ይተካል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="499"/>
+        <source>Keeps what passes both filters.</source>
+        <translation>ሁለቱንም ማጣሪያዎች የሚያልፈውን ያቆያል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="500"/>
+        <source>Keeps what passes one or the other.</source>
+        <translation>አንዱን ወይም ሌላውን የሚያልፈውን ያቆያል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="501"/>
+        <source>Takes this choice away from what is shown.</source>
+        <translation>ይህን ምርጫ ከሚታየው ያስወግዳል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="502"/>
+        <source>The source layer and the others are combined in two ways: see the options.</source>
+        <translation>የምንጭ ንብርብሩና ሌሎቹ በሁለት መንገድ ተጣምረዋል፦ አማራጮቹን ይመልከቱ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="55"/>
+        <source>With the filter already set</source>
+        <translation>አስቀድሞ ከተቀመጠው ማጣሪያ ጋር</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="56"/>
+        <source>More options</source>
+        <translation>ተጨማሪ አማራጮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="301"/>
+        <source>Centroids instead of outlines</source>
+        <translation>ከወሰኖች ይልቅ ማዕከላዊ ነጥቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="303"/>
+        <source>Centroid of what is chosen</source>
+        <translation>የተመረጠው ማዕከላዊ ነጥብ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="308"/>
+        <source>Buffer ends</source>
+        <translation>የቋት ጫፎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="309"/>
+        <source>Distance by an expression</source>
+        <translation>ርቀት በአገላለጽ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="309"/>
+        <source>Covered at least</source>
+        <translation>ቢያንስ የተሸፈነ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="310"/>
+        <source>On the source layer</source>
+        <translation>በምንጭ ንብርብሩ ላይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="311"/>
+        <source>On the other layers</source>
+        <translation>በሌሎቹ ንብርብሮች ላይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="399"/>
+        <source>Relation</source>
+        <translation>ግንኙነት</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="399"/>
+        <source>at</source>
+        <translation>በ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="93"/>
+        <source>Choose</source>
+        <translation>ምረጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="106"/>
+        <source>One</source>
+        <translation>አንድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="106"/>
+        <source>One feature</source>
+        <translation>አንድ ገጽታ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="107"/>
+        <source>Several</source>
+        <translation>ብዙ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="107"/>
+        <source>Several features, checked in a list</source>
+        <translation>በዝርዝር ውስጥ ምልክት የተደረገባቸው ብዙ ገጽታዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="108"/>
+        <source>The features an expression keeps</source>
+        <translation>አንድ አገላለጽ የሚያቆያቸው ገጽታዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="286"/>
+        <source>Shown by</source>
+        <translation>የሚታየው በ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="366"/>
+        <source>{count} features</source>
+        <translation>{count} ገጽታዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="580"/>
+        <source>Nothing chosen</source>
+        <translation>ምንም አልተመረጠም</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="587"/>
+        <source>All of {layer}</source>
+        <translation>ሁሉም የ{layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="621"/>
+        <source>Follow the active layer</source>
+        <translation>ንቁውን ንብርብር ተከተል</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="629"/>
+        <source>Engine: {0}…</source>
+        <translation>ሞተር፦ {0}…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/export_band.py" line="29"/>
+        <source>To export: {layers}</source>
+        <translation>ወደ ውጭ የሚላክ፦ {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/export_band.py" line="27"/>
+        <source>No layer to export</source>
+        <translation>ወደ ውጭ የሚላክ ንብርብር የለም</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/layer_list.py" line="253"/>
+        <source>No other layer in the project</source>
+        <translation>በፕሮጀክቱ ውስጥ ሌላ ንብርብር የለም</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/layer_list.py" line="356"/>
+        <source>Test “{layer}” by its centroids</source>
+        <translation>“{layer}”ን በማዕከላዊ ነጥቦቹ ፈትሽ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="148"/>
+        <source>Counting the features to filter…</source>
+        <translation>የሚጣሩትን ገጽታዎች በመቁጠር ላይ…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="309"/>
+        <source>{count} chosen</source>
+        <translation>{count} ተመርጠዋል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="384"/>
+        <source>{count} matching</source>
+        <translation>{count} የሚዛመዱ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="312"/>
+        <source>{count} shown</source>
+        <translation>{count} ይታያሉ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/dock_chrome.py" line="460"/>
+        <source>Opens with “{title}”</source>
+        <translation>ከ«{title}» ጋር ይከፈታል</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
         <source>Close</source>
         <translation>ዝጋ</translation>
@@ -7580,6 +10384,81 @@ Turn the MCP server on?</source>
         <location filename="../ui/layout/dock_chrome.py" line="115"/>
         <source>Detach or dock the panel</source>
         <translation>ፓነሉን ንቀል ወይም አስቀምጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1067"/>
+        <source>Attributes</source>
+        <translation>ባህሪያት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="973"/>
+        <source>Bands</source>
+        <translation>ባንዶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1066"/>
+        <source>Classes</source>
+        <translation>ምድቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="388"/>
+        <source>Hide the relation and the distance</source>
+        <translation>ግንኙነቱንና ርቀቱን ደብቅ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
+        <source>Pipette</source>
+        <translation>ፒፔት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="387"/>
+        <source>Show the relation and the distance</source>
+        <translation>ግንኙነቱንና ርቀቱን አሳይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1066"/>
+        <source>The classes kept, in the list or with the pipette</source>
+        <translation>የሚቀሩ ምድቦች፣ ከዝርዝሩ ወይም በፒፔት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1084"/>
+        <source>The other tiles too</source>
+        <translation>ሌሎች ንጣፎችም</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="961"/>
+        <source>The pixels an expression keeps</source>
+        <translation>አገላለጽ የሚያስቀራቸው ፒክሰሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="958"/>
+        <source>The pixels whose value is in a range</source>
+        <translation>እሴታቸው በክልል ውስጥ ያሉ ፒክሰሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1068"/>
+        <source>The points an expression keeps</source>
+        <translation>አገላለጽ የሚያስቀራቸው ነጥቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="149"/>
+        <source>The points of a cloud are not chosen on the map: the widgets of the panel filter them</source>
+        <translation>የደመና ነጥቦች በካርታው ላይ አይመረጡም፦ የፓነሉ ዊጅቶች ያጣራሉ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1067"/>
+        <source>The points whose attributes are in ranges</source>
+        <translation>ባህሪያቸው በክልሎች ውስጥ ያሉ ነጥቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="958"/>
+        <source>Values</source>
+        <translation>እሴቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
+        <source>What looks like the pixel clicked, or the object under the click</source>
+        <translation>ከተጫነው ፒክሰል ወይም ከጠቅታው በታች ካለው ነገር ጋር የሚመሳሰለው</translation>
     </message>
 </context>
 <context>
@@ -12191,6 +15070,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>ብዛት</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="265"/>
+        <source>Statistics</source>
+        <translation>ስታቲስቲክስ</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="116"/>
         <source>Chart</source>
         <translation>ገበታ</translation>
@@ -12219,6 +15103,81 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <location filename="../ui/controllers/modules_controller.py" line="305"/>
         <source>Changes to apply · click Filter</source>
         <translation>የሚተገበሩ ለውጦች · አጣራ ይጫኑ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="798"/>
+        <source>Slow on {names} · click Filter</source>
+        <translation>በ{names} ላይ ቀርፋፋ · አጣራ ይጫኑ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="806"/>
+        <source>Applies automatically</source>
+        <translation>በራሱ ይተገበራል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1350"/>
+        <source>Apply automatically</source>
+        <translation>በራሱ ተግብር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1355"/>
+        <source>Zoom to the result</source>
+        <translation>ወደ ውጤቱ አጉላ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="156"/>
+        <source>Reset all: unfilter the layers of this panel and clear its choices. Undo puts both back.</source>
+        <translation>ሁሉንም ዳግም አስጀምር፦ የዚህን ፓነል ንብርብሮች ማጣሪያ አስወግድ እና ምርጫዎቹን አጽዳ። ቀልብስ ሁለቱንም ይመልሳል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="158"/>
+        <source>Reset all</source>
+        <translation>ሁሉንም ዳግም አስጀምር</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Previous by name (Up)</source>
+        <translation>ቀዳሚ በስም (ወደ ላይ)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Next by name (Down)</source>
+        <translation>ቀጣይ በስም (ወደ ታች)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="860"/>
+        <source>No previous or next feature: the layer has more than {} features. Type a name, then Enter.</source>
+        <translation>ቀዳሚም ሆነ ቀጣይ ባህሪ የለም፦ ንብርብሩ ከ{} በላይ ባህሪያት አሉት። ስም ይተይቡ፣ ከዚያ Enter ይጫኑ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="353"/>
+        <source>The dashboard of this project is now the panel “{title}”.</source>
+        <translation>የዚህ ፕሮጀክት የመረጃ ሰሌዳ አሁን ፓነሉ “{title}” ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="355"/>
+        <source>Some of its widgets stay as they were: their layer is unavailable, or this version cannot read them.</source>
+        <translation>አንዳንድ ዊጅቶቹ እንደነበሩ ይቀራሉ፦ ንብርብራቸው አይገኝም፣ ወይም ይህ ስሪት ሊያነባቸው አይችልም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="379"/>
+        <source>Previous in the list (Up)</source>
+        <translation>በዝርዝሩ ውስጥ ቀዳሚ (ወደ ላይ)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="380"/>
+        <source>Previous feature</source>
+        <translation>ቀዳሚ ባህሪ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="382"/>
+        <source>Next in the list (Down)</source>
+        <translation>በዝርዝሩ ውስጥ ቀጣይ (ወደ ታች)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="383"/>
+        <source>Next feature</source>
+        <translation>ቀጣይ ባህሪ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="191"/>
@@ -12426,6 +15385,101 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>መቆጣጠሪያ አርትዕ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split into panels…</source>
+        <translation>ወደ ፓነሎች ክፈል…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split “{title}” into {count} panels?</source>
+        <translation>«{title}»ን ወደ {count} ፓነሎች ይከፈል?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split</source>
+        <translation>ክፈል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>• {title} · {count} widget(s)</source>
+        <translation>• {title} · {count} ዊጀት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>A dock shows this panel whole: there is nothing to split.</source>
+        <translation>መትከያው ይህን ፓነል ሙሉ በሙሉ ያሳያል፦ የሚከፈል ነገር የለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>The panel changed: look at its split again.</source>
+        <translation>ፓነሉ ተቀይሯል፦ ክፍፍሉን እንደገና ይመልከቱ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>{count} widgets · split into {panels} panels…</source>
+        <translation>{count} ዊጀቶች · ወደ {panels} ፓነሎች ክፈል…</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>One panel per group of layers.</source>
+        <translation>ለእያንዳንዱ የንብርብር ቡድን አንድ ፓነል።</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The filters in one panel, what they show beside.</source>
+        <translation>ማጣሪያዎቹ በአንድ ፓነል፣ የሚያሳዩት በጎን።</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The numbers in one panel, the charts beside.</source>
+        <translation>ቁጥሮቹ በአንድ ፓነል፣ ገበታዎቹ በጎን።</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The zones in one panel, the values beside.</source>
+        <translation>ዞኖቹ በአንድ ፓነል፣ እሴቶቹ በጎን።</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>Equal parts, in the order shown.</source>
+        <translation>እኩል ክፍሎች፣ በሚታየው ቅደም ተከተል።</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · figures</source>
+        <translation>{} · አመልካቾች</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · numbers</source>
+        <translation>{} · ቁጥሮች</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · charts</source>
+        <translation>{} · ገበታዎች</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · values</source>
+        <translation>{} · እሴቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="769"/>
+        <source>More settings</source>
+        <translation>ተጨማሪ ቅንብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="463"/>
+        <source>Hide the settings</source>
+        <translation>ቅንብሮቹን ደብቅ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="463"/>
+        <source>Show the settings</source>
+        <translation>ቅንብሮቹን አሳይ</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="73"/>
         <source>Start with</source>
         <translation>በዚህ ጀምር</translation>
@@ -12444,6 +15498,31 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>ፓነል ፍጠር</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="1"/>
+        <source>Opens with</source>
+        <translation>አብሮ የሚከፈተው</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="984"/>
+        <source>No other panel</source>
+        <translation>ሌላ ፓነል የለም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="989"/>
+        <source>{title} (now with “{mate}”)</source>
+        <translation>{title} (አሁን ከ«{mate}» ጋር)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="994"/>
+        <source>New panel below…</source>
+        <translation>አዲስ ፓነል ከታች…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="994"/>
+        <source>New panel above…</source>
+        <translation>አዲስ ፓነል ከላይ…</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
@@ -13292,6 +16371,16 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1956"/>
         <source>Too many objects for the subset of the cloud: the preview and the filtered cloud keep every point of their class in the box around them; the targets are cut by the objects themselves</source>
         <translation>ለደመናው ንዑስ ስብስብ በጣም ብዙ ነገሮች፦ ቅድመ እይታው እና የተጣራው ደመና በዙሪያቸው ባለው ሳጥን ውስጥ የምድባቸውን ነጥቦች ሁሉ ይይዛሉ፤ ዒላማዎቹ በራሳቸው በነገሮቹ ተቆርጠዋል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1306"/>
+        <source>Height above the terrain</source>
+        <translation>ከመሬት ገጽ በላይ ያለ ከፍታ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1923"/>
+        <source>{0} points</source>
+        <translation>{0} ነጥቦች</translation>
     </message>
 </context>
 <context>
@@ -14199,6 +17288,126 @@ The raster is drawn as in the map, with its style. SAM is installed once from th
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="178"/>
         <source>Canceled while the objects were read</source>
         <translation>ነገሮቹ እየተነበቡ ሳሉ ተሰርዟል</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="26"/>
+        <source>Raster analysis</source>
+        <translation>የራስተር ትንተና</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
+        <source>Red band</source>
+        <translation>ቀይ ባንድ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="59"/>
+        <source>Align both inputs to the same coordinate system and pixel grid before calculating NDVI.</source>
+        <translation>NDVI ከማስላትዎ በፊት ሁለቱን ግብዓቶች በአንድ የመጋጠሚያ ሥርዓትና የፒክስል ፍርግርግ ላይ ያስተካክሉ።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="47"/>
+        <source>Analysis extent</source>
+        <translation>የትንተና ወሰን</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="35"/>
+        <source>Calculate (NIR − red) / (NIR + red) on aligned reflectance layers from the same acquisition. The optional extent is clipped to the input and snapped to its pixel grid. Missing values and division by zero produce NoData. Any supplied scale and offset convert the values QGIS reads to reflectance before the calculation.</source>
+        <translation>በአንድ ጊዜ በተገኙና በተሰለፉ የነጸብራቅ ንብርብሮች ላይ (NIR − ቀይ) / (NIR + ቀይ) ያሰላል። የአማራጭ ወሰኑ በግብዓቶቹ ወሰን ተቆርጦ ወደ ፒክስል ፍርግርጋቸው ይስተካከላል። የጎደሉ ዋጋዎችና በዜሮ ማካፈል NoData ይሰጣሉ። የተሰጡት ማባዣ እና ማካካሻ ከስሌቱ በፊት QGIS ያነበባቸውን ዋጋዎች ወደ ነጸብራቅ ይቀይራሉ።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="86"/>
+        <source>Choose an output raster format supported by QGIS.</source>
+        <translation>QGIS የሚደግፈውን የውጤት ራስተር ቅርጸት ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="82"/>
+        <source>Choose distinct red and near-infrared bands.</source>
+        <translation>ለቀይ እና ለቅርብ ኢንፍራሬድ የተለያዩ ባንዶችን ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="103"/>
+        <source>Choose red and near-infrared bands from the same STAC scene.</source>
+        <translation>የቀይ እና የቅርብ ኢንፍራሬድ ባንዶችን ከተመሳሳይ የSTAC ትዕይንት ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="54"/>
+        <source>Choose valid red and near-infrared rasters.</source>
+        <translation>ተቀባይነት ያላቸውን የቀይና የቅርብ ኢንፍራሬድ ራስተሮች ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="1"/>
+        <source>NDVI</source>
+        <translation>NDVI</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="23"/>
+        <source>NDVI from red and near-infrared reflectance</source>
+        <translation>NDVI ከቀይና ከቅርብ ኢንፍራሬድ ነጸብራቅ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared band</source>
+        <translation>የቅርብ ኢንፍራሬድ ባንድ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared offset</source>
+        <translation>የቅርብ ኢንፍራሬድ ነጸብራቅ ማካካሻ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared reflectance</source>
+        <translation>የቅርብ ኢንፍራሬድ ነጸብራቅ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared scale</source>
+        <translation>የቅርብ ኢንፍራሬድ ነጸብራቅ ማባዣ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red offset</source>
+        <translation>የቀይ ነጸብራቅ ማካካሻ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
+        <source>Red reflectance</source>
+        <translation>የቀይ ነጸብራቅ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red scale</source>
+        <translation>የቀይ ነጸብራቅ ማባዣ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="95"/>
+        <source>Reflectance requires a positive finite scale and a finite offset.</source>
+        <translation>የነጸብራቅ ስሌት አዎንታዊና ውሱን ማባዣ እና ውሱን ማካካሻ ይፈልጋል።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="99"/>
+        <source>Select the near-infrared reflectance band declared for this STAC scene.</source>
+        <translation>ለዚህ የSTAC ትዕይንት የተገለጸውን የቅርብ ኢንፍራሬድ ነጸብራቅ ባንድ ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="97"/>
+        <source>Select the red reflectance band declared for this STAC scene.</source>
+        <translation>ለዚህ የSTAC ትዕይንት የተገለጸውን የቀይ ነጸብራቅ ባንድ ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="93"/>
+        <source>The QGIS raster calculation failed.</source>
+        <translation>የQGIS ራስተር ስሌት አልተሳካም።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="63"/>
+        <source>The analysis extent does not overlap the input rasters.</source>
+        <translation>የትንተናው ወሰን ከግብዓት ራስተሮቹ ጋር አይደራረብም።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="77"/>
+        <source>The selected band is missing from one of the inputs.</source>
+        <translation>የተመረጠው ባንድ ከአንደኛው ግብዓት ጎድሏል።</translation>
     </message>
 </context>
 <context>
@@ -16126,6 +19335,56 @@ onnxruntime ከPyPI በpip ይመጣል፣ ሞዴሉ ከhuggingface.co/{1}፣ �
         <source>Add the objects drawn by SAM to the project as a polygon layer, for Processing, an export or editing</source>
         <translation>በSAM የተሳሉትን ነገሮች ለProcessing፣ ለመላክ ወይም ለማስተካከል እንደ ፖሊጎን ንብርብር ወደ ፕሮጀክቱ ያክሉ</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="983"/>
+        <source>Band {0}</source>
+        <translation>ባንድ {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1348"/>
+        <source>Classes of the raster</source>
+        <translation>የራስተሩ ምድቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1354"/>
+        <source>Object</source>
+        <translation>ነገር</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1352"/>
+        <source>Pixels</source>
+        <translation>ፒክሰሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1359"/>
+        <source>Similar</source>
+        <translation>ተመሳሳይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1721"/>
+        <source>The bands the range applies to, checked in Bands</source>
+        <translation>ክልሉ የሚተገበርባቸው ባንዶች በባንዶች ውስጥ ምልክት ይደረግባቸዋል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="2504"/>
+        <source>The histogram is read from a sample of the pixels</source>
+        <translation>ሂስቶግራሙ ከፒክሰሎች ናሙና ይነበባል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="982"/>
+        <source>{0} bands</source>
+        <translation>{0} ባንዶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="2503"/>
+        <source>{0} pixels</source>
+        <translation>{0} ፒክሰሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1602"/>
+        <source>{0} sampled pixels</source>
+        <translation>{0} በናሙና የተወሰዱ ፒክሰሎች</translation>
+    </message>
 </context>
 <context>
     <name>RasterMaterialization</name>
@@ -16426,6 +19685,24 @@ onnxruntime ከPyPI በpip ይመጣል፣ ሞዴሉ ከhuggingface.co/{1}፣ �
     </message>
 </context>
 <context>
+    <name>ScrollCues</name>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="159"/>
+        <source>Top</source>
+        <translation>ላይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="166"/>
+        <source>Widget {}</source>
+        <translation>መቆጣጠሪያ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="171"/>
+        <source>Bottom</source>
+        <translation>ታች</translation>
+    </message>
+</context>
+<context>
     <name>SearchableJsonView</name>
     <message>
         <location filename="../ui/widgets/json_view/searchable_view.py" line="81"/>
@@ -16474,6 +19751,196 @@ onnxruntime ከPyPI በpip ይመጣል፣ ሞዴሉ ከhuggingface.co/{1}፣ �
         <location filename="../../ui/layout/section_panels.py" line="784"/>
         <source>Merge every section back into FilterMate</source>
         <translation>ሁሉንም ክፍሎች ወደ FilterMate መልሰህ አዋህድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open in the panels window</source>
+        <translation>በፓነሎች መስኮት ውስጥ ክፈት</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open all panels in the panels window</source>
+        <translation>ሁሉንም ፓነሎች በፓነሎች መስኮት ውስጥ ክፈት</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="2999"/>
+        <source>Go to</source>
+        <translation>ሂድ ወደ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Bring back to the dock</source>
+        <translation>ወደ ዶክ መልስ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>FilterMate panels</source>
+        <translation>የFilterMate ፓነሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Full screen (F11)</source>
+        <translation>ሙሉ ማያ ገጽ (F11)</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Leave full screen (Esc)</source>
+        <translation>ከሙሉ ማያ ገጽ ውጣ (Esc)</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Columns</source>
+        <translation>አምዶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Zones</source>
+        <translation>ዞኖች</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>The panels side by side, as in the dock</source>
+        <translation>ፓነሎቹ ጎን ለጎን፣ እንደ ዶኩ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Every widget by what it does: the figures at the top, what chooses at the left, what shows in tiles</source>
+        <translation>እያንዳንዱ መቆጣጠሪያ በሚሠራው መሠረት፦ ቁጥሮቹ ከላይ፣ የሚመርጠው በጎን፣ የሚያሳየው በሰቆች</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Filter</source>
+        <translation>አጣራ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Unfilter</source>
+        <translation>ማጣሪያውን አስወግድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Undo</source>
+        <translation>ቀልብስ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Redo</source>
+        <translation>እንደገና አድርግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Reset all</source>
+        <translation>ሁሉንም ዳግም አስጀምር</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Apply</source>
+        <translation>ተግብር</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>More</source>
+        <translation>ተጨማሪ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>{}: changes to apply</source>
+        <translation>{}፦ የሚተገበሩ ለውጦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Applies automatically</source>
+        <translation>በራሱ ይተገበራል</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Applies automatically: {}</source>
+        <translation>በራሱ ይተገበራል፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Filter {}</source>
+        <translation>{}ን አጣራ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Filter the panels with changes to apply: {}</source>
+        <translation>የሚተገበር ለውጥ ያላቸውን ፓነሎች አጣራ፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>No panel has changes to apply</source>
+        <translation>የሚተገበር ለውጥ ያለው ፓነል የለም</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Unfilter: {}</source>
+        <translation>ማጣሪያውን አስወግድ፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>No panel is filtered</source>
+        <translation>የተጣራ ፓነል የለም</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Undo in {}</source>
+        <translation>በ{} ውስጥ ቀልብስ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Nothing to undo</source>
+        <translation>የሚቀለበስ ነገር የለም</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Redo in {}</source>
+        <translation>በ{} ውስጥ እንደገና አድርግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Nothing to redo</source>
+        <translation>እንደገና የሚደረግ ነገር የለም</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Columns while the layout of its panels is edited</source>
+        <translation>የፓነሎቹ አቀማመጥ እየተስተካከለ ሳለ በአምዶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Columns: the window is too narrow for zones</source>
+        <translation>አምዶች፦ መስኮቱ ለዞኖች በጣም ጠባብ ነው</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Columns: a panel shows a widget of FilterMate itself</source>
+        <translation>አምዶች፦ አንድ ፓነል የFilterMate የራሱን መቆጣጠሪያ ያሳያል</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Use “{}”</source>
+        <translation>“{}”ን ተጠቀም</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Fold “{}”</source>
+        <translation>“{}”ን እጠፍ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Unfold “{}”</source>
+        <translation>“{}”ን ዘርጋ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Automatic size</source>
+        <translation>ራስ-ሰር መጠን</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Reset the layout of the window</source>
+        <translation>የመስኮቱን አቀማመጥ ዳግም አስጀምር</translation>
     </message>
 </context>
 <context>
@@ -17300,6 +20767,26 @@ onnxruntime ከPyPI በpip ይመጣል፣ ሞዴሉ ከhuggingface.co/{1}፣ �
         <location filename="../../ui/controllers/setup_wizard.py" line="107"/>
         <source>A rail of chips</source>
         <translation>የቺፖች ረድፍ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="127"/>
+        <source>One row of tabs</source>
+        <translation>አንድ የትሮች ረድፍ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="127"/>
+        <source>The default: a tab opens two panels that go together, one on each side of the handle.</source>
+        <translation>ነባሪው፦ አንድ ትር አብረው የሚሄዱ ሁለት ፓነሎችን ይከፍታል፣ በእጀታው በእያንዳንዱ ጎን አንድ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="129"/>
+        <source>One row for the top of the panel and one for the bottom; a click on a chip opens its section.</source>
+        <translation>ለፓነሉ የላይኛው ክፍል አንድ ረድፍ፣ ለታችኛው ክፍል አንድ ረድፍ፤ በቺፕ ላይ ጠቅ ማድረግ ክፍሉን ይከፍታል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>The default: one panel, where a click on a tab opens two sections.</source>
+        <translation>ነባሪው፦ አንድ ፓነል፣ በትር ላይ ጠቅ ማድረግ ሁለት ክፍሎችን የሚከፍትበት።</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="107"/>
@@ -18514,6 +22001,11 @@ Folder: {6}</source>
         <location filename="../../ui/controllers/welcome_tour.py" line="33"/>
         <source>The panel has two stacks, each with a rail that lists its sections: AGENT and EXPLORING at the top, FILTERING, EXPORTING and CONFIGURATION below. Click a chip of a rail to open its section, drag it along the rail to put the sections in another order.</source>
         <translation>ፓነሉ ሁለት ክምሮች አሉት፣ እያንዳንዳቸው ክፍሎቻቸውን የሚዘረዝር ረድፍ አላቸው፦ AGENT እና EXPLORING ከላይ፣ FILTERING፣ EXPORTING እና CONFIGURATION ከታች። ክፍሉን ለመክፈት በረድፍ ላይ ያለውን ቺፕ ጠቅ ያድርጉ፣ ክፍሎቹን በሌላ ቅደም ተከተል ለማስቀመጥ ቺፑን በረድፉ ላይ ይጎትቱት።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>One row at the top opens everything: AGENT first, then a tab for each pair of panels that go together, EXPORTING, the list of all the panels and a button to create one. A tab opens its two panels, one on each side of the handle; the line above each one has its name, its menu and an arrow that folds it.</source>
+        <translation>ከላይ ያለው አንድ ረድፍ ሁሉንም ይከፍታል፦ መጀመሪያ AGENT፣ ከዚያ አብረው ለሚሄዱ ለእያንዳንዱ የፓነል ጥንድ አንድ ትር፣ EXPORTING፣ የሁሉም ፓነሎች ዝርዝር እና አዲስ ለመፍጠር አዝራር። አንድ ትር ሁለቱን ፓነሎቹን ይከፍታል፣ በእጀታው በእያንዳንዱ ጎን አንድ፤ ከእያንዳንዱ በላይ ያለው መስመር ስሙን፣ ምናሌውን እና የሚያጥፈውን ቀስት ይዟል።</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="49"/>

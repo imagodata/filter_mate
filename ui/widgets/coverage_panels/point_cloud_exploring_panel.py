@@ -3,9 +3,12 @@
 Point Cloud EXPLORING Panel.
 
 Shown in place of the vector exploring groups when the current layer is a
-point cloud. Like the vector and raster panels, exactly one checkable group
-is active (FilterMate 5 design): the classes, the attribute conditions or the
-free expression restrict the kept points. Checking EXPRESSION starts from the
+point cloud. Like the vector and raster panels, exactly one group is active
+(FilterMate 5 design): the classes, the attribute conditions or the free
+expression restrict the kept points. As cards (``set_cards``, the mockup), one
+card shows the group in use and its line of three words (Classes, Attributes,
+Expression) changes it; the other cards (the height, the other tiles) are
+folded. With the section headers, the groups are the checkable boxes they were. Checking EXPRESSION starts from the
 criteria of the group that was active, so classes and conditions can still be
 combined there. The resulting subset expression becomes the source of
 FILTERING.
@@ -17,8 +20,9 @@ condition. HEIGHT / DTM is its own group, not exclusive: the height above a
 DTM computed with PDAL is always ANDed with the rest, whatever the active
 group, and the group says it is a PDAL computation.
 
-CLASSES lists the classes present in the layer first, each with a weight bar
-proportional to its points, and the classes absent from it in a folded list;
+CLASSES lists the classes present in the layer first, one row each
+(``ClassRows``: the colour of its legend, its name, a bar as long as its share,
+its points), and the classes absent from it in a folded list;
 the class pipette of the rail (the Identify button) checks the class clicked
 on the map. The point counts and the current filter go to the selection strip
 under EXPLORING, not to the panel (2026-10-18 audit).
@@ -41,18 +45,15 @@ from contextlib import contextmanager
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 try:
-    from qgis.PyQt.QtCore import QRect, Qt, QTimer, pyqtSignal
-    from qgis.PyQt.QtGui import QColor, QIcon, QPixmap
+    from qgis.PyQt.QtCore import Qt, QTimer, pyqtSignal
     from qgis.PyQt.QtWidgets import (
-        QCheckBox, QComboBox, QDoubleSpinBox, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
-        QListWidget, QListWidgetItem, QMenu, QPlainTextEdit, QPushButton, QSizePolicy, QStyledItemDelegate,
-        QToolButton, QVBoxLayout, QWidget,
+        QCheckBox, QComboBox, QDoubleSpinBox, QGroupBox, QHBoxLayout, QLabel, QMenu, QPlainTextEdit, QPushButton,
+        QSizePolicy, QToolButton, QVBoxLayout, QWidget,
     )
     QT_AVAILABLE = True
 except ImportError:
     QT_AVAILABLE = False
     QWidget = object
-    QStyledItemDelegate = object
 
     def pyqtSignal(*_args):
         """Placeholder signal when Qt is unavailable."""
@@ -90,6 +91,7 @@ except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.point_cloud_support import (
         ASPRS_CLASS_NAMES, CLASS_PRESETS, NOISE_CLASSES, asprs_class_label,
     )
+from ..class_colors import CLASS_COLORS, DEFAULT_CLASS_COLOR, class_color, format_count  # noqa: F401 - read here
 from .histogram_widget import normalize_range, spin_bounds
 
 try:
@@ -125,17 +127,8 @@ MAX_RETURN_NUMBERS = 15  # older states: ``return`` was a number 1-15 or a prese
 DEFAULT_HAG_MIN = 2.0
 SPIN_MIN_WIDTH = 64
 COMBO_MIN_WIDTH = 48
+OPERATOR_MIN_WIDTH = 88  # « between », whole
 DEBOUNCE_MS = 250
-
-# Fixed swatch per class: ground brown, vegetation greens, building red,
-# water blue, noise magenta, wires and towers yellow / orange.
-CLASS_COLORS: Dict[int, str] = {
-    0: "#9e9e9e", 1: "#bdbdbd", 2: "#a0703c", 3: "#b5d96b", 4: "#6cbf3f", 5: "#2e7d32",
-    6: "#d9443a", 7: "#c050c0", 8: "#757575", 9: "#2f7fd8", 10: "#5d4037", 11: "#616161",
-    12: "#757575", 13: "#f2c200", 14: "#f2a900", 15: "#e88a1a", 16: "#f2c200", 17: "#8d6e63",
-    18: "#c050c0", 64: "#b04040", 65: "#c050c0", 66: "#cfd8dc", 67: "#e07a5f",
-}
-DEFAULT_CLASS_COLOR = "#9e9e9e"
 CLASS_COUNT_ROLE = 0x0101  # Qt.UserRole + 1: points of the class, -1 when unknown
 RETURN_ANY = "any"  # the "Returns" row: no return condition
 
@@ -161,25 +154,6 @@ BOX_DECIMALS = 9
 # Pure helpers (no Qt)
 # ---------------------------------------------------------------------------
 
-def class_color(code: int) -> str:
-    """Swatch colour (hex) of an ASPRS / LiDAR HD class."""
-    return CLASS_COLORS.get(int(code), DEFAULT_CLASS_COLOR)
-
-
-def format_count(count: Optional[int]) -> str:
-    """Point count with a k / M / G suffix (``14_100_000`` -> ``"14.1 M"``); ``""`` when unknown."""
-    if count is None or count < 0:
-        return ""
-    count = int(count)
-    if count < 1000:
-        return str(count)
-    for scale, suffix in ((1e3, "k"), (1e6, "M"), (1e9, "G")):
-        value = round(count / scale, 1)
-        if value < 1000 or suffix == "G":
-            return f"{value:.1f} {suffix}"
-    return str(count)
-
-
 def format_point_counts(kept: Optional[int], total: Optional[int]) -> str:
     """``"9.8 M / 38.4 M (25.5 %)"``; only the kept count when the total is unknown, ``""`` without kept count."""
     if kept is None or kept < 0:
@@ -190,11 +164,13 @@ def format_point_counts(kept: Optional[int], total: Optional[int]) -> str:
     return text
 
 
-def class_item_label(code: int, count: Optional[int]) -> str:
-    """List entry of a class: ``"2 - Ground (14.1 M)"``, without count when unknown."""
-    counted = format_count(count)
-    label = asprs_class_label(int(code))
-    return f"{label} ({counted})" if counted else label
+def class_title(code: int) -> str:
+    """The name of a class in the words of QGIS, as the widgets of the panels write it."""
+    try:
+        from ....adapters.qgis.point_cloud_classes import class_name
+    except ImportError:  # the widgets package alone (tests)
+        return ASPRS_CLASS_NAMES.get(int(code)) or asprs_class_label(int(code))
+    return class_name(code)
 
 
 def preset_codes(name: str, present_codes: Iterable[int]) -> Tuple[int, ...]:
@@ -224,13 +200,6 @@ def split_classes(classes: Iterable[Tuple[int, int]]) -> Tuple[List[Tuple[int, i
     for code, count in classes:
         (absent if int(count) == 0 else present).append((int(code), int(count)))
     return present, absent
-
-
-def weight_share(count: int, maximum: int) -> float:
-    """Length (0-1) of the weight bar of a class against the most populated one; 0 without counts."""
-    if count is None or maximum is None or int(count) <= 0 or int(maximum) <= 0:
-        return 0.0
-    return min(1.0, int(count) / int(maximum))
 
 
 def value_condition(attribute: str, value: float, tolerance_percent: float,
@@ -734,34 +703,6 @@ def _make_spin(parent: Any, decimals: int, tip: str) -> Any:
     return spin
 
 
-class ClassWeightDelegate(QStyledItemDelegate):
-    """Draws, under the text of a class item, a bar as long as its share of the most populated class."""
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.maximum = 0
-
-    def paint(self, painter, option, index):  # noqa: N802 - Qt override
-        count = index.data(CLASS_COUNT_ROLE)
-        try:
-            share = weight_share(int(count), self.maximum)
-        except (TypeError, ValueError):
-            share = 0.0
-        if share > 0:
-            rect = option.rect
-            left = rect.left() + 44  # after the check box and the swatch
-            width = int((rect.width() - 48) * share)
-            if width > 1:
-                painter.save()
-                colour = QColor(option.palette.highlight().color())
-                colour.setAlpha(70 if index.data(Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked else 32)
-                painter.setPen(Qt.PenStyle.NoPen)
-                painter.setBrush(colour)
-                painter.drawRoundedRect(QRect(left, rect.top() + 3, width, rect.height() - 6), 3, 3)
-                painter.restore()
-        super().paint(painter, option, index)
-
-
 def _make_combo(parent: Any, minimum_width: int, tip: str) -> Any:
     combo = QComboBox(parent)
     combo.setToolTip(tip)
@@ -818,7 +759,7 @@ class PointCloudConditionRow(QWidget):
         self._attribute_combo = _make_combo(self, SPIN_MIN_WIDTH, self.tr("Attribute"))
         self._attribute_combo.setObjectName("comboBox_point_cloud_condition_attribute")
         self._attribute_combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self._op_combo = _make_combo(self, COMBO_MIN_WIDTH, self.tr("Comparison"))
+        self._op_combo = _make_combo(self, OPERATOR_MIN_WIDTH, self.tr("Comparison"))
         self._op_combo.setObjectName("comboBox_point_cloud_condition_operator")
         for op in OPERATORS:
             self._op_combo.addItem(self.tr("between") if op == OP_BETWEEN else OPERATOR_SYMBOLS[op], op)
@@ -998,6 +939,8 @@ class PointCloudExploringPanel(QWidget):
     # The objects of the detector must be read again (similar objects ratio edited), or were dropped
     # (the class list edited by hand): the controller reads them and calls set_detected_objects.
     objectsChanged = pyqtSignal()
+    cardChanged = pyqtSignal()  # the user opened, folded or changed a card: it has another height
+    cardWordsChanged = pyqtSignal()  # the words of the cards are new buttons: the layout editor holds them
 
     def _translator(self, text: str) -> str:
         """``self.tr`` for the text helpers: a bare ``self.tr`` misleads pylupdate5 (context ``self.self``)."""
@@ -1017,6 +960,8 @@ class PointCloudExploringPanel(QWidget):
         self._condition_rows: List[Any] = []
         self._hag_available = True
         self._hag_tooltip = ""
+        self._has_classes = True  # the cloud has a Classification
+        self._cards: Any = None  # the groups as cards, see set_cards
         self._custom_expression = ""
         self._zone_wkt = ""  # the shape drawn with the Zone tool (layer CRS), WKT; its box is in the conditions
         self._objects: Dict[str, Any] = parse_objects_state({})  # the object detector of the rail (CLASSES)
@@ -1041,15 +986,22 @@ class PointCloudExploringPanel(QWidget):
         group.setFlat(True)
         group.setCheckable(True)
         group.setChecked(checked)
-        layout = QVBoxLayout(group)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(GAP)
+        # All it holds in one child: QGIS 3.28 shows every child of a group it unfolds, even one hidden on purpose.
+        outer = QVBoxLayout(group)
+        outer.setContentsMargins(0, 0, 0, 0)
+        held = QWidget(group)
+        held.setObjectName("widget_group_body")
+        outer.addWidget(held)
+        group.body = QVBoxLayout(held)
+        group.body.setContentsMargins(0, 0, 0, 0)
+        group.body.setSpacing(GAP)
         return group
 
     @staticmethod
     def _menu_button(parent: Any, text: str, tip: str, object_name: str) -> Any:
         button = QToolButton(parent)
         button.setObjectName(object_name)
+        button.setProperty("fm_word_menu", "true")  # its word ends with the arrow
         button.setText(text)
         button.setToolTip(tip)
         button.setAccessibleName(tip)
@@ -1071,17 +1023,94 @@ class PointCloudExploringPanel(QWidget):
         layout.addWidget(self._build_expression_group())
 
         self._apply_tiles_check = QCheckBox(self.tr("Apply to the other tiles of the dataset"), self)
+        self._apply_tiles_check.setToolTip(self._apply_tiles_check.text())
         self._apply_tiles_check.toggled.connect(self.applyToTilesToggled.emit)
         layout.addWidget(self._apply_tiles_check)
         self._counts = (None, None)
         self._current_subset = ""
         layout.addStretch()
         self._setup_exclusive_groups()  # last: criteria() reads widgets built above
+        for group in (*self._exclusive_groups(), self._hag_group):
+            if hasattr(group, "collapsedStateChanged"):
+                group.collapsedStateChanged.connect(lambda _collapsed: self._on_fold())
+        from .panel_cards import PanelCards
+        self._cards = PanelCards(self, self._card_words,
+                                 {"classes": self._classes_group, "ranges": self._ranges_group,
+                                  "expression": self._expression_group},
+                                 self._current_key, lambda key: key != "classes" or self._has_classes,
+                                 self._choose_card, self._write_titles)
+
+    # === The groups as cards ===
+
+    def _on_fold(self) -> None:
+        if not self._switching_group:
+            self.cardChanged.emit()
+
+    def set_cards(self, on: bool, order: Sequence[str] = ()) -> None:
+        """The three ways to select as one card, the height and the other tiles in « More options »; or a box for each
+        group, as in 5.1.1. ``order``: the names of the groups as the user ordered them."""
+        self._cards.set_order(order)
+        if on == self._cards.on:
+            return
+        self._cards.dress(self._hag_group, on)
+        home, layout = self._hag_group.body, self.layout()
+        if on:
+            home.addWidget(self._apply_tiles_check)
+        else:
+            layout.insertWidget(max(layout.indexOf(group) for group in (*self._exclusive_groups(), self._hag_group)) + 1,
+                                self._apply_tiles_check)
+        self._apply_tiles_check.show()
+        self._cards.set_on(on)
+        self._fold_options()
+
+    def order_cards(self, order: Sequence[str]) -> None:
+        """The words in the order of the groups ``order`` (their object names); empty: their own."""
+        if self._in_cards():
+            self._cards.set_order(order)
+
+    def card_choices(self) -> Dict[Any, str]:
+        """``{word: object name of its group}``: what the layout editor moves to order the groups."""
+        return self._cards.choices() if self._in_cards() else {}
+
+    def _in_cards(self) -> bool:
+        return self._cards is not None and self._cards.on
+
+    def _card_words(self) -> List[Tuple[str, str, str]]:
+        from ..card_titles import card_tr
+        return [("classes", card_tr("Classes"), card_tr("The classes kept, in the list or with the pipette")),
+                ("ranges", card_tr("Attributes"), card_tr("The points whose attributes are in ranges")),
+                ("expression", card_tr("Expression"), card_tr("The points an expression keeps"))]
+
+    def _choose_card(self, key: str) -> None:
+        self._on_exclusive_toggled(next(group for group in self._exclusive_groups() if self._group_key(group) == key), True)
+        self.cardChanged.emit()
+
+    def _current_key(self) -> str:
+        return next((self._group_key(group) for group in self._exclusive_groups() if group.isChecked()), "expression")
+
+    def _write_titles(self) -> None:
+        from ..card_titles import card_tr
+        cards = self._in_cards()
+        for group, title in ((self._classes_group, self.tr("CLASSES")), (self._ranges_group, self.tr("ATTRIBUTES")),
+                             (self._expression_group, self.tr("EXPRESSION"))):
+            group.setTitle(card_tr("Choose") if cards else title)
+        self._hag_group.setTitle(card_tr("More options") if cards else self.tr("HEIGHT / DTM"))
+        self._apply_tiles_check.setText(card_tr("The other tiles too") if cards else self._apply_tiles_check.toolTip())
+
+    def _sync_groups(self) -> None:
+        if self._cards is not None:
+            self._cards.sync()
+
+    def _fold_options(self) -> None:
+        """Open while something in it is in use."""
+        if hasattr(self._hag_group, 'setCollapsed'):
+            self._hag_group.setCollapsed(not (self._hag_check.isChecked()
+                                              or self._in_cards() and self._apply_tiles_check.isChecked()))
 
     def _build_classes_group(self) -> Any:
         self._classes_group = self._make_group(self.tr("CLASSES"), "mGroupBox_point_cloud_classes", checked=True)
         self._classes_group.toggled.connect(self._changed)
-        group_layout = self._classes_group.layout()
+        group_layout = self._classes_group.body
 
         preset_titles = {
             "Ground": self.tr("Ground"),
@@ -1092,12 +1121,14 @@ class PointCloudExploringPanel(QWidget):
             WITHOUT_NOISE_PRESET: self.tr("Without noise"),
         }
         # One menu button (a button grid made the dock wider than 440 px), the same widget as the
-        # "Thresholds" and "Insert" menus of the raster panel.
-        head = QHBoxLayout()
-        head.setSpacing(GAP)
+        # "Thresholds" and "Insert" menus of the raster panel. Under the rows: what they keep, and how to check several.
+        foot = QHBoxLayout()
+        foot.setSpacing(GAP)
         self._class_summary_label = QLabel("", self._classes_group)
         self._class_summary_label.setObjectName("label_point_cloud_class_summary")
-        head.addWidget(self._class_summary_label, 1)
+        self._class_summary_label.setProperty("fm_muted", "true")
+        self._class_summary_label.setWordWrap(True)
+        foot.addWidget(self._class_summary_label, 1)
         self._quick_button = self._menu_button(self._classes_group, self.tr("Selection ▾"),
                                                self.tr("Quick class selection"),
                                                "toolButton_point_cloud_class_quick_selection")
@@ -1112,18 +1143,15 @@ class PointCloudExploringPanel(QWidget):
                             (self.tr("Invert the selection"), ("invert", None))):
             action = menu.addAction(label)
             action.triggered.connect(lambda _checked=False, d=data: self._on_quick_selection(d))
-        head.addWidget(self._quick_button)
-        group_layout.addLayout(head)
+        foot.addWidget(self._quick_button)
 
-        self._classes_list = QListWidget(self._classes_group)
+        from ..class_rows import ClassRows
+        self._classes_list = ClassRows(self._classes_group)
         self._classes_list.setObjectName("listWidget_point_cloud_classes")
-        self._classes_list.setMaximumHeight(240)
         self._classes_list.setAccessibleName(self.tr("Point classes"))
         self._classes_list.itemChanged.connect(self._drop_objects)  # first: the expression shown follows at once
         self._classes_list.itemChanged.connect(self._changed)
         self._classes_list.itemChanged.connect(self._update_class_summary)
-        self._weight_delegate = ClassWeightDelegate(self._classes_list)
-        self._classes_list.setItemDelegate(self._weight_delegate)
         group_layout.addWidget(self._classes_list)
         # Classes absent from the layer (counted 0): folded, so the list shows what the tile holds.
         self._absent_button = QToolButton(self._classes_group)
@@ -1136,15 +1164,15 @@ class PointCloudExploringPanel(QWidget):
         self._absent_button.toggled.connect(self._on_absent_toggled)
         self._absent_button.setVisible(False)
         group_layout.addWidget(self._absent_button)
-        self._absent_list = QListWidget(self._classes_group)
+        self._absent_list = ClassRows(self._classes_group)
         self._absent_list.setObjectName("listWidget_point_cloud_absent_classes")
-        self._absent_list.setMaximumHeight(160)
         self._absent_list.setAccessibleName(self.tr("Classes absent from the layer"))
         self._absent_list.itemChanged.connect(self._drop_objects)
         self._absent_list.itemChanged.connect(self._changed)
         self._absent_list.itemChanged.connect(self._update_class_summary)
         self._absent_list.setVisible(False)
         group_layout.addWidget(self._absent_list)
+        group_layout.addLayout(foot)
         group_layout.addWidget(self._build_object_ratio_row())
         return self._classes_group
 
@@ -1184,10 +1212,9 @@ class PointCloudExploringPanel(QWidget):
             spin.setToolTip(tip)
             spin.setMinimumWidth(SPIN_MIN_WIDTH)
             spin.valueChanged.connect(self._on_object_ratio_changed)
-        row.addWidget(self._object_low_spin)
+        row.addWidget(self._object_low_spin, 1)
         row.addWidget(QLabel(self.tr("to ×"), self._object_ratio_widget))
-        row.addWidget(self._object_high_spin)
-        row.addStretch(1)
+        row.addWidget(self._object_high_spin, 1)
         # Shape too, as on a raster: a hedge of the area of a tree is not a tree (compactness within the same ratios).
         # On a line of its own: beside the longer label of this panel it widened the dock by about 100 px.
         self._object_shape_check = QCheckBox(self.tr("same shape"), self._object_ratio_widget)
@@ -1205,6 +1232,7 @@ class PointCloudExploringPanel(QWidget):
     def _on_absent_toggled(self, checked: bool) -> None:
         self._absent_list.setVisible(bool(checked) and self._absent_list.count() > 0)
         self._absent_button.setArrowType(Qt.ArrowType.DownArrow if checked else Qt.ArrowType.RightArrow)
+        self.cardChanged.emit()
 
     def _build_ranges_group(self) -> Any:
         self._ranges_group = self._make_group(self.tr("ATTRIBUTES"), "mGroupBox_point_cloud_ranges", checked=False)
@@ -1218,7 +1246,7 @@ class PointCloudExploringPanel(QWidget):
         self._conditions_layout = QVBoxLayout(self._conditions_widget)
         self._conditions_layout.setContentsMargins(0, 0, 0, 0)
         self._conditions_layout.setSpacing(4)
-        group.layout().addWidget(self._conditions_widget)
+        group.body.addWidget(self._conditions_widget)
 
         actions_widget = QWidget(group)
         actions_widget.setObjectName("widget_point_cloud_condition_actions")
@@ -1231,7 +1259,7 @@ class PointCloudExploringPanel(QWidget):
         self._add_condition_button.clicked.connect(self._on_add_condition)
         actions.addWidget(self._add_condition_button)
         actions.addStretch()
-        group.layout().addWidget(actions_widget)
+        group.body.addWidget(actions_widget)
 
         # The value pipette of the rail: which attribute a click reads, and the tolerance around it.
         pick_widget = QWidget(group)
@@ -1240,7 +1268,7 @@ class PointCloudExploringPanel(QWidget):
         pick.setContentsMargins(0, 0, 0, 0)
         pick.setSpacing(GAP)
         pick.addWidget(QLabel(self.tr("Pipette on"), pick_widget))
-        self._pick_attribute_combo = _make_combo(pick_widget, SPIN_MIN_WIDTH,
+        self._pick_attribute_combo = _make_combo(pick_widget, COMBO_MIN_WIDTH,
                                                  self.tr("Attribute the value pipette of the rail reads under the click"))
         self._pick_attribute_combo.setObjectName("comboBox_point_cloud_pick_attribute")
         self._pick_attribute_combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -1258,7 +1286,7 @@ class PointCloudExploringPanel(QWidget):
         self._pick_tolerance_spin.setToolTip(self.tr("Tolerance around the picked value, in % of the observed range of the attribute"))
         pick.addWidget(self._pick_tolerance_spin)
         self._pick_widget = pick_widget
-        group.layout().addWidget(pick_widget)
+        group.body.addWidget(pick_widget)
 
         # The returns: one choice, not a condition inserted in the list (its row is kept in step).
         returns_widget = QWidget(group)
@@ -1281,27 +1309,20 @@ class PointCloudExploringPanel(QWidget):
         self._return_combo.activated.connect(self._on_return_combo)
         returns.addWidget(self._return_combo, 1)
         self._returns_widget = returns_widget
-        group.layout().addWidget(returns_widget)
+        group.body.addWidget(returns_widget)
         return group
 
     def _build_hag_group(self) -> Any:
-        """HEIGHT / DTM: its own group, checkable, not exclusive (always ANDed), computed with PDAL."""
+        """HEIGHT / DTM: beside the group in use (always ANDed), computed with PDAL."""
         group = self._make_group(self.tr("HEIGHT / DTM"), "mGroupBox_point_cloud_height", checked=False)
+        group.setCheckable(False)
         self._hag_group = group
-        self._hag_check = group  # the group check box is the switch (isChecked / toggled, as the box before)
-        group.toggled.connect(self._on_hag_toggled)
-        grid = QGridLayout()
-        grid.setSpacing(GAP)
-        note = QLabel(self.tr("Always combined (AND) with the active group"), group)
-        note.setObjectName("label_point_cloud_height_note")
-        note.setEnabled(False)
-        note.setWordWrap(True)  # a one-line caption would widen the panel past a 440 px dock
-        badge = QLabel(self.tr("PDAL · derived cloud"), group)
-        badge.setObjectName("label_point_cloud_height_badge")
-        badge.setToolTip(self.tr("The height is computed by PDAL into a derived point cloud, in a background task"))
-        badge.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        badge.setEnabled(False)
-        self._hag_badge = badge
+        self._hag_check = QCheckBox(self.tr("Height above the terrain"), group)
+        self._hag_check.setObjectName("checkBox_point_cloud_height")
+        self._hag_check.toggled.connect(self._on_hag_toggled)
+        group.body.addWidget(self._hag_check)
+        row = QHBoxLayout()
+        row.setSpacing(GAP)
         self._hag_spin = QDoubleSpinBox(group)
         self._hag_spin.setDecimals(2)
         self._hag_spin.setRange(0.0, 10000.0)
@@ -1325,22 +1346,27 @@ class PointCloudExploringPanel(QWidget):
         self._hag_layer_combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._hag_layer_combo.setMinimumWidth(SPIN_MIN_WIDTH)
         self._hag_spin.setMinimumWidth(SPIN_MIN_WIDTH)
-        grid.addWidget(note, 0, 0)
-        grid.addWidget(badge, 0, 1)
-        grid.addWidget(self._hag_spin, 1, 0)
-        grid.addWidget(self._hag_layer_combo, 1, 1)
-        grid.setColumnStretch(0, 1)
-        grid.setColumnStretch(1, 2)
-        self._hag_tooltip = self.tr("Keep the points at least this high above the terrain model")
-        group.setToolTip(self._hag_tooltip)
-        group.layout().addLayout(grid)
+        row.addWidget(self._hag_spin, 1)
+        row.addWidget(self._hag_layer_combo, 2)
+        self._hag_tooltip = (self.tr("Keep the points at least this high above the terrain model") + "\n"
+                             + self.tr("Always combined (AND) with the active group") + "\n"
+                             + self.tr("The height is computed by PDAL into a derived point cloud, in a background task"))
+        self._hag_check.setToolTip(self._hag_tooltip)
+        group.body.addLayout(row)
+        self._enable_height()
         if hasattr(group, 'setCollapsed'):
             group.setCollapsed(True)
         return group
 
+    def _enable_height(self) -> None:
+        self._hag_check.setEnabled(self._hag_available)
+        for widget in (self._hag_spin, self._hag_layer_combo):
+            widget.setEnabled(self._hag_available and self._hag_check.isChecked())
+
     def _on_hag_toggled(self, checked: bool) -> None:
-        if hasattr(self._hag_group, 'setCollapsed'):
-            self._hag_group.setCollapsed(not checked)
+        self._enable_height()
+        if checked and hasattr(self._hag_group, 'setCollapsed'):
+            self._hag_group.setCollapsed(False)
         self._changed()
 
     def _fill_return_combo(self, presets: Sequence[str]) -> None:
@@ -1413,7 +1439,7 @@ class PointCloudExploringPanel(QWidget):
         self._expression_edit.setAccessibleName(self.tr("Point cloud expression"))
         self._expression_edit.setToolTip(self.tr("Check the group to edit the expression by hand"))
         self._expression_edit.textChanged.connect(self._on_expression_edited)
-        self._expression_group.layout().addWidget(self._expression_edit)
+        self._expression_group.body.addWidget(self._expression_edit)
         return self._expression_group
 
     # === Public API ===
@@ -1426,13 +1452,14 @@ class PointCloudExploringPanel(QWidget):
         """
         same_layer = self._summary is not None and summary.layer_id == self._layer_id
         saved = self.state() if same_layer else None
+        if not same_layer:
+            self._class_colors = {}  # those of the legend of the other cloud
         self._summary = summary
         self._layer_id = summary.layer_id
         attributes = tuple(summary.attributes)
 
-        has_classes = attribute_available(attributes, CLASSIFICATION_ATTRIBUTE)
-        self._fill_classes(summary.classes if has_classes else ())
-        self._classes_group.setVisible(has_classes)
+        self._has_classes = attribute_available(attributes, CLASSIFICATION_ATTRIBUTE)
+        self._fill_classes(summary.classes if self._has_classes else ())
 
         names = condition_attributes(attributes, [item.name for item in summary.ranges])
         # X and Y are offered to the conditions too: the zone tool of the rail writes them.
@@ -1455,6 +1482,15 @@ class PointCloudExploringPanel(QWidget):
         else:
             self.reset()
         self.set_current_subset(summary.current_subset or "")
+        self.cardChanged.emit()  # its statistics came: the classes it holds, not those of the standard
+
+    def has_classes(self) -> bool:
+        """The cloud has a Classification: without one there is no class to choose."""
+        return self._has_classes
+
+    def class_names(self) -> List[str]:
+        """The names of the classes kept, when the classes are the choice."""
+        return [class_title(code) for code in self._checked_codes()] if self._classes_group.isChecked() else []
 
     def criteria(self) -> PointCloudFilterCriteria:
         """Criteria of the checked CLASSES and ATTRIBUTES groups (height above DTM excluded)."""
@@ -1597,7 +1633,7 @@ class PointCloudExploringPanel(QWidget):
         its selection, as its checked classes): a Ctrl+click adds to them.
         """
         parsed = _parse_object_item(item)
-        if parsed is None or parsed["code"] not in self._present_codes() or self._classes_group.isHidden():
+        if parsed is None or parsed["code"] not in self._present_codes() or not self._has_classes:
             return False
         if not self._classes_group.isChecked():
             self._activate_group(self._classes_group)
@@ -1703,8 +1739,7 @@ class PointCloudExploringPanel(QWidget):
         """Enable the height above DTM row, or disable it and explain why in its tooltip."""
         self._hag_available = bool(available)
         tooltip = self._hag_tooltip if available else (reason or self.tr("Height above the terrain is unavailable"))
-        for widget in (self._hag_check, self._hag_spin, self._hag_layer_combo):
-            widget.setEnabled(self._hag_available)
+        self._enable_height()
         self._hag_check.setToolTip(tooltip)
         self._hag_spin.setToolTip(tooltip)
         self._refresh_generated_expression()
@@ -1764,7 +1799,7 @@ class PointCloudExploringPanel(QWidget):
         wanted = set(parsed["classes"])
         self._restore_objects(parsed["objects"])
         widgets = (self._classes_group, self._ranges_group, self._expression_group, self._classes_list,
-                   self._absent_list, self._hag_group, self._hag_spin, self._hag_layer_combo, self._apply_tiles_check)
+                   self._absent_list, self._hag_check, self._hag_spin, self._hag_layer_combo, self._apply_tiles_check)
         with _signals_blocked(*widgets):
             self._classes_group.setChecked(parsed["classes_enabled"])
             self._ranges_group.setChecked(parsed["ranges_enabled"])
@@ -1772,13 +1807,13 @@ class PointCloudExploringPanel(QWidget):
                 checked = int(item.data(Qt.ItemDataRole.UserRole)) in wanted
                 item.setCheckState(Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked)
             self._update_class_summary()
-            self._hag_group.setChecked(parsed["hag_enabled"])
-            if hasattr(self._hag_group, 'setCollapsed'):
-                self._hag_group.setCollapsed(not parsed["hag_enabled"])
+            self._hag_check.setChecked(parsed["hag_enabled"])
             self._hag_spin.setValue(parsed["hag_min"])
             self._restore_hag_layer(parsed["hag_layer_id"])
             self._apply_tiles_check.setChecked(parsed["apply_to_tiles"])
             self._expression_group.setChecked(parsed["expression_enabled"])
+        self._enable_height()
+        self._fold_options()
         with _signals_blocked(self._pick_tolerance_spin):
             self._pick_tolerance_spin.setValue(parsed["pick_tolerance"])
         self.set_pick_attribute(parsed["pick_attribute"])
@@ -1798,6 +1833,7 @@ class PointCloudExploringPanel(QWidget):
         a group activated meanwhile came back one band high with its contents hidden.
         """
         super().showEvent(event)
+        self._sync_groups()
         for group in (*self._exclusive_groups(), self._hag_group):
             if hasattr(group, 'setCollapsed') and group.isVisible():
                 group.setCollapsed(group.isCollapsed())  # unchanged state: no collapsedStateChanged
@@ -1829,6 +1865,7 @@ class PointCloudExploringPanel(QWidget):
                     group.setChecked(False)  # their own handlers run (expression text kept, debounce)
                 if hasattr(group, 'setCollapsed'):
                     group.setCollapsed(group is not active)
+            self._sync_groups()
         finally:
             self._switching_group = False
 
@@ -1859,19 +1896,20 @@ class PointCloudExploringPanel(QWidget):
 
     def show_class_pipette_active(self) -> None:
         """The class pipette went on the map: CLASSES becomes the active group, as a pick would make it."""
-        if not self._classes_group.isHidden() and not self._classes_group.isChecked():
+        if self._has_classes and not self._classes_group.isChecked():
             self._activate_group(self._classes_group)
 
     def _enforce_single_group(self) -> None:
         """After a restore: the first checked group in visual order stays, classes when none."""
         groups = self._exclusive_groups()
-        shown = [group for group in groups if not group.isHidden()] or groups
-        active = next((group for group in shown if group.isChecked()), shown[0])
+        offered = [group for group in groups if group is not self._classes_group or self._has_classes]
+        active = next((group for group in offered if group.isChecked()), offered[0])
         with _signals_blocked(*groups):
             for group in groups:
                 group.setChecked(group is active)
                 if hasattr(group, 'setCollapsed'):
                     group.setCollapsed(group is not active)
+        self._sync_groups()
         self._apply_expression_mode(self._expression_group.isChecked())
 
     # === Change notification ===
@@ -1890,20 +1928,17 @@ class PointCloudExploringPanel(QWidget):
             # Unknown classes: offer the standard ASPRS codes without counts.
             classes = tuple((code, -1) for code in sorted(ASPRS_CLASS_NAMES))
         present, absent = split_classes(classes)
-        self._weight_delegate.maximum = max((count for _code, count in present), default=0)
+        from ..row_controls import number_text
         for widget, entries in ((self._classes_list, present), (self._absent_list, absent)):
             with _signals_blocked(widget):
                 widget.clear()
                 for code, count in entries:
-                    item = QListWidgetItem(class_item_label(code, count))
-                    pixmap = QPixmap(12, 12)
-                    pixmap.fill(QColor(class_color(code)))
-                    item.setIcon(QIcon(pixmap))
-                    item.setFlags(Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled)
-                    item.setCheckState(Qt.CheckState.Unchecked)
-                    item.setData(Qt.ItemDataRole.UserRole, int(code))
-                    item.setData(CLASS_COUNT_ROLE, int(count))
-                    widget.addItem(item)
+                    name = class_title(code)
+                    points = self.tr("{0} points").format(number_text(count)) if count >= 0 else ""
+                    widget.add(code, name, self._class_color(code), count, format_count(count) if count > 0 else "",
+                               "\n".join(line for line in (f"{code} - {name}", points) if line))
+                widget.set_most(max((count for _code, count in entries), default=0))
+            widget.settle()
         self._absent_button.setText(self.tr("Other classes, absent from the layer ({0})").format(len(absent)))
         self._absent_button.setVisible(bool(absent))
         self._absent_list.setVisible(bool(absent) and self._absent_button.isChecked())
@@ -1911,6 +1946,17 @@ class PointCloudExploringPanel(QWidget):
         for name, action in self._preset_actions.items():
             action.setEnabled(bool(preset_codes(name, codes)))
         self._update_class_summary()
+
+    def _class_color(self, code: int) -> str:
+        return getattr(self, "_class_colors", {}).get(code) or class_color(code)
+
+    def set_class_colors(self, colors: Dict[int, str]) -> None:
+        """The colours the map draws the classes with, as the widgets of the panels take them (its legend); a class it
+        draws otherwise, or not at all, keeps the one of FilterMate."""
+        self._class_colors = dict(colors or {})
+        for widget in (self._classes_list, self._absent_list):
+            for row in range(widget.count()):
+                widget.set_color(row, self._class_color(widget.item(row).data(Qt.ItemDataRole.UserRole)))
 
     def _class_items(self) -> List[Any]:
         items = []
@@ -1943,7 +1989,7 @@ class PointCloudExploringPanel(QWidget):
 
         The whole class: the objects of the detector are dropped.
         """
-        if int(code) not in self._present_codes() or self._classes_group.isHidden():
+        if int(code) not in self._present_codes() or not self._has_classes:
             return False
         if not self._classes_group.isChecked():
             extend = False  # classes left checked under another active group do not come back
@@ -2002,9 +2048,11 @@ class PointCloudExploringPanel(QWidget):
                                     "the objects themselves"))
             self._class_summary_label.setToolTip("\n".join(tips))
             return
-        self._class_summary_label.setToolTip("")
         checked, shown, kept, total = self._class_counts()
-        self._class_summary_label.setText(class_selection_summary(checked, shown, kept if checked else None, total))
+        said = class_selection_summary(checked, shown, kept, total) if checked else self.tr("All classes")
+        short = bool(checked) and self._cards is not None and self._cards.on  # the band says the points
+        self._class_summary_label.setText(f"{checked} / {shown}" if short else said)
+        self._class_summary_label.setToolTip(said if short else "")
 
     def class_point_counts(self) -> Tuple[Optional[int], Optional[int]]:
         """``(kept, total)`` points of the checked classes while CLASSES is the active group, else ``(None, None)``.

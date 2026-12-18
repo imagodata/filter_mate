@@ -16,10 +16,12 @@ pytestmark = pytest.mark.unit
 
 def test_the_four_dashboard_kinds_keep_their_roles_and_icons():
     assert kinds.names(dashboard=True) == widgets.KINDS == ("range", "values", "stat", "chart")
-    assert [kinds.get(name).role for name in widgets.KINDS] == [kinds.FIELD, kinds.FIELD, kinds.SHOWS, kinds.SHOWS]
+    assert [kinds.get(name).role for name in widgets.KINDS] == [kinds.FIELD, kinds.FIELD, kinds.SHOWS,
+                                                                    kinds.SHOWS_PICKS]
     assert kinds.get("range").icon == kinds.get("values").icon == "filter.png"
     assert kinds.get("stat").icon == kinds.get("chart").icon == "identify_alt.png"
     assert kinds.get("values").condition is not None and kinds.get("stat").condition is None
+    assert kinds.get("chart").condition is not None  # a chart filters with the choice Filtrer applied
     assert widgets.WidgetError is kinds.WidgetError
 
 
@@ -110,6 +112,23 @@ def test_a_range_summary_keeps_its_values_private_when_not_shared():
     row = widgets.make([], "range", "L", "Layer", field="n", minimum=0, maximum=100)
     assert kinds.get("range").summary(row, False) == {}
     assert kinds.get("range").summary(row, True) == {"low": 0.0, "high": 100.0}
+
+
+def test_only_a_setting_is_stored_off():
+    from core.modules import model
+    tab = model.make_module([], "Zones")
+    for name, args in (("stat", {}), ("range", {"field": "n", "minimum": 0, "maximum": 10})):
+        base = dict(id=model.new_row_id(tab), kind=name, layer_id="L", layer_name="Layer", title=name, field="")
+        base.update({key: value for key, value in args.items() if key == "field"})
+        tab = model.with_row([tab], "m1", dict(kinds.get(name).make(base, **args), on=False))[0]
+    # Nothing in a panel turns a count or a range on again: read as on, the range over its whole field.
+    assert [row["on"] for row in tab["rows"]] == [True, True]
+    assert (tab["rows"][1]["low"], tab["rows"][1]["high"]) == (0, 10)
+
+
+def test_only_a_count_and_statistics_show_without_filtering_or_picking():
+    assert [name for name in kinds.names() if kinds.shows_only(name)] == ["stat", "summary"]
+    assert not kinds.shows_only("unknown") and not kinds.shows_only(None) and not kinds.shows_only({})
 
 
 def test_standalone_agent_imports_the_same_kinds_without_loading_qgis(tmp_path):

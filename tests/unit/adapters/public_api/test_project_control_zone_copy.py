@@ -72,7 +72,7 @@ def copies(monkeypatch):
         monkeypatch.setattr(sys.modules[package], leaf, module, raising=False)
     monkeypatch.setattr(project_control, "_cut_layer_to_rect", lambda layer, rect: False)
     monkeypatch.setattr(sys.modules["qgis.core"], "QgsGeometry",
-                        SimpleNamespace(fromRect=lambda rect: SimpleNamespace(asWkt=lambda: f"WKT {rect}")),
+                        SimpleNamespace(fromRect=lambda rect: SimpleNamespace(asWkt=lambda: "WKT rect in the layer CRS")),
                         raising=False)
     return asked
 
@@ -82,13 +82,15 @@ def _layer(authid):
 
 
 def _zone(authid):
-    return SimpleNamespace(words="the area given", crs=_Crs(authid), rect_in=lambda crs: "rect in the layer CRS",
+    rect = SimpleNamespace(xMinimum=lambda: 1, yMinimum=lambda: 2, xMaximum=lambda: 3, yMaximum=lambda: 4)
+    return SimpleNamespace(words="the area given", crs=_Crs(authid), rect_in=lambda crs: rect,
                            wkt=lambda: "WKT of the area in its own CRS")
 
 
 def test_a_layer_known_by_an_authid_is_copied_over_the_rectangle_in_its_crs(copies):
-    project_control._cut_to_zone(_layer("EPSG:2154"), _zone("EPSG:4326"))
+    found = project_control._cut_to_zone(_layer("EPSG:2154"), _zone("EPSG:4326"))
     assert copies[0]["extent_wkt"] == "WKT rect in the layer CRS" and copies[0]["crs"] == "EPSG:2154"
+    assert found["vector_observation"]["count_scope"] == {"crs": "EPSG:2154", "bbox": [1, 2, 3, 4]}
 
 
 def test_a_layer_in_a_crs_of_its_own_is_copied_over_the_area_in_the_crs_it_was_given_in(copies):

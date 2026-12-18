@@ -106,6 +106,8 @@ def _mirror_class():
             """Show what the first chooser shows."""
             try:
                 index = next_index(self.currentIndex(), self._source.currentIndex(), self.view().isVisible())
+                if self.toolTip() != self._source.toolTip():
+                    self.setToolTip(self._source.toolTip())
             except RuntimeError:  # the first chooser went away with the dock
                 self._timer.stop()
                 return

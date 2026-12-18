@@ -386,3 +386,95 @@ def test_undo_says_a_layer_it_could_not_put_back_and_keeps_hold_of_it(env, monke
     assert (first.subsetString(), second.subsetString()) == ("", left)
     assert report.skipped == {"routes": "Changed since, left as is."}
     assert report.applied == {"B": tab["applied"]["B"]}  # not put back: the panel still holds it
+
+
+def test_reset_all_is_one_step_whose_undo_hands_back_the_layers_and_the_choices(env, monkeypatch):
+    snapshots = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.snapshots")
+    monkeypatch.setattr(snapshots, "take_snapshot", lambda layer, _kind: env.runner.snapshot(layer))
+    monkeypatch.setattr(snapshots, "restore_snapshot",
+                        lambda layer, snapshot: layer.setSubsetString(snapshot.subset))
+    layer = FakeLayer("L", "communes", '"dep" = 38')
+    project = FakeProject(layer)
+    tab = _filtered(env, _panel(env), project, _range(env, 10, 20))
+    assert layer.subsetString() == '("dep" = 38) AND ("pop" >= 10.0) AND ("pop" <= 20.0)'
+    tab["rows"][0]["low"] = 15.0  # a choice made since, not applied yet: Undo hands it back as well
+    project.entries["FilterMate", "modules"] = env.model.dumps([tab])
+    neutral = env.model.neutral(tab)["rows"]
+
+    report = env.runner.unfilter(tab, project, rows=neutral)
+
+    assert not report.error and layer.subsetString() == '"dep" = 38'
+    assert report.choices and report.rows == neutral and report.applied == {}
+    assert (report.rows[0]["low"], report.rows[0]["high"]) == (0, 100)
+    filtered = '("dep" = 38) AND ("pop" >= 10.0) AND ("pop" <= 20.0)'  # what the pass left
+    undone = env.runner.undo(tab["id"], project)
+    assert layer.subsetString() == filtered
+    assert undone.choices and undone.rows[0]["low"] == 15.0 and undone.applied == tab["applied"]
+    redone = env.runner.redo(tab["id"], project)
+    assert layer.subsetString() == '"dep" = 38' and redone.choices and redone.rows == neutral
+    assert env.runner.undo(tab["id"], project).choices
+    plain = env.runner.undo(tab["id"], project)  # the pass undone in turn: an Undo of a pass hands back no choices
+    assert not plain.choices and layer.subsetString() == '"dep" = 38'
+
+
+def test_an_undo_of_reset_all_that_leaves_a_layer_changed_since_hands_back_no_choices(env, monkeypatch):
+    snapshots = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.snapshots")
+    monkeypatch.setattr(snapshots, "take_snapshot", lambda layer, _kind: env.runner.snapshot(layer))
+    monkeypatch.setattr(snapshots, "restore_snapshot",
+                        lambda layer, snapshot: layer.setSubsetString(snapshot.subset))
+    layer = FakeLayer("L", "communes", '"dep" = 38')
+    project = FakeProject(layer)
+    tab = _filtered(env, _panel(env), project, _range(env, 10, 20))
+    tab["rows"][0]["low"] = 15.0
+    project.entries["FilterMate", "modules"] = env.model.dumps([tab])
+    env.runner.unfilter(tab, project, rows=env.model.neutral(tab)["rows"], picks={"m1.w9": {"values": ["a"]}})
+    layer.setSubsetString('"dep" = 73')  # changed by hand since
+
+    undone = env.runner.undo(tab["id"], project)
+
+    # The layer is left as it is: the choices of the pass it no longer shows are not handed back either
+    assert undone.skipped and layer.subsetString() == '"dep" = 73'
+    assert not undone.choices and undone.picks is None
+
+
+def test_reset_all_of_a_panel_that_filters_nothing_is_a_step_of_its_choices_that_undo_takes_back(env, monkeypatch):
+    snapshots = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.snapshots")
+    monkeypatch.setattr(snapshots, "take_snapshot", lambda layer, _kind: env.runner.snapshot(layer))
+    monkeypatch.setattr(snapshots, "restore_snapshot",
+                        lambda layer, snapshot: layer.setSubsetString(snapshot.subset))
+    layer = FakeLayer("L", "communes", '"dep" = 38')
+    project = FakeProject(layer)
+    tab = _filtered(env, _panel(env), project, _range(env, 10, 20))  # a pass
+    project.entries["FilterMate", "modules"] = env.model.dumps([tab])
+    tab = dict(tab, applied=env.runner.unfilter(tab, project).applied)  # Unfilter: the layer as it was
+    assert layer.subsetString() == '"dep" = 38' and tab["applied"] == {}
+    tab["rows"][0]["low"] = 15.0  # a choice made since, not applied
+    project.entries["FilterMate", "modules"] = env.model.dumps([tab])
+    neutral = env.model.neutral(tab)["rows"]
+
+    report = env.runner.unfilter(tab, project, rows=neutral, picks={"m1.w9": {"values": ["a"]}})
+
+    assert not report.error and report.choices and report.rows == neutral and report.picks == {}
+    assert report.done == {} and layer.subsetString() == '"dep" = 38'  # no layer changed: a step all the same
+    undone = env.runner.undo(tab["id"], project)
+    # Undo takes back « Reset all », not the Unfilter before it: the layer stays, the choices come back
+    assert layer.subsetString() == '"dep" = 38' and undone.done == {}
+    assert undone.choices and undone.rows[0]["low"] == 15.0 and undone.picks == {"m1.w9": {"values": ["a"]}}
+    assert undone.stages is None and undone.applied == {}
+    redone = env.runner.redo(tab["id"], project)
+    assert redone.choices and redone.rows == neutral and redone.picks == {} and layer.subsetString() == '"dep" = 38'
+    env.runner.undo(tab["id"], project)
+    before = env.runner.undo(tab["id"], project)  # then the Unfilter, in its turn
+    assert not before.choices and layer.subsetString() == '("dep" = 38) AND ("pop" >= 10.0) AND ("pop" <= 20.0)'
+
+
+def test_reset_all_with_nothing_to_take_back_is_no_step(env):
+    layer = FakeLayer("L", "communes")
+    project = FakeProject(layer)
+    tab = dict(_panel(env, _range(env, 10, 20)), applied={})
+    neutral = env.model.neutral(tab)
+
+    report = env.runner.unfilter(neutral, project, rows=neutral["rows"], picks={})
+
+    assert not report.error and report.choices and report.rows[0]["low"] == 0
+    assert not env.runner.can_undo(tab["id"]) and layer.subsetString() == ""

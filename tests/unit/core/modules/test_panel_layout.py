@@ -1,15 +1,11 @@
 """Visual moves never change the definition or functional ownership of a widget."""
-import importlib.util
 import json
-from pathlib import Path
 
 import pytest
 
+from core.modules import panel_layout as layout
+
 pytestmark = pytest.mark.unit
-ROOT = Path(__file__).resolve().parents[4]
-spec = importlib.util.spec_from_file_location("fm_panel_layout_test", ROOT / "core/modules/panel_layout.py")
-layout = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(layout)
 
 
 def test_round_trip_keeps_mixed_native_custom_order_and_unknown_future_rows():

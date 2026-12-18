@@ -1,0 +1,903 @@
+"""The panels window: custom panels side by side in a window of their own, in the complete plugin, run by QGIS with --code.
+
+Same harness as check_panel_split.py: a disposable --profiles-path, --profile and --noplugins; FM_LAYOUT_GUI_WORK and
+FM_LAYOUT_GUI_SOURCE (parent of a source-only filter_mate copy). Results go to FM_LAYOUT_GUI_WORK/results.json, the
+pictures to FM_LAYOUT_GUI_WORK/shots.
+
+    docker run --rm --init -m 3g --network none -v "$PWD:/src:ro" qgis/qgis:ltr bash -c "mkdir -p /tmp/s/filter_mate \\
+        /tmp/work && cp -r /src/. /tmp/s/filter_mate && FM_LAYOUT_GUI_WORK=/tmp/work FM_LAYOUT_GUI_SOURCE=/tmp/s \\
+        dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' qgis --nologo --noversioncheck --noplugins \\
+        --lang en --profiles-path /tmp/work/profiles --profile bench \\
+        --code /tmp/s/filter_mate/tests/qgis_headless/check_panels_window.py; cat /tmp/work/checks.log"
+
+What it holds, on a GeoPackage of 48 places (a type: 24 cafe, 12 bar, 8 museum, 4 atm; half of each type old), with
+three custom panels (the filters, a count, a pie):
+
+- one panel, then every panel, open in the window from the menu of their chip: the same widgets, never in a panel of
+  QGIS at the same time;
+- a value unticked in one panel of the window updates the count of another, the other in the dock, then in the window
+  too; the selection shows on the count;
+- a panel of the window is edited (the bar of its session in view), renamed (its column follows), split (the new
+  panel stays in the dock), deleted (it leaves the window);
+- the panels come back to the dock at their places, and go back to the window at their widths; closed, the window
+  gives them all back;
+- what the window holds, its order, its widths and where it stands come back after the panels are read again and
+  after the project is opened again, on the screen when the one it stood on is gone; full screen and back;
+- in zones, with a fourth panel that waits for Filter (a chart, statistics, a list): each widget in its zone, the
+  same controls; a choice in the rail updates a tile and a figure; the Filter of the banner applies that panel and
+  no other; a layout session shows columns, its end zones; a widget added, removed, moved, a split and a panel
+  deleted; columns kept with the project; 1600, 900 and 600 px wide; back to the dock with every row in its place;
+- the plugin unloaded with the window open leaves nothing behind; loaded again (as at the next start of QGIS), the
+  window comes back with its panels.
+
+The first part is in columns (the user chooses them in the banner): the widths of the columns are its subject.
+"""
+import faulthandler
+import json
+import os
+from pathlib import Path
+import sys
+import time
+import traceback
+
+from qgis.core import (
+    Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorFileWriter, QgsVectorLayer,
+)
+from qgis.PyQt import sip
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QRect, QSettings, Qt, QTimer
+from qgis.PyQt.QtGui import QCloseEvent, QGuiApplication, QMouseEvent
+from qgis.PyQt.QtTest import QTest
+from qgis.PyQt.QtWidgets import QApplication, QMenu, QWidget
+import qgis.utils
+
+faulthandler.enable()
+faulthandler.dump_traceback_later(45, repeat=True)
+sys.dont_write_bytecode = True
+WORK = Path(os.environ["FM_LAYOUT_GUI_WORK"])
+SOURCE = Path(os.environ["FM_LAYOUT_GUI_SOURCE"])
+SHOTS = WORK / "shots"
+RESULTS, ERRORS = [], []
+START = time.monotonic()
+TYPES = ("cafe", "bar", "museum", "atm")
+COUNTS = (24, 12, 8, 4)
+WINDOW = "FilterMatePanelsWindow"
+
+
+def save_report():
+    report = {"qgis": Qgis.QGIS_VERSION, "scope": "custom panels in the panels window",
+              "results": RESULTS, "exceptions": ERRORS, "elapsed_seconds": round(time.monotonic() - START, 2)}
+    (WORK / "results.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def check(label, condition, detail=""):
+    RESULTS.append({"label": label, "passed": bool(condition), "detail": str(detail)[:800]})
+    with (WORK / "checks.log").open("a", encoding="utf-8") as stream:
+        stream.write(f"{'PASS' if condition else 'FAIL'} {label}" + (f": {str(detail)[:800]}" if not condition else "")
+                     + "\n")
+    save_report()
+    return bool(condition)
+
+
+def require(label, condition, detail=""):
+    if not check(label, condition, detail):
+        raise RuntimeError(label)
+
+
+def exception(kind, value, tb, *_args, **_kwargs):
+    ERRORS.append("".join(traceback.format_exception(kind, value, tb)))
+    save_report()
+
+
+def until(condition, seconds=60):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        QCoreApplication.processEvents()
+        if condition():
+            return True
+        QTest.qWait(50)
+    return False
+
+
+def idle():
+    return not [task for task in QgsApplication.taskManager().activeTasks()
+                if task.description().startswith("FilterMate")]
+
+
+def settle(wait=150):
+    QTest.qWait(wait)
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    QCoreApplication.processEvents()
+
+
+def places(name="places"):
+    """A GeoPackage of 48 places: a type (24 cafe, 12 bar, 8 museum, 4 atm), stars 1 to 48, half of each type old."""
+    memory = QgsVectorLayer("Point?crs=EPSG:2154&field=id:integer&field=type:string(20)&field=stars:integer"
+                            "&field=old:integer", name, "memory")
+    features, number = [], 0
+    for kind, count in zip(TYPES, COUNTS):
+        for index in range(count):
+            number += 1
+            item = QgsFeature(memory.fields())
+            item.setAttributes([number, kind, number, index % 2])
+            item.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(650000 + number, 6860000)))
+            features.append(item)
+    memory.dataProvider().addFeatures(features)
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName, options.fileEncoding = "GPKG", "UTF-8"
+    path = str(WORK / f"{name}.gpkg")
+    result = QgsVectorFileWriter.writeAsVectorFormatV3(memory, path, QgsProject.instance().transformContext(), options)
+    assert result[0] == QgsVectorFileWriter.WriterError.NoError, result
+    layer = QgsVectorLayer(path, name, "ogr")
+    assert layer.isValid(), layer.error().message()
+    return layer
+
+
+def ratios(sizes):
+    total = sum(sizes) or 1
+    return [round(size / total, 2) for size in sizes]
+
+
+def close(first, second, slack=0.04):
+    return len(first) == len(second) and all(abs(a - b) <= slack for a, b in zip(first, second))
+
+
+def main():
+    require("disposable QGIS profile", Path(QgsApplication.qgisSettingsDirPath()).is_relative_to(WORK))
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    settings = QSettings()
+    settings.setValue("FilterMate/discord_welcome_dismissed", True)
+    settings.setValue("FilterMate/whats_new_seen", 99)
+    settings.setValue("FilterMate/agent/starter_sources_offered", "1")
+    profile_config = Path(QgsApplication.qgisSettingsDirPath()) / "FilterMate" / "config.json"
+    profile_config.parent.mkdir(parents=True, exist_ok=True)
+    config = json.loads((SOURCE / "filter_mate/config/config.default.json").read_text(encoding="utf-8"))
+    config["APP"]["OPTIONS"]["AGENT"]["enabled"]["value"] = False
+    profile_config.write_text(json.dumps(config), encoding="utf-8")
+    sys.path.insert(0, str(SOURCE))
+    qgis.utils.plugin_paths.insert(0, str(SOURCE))
+    qgis.utils.showException = exception
+    sys.excepthook = exception
+    project = QgsProject.instance()
+    layer = places()
+    project.addMapLayer(layer)
+    project_path = str(WORK / "panels-window.qgz")
+    require("the project is saved once", project.write(project_path))
+    qgis.utils.updateAvailablePlugins()
+    require("complete plugin loads", qgis.utils.loadPlugin("filter_mate") and qgis.utils.startPlugin("filter_mate"))
+    plugin = qgis.utils.plugins["filter_mate"]
+    plugin.run()
+    require("complete dock initializes", until(lambda: plugin.app is not None and plugin.app.dockwidget is not None
+                                                 and plugin.app.dockwidget.widgets_initialized and idle()))
+    dock = plugin.app.dockwidget
+    QTest.qWait(2500)
+    modules, sections, editor, panels = dock._fm_modules, dock._fm_sections, dock._fm_layout_editor, dock._fm_panels
+    from filter_mate.adapters.modules import runner, store
+    from filter_mate.core.modules import model
+
+    def done():
+        return modules._feedback is None and not runner.pass_running() and not modules._auto and idle()
+
+    def stored(module_id):
+        return next((tab for tab in store.read_modules(project) if tab["id"] == module_id), None)
+
+    def control(module_id, title):
+        tab = modules.tab(module_id)
+        row = next(row for row in tab.widgets() if (row["title"] or row["kind"]) == title)
+        return tab.control(row["id"])
+
+    def row_id(module_id, title):
+        return next(row["id"] for row in stored(module_id)["rows"] if (row["title"] or row["kind"]) == title)
+
+    def count(module_id):
+        return control(module_id, "Count").value.text()
+
+    def tick(module_id, title, values, checked):
+        listed = control(module_id, title)
+        if hasattr(listed, "choices"):  # two or three values side by side: a click keeps one of them, or all
+            kept = [str(index) for index, value in enumerate(listed.widget["values"]) if value not in values]
+            assert len(kept) == 1, kept
+            QTest.mouseClick(listed.choices.button("all" if checked else kept[0]), Qt.MouseButton.LeftButton)
+            listed.flush()
+            return
+        state = Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
+        for index in range(listed.values.count()):
+            item = listed.values.item(index)
+            if item.data(Qt.ItemDataRole.UserRole) in values:
+                item.setCheckState(state)
+        listed.flush()
+
+    def menu_names(key):
+        menu = panels.build_menu(key, dock)
+        names = [action.objectName() for action in menu.actions()] if menu is not None else []
+        if menu is not None:
+            menu.deleteLater()
+        return names
+
+    def run_menu(key, name):
+        menu = panels.build_menu(key, dock)
+        action = next((action for action in menu.actions() if action.objectName() == name), None) if menu else None
+        if action is not None:
+            action.trigger()
+        if menu is not None:
+            menu.deleteLater()
+        settle(600)
+        return action is not None
+
+    def window():
+        return panels._panels_window
+
+    def saved_window():
+        return json.loads(project.readEntry("FilterMate", "ui_layout")[0] or "{}").get("window")
+
+    def toolbox_order():
+        toolbox = dock.toolBox_tabTools
+        return [(toolbox.widget(index).objectName(), toolbox.isItemEnabled(index)) for index in range(toolbox.count())]
+
+    def alone(key):
+        """In the window and nowhere else: not in a panel of QGIS, its page in its column."""
+        holder = window()
+        column = holder.column(key) if holder is not None else None
+        return (column is not None and panels.panel(key) is None and column.area.widget() is panels._page(key)
+                and holder.isAncestorOf(panels._page(key)))
+
+    def shot(name):
+        settle(400)
+        window().grab().save(str(SHOTS / name))
+
+    # --- three custom panels -------------------------------------------------------------------------------------
+    filters = modules.create("Filters", widget=dict(kind="values", layer=layer.id(), field="type", title="Types"))
+    modules.save_widget(filters, dict(kind="values", layer=layer.id(), field="old", title="Old"))
+    counter = modules.create("Figures", widget=dict(kind="stat", layer=layer.id(), aggregate="count", title="Count"))
+    pie = modules.create("Pie", widget=dict(kind="chart", layer=layer.id(), field="type", shape="pie", title="Pie"))
+    for module_id in (filters, counter, pie):
+        modules.save(model.changed_module(modules.modules(), module_id, auto=True))
+    settle(1500)
+    keys = [model.section_key(module_id) for module_id in (filters, counter, pie)]
+    f_key, c_key, p_key = keys
+    pages = {key: panels._page(key) for key in keys}
+    tabs = {key: modules.tab(module_id) for key, module_id in zip(keys, (filters, counter, pie))}
+    require("the three panels are in the dock", all(pages[key] is not None for key in keys)
+            and not panels.windowed(), pages)
+    dock_order = toolbox_order()
+    check("their menu offers the panels window", "action_section_window" in menu_names(f_key)
+          and "action_section_window_all" in menu_names(f_key), menu_names(f_key))
+    check("not that of a section of FilterMate", not {"action_section_window", "action_section_window_all"}
+          & set(menu_names("filtering")), menu_names("filtering"))
+
+    # --- one panel, then every panel ------------------------------------------------------------------------------
+    require("one panel opens in the window from its menu", run_menu(f_key, "action_section_window"))
+    require("the window is open with it", window() is not None and window().isVisible()
+            and panels.windowed() == (f_key,), panels.windowed())
+    check("the window is a window of its own, child of that of QGIS", window().isWindow()
+          and window().parentWidget() is qgis.utils.iface.mainWindow() and window().objectName() == WINDOW)
+    check("its page is the one of the dock, the same widgets", alone(f_key) and pages[f_key].isAncestorOf(tabs[f_key])
+          and modules.tab(filters) is tabs[f_key])
+    check("the column says its title", window().column(f_key).title.full() == "Filters",
+          window().column(f_key).title.full())
+    check("the dock no longer shows it", f_key in sections.detached and not dock.isAncestorOf(pages[f_key]))
+    check("its menu now brings it back to the dock", "action_section_attach" in menu_names(f_key)
+          and "action_section_window" not in menu_names(f_key), menu_names(f_key))
+    check("a step of the layout of the project", (saved_window() or {}).get("members") == [f_key], saved_window())
+    check("it opens in zones, the default", window().chosen_layout == "zones")
+    window().layout_buttons["columns"].click()
+    check("the user chooses columns in its banner", window().chosen_layout == "columns"
+          and window().stack.currentWidget() is window().columns_area)
+
+    # A choice in the window, the count in the dock.
+    sections.open_section(c_key)
+    modules.section_opened(c_key)
+    settle(1500)
+    check("the count reads the whole layer", until(lambda: count(counter) == "48", 15), count(counter))
+    tick(filters, "Types", ("museum", "atm"), False)
+    check("two values unticked in the window filter the layer without Filter",
+          until(lambda: "cafe" in layer.subsetString() and done(), 30), layer.subsetString())
+    check("the count in the dock follows", until(lambda: count(counter) == "36", 15), count(counter))
+
+    require("every panel opens in the window from the menu", run_menu(c_key, "action_section_window_all"))
+    check("all three in the window, in the order of the project", panels.windowed() == tuple(keys), panels.windowed())
+    check("each one with its own widgets, in the window only", all(alone(key) for key in keys)
+          and all(modules.tab(module_id) is tabs[key] for key, module_id in zip(keys, (filters, counter, pie))))
+    check("the dock keeps the sections of FilterMate", sections.is_open("exploring") or bool(panels.in_dock()),
+          panels.in_dock())
+    settle(800)
+    check("the three panels are in view", all(tabs[key].in_view() for key in keys),
+          [tabs[key].in_view() for key in keys])
+    tick(filters, "Types", ("bar",), False)
+    check("a value unticked in one panel of the window filters the layer",
+          until(lambda: "bar" not in layer.subsetString() and "cafe" in layer.subsetString() and done(), 30),
+          layer.subsetString())
+    check("the count of another panel of the window follows", until(lambda: count(counter) == "24", 15),
+          count(counter))
+    check("the pie too", until(lambda: [bar["value"] for bar in control(pie, "Pie").chart.bars] == ["cafe"], 15),
+          control(pie, "Pie").chart.bars)
+    shot("01_three_panels.png")
+    layer.selectByIds([feature.id() for feature in layer.getFeatures()][:3])
+    check("the selection shows on the count of the window",
+          until(lambda: "/" in count(counter) and count(counter).startswith("3"), 15), count(counter))
+    layer.removeSelection()
+    check("and leaves it", until(lambda: count(counter) == "24", 15), count(counter))
+
+    # --- edited, renamed, split, deleted in the window ----------------------------------------------------------
+    require("the session of a panel of the window opens", editor.begin_panel(f_key))
+    settle(800)
+    check("the bar of its session is in the window, Done in view", window().isAncestorOf(editor.toolbar)
+          and not editor.finish_button.visibleRegion().isEmpty(), editor.toolbar.parentWidget())
+    order = list(editor.positions().get(f_key, ()))
+    if len(order) == 2:
+        editor.move_row(order[0], f_key, 1)
+        settle(400)
+        check("a widget moved in the window", list(editor.positions()[f_key]) == order[::-1], editor.positions())
+        editor.undo()
+        settle(400)
+        check("Undo puts it back", list(editor.positions()[f_key]) == order, editor.positions())
+    else:
+        check("the session lists the two widgets of the panel", False, editor.positions())
+    check("Done ends the session in the window", editor.finish() is not False and not editor.editing)
+    settle(600)
+    check("the panel stays in the window", alone(f_key) and panels.windowed() == tuple(keys), panels.windowed())
+
+    modules.rename(pie, "Pie of the types")
+    settle(600)
+    check("renamed, its column follows", window().column(p_key).title.full() == "Pie of the types",
+          window().column(p_key).title.full())
+
+    before = layer.subsetString()
+    created = modules.split(filters, parts=[{"title": "Age", "widgets": [row_id(filters, "Old")]}])
+    require("a panel of the window is split", len(created) == 1, created)
+    editor.finish()
+    until(done, 30)
+    settle(1200)
+    age_key = model.section_key(created[0])
+    check("the panel born of the split stays in the dock", not panels.in_window(age_key) and panels.panel(age_key) is None
+          and age_key not in sections.detached, (panels.windowed(), sorted(sections.detached)))
+    check("the panel split stays in the window, with what it kept", alone(f_key)
+          and [row["kind"] for row in stored(filters)["rows"]] == ["values"], stored(filters)["rows"])
+    check("the layer keeps its filter", layer.subsetString() == before or until(
+        lambda: done() and "cafe" in layer.subsetString(), 20), (layer.subsetString(), before))
+    check("the panel of the split opens in the window from its menu", run_menu(age_key, "action_section_window")
+          and alone(age_key), panels.windowed())
+    modules.delete(created[0])
+    settle(1000)
+    check("deleted, a panel leaves the window", age_key not in panels.windowed() and window().column(age_key) is None
+          and panels.windowed() == tuple(keys), panels.windowed())
+
+    # --- back to the dock at their places, back to the window at their widths -------------------------------------
+    holder = window()
+    holder.set_order([c_key, f_key, p_key])
+    holder.resize(1200, 700)
+    settle(300)
+    holder.set_sizes([500, 300, 400])
+    holder.splitter.splitterMoved.emit(500, 1)  # as when the user drags a handle
+    settle(300)
+    widths = ratios(holder.sizes())
+    holder.setGeometry(QRect(140, 90, 1200, 700))
+    settle(600)
+    place = holder.geometry()
+    shot("02_reordered.png")
+    # Its first pass sizes the dock to what its sections ask, whatever moved (a panel of QGIS as well): from here on
+    # the dock has its width.
+    dock_width = dock.width()
+    for key in (f_key, c_key):
+        holder.column(key).back.click()
+        settle(600)
+    check("back by its button, each panel is in the dock again", panels.windowed() == (p_key,)
+          and all(dock.isAncestorOf(pages[key]) and key not in sections.detached for key in (f_key, c_key)),
+          panels.windowed())
+    holder.column(p_key).back.click()
+    settle(800)
+    check("with no panel left, the window closes", not holder.isVisible() and panels.windowed() == ())
+    check("the dock has them again at their places", toolbox_order() == dock_order, (toolbox_order(), dock_order))
+    check("the dock keeps its width", abs(dock.width() - dock_width) <= 4, (dock.width(), dock_width))
+    for key in (c_key, f_key, p_key):
+        panels.to_window(key)
+    settle(800)
+    check("opened again, the window stands where it was", window().geometry() == place, (window().geometry(), place))
+    check("each panel gets its width again", close(ratios(window().sizes()), widths), (window().sizes(), widths))
+
+    # --- what the window holds comes back ------------------------------------------------------------------------
+    settle(600)
+    kept = (list(panels.windowed()), ratios(window().sizes()), window().geometry())
+    check("the layout of the project holds the window", (saved_window() or {}).get("members") == kept[0],
+          saved_window())
+    modules.reload()
+    settle(2500)
+    check("read again, the panels are back in the window in their order", window() is not None
+          and window().isVisible() and list(panels.windowed()) == kept[0], panels.windowed())
+    check("with the widgets read again, in the window only", all(alone(key) for key in keys)
+          and all(window().isAncestorOf(modules.tab(module_id)) for module_id in (filters, counter, pie)))
+    check("at their widths", close(ratios(window().sizes()), kept[1]), (window().sizes(), kept[1]))
+    check("where the window stood", window().geometry() == kept[2], (window().geometry(), kept[2]))
+    check("a panel read again still filters, the count in the window follows",
+          until(lambda: count(counter) == "24", 15), count(counter))
+
+    # Moved with no step of the layout: written with the project all the same.
+    window().setGeometry(QRect(200, 120, 1100, 620))
+    settle(600)
+    kept = (kept[0], kept[1], window().geometry())
+    require("the project is saved with the window", project.write(project_path))
+    written = QgsProject()
+    written.read(project_path)
+    in_file = json.loads(written.readEntry("FilterMate", "ui_layout")[0] or "{}").get("window", {})
+    check("the place of the window moved since the last step is in the file",
+          in_file.get("geometry") == [200, 120, 1100, 620], in_file)
+    project.clear()
+    settle(1500)
+    check("another project: the window gives its panels back and closes", not panels.windowed()
+          and (window() is None or not window().isVisible()), panels.windowed())
+    require("the project opens again", project.read(project_path))
+    check("the panels are in the window again in their order",
+          until(lambda: list(panels.windowed()) == kept[0] and window() is not None and window().isVisible(), 20),
+          panels.windowed())
+    settle(1500)
+    check("in columns, as the user chose before the project was saved", window().chosen_layout == "columns"
+          and window().stack.currentWidget() is window().columns_area, window().chosen_layout)
+    check("at their widths, where it stood", close(ratios(window().sizes()), kept[1])
+          and window().geometry() == kept[2], (window().sizes(), window().geometry(), kept))
+    layer = project.mapLayersByName("places")[0]
+    check("opened again, a choice still filters and the count follows", until(lambda: done(), 20) and (
+        tick(filters, "Types", ("bar",), True) or until(lambda: count(counter) == "36", 30)), count(counter))
+
+    # Saved on another set of screens: the screen it stood on is gone.
+    layout = json.loads(project.readEntry("FilterMate", "ui_layout")[0])
+    layout["window"]["geometry"] = [5200, 2400, 1100, 650]
+    away = QgsProject()
+    away.read(project_path)
+    away.writeEntry("FilterMate", "ui_layout", json.dumps(layout))
+    away_path = str(WORK / "panels-window-away.qgz")
+    require("a project saved with the window on a screen gone", away.write(away_path))
+    project.clear()
+    settle(1200)
+    require("that project opens", project.read(away_path))
+    until(lambda: window() is not None and window().isVisible(), 20)
+    settle(1200)
+    room = QGuiApplication.primaryScreen().availableGeometry()
+    check("the window opens whole on the screen of QGIS", window() is not None and window().isVisible()
+          and room.contains(window().geometry()) and window().width() == 1100,
+          (window().geometry() if window() else None, room))
+
+    # --- full screen and back --------------------------------------------------------------------------------------
+    holder = window()
+    normal = holder.geometry()
+    holder.full_button.click()
+    check("its button puts it full screen", until(lambda: holder.isFullScreen(), 5) and holder.full_button.inward)
+    shot("03_full_screen.png")
+    holder.activateWindow()
+    QTest.keyClick(holder, Qt.Key.Key_Escape)
+    check("Escape leaves full screen where it was", until(lambda: not holder.isFullScreen(), 5)
+          and until(lambda: holder.geometry() == normal, 5), (holder.geometry(), normal))
+    QTest.keyClick(holder, Qt.Key.Key_F11)
+    check("F11 puts it full screen", until(lambda: holder.isFullScreen(), 5))
+    QTest.keyClick(holder, Qt.Key.Key_F11)
+    check("F11 again leaves it", until(lambda: not holder.isFullScreen(), 5))
+
+    # --- zones ------------------------------------------------------------------------------------------------------
+    zones_checks(locals())
+
+    # --- closed, then unloaded ------------------------------------------------------------------------------------
+    holder = window()
+    holder.activateWindow()
+    QApplication.sendEvent(holder.windowHandle(), QCloseEvent())  # its close button: the window system asks
+    settle(800)
+    check("closed, the window gives every panel back to the dock", not panels.windowed()
+          and all(dock.isAncestorOf(panels._page(key)) for key in keys), panels.windowed())
+    check("at their places", [name for name, _on in toolbox_order()] == [name for name, _on in dock_order]
+          and all(on for _name, on in toolbox_order()), toolbox_order())
+    check("the layout says so, and keeps where it stood", (saved_window() or {}).get("members") == []
+          and bool((saved_window() or {}).get("geometry")), saved_window())
+    panels.all_to_window()
+    settle(800)
+    require("the window is open again before the plugin unloads", window() is not None and window().isVisible()
+            and len(panels.windowed()) == 3)
+    widgets = [panels._page(key) for key in keys] + [window()]
+    qgis.utils.unloadPlugin("filter_mate")
+    settle(1500)
+    orphans = [widget for widget in QApplication.topLevelWidgets() if not sip.isdeleted(widget)
+               and (widget.objectName() == WINDOW or widget in widgets[:-1])]
+    check("unloaded, no window and no page is left on its own", not orphans, [w.objectName() for w in orphans])
+    check("nothing of it stays in view", all(sip.isdeleted(widget) or not widget.isVisible() for widget in widgets))
+
+    # As at the next start of QGIS with this project open: the plugin loads again, the window comes back.
+    require("the plugin loads again", qgis.utils.loadPlugin("filter_mate") and qgis.utils.startPlugin("filter_mate"))
+    plugin = qgis.utils.plugins["filter_mate"]
+    plugin.run()
+    require("its dock initializes again", until(lambda: plugin.app is not None and plugin.app.dockwidget is not None
+                                                  and plugin.app.dockwidget.widgets_initialized and idle()))
+    again = plugin.app.dockwidget._fm_panels
+    check("loaded again, the window holds its panels again",
+          until(lambda: again._panels_window is not None and again._panels_window.isVisible()
+                and set(again.windowed()) == set(keys), 20), again.windowed())
+    qgis.utils.unloadPlugin("filter_mate")
+    settle(1500)
+    check("unloaded again, no window is left", not [widget for widget in QApplication.topLevelWidgets()
+                                                    if not sip.isdeleted(widget) and widget.objectName() == WINDOW])
+    check("no unhandled Python exception", not ERRORS, ERRORS[:1])
+
+
+def zones_checks(scope):
+    """The window in zones, with a fourth panel that waits for Filter: a chart of bars, statistics and a list."""
+    names = ("project", "project_path", "layer", "modules", "sections", "editor", "panels", "dock", "keys", "model",
+             "done", "stored", "control", "row_id", "count", "tick", "window", "saved_window", "shot", "filters",
+             "counter", "pie", "runner")
+    (project, project_path, layer, modules, sections, editor, panels, dock, keys, model, done, stored, control, row_id,
+     count, tick, window, saved_window, shot, filters, counter, pie, runner) = (scope[name] for name in names)
+    f_key, c_key, p_key = keys
+    until(done, 30)
+    layer = project.mapLayersByName("places")[0]  # the one of the project opened last
+    mixed = modules.create("Mixed", widget=dict(kind="chart", layer=layer.id(), field="type", title="Bars"))
+    modules.save_widget(mixed, dict(kind="summary", layer=layer.id(), field="stars", title="Stars"))
+    modules.save_widget(mixed, dict(kind="values", layer=layer.id(), field="old", title="Old ones"))
+    modules.menu_command(mixed, "auto_off")  # this one waits for Filter
+    modules.menu_command(filters, "auto_on")
+    settle(1200)
+    if editor.editing:  # a panel made with its widgets may open its session: done
+        editor.finish()
+        settle(600)
+    m_key = model.section_key(mixed)
+    require("the fourth panel opens in the window", panels.to_window(m_key) and panels.windowed()[-1] == m_key,
+            panels.windowed())
+    holder = window()
+    holder.setGeometry(QRect(0, 0, 1600, 900))
+    holder.layout_buttons["zones"].click()
+    settle(1500)
+    zones = holder.zones
+    require("the window shows zones", zones.active and holder.shows_zones(), (
+        holder.width(), holder.chosen_layout, zones._edited(), zones._plan() is None, [
+            [(values.itemAt(index).widget() or values.itemAt(index)).__class__.__name__ + ":" + (
+                values.itemAt(index).widget().objectName() if values.itemAt(index).widget() else "")
+             for index in range(values.count())]
+            for values in (holder.page(key)._values for key in holder.members)]))
+    figures = [row for _panel, row in zones._arranged["figures"]]
+    rail = [(panel, list(rows)) for panel, rows in zones._arranged["rail"]]
+    tiles = [row for _panel, row in zones._arranged["tiles"]]
+    check("the count is a figure", figures == [row_id(counter, "Count")], figures)
+    check("the lists are in the rail, by panel in the order of the window",
+          rail == [(f_key, [row_id(filters, "Types")]), (m_key, [row_id(mixed, "Old ones")])], rail)
+    check("the charts and the statistics are tiles", tiles == [row_id(pie, "Pie"), row_id(mixed, "Bars"),
+                                                               row_id(mixed, "Stars")], tiles)
+    tab_of = {key: modules.tab(key[len("module_"):]) for key in panels.windowed()}
+    lent_ok = all(lent.control is lent.owner._views[row][1] and zones.isAncestorOf(lent.control)
+                  and not lent.holder.isAncestorOf(lent.control) for row, lent in zones._lent.items())
+    check("the same controls as in the rows, lent to the zones", lent_ok and len(zones._lent) == 6, sorted(zones._lent))
+    check("the margin buttons stay in their panels", all(
+        tab.keys.isAncestorOf(view[0]) for tab in tab_of.values() for view in tab._views.values()))
+    group = zones._groups[f_key]
+    check("a group of the rail is titled by its panel", group.title.text() == "Filters", group.title.text())
+    shot("10_zones_1600.png")
+
+    # A choice in the rail: a tile and a figure follow.
+    before = count(counter)
+    tick(filters, "Types", ("bar",), False)
+    check("a value unticked in the rail filters the layer",
+          until(lambda: "bar" not in layer.subsetString() and done(), 30), (before, layer.subsetString()))
+    check("the figure follows", until(lambda: count(counter) == "24", 15), (before, count(counter)))
+    check("the tile of the pie follows", until(lambda: [bar["value"] for bar in control(pie, "Pie").chart.bars]
+                                               == ["cafe"], 15), control(pie, "Pie").chart.bars)
+
+    # The Filter of the banner names its panel.
+    applied = {module_id: (stored(module_id) or {}).get("applied") for module_id in (filters, counter, pie)}
+    tick(mixed, "Old ones", (0, "0"), False)
+    zones.refresh_banner()
+    settle(600)
+    zones.refresh_banner()
+    filter_button = holder.action_buttons["filter"]
+    check("the banner says the panel that waits", until(lambda: filter_button.isEnabled(), 10)
+          and filter_button.toolTip().endswith(": Mixed"), filter_button.toolTip())
+    size = holder.size()
+    holder.resize(900, 700)
+    settle(800)
+    zones.refresh_banner()
+    settle(300)
+    notes = {note.property("fm_note"): note for note in holder.notes.findChildren(
+        type(holder.heading), "label_panels_window_note")}
+    waits = notes.get("pending")
+    check("at 900 px what waits is read, what lacks room ends with an ellipsis", zones.active and waits is not None
+          and len(waits.shown_text()) >= 10 and len(notes["status"].shown_text()) >= 8 and all(note.shown_text() in ("", note.text())
+                                                    or note.shown_text().endswith("…") for note in notes.values()),
+          [(note.width(), note.shown_text(), note.text()) for note in notes.values()])
+    shot("13_zones_900_waiting.png")
+    holder.resize(size)
+    settle(800)
+    filter_button.click()
+    check("its Filter applies that panel", until(lambda: done() and bool((stored(mixed) or {}).get("applied")), 30),
+          stored(mixed))
+    check("and no other", {module_id: (stored(module_id) or {}).get("applied") for module_id in
+                           (filters, counter, pie)} == applied, applied)
+    check("the figure follows the panel applied", until(lambda: count(counter) == "12", 15),
+          (count(counter), layer.subsetString()))
+    zones.refresh_banner()
+    check("nothing waits any more", not filter_button.isEnabled(), filter_button.toolTip())
+    check("the banner says the line of a panel the zones do not show", until(lambda: zones.refresh_banner() or any(
+        note.property("fm_note") == "status" and note.text().startswith("Mixed: Filter applied")
+        for note in holder.notes.findChildren(type(holder.heading), "label_panels_window_note")), 10),
+        [note.text() for note in holder.notes.findChildren(type(holder.heading))])
+    undo = holder.action_buttons["undo"]
+    check("Undo names the panels that can", undo.isEnabled() and "Mixed" in undo.toolTip(), undo.toolTip())
+    review_checks(dict(scope, layer=layer, holder=holder, zones=zones, mixed=mixed, m_key=m_key))
+
+    # A layout session on one of its panels: columns, then zones.
+    require("a session opens on a panel of the window", editor.begin_panel(m_key))
+    settle(800)
+    check("the window shows columns while it is edited", not zones.active and not holder.shows_zones()
+          and not zones._lent)
+    check("the banner says so", "edited" in " ".join(label.text() for label in holder.notes.findChildren(
+        type(holder.heading))), [label.text() for label in holder.notes.findChildren(type(holder.heading))])
+    check("Done ends it, zones again", editor.finish() is not False and until(lambda: zones.active, 5))
+
+    # A widget added, removed, moved; a split; a panel deleted.
+    modules.save_widget(mixed, dict(kind="stat", layer=layer.id(), aggregate="count", title="Mixed count"))
+    settle(1000)
+    added = row_id(mixed, "Mixed count")
+    check("a figure added is lent to the figures, last", [row for _p, row in zones._arranged["figures"]][-1] == added
+          and added in zones._lent, zones._arranged["figures"])
+    added_control = zones._lent[added].control
+    added_control.setObjectName("bench_removed_figure")
+    tab_of[m_key].widget_command.emit("remove", added)
+    settle(1000)
+    check("removed, it leaves the zones", added not in zones._lent and not any(
+        row == added for _p, row in zones._arranged["figures"]), zones._arranged["figures"])
+    check("and its control is gone", not [widget for widget in QApplication.allWidgets()
+                                          if widget.objectName() == "bench_removed_figure"])
+    stars = row_id(mixed, "Stars")
+    require("a session to move a widget", editor.begin_panel(m_key))
+    settle(600)
+    editor.move_row(stars, m_key, 0)
+    settle(400)
+    check("Done after a widget moved", editor.finish() is not False and until(lambda: zones.active, 5))
+    tiles = [row for _panel, row in zones._arranged["tiles"]]
+    check("moved first in its panel, it moves among the tiles",
+          tiles.index(stars) < tiles.index(row_id(mixed, "Bars")), tiles)
+    created = modules.split(mixed, parts=[{"title": "Stars apart", "widgets": [stars]}])
+    require("a panel of the window is split", len(created) == 1, created)
+    editor.finish()
+    until(done, 30)
+    settle(1200)
+    check("what went with the split leaves the zones", stars not in zones._lent and zones.active, sorted(zones._lent))
+    apart = model.section_key(created[0])
+    stars = row_id(created[0], "Stars")  # a widget of the new panel now
+    check("the new panel opens in the window, its tile with it", panels.to_window(apart) and until(
+        lambda: stars in zones._lent, 5), sorted(zones._lent))
+    zones._lent[stars].control.setObjectName("bench_deleted_stars")
+    modules.delete(created[0])
+    settle(1200)
+    check("deleted, its panel leaves the zones, nothing of it left", apart not in panels.windowed()
+          and stars not in zones._lent and not [widget for widget in QApplication.allWidgets()
+                                                if not sip.isdeleted(widget)
+                                                and widget.objectName() == "bench_deleted_stars"], sorted(zones._lent))
+
+    # Columns kept with the project.
+    holder.layout_buttons["columns"].click()
+    require("the project is saved in columns", project.write(project_path))
+    project.clear()
+    settle(1500)
+    require("and opened again", project.read(project_path))
+    until(lambda: window() is not None and window().isVisible() and len(panels.windowed()) == 4, 20)
+    settle(1500)
+    holder = window()
+    check("its window opens in columns", holder.chosen_layout == "columns" and not holder.zones.active,
+          (holder.chosen_layout, panels.windowed()))
+    holder.layout_buttons["zones"].click()
+    zones = holder.zones
+    holder.setGeometry(QRect(0, 0, 1600, 900))
+    settle(1200)
+    columns = {}
+    for width in (1600, 900, 600):
+        holder.resize(width, 800)
+        settle(800)
+        columns[width] = zones._grid_columns[1] if zones.active else "columns"
+    check("1600, 900, 600 px wide: 3 or 4 columns of tiles, 2, then the columns of the panels",
+          columns[1600] in (3, 4) and columns[900] == 2 and columns[600] == "columns", columns)
+    holder.resize(1280, 720)
+    settle(800)
+    check("wide again, zones", zones.active, holder.width())
+    shot("11_zones_1280.png")
+
+    # What the user sets over the automatic arrangement: kept with the project, through the columns and back,
+    # automatic again from the banner.
+    zones, holder = adjust_checks(dict(scope, project=project, holder=holder, zones=zones, mixed=mixed))
+
+    # Back to the dock: every row in its place, with its margin button.
+    m_tab = modules.tab(mixed)
+    menu = zones.menu(m_key)
+    attach = next((action for action in menu.actions() if action.objectName() == "action_section_attach"), None)
+    require("the menu of its group brings it back to the dock", attach is not None,
+            [action.objectName() for action in menu.actions()])
+    attach.trigger()
+    menu.deleteLater()
+    settle(1000)
+    values = m_tab._values
+    holders = [values.itemAt(index).widget() for index in range(values.count()) if values.itemAt(index).widget()]
+    check("back in the dock, its rows are in their order", holders == [m_tab._views[row["id"]][3]
+                                                                       for row in m_tab.widgets()],
+          [holder_.objectName() for holder_ in holders])
+    check("each control in its row, under its name", all(
+        view[3].layout().indexOf(view[1]) == 1 and view[3].layout().indexOf(view[2]) == 2
+        for view in m_tab._views.values()))
+    check("with its margin button", all(view[0].isHidden() == bool(view[0].property("fm_keyless"))
+                                        and m_tab.keys.isAncestorOf(view[0]) for view in m_tab._views.values()), [
+        (view[0].objectName(), view[0].isHidden()) for view in m_tab._views.values()])
+    modules.delete(mixed)
+    settle(1000)
+
+
+def review_checks(scope):
+    """Ctrl+Z and Ctrl+Y with the keyboard in a control lent to the zones act on its panel, and on no other; a
+    gesture interrupted gives the keyboard back; a click on the chip of a panel of the window brings it in front."""
+    (holder, zones, mixed, m_key, panels, sections, dock, stored, count, counter, filters, pie, done,
+     row_id) = (scope[name] for name in ("holder", "zones", "mixed", "m_key", "panels", "sections", "dock", "stored",
+                                         "count", "counter", "filters", "pie", "done", "row_id"))
+    others = {module_id: (stored(module_id) or {}).get("applied") for module_id in (filters, counter, pie)}
+    lent = zones._lent[row_id(mixed, "Old ones")].control
+    sections.open_section("filtering")
+    settle(600)
+    was = all(getattr(dock, f"pushButton_action_{name}").isVisible() for name in ("filter", "undo_filter",
+                                                                                  "redo_filter", "unfilter"))
+    check("the buttons of the dock are on screen before", was)
+    holder.activateWindow()
+    lent.setFocus()
+    settle(400)
+    real = QApplication.focusWidget() is lent or lent.isAncestorOf(QApplication.focusWidget())
+    focus = QApplication.focusWidget
+    if not real:  # no window manager to give the window the keyboard: where the focus is, said
+        QApplication.focusWidget = staticmethod(lambda: lent)
+    try:
+        check("the keyboard in a lent control names its panel" + ("" if real else " (focus said)"),
+              panels.zones_focus() == m_key, panels.zones_focus())
+        modules = dock._fm_modules
+        modules._focus_changed(None, lent)
+        settle(600)
+        buttons = [getattr(dock, f"pushButton_action_{name}") for name in ("filter", "undo_filter", "redo_filter",
+                                                                           "unfilter")]
+        check("its focus leaves the buttons of the dock where they are: in the dock, on screen",
+              all(button.window() is not holder and button.isVisible() for button in buttons) or not was,
+              [(button.objectName(), button.window() is holder, button.isVisible()) for button in buttons])
+        dock._on_undo_shortcut()
+        check("Ctrl+Z there undoes the filter of that panel", until(
+            lambda: done() and not (stored(mixed) or {}).get("applied") and count(counter) == "24", 30),
+            (stored(mixed), count(counter)))
+        check("and of no other", {module_id: (stored(module_id) or {}).get("applied") for module_id in
+                                  (filters, counter, pie)} == others)
+        dock._on_redo_shortcut()
+        check("Ctrl+Y there redoes it", until(
+            lambda: done() and bool((stored(mixed) or {}).get("applied")) and count(counter) == "12", 30),
+            (stored(mixed), count(counter)))
+        if real:  # the same from the frame of the filter: Qt hands its focus on when it is disabled
+            frame = zones._lent[row_id(mixed, "Old ones")].frame
+            frame.setFocus()
+            settle(300)
+            for shortcut, kept, total in ((dock._on_undo_shortcut, False, "24"), (dock._on_redo_shortcut, True, "12")):
+                shortcut()
+                check("from the frame of a filter too, " + ("Ctrl+Y" if kept else "Ctrl+Z"), until(
+                    lambda: done() and bool((stored(mixed) or {}).get("applied")) is kept and count(counter) == total,
+                    30) and panels.zones_focus() == m_key, (QApplication.focusWidget(), count(counter)))
+                settle(300)
+        QApplication.focusWidget = staticmethod(lambda: holder.more_button)  # the banner: in no control
+        check("in the banner, no panel is named", panels.zones_focus() is None, panels.zones_focus())
+        dock._on_undo_shortcut()
+        settle(600)
+        check("and Ctrl+Z there undoes nothing", bool((stored(mixed) or {}).get("applied"))
+              and count(counter) == "12" and {module_id: (stored(module_id) or {}).get("applied")
+                                               for module_id in (filters, counter, pie)} == others)
+    finally:
+        QApplication.focusWidget = focus
+
+    # A drag of a tile: the keyboard stays QGIS's; the window deactivated (Alt+Tab), it is cancelled.
+    tiles = [row for _panel, row in zones._arranged["tiles"]]
+    first, second = (zones._lent[row].frame for row in tiles[:2])
+    start = first.title.geometry().center()
+    for kind, place, buttons in ((QEvent.Type.MouseButtonPress, start, Qt.MouseButton.LeftButton),
+                                 (QEvent.Type.MouseMove, start + QPoint(20, 0), Qt.MouseButton.LeftButton),
+                                 (QEvent.Type.MouseMove, first.mapFrom(first.parentWidget(),
+                                                                       second.geometry().center()),
+                                  Qt.MouseButton.LeftButton)):
+        QApplication.sendEvent(first, QMouseEvent(kind, QPointF(place), QPointF(first.mapToGlobal(place)),
+                                                  Qt.MouseButton.LeftButton if kind != QEvent.Type.MouseMove
+                                                  else Qt.MouseButton.NoButton, buttons,
+                                                  Qt.KeyboardModifier.NoModifier))
+        settle(150)
+    check("a tile dragged by its name: the others make room, the keyboard stays where it was",
+          zones.gesture is not None and QWidget.keyboardGrabber() is None, (zones.gesture, QWidget.keyboardGrabber()))
+    QApplication.sendEvent(holder, QEvent(QEvent.Type.WindowDeactivate))
+    settle(300)
+    check("the window deactivated: the drag is cancelled, nothing kept",
+          zones.gesture is None and [row for _panel, row in zones._arranged["tiles"]] == tiles
+          and "order" not in holder.adjustments, (zones.gesture, holder.adjustments))
+
+    # The chip of a panel of the window: a click brings the window in front; a section opened by the program not.
+    asked = []
+    holder.bring_forward = lambda: asked.append("front")
+    try:
+        check("a panel shown in the zones is open", sections.is_open(m_key))
+        sections.open_section(m_key)
+        check("opened by the program, the window stays where it is", asked == [], asked)
+        sections._on_top_chip(m_key)
+        check("a click on its chip brings it in front", asked == ["front"], asked)
+    finally:
+        del holder.bring_forward
+
+
+def adjust_checks(scope):
+    """A tile wider and higher, the tiles in another order, the rail wider: kept, saved, read again, reset."""
+    project, project_path, modules, panels, window, row_id, pie, mixed, shot = (scope[name] for name in (
+        "project", "project_path", "modules", "panels", "window", "row_id", "pie", "mixed", "shot"))
+    holder, zones = scope["holder"], scope["zones"]
+    pie_row, bars = row_id(pie, "Pie"), row_id(mixed, "Bars")
+    project.setDirty(False)
+    tiles = [row for _panel, row in zones._arranged["tiles"]]
+    zones.key(zones._lent[pie_row].frame, "Alt+Right")  # the keys move the tile after the next one
+    zones._set_sizes(pie_row, span=2, height=336)  # where an edge dragged lands (unit tests drag them)
+    zones.body.moveSplitter(360, 1)
+    settle(1000)
+    order = [row for _panel, row in zones._arranged["tiles"]]
+    frame = zones._lent[pie_row].frame
+    grid = zones._tiles
+    chart = zones._lent[pie_row].control.chart
+    check("the keys moved the tile after the next one", order.index(pie_row) == tiles.index(pie_row) + 1
+          and bars in order, (tiles, order))
+    check("the tile spans two columns, as high as set, its pie larger",
+          grid.getItemPosition(grid.indexOf(frame))[3] == 2 and frame.height() >= 336 and chart.offered > 0,
+          (grid.getItemPosition(grid.indexOf(frame)), frame.height(), chart.offered))
+    rail = zones.rail_area.width()  # the handle at 360 in the splitter: the rail about as wide (its frame, its style)
+    check("the rail as wide as its handle left it", 340 <= rail <= 370, rail)
+    kept = dict(holder.adjustments)
+    check("all three kept with the window", kept.get("rail") == rail and kept.get("tiles", {}).get(pie_row) == {
+        "span": 2, "height": 336} and pie_row in kept.get("order", []), kept)
+    check("a size set is not a change of the project to save", not project.isDirty())
+    shot("12_zones_adjusted.png")
+    holder.resize(600, 720)
+    settle(800)
+    check("narrow, columns: no chart keeps the height of its tile, its panel shares what it has left",
+          not zones.active and chart.offered <= 96, chart.offered)
+    holder.resize(1280, 720)
+    settle(1000)
+    check("wide again: what the user set is back", zones.active and holder.adjustments == kept
+          and [row for _panel, row in zones._arranged["tiles"]] == order and zones.rail_area.width() == rail
+          and chart.offered > 0, (holder.adjustments, zones.rail_area.width()))
+    require("the project is saved with what was set in zones", project.write(project_path))
+    project.clear()
+    settle(1500)
+    require("and opened again", project.read(project_path))
+    until(lambda: window() is not None and window().isVisible() and len(panels.windowed()) == 4, 20)
+    settle(1500)
+    holder = window()
+    zones = holder.zones
+    holder.setGeometry(QRect(0, 0, 1280, 720))
+    settle(1200)
+    frame = zones._lent.get(pie_row).frame if pie_row in zones._lent else None
+    check("read again: the order, the span, the height, the rail", holder.adjustments == kept and zones.active
+          and [row for _panel, row in zones._arranged["tiles"]] == order and zones.rail_area.width() == rail
+          and frame is not None and zones._tiles.getItemPosition(zones._tiles.indexOf(frame))[3] == 2
+          and frame.height() >= 336, (holder.adjustments, zones.rail_area.width(), sorted(zones._lent)))
+    holder.more_button.click()
+    menu = holder.more_button.findChild(QMenu, "menu_panels_window_more")
+    reset = next((action for action in (menu.actions() if menu else []) if action.objectName()
+                  == "action_panels_window_reset_layout"), None)
+    require("the banner offers to reset the layout of the window", reset is not None and reset.isEnabled())
+    reset.trigger()
+    menu.close()
+    settle(1000)
+    check("reset: the automatic arrangement again", holder.adjustments == {} and 260 <= zones.rail_area.width() <= 300
+          and [row for _panel, row in zones._arranged["tiles"]] == tiles
+          and zones._lent[pie_row].control.chart.offered == 0, (holder.adjustments, zones.rail_area.width()))
+    modules.tab(mixed)  # still there
+    return zones, holder
+
+
+def run():
+    try:
+        main()
+    except Exception:
+        exception(*sys.exc_info())
+        check("recipe completed", False, ERRORS[-1])
+    save_report()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(0 if RESULTS and all(item["passed"] for item in RESULTS) and not ERRORS else 1)
+
+
+def watchdog():
+    check("watchdog", False, "The recipe exceeded eight minutes")
+    os._exit(2)
+
+
+QTimer.singleShot(8 * 60 * 1000, watchdog)
+QTimer.singleShot(0, run)

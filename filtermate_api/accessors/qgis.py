@@ -38,6 +38,7 @@ from .errors import (
     NoActiveFilterError,
 )
 from .results import (
+    AddedCatalogueLayer,
     AddedServiceLayer,
     AlgorithmDescription,
     AlgorithmList,
@@ -56,6 +57,7 @@ from .results import (
     FilterStatus,
     HistoryStep,
     IdentifyResult,
+    ImagerySearchResult,
     JoinAdded,
     LabelsResult,
     LayerDetails,
@@ -763,8 +765,11 @@ class QGISFilterMateAccessor:
     def set_export_options(self, changes: Dict[str, Any]) -> Dict[str, Any]:
         return self._control("set_export_options", self._panel(), changes, module=self._PANELS)
 
-    def add_layer(self, source: str, name: str = "", kind: str = "vector") -> LayerSummary:
-        return LayerSummary(**self._control("add_layer", source, name=name, kind=kind))
+    def add_layer(self, source: str, name: str = "", kind: str = "vector",
+                  fallback_from: Optional[Dict[str, Any]] = None) -> LayerSummary:
+        comparison = {"fallback_from": fallback_from} if fallback_from is not None else {}
+        result = self._control("add_layer", source, name=name, kind=kind, **comparison)
+        return AddedCatalogueLayer(**result) if "replacement_source" in result else LayerSummary(**result)
 
     def remove_layers(self, layers: List[str]) -> OperationResult:
         result = self._control("remove_layers", layers, changes={"layers": list(layers)})
@@ -781,25 +786,31 @@ class QGISFilterMateAccessor:
             return ""
 
     def search_open_data(self, query: str, platform: str = "datagouv", limit: int = 10,
-                         extra_domains: Optional[str] = None) -> OpenDataResult:
+                         extra_domains: Optional[str] = None, area=None, resource_url: Optional[str] = None) -> OpenDataResult:
         extra = self.configured_domains() if extra_domains is None else extra_domains
+        check = {key: value for key, value in (("area", area), ("resource_url", resource_url)) if value is not None}
         return OpenDataResult(**self._control("search_open_data", query, platform=platform, limit=limit,
-                                              extra_domains=extra))
+                                              extra_domains=extra, **check))
 
     def search_imagery(self, bbox=None, start: str = "", end: str = "", max_cloud: float = 20.0, collections=None,
                        limit: int = 5, platform: str = "earth_search", extra_domains: Optional[str] = None,
-                       area: Optional[str] = None) -> OpenDataResult:
+                       area: Optional[str] = None, fallback_platform: str = "",
+                       verify_assets: Optional[List[str]] = None) -> ImagerySearchResult:
         extra = self.configured_domains() if extra_domains is None else extra_domains
-        return OpenDataResult(**self._control("search_imagery", bbox=bbox, start=start, end=end, max_cloud=max_cloud,
-                                              collections=collections, limit=limit, platform=platform,
-                                              extra_domains=extra, **({"area": area} if area else {})))
+        return ImagerySearchResult(**self._control(
+            "search_imagery", bbox=bbox, start=start, end=end, max_cloud=max_cloud, collections=collections,
+            limit=limit, platform=platform, extra_domains=extra, **({"area": area} if area else {}),
+            **({"fallback_platform": fallback_platform} if fallback_platform else {}),
+            **({"verify_assets": verify_assets} if verify_assets is not None else {})))
 
     def add_service_layer(self, platform: str, typename: str, name: str = "", extra_domains: Optional[str] = None,
-                          area: Optional[str] = None, filter: str = "") -> AddedServiceLayer:
+                          area: Optional[str] = None, filter: str = "",
+                          fallback_from: Optional[Dict[str, Any]] = None) -> AddedServiceLayer:
         extra = self.configured_domains() if extra_domains is None else extra_domains
         return AddedServiceLayer(**self._control("add_service_layer", platform, typename, name=name,
                                                  extra_domains=extra, **({"area": area} if area else {}),
-                                                 **({"filter": filter} if filter else {})))
+                                                 **({"filter": filter} if filter else {}),
+                                                 **({"fallback_from": fallback_from} if fallback_from is not None else {})))
 
     def add_basemap(self, platform: str, name: str = "", extra_domains: Optional[str] = None) -> LayerSummary:
         extra = self.configured_domains() if extra_domains is None else extra_domains
@@ -815,11 +826,13 @@ class QGISFilterMateAccessor:
 
     def add_osm_features(self, platform: str, tags: List[Dict[str, Any]], extent_wkt: str = "", crs: str = "",
                          geometry: str = "as_mapped", name: str = "",
-                         extra_domains: Optional[str] = None, area: Optional[str] = None) -> OsmResult:
+                         extra_domains: Optional[str] = None, area: Optional[str] = None,
+                         fallbacks: Optional[List[str]] = None) -> OsmResult:
         extra = self.configured_domains() if extra_domains is None else extra_domains
         return OsmResult(**self._control(
             "add_osm_features", platform, tags, extent_wkt=extent_wkt, crs=crs, geometry=geometry, name=name,
-            extra_domains=extra, **({"area": area} if area else {}), module="adapters.public_api.osm_features"))
+            extra_domains=extra, **({"area": area} if area else {}),
+            **({"fallbacks": list(fallbacks)} if fallbacks else {}), module="adapters.public_api.osm_features"))
 
     def check_osm(self, platform: str, extra_domains: Optional[str] = None) -> None:
         extra = self.configured_domains() if extra_domains is None else extra_domains

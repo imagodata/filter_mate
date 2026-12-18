@@ -45,10 +45,14 @@ exports from a typed or dictated request, with the model you choose.
 
 ## ✨ New in 5.1.5
 
-- **Custom panels.** Create project panels from the **+** of the rail, without an AI provider: give a title, start
-  with FILTERING-style rows, EXPLORING-style groups or a copy of a panel, and pick an icon. Add range, values,
-  spatial-list, statistic and chart widgets. Panels share the dock's Filter, Undo, Redo, Unfilter and Compare
-  buttons, travel with the project and can be detached; the agent can create and fill them too.
+- **Custom panels.** Create project panels from the **+** of the row of tabs, without an AI provider: give a title, start
+  with groups, rows or a copy of a panel, and pick an icon. Add range, values, spatial-list, statistic and chart
+  widgets: each is a card with its name and its layer. A choice selects on the map, **Filter** filters by it (or at
+  once, with *Apply automatically*). Panels open in pairs, a tab for each pair, one panel on each side of the splitter,
+  which finds its place from what they hold; a band says what the pair chooses. The margin of the upper panel zooms to
+  the choice, follows it, chooses or draws a zone on the map, and writes the choice to a new layer. Panels share the
+  dock's Filter, Undo, Redo, Unfilter and Compare buttons, travel with the project and can be detached; the agent can
+  create and fill them too.
 - **Panel editing by drag.** The layout button of the title bar, or **Ctrl+Shift+E**, edits the panel in use and
   leaves the others live. Rows, rail buttons and EXPLORING tools move by their drag handles, their context menus or
   **Alt+Up / Alt+Down**; the order of the EXPLORING tools is kept per layer kind and per project, and commands of
@@ -74,13 +78,14 @@ See [the 5.1.5 release notes](CHANGELOG.md#515---2026-12-07) and [the agent docu
 ## ⚙️ How it works
 
 The panel has five sections in two stacks, one section open at a time in each: 🤖 AGENT and 🧭 EXPLORING above the
-splitter handle, 🔍 FILTERING, 📦 EXPORTING and 🔧 CONFIGURATION below.
+splitter handle, 🔍 FILTERING, 📦 EXPORTING and 🔧 CONFIGURATION below. One row of tabs opens them: AGENT, EXPLORING with
+FILTERING, then your own panels two by two.
 
 | Section | What you do there |
 |---|---|
 | 🤖 **AGENT** (experimental) | Type or dictate a request: "buildings above 1200 m in the selected commune". The agent reads the project, filters, selects, zooms, styles and labels layers, edits features (in the edit buffer: you save them), makes print layouts, sets the CRS of the project, brings in the elevation, the OpenStreetMap features, the population or the natural risks (France) of an area, adds web basemaps and open data, runs compatible Processing algorithms and models, draws objects with SAM and exports; each step can be undone. It also organizes the layer tree, makes sliders and charts under the conversation, helps set FilterMate up, asks with choices to click when the decision is yours, and keeps a request as a recipe you run again without calling the chat model. See [docs/AGENT_MODE.md](docs/AGENT_MODE.md). |
-| 🧭 **EXPLORING** | Select on the current layer. Vector: one feature, several, or an expression. Raster: a band, a pixel value (picked on the map), a value range on a live histogram, classes of a paletted raster, a raster calculator expression. Point cloud: ASPRS / LiDAR HD classes, Z, intensity and return ranges, chained attribute conditions, height above a DTM. |
-| 🔍 **FILTERING** | Choose the layers to filter and how they relate to the selection: geometric predicates (intersects, within, disjoint…), a buffer, AND / OR with existing filters, a minimum coverage for polygons. |
+| 🧭 **EXPLORING** | Choose on the source layer; the choice is selected on the map. Vector: one feature, several, or an expression. Raster: a band, a pixel value (picked on the map), a value range on a live histogram, classes of a paletted raster, a raster calculator expression. Point cloud: ASPRS / LiDAR HD classes, Z, intensity and return ranges, chained attribute conditions, height above a DTM. |
+| 🔍 **FILTERING** | Check the layers to filter, and say whether the new filter replaces, refines, adds to or excludes from the one already set. The band between the two sections holds the relation (intersects, within, disjoint…) and the distance, and says how many features the choice would keep. Options: the shape of the buffer, centroids, a minimum coverage for polygons. |
 | 📦 **EXPORTING** | Write the filtered layers as they are: vector formats, GeoTIFF / COG for rasters, LAZ / LAS / COPC / GPKG / CSV for point clouds, or a GeoPackage with an embedded QGIS project. |
 | 🔧 **CONFIGURATION** | Backends, theme, layer kinds, cache and other options, from the panel. |
 
@@ -153,8 +158,8 @@ the original source back, and project files are always saved with the original s
 - ⚙️ **Automation**: ten Processing algorithms and four ready-made models, `qgis_process`, a Python API for scripts and
   other plugins, an optional REST API, and two MCP servers for AI assistants: one built into the plugin, one over stdio
   ([docs/AUTOMATION.md](docs/AUTOMATION.md)).
-- 🪟 **Sections as panels of QGIS**: a rail lists the sections of the panel (or headers, one above the other, if you
-  prefer). Any section leaves the panel for a panel of QGIS, alone or grouped with others, by a right-click on its chip
+- 🪟 **Sections as panels of QGIS**: one row of tabs lists the sections of the panel (or a rail of chips for each
+  stack, or headers one above the other, if you prefer). Any section leaves the panel for a panel of QGIS, alone or grouped with others, by a right-click on its tab
   or by dragging it, and comes back the same way; QGIS puts each panel back where you left it. EXPLORING in its own
   panel shows its own list to choose the current layer. The buttons can sit under each section, and FILTERING or
   EXPORTING can be turned off. Nothing moves unless you ask.

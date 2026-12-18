@@ -108,6 +108,7 @@ def dock():
         _exploring_ctrl=SimpleNamespace(single_selection_emptied=MagicMock()),
         _feature_picker_debounce_timer=MagicMock(), _pending_feature_change_fid=None,
         _is_layer_valid=lambda: True, exploring_features_changed=MagicMock())
+    dock._choice_layer = lambda: dock.current_layer
     names = dict(zip(('feature_picker_is_empty',), _functions('feature_picker_is_empty')))
     for name, method in (('announce', '_debounced_exploring_features_changed'),
                          ('after_delay', '_execute_debounced_feature_change')):

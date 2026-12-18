@@ -77,6 +77,15 @@ class TestSpinBoxReset:
         assert spin.value() == 0.0
         assert project_layers["L1"]["filtering"]["buffer_value"] == 0.0
 
+    def test_reset_of_a_layer_puts_the_segments_back_to_those_of_a_new_layer(self):
+        """They stayed those of the layer before, and Filter wrote them in this one."""
+        spin = SpinBox(9)
+        project_layers = {"L1": {"filtering": {"has_buffer_type": False, "buffer_segments": 9}}}
+        prop.PropertyController._reset_layer_property_widget(
+            None, spin, "QgsSpinBox", ("filtering", "buffer_segments"), "L1", project_layers,
+            types.SimpleNamespace(id=lambda: "L1"), False, types.SimpleNamespace())
+        assert spin.value() == 5 == project_layers["L1"]["filtering"]["buffer_segments"]
+
     def test_reset_of_an_export_puts_the_spinbox_back_to_zero(self):
         spin = SpinBox(25.0)
         project_props = {"EXPORTING": {"MIN_COVERAGE": 25.0}}
@@ -95,3 +104,32 @@ class TestSpinBoxReset:
             None, spin, "QgsDoubleSpinBox", ("filtering", "buffer_value"), "L1", project_layers,
             types.SimpleNamespace(id=lambda: "L1"), False, types.SimpleNamespace())
         assert spin.value() == 0.0
+
+
+class TestNumberWrittenBeforeItsKey:
+    """A favorite writes the distance, then turns its key on: reset meanwhile, it filtered without its distance."""
+
+    GROUP = [("filtering", "has_buffer_value"), ("filtering", "buffer_value")]
+
+    def _controller(self, key_on):
+        resets = []
+        widgets = {"FILTERING": {
+            "HAS_BUFFER_VALUE": {"TYPE": "PushButton", "WIDGET": types.SimpleNamespace(isChecked=lambda: key_on)},
+            "BUFFER_VALUE": {"TYPE": "QgsDoubleSpinBox", "WIDGET": SpinBox(2.0)}}}
+        dock = types.SimpleNamespace(
+            current_layer=types.SimpleNamespace(id=lambda: "L1"), widgets=widgets,
+            PROJECT_LAYERS={"L1": {"filtering": {"has_buffer_value": False, "buffer_value": 0.0}}},
+            properties_group_state_reset_to_default=lambda *args: resets.append(args))
+        return prop.PropertyController(dock), resets
+
+    def test_it_is_left_as_written_while_the_key_is_off(self):
+        controller, resets = self._controller(key_on=False)
+        assert controller._update_other_property(
+            self.GROUP[1], self.GROUP, "buffer_value", {"filtering": {"buffer_value": 0.0}}, 2.0, {}) is False
+        assert resets == []
+
+    def test_the_key_turned_off_still_resets_its_number(self):
+        controller, resets = self._controller(key_on=False)
+        assert controller._update_other_property(
+            self.GROUP[0], self.GROUP, "buffer_value", {"filtering": {"has_buffer_value": True}}, False, {}) is True
+        assert len(resets) == 1

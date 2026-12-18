@@ -3,7 +3,7 @@
 only what changed (token diet, lot 3)."""
 import pytest
 
-from core.agent.request_context import ContextParts, compose, decided_part, protected_part, widgets_part
+from core.agent.request_context import ContextParts, compose, decided_part, protected_part
 from core.agent.request_context import modules_part
 
 pytestmark = pytest.mark.unit
@@ -21,14 +21,12 @@ def test_module_context_shares_controls_but_no_chosen_values():
 
 
 def test_compose_keeps_the_order_and_drops_the_empty():
-    parts = ContextParts(summary="S", notes="", widgets="W", recipes="R", protected="", decided="D", level="L")
+    parts = ContextParts(summary="S", notes="", modules="W", recipes="R", protected="", decided="D", level="L")
     assert compose(parts) == "S\n\nW\n\nR\n\nD\n\nL"
     assert compose(ContextParts()) == ""
 
 
 def test_the_parts_read_as_before():
-    assert widgets_part([{"id": "w1"}]) == 'Widgets of the panel (data, made with create_widget): [{"id": "w1"}]'
-    assert widgets_part([]) == ""
     assert protected_part(["Communes"]) == ("Layers the user protected from the agent (read them, use them as a "
                                             'source, never change them): ["Communes"]')
     assert protected_part([]) == ""
@@ -60,15 +58,15 @@ def test_a_changed_layer_is_listed():
 
 def test_notes_go_once_until_they_change():
     memory = ContextMemory()
-    parts = ContextParts(summary="S", notes="N1", widgets="W", level="")
+    parts = ContextParts(summary="S", notes="N1", modules="W", level="")
     assert memory.delta(parts, full=False) == parts  # nothing sent yet: everything
     memory.sent()
-    assert memory.delta(ContextParts(summary="U", notes="N1", widgets="W"), full=False) == ContextParts(summary="U")
+    assert memory.delta(ContextParts(summary="U", notes="N1", modules="W"), full=False) == ContextParts(summary="U")
     memory.sent()
-    assert memory.delta(ContextParts(summary="U", notes="N2", widgets="W"), full=False).notes == "N2"
+    assert memory.delta(ContextParts(summary="U", notes="N2", modules="W"), full=False).notes == "N2"
     memory.sent()
-    gone = memory.delta(ContextParts(summary="U", notes="", widgets="W"), full=False)
-    assert gone.notes == "The notes of this project were all removed." and gone.widgets == ""
+    gone = memory.delta(ContextParts(summary="U", notes="", modules="W"), full=False)
+    assert gone.notes == "The notes of this project were all removed." and gone.modules == ""
 
 
 def test_a_failed_request_sends_its_parts_again():

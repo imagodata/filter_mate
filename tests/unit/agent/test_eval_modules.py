@@ -41,24 +41,25 @@ def test_widgets_go_to_their_panel_and_return_the_new_row_even_when_inserted_fir
     made = handlers["create_widget"]({"module": "m1", "kind": "stat", "layer": "communes_a1", "position": 0})
     assert made["widget"]["id"] == "m1.w2"
     assert [row["id"] for row in made["module"]["rows"]] == ["m1.w2", "m1.w1"]
-    assert not bench.project_problem({"widgets": [], "modules": [{"rows": [
+    assert not bench.project_problem({"modules": [{"rows": [
         {"id": "m1.w2", "kind": "stat", "aggregate": "count"},
         {"id": "m1.w1", "kind": "range", "field": "population", "minimum": 120, "maximum": 498003}]}],
         "filters": setup["filters"]}, project)
     assert setup == panel_setup()  # a run must not change the setup or the following run
 
 
-def test_dashboard_and_scoped_panel_ids_cannot_remove_each_others_widgets(bench):
+def test_a_widget_without_a_panel_goes_to_a_new_one_named_after_its_layer_that_applies_by_itself(bench):
     project = bench.SimulatedProject(panel_setup())
     handlers = project.handlers()
     args = {"kind": "stat", "layer": "communes"}
-    assert handlers["create_widget"](args)["widget"]["id"] == "w1"
+    made = handlers["create_widget"](args)
+    assert made["widget"]["id"] == "m2.w1" and made["module"]["title"] == "communes"
+    assert project.custom_panels.modules[-1]["auto"] is True
     assert handlers["create_widget"](dict(args, module="m1"))["widget"]["id"] == "m1.w1"
     handlers["remove_widget"]({"widget_id": "m1.w1"})
-    assert not bench.project_problem({"modules": [{"rows": []}], "widgets": [{"id": "w1"}]}, project)
-    handlers["create_widget"](dict(args, module="m1"))
-    handlers["remove_widget"]({"widget_id": "w1"})
-    assert not bench.project_problem({"modules": [{"rows": [{"id": "m1.w1"}]}], "widgets": []}, project)
+    assert not bench.project_problem({"modules": [{"rows": []}, {"rows": [{"id": "m2.w1"}]}]}, project)
+    with pytest.raises(bench.ToolFailure, match="m1.w1"):  # a bare id names no panel
+        handlers["remove_widget"]({"widget_id": "w1"})
 
 
 @pytest.mark.parametrize("arguments", [
@@ -168,3 +169,46 @@ def test_existing_panels_are_sent_with_the_request_as_in_the_chat(bench):
     result = bench.run_case(case, bench.create_provider(bench.ProviderConfig("anthropic", "scripted")),
                             bench.ScriptedTransport(bench.expected_script(case)))
     assert result["passed"], result
+
+
+@pytest.mark.parametrize("families", [False, True])
+def test_panel_design_cases_run_without_tool_errors_and_check_the_result(bench, families):
+    cases = [case for case in bench.load_cases() if case.get("skill") == "panel-design"]
+    assert cases and all("modules" in case.get("project_after", {}) for case in cases)
+    for case in cases:
+        provider = bench.create_provider(bench.ProviderConfig("anthropic", "scripted"))
+        result = bench.run_case(case, provider, bench.ScriptedTransport(bench.expected_script(case)), families=families)
+        assert result["passed"] and not result["tool_errors"], (case["id"], result)
+
+
+def test_a_split_moves_the_widgets_on_the_bench_as_the_tool_does(bench):
+    case = next(case for case in bench.load_cases() if case["id"] == "panel_split_proposed")
+    project = bench.SimulatedProject(case["setup"])
+    handlers = project.handlers()
+    small = bench.SimulatedProject({"modules": [dict(case["setup"]["modules"][0],
+                                                     rows=case["setup"]["modules"][0]["rows"][:4])]})
+    with pytest.raises(bench.ToolFailure, match="holds 4 widgets"):
+        small.handlers()["split_module"]({"module_id": "m1"})
+    answer = handlers["split_module"]({"module_id": "Explore"})
+    assert (answer["created"], answer["how"]) == (["m2"], "layers")
+    assert [panel["title"] for panel in project.custom_panels.modules] == ["Explore", "routes"]
+    with pytest.raises(bench.ToolFailure, match="m1.w9"):
+        handlers["split_module"]({"module_id": "m1", "parts": [{"title": "Charts", "widgets": ["m1.w9"]}]})
+    assert setup_unchanged(case)
+
+
+def setup_unchanged(case):
+    """A run must not change the setup of its case, or the following run."""
+    return [row["id"] for row in case["setup"]["modules"][0]["rows"]] == [f"m1.w{n}" for n in range(1, 9)]
+
+
+def test_a_widget_made_by_the_bench_shows_its_name_as_one_made_by_the_agent(bench):
+    project = bench.SimulatedProject(panel_setup())
+    handlers = project.handlers()
+    for kind in ("range", "chart"):
+        handlers["create_widget"]({"module": "m1", "kind": kind, "layer": "communes", "field": "population"})
+    handlers["create_widget"]({"module": "m1", "kind": "stat", "layer": "communes"})
+    handlers["create_widget"]({"module": "m1", "kind": "chart", "layer": "communes", "field": "population",
+                               "show_title": False})
+    stored = project.custom_panels.modules[0]["rows"]
+    assert [row["show_title"] for row in stored] == [True, True, False, False]  # as rows.create_row

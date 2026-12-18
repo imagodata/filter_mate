@@ -8,14 +8,16 @@ import pytest
 
 from core.agent.chat_engine import MAX_RETRY_WAIT, NO_RETRY_ABOVE, PUSH_NOT_RUN, ChatEngine
 from core.agent.messages import (
-    ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_TOOL_USE, Message, ProviderError,
+    ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_THINKING_ONLY, STOP_TOOL_USE, Message, ProviderError,
     StreamFailure, TextDelta, TextPart, ToolCallPart, TurnComplete,
 )
+from core.agent.permissions import PermissionPolicy
+from core.agent.postures import posture_level
 from core.agent.providers import create_provider
 from core.agent.providers.base import ProviderConfig
-from core.agent.session import NOT_RUN, AgentSession
-from core.agent.tool_catalog import ToolSpec, skill_tool
-from core.agent.tool_executor import ToolExecutor
+from core.agent.session import NOT_RUN, REASON_NO_ANSWER, AgentSession
+from core.agent.tool_catalog import FILTER_AND_EXPORT_ZIP, ToolSpec, chat_tools, skill_tool
+from core.agent.tool_executor import ToolExecutor, ToolFailure
 
 pytestmark = pytest.mark.unit
 
@@ -107,6 +109,199 @@ def setup():
     transport, listener, checkpoint = Transport(), Listener(), Checkpoint()
     engine = ChatEngine(session, ToolExecutor(tools, handlers), transport, listener, checkpoint)
     return engine, session, transport, listener, checkpoint, seen
+
+
+@pytest.mark.parametrize("rule, expected", [("", True), ("ask", False), ("never", False)])
+def test_named_report_read_uses_permissions_after_loading_the_requested_skill(rule, expected):
+    report = next(tool for tool in chat_tools() if tool.name == "processing_history")
+    loader = skill_tool({tool.name for tool in chat_tools()})
+    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), [loader], "S")
+    read = []
+
+    def load(_arguments):
+        engine.offer_tools([report], {report.name: lambda args: read.append(args["layer"]) or {"run_id": "recorded"}})
+        return {"name": "deliver", "instructions": "Read the recorded Processing report."}
+
+    policy = PermissionPolicy(posture_level("respond"), rules={report.name: rule} if rule else {})
+    policy.set_posture("respond")
+    executor = ToolExecutor([loader], {loader.name: load})
+    transport, listener, checkpoint = Transport(), Listener(), Checkpoint()
+    engine = ChatEngine(session, executor, transport, listener, checkpoint, policy=policy,
+                        layer_names=lambda: {"ndvi-id": "NDVI"})
+
+    assert engine.send("/deliver Donne la source du rapport Markdown du traitement sur la couche NDVI.")
+    assert read == (["ndvi-id"] if expected else [])
+    assert len(transport.starts) == 1 and not checkpoint.begins
+    assert (("start", "processing_history") in listener.log) == expected
+
+
+@pytest.mark.parametrize("mode, refuse, rules, expected", [
+    ("respond", "", {}, []),
+    ("propose", "", {}, ["apply_filter", "export_layers"]),
+    ("act", "", {}, ["export_layers"]),
+    ("auto", "", {}, []),
+    ("propose", "apply_filter", {}, ["apply_filter"]),
+    ("act", "export_layers", {}, ["export_layers"]),
+    ("auto", "", {"export_layers": "never"}, []),
+    ("auto", "", {"apply_filter": "never"}, []),
+    ("auto", "", {FILTER_AND_EXPORT_ZIP: "ask"}, [FILTER_AND_EXPORT_ZIP]),
+    ("auto", "protected", {}, []),
+    ("auto", "mode_changed", {}, []),
+])
+def test_filtered_zip_uses_each_actions_policy(mode, refuse, rules, expected):
+    expression = '"dept" = \'31\''
+    actions = []
+
+    class DeliveryListener(Listener):
+        def confirm(self, tool_call):
+            self.log.append(("confirm", tool_call.name))
+            return tool_call.name != refuse
+
+        def on_tool_end(self, tool_call, result):
+            super().on_tool_end(tool_call, result)
+            if refuse == "mode_changed" and tool_call.name == "apply_filter":
+                policy.set_posture("respond")
+                engine.update_context("Mode changed to Respond.")
+
+    class ProtectedLayer:
+        def name_of(self, reference):
+            return "Communes" if reference == "Communes" else None
+
+    def apply(arguments):
+        actions.append("apply_filter")
+        assert arguments["layer_name"] == "Communes" and arguments["expression"] == expression
+        return {"success": True, "layer_id": "layer-1", "layer_name": "Communes", "expression": expression}
+
+    def export(arguments):
+        actions.append("export_layers")
+        assert arguments["layers"] == ["layer-1"] and arguments["expected_subset"] == expression
+        assert arguments["zip"] is True and arguments["styles"] == "qml"
+        return {"package": "communes_31.zip"}
+
+    names = {FILTER_AND_EXPORT_ZIP, "apply_filter", "export_layers"}
+    tools = tuple(tool for tool in chat_tools() if tool.name in names)
+    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), tools, "S")
+    executor = ToolExecutor(tools, {"apply_filter": apply, "export_layers": export})
+    policy = PermissionPolicy(posture_level(mode), rules=rules,
+                              protector=ProtectedLayer() if refuse == "protected" else None)
+    policy.set_posture(mode)
+    transport, listener, checkpoint = Transport(), DeliveryListener(), Checkpoint()
+    engine = ChatEngine(session, executor, transport, listener, checkpoint, policy=policy)
+    assert engine.send("Filter and deliver a zip")
+    transport.emit(turn(STOP_TOOL_USE, ToolCallPart("zip", FILTER_AND_EXPORT_ZIP, {
+        "layer_name": "Communes", "expression": expression, "styles": "qml", "package_name": "communes_31",
+    })))
+    result = next(part for message in session.messages for part in message.parts
+                  if getattr(part, "call_id", None) == "zip" and hasattr(part, "is_error"))
+    transport.emit(turn(STOP_END, TextPart("Done")))
+    assert [row[1] for row in listener.log if row[0] == "confirm"] == expected
+    assert checkpoint.begins == len(actions)
+    if mode == "respond" or "never" in rules.values() or refuse in ("apply_filter", "protected"):
+        assert actions == [] and result.is_error
+    elif refuse in ("export_layers", "mode_changed"):
+        answer = json.loads(result.content)
+        assert actions == ["apply_filter"] and not result.is_error and not answer["exported"]
+        reason = "declined" if refuse == "export_layers" else "Answer mode"
+        assert answer["filter"]["expression"] == expression and reason in answer["export_error"]
+    else:
+        answer = json.loads(result.content)
+        assert actions == ["apply_filter", "export_layers"] and not result.is_error and answer["exported"]
+        assert answer["package"] == "communes_31.zip"
+
+
+@pytest.mark.parametrize("tool, response, model, effort", [
+    (READ, turn(STOP_THINKING_ONLY), "qwen3:8b", ""),
+    (WRITE, turn(STOP_END, TextPart("Layer added.")), "qwen3:8b", ""),
+    (WRITE, turn(STOP_TOOL_USE, call(WRITE.name, "repeat")), "qwen3:8b", ""),
+    (WRITE, turn(STOP_END, TextPart("Layer added.")), "gpt-oss:20b", "low"),
+], ids=["still-silent-after-read", "summary-after-write", "repeat-write-during-summary", "already-at-low-effort"])
+def test_ollama_can_continue_once_after_a_silent_turn(tool, response, model, effort):
+    provider = create_provider(ProviderConfig("ollama", model, base_url="http://localhost:11434", effort=effort))
+    session = AgentSession(provider, [tool], "S")
+    seen = []
+    executor = ToolExecutor([tool], {tool.name: lambda args: seen.append(args) or {"ok": True}})
+    transport, listener, checkpoint = Transport(), Listener(), Checkpoint()
+    engine = ChatEngine(session, executor, transport, listener, checkpoint)
+
+    engine.send("request")
+    transport.emit(turn(STOP_TOOL_USE, call(tool.name)))
+    previous = json.loads(transport.starts[-1][0].body)
+    transport.emit(turn(STOP_THINKING_ONLY))
+    continuation = json.loads(transport.starts[-1][0].body)
+    assert len(transport.starts) == 3 and continuation["think"] == (effort or False)
+    if tool.read_only:
+        assert continuation["messages"] == previous["messages"] and continuation["tools"] == previous["tools"]
+    else:
+        assert "tools" not in continuation
+        assert "using the tool results already returned" in continuation["messages"][0]["content"]
+        assert continuation["messages"][1:] == previous["messages"][1:]
+    transport.emit(response)
+    assert len(transport.starts) == 3 and seen == [{}] and not engine.busy
+    assert json.loads(session.messages[2].parts[0].content) == {"ok": True}
+    if response.stop_reason == STOP_END:
+        assert session.messages[-1].text == "Layer added." and listener.outcomes[-1].status == "done"
+    else:
+        assert listener.outcomes[-1].reason == REASON_NO_ANSWER
+        assert listener.outcomes[-1].kept_steps == int(not tool.read_only)
+    engine.send("next request")
+    next_request = json.loads(transport.starts[-1][0].body)
+    assert next_request.get("think") == (effort or None) and next_request["tools"] == previous["tools"]
+
+
+def test_repeated_tool_failures_get_one_summary_without_tools(setup):
+    engine, session, transport, listener, checkpoint, seen = setup
+
+    def missing(args):
+        seen.append("read")
+        raise ToolFailure("The requested source is unavailable.")
+
+    engine._executor._handlers["read"] = missing
+    engine.send("Change the layer and check the source")
+    transport.emit(turn(STOP_TOOL_USE, call("write", "write1")))
+    for index in range(3):
+        assert json.loads(transport.starts[-1][0].body)["tools"]
+        transport.emit(turn(STOP_TOOL_USE, call("read", f"read{index}")))
+    summary = json.loads(transport.starts[-1][0].body)
+    assert not summary.get("tools") and "Report which actions succeeded" in summary["system"][0]["text"]
+    assert len(transport.starts) == 5
+    transport.emit(turn(STOP_TOOL_USE, call("write", "ignored")))
+    assert seen == ["write", "read", "read", "read"] and checkpoint.begins == 1
+    assert listener.outcomes[-1].kept_steps == 1 and len(transport.starts) == 5
+    assert session.messages[-1].parts[0].call_id == "read2"
+
+    engine.send("Check again now")
+    assert json.loads(transport.starts[-1][0].body)["tools"]
+
+
+@pytest.mark.parametrize("progress", ["arguments", "new error", "partial success", "user correction"])
+def test_changed_tool_batches_leave_room_for_a_correction(setup, progress):
+    engine, session, transport, listener, checkpoint, seen = setup
+    lookup = ToolSpec("lookup", "Read a source.", {"type": "object", "properties": {"name": {"type": "string"}}},
+                      read_only=True)
+    failure = "Source unavailable."
+
+    def lookup_source(args):
+        if args.get("name") == "available":
+            return {"ok": True}
+        raise ToolFailure(failure)
+
+    engine.offer_tools([lookup], {"lookup": lookup_source})
+    engine.send("Read the source")
+    for index in range(3):
+        name = "other" if index == 1 and progress == "arguments" else "requested"
+        failure = "Source offline." if index == 1 and progress == "new error" else "Source unavailable."
+        calls = [ToolCallPart(f"c{index}", "lookup", {"name": name})]
+        if progress == "partial success":
+            calls.append(ToolCallPart(f"ok{index}", "lookup", {"name": "available"}))
+        transport.emit(turn(STOP_TOOL_USE, *calls))
+        if index == 0 and progress == "user correction":
+            engine.push("The source has just been connected")
+
+    assert json.loads(transport.starts[-1][0].body)["tools"]
+    transport.emit(turn(STOP_TOOL_USE, ToolCallPart("corrected", "lookup", {"name": "available"})))
+    assert not session.messages[-1].parts[0].is_error
+    transport.emit(turn(STOP_END, TextPart("Source available.")))
+    assert listener.outcomes[-1].status == "done"
 
 
 def _skill_setup(setup, handler=None):

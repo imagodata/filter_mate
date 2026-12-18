@@ -320,12 +320,14 @@ def s_open_plugin():
             config['APP']['DOCKWIDGET']['ACTION_BAR_POSITION']['value'] = os.environ['FM_ACTION_BAR']
             with open(path, 'w', encoding='utf-8') as stream:
                 json.dump(config, stream, indent=2)
-    if os.environ.get('FM_HEADERS'):  # the dock opens with the sections listed this way, as saved before
+    # The dock opens with the sections listed this way, as saved before: the two rails, which this recipe was written
+    # for; FM_HEADERS=rail for the row of tabs, the default of the plugin (its own recipe: check_panel_tabs.py).
+    if os.environ.get('FM_HEADERS', 'rails') != 'rail':
         for name in ('config.default.json', 'config.json'):
             path = os.path.join(plugins, PACKAGE, 'config', name)
             with open(path, encoding='utf-8') as stream:
                 config = json.load(stream)
-            config['APP']['DOCKWIDGET']['SECTION_HEADERS']['value'] = os.environ['FM_HEADERS']
+            config['APP']['DOCKWIDGET']['SECTION_HEADERS']['value'] = os.environ.get('FM_HEADERS', 'rails')
             with open(path, 'w', encoding='utf-8') as stream:
                 json.dump(config, stream, indent=2)
     if os.environ.get('FM_TOOLS_HIDDEN'):  # the dock opens with these buttons of the vector rail hidden, as saved before
@@ -858,8 +860,9 @@ def s_unfilter_off_check():
     boxes = [action for action in menu.actions() if action.isCheckable()]
     check('FILTERING off, two layers filtered: the menu lists both, with "All filtered layers (2)", "&" shown as is',
           len(rows) == 2 and len(boxes) == 2 and 'All filtered layers (2)' in texts
-          and {box.text() for box in boxes} == {'zones', 'zones && b'}
-          and {box.iconText() for box in boxes} == {'zones', 'zones & b'}, f"rows={len(rows)} texts={texts}")
+          and {box.text().replace(' (active layer)', '') for box in boxes} == {'zones', 'zones && b'}
+          and {box.iconText().replace(' (active layer)', '') for box in boxes} == {'zones', 'zones & b'},
+          f"rows={len(rows)} texts={texts}")
     menu.deleteLater()
     for name in ('zones', 'zones & b'):  # the project as the next steps expect it
         layer(name).setSubsetString('')
@@ -2797,6 +2800,13 @@ def bottom_header(page):
     return d._fm_sections.bottom_rail.chip(key)
 
 
+def saved_bottom_order():
+    from filter_mate.adapters.modules import layout_store
+
+    layout, _version = layout_store.read()
+    return layout['rails']['bottom']
+
+
 def s_section_rail():
     """A chip dragged along its rail puts the sections in another order, kept for the next time; the pages of the
     tool box keep their indexes. (QDrag.exec is modal: ``drop`` is what the drop event of the rail calls.)"""
@@ -2820,9 +2830,8 @@ def s_section_rail():
           and bottom.current() == 'filtering' and bottom.chip('filtering').isChecked()
           and [toolbox.indexOf(page) for page in (d.FILTERING, d.EXPORTING, d.CONFIGURATION)] == [0, 1, 2]
           and d.tabTools_current_index == 0, str(d.tabTools_current_index))
-    check('rail: the order is kept for the next time',
-          QSettings().value('FilterMate/sections/bottom_order') == 'configuration,filtering,exporting',
-          str(QSettings().value('FilterMate/sections/bottom_order')))
+    saved = saved_bottom_order()
+    check('rail: the order is saved in the project', saved == ['configuration', 'filtering', 'exporting'], str(saved))
     check('rail: a chip of the other stack is refused', not bottom.takes('agent', top) and not top.takes('filtering', bottom)
           and not bottom.drop('exploring', 5, top) and bottom.sections() == ['configuration', 'filtering', 'exporting'])
     bottom.drop('configuration', bottom.width() - 2, bottom)
@@ -2987,7 +2996,12 @@ def s_section_bars():
               and not action_button('filter').isEnabled(), str(actions_shown()))
         d._fm_sections.open_top('exploring')
         QApplication.processEvents()
-        check('sections: AGENT folded, no bar again', actions_shown() == [] and not bars.frame('filtering').isVisible(),
+        # EXPLORING opens with FILTERING (duos of panels, 2026-12-16): its bar comes with it, and goes when it is folded.
+        check('sections: AGENT folded, EXPLORING is back with FILTERING and its bar',
+              d._fm_sections.bottom_key() == 'filtering' and bars.frame('filtering').isVisible(), str(actions_shown()))
+        open_section(None)
+        QApplication.processEvents()
+        check('sections: FILTERING folded, no bar again', actions_shown() == [] and not bars.frame('filtering').isVisible(),
               str(actions_shown()))
         open_section(d.EXPORTING)
         d._fm_sections.open_top('agent')
@@ -3542,7 +3556,8 @@ def s_section_group():
     has_agent = 'agent' in sections._headers
     menu = panels.build_menu('filtering', d)
     check('group: in the dock, a section is offered its own panel, alone or with the others',
-          menu_names(menu) == ['action_section_detach', 'action_section_detach_all'], str(menu_names(menu)))
+          menu_names(menu) == ['action_section_edit_layout', 'action_section_detach', 'action_section_detach_all'],
+          str(menu_names(menu)))
     menu_action(menu, 'action_section_detach_all').trigger()
     QApplication.processEvents()
     lower = ('filtering', 'exporting', 'configuration')
@@ -3556,7 +3571,8 @@ def s_section_group():
           and not d.CONFIGURATION.isVisible(), f"current={stack.current()}")
     menu = panels.build_menu('exporting', stack)
     check('group: a section that shares a panel is offered its own, the other panels, and to merge back',
-          menu_names(menu) == ['action_section_detach'] + (['action_section_group_agent'] if has_agent else [])
+          menu_names(menu) == ['action_section_edit_layout', 'action_section_detach']
+          + (['action_section_group_agent'] if has_agent else [])
           + ['action_section_attach', 'action_section_attach_all'], str(menu_names(menu)))
     menu_action(menu, 'action_section_detach').trigger()
     QApplication.processEvents()
@@ -3689,7 +3705,8 @@ def s_section_group():
           not [popup for popup in stack.findChildren(QMenu) if popup.isVisible()])
     menu = panels.build_menu('filtering', d)
     check('group: a section of the dock is offered the panel of its stack first, then its own',
-          menu_names(menu)[:2] == ['action_section_group_configuration', 'action_section_detach'], str(menu_names(menu)))
+          menu_names(menu)[:3] == ['action_section_edit_layout', 'action_section_group_configuration', 'action_section_detach'],
+          str(menu_names(menu)))
     menu_action(menu, 'action_section_attach_all').trigger()
     QApplication.processEvents()
     for key in ('FilterMate/sections/top_order', 'FilterMate/sections/bottom_order'):
@@ -4674,7 +4691,7 @@ def s_headers_stacked():
 def s_headers_stacked_check():
     d = dock()
     sections, toolbox = d._fm_sections, d.toolBox_tabTools
-    check('headers: the rails are the default, with no header', HEADERS['rails'] and HEADERS['value'] == 'rail',
+    check('headers: with the rails, no header', HEADERS['rails'] and HEADERS['value'] == 'rails',
           f"rails={HEADERS['rails']} value={HEADERS['value']!r}")
     check('headers: stacked, a header per section and no rail', sections.stacked
           and not sections.top_rail.isVisible() and not sections.bottom_rail.isVisible()
@@ -4739,7 +4756,7 @@ def s_headers_stacked_check():
     menus = [menu for menu in d.findChildren(QMenu) if menu.isVisible()]
     names = [action.objectName() for menu in menus for action in menu.actions() if not action.isSeparator()]
     check('headers: a right click on a header opens the menu of its section',
-          names == ['action_section_detach', 'action_section_detach_all'], str(names))
+          names == ['action_section_edit_layout', 'action_section_detach', 'action_section_detach_all'], str(names))
     for menu in menus:
         menu.hide()
     toolbox.setCurrentWidget(d.FILTERING)
@@ -4773,7 +4790,7 @@ def s_headers_off_check():
           toolbox_headers() == ['filtering', 'exporting', 'configuration'] and top_headers() == expected_top()
           and order == sorted(order) and min(order) >= 0 and sections.is_open('exploring'),
           f"top={top_headers()} order={order}")
-    apply_settings({'APP.DOCKWIDGET.SECTION_HEADERS': 'rail'})
+    apply_settings({'APP.DOCKWIDGET.SECTION_HEADERS': 'rails'})
     return waits(0.6)
 
 
@@ -4838,8 +4855,9 @@ def s_explo_detach():
           mirror is None or mirror.isHidden())
     names = menu_names(panels.build_menu('exploring', d))
     editor = getattr(d, '_fm_layout_editor', None)
-    expected_menu = (['action_section_edit_layout'] if editor is not None and not editor.editing else
-                     ['action_section_detach', 'action_section_detach_all'])
+    expected_menu = (['action_section_edit_layout', 'action_section_exploring_tools']
+                     if editor is not None and not editor.editing else [])
+    expected_menu += ['action_section_detach', 'action_section_detach_all']
     check('explo: its section menu exposes the layout commands',
           names == expected_menu, str(names))
     grab_window('explo_0_dock')
@@ -4994,13 +5012,10 @@ def s_explo_all():
     left = panels.detach_all()
     QApplication.processEvents()
     names = menu_names(panels.build_menu('configuration', d))
-    editor = getattr(d, '_fm_layout_editor', None)
-    expected_menu = (['action_section_edit_layout'] if editor is not None and not editor.editing else
-                     ['action_section_attach_all'])
     check('explo: with EXPLORING apart, every section out leaves the last one in the dock',
           panels.in_dock() == ('configuration',) and 'configuration' not in left
           and not panels.can_detach('configuration') and not panels.detach('configuration') and d.isVisible()
-          and d.isAncestorOf(d.CONFIGURATION) and names == expected_menu,
+          and d.isAncestorOf(d.CONFIGURATION) and names == ['action_section_attach_all'],
           f"left={left} in dock={panels.in_dock()} menu={names}")
     chip = d._fm_sections.bottom_rail.chip('configuration')
     chip.click()
@@ -5337,10 +5352,10 @@ def s_mouse_reorder_check():
     d = dock()
     bottom = d._fm_sections.bottom_rail
     order = MOUSE['order']
+    saved = saved_bottom_order()
     check('mouse: a chip dragged along its rail goes where it is dropped, and the order is kept',
-          bottom.sections() == [order[-1]] + order[:-1]
-          and QSettings().value('FilterMate/sections/bottom_order') == ','.join(bottom.sections())
-          and d._fm_panels.detached() == (), f"{bottom.sections()} kept={QSettings().value('FilterMate/sections/bottom_order')!r}")
+          bottom.sections() == [order[-1]] + order[:-1] and saved == bottom.sections() and d._fm_panels.detached() == (),
+          f"{bottom.sections()} kept={saved!r}")
     bottom.drop(order[-1], bottom.width() - 1, bottom)  # the usual order again
     QApplication.processEvents()
     QSettings().remove('FilterMate/sections/bottom_order')
@@ -5581,7 +5596,7 @@ LINK_STEPS = [s_link_begin, s_link_custom, s_link_custom_check, s_link_checked_c
 
 SWITCH = {}
 SWITCH_SETTINGS = {
-    'APP.DOCKWIDGET.SECTION_HEADERS': ('rail', 'stacked'),
+    'APP.DOCKWIDGET.SECTION_HEADERS': ('rail', 'rails', 'stacked'),
     'APP.DOCKWIDGET.SECTION_HEIGHT': ('fill', 'fit'),
     'APP.DOCKWIDGET.ACTION_BAR_POSITION': ('bottom', 'top', 'left', 'right', 'sections'),
     'APP.DOCKWIDGET.ACTION_BAR_VERTICAL_ALIGNMENT': ('top', 'bottom'),
@@ -5626,12 +5641,29 @@ def switch_way_in(key):
     panel = panels.panel(key)
     if panel is not None:
         return panel.rail.chip(key) if len(panel.members) > 1 else panel
+    if sections.headers == 'rail':  # the tab that opens it with its mate, else its button, else the list
+        row = sections.view.row
+        tab = next((entry.key for entry in sections.view.listed() if key in (entry.top, entry.bottom)), key)
+        chip = row.chip(tab)
+        listed = chip is not None and any(action.objectName() == 'action_duo_' + tab
+                                          for action in row.more_menu().actions())
+        return row._more if listed and chip.isHidden() else chip
     if sections.stacked:
         if key in sections._headers:
             return sections._headers[key]
         title = d.toolBox_tabTools.itemText(d.toolBox_tabTools.indexOf(switch_pages()[key]))
         return next((button for button in sections._bottom_headers() if button.text() == title), None)
     return (sections.top_rail if key in sections._headers else sections.bottom_rail).chip(key)
+
+
+def switch_click(key):
+    """A click on what opens ``key`` in the dock; in the list of the row of tabs, on its line."""
+    way, view = switch_way_in(key), dock()._fm_sections.view
+    if way is not view.row._more:
+        way.click()
+        return
+    tab = next((entry.key for entry in view.listed() if key in (entry.top, entry.bottom)), key)
+    next(action for action in view.row.more_menu().actions() if action.objectName() == 'action_duo_' + tab).trigger()
 
 
 def switch_problems():
@@ -5673,16 +5705,16 @@ def switch_problems():
     for key in present:
         way = switch_way_in(key)
         if way is None or (way is not host_of[key] and not way.isVisibleTo(host_of[key])):
-            found.append(f"no chip nor header to open {key} ({'stacked' if sections.stacked else 'rail'})")
+            found.append(f"no chip nor header to open {key} ({sections.headers})")
     # What is open.
     above = [key for key in ('agent', 'exploring') if key in in_dock]
     open_above = [key for key in above if sections._open_in_stack(key)]
-    if len(open_above) > 1 or ('exploring' in in_dock and len(open_above) != 1):
+    tabs, below = sections.headers == 'rail', sections.bottom_key()
+    if len(open_above) > 1 or ('exploring' in in_dock and len(open_above) != 1 and not tabs):
         found.append(f"{open_above} open above, of {above}")
-    below = sections.bottom_key()
     if below is not None and (below not in in_dock or not sections.section_shown(below)):
         found.append(f"the lower stack shows {below}, which is not in the dock")
-    if ('exploring' in in_dock and below == 'filtering' and sections._open_in_stack('agent')):
+    if 'exploring' in in_dock and below == 'filtering' and sections._open_in_stack('agent') and not tabs:
         found.append('AGENT and FILTERING open together in the dock, EXPLORING folded')
     if in_dock and not open_above and below is None:
         found.append(f"nothing is open in the dock, which holds {in_dock}")
@@ -5699,17 +5731,29 @@ def switch_problems():
             continue
         panel = panels.panel(owner)
         is_open = panel.current() == owner if panel is not None else below == owner
-        if is_open and not action_button(name).isVisibleTo(panel or d):
+        if tabs and panel is None and below == 'exporting' and open_above == ['agent']:
+            is_open = is_open and owner == 'filtering'  # AGENT over EXPORTING: the bar says Filter
+        if is_open and not (action_button(name).isVisibleTo(panel or d) and action_button(name).width() > 0):
             found.append(f"{owner} is open and shows no {name} button (bar {d._action_bar_manager.get_position()})")
+    if tabs:
+        view = sections.view
+        said = [line.key() for line, key in ((view.upper_line, view.above), (view.lower_line, view.below)) if key
+                and line.isVisibleTo(d)]
+        if not set(open_above + ([below] if below else [])) <= set(said):
+            found.append(f"{open_above} and {below} are open, their lines say {said}")
+        if not view.row.isVisibleTo(d) or sections.top_rail.isVisibleTo(d) or sections.bottom_rail.isVisibleTo(d):
+            found.append('the row of tabs is not alone to list the sections')
+        if 'agent' in in_dock and not view.row.chip('agent').isVisibleTo(d):
+            found.append('the row has no button for AGENT')
     # The chooser of the current layer.
     combo, mirror = d.comboBox_filtering_current_layer, explo_mirror()
     mirror_shown = mirror is not None and not mirror.isHidden()
     if not sections.section_shown('filtering'):
         if mirror_shown or not d.frame_exploring.isAncestorOf(combo) or combo.isHidden():
             found.append('FILTERING is off and its chooser of the current layer is not at the top of EXPLORING')
-    elif mirror_shown == sections.together() or not d.FILTERING.isAncestorOf(combo):
+    elif mirror_shown == (sections.together() and below == 'filtering') or not d.FILTERING.isAncestorOf(combo):
         found.append(f"the second chooser is {'shown' if mirror_shown else 'hidden'} with EXPLORING and FILTERING "
-                     f"{'both in the dock' if sections.together() else 'separated'}")
+                     f"{'both in the dock' if sections.together() else 'separated'}, {below} open below")
     # Room: an open section is not squeezed to nothing, the dock has its minimum when its sections are in it.
     lower = d.splitter_main.widget(1)
     if below is None and d.isVisible() and not d.visibleRegion().isEmpty() and lower.isVisibleTo(d):
@@ -5743,7 +5787,7 @@ def switch_print():
     buttons = sorted((b for b in bar.findChildren(QPushButton) if b.isVisible()), key=lambda b: (b.y(), b.x()))
     return {
         'apart': d._fm_panels.detached(), 'saved': QSettings().value(DETACHED_KEY) or '',
-        'stacked': sections.stacked, 'position': d._action_bar_manager.get_position(),
+        'stacked': sections.headers, 'position': d._action_bar_manager.get_position(),
         'top chips': [key for key in sections.top_rail.shown_sections() if sections.top_rail.chip(key).isVisibleTo(d)],
         'bottom chips': [key for key in sections.bottom_rail.shown_sections()
                          if sections.bottom_rail.chip(key).isVisibleTo(d)],
@@ -5839,11 +5883,11 @@ def switch_moves():
         return f"the panel of {list(panel.members)} {'floating' if panel.isFloating() else 'docked'}"
 
     def open_above(rng):
-        keys = [key for key in sections._pages if key not in sections.detached]
+        keys = [key for key in sections._pages if key not in sections.detached and sections.section_shown(key)]
         if not keys:
             return None
         key = rng.choice(keys)
-        switch_way_in(key).click()
+        switch_click(key)
         return f"click on {key} above"
 
     def open_below(rng):
@@ -5852,6 +5896,9 @@ def switch_moves():
         if not keys:
             return None
         key = rng.choice(keys)
+        if sections.headers == 'rail':
+            switch_click(key)
+            return f"click on {key} below"
         way = switch_way_in(key)
         if sections.stacked:  # QToolBox opens the page of a header itself; the dock then folds the open one
             way.pressed.emit()
@@ -6053,7 +6100,8 @@ def s_switch_stack_back():
     page = sections._pages['agent']
     roomy = settles(lambda: sections._open_in_stack('agent') and page.height() > 80)
     check('switch: AGENT merged back to an upper stack that was hidden opens with room, nothing open below',
-          hidden and roomy, f"hidden before={hidden} AGENT {page.height()} px, splitter {d.splitter_main.sizes()} "
+          (hidden or sections.headers == 'rail') and roomy,  # the stack stays for the row of tabs
+          f"hidden before={hidden} AGENT {page.height()} px, splitter {d.splitter_main.sizes()} "
           f"of {d.splitter_main.height()}")
     leave_welcome()
     return waits(0.3)
@@ -9119,10 +9167,9 @@ def s_temp_cases():
                     ('A then B, no operator', [('A', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, None)], ids['B']),
                     ('A then OR B', [('A', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, 'OR')], ids['A'] | ids['B']),
                     ('A then AND B', [('A', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, 'AND')], ids['A'] & ids['B']),
-                    # A GeoPackage subset of a geometric filter is replaced by NOT (new) under AND NOT (the rule of
-                    # 2026-11-12, check_geo_combine.py); a key list (memory) gives (keys) AND NOT (new).
+                    # What the layer shows, less the new selection, in every format (2026-12-17, check_geo_combine.py).
                     ('A then AND NOT B', [('A', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, 'AND NOT')],
-                     (ids['A'] if kind == 'memory' else {bid for bid, _wkt in rows}) - ids['B']),
+                     ids['A'] - ids['B']),
                     ('BIG then OR B', [('BIG', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, 'OR')],
                      ids['BIG'] | ids['B'])]
             for name, runs, wanted in cases:
@@ -9630,22 +9677,17 @@ def s_modules():
     for theme in ('light', 'dark'):
         edit_config_choice(['APP', 'DOCKWIDGET', 'COLORS', 'ACTIVE_THEME'], theme)
         pump(350)
-        reference = d.widget_filtering_keys
-        check(f'modules: its rows share the FILTERING band in {theme}', tab.keys.width() == reference.width()
-              and tab.keys.mapTo(tab, QPoint()).x() == reference.mapTo(d.FILTERING, QPoint()).x()
-              and tab.keys.palette().color(QPalette.ColorRole.Window) == reference.palette().color(QPalette.ColorRole.Window),
-              f'widths={tab.keys.width(), reference.width()} colors='
-              f'{tab.keys.palette().color(QPalette.ColorRole.Window).name(), reference.palette().color(QPalette.ColorRole.Window).name()}')
+        card = tab.control('m1.w2').parentWidget()
+        check(f'modules: its widgets are cards on the whole width, without a column of buttons, in {theme}',
+              tab.keys.isHidden() and card.is_card() and tab.values.width() >= tab.width() - 16,
+              f'keys hidden={tab.keys.isHidden()} values={tab.values.width()} tab={tab.width()}')
     edit_config_choice(['APP', 'DOCKWIDGET', 'COLORS', 'ACTIVE_THEME'], original_theme)
     pump(200)
-    button = tab.findChild(QPushButton, 'pushButton_checkable_module_m1_w2')
-    check('modules: its row switch has a fixed size', button.width() == 32 and button.height() == 32,
-          str((button.width(), button.height())))
     tab.control('m1.w2').low.setValue(3)
-    button.click()
+    tab.flush()
     pump(100)
-    check('modules: a row unticked is kept in the project', not store.read_modules()[0]['rows'][1]['on']
-          and store.read_modules()[0]['rows'][1]['low'] == 3 and not tab.control('m1.w2').isEnabled())
+    check('modules: a choice is kept in the project', store.read_modules()[0]['rows'][1]['low'] == 3
+          and tab.control('m1.w2').isEnabled())
     check('modules: editing a row filters nothing', source.subsetString() == '')
 
     def command(section_key, name):
@@ -9669,9 +9711,9 @@ def s_modules():
 
     menu = panels.build_menu(key, d)
     names = [a.objectName() for a in menu.actions() if a.objectName()]
-    check('modules: the menu of its chip separates, moves and edits it, nothing else',
-          'action_section_edit_layout' in names and 'action_section_move' in names
-          and not [n for n in names if n.split('action_section_')[-1] in ('rename', 'delete', 'duplicate', 'configure')]
+    check('modules: the menu of its chip separates, moves, deletes and edits it, nothing else',
+          'action_section_edit_layout' in names and 'action_section_move' in names and 'action_section_delete' in names
+          and not [n for n in names if n.split('action_section_')[-1] in ('rename', 'duplicate', 'configure')]
           and not menu.findChild(type(menu.menuAction()), 'action_section_layout_rows'), str(names))
     menu.deleteLater()
     session_command(key, 'rename')
@@ -9703,7 +9745,7 @@ def s_modules():
     check('modules: deleted after the confirmation', controller.tab('m2') is None
           and [item['id'] for item in store.read_modules()] == ['m1'])
     check('modules: moved page keeps its control state', controller.tab('m1') is tab
-          and not tab.control('m1.w2').isEnabled() and tab.control('m1.w2').low.value() == 3)
+          and tab.control('m1.w2').isEnabled() and tab.control('m1.w2').low.value() == 3)
     detached = panels.detach(key)
     pump(100)
     check('modules: a tab has its own panel', detached and panels.panel(key) is not None)
@@ -9725,7 +9767,7 @@ def s_modules():
     check('modules: project reopened', project.read(path))
     pump(300)
     check('modules: its tab and row settings returned', controller.tab('m1') is not None
-          and store.read_modules()[0]['title'] == 'Detached sites' and not store.read_modules()[0]['rows'][1]['on'])
+          and store.read_modules()[0]['title'] == 'Detached sites' and store.read_modules()[0]['rows'][1]['low'] == 3)
     sections.open_section(key)
     pump(150)
     check('modules: reopened as a tab, without an old panel', panels.panel(key) is None and sections.is_open(key))
@@ -9821,11 +9863,7 @@ def s_modules_manual():
     pump(150)
     for row in copied.widgets():
         button = copied.findChild(QPushButton, 'pushButton_checkable_module_' + row['id'].replace('.', '_'))
-        holder = copied.control(row['id']).parentWidget()
-        aligned = settles(lambda: abs(button.mapTo(copied, button.rect().center()).y()
-                                     - holder.mapTo(copied, holder.rect().center()).y()) <= 1)
-        check('manual tabs: the editing tools preserve button alignment', aligned,
-              (button.mapTo(copied, button.rect().center()).y(), holder.mapTo(copied, holder.rect().center()).y()))
+        check('manual tabs: an edited widget has no button to turn it on either', button.isHidden())
     grab('custom_tabs_manual')
     controller.menu_command('m2', 'configure')
     copied.findChild(QPushButton, 'toolButton_module_row_remove_m2_w1').click()
@@ -9913,12 +9951,12 @@ def s_modules_drag():
     settles(lambda: range_control.histogram.isVisible(), seconds=8)
     pump(350)
     subset = source.subsetString()
-    last = tab._views[first + '.w3'][0]
+    last = tab.control(first + '.w3').parentWidget()
     first_row = tab.control(first + '.w1').parentWidget()
-    move_pointer(at(last), at(first_row, x=10, y=0))
-    check('drag rows: the real pointer moves the row and its button together',
+    move_pointer(at(last, x=60, y=14), at(first_row, x=10, y=0))
+    check('drag rows: the real pointer moves a card by its band',
           [r['id'] for r in controller.modules()[0]['rows']] == [first + '.w3', first + '.w1', first + '.w2']
-          and tab._keys.itemAt(1).widget() is last)
+          and not controller.modules()[0]['rows'][0].get('collapsed'))
     check('drag rows: reordering keeps unsaved bounds, controls and layer filters',
           tab.control(first + '.w2') is range_control and range_control.low.value() == 3
           and source.subsetString() == subset)
@@ -9928,7 +9966,7 @@ def s_modules_drag():
     panel.move(180, 160)
     panel.resize(420, 400)
     pump(300)
-    move_pointer(at(tab._views[first + '.w2'][0]), at(target, x=target.width() // 2, y=target.height() - 10))
+    move_pointer(at(tab.control(first + '.w2').parentWidget(), x=60, y=14), at(target, x=target.width() // 2, y=target.height() - 10))
     check('drag rows: a row transfers to a detached panel with a destination ID',
           len(tab.widgets()) == 2 and len(target.widgets()) == 2
           and target.widgets()[-1]['id'] == second + '.w2' and target.widgets()[-1]['low'] == 3)
@@ -9969,7 +10007,7 @@ def s_modules_drag():
         panel.raise_()
         own_panel.raise_()
         pump(200)
-        move_pointer(at(tab._views[first + '.w3'][0]), at(panel.rail.chip(target.host_id())))
+        move_pointer(at(tab.control(first + '.w3').parentWidget(), x=60, y=14), at(panel.rail.chip(target.host_id())))
         check('drag rows: a tab chip accepts a complete row from another panel',
               len(tab.widgets()) == 1 and len(target.widgets()) == 3)
     saved = store.read_modules()
@@ -10438,7 +10476,201 @@ def s_charts_typed():
     return None
 
 
-CHARTS_STEPS = [s_charts, s_charts_typed]
+def s_charts_filter():
+    """Filter of a panel takes the bar chosen in a chart; the chart still shows every category; Undo and Redo give the
+    choice of the step they go to back, Unfilter takes it back; nothing stale is saved with the project."""
+    from qgis.PyQt.QtTest import QTest
+    model = importlib.import_module(f'{PACKAGE}.core.modules.model')
+    kinds = importlib.import_module(f'{PACKAGE}.core.modules.kinds')
+    rows = importlib.import_module(f'{PACKAGE}.adapters.modules.rows')
+    d, source = dock(), layer('zones')
+    controller, sections = d._fm_modules, d._fm_sections
+    previous = copy.deepcopy(controller.modules())
+    previous_open = [key for key in sections.top_rail.sections() + sections.bottom_rail.sections()
+                     if sections.is_open(key)]
+    previous_subset, previous_selection = source.subsetString(), source.selectedFeatureIds()
+    try:
+        module = model.make_module(previous, 'Chart filter')
+        row_id = model.new_row_id(module)
+        base = dict(id=row_id, kind='chart', layer_id=source.id(), layer_name=source.name(), title='name',
+                    field='name')
+        module = model.with_row([module], module['id'], kinds.get('chart').make(base))[0]
+        controller.save(previous + [module])
+        sections.open_section(model.section_key(module['id']))
+        tab = controller.tab(module['id'])
+        chart = tab.control(row_id).chart
+        if not check('charts filter: the chart reads its source', settles(lambda: len(chart.bars) == 5, 5.0),
+                     chart.bars):
+            return None
+        pump(200)
+        every = sorted(bar['value'] for bar in chart.bars)
+
+        def choose(value):
+            index = next(i for i, bar in enumerate(chart.bars) if bar['value'] == value)
+            QTest.mouseClick(chart, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                             chart.bar_rects()[index].center().toPoint())
+
+        def applied():
+            stored = next(item for item in controller.modules() if item['id'] == module['id'])['rows'][0]
+            return (stored.get('applied_pick') or {}).get('values')
+
+        def every_category(label, chosen):
+            check('charts filter: ' + label, settles(lambda: sorted(bar['value'] for bar in chart.bars) == every
+                                                     and [chart.bars[i]['value'] for i in chart.highlighted()]
+                                                     == chosen, 5.0),
+                  (chart.bars, chart.highlighted()))
+
+        def keeps(label, names):
+            check('charts filter: ' + label, settles(lambda: source.featureCount() == len(names), 5.0)
+                  and sorted(feature['name'] for feature in source.getFeatures()) == names,
+                  (source.subsetString(), source.featureCount(), tab._status.text()))
+
+        choose('east_a')
+        check('charts filter: a click chooses the bar and filters nothing yet', tab.picks().get(row_id) is not None
+              and source.subsetString() == previous_subset and applied() is None)
+        tab.buttons['filter'].click()
+        keeps('Filter keeps the class chosen', ['east_a'])
+        check('charts filter: the choice applied is kept with the panel', applied() == ['east_a'], applied())
+        every_category('the chart still shows every category, the chosen one drawn over them', ['east_a'])
+        other = next(feature.id() for feature in source.getFeatures())
+        source.selectByIds([other])
+        pump(400)
+        check('charts filter: a selection made elsewhere leaves the choice applied',
+              (tab.picks().get(row_id) or {}).get('values') == ['east_a'], tab.picks())
+        choose('east_b')
+        check('charts filter: another bar chosen waits for Filter, said as a change to apply',
+              settles(lambda: 'Changes to apply' in tab._status.text(), 2.0) and applied() == ['east_a'],
+              tab._status.text())
+        tab.buttons['filter'].click()
+        keeps('Filter keeps the other class', ['east_b'])
+        check('charts filter: its choice is the one kept', applied() == ['east_b'], applied())
+        tab.buttons['undo'].click()
+        keeps('Undo gives the layer the first choice back', ['east_a'])
+        check('charts filter: and the panel the choice of that step', applied() == ['east_a'], applied())
+        every_category('after Undo the chart shows every category and that choice', ['east_a'])
+        tab.buttons['redo'].click()
+        keeps('Redo filters with the second choice again', ['east_b'])
+        every_category('after Redo the chart shows the second choice', ['east_b'])
+        tab.buttons['undo'].click()
+        keeps('Undo again', ['east_a'])
+        tab.buttons['undo'].click()
+        check('charts filter: Undo of the first pass gives the layer back',
+              settles(lambda: source.featureCount() == 5, 5.0) and source.subsetString() == previous_subset,
+              (source.subsetString(), source.featureCount()))
+        check('charts filter: and the chart applies no choice any more', applied() is None, applied())
+        every_category('after it the chart shows every category, none chosen', [])
+        tab.buttons['redo'].click()
+        keeps('Redo of the first pass', ['east_a'])
+        tab.buttons['unfilter'].click()
+        check('charts filter: Unfilter gives the layer back', settles(lambda: source.featureCount() == 5, 5.0)
+              and source.subsetString() == previous_subset, (source.subsetString(), source.featureCount()))
+        check('charts filter: and takes the choice back', applied() is None, applied())
+        saved = controller.modules()
+        check('charts filter: nothing stale is saved: the project opens unchanged',
+              rows.applied_picks_only(saved) == saved)
+    finally:
+        controller.save(previous)
+        source.setSubsetString(previous_subset)
+        source.selectByIds(previous_selection)
+        for key in previous_open:
+            sections.open_section(key)
+        pump(100)
+        check('charts filter: previous panels, subset and selection restored', controller.modules() == previous
+              and source.subsetString() == previous_subset and set(source.selectedFeatureIds()) == set(previous_selection))
+    return None
+
+
+def s_charts_filter_auto():
+    """In a panel that applies by itself, a bar clicked filters its layer without Filter, one step of history per
+    choice; Undo gives the layer and the chart the choice before, and no pass of its own follows."""
+    from qgis.PyQt.QtTest import QTest
+    model = importlib.import_module(f'{PACKAGE}.core.modules.model')
+    kinds = importlib.import_module(f'{PACKAGE}.core.modules.kinds')
+    d, source = dock(), layer('zones')
+    controller, sections = d._fm_modules, d._fm_sections
+    previous = copy.deepcopy(controller.modules())
+    previous_open = [key for key in sections.top_rail.sections() + sections.bottom_rail.sections()
+                     if sections.is_open(key)]
+    previous_subset, previous_selection = source.subsetString(), source.selectedFeatureIds()
+    try:
+        module = model.make_module(previous, 'Chart applied by itself')
+        row_id = model.new_row_id(module)
+        base = dict(id=row_id, kind='chart', layer_id=source.id(), layer_name=source.name(), title='name',
+                    field='name')
+        module = model.with_row([module], module['id'], kinds.get('chart').make(base))[0]
+        controller.save(model.changed_module(previous + [module], module['id'], auto=True))
+        sections.open_section(model.section_key(module['id']))
+        tab = controller.tab(module['id'])
+        chart = tab.control(row_id).chart
+        undo = tab.buttons['undo']
+        if not check('charts auto: the chart reads its source', settles(lambda: len(chart.bars) == 5, 5.0),
+                     chart.bars):
+            return None
+        pump(200)
+
+        def choose(value):
+            index = next(i for i, bar in enumerate(chart.bars) if bar['value'] == value)
+            QTest.mouseClick(chart, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                             chart.bar_rects()[index].center().toPoint())
+
+        def applied():
+            stored = next(item for item in controller.modules() if item['id'] == module['id'])['rows'][0]
+            return (stored.get('applied_pick') or {}).get('values')
+
+        def kept():
+            return controller._feedback is None and sorted(feature['name'] for feature in source.getFeatures())
+
+        def keeps(label, names):  # the names, not their count: the pass comes after the pause of the rows
+            check('charts auto: ' + label, settles(lambda: kept() == names, 5.0),
+                  (source.subsetString(), source.featureCount(), tab._status.text()))
+
+        def data_changes():
+            return d._fm_widgets_driver._data_changes.get(source.id(), 0)
+
+        check('charts auto: nothing to undo before a choice', not undo.isEnabled())
+        data = data_changes()
+        choose('east_a')
+        check('charts auto: not inside the click, after the pause of the rows',
+              source.subsetString() == previous_subset and applied() is None)
+        keeps('a bar clicked filters its layer without Filter', ['east_a'])
+        # QGIS emits dataChanged with the new filter: the bars read without the choice are still those of its data
+        check('charts auto: a filter set is no change of the data of the layer', data_changes() == data,
+              (data, data_changes()))
+        check('charts auto: the choice applied is kept with the panel', applied() == ['east_a'], applied())
+        check('charts auto: one step to undo', undo.isEnabled())
+        choose('east_b')
+        keeps('another bar clicked filters with it', ['east_b'])
+        check('charts auto: its choice is the one kept', applied() == ['east_b'], applied())
+        undo.click()
+        keeps('Undo gives the layer the first choice back', ['east_a'])
+        pump(800)
+        check('charts auto: and the chart and the panel that choice, with no pass of its own after it',
+              applied() == ['east_a'] and [chart.bars[i]['value'] for i in chart.highlighted()] == ['east_a']
+              and sorted(feature['name'] for feature in source.getFeatures()) == ['east_a'],
+              (applied(), chart.highlighted(), source.subsetString()))
+        undo.click()
+        check('charts auto: Undo of the first choice gives the layer back, one step per choice',
+              settles(lambda: source.featureCount() == 5 and controller._feedback is None, 5.0)
+              and source.subsetString() == previous_subset and applied() is None and not undo.isEnabled(),
+              (source.subsetString(), applied(), undo.isEnabled()))
+        data = data_changes()
+        source.reload()
+        pump(100)
+        check('charts auto: a reload with the same filter is a change of the data', data_changes() > data,
+              (data, data_changes()))
+    finally:
+        controller.save(previous)
+        source.setSubsetString(previous_subset)
+        source.selectByIds(previous_selection)
+        for key in previous_open:
+            sections.open_section(key)
+        pump(100)
+        check('charts auto: previous panels, subset and selection restored', controller.modules() == previous
+              and source.subsetString() == previous_subset and set(source.selectedFeatureIds()) == set(previous_selection))
+    return None
+
+
+CHARTS_STEPS = [s_charts, s_charts_typed, s_charts_filter, s_charts_filter_auto]
 
 
 def s_chart_selection():
@@ -10678,7 +10910,7 @@ def s_chart_labels():
     from qgis.gui import QgsFieldExpressionWidget
     from qgis.PyQt.QtTest import QTest
     editor_type = importlib.import_module(f'{PACKAGE}.ui.dialogs.module_editor').WidgetEditor
-    store = importlib.import_module(f'{PACKAGE}.adapters.agent.agent_widgets')
+    store = importlib.import_module(f'{PACKAGE}.adapters.agent.agent_widgets')  # the readings of the rows
     rows = importlib.import_module(f'{PACKAGE}.adapters.modules.rows')
     model = importlib.import_module(f'{PACKAGE}.core.modules.model')
     d = dock()
@@ -10691,8 +10923,6 @@ def s_chart_labels():
         source.dataProvider().addFeatures([feature])
     project.addMapLayer(source, False)
     form = None
-    driver = d._fm_widgets_driver
-    previous_widgets = store.read_widgets()
     try:
         module = model.make_module(previous, 'Labels from fields')
         form = editor_type(parent=d, kind='chart')
@@ -10739,26 +10969,21 @@ def s_chart_labels():
         stat = dict(kind='stat', layer_id=source.id(), field='', aggregate='sum', data_expression='"n" * 10')
         check('chart_labels: statistics also evaluate QGIS expressions in the selected rows',
               store.stat_value(stat) == 140 and store.stat_value(stat, selected_only=True) == 60)
-        widget = store.create('chart', source.id(), shape='pie', data_expression='upper("code")',
-                              label_expression='"label"')
-        sections.open_section('agent')
-        driver.refresh('agent')
-        dashboard = driver._hosts['agent'].strip
-        card = dashboard.cards[widget['id']]
-        options = card.findChild(QToolButton, 'toolButton_agent_widget_options')
-        next(action for action in options.menu().actions() if action.objectName() == 'action_agent_widget_edit').trigger()
-        editor = driver._dashboard_editor
-        editor.label_expression.setField('upper("label")')
-        editor.submitted.emit()
-        saved = next(row for row in store.read_widgets() if row['id'] == widget['id'])
-        check('chart_labels: the dashboard saves the new label from the card menu',
-              saved.get('label_expression') == 'upper("label")')
+        # The dashboard of AGENT edited its card from a menu until 2026-12-13: the row of a panel, in its session.
+        editor = controller.edit_widget(module['id'], pie_row['id'])
+        if editor is not None:
+            editor.label_expression.setField('upper("label")')
+            editor.submitted.emit()
+        saved = model.find_row(controller.modules(), pie_row['id'])[1] or {}
+        check('chart_labels: the editor of the row of a panel saves its new label',
+              saved.get('label_expression') == 'upper("label")' and saved.get('data_expression') == 'upper("code")',
+              saved)
     finally:
         if form is not None:
             form.close()
-        driver._close_dashboard_editor()
-        store.write_widgets(previous_widgets)
-        driver.refresh('agent')
+        layout = getattr(d, '_fm_layout_editor', None)
+        if layout is not None and layout.editing:
+            layout.finish()
         controller.save(previous)
         project.removeMapLayer(source.id())
     return None

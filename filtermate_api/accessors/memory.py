@@ -500,7 +500,10 @@ class InMemoryAccessor:
         self.export_panel.update(changes)
         return {"changed": dict(changes), "saved": True}
 
-    def add_layer(self, source: str, name: str = "", kind: str = "vector") -> LayerSummary:
+    def add_layer(self, source: str, name: str = "", kind: str = "vector",
+                  fallback_from: Optional[Dict[str, Any]] = None) -> LayerSummary:
+        if fallback_from is not None:
+            raise FilterRejected("Catalogue replacement requires the current QGIS project's catalogue results.")
         summary = LayerSummary(layer_id=f"L{len(self.layers) + 1}", name=name or source.rsplit("/", 1)[-1],
                                provider_type={"vector": "ogr", "raster": "gdal"}.get(kind, "pdal"), layer_kind=kind)
         self.layers.append(summary)
@@ -518,17 +521,20 @@ class InMemoryAccessor:
         return OperationResult(done=done, failed=failed)
 
     def search_open_data(self, query: str, platform: str = "datagouv", limit: int = 10,
-                         extra_domains: Optional[str] = None) -> OpenDataResult:
+                         extra_domains: Optional[str] = None, area=None, resource_url: Optional[str] = None) -> OpenDataResult:
         return OpenDataResult(platform, query, [], 0)
 
     def search_imagery(self, bbox: Optional[List[float]] = None, start: str = "", end: str = "", max_cloud: float = 20.0,
                        collections: Optional[List[str]] = None, limit: int = 5, platform: str = "earth_search",
-                       extra_domains: Optional[str] = None, area: Optional[str] = None) -> OpenDataResult:
+                       extra_domains: Optional[str] = None, area: Optional[str] = None,
+                       fallback_platform: str = "", verify_assets: Optional[List[str]] = None) -> OpenDataResult:
         return OpenDataResult(platform, "imagery", [], 0)
 
     def add_service_layer(self, platform: str, typename: str, name: str = "",
                           extra_domains: Optional[str] = None, area: Optional[str] = None,
-                          filter: str = "") -> AddedServiceLayer:
+                          filter: str = "", fallback_from: Optional[Dict[str, Any]] = None) -> AddedServiceLayer:
+        if fallback_from is not None:
+            raise FilterRejected("Catalogue replacement requires the current QGIS project's catalogue results.")
         summary = LayerSummary(layer_id=f"L{len(self.layers) + 1}", name=name or typename, provider_type="WFS")
         self.layers.append(summary)
         return AddedServiceLayer(**asdict(summary))
@@ -569,7 +575,8 @@ class InMemoryAccessor:
 
     def add_osm_features(self, platform: str, tags: List[Dict[str, Any]], extent_wkt: str = "", crs: str = "",
                          geometry: str = "as_mapped", name: str = "",
-                         extra_domains: Optional[str] = None, area: Optional[str] = None) -> OsmResult:
+                         extra_domains: Optional[str] = None, area: Optional[str] = None,
+                         fallbacks: Optional[List[str]] = None) -> OsmResult:
         shown = [f"{tag['key']}={tag['value']}" if tag.get("value") else tag["key"] for tag in tags]
         kinds = ["points", "polygons"] if geometry == "as_mapped" else [geometry]
         made = []

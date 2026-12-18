@@ -9,6 +9,7 @@ be imported outside QGIS):
   startup even when the plugin had been unloaded, and imported the removed package again.
 """
 import ast
+import sys
 import types
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -16,6 +17,13 @@ from unittest.mock import MagicMock
 import pytest
 
 _PLUGIN = Path(__file__).resolve().parents[2] / "filter_mate.py"
+
+
+@pytest.fixture(autouse=True)
+def processing_catalogue(monkeypatch):
+    catalogue = types.SimpleNamespace(close_catalogue=MagicMock())
+    monkeypatch.setitem(sys.modules, "filter_mate.adapters.public_api.processing_catalogue", catalogue)
+    return catalogue
 
 
 def _methods(names):
@@ -31,7 +39,8 @@ class _Plugin:
 def _plugin(names):
     methods = _methods(names)
     assert len(methods) == len(names)
-    namespace = {"logger": MagicMock(), "QCoreApplication": MagicMock(), "QIcon": MagicMock(), "QAction": MagicMock()}
+    namespace = {"__name__": "filter_mate.filter_mate", "logger": MagicMock(), "QCoreApplication": MagicMock(),
+                 "QIcon": MagicMock(), "QAction": MagicMock()}
     exec(compile(ast.Module(body=methods, type_ignores=[]), str(_PLUGIN), "exec"), namespace)
     plugin = _Plugin()
     plugin.iface = MagicMock()
@@ -64,7 +73,7 @@ class TestUnload:
         assert names == {"&FilterMate"}
         assert plugin.iface.removePluginVectorMenu.call_count == 2
 
-    def test_the_stale_cache_timer_is_stopped(self):
+    def test_the_stale_cache_timer_is_stopped(self, processing_catalogue):
         plugin = _plugin(["unload"])
         timer = MagicMock()
         plugin._stale_cache_timer = timer
@@ -72,6 +81,7 @@ class TestUnload:
         plugin.unload()
 
         timer.stop.assert_called_once_with()
+        processing_catalogue.close_catalogue.assert_called_once_with()
         assert plugin._stale_cache_timer is None
 
     def test_init_gui_keeps_the_timer(self):

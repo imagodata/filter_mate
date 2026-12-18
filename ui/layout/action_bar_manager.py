@@ -32,6 +32,10 @@ def even_action_spacing(layout: Optional[QtWidgets.QLayout]) -> None:
     """
     if not isinstance(layout, QtWidgets.QHBoxLayout):
         return
+    from .main_action import arrange, has_main
+    if has_main(layout):  # the bar of the row of tabs: its main button apart, the others at the right
+        arrange(layout)
+        return
     for index in reversed(range(layout.count())):
         item = layout.itemAt(index)
         if item is not None and item.spacerItem() is not None:
@@ -109,6 +113,7 @@ class ActionBarManager(LayoutManagerBase):
         self._header_spacer: Optional[QtWidgets.QWidget] = None
         # The bars of the sections that carry their own buttons; None while the one bar holds them all.
         self._section_bars: Optional[SectionBars] = None
+        self._main: Any = None  # the written button of the bar, with the row of tabs (ui/layout/main_action.py)
 
     def _bar_position(self) -> str:
         """Where the one bar goes. With 'sections' it stays at the bottom, for the buttons no section takes."""
@@ -344,10 +349,22 @@ class ActionBarManager(LayoutManagerBase):
             if not prepared:
                 self._section_bars.prepare(self._position, detached, self._off_sections())
             self._section_bars.settle()
+            self.sync_main(again=True)
         except RuntimeError:  # the dock is going away (a section opened or folded while the plugin unloads)
             logger.debug("ActionBarManager: the buttons of the sections were not placed", exc_info=True)
         except Exception as e:
             logger.error(f"ActionBarManager: Error placing the buttons of the sections: {e}", exc_info=True)
+
+    def sync_main(self, again: bool = False) -> None:
+        """Filter written and in colour, or Export while EXPORTING is open, with the row of tabs. ``again``: the
+        sizes or the icons of the buttons were just set anew."""
+        try:
+            if self._main is None:
+                from .main_action import MainAction
+                self._main = MainAction(self)
+            self._main.sync(again)
+        except RuntimeError:  # the dock is going away
+            logger.debug("ActionBarManager: the main button was not dressed", exc_info=True)
 
     def section_bars(self) -> Optional[SectionBars]:
         """The bars of the sections, None while the one bar holds every button."""
@@ -402,6 +419,7 @@ class ActionBarManager(LayoutManagerBase):
         for btn in self._get_action_buttons(every=True):
             btn.setFixedSize(btn_size)
             btn.setIconSize(ico_size)
+        self.sync_main(again=True)
 
     def clear_layout(self) -> None:
         """
@@ -491,7 +509,12 @@ class ActionBarManager(LayoutManagerBase):
         # Enforce uniform button dimensions
         self._apply_uniform_button_sizes(button_height)
 
-        if self._bar_position() in ('top', 'bottom'):
+        side = self._bar_position() not in ('top', 'bottom')
+        if bool(frame.property('fm_side')) != side:  # on a side, the buttons stand alone, without a band behind them
+            frame.setProperty('fm_side', 'true' if side else None)
+            frame.style().unpolish(frame)
+            frame.style().polish(frame)
+        if not side:
             # Horizontal mode: the frame hugs the buttons (button height + vertical layout margins)
             frame_height = self.horizontal_bar_height()
             frame_max = frame_height

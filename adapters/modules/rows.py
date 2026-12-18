@@ -3,10 +3,17 @@ from qgis.core import QgsExpression, QgsFeatureRequest, QgsProject
 
 from ...core.agent.panel_options import LayerFacts, check_layer_changes
 from ...core.modules import kinds, model
+from ...core.modules.choosers import CHOOSERS
 from ...core.modules.cross import MAX_CHOSEN
 from ...core.modules.errors import WidgetError
+from ...core.modules.pass_state import without_unapplied_picks
 from ...core.modules.spatial import CUSTOM, SETTING_KEYS
-from ..agent.agent_widgets import _plain, quote_field, quote_value, summary_expressions
+from ...core.modules.widget_types import (
+    CATEGORIES, CLOUD_KINDS, COUNTS, PER, PICK_FIELD, PICK_INVALID, RANGE, SEGMENTS, left_pick, picked_rows,
+    side_by_side,
+)
+from ..agent.agent_widgets import _plain, quote_field, quote_value, summary_expressions, value_quoter
+from . import chooser_rows, cloud_rows
 from .store import layer_of
 
 try:
@@ -19,8 +26,11 @@ except ImportError:  # loaded outside the plugin package (unit tests)
 WEB_SERVICE_SOURCE = "A web service layer cannot be the source of a spatial filter: use a local copy of it."
 
 
-def _layer(reference, project):
-    layer = layer_of(dict(layer_id=reference, layer_name=reference), project)
+def _layer(reference, project, kind=""):
+    layer = layer_of(dict(kind=kind, layer_id=reference, layer_name=reference), project)
+    if layer is None and kind not in CLOUD_KINDS and layer_of(
+            dict(kind=RANGE, layer_id=reference, layer_name=reference), project) is not None:
+        raise WidgetError(cloud_rows.refusal())
     if layer is None:
         raise WidgetError(f"No unambiguous vector layer {reference!r} in the project.")
     return layer
@@ -94,47 +104,65 @@ def _spatial_options(source, project, args):
 def create_row(modules, module_id, kind, layer="", title="", project=None, **args):
     project = project if project is not None else QgsProject.instance()
     descriptor = kinds.get(kind)
-    if descriptor is None:
+    if descriptor is None or kinds.hidden(kind):
         raise WidgetError("Unknown row kind.")
     tab = next((item for item in modules if item["id"] == module_id), None)
     if tab is None:
         raise WidgetError("No such custom panel.")
-    target = _layer(layer, project)
-    # Match the dashboard's source policy before fields, extrema or distinct values can read a service.
-    from ..public_api.introspection import _refuse_web_service
-    try:
-        _refuse_web_service(target)
-    except ValueError as exc:
-        raise WidgetError(str(exc)) from None
+    target = _layer(layer, project, kind)
+    cloud = cloud_rows.is_cloud(target)
     field = args.get("field") or ""
-    index = target.fields().lookupField(field) if field else -1
-    if field and index < 0:
-        raise WidgetError(f"No field {field!r} in {target.name()!r}: see describe_layer.")
-    definition = target.fields().at(index) if index >= 0 else None
+    if cloud:
+        field = cloud_rows.spelled(target, field)
+        definition, known = None, cloud_rows.options(target, kind, field)
+        title = title or cloud_rows.title(field)
+    else:
+        # Match the dashboard's source policy before fields, extrema or distinct values can read a service.
+        from ..public_api.introspection import _refuse_web_service
+        try:
+            _refuse_web_service(target)
+        except ValueError as exc:
+            raise WidgetError(str(exc)) from None
+        index = target.fields().lookupField(field) if field else -1
+        if field and index < 0:
+            raise WidgetError(f"No field {field!r} in {target.name()!r}: see describe_layer.")
+        definition = target.fields().at(index) if index >= 0 else None
     if definition is not None:
         # As the layer spells it: lookupField also finds a name in another case, or an alias, and a provider that
         # reads the filter as SQL (PostGIS) refuses a quoted name that is not exactly its column.
         field = definition.name()
     if descriptor.role == kinds.FIELD:
-        if definition is None:
+        if definition is None and not cloud:
             raise WidgetError("A filtering row needs a field.")
         if any(row.get("layer_id") == target.id() and row.get("field") == field
                and kinds.get(row.get("kind")) is not None and kinds.get(row["kind"]).role == kinds.FIELD
                for row in tab["rows"]):
             raise WidgetError(f"A row of this panel already filters {field!r} of this layer.")
-    if kind in ("range", "stat") and (kind == "range" or args.get("aggregate") not in (None, "", "count")):
+    if not cloud and kind in ("range", "stat") and (
+            kind == "range" or args.get("aggregate") not in (None, "") + COUNTS):
         if not (definition is not None and definition.isNumeric() or kind == "stat" and args.get("data_expression")):
             raise WidgetError("This row needs a numeric field.")
     options = dict(args)
-    if kind in ("chart", "stat"):
+    if kind in ("chart", "stat", "summary"):
         options.update(summary_expressions(target, args.get("data_expression", ""), args.get("label_expression", "")))
-    if kind == "range":
+    if kind == "summary" and definition is not None and not args.get("data_expression"):
+        from ..agent.agent_widgets import field_value_type
+        options["value_type"] = field_value_type(target, field)  # a median of a text is refused
+    if cloud:
+        options.update(known)
+    elif kind == "range":
         low, high = _plain(target.minimumValue(index)), _plain(target.maximumValue(index))
         options.update(minimum=low, maximum=high, integer=isinstance(low, int) and isinstance(high, int))
     elif kind == "values":
         options["values"] = [_plain(value) for value in target.uniqueValues(index, 51)]
+        if args.get("look") is None and side_by_side(options["values"]):
+            options["look"] = SEGMENTS
     elif kind == "chart":
         options["numeric"] = definition is not None and definition.isNumeric()
+    elif kind == "stat" and args.get("aggregate") == PER:
+        per = args.get("per")
+        other = _layer(per.get("layer_id") if isinstance(per, dict) else per, project)
+        options["per"] = dict(layer_id=other.id(), layer_name=other.name())
     elif kind == "cross":
         from ..qgis.source_capability_probe import stable_key_for_layer
         key = stable_key_for_layer(target)
@@ -158,10 +186,13 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
         options.update(key=key.name, display=display, targets=targets)
     elif kind == "spatial":
         options.update(_spatial_options(target, project, args))
+    elif kind in CHOOSERS:
+        options = chooser_rows.options(kind, target, field, args, lambda ref: _layer(ref, project), project)
     base = dict(id=model.new_row_id(tab), kind=kind, layer_id=target.id(), layer_name=target.name(),
-                field=field, title=title, show_title=bool(args.get("show_title", False)))
-    return model.with_row(modules, module_id, descriptor.make(base, **options))[
-        next(n for n, item in enumerate(modules) if item["id"] == module_id)]["rows"][-1]
+                field=field, title=title, show_title=bool(args.get("show_title", kinds.named_when_new(kind))))
+    if args.get("card"):
+        base["card"] = str(args["card"])
+    return model.find_row(model.with_row(modules, module_id, descriptor.make(base, **options)), base["id"])[1]
 
 
 def chosen_features(row, project=None):
@@ -175,3 +206,58 @@ def chosen_features(row, project=None):
         return []
     expression = quote_field(row["key"]) + " IN (" + ", ".join(quote_value(key) for key in keys) + ")"
     return list(layer.getFeatures(QgsFeatureRequest().setFilterExpression(expression).setLimit(MAX_CHOSEN)))
+
+
+# QgsFields.FieldOrigin of a field the provider holds: the only one its filter can name (not an expression field, a
+# joined one, nor one added in an edit buffer).
+_PROVIDER_ORIGIN = 1
+# QVariant (Qt 5) and QMetaType (Qt 6) numbers of a time and of a date and time: the text a chart shows of them
+# (ISO, without milliseconds) does not find their features again. A date does.
+_CLOCK_TYPES = (15, 16)
+
+
+def _number(value):
+    return int(getattr(value, "value", value))
+
+
+def pick_field_refusal(row, project=None):
+    """Why no condition of its layer can say a choice of the chart ``row`` (``widget_types.pick_refusal``):
+    ``PICK_FIELD`` for a layer or a field gone, ``PICK_INVALID`` for a field the provider does not hold, or a date and
+    time (a time) in categories; "" otherwise."""
+    layer = layer_of(row, project)
+    if layer is None:
+        return PICK_FIELD
+    fields = layer.fields()
+    index = fields.lookupField(row["field"])
+    if index < 0:
+        return PICK_FIELD
+    if _number(fields.fieldOrigin(index)) != _PROVIDER_ORIGIN:
+        return PICK_INVALID
+    if row.get("mode") == CATEGORIES and _number(fields.at(index).type()) in _CLOCK_TYPES:
+        return PICK_INVALID
+    return ""
+
+
+def with_picks(rows, picks, project=None):
+    """The rows of a panel with the choices its charts show as what they apply (``widget_types.picked_rows``),
+    their fields looked up in their layers as the pass finds them; a choice no condition can say is left out."""
+    return picked_rows(rows, picks, lambda row: pick_field_refusal(row, project))
+
+
+def left_out_pick(rows, picks, project=None):
+    """Why the choice a chart of these rows shows stays a selection Filtrer leaves out (``widget_types.left_pick``):
+    in English, one of the words of the dashboard's « Filter this choice » (context AgentWidgets); "" for none."""
+    return left_pick(rows, picks, lambda row: pick_field_refusal(row, project))
+
+
+def applied_picks_only(modules, project=None):
+    """The panels of a project read, without the chart choices their applied conditions do not hold (spec § 3 bis);
+    each condition is written in the words of its layer, as the pass wrote it."""
+    project = project if project is not None else QgsProject.instance()
+
+    def layer_id_of(row):
+        layer = layer_of(row, project)
+        return layer.id() if layer is not None else None
+
+    return [without_unapplied_picks(module, quote_field, lambda key: value_quoter(project.mapLayer(key)), layer_id_of)
+            for module in modules]

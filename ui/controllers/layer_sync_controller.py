@@ -1208,6 +1208,7 @@ class LayerSyncController(BaseController):
 
                 # If is_selecting AND saved FID matches current layer, use it first
                 from ...adapters.qgis.source_capability_probe import counts_cheaply
+                from .whole_choices import choice_layer
                 if is_selecting and saved_fid is not None and current_layer and saved_layer_id == current_layer.id():
                     if not counts_cheaply(current_layer):
                         # Never read on the GUI thread: the saved id alone, exploring_features_changed
@@ -1217,7 +1218,7 @@ class LayerSyncController(BaseController):
                         feature.setValid(True)
                     else:
                         try:
-                            feature = current_layer.getFeature(saved_fid)
+                            feature = choice_layer(dw, current_layer).getFeature(saved_fid)
                             if not feature or not feature.isValid():
                                 feature = None
                         except Exception:
@@ -1252,7 +1253,8 @@ class LayerSyncController(BaseController):
 
         # Initialize selection sync if is_selecting is enabled
         is_selecting = layer_props.get("exploring", {}).get("is_selecting", False)
-        if is_selecting:
+        native = getattr(dw, '_fm_native', None)
+        if is_selecting and (native is None or native.selects()):
             logger.debug("reconnect_layer_signals: is_selecting=True, initializing selection sync")
             if hasattr(dw, 'exploring_select_features'):
                 dw.exploring_select_features()

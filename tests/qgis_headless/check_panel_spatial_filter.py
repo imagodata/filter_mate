@@ -873,9 +873,9 @@ def s_single_picker():
     if completer_shown:
         QTest.keyClick(popup, Qt.Key.Key_Down)
         QTest.keyClick(popup, Qt.Key.Key_Return)
-    else:  # the picker opens no completer: the arrows of its combo pick as well
+    else:  # the picker opens no completer: the arrows of its combo pick as well (by name: mro_w2 is the last)
         QTest.keyClick(combo, Qt.Key.Key_Escape)
-        QTest.keyClick(combo, Qt.Key.Key_Down)
+        QTest.keyClick(combo, Qt.Key.Key_Up)
     yield settled(1.0)
     info(f'single: keyboard pick through {"the completer" if completer_shown else "the arrows of the combo"}: '
          f'saved {saved()}, shown {edit.text()!r}')

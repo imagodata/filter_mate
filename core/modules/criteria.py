@@ -1,0 +1,108 @@
+"""What the choices of a panel say, in a few words each; independent of QGIS and Qt.
+
+The band over the splitter names the criteria of the two panels of a duo, wherever their widgets are: a panel scrolls,
+and half of the choices that make a filter may be out of view.
+"""
+from __future__ import annotations
+
+from typing import Any, Callable, Dict, List, Mapping, NamedTuple, Optional
+
+from . import model
+from .choosers import CHOOSE_ONE, PERIOD
+from .map_choice import MAP_CHOICE
+from .spatial import chooses
+
+NAMED = 2  # the values written one by one; beyond, how many of them
+
+
+class Criterion(NamedTuple):
+    row_id: str
+    text: str
+
+
+def without_choice(module: Dict[str, Any], row_id: str) -> Optional[Dict[str, Any]]:
+    """The row ``row_id`` choosing nothing (``model.neutral``), None when the panel has no such row."""
+    return next((row for row in model.neutral(module)["rows"] if row["id"] == row_id), None)
+
+
+def criteria(module: Dict[str, Any], named: Optional[Callable[[Any], str]] = None,
+             period: Optional[Callable[[Mapping[str, Any]], str]] = None) -> List[Criterion]:
+    """The choices of a panel, in the order of its rows, its charts with the bars they show (``applied_pick``).
+
+    Args:
+        named: The name of a class of LiDAR points in the words of the user, for a list that shows names
+            (``coding``); None: its code.
+        period: The period a widget chose in the words of the user; None: its first and last days.
+    """
+    found = []
+    for row, still in zip(module["rows"], model.neutral(module)["rows"]):
+        if not row.get("on", True) or (row == still and not _custom(row)):
+            continue
+        text = _text(row, named, period)
+        if text:
+            found.append(Criterion(row["id"], text))
+    return found
+
+
+def _custom(row: Mapping[str, Any]) -> bool:
+    return row.get("kind") == "spatial" and row.get("mode") == "custom_selection" and chooses(row)
+
+
+def _title(row: Mapping[str, Any]) -> str:
+    return str(row.get("title") or row.get("label") or row.get("field") or row.get("kind") or "")
+
+
+def number(value: Any) -> str:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return str(value)
+    if float(value).is_integer() and abs(value) < 1e15:
+        return f"{int(value):,}".replace(",", " ")
+    return f"{value:.6g}"
+
+
+def _values(row: Mapping[str, Any], values: List[Any], total: int = 0, said: Callable[[Any], str] = number) -> str:
+    """``cafe, bar``, or ``Type: 5``, or ``Type: 3 / 4`` when the whole list is known."""
+    if not values:
+        return f"{_title(row)}: 0"
+    if len(values) <= NAMED:
+        return ", ".join("NULL" if value is None else said(value) for value in values)
+    return f"{_title(row)}: {len(values)}" + (f" / {total}" if total else "")
+
+
+def _days(row: Mapping[str, Any]) -> str:
+    low, high = row.get("low"), row.get("high")
+    return f"{low} – {high}" if low and high else f"≥ {low}" if low else f"≤ {high}"
+
+
+def _text(row: Mapping[str, Any], named: Optional[Callable[[Any], str]] = None,
+          period: Optional[Callable[[Mapping[str, Any]], str]] = None) -> str:
+    kind = row.get("kind")
+    if kind == "range":
+        low, high, least, most = (row.get(name) for name in ("low", "high", "minimum", "maximum"))
+        if low is not None and high is not None and low != least and high != most:
+            return f"{_title(row)} {number(low)} – {number(high)}"
+        if low is not None and low != least:
+            return f"{_title(row)} ≥ {number(low)}"
+        return f"{_title(row)} ≤ {number(high)}" if high is not None else ""
+    if kind == "values":
+        return _values(row, list(row.get("chosen") or []), len(row.get("values") or []),
+                       named if named is not None and row.get("coding") else number)
+    if kind in CHOOSE_ONE:
+        return str(row.get("name") or row["chosen"][0]) if row.get("chosen") else ""
+    if kind == PERIOD:
+        return f"{_title(row)}: {(period or _days)(row)}"
+    if kind == MAP_CHOICE:
+        return f"{_title(row)}: {number(len(row['chosen']))}" if row["chosen"] else ""
+    if kind == "spatial":
+        if _custom(row):
+            return _title(row)
+        return f"{_title(row)}: {len(row.get('chosen') or [])}" if chooses(row) else ""
+    if kind == "chart":
+        picked = row.get("applied_pick") or {}
+        if "low" in picked and "high" in picked:
+            return f"{_title(row)} {number(picked['low'])} – {number(picked['high'])}"
+        values = list(picked.get("values") or [])
+        if picked.get("others"):
+            return f"{_title(row)}: {len(values) + 1}"
+        return _values(row, values) if values else ""
+    return ""

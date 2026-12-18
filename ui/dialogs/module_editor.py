@@ -3,19 +3,26 @@ from qgis.core import QgsFieldProxyModel, QgsProject, QgsVectorLayer
 from qgis.gui import QgsFieldExpressionWidget
 from qgis.PyQt.QtCore import QCoreApplication, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QLabel, QLineEdit,
-    QListWidget, QListWidgetItem, QSpinBox, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget, QScrollArea,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QGridLayout, QLabel, QLineEdit,
+    QListWidget, QListWidgetItem, QPushButton, QSpinBox, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
+    QScrollArea,
     QFrame, QHeaderView, QSizePolicy,
 )
 
 from ...core.agent.panel_options import MAX_BUFFER
 from ...core.domain.api_requests import PREDICATES
 from ...core.modules import kinds, model
+from ...core.modules.choosers import PERIOD
 from ...core.modules.spatial import CUSTOM, DEFAULT_SETTINGS, MAX_EXPRESSION, MAX_SEGMENTS, MULTIPLE, SINGLE
-from ...core.modules.widget_types import HISTOGRAM, MAX_WIDGET_EXPRESSION, SELECTION, chart_format
-from ...adapters.modules import store
+from ...core.modules.widget_types import (
+    CLOUD_KINDS, COUNTS, HISTOGRAM, MAX_WIDGET_EXPRESSION, NUMBER, PER, SELECTION, SUMMARY, SUMMARY_DEFAULTS,
+    SUMMARY_STATISTICS, VALUES, chart_format,
+)
+from ...adapters.agent.agent_widgets import field_value_type
+from ...adapters.modules import chooser_rows, cloud_rows, store
 from ..widgets.checkable_menu import CheckableMenu
-from ..widgets.row_controls import chart_formats, summary_scopes
+from ..widgets.row_controls import chart_formats, statistic_names, summary_scopes
+from .chooser_fields import AGGREGATES, KINDS, ChooserFields
 
 try:
     from ...filtermate_core.domain.filter_options import BUFFER_TYPES, COMBINE_OPERATORS
@@ -103,10 +110,11 @@ class ModuleEditor(_Editor):
 
     Where it goes is not asked: its chip is dragged along the rails. With ``allow_empty`` the panel is
     created with no widget, for the session that opens on it; without, its first widget is asked here.
+    ``mate``: the panel it will open with; it goes in the other stack.
     """
 
     def __init__(self, modules, icons=None, source_id="", parent=None, project=None, allow_empty=False,
-                 exploring=None):
+                 exploring=None, mate=""):
         super().__init__(_tr("Create panel"), parent)
         self.setObjectName("dialog_module_editor")
         self._allow_empty = allow_empty
@@ -115,7 +123,7 @@ class ModuleEditor(_Editor):
         self.title.setObjectName("lineEdit_module_title")
         self.source = QComboBox(self)
         self.source.setObjectName("comboBox_module_source")
-        for value, word, reference in ((ROWS, "Rows", "FILTERING"), (GROUPS, "Groups", "EXPLORING")):
+        for value, word, reference in ((GROUPS, "Groups", "EXPLORING"), (ROWS, "Rows", "FILTERING")):
             self.source.addItem(QCoreApplication.translate("SetupWizard", word) + " · " + reference, value)
         for module in modules:
             self.source.addItem(_tr("Copy of {title}").format(title=module["title"]), module["id"])
@@ -127,6 +135,12 @@ class ModuleEditor(_Editor):
         self.form.addRow(_tr("Title"), self.title)
         self.form.addRow(_tr("Start with"), self.source)
         self.form.addRow(_tr("Icon"), self.icon)
+        self._mate = next((module for module in modules if module["id"] == mate), None)
+        if self._mate is not None:
+            beside = QLabel(self._mate["title"], self)
+            beside.setObjectName("label_module_mate")
+            beside.setTextFormat(Qt.TextFormat.PlainText)
+            self.form.addRow(_tr("Opens with"), beside)
         self.widget_editor = WidgetEditor(parent=self, embedded=True, project=project, exploring=exploring)
         self.fields_area = QScrollArea(self)
         self.fields_area.setFrameShape(QFrame.Shape.NoFrame)
@@ -139,7 +153,7 @@ class ModuleEditor(_Editor):
         self._named = ""  # the title this dialog wrote itself, from the panel to copy
         self._pictured = ""  # and the icon
         self.source.currentIndexChanged.connect(self._source_changed)
-        _select(self.source, source_id or ROWS)
+        _select(self.source, source_id or GROUPS)
         self.title.textChanged.connect(self._validate)
         self._source_changed()
         self.resize(460, 300 if allow_empty else 520)
@@ -179,10 +193,14 @@ class ModuleEditor(_Editor):
         icon = self.icon.currentData()
         if source is not None and self.icon.shown_name(source["icon"]) == icon:
             icon = source["icon"]  # the copy keeps the name its panel has, where a pair shows one cell
+        place = source["place"] if source is not None else "bottom"
+        if self._mate is not None:
+            place = "bottom" if self._mate["place"] == "top" else "top"
         return dict(title=self.title.text().strip(), source_id=chosen if source is not None else "",
-                    icon=icon, place=source["place"] if source is not None else "bottom",
+                    icon=icon, place=place,
                     layout=None if source is not None else "groups" if chosen == GROUPS else "rows",
-                    widget=self.widget_editor.description() if asked else None)
+                    widget=self.widget_editor.description() if asked else None,
+                    **({"mate": self._mate["id"]} if self._mate is not None else {}))
 
 
 class WidgetEditor(_Editor):
@@ -190,17 +208,17 @@ class WidgetEditor(_Editor):
     edited = pyqtSignal()
 
     def __init__(self, row=None, parent=None, project=None, embedded=False, kind="", exploring=None, fixed_source=False,
-                 dashboard=False, default_layer=""):
+                 default_layer=""):
         """Args:
             row: The widget to edit, None for a new one.
             parent: The parent widget.
-            project: The project whose vector layers are offered.
+            project: The project whose vector layers are offered, its point clouds with them: one takes a range or a
+                list of values, the other widgets are greyed once it is chosen.
             embedded: Shown in place, without its own buttons.
             kind: The kind a new widget starts with (``cross``, the spatial list of 5.1.5, is a ``spatial`` one).
             exploring: ``layer_id -> {option: value}``, the EXPLORING options the project keeps for a layer; a spatial
                 filter takes its display expression from them when its source changes.
             fixed_source: Only the widget properties, including its field, are editable.
-            dashboard: Offer the widget types supported by the dashboard.
             default_layer: The preferred layer ID for a new widget.
         """
         super().__init__(_tr("Edit widget") if row else _tr("Add widget"), parent, embedded)
@@ -214,13 +232,12 @@ class WidgetEditor(_Editor):
         self._kind_chosen = bool(self._row.get("kind"))
         self._proposing = False
         self._project = QgsProject.instance() if project is None else project
-        self._layers = {layer.id(): layer for layer in self._project.mapLayers().values()
-                        if isinstance(layer, QgsVectorLayer) and layer.isValid()}
+        self._layers = self._offered()
         self.kind = QComboBox(self)
-        for name, title in (("range", "Numeric range"), ("values", "Values"), ("spatial", "Spatial filter"),
-                            ("stat", "Statistic"), ("chart", "Chart")):
+        for name, title in (("range", "Numeric range"), ("values", "Values"), *KINDS, ("spatial", "Spatial filter"),
+                            ("stat", "Statistic"), (SUMMARY, "Statistics"), ("chart", "Chart")):
             descriptor = kinds.get(name)
-            if descriptor is not None and (not dashboard or descriptor.dashboard):
+            if descriptor is not None:
                 self.kind.addItem(_tr(title), name)
         _select(self.kind, self._row.get("kind"))
         self.layer = QComboBox(self)
@@ -235,7 +252,8 @@ class WidgetEditor(_Editor):
         self.label_expression.setObjectName("widget_module_chart_label_expression")
         self.label_expression.setAllowEmptyFieldName(True)
         self.aggregate = QComboBox(self)
-        for value, text in (("count", "Count"), ("sum", "Sum"), ("mean", "Mean"), ("min", "Minimum"), ("max", "Maximum")):
+        for value, text in (("count", "Count"), ("sum", "Sum"), ("mean", "Mean"), ("min", "Minimum"), ("max", "Maximum"),
+                            *AGGREGATES):
             self.aggregate.addItem(_tr(text), value)
         _select(self.aggregate, self._row.get("aggregate", "count"))
         self.chart_format = QComboBox(self)
@@ -248,21 +266,38 @@ class WidgetEditor(_Editor):
         for value, label in summary_scopes():
             self.summary_scope.addItem(label, value)
         _select(self.summary_scope, self._row.get("scope", SELECTION))
+        # The statistics of a summary widget: those of the type of its field, ticked as it names them (_statistics).
+        self.statistics = QWidget(self)
+        self.statistics.setObjectName("widget_module_statistics")
+        self._statistics_grid = QGridLayout(self.statistics)
+        self._statistics_grid.setContentsMargins(0, 0, 0, 0)
+        self._statistics_grid.setHorizontalSpacing(12)
+        self._statistics_grid.setVerticalSpacing(2)
+        self._statistic_boxes = {}
+        self._statistics_type = ""
+        self._stored_statistics = list(self._row.get("statistics") or []) if self._row.get("kind") == SUMMARY else []
+        self.choosers = ChooserFields(self)
         for label, control in ((_tr("Layer"), self.layer), (_tr("Field"), self.field), (_tr("Widget"), self.kind),
                                (_tr("Aggregate"), self.aggregate), (_word("AgentWidgets", "Chart format"), self.chart_format),
-                               (_tr("Chart label"), self.label_expression),
-                               (_word("AgentWidgets", "Data scope"), self.summary_scope), (_tr("Title"), self.title)):
+                               (_tr("Chart label"), self.label_expression), (_tr("Statistics"), self.statistics),
+                               (_word("AgentWidgets", "Data scope"), self.summary_scope), *self.choosers.rows(),
+                               (_tr("Title"), self.title)):
             self.form.addRow(label, control)
-            control.setAccessibleName(label)
-        # Off for a new widget: its control says enough in a panel of rows; a panel of groups titles each one.
+            if label:  # a check box says its own words
+                control.setAccessibleName(label)
+        # A new chart, range or list of values shows its name (kinds.named_when_new), until the box is changed: a
+        # change of kind follows it before. A widget edited keeps what it has; stored without it, it shows its name.
         self.show_title = QCheckBox(_tr("Show the name above the widget"), self)
         self.show_title.setObjectName("checkBox_module_show_title")
         self.show_title.setChecked(bool(self._row.get("show_title", bool(row))))
+        self._title_default = not row  # the box follows the kind of a new widget until it is changed
+        self.show_title.toggled.connect(self._title_toggled)
         self.form.addRow("", self.show_title)
         if fixed_source:
             self._visible(self.layer, False)
             self._visible(self.kind, False)
-        if fixed_source or dashboard:
+        self._named = not fixed_source  # whether the name above the widget is a choice of this form
+        if fixed_source:
             self.show_title.hide()
         self.spatial = QWidget(self)
         spatial_form = self.spatial_form = QFormLayout(self.spatial)
@@ -305,6 +340,15 @@ class WidgetEditor(_Editor):
             item.setCheckState(Qt.CheckState.Checked if name in settings["geometric_predicates"]
                                else Qt.CheckState.Unchecked)
         spatial_form.addRow(_tr("Spatial predicates"), self.predicates)
+        # In a panel, the eight settings most widgets leave as they are (how the filters combine, the buffer, the
+        # simplification) fold under one line: the form of a spatial filter was three screens of a dock high.
+        self.more = QPushButton(self.spatial)
+        self.more.setObjectName("pushButton_module_more_settings")
+        self.more.setCheckable(True)
+        self.more.setFlat(True)
+        self.more.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.more.setStyleSheet("text-align: left;")
+        spatial_form.addRow(self.more)
         self.source_operator = self._operators(settings["source_layer_combine_operator"])
         ask(_tr("Combine with the filter of the source layer"), self.source_operator)
         self.other_operator = self._operators(settings["other_layers_combine_operator"])
@@ -336,6 +380,15 @@ class WidgetEditor(_Editor):
         self.simplify.setDecimals(4)
         self.simplify.setValue(settings["simplify_tolerance"])
         spatial_form.addRow(_tr("Simplify tolerance"), self.simplify)
+        self._more_settings = (self.source_operator, self.other_operator, self.buffer, self.buffer_type,
+                               self.segments, self.buffer_expression, self.centroids, self.simplify)
+        # Shown at once when one of them was set: a buffer of 150 m must not hide under a folded line.
+        changed = any(settings[key] != DEFAULT_SETTINGS[key] for key in DEFAULT_SETTINGS
+                      if key != "geometric_predicates")
+        self.more.setVisible(embedded)
+        self.more.toggled.connect(self._show_more)
+        self.more.setChecked(changed or not embedded)
+        self._show_more(self.more.isChecked())
         self.filter_source = QCheckBox(_tr("Also filter the source layer on the chosen features"), self.spatial)
         self.filter_source.setObjectName("checkBox_module_filter_source")
         self.filter_source.setChecked(bool(self._row.get("filter_source", True)))
@@ -377,10 +430,12 @@ class WidgetEditor(_Editor):
             _select(self.layer, found.id())
         elif row and row.get("layer_id") in self._layers:
             _select(self.layer, row["layer_id"])
-        elif row is None and default_layer:
-            _select(self.layer, default_layer)
+        elif row is None and default_layer and not (
+                cloud_rows.is_cloud(self._layers.get(default_layer)) and kind and kind not in CLOUD_KINDS):
+            _select(self.layer, default_layer)  # not a cloud for a widget asked that it does not take
         self._layer_changed()
         self._loading = False
+        self.choosers.connect(self._validate, self._edited)
         # Observe the native pickers through their signals so restoring their state stays silent.
         for picker in (self.field, self.label_expression, self.display, self.buffer_expression):
             picker.fieldChanged[str, bool].connect(self._edited)
@@ -400,6 +455,7 @@ class WidgetEditor(_Editor):
             self.column.setSpacing(ROW_GAP)
             self.form.setVerticalSpacing(ROW_GAP)
             self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            self.choosers.wrap_labels()
             for form in (self.form, self.spatial_form):
                 for index in range(form.rowCount()):
                     item = form.itemAt(index, QFormLayout.ItemRole.LabelRole)
@@ -407,6 +463,32 @@ class WidgetEditor(_Editor):
                         item.widget().setWordWrap(True)
         if not embedded:
             self.resize(460, self.height())
+
+    def _offered(self):
+        """The layers of the project a widget can read, by id."""
+        return {layer.id(): layer for layer in self._project.mapLayers().values()
+                if (isinstance(layer, QgsVectorLayer) or cloud_rows.is_cloud(layer)) and layer.isValid()}
+
+    def _fields(self, layer):
+        """The fields of the layer chosen; of a point cloud, its attributes that the widget chosen can filter."""
+        if layer is None:
+            return []
+        if cloud_rows.is_cloud(layer):
+            return list(cloud_rows.fields(layer, self.kind.currentData() if self._kind_chosen else ""))
+        return list(layer.fields())
+
+    def _offer_kinds(self, layer):
+        """A point cloud takes a range or a list of values: the other widgets are greyed while it is the layer. One of
+        them chosen before gives way to the widget that suits the attribute."""
+        cloud = cloud_rows.is_cloud(layer)
+        for index in range(self.kind.count()):
+            self.kind.model().item(index).setEnabled(not cloud or self.kind.itemData(index) in CLOUD_KINDS)
+        if cloud and self.kind.currentData() not in CLOUD_KINDS:
+            self._kind_chosen, self._proposing = False, True
+            try:
+                _select(self.kind, VALUES)
+            finally:
+                self._proposing = False
 
     def _edited(self, *_args):
         if not self._loading:
@@ -447,12 +529,16 @@ class WidgetEditor(_Editor):
         predicates.ensurePolished()
         row = max(predicates.sizeHintForRow(0), targets.sizeHintForRow(0) if targets.topLevelItemCount() else 0,
                   targets.fontMetrics().height() + 4)
-        every = row * predicates.count() + 2 * predicates.frameWidth() + 2
+        # In a panel each list is as high as what it lists: sized for the dialog, they left blank rows to scroll.
+        own = predicates.sizeHintForRow(0) if self._embedded and predicates.sizeHintForRow(0) > 0 else row
+        every = own * predicates.count() + 2 * predicates.frameWidth() + 2
         predicates.setMinimumHeight(every)
         predicates.setMaximumHeight(every)
         chrome = 2 * targets.frameWidth() + targets.header().sizeHint().height() + 2
         room = self._room()
         rows = TARGET_ROWS
+        if self._embedded:
+            rows = min(rows, max(3, targets.topLevelItemCount()))
         targets.setMinimumHeight(rows * row + chrome)
         while room and rows > 3 and self._whole("minimumSizeHint") > room:
             rows -= 1
@@ -512,8 +598,10 @@ class WidgetEditor(_Editor):
         name, is_expression, _valid = self.field.currentField()
         if self._kind_chosen or layer is None or not name or is_expression:
             return
-        field = next((item for item in layer.fields() if item.name() == name), None)
-        wanted = "range" if field is not None and field.isNumeric() else "values"
+        field = next((item for item in self._fields(layer) if item.name() == name), None)
+        wanted = (cloud_rows.kind_for(name) if cloud_rows.is_cloud(layer)
+                  else "range" if field is not None and field.isNumeric()
+                  else PERIOD if field is not None and chooser_rows.holds_days(field) else "values")
         if kinds.get(wanted) is not None and self.kind.currentData() != wanted:
             self._proposing = True
             try:
@@ -523,6 +611,8 @@ class WidgetEditor(_Editor):
 
     def _field_changed(self, *_args):
         self._propose_kind()
+        self._statistics()
+        self.choosers.show()
         self._validate()
 
     def _kind_picked(self, *_args):
@@ -550,13 +640,23 @@ class WidgetEditor(_Editor):
             return '"' + expression.replace('"', '""') + '"'
         return expression
 
+    def _title_toggled(self, _checked):
+        self._title_default = False  # changed by the user, or for them (the options of a widget): theirs from now on
+
     def _kind_changed(self):
         kind = self.kind.currentData()
         self._visible(self.aggregate, kind == "stat")
         self._visible(self.chart_format, kind == "chart")
         self._visible(self.label_expression, kind == "chart")
-        self._visible(self.summary_scope, kind in ("stat", "chart"))
-        self._visible(self.field, kind != "spatial" and (kind != "stat" or self.aggregate.currentData() != "count"))
+        self._visible(self.statistics, kind == SUMMARY)
+        self._visible(self.summary_scope, kind in ("stat", "chart", SUMMARY))
+        # A count, statistics: always in a titled group, so no name to show or hide above it.
+        self.show_title.setVisible(self._named and not kinds.shows_only(kind))
+        if self._title_default:
+            self.show_title.blockSignals(True)  # not a choice of the user
+            self.show_title.setChecked(kinds.named_when_new(kind))
+            self.show_title.blockSignals(False)
+        self._visible(self.field, kind != "spatial" and self._uses_field())
         self.spatial.setVisible(kind == "spatial")
         if self._spatial_area is not None:
             self._spatial_area.setVisible(kind == "spatial")
@@ -568,14 +668,21 @@ class WidgetEditor(_Editor):
             previous = self._row.get("data_expression") or self._row.get("field", "")
             is_expression = bool(self._row.get("data_expression"))
         numeric = self._kind_chosen and (
-            kind == "range" or (kind == "stat" and self.aggregate.currentData() != "count")
+            kind == "range" or (kind == "stat" and self.aggregate.currentData() not in COUNTS)
             or (kind == "chart" and self.chart_format.currentData() == HISTOGRAM))
+        days = self._kind_chosen and kind == PERIOD
         self.field.blockSignals(True)
-        self.field.setFilters(QgsFieldProxyModel.Numeric if numeric else QgsFieldProxyModel.AllTypes)
-        self.field.setLayer(layer)
-        available = [field.name() for field in layer.fields() if not numeric or field.isNumeric()] if layer else []
+        self.field.setFilters(QgsFieldProxyModel.Numeric if numeric else QgsFieldProxyModel.Date if days
+                              else QgsFieldProxyModel.AllTypes)
+        if cloud_rows.is_cloud(layer):
+            self.field.setLayer(None)
+            self.field.setFields(cloud_rows.fields(layer, kind if self._kind_chosen else ""))
+        else:
+            self.field.setLayer(layer)
+        available = [field.name() for field in self._fields(layer)
+                     if (not numeric or field.isNumeric()) and (not days or chooser_rows.holds_days(field))]
         retain_text = self._stored_field_is_missing(layer, previous) or (
-            previous and is_expression and kind in ("chart", "stat"))
+            previous and is_expression and kind in ("chart", "stat", SUMMARY))
         if previous not in available and not retain_text:
             previous = available[0] if available else ""
         self.field.setField(previous)
@@ -583,7 +690,44 @@ class WidgetEditor(_Editor):
         self.field.blockSignals(False)
         if not self._proposing:
             self._propose_kind()  # the first field of a layer is selected without a signal
+        self._statistics()
+        self.choosers.show()
         self._validate()
+
+    def _statistics(self):
+        """The statistics a summary widget may show, ticked: those of the type of its field (of a number for an
+        expression, which has no type until it is read), as the widget edited names them, else the defaults of that
+        type. Made again only when that type changes: another type starts from its own (a median is no text's)."""
+        if self.kind.currentData() != SUMMARY:
+            return
+        layer = self._layers.get(self.layer.currentData())
+        text, is_expression, _valid = self.field.currentField()
+        known = layer is not None and text and not is_expression
+        value_type = (field_value_type(layer, text) if known else "") or NUMBER
+        if value_type == self._statistics_type:
+            return
+        self._statistics_type = value_type
+        for box in self._statistic_boxes.values():
+            self._statistics_grid.removeWidget(box)
+            box.deleteLater()
+        allowed = SUMMARY_STATISTICS[value_type]
+        ticked = [key for key in self._stored_statistics if key in allowed] or list(SUMMARY_DEFAULTS[value_type])
+        names = statistic_names()
+        self._statistic_boxes = {}
+        for index, key in enumerate(allowed):
+            box = QCheckBox(names[key], self.statistics)
+            box.setObjectName("checkBox_module_statistic_" + key)
+            box.setChecked(key in ticked)
+            box.toggled.connect(self._statistic_toggled)
+            self._statistics_grid.addWidget(box, index // 2, index % 2)
+            self._statistic_boxes[key] = box
+
+    def _ticked_statistics(self):
+        return [key for key, box in self._statistic_boxes.items() if box.isChecked()]
+
+    def _statistic_toggled(self, *_args):
+        self._validate()
+        self._edited()
 
     def _source_picked(self, *_args):
         """The source of the widget was changed: a spatial filter empties its choice (spec 2).
@@ -597,6 +741,9 @@ class WidgetEditor(_Editor):
 
     def _layer_changed(self):
         layer = self._layers.get(self.layer.currentData())
+        self._offer_kinds(layer)
+        if cloud_rows.is_cloud(layer):
+            layer = None  # the pickers of the widgets it does not take
         for picker, saved in ((self.display, self._row.get("expression", "")),
                               (self.buffer_expression, self._initial_buffer_expression),
                               (self.label_expression, self._row.get("label_expression", ""))):
@@ -614,7 +761,7 @@ class WidgetEditor(_Editor):
         self.targets.blockSignals(True)
         self.targets.clear()
         for layer in sorted(self._layers.values(), key=lambda layer: layer.name().casefold()):
-            if layer.id() == self.layer.currentData():
+            if layer.id() == self.layer.currentData() or cloud_rows.is_cloud(layer):
                 continue
             item = QTreeWidgetItem(self.targets, [layer.name(), ""])
             item.setData(0, Qt.ItemDataRole.UserRole, layer.id())
@@ -627,8 +774,7 @@ class WidgetEditor(_Editor):
 
     def refresh_layers(self):
         selected = self.layer.currentData()
-        self._layers = {layer.id(): layer for layer in self._project.mapLayers().values()
-                        if isinstance(layer, QgsVectorLayer) and layer.isValid()}
+        self._layers = self._offered()
         self.layer.blockSignals(True)
         self.layer.clear()
         self.layer.addItem(_tr("Select a layer"), "")
@@ -652,39 +798,78 @@ class WidgetEditor(_Editor):
                 for n in range(self.targets.topLevelItemCount()))
             valid = valid and all(self._valid_optional_expression(picker, MAX_EXPRESSION)
                                   for picker in (self.display, self.buffer_expression))
-        elif kind != "stat" or self.aggregate.currentData() != "count":
+        elif self._uses_field():
             text, is_expression, field_valid = self.field.currentField()
             layer = self._layers.get(self.layer.currentData())
             valid = valid and field_valid and bool(text.strip()) and not self._stored_field_is_missing(layer, text)
             if is_expression:
-                valid = valid and kind in ("stat", "chart") and len(text) <= MAX_WIDGET_EXPRESSION
-            elif kind in ("range", "stat") or kind == "chart" and self.chart_format.currentData() == HISTOGRAM:
-                valid = valid and any(field.name() == text and field.isNumeric() for field in layer.fields())
+                valid = (valid and kind in ("stat", "chart", SUMMARY) and len(text) <= MAX_WIDGET_EXPRESSION
+                         and (kind != "stat" or self.aggregate.currentData() not in COUNTS))
+            elif (kind == "range" or kind == "stat" and self.aggregate.currentData() not in COUNTS
+                  or kind == "chart" and self.chart_format.currentData() == HISTOGRAM):
+                valid = valid and any(field.name() == text and field.isNumeric() for field in self._fields(layer))
+            if valid and cloud_rows.is_cloud(layer):
+                valid = text in cloud_rows.names(layer, kind)
         if kind == "chart":
             valid = valid and self._valid_optional_expression(self.label_expression, MAX_WIDGET_EXPRESSION)
+        if kind == SUMMARY:
+            valid = valid and bool(self._ticked_statistics())
+        valid = valid and self.choosers.valid()
         self._valid = bool(valid)
         self._save.setEnabled(self._valid)
         self.validity_changed.emit(self._valid)
 
     def _stored_field_is_missing(self, layer, field):
         """Keep a deleted field visible for repair when editing the same source."""
-        return (layer is not None and layer.id() == self._row.get("layer_id") and field == self._row.get("field")
-                and not any(definition.name() == field for definition in layer.fields()))
+        if layer is None or layer.id() != self._row.get("layer_id") or field != self._row.get("field"):
+            return False
+        # Of a cloud, every attribute: one the widget chosen does not take is not a missing one
+        names = (cloud_rows.names(layer) if cloud_rows.is_cloud(layer)
+                 else [definition.name() for definition in layer.fields()])
+        return field not in names
 
     @staticmethod
     def _valid_optional_expression(picker, maximum):
         text, _is_expression, valid = picker.currentField()
         return not text.strip() or valid and len(picker.asExpression()) <= maximum
 
+    def _uses_field(self):
+        """Whether the widget reads a field: a number of features needs none."""
+        return self.kind.currentData() != "stat" or self.aggregate.currentData() not in ("count", PER)
+
+    @staticmethod
+    def remote(layer):
+        """Whether the layer is a web service, whose values are not read to fill a form."""
+        return classify_layer(layer).is_remote_service
+
     def _refusal(self):
         """Why the source cannot be the one of a spatial filter, "" when it can: a web service lists no features."""
         layer = self._layers.get(self.layer.currentData())
-        if layer is not None and classify_layer(layer).is_remote_service:
+        if layer is not None and self.remote(layer):
             return _tr("A web service layer cannot be the source of a spatial filter: use a local copy of it.")
         return ""
 
     def is_valid(self):
         return self._valid
+
+    def _show_more(self, shown):
+        """Unfold or fold the settings of a spatial filter that few widgets change (``self._more_settings``)."""
+        self.more.setText(("▾ " if shown else "▸ ") + _tr("More settings"))
+        for control in self._more_settings:
+            control.setVisible(shown)
+            label = self.spatial_form.labelForField(control)
+            if label is not None:
+                label.setVisible(shown)
+
+    def settings_line(self):
+        """One line that stands for these settings while a panel shows them folded: what the widget is (the
+        shape of a chart, what a count computes), its layer, its field or expression."""
+        kind = self.kind.currentData()
+        what = {"chart": self.chart_format, "stat": self.aggregate}.get(kind, self.kind).currentText()
+        parts = [what, self.layer.currentText()]
+        if kind != "spatial" and self._uses_field():
+            parts.append(self.field.currentField()[0])
+        return " · ".join(part.strip() for part in parts if part and part.strip())
 
     def description(self):
         kind = self.kind.currentData()
@@ -692,13 +877,15 @@ class WidgetEditor(_Editor):
                       show_title=self.show_title.isChecked())
         if kind != "spatial":
             text, is_expression, _valid = self.field.currentField()
-            uses_field = kind != "stat" or self.aggregate.currentData() != "count"
+            uses_field = self._uses_field()
             result["field"] = text if uses_field and not is_expression else ""
             if uses_field and is_expression and text.strip():
                 result["data_expression"] = text.strip()
         if kind == "stat":
             result["aggregate"] = self.aggregate.currentData()
-        if kind in ("stat", "chart"):
+        if kind == SUMMARY:
+            result["statistics"] = self._ticked_statistics()
+        if kind in ("stat", "chart", SUMMARY):
             result["scope"] = self.summary_scope.currentData()
         if kind == "chart":
             result["shape"] = self.chart_format.currentData()
@@ -721,4 +908,5 @@ class WidgetEditor(_Editor):
                     buffer_segments=self.segments.value(), buffer_value_expression=self.buffer_expression.asExpression().strip(),
                     use_centroids_source_layer=self.centroids.isChecked(), simplify_tolerance=self.simplify.value()),
                 filter_source=self.filter_source.isChecked())
+        result.update(self.choosers.described())
         return result

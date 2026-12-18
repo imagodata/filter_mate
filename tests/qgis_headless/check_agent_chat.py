@@ -10,13 +10,13 @@ Run inside a qgis/qgis image, on a writable copy of the repository (the plugin w
 Prints one PASS / FAIL line per check; exits with 1 when one failed.
 """
 import json
-import logging
 import os
 import sys
 import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from types import SimpleNamespace
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -32,7 +32,7 @@ from qgis.core import (  # noqa: E402
 from qgis.PyQt.QtCore import QCoreApplication, QPoint, QSettings, Qt, QTimer  # noqa: E402
 from qgis.PyQt.QtTest import QTest  # noqa: E402
 from qgis.PyQt.QtWidgets import (  # noqa: E402
-    QFrame, QLabel, QPushButton, QToolBox, QToolButton, QWidget,
+    QFileDialog, QFrame, QLabel, QPushButton, QToolBox, QToolButton, QWidget,
 )
 
 
@@ -657,6 +657,20 @@ def check_families(chat, provider, settings, ask):
     check("families off: every tool, no use_tools, no index",
           provider.requests and "use_tools" not in names(0) and "sample_features" in names(0)
           and "One tool more: use_tools" not in provider.requests[0]["body"]["system"][0]["text"])
+
+    settings(posture="respond", tool_families=True, enabled_sources=("emodnet_bathymetry",))
+    provider.reset((200, {}, text_turn("Je peux vérifier cet aperçu.")))
+    check("families in Respond: the slash skill brings map inspection tools only",
+          ask("/bathymetry Vérifie un aperçu cartographique") and len(provider.requests) == 1
+          and "search_open_data" in names(0) and "add_service_layer" not in names(0) and "apply_filter" not in names(0)
+          and "\n- add_service_layer: " not in provider.requests[0]["body"]["system"][0]["text"])
+    engine = chat._engine
+    chat.panel.set_mode("propose")
+    chat._on_posture_changed("propose")
+    provider.reset((200, {}, text_turn("Je peux préparer l’ajout.")))
+    check("families in Propose: the same conversation offers the tool to add the map",
+          ask("/bathymetry Prépare l’ajout du fond") and chat._engine is engine
+          and "search_open_data" in names(0) and "add_service_layer" in names(0) and "apply_filter" in names(0))
     settings()
 
 
@@ -1154,12 +1168,12 @@ def check_chat(provider, layer, authcfg, work):
         return
     if os.environ.get("FM_ONLY") == "widgets":  # the widgets and what undoes them, to run them alone
         check_widgets(chat, provider, settings, ask, layer)
-        check_widget_composition(chat, provider, settings, ask, layer)
         check_undo_leftovers(chat, provider, settings, ask, layer)
         host.close()
         return
     if os.environ.get("FM_ONLY") == "modules":
         check_modules(chat, provider, settings, ask, layer)
+        check_propose_panels(chat, provider, settings, ask, layer)
         host.close()
         return
     wait(lambda: False, 0.05)
@@ -1333,9 +1347,81 @@ def check_chat(provider, layer, authcfg, work):
     check("its layer is added", len(made) == 1 and not result.get("is_error"), result)
     check("its card names the algorithm and its parameters", "Processing: native:buffer" in panel.thread.toPlainText()
           and "DISTANCE=10" in panel.thread.toPlainText(), panel.thread.toPlainText()[-300:])
+    output = QgsProject.instance().mapLayer(next(iter(made)))
+    provider.reset((200, {}, text_turn("La trace est disponible.")))
+    check("a named Processing report can be read in the chat", ask(
+        f'Donne les contrôles du rapport Markdown du traitement de la couche "{output.name()}".'))
+    report_request = provider.requests[0]["body"]["messages"]
+    check("the reported layer is read before the first model response", len(provider.requests) == 1 and any(
+        part.get("name") == "processing_history" and part.get("input", {}).get("layer") == output.id()
+        for message in report_request for part in message["content"] if isinstance(part, dict)))
     chat._on_undo()
     check("undoing the turn removes its layer", not set(QgsProject.instance().mapLayers()) - layers_before,
           set(QgsProject.instance().mapLayers()) - layers_before)
+
+    from unittest.mock import patch
+    from filter_mate.adapters.agent import processing_trace
+
+    project = QgsProject.instance()
+    report_layer = QgsVectorLayer("Polygon?crs=epsg:2154", "Altitudes contrôlées", "memory")
+    project.addMapLayer(report_layer)
+    run_id = "1" * 32
+    processing_trace._append(project, {
+        "run_id": run_id, "algorithm_id": "native:zonalstatisticsfb", "name": "Altitudes contrôlées",
+        "status": "succeeded", "sources": [{"id": "test-elevation-2024"}, {"id": "/private/source.tif"}],
+        "checks": [{"output": "OUTPUT", "rule": "zonal_raster_coverage", "status": "mismatch", "expected": 0,
+                    "observed": {"zones_checked": 4, "zones_without_values": 2, "complete": True}}],
+    })
+    report_layer.setCustomProperty(processing_trace.LAYER_PROPERTY, run_id)
+    links_before = set(panel.thread.findChildren(_Button, "pushButton_agent_link"))
+    provider.reset((200, {}, text_turn("Je peux expliquer la méthode.")))
+    with patch.object(QFileDialog, "getSaveFileName", return_value=("", "")) as save:
+        check("the chat reads a Processing record whose observations the model omits",
+              ask('Lis le rapport du traitement de la couche "Altitudes contrôlées".'))
+        check("reading a Processing report does not open a save dialog", not save.called)
+    report_note = next((item["text"] for item in reversed(chat._transcript)
+                        if item.get("kind") == "note" and "Processing report" in item.get("text", "")), "")
+    check("the report cites the exact source and observed coverage in the thread and transcript",
+          "Sources · test-elevation-2024" in report_note and "Discrepancy" in report_note
+          and "2 of 4 checked zones have no raster result" in report_note
+          and "/private/source.tif" not in report_note and report_note in panel.thread.toPlainText(), report_note)
+    new_links = set(panel.thread.findChildren(_Button, "pushButton_agent_link")) - links_before
+    report_links = {button.text(): button for button in new_links}
+    check("the report offers details and export", set(report_links) == {"Processing details", "Export report…"})
+    with patch("filter_mate.ui.controllers.agent_processing.open_trace") as opened:
+        report_links["Processing details"].click()
+    check("the report button opens the exact recorded run",
+          opened.call_count == 1 and opened.call_args.args[1] == run_id)
+    export_link = report_links["Export report…"]
+    with tempfile.TemporaryDirectory() as destination:
+        directory = Path(destination)
+        report_path = directory / "observations.md"
+        with patch.object(QFileDialog, "getSaveFileName", side_effect=[("", ""), (str(report_path), "Markdown (*.md)")]):
+            export_link.click()
+            check("cancelling the chat report export leaves the directory empty", not list(directory.iterdir()))
+            export_link.click()
+        report_text = report_path.read_text(encoding="utf-8") if report_path.exists() else ""
+        check("the chat saves the exact recorded report to the chosen Markdown path",
+              run_id in report_text and "test-elevation-2024" in report_text
+              and '"zones_without_values": 2' in report_text and "/private/source.tif" not in report_text)
+        with patch.object(chat, "_memory_generation", chat._memory_generation + 1), patch.object(
+                QFileDialog, "getSaveFileName", return_value=("", "")) as save:
+            export_link.click()
+        check("a report link from an earlier project cannot open an export", not save.called)
+    project.removeMapLayer(report_layer.id())
+
+    links_before = set(panel.thread.findChildren(_Button, "pushButton_agent_link"))
+    provider.reset((200, {}, text_turn("Je peux expliquer la méthode.")))
+    check("a known layer without a recorded run gets a factual notice",
+          ask('Lis le rapport du traitement de la couche "communes".')
+          and "No recorded Processing run for communes." in panel.thread.toPlainText())
+    next_links = set(panel.thread.findChildren(_Button, "pushButton_agent_link")) - links_before
+    with patch("filter_mate.ui.controllers.agent_processing.open_history") as history:
+        for button in next_links:
+            button.click()
+    check("a missing report links to available Processing runs",
+          [button.text() for button in next_links] == ["Processing history"]
+          and history.call_count == 1 and history.call_args.args[0] is panel)
 
     renderer_before = layer.renderer().type()
     provider.reset((200, {}, tool_turn("set_layer_style", {"layer": "communes", "mode": "graduated", "field": "pop",
@@ -1970,8 +2056,8 @@ def check_chat(provider, layer, authcfg, work):
     check_permission_cards(chat, provider, settings, ask, layer)
     check_card_in_view(chat, provider, settings, ask, layer)
     check_widgets(chat, provider, settings, ask, layer)
-    check_widget_composition(chat, provider, settings, ask, layer)
     check_undo_leftovers(chat, provider, settings, ask, layer)
+    check_propose_panels(chat, provider, settings, ask, layer)
     check_protected(chat, provider, settings, ask, layer)
     check_tool_rules(chat, provider, settings, ask, layer)
     check_asked_together(chat, provider, settings, ask, layer)
@@ -2532,348 +2618,250 @@ def check_modules(chat, provider, settings, ask, layer):
         QgsProject.instance().removeMapLayer(target.id())
 
 
+def _zoned_layer(name, zone_values):
+    """A memory layer of points with a field ``zone`` of a few values, for the panels proposed."""
+    made = QgsVectorLayer("Point?crs=EPSG:2154&field=zone:string&field=height:double", name, "memory")
+    features = []
+    for index in range(30):
+        feature = QgsFeature(made.fields())
+        feature.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(650000 + index, 6860000 + index)))
+        feature.setAttributes([zone_values[index % len(zone_values)], 2.5 + index])
+        features.append(feature)
+    made.dataProvider().addFeatures(features)
+    return made
+
+
+def check_propose_panels(chat, provider, settings, ask, layer):
+    """The agent proposes panels for the project (propose_panels): a card, nothing made before Create, Create makes
+    those ticked as a step of the history of its own, its undo takes them back, a card used or stale makes nothing."""
+    from filter_mate.adapters.modules import store
+    from filter_mate.ui.widgets.agent_thread import PanelsCard
+    import types
+    host = chat._parent_widget
+    old_controller = getattr(host, "_fm_modules", None)
+    host._fm_modules = types.SimpleNamespace(save=lambda tabs: store.write_modules(tabs))
+    project = QgsProject.instance()
+    zones = ("north", "south", "east")
+    parcels, buildings = _zoned_layer("parcels", zones), _zoned_layer("buildings", zones)
+    project.addMapLayers([parcels, buildings])
+    added = [parcels.id(), buildings.id()]  # read now: a layer removed below is deleted with its Python object
+    settings()
+    layer.setSubsetString("")
+    store.write_modules([])
+
+    def last_card():
+        cards = chat.panel.findChildren(PanelsCard)
+        return cards[-1] if cards else None
+
+    try:
+        project.setDirty(False)
+        provider.reset((200, {}, tool_turn("propose_panels", {"layer": "buildings"})),
+                       (200, {}, text_turn("Here are panels for your project.")))
+        ask("Propose des panneaux pour mon projet")
+        result = provider.requests[1]["body"]["messages"][-1]["content"][0]
+        answer = json.loads(result["content"]) if not result.get("is_error") else {}
+        titles = [panel["title"] for panel in answer.get("proposed", ())]
+        check("panels proposed: the model reads them in a few words", len(titles) >= 2 and "By zone" in titles
+              and "Explore buildings" in titles and all(panel.get("widgets") for panel in answer["proposed"])
+              and "Do not repeat" in answer.get("note", ""), result)
+        card = last_card()
+        check("panels proposed: a card, one box ticked per panel", card is not None and not card.done
+              and [box.text() for box in card.choices] == titles and all(box.isChecked() for box in card.choices),
+              None if card is None else [box.text() for box in card.choices])
+        check("panels proposed: nothing made, the project not modified", store.read_modules() == []
+              and not project.isDirty() and layer.subsetString() == "", (store.read_modules(), project.isDirty()))
+        chat.panel.set_mode("respond")
+        chat._on_posture_changed("respond")
+        card.create_button.click()
+        check("panels proposed: Create in Respond makes nothing and leaves the card open",
+              store.read_modules() == [] and not card.done and "Answer" in card.result.text(), card.result.text())
+        chat.panel.set_mode("act")
+        chat._on_posture_changed("act")
+        card.create_button.click()
+        made = store.read_modules()
+        check("panels proposed: Create makes the panels ticked", [tab["title"] for tab in made] == titles
+              and card.done and "Created" in card.result.text(), ([tab["title"] for tab in made], card.result.text()))
+        check("panels proposed: the model is told with its next request",
+              any("panels created by the user from the card" in told for told in chat._settings_outcomes),
+              chat._settings_outcomes)
+        card.create_button.click()
+        check("panels proposed: a card used makes nothing again", store.read_modules() == made)
+        chat._on_undo()
+        check("panels proposed: the undo takes them back", store.read_modules() == [], store.read_modules())
+        chat._on_redo()
+        check("panels proposed: the redo brings them back", store.read_modules() == made, store.read_modules())
+        chat._on_undo()
+        provider.reset((200, {}, tool_turn("propose_panels", {})), (200, {}, text_turn("Here they are.")))
+        ask("Quels panneaux pour ce projet ?")
+        card = last_card()
+        project.removeMapLayer(parcels.id())
+        card.create_button.click()
+        check("panels proposed: a layer gone since makes nothing", store.read_modules() == [] and card.done
+              and "changed" in card.result.text(), card.result.text())
+        provider.reset((200, {}, tool_turn("propose_panels", {})), (200, {}, text_turn("Here they are.")))
+        ask("Quels panneaux pour ce projet ?")
+        card = last_card()
+        chat.new_conversation()  # another conversation: its cards are no longer valid
+        card.create_button.click()
+        check("panels proposed: a card of another conversation makes nothing", store.read_modules() == []
+              and card.done and "another" in card.result.text(), card.result.text())
+        store.write_modules([])
+        provider.reset((200, {}, tool_turn("propose_panels", {"layer": "nowhere"})),
+                       (200, {}, text_turn("No such layer.")))
+        ask("Propose des panneaux pour mon projet")
+        result = provider.requests[1]["body"]["messages"][-1]["content"][0]
+        check("panels proposed: a layer that is not there is said to the model", result.get("is_error")
+              and "nowhere" in result["content"], result)
+    finally:
+        store.write_modules([])
+        host._fm_modules = old_controller
+        project.removeMapLayers([layer_id for layer_id in added if project.mapLayer(layer_id) is not None])
+        chat.panel.clear_thread()
+
+
 def check_widgets(chat, provider, settings, ask, layer):
-    """Widgets the agent makes: drawn in the panel, kept in the project, filtering their layer, undone with the turn."""
-    from filter_mate.adapters.agent.agent_widgets import read_widgets, write_widgets
+    """create_widget without a panel named (2026-12-13): a row of the custom panel open, else of a new panel named
+    after its layer that applies each choice by itself; never the dashboard of AGENT, gone; undone with the turn. What
+    the rows draw, filter and compose with the filter of their layer is checked on a real dock (check_modules_workflow,
+    check_panel_workflow, check_widget_provider_literals)."""
+    from filter_mate.adapters.modules import store
+    import types
+    host = chat._parent_widget
+    old_controller = getattr(host, "_fm_modules", None)
+    opened = {"id": None}  # the custom panel open in the dock (ModulesController.active_id)
+    shows = {"on": True}  # whether the dock shows a panel opened (as ModulesController.section_opened)
+    old_sections = getattr(host, "_fm_sections", None)
 
-    panel = chat.panel
-    strip = panel.widgets_strip
+    def section_opened(key):
+        if shows["on"]:
+            opened["id"] = key[len("module_"):]
+
+    host._fm_modules = types.SimpleNamespace(save=lambda tabs: store.write_modules(tabs),
+                                             active_id=lambda: opened["id"], section_opened=section_opened)
+    host._fm_sections = types.SimpleNamespace(open_section=lambda key: True)
+    project = QgsProject.instance()
     settings()
     layer.setSubsetString("")
-    write_widgets([])
-    chat._refresh_widgets()
-    check("widgets: nothing of the dashboard shows without a widget, and it offers no creation by hand",
-          strip.isHidden() and not strip.cards
-          and strip.findChild(QToolButton, "toolButton_agent_widget_add") is None)
-    provider.reset((200, {}, tool_turn("create_widget", {"kind": "range", "layer": "communes", "field": "pop",
-                                                         "title": "Population"})), (200, {}, text_turn("ok")))
-    ask("un curseur sur la population")
-    result = provider.requests[1]["body"]["messages"][-1]["content"][0]
-    stored = read_widgets()
-    check("widgets: a range is made from the layer", not result.get("is_error") and len(stored) == 1 and
-          stored[0]["minimum"] == 100 and stored[0]["maximum"] == 6000 and stored[0]["integer"], (result, stored))
-    check("widgets: drawn in the panel", not strip.isHidden() and list(strip.cards) == ["w1"] and
-          strip.cards["w1"].title.text() == "Population")
-    provider.reset((200, {}, tool_turn("create_widget", {"kind": "stat", "layer": "communes"})),
-                   (200, {}, text_turn("ok")))
-    ask("combien")
-    wait(lambda: strip.cards.get("w2") is not None and strip.cards["w2"].value.text() == "60", 3)
-    check("widgets: a number counts the features shown", "w2" in strip.cards and
-          strip.cards["w2"].value.text() == "60", strip.cards.get("w2") and strip.cards["w2"].value.text())
-    sent = json.dumps(provider.requests[0]["body"]["messages"][-1], ensure_ascii=False)
-    check("widgets: listed with the next request", "Widgets of the panel" in sent and "w1" in sent, sent[-300:])
+    store.write_modules([])
+    project.removeEntry("FilterMateAgent", "widgets")
 
-    card = strip.cards["w1"]
-    histogram = card.histogram
-
-    def bars():
-        return list(histogram._counts) if histogram.isVisibleTo(card) else []
-    wait(lambda: sum(bars()) == 60, 3)
-    check("widgets: a range shows the bars of its field", len(bars()) == 24 and sum(bars()) == 60 and
-          bars()[0] == 3 and bars()[-1] == 3, bars())
-    card.low.setValue(1000)
-    card.flush()
-    check("widgets: moving a bound filters the layer", layer.subsetString() == '"pop" >= 1000', layer.subsetString())
-    check("widgets: its state is kept in the project", read_widgets()[0]["low"] == 1000)
-    wait(lambda: strip.cards["w2"].value.text() == "51", 3)
-    check("widgets: the number follows the filter", strip.cards["w2"].value.text() == "51",
-          strip.cards["w2"].value.text())
-    QTest.qWait(400)  # the bars read again with the number
-    check("widgets: the bars outside the range stay, to widen it again", sum(bars()) == 60 and
-          histogram.range() == (1000.0, None), (bars(), histogram.range()))
-    # A handle dragged to the left end by the mouse: the box follows, then the filter goes after the pause.
-    y = histogram.height() // 2
-    left = 6 + round((histogram.width() - 12) * 900 / 5900)  # the low handle, on 1000
-    QTest.mousePress(histogram, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(left, y))
-    QTest.mouseRelease(histogram, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(0, y))
-    check("widgets: a handle at the end moves its box", card.low.value() == 100 and card.widget["low"] == 100,
-          (card.low.value(), card.widget["low"]))
-    wait(lambda: layer.subsetString() == "", 3)
-    check("widgets: wide open again, the filter goes", layer.subsetString() == "", layer.subsetString())
-    card = strip.cards["w1"]
-    card.high.setValue(2000)
-    card.flush()
-    wait(lambda: sum(bars()) == 60 and strip.cards["w2"].value.text() == "20", 3)
-    check("widgets: narrowed from the top, the bars above stay", layer.subsetString() == '"pop" <= 2000' and
-          sum(bars()) == 60 and histogram.range() == (None, 2000.0), (layer.subsetString(), bars()))
-
-    # A reading for each state of the layer, none while the section is out of view; an edit forgets the bars read
-    # wide open: the bars outside the bounds are hatched as unknown, not drawn empty.
-    import filter_mate.adapters.agent.agent_widgets as widgets_module
-    reading, reads = widgets_module.range_reading, []
-    widgets_module.range_reading = lambda widget: reads.append(widget["id"]) or reading(widget)
-    index = layer.fields().lookupField("pop")
-
-    def edit(old, new):
-        feature = next(feature for feature in layer.getFeatures() if feature["pop"] == old)
-        layer.startEditing()
-        layer.changeAttributeValue(feature.id(), index, new)
-        layer.commitChanges()
-    window = panel.window()
-    try:
-        chat._widgets_driver.refresh_stats()
-        chat._widgets_driver.refresh_stats()
-        check("widgets: a refresh with nothing changed reads nothing", reads == [], reads)
-        window.hide()
-        edit(1500, 1550)
-        QTest.qWait(700)
-        check("widgets: out of view, nothing is read", reads == [], reads)
-        window.show()
-        wait(lambda: reads and strip.cards["w1"].histogram._unknown, 3)
-        unknown = histogram._unknown
-        check("widgets: read once in view, the bars outside unknown after an edit", reads == ["w1"] and
-              sum(bars()) == 20 and unknown[0] is False and unknown[-1] is True, (reads, bars(), unknown))
-    finally:
-        widgets_module.range_reading = reading
-        window.show()
-    edit(1550, 1500)
-    card.high.setValue(6000)
-    card.flush()
-    check("widgets: and wide open again", layer.subsetString() == "", layer.subsetString())
-    wait(lambda: sum(bars()) == 60 and not histogram._unknown, 3)
-    check("widgets: wide open, every bar known again", sum(bars()) == 60 and not histogram._unknown,
-          (bars(), histogram._unknown))
-
-    provider.reset((200, {}, tool_turn("create_widget", {"kind": "values", "layer": "communes", "field": "pop"})),
-                   (200, {}, text_turn("ok")))
-    ask("des cases")
-    result = provider.requests[1]["body"]["messages"][-1]["content"][0]
-    check("widgets: one filtering widget per field", result.get("is_error") is True and "already" in result["content"],
-          result)
-    check("widgets: a refused one draws nothing", list(strip.cards) == ["w1", "w2"])
-
-    chat._on_undo()
-    wait(lambda: list(strip.cards) == ["w1"], 3)
-    check("widgets: undoing the turn takes the widget back", [w["id"] for w in read_widgets()] == ["w1"] and
-          list(strip.cards) == ["w1"], (read_widgets(), list(strip.cards)))
-    chat._on_redo()
-    wait(lambda: list(strip.cards) == ["w1", "w2"], 3)
-    check("widgets: redoing brings it again", list(strip.cards) == ["w1", "w2"], list(strip.cards))
-
-    layer.setSubsetString('"pop" <= 3000')
-    provider.reset((200, {}, tool_turn("remove_widget", {"widget_id": "w1"})),
-                   (200, {}, tool_turn("create_widget", {"kind": "values", "layer": "communes", "field": "pop"},
-                                       "toolu_2")),
-                   (200, {}, text_turn("ok")))
-    ask("des cases sur les petites")
-    values = [w for w in read_widgets() if w["kind"] == "values"]
-    check("widgets: values of the features shown", len(values) == 1 and len(values[0]["values"]) == 30, values)
-    card = strip.cards[values[0]["id"]]
-    for row in range(card.values.count()):
-        if card.values.item(row).data(256) not in (100, 200):
-            card.values.item(row).setCheckState(Qt.CheckState.Unchecked)
-    card.flush()
-    check("widgets: unticking filters, after the filter from before", layer.subsetString() ==
-          '("pop" <= 3000) AND ("pop" IN (100, 200))', layer.subsetString())
-    strip.remove_requested.emit(values[0]["id"])
-    check("widgets: the cross removes it and its part of the filter, the rest stays", values[0]["id"] not in strip.cards
-          and layer.subsetString() == '"pop" <= 3000', layer.subsetString())
-
-    layer.setSubsetString("")
-    provider.reset((200, {}, tool_turn("create_widget", {"kind": "chart", "layer": "communes", "field": "pop"})),
-                   (200, {}, text_turn("ok")))
-    ask("un histogramme de la population")
-    charts = [w for w in read_widgets() if w["kind"] == "chart"]
-    chart = strip.cards[charts[0]["id"]].chart if charts else None
-    wait(lambda: chart is not None and sum(bar["count"] for bar in chart.bars) == 60, 3)
-    check("widgets: a histogram of a numeric field, of the features shown", charts and charts[0]["mode"] == "histogram"
-          and len(chart.bars) == 10 and sum(bar["count"] for bar in chart.bars) == 60,
-          chart.bars if chart is not None else charts)
-    layer.setSubsetString('"pop" <= 3000')
-    wait(lambda: sum(bar["count"] for bar in chart.bars) == 30, 3)
-    check("widgets: the chart follows the filter", sum(bar["count"] for bar in chart.bars) == 30, chart.bars)
-    check("widgets: a chart filters nothing", layer.subsetString() == '"pop" <= 3000')
-
-    write_widgets([])
-    chat._refresh_widgets()
-    layer.setSubsetString("")
-    check("widgets: the dashboard is hidden again after the last card is removed", strip.isHidden() and not strip.cards)
-    widgets_module.create("chart", layer.id(), field="pop", title="Population")
-    chat._refresh_widgets()
-    stored = read_widgets()
-    check("dashboard: a chart written to the project is drawn",
-          len(stored) == 1 and stored[0]["kind"] == "chart" and not strip.isHidden(), stored)
-    card = strip.cards[stored[0]["id"]]
-    wait(lambda: bool(card.chart.bars), 3)
-    layer.setSubsetString('"pop" <= 3000')
-    wait(lambda: sum(bar["count"] for bar in card.chart.bars) == 30, 3)
-    pos = card.chart.bar_rects()[0].center().toPoint()
-    QTest.mouseClick(card.chart, Qt.MouseButton.LeftButton, pos=pos)
-    check("dashboard: a bar selects on the map while keeping the external filter",
-          layer.selectedFeatureCount() > 0 and layer.subsetString() == '"pop" <= 3000')
-    chosen = set(layer.selectedFeatureIds())
-    card.findChild(QToolButton, "toolButton_agent_widget_filter_choice").click()
-    check("dashboard: applying the chart keeps precisely its selected class",
-          {feature.id() for feature in layer.getFeatures()} == chosen and bool(read_widgets()[0].get("applied_pick")),
-          layer.subsetString())
-    strip.findChild(QToolButton, "toolButton_agent_widget_undo").click()
-    check("dashboard: undo removes the chart condition and preserves the external filter",
-          layer.subsetString() == '"pop" <= 3000' and not read_widgets()[0].get("applied_pick"))
-    write_widgets([])
-    chat._refresh_widgets()
-    layer.removeSelection()
-
-    row = widgets_module.create("range", layer.id(), field="pop")
-    chat._refresh_widgets()
-    range_card = strip.cards[row["id"]]
-    check("dashboard: the initial domain follows the filtered layer", row["maximum"] == 3000, row)
-    layer.setSubsetString("")
-    options = range_card.findChild(QToolButton, "toolButton_agent_widget_options").menu()
-    next(action for action in options.actions() if action.objectName() == "action_agent_widget_refresh_domain").trigger()
-    check("dashboard: refreshing a range discovers newly visible data", read_widgets()[0]["maximum"] == 6000)
-    range_card = strip.cards[row["id"]]
-    range_card.low.setValue(1000)
-    range_card.flush()
-    check("dashboard: edit session can start", layer.startEditing())
-    range_card.low.setValue(2000)
-    range_card.flush()
-    check("dashboard: a refused change preserves both the layer filter and displayed bound",
-          layer.subsetString() == '"pop" >= 1000' and read_widgets()[0]["low"] == 1000
-          and strip.cards[row["id"]].low.value() == 1000, read_widgets())
-    strip.cards[row["id"]].remove_requested.emit(row["id"])
-    check("dashboard: refused removal keeps the card available", row["id"] in strip.cards and bool(read_widgets()))
-    layer.rollBack()
-    strip.cards[row["id"]].remove_requested.emit(row["id"])
-    check("dashboard: removal now releases the original bound", not read_widgets() and not layer.subsetString())
-    panel.clear_thread()
-
-
-def check_widget_composition(chat, provider, settings, ask, layer):
-    """A range widget composes with the filter of its layer instead of writing it whole (5.1.4, audit of 2026-11-29,
-    P5): what the agent filtered stays when a bound moves, the widget follows a filter cleared, taking it away or
-    undoing the turn that made it takes its conditions out of the filter, and only them. The counts are those of the
-    features read apart (``pops``)."""
-    from filter_mate.adapters.agent.agent_widgets import read_widgets, write_widgets
-
-    strip = chat.panel.widgets_strip
-    pops = sorted(feature["pop"] for feature in layer.getFeatures())
-
-    def truth(low=None, high=None):
-        return sum(1 for pop in pops if (low is None or pop >= low) and (high is None or pop <= high))
-
-    def shown():
-        return sum(1 for _ in layer.getFeatures())
-
-    def moved(low):
-        card = strip.cards["w1"]
-        card.low.setValue(low)
-        card.flush()
-
-    def the_range():
-        return next(widget for widget in read_widgets() if widget["kind"] == "range")
-
-    settings()
-    layer.setSubsetString("")
-    write_widgets([])
-    chat._refresh_widgets()
-    provider.reset((200, {}, tool_turn("create_widget", {"kind": "range", "layer": "communes", "field": "pop"})),
-                   (200, {}, text_turn("ok")))
-    ask("un curseur sur la population")
-    moved(1000)
-    check("compose: the user moves a bound", layer.subsetString() == '"pop" >= 1000' and shown() == truth(1000),
-          (layer.subsetString(), shown()))
-    provider.reset((200, {}, tool_turn("apply_filter", {"layer_name": "communes", "expression": '"pop" <= 4000',
-                                                        "operator": "AND"})), (200, {}, text_turn("ok")))
-    ask("garde les moins de 4000")
-    check("compose: the agent filters over the widget", shown() == truth(1000, 4000),
-          (layer.subsetString(), shown(), truth(1000, 4000)))
-    moved(2000)
-    check("compose: moving the bound again keeps the filter of the agent", shown() == truth(2000, 4000)
-          and "4000" in layer.subsetString() and the_range()["low"] == 2000,
-          (layer.subsetString(), shown(), truth(2000, 4000)))
-    provider.reset((200, {}, tool_turn("clear_filters", {"layers": ["communes"]})), (200, {}, text_turn("ok")))
-    ask("enlève les filtres")
-    check("compose: filters cleared, the widget shows the whole range", shown() == 60 and the_range()["low"] == 100
-          and strip.cards["w1"].low.value() == 100, (shown(), the_range()["low"], strip.cards["w1"].low.value()))
-
-    chat._on_undo()
-    check("compose: undoing the clear brings the filter and the bound back", shown() == truth(2000, 4000)
-          and the_range()["low"] == 2000, (layer.subsetString(), shown(), the_range()["low"]))
-    chat._on_undo()  # the filter of the agent: the layer was moved by hand since, it is left as it is
-    chat._on_undo()  # the widget
-    check("compose: undone to the widget, no condition of it stays: only the agent's", read_widgets() == [] and
-          shown() == truth(None, 4000) and ">=" not in layer.subsetString(),
-          (read_widgets(), layer.subsetString(), shown(), truth(None, 4000)))
-    layer.setSubsetString("")
-
-    # A widget made, moved, and taken back by Undo alone: its part of the filter goes with it.
-    write_widgets([])
-    chat._refresh_widgets()
-    provider.reset((200, {}, tool_turn("create_widget", {"kind": "range", "layer": "communes", "field": "pop"})),
-                   (200, {}, text_turn("ok")))
-    ask("un curseur sur la population")
-    moved(3000)
-    check("compose: a bound moved alone", layer.subsetString() == '"pop" >= 3000' and shown() == truth(3000),
-          layer.subsetString())
-    chat._on_undo()
-    check("compose: undoing the turn that made the widget takes its filter out", read_widgets() == []
-          and layer.subsetString() == "" and shown() == 60, (read_widgets(), layer.subsetString(), shown()))
-    chat._on_redo()
-    check("compose: redoing it brings the widget back, wide open", [w["id"] for w in read_widgets()] == ["w1"]
-          and layer.subsetString() == "", (read_widgets(), layer.subsetString()))
-    moved(3000)
-
-    # The tool and the cross take the widget away with its part of the filter, and nothing else.
-    layer.setSubsetString('"pop" <= 5000')
-    strip.changed.emit(dict(the_range(), low=3000.0))
-    check("compose: a filter set by hand before, then the widget", shown() == truth(3000, 5000), layer.subsetString())
-    provider.reset((200, {}, tool_turn("remove_widget", {"widget_id": "w1"})), (200, {}, text_turn("ok")))
-    ask("retire le curseur")
-    check("compose: remove_widget takes its conditions out of the filter, the rest stays",
-          read_widgets() == [] and layer.subsetString() == '"pop" <= 5000' and shown() == truth(None, 5000),
-          (read_widgets(), layer.subsetString()))
-    chat._on_undo()
-    check("compose: undoing the removal puts the widget and its part back", len(read_widgets()) == 1
-          and shown() == truth(3000, 5000), (read_widgets(), layer.subsetString()))
-    chat._on_undo()
-    write_widgets([])
-    chat._refresh_widgets()
-    layer.setSubsetString("")
-
-    # A condition of the user that the widget says too is the user's: taking the widget away leaves it.
-    provider.reset((200, {}, tool_turn("create_widget", {"kind": "range", "layer": "communes", "field": "pop"})),
-                   (200, {}, text_turn("ok")))
-    ask("un curseur sur la population")
-    layer.setSubsetString('"pop" >= 3000')
-    strip.changed.emit(dict(the_range(), low=3000.0))
-    check("compose: the same condition as the user's", shown() == truth(3000), (layer.subsetString(), shown()))
-    provider.reset((200, {}, tool_turn("remove_widget", {"widget_id": "w1"})), (200, {}, text_turn("ok")))
-    ask("retire le curseur")
-    check("compose: taking the widget away leaves the filter of the user", layer.subsetString() == '"pop" >= 3000'
-          and shown() == truth(3000), layer.subsetString())
-    chat._on_undo()
-    chat._on_undo()
-    write_widgets([])
-    chat._refresh_widgets()
-    layer.setSubsetString("")
-    # A layer removed while followed: its widgets leave without an error in the log.
-    panel_errors = []
-    logger = logging.getLogger("FilterMate.agent")
-    handler = type("H", (logging.Handler,), {"emit": lambda self, record: panel_errors.append(record)})(logging.ERROR)
-    logger.addHandler(handler)
-    try:
-        from qgis.core import QgsVectorLayer as _Layer
-        other = _Layer(layer.source(), "copie des communes", layer.providerType())
-        QgsProject.instance().addMapLayer(other)
-        provider.reset((200, {}, tool_turn("create_widget", {"kind": "range", "layer": other.id(), "field": "pop"})),
-                       (200, {}, text_turn("ok")))
-        ask("curseur sur la copie")
-        QgsProject.instance().removeMapLayer(other.id())
-        write_widgets([])
+    def result_of(index=1):
+        content = provider.requests[index]["body"]["messages"][-1]["content"][0]
         try:
-            chat._refresh_widgets()
-        except RuntimeError as exc:  # the layer was deleted under the connections made to follow it
-            panel_errors.append(logging.makeLogRecord({"msg": f"raised {exc}"}))
-        QTest.qWait(100)
+            return json.loads(content["content"])
+        except (TypeError, ValueError):
+            return content
+
+    def row_ids():
+        return [[row["id"] for row in tab["rows"]] for tab in store.read_modules()]
+
+    def no_dashboard():
+        return not project.readEntry("FilterMateAgent", "widgets", "")[1]
+
+    try:
+        provider.reset((200, {}, tool_turn("create_widget", {"kind": "range", "layer": "communes", "field": "pop",
+                                                             "title": "Population"})), (200, {}, text_turn("ok")))
+        ask("un curseur sur la population")
+        answer, panels = result_of(), store.read_modules()
+        row = panels[0]["rows"][0] if len(panels) == 1 and panels[0]["rows"] else {}
+        check("widgets: a slider asked with no panel open makes a new panel named after its layer, waiting for Filter",
+              len(panels) == 1 and panels[0]["id"] == "m1" and panels[0]["title"] == "communes"
+              and "auto" not in panels[0] and row.get("id") == "m1.w1" and row.get("kind") == "range"
+              and row.get("title") == "Population", panels)
+        check("widgets: its range is read from the layer", row.get("minimum") == 100 and row.get("maximum") == 6000
+              and row.get("integer") is True, row)
+        check("widgets: the answer says which panel", isinstance(answer, dict)
+              and answer.get("widget", {}).get("id") == "m1.w1" and "new custom panel" in answer.get("note", "")
+              and "communes (m1)" in answer.get("note", ""), answer)
+        check("widgets: nothing written for the dashboard of AGENT, nothing filtered", no_dashboard()
+              and layer.subsetString() == "", layer.subsetString())
+        check("widgets: no strip of widgets in the section any more", not hasattr(chat.panel, "widgets_strip")
+              and chat.panel.findChild(QToolButton, "toolButton_agent_widget_undo") is None)
+        check("widgets: the panel made for it is opened, as the panels of a card", opened["id"] == "m1", opened)
+
+        provider.reset((200, {}, tool_turn("create_widget", {"kind": "stat", "layer": "communes"})),
+                       (200, {}, text_turn("ok")))
+        ask("combien")
+        answer = result_of()
+        check("widgets: with a panel open, the widget goes to it", row_ids() == [["m1.w1", "m1.w2"]]
+              and "custom panel open" in answer.get("note", ""), (row_ids(), answer))
+        sent = json.dumps(provider.requests[0]["body"]["messages"][-1], ensure_ascii=False)
+        check("widgets: listed with the next request, as rows of the custom panels",
+              "Custom tabs of the project" in sent and "m1.w1" in sent and "Widgets of the panel" not in sent,
+              sent[-300:])
+        provider.reset((200, {}, tool_turn("create_widget", {"kind": "values", "layer": "communes", "field": "pop"})),
+                       (200, {}, text_turn("ok")))
+        ask("des cases")
+        result = result_of()
+        check("widgets: one filtering widget per field of a panel", result.get("is_error") is True
+              and "already" in result["content"] and row_ids() == [["m1.w1", "m1.w2"]], result)
+
+        chat._on_undo()
+        check("widgets: undoing the turn takes the widget back", row_ids() == [["m1.w1"]], row_ids())
+        chat._on_redo()
+        check("widgets: redoing brings it again", row_ids() == [["m1.w1", "m1.w2"]], row_ids())
+
+        provider.reset((200, {}, tool_turn("remove_widget", {"widget_id": "w1"})), (200, {}, text_turn("ok")))
+        ask("retire le curseur")
+        result = result_of()
+        check("widgets: a widget id without its panel is refused", result.get("is_error") is True
+              and "m1.w1" in result["content"] and row_ids() == [["m1.w1", "m1.w2"]], result)
+        provider.reset((200, {}, tool_turn("remove_widget", {"widget_id": "m1.w1"})), (200, {}, text_turn("ok")))
+        ask("retire le curseur du panneau")
+        check("widgets: removed by its scoped id, the filter left as it was", row_ids() == [["m1.w2"]]
+              and layer.subsetString() == "", row_ids())
+        chat._on_undo()
+        check("widgets: undoing the removal puts it back", row_ids() == [["m1.w1", "m1.w2"]], row_ids())
+
+        provider.reset((200, {}, tool_turn("create_widget", {"kind": "chart", "layer": "communes", "field": "pop"})),
+                       (200, {}, text_turn("ok")))
+        ask("un histogramme de la population")
+        charts = [row for row in store.read_modules()[0]["rows"] if row["kind"] == "chart"]
+        check("widgets: a histogram of a numeric field", len(charts) == 1 and charts[0]["mode"] == "histogram"
+              and layer.subsetString() == "", charts)
+
+        opened["id"] = None
+        chat._on_undo()  # the chart
+        chat._on_undo()  # the number
+        chat._on_undo()  # the slider, and the panel made for it
+        check("widgets: undone to the first turn, the panel made for the slider goes with it",
+              store.read_modules() == [] and no_dashboard() and layer.subsetString() == "", store.read_modules())
+        chat._on_redo()
+        check("widgets: redone, the panel and its slider come back", row_ids() == [["m1.w1"]]
+              and "auto" not in store.read_modules()[0], store.read_modules())
+
+        # Several widgets in one request, no panel open and the dock showing none of them (review of 2026-12-13: the
+        # panel made was not open, and each create_widget made one more panel of the same title)
+        opened["id"], shows["on"] = None, False
+        provider.reset((200, {}, tools_turn(
+            ("create_widget", {"kind": "stat", "layer": "communes"}),
+            ("create_widget", {"kind": "chart", "layer": "communes", "field": "pop"}),
+            ("create_widget", {"kind": "range", "layer": "communes", "field": "pop"}))), (200, {}, text_turn("ok")))
+        ask("un tableau de bord de la population")
+        notes = [json.loads(part["content"]).get("note", "") for part in
+                 provider.requests[1]["body"]["messages"][-1]["content"] if part.get("type") == "tool_result"]
+        check("widgets: the widgets of one request without a panel go to one new panel", row_ids()
+              == [["m1.w1"], ["m2.w1", "m2.w2", "m2.w3"]] and [tab["title"] for tab in store.read_modules()]
+              == ["communes", "communes"], store.read_modules())
+        check("widgets: each answer says the panel it went to", len(notes) == 3 and "new custom panel" in notes[0]
+              and all("communes (m2)" in note and "before in this request" in note for note in notes[1:]), notes)
+        provider.reset((200, {}, tool_turn("create_widget", {"kind": "stat", "layer": "communes"})),
+                       (200, {}, text_turn("ok")))
+        ask("combien encore")
+        check("widgets: the next request, no panel open, keeps nothing of the one before", row_ids()
+              == [["m1.w1"], ["m2.w1", "m2.w2", "m2.w3"], ["m3.w1"]], row_ids())
+        chat._on_undo()
+        chat._on_undo()
+        check("widgets: undoing that request takes its panel back whole", row_ids() == [["m1.w1"]], row_ids())
     finally:
-        logger.removeHandler(handler)
-    check("compose: a followed layer removed leaves no error", not panel_errors,
-          [record.getMessage()[:100] for record in panel_errors])
-    chat._on_undo()
-    layer.setSubsetString("")
-    write_widgets([])
-    chat._refresh_widgets()
-    chat.panel.clear_thread()
+        store.write_modules([])
+        host._fm_modules = old_controller
+        if old_sections is None:
+            del host._fm_sections
+        else:
+            host._fm_sections = old_sections
+        layer.setSubsetString("")
+        chat.panel.clear_thread()
 
 
 def check_undo_leftovers(chat, provider, settings, ask, layer):
@@ -3245,7 +3233,7 @@ def check_history_in_the_chat(chat, provider, settings, ask, layer):
                                                               for button in row_buttons),
           [(button.objectName(), button.geometry().getRect()) for button in row_buttons])
     check("row: the mode in words", panel.mode_button.text().startswith("Act"), panel.mode_button.text())
-    texts = [action.text() for action in panel.more_button.menu().actions() if not action.isSeparator()]
+    texts = [action.text() for action in panel.more_button.menu().actions() if action.isVisible() and not action.isSeparator()]
     # The work area is the third entry (5.1.4: it replaces a chip on the row): its title says the area, so it is read as such.
     check("menu: the entries, the work area after the model",
           len(texts) == 6 and texts[2].startswith("Area: ") and texts[:2] + texts[3:] == [

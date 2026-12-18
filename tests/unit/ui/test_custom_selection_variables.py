@@ -75,6 +75,14 @@ def method(monkeypatch):
     refusal = importlib.util.module_from_spec(spec)
     monkeypatch.setitem(sys.modules, spec.name, refusal)
     spec.loader.exec_module(refusal)
+    native = types.ModuleType('filter_mate.adapters.native_filter')
+    native.__path__ = []
+    monkeypatch.setitem(sys.modules, native.__name__, native)
+    spec = importlib.util.spec_from_file_location(native.__name__ + '.choice',
+                                                  _DOCK.parent / "adapters" / "native_filter" / "choice.py")
+    choice = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, spec.name, choice)
+    spec.loader.exec_module(choice)
     tree = ast.parse(_DOCK.read_text(encoding='utf-8'))
     cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == 'FilterMateDockWidget')
     node = next(item for item in cls.body if isinstance(item, ast.FunctionDef)
@@ -89,7 +97,7 @@ def method(monkeypatch):
 def test_the_custom_selection_reads_the_variables_of_the_layer(method):
     layer = Layer()
     dock = SimpleNamespace(
-        widgets_initialized=True, current_layer=layer, _exploring_ctrl=None,
+        widgets_initialized=True, current_layer=layer, _exploring_ctrl=None, _choice_layer=lambda: layer,
         PROJECT_LAYERS={'routes': {'exploring': {'custom_selection_expression': '"id" > @seuil'}}},
         _get_cached_expression_result=lambda layer_id, expression: None,
         _set_cached_expression_result=lambda layer_id, expression, features: None)

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Iterator, List, Mapping, Optional, Sequence, Tuple, Union
 
 from qgis.core import QgsNetworkAccessManager
-from qgis.PyQt.QtCore import QByteArray, QEventLoop, QTimer, QUrl
+from qgis.PyQt.QtCore import QByteArray, QEventLoop, Qt, QTimer, QUrl
 from qgis.PyQt.QtNetwork import QNetworkAccessManager, QNetworkProxyFactory, QNetworkReply, QNetworkRequest
 
 DEFAULT_MAX_BYTES = 8 * 1024 * 1024
@@ -95,6 +95,36 @@ def on_abort(stop: Callable[[], object]) -> Callable[[], None]:
         if entry in _ACTIVE:
             _ACTIVE.remove(entry)
     return forget
+
+
+def pause(seconds: float) -> None:
+    """Wait ``seconds`` while the event loop turns (QGIS stays alive), for a server that asked to be left alone.
+
+    Raises:
+        HttpFailure: ``STOPPED`` when the user pressed Stop meanwhile.
+    """
+    if seconds <= 0:
+        return
+    loop = QEventLoop()
+    stopped: List[bool] = []
+    timer = QTimer()
+    timer.setSingleShot(True)
+    timer.setTimerType(Qt.TimerType.PreciseTimer)  # a coarse one may end 5 % early
+    timer.timeout.connect(loop.quit)
+
+    def stop() -> None:
+        stopped.append(True)
+        loop.quit()
+
+    forget = on_abort(stop)
+    try:
+        timer.start(max(1, int(seconds * 1000)))
+        loop.exec()
+    finally:
+        timer.stop()
+        forget()
+    if stopped:
+        raise HttpFailure(STOPPED)
 
 
 def _qgis_proxy_factory() -> QNetworkProxyFactory:

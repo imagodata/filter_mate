@@ -46,7 +46,7 @@ def check(label, condition):
 
 
 def main():
-    from filter_mate.adapters.agent import data_store
+    from filter_mate.adapters.agent import data_store, processing_trace, source_metadata
     from filter_mate.adapters.agent.turn_effects import EffectsRecorder, apply_effects
     from filter_mate.adapters.public_api import project_control, processing_tools
     from filter_mate.core.agent.messages import ToolCallPart
@@ -72,7 +72,7 @@ def main():
 
     recorder = EffectsRecorder()
     recorder.before_call(ToolCallPart("add", "add_layer", {}))
-    with patch.object(project_control, "_probe", return_value=("https://example.org/data.geojson",
+    with patch.object(project_control, "_probe", return_value=("https://cdn.example.org/path-secret/data.geojson?key=query-secret",
                       RemoteFile("data.geojson", False, len(data)))), \
             patch.object(project_control, "resolved_problem", return_value=""), \
             patch.object(project_control, "fetch", side_effect=fetch), \
@@ -88,6 +88,12 @@ def main():
           data_store.is_managed(virtual_source) and layer.featureCount() == 3 and os.path.isfile(virtual_source)
           and root.parent == processing_folder and layer.isTemporary()
           and (set(profile.rglob("*")) if profile.exists() else set()) == old_profile)
+    origin, = source_metadata.sources_of(layer)
+    check("a directly acquired file records its serving host and access without carrying credentials",
+          origin["title"] == "Downloaded" and origin["file_access"] == "download" and origin["format"] == "geojson"
+          and origin["page"] == "https://cdn.example.org/" and origin["service"] == "https_file"
+          and origin["accessed"].endswith("+00:00") and "secret" not in repr(origin)
+          and not origin.get("metadata", {}).get("licence"))
     apply_effects(effects, undo=True)
     check("undo removes the layer while its data remain available", project.mapLayer(layer_id) is None
           and os.path.isfile(virtual_source))
@@ -99,8 +105,9 @@ def main():
     layer.renderer().symbol().setColor(__import__('qgis.PyQt.QtGui', fromlist=['QColor']).QColor('#e34234'))
     layer.setCustomProperty("test-property", "kept")
     selected, color = layer.selectedFeatureIds(), layer.renderer().symbol().color().name()
-    buffered = processing_tools.run_algorithm("native:buffer", {"INPUT": layer_id, "DISTANCE": 0.1})
+    buffered = processing_tools.run_algorithm("native:buffer", {"INPUT": layer_id, "DISTANCE": 0.1}, record_trace=True)
     buffer_layer = project.mapLayer(buffered["layers"][0]["layer_id"])
+    buffer_id = buffer_layer.id()
     check("native Processing outputs are GeoPackages of the store, opened by their table", buffer_layer.isValid()
           and bool(data_store.managed_path(buffer_layer.source())) and '|layername=' in buffer_layer.source()
           and buffer_layer.isTemporary() and buffer_layer.featureCount() == 2)
@@ -174,8 +181,12 @@ def main():
     apply_effects(effects, undo=True)
     apply_effects(effects, undo=False)
     check("redo after saving uses the durable data source", not data_store.managed_path(project.mapLayer(layer_id).source()))
-    project.clear()
-    check("closing the project removes its folder in the temporary folder of QGIS", not os.path.exists(store.root))
+    # Windows can keep provider files open until QGIS exits. The store attempts cleanup when the project closes.
+    with patch.object(data_store, "_remove_folder", wraps=data_store._remove_folder) as clean_store:
+        project.clear()
+    check("closing the project releases the store and attempts to remove its temporary files",
+          store._closed and ((store.root,), {}) in clean_store.call_args_list
+          and (os.name == "nt" or not os.path.exists(store.root)))
     destination = os.path.join(work, "moved")
     shutil.copytree(os.path.dirname(project_path), destination)
     check("the saved project reopens after moving its whole folder", project.read(os.path.join(destination, "analysis.qgz"))
@@ -183,9 +194,45 @@ def main():
     restored = project.mapLayer(layer_id)
     check("reopening restores the filter and style", restored.subsetString() == '"value" > 1'
           and restored.featureCount() == 2 and restored.renderer().symbol().color().name() == color)
+    from filter_mate.ui.controllers.agent_processing import _export_trace
+    restored_buffer = project.mapLayer(buffer_id)
+    record = processing_trace.for_layer(restored_buffer)
+    json_file, markdown_file = [Path(destination) / name for name in ("run.json", "run.md")]
+    with patch("qgis.PyQt.QtWidgets.QFileDialog.getSaveFileName",
+               side_effect=[(str(json_file), "JSON (*.json)"), (str(markdown_file), "Markdown (*.md)")]):
+        _export_trace(None, record)
+        _export_trace(None, record)
+    report = json.loads(json_file.read_text(encoding="utf-8"))
+    markdown = markdown_file.read_text(encoding="utf-8")
+    check("after moving the project, the input layer, output and reports retain the exact acquisition record",
+          source_metadata.sources_of(restored) == source_metadata.sources_of(restored_buffer) == report["sources"] == [origin]
+          and "https://cdn.example.org/" in markdown and "Licence unknown" in markdown and "Downloaded file" in markdown
+          and "secret" not in markdown and "secret" not in json.dumps(report))
+
+    replacement = Path(work) / "replacement" / Path(restored.source().partition("|")[0]).name
+    replacement.parent.mkdir()
+    changed_data = json.loads(data)
+    changed_data["features"] = changed_data["features"][-1:]
+    replacement.write_text(json.dumps(changed_data), encoding="utf-8")
+    restored.setDataSource(str(replacement), restored.name(), "ogr")
+    new_run = processing_tools.run_algorithm("native:buffer", {"INPUT": layer_id, "DISTANCE": 0.1}, record_trace=True)
+    new_output = project.mapLayer(new_run["layers"][0]["layer_id"])
+    new_report = processing_trace.report_payload(processing_trace.for_layer(new_output))
+    check("a replacement file with the same basename cannot inherit the original citation in a new run",
+          restored.isValid() and restored.featureCount() == new_output.featureCount() == 1
+          and not source_metadata.sources_of(restored) and not new_report.get("sources")
+          and processing_trace.report_payload(record)["sources"] == [origin])
+    restored_buffer.setDataSource(str(replacement), restored_buffer.name(), "ogr")
+    later_run = processing_tools.run_algorithm("native:buffer", {"INPUT": buffer_id, "DISTANCE": 0.1}, record_trace=True)
+    later_output = project.mapLayer(later_run["layers"][0]["layer_id"])
+    check("a replaced Processing output loses its inherited source without changing the historical report",
+          restored_buffer.isValid() and not source_metadata.sources_of(restored_buffer)
+          and not processing_trace.for_layer(later_output).get("sources")
+          and processing_trace.report_payload(record)["sources"] == [origin])
 
     from filter_mate.adapters.agent.save_location import suggested_project_path
-    check("a saved project's exact location is proposed again", suggested_project_path(project) == project.fileName())
+    check("a saved project's exact location is proposed again",
+          suggested_project_path(project) == os.path.normpath(project.fileName()))
 
     from filter_mate.ui.controllers.agent_data import AgentDataController
     from qgis.PyQt.QtWidgets import QWidget, QMessageBox
@@ -207,8 +254,13 @@ def main():
     dataset = None
     clipped_raster = QgsRasterLayer(native_raster, 'Native raster', 'gdal')
     project.addMapLayer(clipped_raster)
+    raster_id = clipped_raster.id()
+    raster_url = 'https://catalogue.example.org/relief.tif'
+    raster_origin = source_metadata.attach_file(clipped_raster, raster_url, raster_url, 'relief.tif', downloaded=True)
     operations.cross_filter_by_geometry(QgsGeometry.fromWkt('POLYGON((0 0, 5 0, 5 10, 0 10, 0 0))'),
                                        clipped_raster.crs(), [clipped_raster.id()])
+    check("the spatial filter preserves the original citation of the raster actually clipped",
+          source_metadata.sources_of(clipped_raster) == [raster_origin])
     with patch.object(ui, '_ask_to_save', return_value=QMessageBox.StandardButton.Yes):
         check("native QGIS Save offers to keep the downloaded data", project.write(native_project)
               and not data_store.pending_layers(project))
@@ -220,6 +272,8 @@ def main():
     from filter_mate.adapters.qgis.coverage_layers.snapshots import pending_replays
     check("native Save keeps the full raster and a portable spatial filter for replay", len(pending_replays(project)) == 1
           and all(found.isValid() for found in project.mapLayers().values()))
+    check("the clipped raster retains its original citation after native Save and reopening",
+          source_metadata.sources_of(project.mapLayer(raster_id)) == [raster_origin])
 
     # A failed export must leave a live memory layer, its original source, and no partial dataset directory.
     project.clear()

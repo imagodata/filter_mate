@@ -3,7 +3,9 @@
 import pytest
 
 from core.agent.processing_policy import (
-    CHECKED_TYPES, DENIED, INTERPOLATION_TYPES, VALUE_ALGORITHMS, forced_values, matches, refusal,
+    CHECKED_TYPES, DENIED, INTERPOLATION_TYPES, VALUE_ALGORITHMS, forced_values, matches, named_layer_destinations,
+    normalize_proposal, refusal,
+    restore_enum_parameters,
 )
 from core.agent.sql_guard import expression_problem, processing_expression_problem
 
@@ -12,10 +14,151 @@ pytestmark = pytest.mark.unit
 BUFFER = [("INPUT", "source", False), ("DISTANCE", "distance", False), ("OUTPUT", "sink", False)]
 
 
+def test_replay_resolves_reordered_enum_choices_and_keeps_their_selection_order():
+    original = {"STATISTICS": [2, 0], "STRATEGY": 1, "COUNT": 4}
+    selections = {"STATISTICS": [{"index": 2, "label": "Mean"}, {"index": 0, "label": "Count"}],
+                  "STRATEGY": [{"index": 1, "label": "Fastest"}]}
+    definitions = {"STATISTICS": (["Median", "Count", "Sum", "Mean"], True),
+                   "STRATEGY": (["Fastest", "Shortest"], False)}
+    assert restore_enum_parameters(original, selections, definitions) == (
+        {"STATISTICS": [3, 1], "STRATEGY": 0, "COUNT": 4}, [])
+    assert restore_enum_parameters(original, {}, definitions) == (original, [])
+    assert original["STATISTICS"] == [2, 0]
+
+
+@pytest.mark.parametrize("options,multiple,selected", [
+    (["Count", "Median"], True, [{"index": 1, "label": "Mean"}]),
+    (["Mean", "Median", "Mean"], True, [{"index": 1, "label": "Mean"}]),
+    (["Count", "Mean"], False, [{"index": 1, "label": "Mean"}, {"index": 0, "label": "Count"}]),
+    (["Count", "Mean"], True, [{"index": 1, "label": None}]),
+])
+def test_replay_leaves_unavailable_or_ambiguous_enum_choices_for_review(options, multiple, selected):
+    values = {"STATISTICS": [1], "NAME": "Zone"}
+    assert restore_enum_parameters(values, {"STATISTICS": selected}, {"STATISTICS": (options, multiple)}) == (
+        {"NAME": "Zone"}, ["STATISTICS"])
+
+
 def test_an_algorithm_of_qgis_that_makes_a_layer_runs():
     assert refusal("native:buffer", "native", BUFFER) == ""
     assert refusal("qgis:regularpoints", "qgis", [("EXTENT", "extent", False), ("OUTPUT", "sink", False)]) == ""
     assert refusal("native:rastercalc", "native", [("LAYERS", "multilayer", False), ("OUTPUT", "rasterDestination", False)]) == ""
+
+
+def test_chain_diagnostic_identifies_misplaced_inputs_and_preserves_a_valid_link():
+    steps = [{"id": "buffer", "algorithm_id": "native:buffer", "parameters": {"INPUT": "roads", "DISTANCE": 25}},
+             {"id": "centroids", "algorithm_id": "native:centroids",
+              "parameters": {"INPUT": {"step": "buffer", "output": "OUTPUT"}}}]
+    with pytest.raises(ValueError) as failure:
+        normalize_proposal({"steps": steps, "algorithm_id": "native:buffer", "parameters": {"DISTANCE": 50},
+                            "names": {"INPUT": "roads"}})
+    message = str(failure.value)
+    assert "remove these top-level fields: parameters, names" in message and '"INPUT": {"step":' in message
+    assert normalize_proposal({"steps": steps, "algorithm_id": "native:buffer"}) == {"steps": steps}
+
+
+def test_layout_misidentified_as_a_processing_step_points_to_the_review_field():
+    first = {"id": "overlay", "algorithm_id": "native:intersection"}
+    steps = [first, {"id": "map", "algorithm_id": "qgis:Create_layout"}]
+    with pytest.raises(ValueError, match="use algorithm_id, parameters and layout_name without steps"):
+        normalize_proposal({"steps": steps, "parameters": {"overlay": {"INPUT": "Parcels"}}})
+    steps[1]["algorithm_id"] = "model:create_layout"
+    assert normalize_proposal({"steps": steps}) == {"steps": steps}
+
+
+def test_one_processing_step_preserves_its_output_name_and_layout():
+    parameters = {"INPUT": "Buildings", "OVERLAY": "Zoning"}
+    step = {"algorithm_id": "native:intersection", "id": "overlay",
+            "parameters": parameters, "names": {"OUTPUT": "Exposed buildings"}}
+    proposal = {"algorithm_id": step["algorithm_id"], "parameters": parameters,
+                "steps": [step], "layout_name": "Map of exposed buildings"}
+    assert normalize_proposal(proposal) == {
+        "algorithm_id": step["algorithm_id"], "parameters": parameters,
+        "names": step["names"], "layout_name": proposal["layout_name"]}
+    with pytest.raises(ValueError, match="conflicts.*parameters"):
+        normalize_proposal(dict(proposal, parameters=dict(parameters, OVERLAY="Other")))
+    with pytest.raises(ValueError, match="algorithm_id in the step"):
+        normalize_proposal(dict(proposal, steps=[dict(step, algorithm_id="")]))
+
+
+def test_empty_steps_preserve_a_single_proposal_but_do_not_define_a_chain():
+    separate = {"algorithm_id": "native:intersection", "layout_name": "Exposure map",
+                "parameters": {"INPUT": "Buildings", "OVERLAY": "Zoning"}}
+    assert normalize_proposal(dict(separate, steps=[])) == separate
+    with pytest.raises(ValueError, match="Give algorithm_id, steps or a complete top-level service_area"):
+        normalize_proposal({"steps": []})
+    with pytest.raises(ValueError, match="algorithm_id in the step"):
+        normalize_proposal(dict(separate, steps=[{"id": "overlay"}]))
+
+
+def test_plain_output_labels_only_name_managed_layer_destinations():
+    given = {"OUTPUT": "Altitude moyenne", "FILE_OUTPUT": "table", "INPUT": "communes"}
+    assert named_layer_destinations(given, {"OTHER": "Other layer"}, ("OUTPUT",)) == (
+        dict(given, OUTPUT=True), {"OUTPUT": "Altitude moyenne", "OTHER": "Other layer"})
+    assert given["OUTPUT"] == "Altitude moyenne"
+    for value in ("../terrain", "terrain.gpkg", "memory:", "/tmp/result", "TEMPORARY_OUTPUT"):
+        parameters = dict(given, OUTPUT=value)
+        assert named_layer_destinations(parameters, {}, ("OUTPUT",)) == (parameters, {})
+    with pytest.raises(ValueError, match="conflicts with names.OUTPUT"):
+        named_layer_destinations(given, {"OUTPUT": "Other name"}, ("OUTPUT",))
+
+
+def test_nested_service_area_is_normalized_only_when_both_layer_references_agree():
+    service_area = {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"},
+                    "minutes": 10, "speed_kmh": 4.5, "snap_metres": 30}
+    look_up = {"Routes": "roads_1", "roads_1": "roads_1", "roads_2": "roads_2"}.get
+    proposal = {"parameters": {"service_area": service_area, "input_layer": "roads_1"},
+                "layout_name": "Walking access"}
+    assert normalize_proposal(proposal, resolve_network=look_up) == {
+        "service_area": service_area, "layout_name": "Walking access"}
+    assert normalize_proposal({"parameters": {"service_area": service_area}}) == {"service_area": service_area}
+    with pytest.raises(ValueError, match="different Processing algorithm"):
+        normalize_proposal(dict(proposal, algorithm_id="native:buffer"), resolve_network=look_up)
+    with pytest.raises(ValueError, match="Use the layer ID"):
+        normalize_proposal(proposal, resolve_network={"roads_1": "roads_1"}.get)
+    with pytest.raises(ValueError, match="same unique project layer"):
+        normalize_proposal({"parameters": dict(proposal["parameters"], input_layer="roads_2")}, resolve_network=look_up)
+    with pytest.raises(ValueError, match="Unknown fields beside service_area"):
+        normalize_proposal({"parameters": dict(proposal["parameters"], DISTANCE=100)}, resolve_network=look_up)
+    with pytest.raises(ValueError, match="Give algorithm_id, steps or a complete top-level service_area"):
+        normalize_proposal({"parameters": {"input_layer": "roads_1"}})
+
+
+def test_repeated_service_area_inputs_preserve_exact_origin_and_distance():
+    service_area = {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"},
+                    "minutes": 10, "speed_kmh": 4.5, "snap_metres": 30}
+    look_up = {"Routes": "roads_1", "roads_1": "roads_1"}.get
+    repeated = {"minutes": 10, "input_layer": "roads_1", "origin_x": "700000", "origin_y": 6600000,
+                "speed_kmh": 4.5, "snap_tolerance_metres": 30}
+    proposal = {"algorithm_id": "native:serviceareafrompoint", "parameters": repeated, "service_area": service_area}
+    assert normalize_proposal(proposal, resolve_network=look_up) == {"service_area": service_area}
+    assert normalize_proposal(dict(proposal, parameters=dict(repeated, origin={"x": 700000})),
+                              resolve_network=look_up) == {"service_area": service_area}
+    with pytest.raises(ValueError, match="including the origin CRS"):
+        normalize_proposal(dict(proposal, service_area={}), resolve_network=look_up)
+    for fields, reason in (({"origin_y": 660000}, r"disagree on origin\.y"),
+                           ({"origin": {"crs": "EPSG:4326"}}, r"disagree on origin\.crs"),
+                           ({"snap_tolerance_m": 20}, "disagree on snap_metres"),
+                           ({"input_layer": "Another network"}, "same unique project layer"),
+                           ({"INPUT": "Routes"}, "Unknown service-area field INPUT"),
+                           ({"origin_y": True}, r"Invalid service-area field origin\.y")):
+        with pytest.raises(ValueError, match=reason):
+            normalize_proposal(dict(proposal, parameters=dict(repeated, **fields)), resolve_network=look_up)
+
+
+def test_service_area_uses_the_exact_point_from_the_current_request():
+    service_area = {"network": "Routes", "origin": "request_point", "minutes": 10, "speed_kmh": 4.5}
+    request = "Depuis +7.000001e5,6600000.25 [epsg:2154] sur le réseau Routes."
+    proposal = normalize_proposal({"service_area": service_area}, request_text=request)
+    assert proposal["service_area"]["origin"] == {"x": 700000.1, "y": 6600000.25, "crs": "EPSG:2154"}
+    assert service_area["origin"] == "request_point"
+
+
+@pytest.mark.parametrize("request_text", ["", "700000,6600000", "1, 2, 3, 4 [EPSG:2154]",
+                                          "700000,6600000 [EPSG:2154] ou 700000,6600001 [EPSG:2154]"])
+def test_service_area_does_not_infer_a_request_point_from_an_unspecified_or_ambiguous_request(request_text):
+    service_area = {"network": "Routes", "origin": "request_point", "minutes": 10, "speed_kmh": 4.5}
+    with pytest.raises(ValueError, match="one unambiguous"):
+        normalize_proposal({"service_area": service_area}, request_text=request_text)
 
 
 @pytest.mark.parametrize("provider", ["gdal", "grass", "saga", "pdal", "script", "model", "project", "filtermate"])

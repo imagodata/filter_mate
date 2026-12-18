@@ -570,7 +570,8 @@ def test_listed_key_count(subset, count):
     ('"fid" IN (4, 5)', None, False, 5),         # replaced
     ('("fid" IN (4, 5)) OR ("fid" IN (6))', "OR", False, 8),
     ('"code" IN (1, 2, 3)', "OR", False, 5),     # 2026-11-12 (review): a user filter, no key list
-    ('ST_Intersects("geom", X) AND "fid" IN (1)', "AND NOT", False, 5),   # geometric under AND NOT: replaced
+    ('ST_Intersects("geom", X) AND "fid" IN (1)', "AND NOT", False, 5),   # geometric: kept, no key list
+    ('ST_Intersects("geom", X) AND "fid" IN (1)', "OR", False, 5),        # as under OR
     (None, "OR", False, 5),
 ])
 def test_the_keys_of_a_kept_subset_count_in_the_bounds(old_subset, operator, through_old, listed):
@@ -631,7 +632,7 @@ def test_empty_selection_follows_the_combination_rules(qgis, operator, expected)
     (None, None),
     (None, "AND"),
     (None, "AND NOT"),   # 2026-11-12: NOT (NEW) on both paths
-    ('ST_Intersects("geom", ST_GeomFromText(\'POINT(0 0)\', 2154))', "AND NOT"),   # replaced: NOT (NEW) too
+    ('ST_Intersects("geom", ST_GeomFromText(\'POINT(0 0)\', 2154))', "AND NOT"),   # 2026-12-17: combined too
     ('"fid" IN (4, 5)', "AND NOT"),   # the keys of a previous step minus the new selection
 ])
 def test_same_combination_on_the_sql_and_the_ogr_paths(qgis, old_subset, operator):
@@ -640,12 +641,11 @@ def test_same_combination_on_the_sql_and_the_ogr_paths(qgis, old_subset, operato
     ogr_final = ogr._combine_with_old_subset(old_subset, operator, "NEW")
     sql_final = _spatialite_final(old_subset, operator, "NEW")
     assert ogr_final == sql_final
-    if operator == "AND NOT" and (old_subset is None or old_subset.startswith("ST_")):
-        assert ogr_final == "NOT (\nNEW\n)"   # no filter, or a spatial one replaced: still excluded
-    elif operator == "AND NOT":
-        assert ogr_final == f"({old_subset}) AND NOT (NEW)"
+    if operator == "AND NOT" and old_subset is None:
+        assert ogr_final == "NOT (\nNEW\n)"
     elif operator and old_subset:
-        assert ogr_final == f"({old_subset}) {operator} (NEW)"   # 2026-11-12: a spatial filter too
+        # 2026-11-12: a spatial filter too; 2026-12-17: under AND NOT as well
+        assert ogr_final == f"({old_subset}) {operator} (NEW)"
 
 
 def _spatialite_final(old_subset, operator, expression):
@@ -663,10 +663,7 @@ def _spatialite_final(old_subset, operator, expression):
     start = snippet.index("            # Combine with existing filter if needed")
     end = snippet.index("            # 2026-04-29 fix: prefer the task's subset queue")
     body = textwrap.dedent(snippet[start:end])
-    sql = types.SimpleNamespace(
-        _is_geometric_filter=ogr_builder.OGRExpressionBuilder(task_params={})._is_geometric_filter,
-        log_info=lambda msg: None,
-    )
+    sql = types.SimpleNamespace(log_info=lambda msg: None)
     scope = {"self": sql, "old_subset": old_subset, "combine_operator": operator, "expression": expression}
     exec(body, {"combine_without_old_subset": ogr_builder.combine_without_old_subset,  # nosec B102
                 "combine_target_subset": ogr_builder.combine_target_subset}, scope)  # nosec B102 - test reads the production rule
@@ -1289,3 +1286,15 @@ def test_unfiltered_target_drops_the_wfs_filter_key(qgis, monkeypatch):
     layer = _ServiceLayer("communes", subset="\"a\" = 1", layer_id="communes")
     builder._unfiltered_target(layer)
     assert "filter" not in seen and seen["typename"] == "x"
+
+
+@pytest.mark.parametrize("opened", [True, False])
+def test_unfiltered_memory_layer_is_read_from_its_copy(qgis, monkeypatch, opened):
+    """2026-12-16: read through its subset, « Disjoint » took the features it hides for apart from the source."""
+    copy = object() if opened else None
+    monkeypatch.setitem(sys.modules, f"{ROOT}.adapters.backends.source_refusal",
+                        types.SimpleNamespace(memory_copy=lambda layer: copy))
+    builder = ogr_builder.OGRExpressionBuilder(task_params={})
+    layer = _ServiceLayer("points", subset="\"type\" = 'cafe'", provider="memory", source="Point?crs=EPSG:2154")
+    target = builder._unfiltered_target(layer)
+    assert target is (copy if opened else layer) and (target in builder._temp_layers_keep_alive) is opened

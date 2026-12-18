@@ -1,18 +1,22 @@
 # -*- coding: utf-8 -*-
 """What a WMS or WMTS service offers: its capabilities, read once, searched in memory, as ``wfs_catalog`` does.
 
-Such a layer is an image drawn by its server: it is shown, never filtered, read nor exported. Its source is built
-here, for a name the service really lists, with the provider ``wms`` of QGIS.
+The QGIS ``wms`` provider draws the map for an exact name listed by the service. An area check samples a temporary
+rendering of that layer.
 """
 from __future__ import annotations
 
+import math
 import time
+from datetime import datetime, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from qgis.core import QgsDataSourceUri, QgsRasterLayer
 from qgis.PyQt.QtCore import QByteArray, QXmlStreamReader
 
-from ...core.agent.open_data import KIND_WMTS
+from ...core.agent.open_data import KIND_WMTS, extent_relation, geographic_bounds
 from ..agent.bounded_http import HttpFailure, fetch
 from .wfs_catalog import (
     MAX_CAPABILITIES, MAX_LAYERS, MAX_TEXT, TIMEOUT_MS, TTL_SECONDS, _local, _plain, foreign as _foreign, link as _href,
@@ -22,6 +26,8 @@ WEB_MERCATOR = ("EPSG:3857", "EPSG:900913")
 _FORMATS = ("image/png", "image/jpeg")
 MAX_CRS = 200_000  # codes read in one document: a server lists a few thousands, on its root layer
 _CACHE: Dict[Tuple[str, str], Any] = {}
+PREVIEW_SIDE = 128
+PREVIEW_TIMEOUT = 15
 
 
 def _authid(text: str) -> str:
@@ -241,10 +247,13 @@ def search(kind: str, base: str, query: str, limit: int) -> List[Dict[str, Any]]
         if all(word in text for word in words):
             scored.append((-sum(word in title for word in words), item["name"], item))
     scored.sort(key=lambda entry: entry[:2])
-    return [{"id": item["name"], "title": item["title"][:MAX_TEXT], "publisher": "",
-             "description": item["abstract"][:MAX_TEXT], "page": "",
-             "resources": [{"title": item["title"][:MAX_TEXT], "format": kind, "typename": item["name"]}]}
-            for _score, _name, item in scored[:limit]]
+    return [_dataset(kind, item) for _score, _name, item in scored[:limit]]
+
+
+def _dataset(kind, item):
+    title = item["title"][:MAX_TEXT]
+    return {"id": item["name"], "title": title, "publisher": "", "description": item["abstract"][:MAX_TEXT], "page": "",
+            "resources": [{"title": title, "format": kind, "typename": item["name"]}]}
 
 
 def _first(offered: Sequence[str], wanted: Sequence[str]) -> str:
@@ -275,19 +284,103 @@ def source_parameters(kind: str, base: str, item: Dict[str, Any], project_crs: s
                 styles=style, url=base)
 
 
-def open_layer(kind: str, base: str, typename: str, title: str, project_crs: str = "") -> QgsRasterLayer:
-    """A layer of the service. The source is built here, for a name the service really lists.
-
-    Raises:
-        ValueError: A layer the service does not offer.
-    """
+def _listed_item(kind, base, typename):
     item = next((entry for entry in catalog(kind, base) if entry["name"] == typename), None)
     if item is None:
         raise ValueError(f"the service does not offer {typename!r}: use the id given by search_open_data")
     if item["foreign"]:
         raise ValueError(f"{typename!r} has its tiles or its legend on another host than its service, which is not "
                          "followed: choose another layer")
+    return item
+
+
+def _uri(kind, base, item, project_crs):
     uri = QgsDataSourceUri()
     for key, value in source_parameters(kind, base, item, project_crs).items():
         uri.setParam(key, value)
-    return QgsRasterLayer(bytes(uri.encodedUri()).decode("ascii"), (title or item["title"] or typename)[:80], "wms")
+    return bytes(uri.encodedUri()).decode("ascii")
+
+
+def open_layer(kind: str, base: str, typename: str, title: str, project_crs: str = "") -> QgsRasterLayer:
+    """Open a QGIS image layer with an exact name from the service catalogue."""
+    item = _listed_item(kind, base, typename)
+    return QgsRasterLayer(_uri(kind, base, item, project_crs), (title or item["title"] or typename)[:80], "wms")
+
+
+def inspect(kind, base, typename, zone):
+    """Request a small rendering of an exact map layer on the given area."""
+    from qgis.core import QgsProject
+    from ..qgis.source_capability_probe import capture_network_manager
+    from .operations import running
+    from .terrain import _in_background
+
+    requested = zone.degrees()
+    project = QgsProject.instance()
+    context = project.transformContext()
+    with running("check_web_map"):
+        item = _listed_item(kind, base, typename)
+        uri = _uri(kind, base, item, project.crs().authid())
+        capture_network_manager()
+        availability = _in_background("check_web_map", lambda ended: _preview(uri, zone, context, ended))
+    availability.update(kind="rendered_map", checked_at=datetime.now(timezone.utc).isoformat())
+    bounds = availability.get("declared_bounds")
+    metadata = dict(requested_bbox=requested, extent_relation=extent_relation(bounds, requested))
+    if bounds:
+        metadata["bbox"] = bounds
+    return dict(_dataset(kind, item), metadata=metadata, availability=availability)
+
+
+def _bounds(rect):
+    return [rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum()]
+
+
+def _preview(uri, zone, context, ended):
+    from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsCsException
+    from ..qgis.coverage_layers.raster_materialization import _has_visible_pixel, materialize_web_map
+    from ..qgis.coverage_layers.target_appliers import _ProviderLayer
+    from .terrain import STOPPED
+
+    def observe():
+        if ended() == STOPPED:
+            raise ValueError("The map preview was stopped.")
+
+    layer = _ProviderLayer.open("wms", uri, "Map preview")
+    observe()
+    if not layer.isValid() or not layer.crs().isValid():
+        return dict(status="unverified", note="QGIS could not open this map and its coordinate system.")
+
+    crs, declared = layer.crs(), layer.extent()
+    try:
+        projected = QgsCoordinateTransform(zone.crs, crs, context).transformBoundingBox(zone.rect)
+        transform = QgsCoordinateTransform(crs, QgsCoordinateReferenceSystem("EPSG:4326"), context)
+        declared_bounds = (geographic_bounds(_bounds(transform.transformBoundingBox(declared)))
+                           if not declared.isEmpty() else None)
+    except QgsCsException:
+        return dict(status="unverified", note="The map bounds could not be expressed in the coordinate system of the check.")
+
+    sample = projected.intersect(declared) if not declared.isEmpty() else projected
+    evidence = {"declared_bounds": declared_bounds} if declared_bounds else {}
+    if not all(math.isfinite(value) for value in _bounds(projected)):
+        return dict(evidence, status="unverified", note="The requested area has no usable bounds in this map projection.")
+    if sample.isEmpty():
+        return dict(evidence, status="outside", note="The requested area lies outside the bounds reported for this map.")
+
+    longest = max(sample.width(), sample.height())
+    columns = max(1, round(PREVIEW_SIDE * sample.width() / longest))
+    rows = max(1, round(PREVIEW_SIDE * sample.height() / longest))
+    evidence.update(sample_bounds=_bounds(sample), sample_crs=crs.authid() or crs.description(), sample_size=[columns, rows])
+    try:
+        with TemporaryDirectory(prefix="filtermate-map-preview-") as folder:
+            path, unread = materialize_web_map(
+                layer, sample, columns, rows, lambda: bool(ended()), timeout=PREVIEW_TIMEOUT,
+                destination=str(Path(folder) / "preview.tif"), max_budget=PREVIEW_SIDE ** 2)
+            visible = _has_visible_pixel(path)
+    except (OSError, RuntimeError, ValueError):
+        observe()
+        return dict(evidence, status="unverified", note="QGIS could not obtain a map preview within the check limits.")
+    if unread:
+        return dict(evidence, status="partial_image", missing_requests=unread,
+                    note="The map drew some pixels. Some requests needed for the preview failed.")
+    if not visible:
+        return dict(evidence, status="blank_sample", note="QGIS obtained no visible pixels in this preview.")
+    return dict(evidence, status="image_rendered", note="QGIS drew visible pixels in this preview of a rendered map.")

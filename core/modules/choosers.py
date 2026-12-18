@@ -1,0 +1,252 @@
+# -*- coding: utf-8 -*-
+"""The widgets of a duo that choose one thing or show it: a list to pick from, a period, the card of one feature, the
+list of those left (the mockup of 16/12/2026). Custom panels only; independent of QGIS and Qt.
+
+``pick``, ``record`` and ``results`` choose a feature by its ``key``, a field each feature has its own value of; a list
+whose key is its field chooses a value instead, as « Port » among the districts written on the places.
+"""
+from __future__ import annotations
+
+from typing import Any, Callable, Dict, List, NamedTuple, Optional
+
+from . import periods
+from .errors import WidgetError
+from .map_choice import condition_map_choice
+
+PICK, PERIOD, RECORD, RESULTS = "pick", "period", "record", "results"
+CHOOSE_ONE = (PICK, RECORD, RESULTS)
+CHOOSERS = (PICK, PERIOD, RECORD, RESULTS)
+CARDS = (RECORD, RESULTS)  # two views of one choice: the line clicked in the results is the one the card shows
+MAX_FIELDS, MAX_COLUMNS, MAX_RELATED = 12, 3, 3
+MAX_AMONG = 50
+MAX_NAME, MAX_FIELD, MAX_SUBTITLE = 200, 200, 2000
+LEAST_LINES, LINES, MOST_LINES = 3, 5, 50
+# What the results are sorted by, beside their fields: no field is named so
+TITLE, RELATED = ":title", ":related"
+
+Quote = Callable[[Any], str]
+
+
+class FieldWords(NamedTuple):
+    """How a field is named, and whether it holds days."""
+
+    label: str
+    date: bool = False
+
+
+def _text(value: Any, most: int) -> str:
+    return value.strip() if isinstance(value, str) and 0 < len(value.strip()) <= most else ""
+
+
+def _plain(value: Any) -> bool:
+    """A text, a number, yes or no: what a field holds and a filter can compare."""
+    return isinstance(value, (str, int, float)) and value == value
+
+
+def _names(values: Any, most: int) -> List[str]:
+    return list(dict.fromkeys(text for text in (_text(value, MAX_FIELD) for value in values) if text))[:most] \
+        if isinstance(values, (list, tuple)) else []
+
+
+def _choice(stored: Dict[str, Any]) -> Dict[str, Any]:
+    """The feature chosen and the name it is told by; one at most."""
+    chosen = stored.get("chosen")
+    chosen = [value for value in chosen if _plain(value)][:1] if isinstance(chosen, (list, tuple)) else []
+    return dict(chosen=chosen, **({"name": str(stored.get("name") or "")[:MAX_NAME]} if chosen else {}))
+
+
+def _related(stored: Any, own_layer: str, most: int) -> Optional[Dict[str, Any]]:
+    """The layer linked to a feature that a widget tells something of; None without one."""
+    if not isinstance(stored, dict) or not _text(stored.get("layer_id"), MAX_FIELD) or stored["layer_id"] == own_layer:
+        return None
+    found = dict(layer_id=stored["layer_id"], layer_name=str(stored.get("layer_name") or ""),
+                 fields=_names(stored.get("fields"), most))
+    if _text(stored.get("title"), MAX_FIELD):
+        found["title"] = _text(stored["title"], MAX_FIELD)  # what the results call them
+    field, among = _text(stored.get("field"), MAX_FIELD), stored.get("among")
+    among = list(dict.fromkeys(value for value in among if _plain(value))) if isinstance(among, (list, tuple)) else []
+    if field and among:
+        found.update(field=field, among=among[:MAX_AMONG])
+    return found
+
+
+def _made(entry: Dict[str, Any], clean: Callable, problem: str, **stored: Any) -> Dict[str, Any]:
+    row = clean(stored, entry)
+    if row is None:
+        raise WidgetError(problem)
+    return row
+
+
+# --- pick: a list to choose from -------------------------------------------------------------------
+
+
+def make_pick(entry: Dict[str, Any], key: str = "", chosen: Any = (), name: str = "", **_args: Any) -> Dict[str, Any]:
+    return _made(entry, clean_pick, "A list to choose from needs a field, and the key of its layer.",
+                 key=key or entry.get("field"), chosen=list(chosen or ()), name=name)
+
+
+def clean_pick(stored: Dict[str, Any], entry: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    key = _text(stored.get("key"), MAX_FIELD)
+    return dict(entry, key=key, **_choice(stored)) if key and entry.get("field") else None
+
+
+def condition_one(row: Dict[str, Any], quote_field: Quote, quote_value: Quote) -> str:
+    """The feature (or the value) chosen; "" for none."""
+    return condition_map_choice(dict(row, field=row["key"]), quote_field, quote_value)
+
+
+def summary_pick(row: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
+    return dict(field=row["field"], key=row["key"], chosen=_told(row, share_values))
+
+
+def _told(row: Dict[str, Any], share_values: bool) -> Any:
+    return (row.get("name") or row["chosen"][0] if share_values else 1) if row.get("chosen") else None
+
+
+def by_value(row: Dict[str, Any]) -> bool:
+    """Whether a list chooses a value several features may have, not one feature."""
+    return row.get("kind") == PICK and row.get("key") == row.get("field")
+
+
+# --- period: the dates of a field ------------------------------------------------------------------
+
+
+def make_period(entry: Dict[str, Any], low: Any = None, high: Any = None, preset: str = "", **_args: Any
+                ) -> Dict[str, Any]:
+    return _made(entry, clean_period, "A period needs a field of dates.", low=low, high=high, preset=preset)
+
+
+def clean_period(stored: Dict[str, Any], entry: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """« 30 days » is the last thirty whenever the panel is read: its days are counted again from today, and Filter
+    writes them when they changed."""
+    if not entry.get("field"):
+        return None
+    low, high = periods.day_of(stored.get("low")), periods.day_of(stored.get("high"))
+    if low and high and low > high:
+        low, high = high, low
+    if (low or high) and stored.get("preset") in periods.PRESETS:
+        low, high = periods.bounds(stored["preset"], periods.today())
+        return dict(entry, low=low, high=high, preset=stored["preset"])
+    return dict(entry, low=low, high=high)
+
+
+def condition_period(row: Dict[str, Any], quote_field: Quote, quote_value: Quote) -> str:
+    """Up to the end of the last day: a date and time of that day is in the period."""
+    field = quote_field(row["field"])
+    parts = [f"{field} >= {quote_value(row['low'])}"] if row.get("low") else []
+    if row.get("high"):
+        parts.append(f"{field} < {quote_value(periods.after(row['high']))}")
+    return " AND ".join(parts)
+
+
+def summary_period(row: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
+    told = dict(field=row["field"], chosen=bool(row.get("low") or row.get("high")))
+    if share_values:
+        told.update(low=row.get("low"), high=row.get("high"))
+    return told
+
+
+# --- record: one feature ---------------------------------------------------------------------------
+
+
+def make_record(entry: Dict[str, Any], key: str = "", fields: Any = (), subtitle: str = "", related: Any = None,
+                chosen: Any = (), name: str = "", **_args: Any) -> Dict[str, Any]:
+    return _made(entry, clean_record, "The card of a feature needs a field for its title, and the unique key of its "
+                 "layer.", key=key, fields=list(fields or ()), subtitle=subtitle, related=related,
+                 chosen=list(chosen or ()), name=name)
+
+
+def clean_record(stored: Dict[str, Any], entry: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    key = _text(stored.get("key"), MAX_FIELD)
+    if not key or not entry.get("field"):
+        return None
+    row = dict(entry, key=key, fields=_names(stored.get("fields"), MAX_FIELDS), **_choice(stored))
+    return _completed(row, stored, MAX_RELATED)
+
+
+def _completed(row: Dict[str, Any], stored: Dict[str, Any], most: int) -> Dict[str, Any]:
+    subtitle, related = _text(stored.get("subtitle"), MAX_SUBTITLE), _related(
+        stored.get("related"), row.get("layer_id", ""), most)
+    row.update({name: value for name, value in (("subtitle", subtitle), ("related", related)) if value})
+    return row
+
+
+def summary_record(row: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
+    told = dict(field=row["field"], fields=list(row["fields"]), chosen=_told(row, share_values))
+    if row.get("related"):
+        told["related"] = row["related"]["layer_name"]
+    return told
+
+
+# --- results: the features left --------------------------------------------------------------------
+
+
+def make_results(entry: Dict[str, Any], key: str = "", fields: Any = (), related: Any = None, sort: str = "",
+                 descending: Any = None, lines: int = LINES, chosen: Any = (), name: str = "",
+                 **_args: Any) -> Dict[str, Any]:
+    """``sort``: ``TITLE``, ``RELATED`` or one of ``fields``; by what is linked when nothing is said, the most first."""
+    sort = sort or (RELATED if related else TITLE)
+    descending = sort != TITLE if descending is None else descending
+    return _made(entry, clean_results, "The results need a field for their names, and the unique key of their layer.",
+                 key=key, fields=list(fields or ()), related=related, sort=sort, descending=descending, lines=lines,
+                 chosen=list(chosen or ()), name=name)
+
+
+def clean_results(stored: Dict[str, Any], entry: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    key = _text(stored.get("key"), MAX_FIELD)
+    if not key or not entry.get("field"):
+        return None
+    row = _completed(dict(entry, key=key, fields=_names(stored.get("fields"), MAX_COLUMNS), **_choice(stored)),
+                     stored, 0)
+    row.pop("subtitle", None)
+    sort, lines = stored.get("sort"), stored.get("lines")
+    if sort not in row["fields"]:
+        sort = {"title": TITLE, "related": RELATED}.get(sort, sort)  # as they were first written
+    row["sort"] = sort if sort in row["fields"] or sort == RELATED and row.get("related") else TITLE
+    row["descending"] = bool(stored.get("descending"))
+    row["lines"] = max(LEAST_LINES, min(MOST_LINES, lines)) if isinstance(lines, int) and not isinstance(
+        lines, bool) else LINES
+    return row
+
+
+def summary_results(row: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
+    told = summary_record(row, share_values)
+    told.update(sort=row["sort"].lstrip(":"), descending=row["descending"])
+    return told
+
+
+# --- what they read together -----------------------------------------------------------------------
+
+
+def same_choice(row: Dict[str, Any], other: Dict[str, Any]) -> bool:
+    """Whether two widgets show one choice: the results and the card of a feature of the same layer."""
+    return (row.get("kind") in CARDS and other.get("kind") in CARDS and row.get("layer_id") == other.get("layer_id")
+            and row.get("key") == other.get("key"))
+
+
+def under(row: Dict[str, Any], rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The lists under ``row`` in the same card: its district chosen, the places to choose from are those of it. What
+    they chose says nothing of the districts to choose from, and goes when another one is chosen."""
+    if row.get("kind") != PICK or not row.get("card"):
+        return []
+    place = next((index for index, other in enumerate(rows) if other.get("id") == row.get("id")), len(rows))
+    found = []
+    for other in rows[place + 1:]:
+        if other.get("card") != row["card"]:
+            break
+        if other.get("kind") == PICK:
+            found.append(other)
+    return found
+
+
+def other_views(row: Dict[str, Any], rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The results and the cards that show the choice of ``row`` and hold one of their own: a feature is chosen in one
+    of them, the others follow it and ask nothing else."""
+    return [other for other in rows if other.get("id") != row.get("id") and same_choice(row, other)
+            and other.get("chosen")]
+
+
+def choose(row: Dict[str, Any], key: Any = None, name: str = "") -> Dict[str, Any]:
+    """``row`` with another choice; None for none."""
+    row = {field: value for field, value in row.items() if field != "name"}
+    return dict(row, chosen=[key], name=str(name)[:MAX_NAME]) if key is not None else dict(row, chosen=[])

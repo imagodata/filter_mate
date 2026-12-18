@@ -8,6 +8,7 @@ from typing import Any, Dict, Iterable, Mapping, Optional, Sequence, Tuple
 VERSION = 1
 MAX_ITEMS = 512
 MAX_TEXT = 256
+MAX_PIXELS = 1000000  # a coordinate or a width of the panels window
 _EXPLORING_KINDS = ("vector", "raster", "point_cloud")
 
 
@@ -65,6 +66,47 @@ def clean(value: Any) -> dict:
     groups = value.get("groups")
     if isinstance(groups, dict):
         out["groups"] = {kind: _names(groups[kind]) for kind in _EXPLORING_KINDS if kind in groups}
+    window = _window(value.get("window"), {name for names in out["panels"] for name in names})
+    if window is not None:
+        out["window"] = window
+    return out
+
+
+def _pixels(value: Any) -> Optional[int]:
+    if isinstance(value, bool) or not isinstance(value, int) or abs(value) > MAX_PIXELS:
+        return None
+    return value
+
+
+def _window(value: Any, in_panels: set) -> Optional[dict]:
+    """The panels window (core/modules/panels_window.py): the panels it holds in their order, not one that is in a
+    panel of QGIS too; the width of each column (none when they cannot be told apart); where it stands, maximized or
+    full screen; in columns or in zones. None when there is nothing of it to read."""
+    if not isinstance(value, dict):
+        return None
+    raw = value.get("members")
+    names = [name for name in raw[:MAX_ITEMS]] if isinstance(raw, (list, tuple)) else []
+    sizes = value.get("sizes")
+    widths = [_pixels(size) for size in sizes] if isinstance(sizes, (list, tuple)) and len(sizes) == len(names) else []
+    members, kept = [], []
+    for index, name in enumerate(names):
+        if isinstance(name, str) and 0 < len(name) <= MAX_TEXT and name not in members and name not in in_panels:
+            members.append(name)
+            kept.append(widths[index] if widths else None)
+    out = {"members": members, "sizes": kept if kept and all(size is not None and size >= 0 for size in kept) else []}
+    geometry = value.get("geometry")
+    if isinstance(geometry, (list, tuple)) and len(geometry) == 4:
+        rect = [_pixels(item) for item in geometry]
+        if all(item is not None for item in rect) and rect[2] > 0 and rect[3] > 0:
+            out["geometry"] = rect
+    for flag in ("maximized", "full_screen"):
+        out[flag] = value.get(flag) is True
+    if value.get("layout") in ("columns", "zones"):  # core/modules/panels_window.LAYOUTS; zones when absent
+        out["layout"] = value["layout"]
+    from .panels_window import clean_adjustments
+    zones = clean_adjustments(value.get("zones"))
+    if zones:  # what the user set in zones: orders, spans and heights of tiles, the width of the rail
+        out["zones"] = zones
     return out
 
 

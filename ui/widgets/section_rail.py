@@ -7,12 +7,14 @@
 * A click on a chip opens its section. A chip is dragged along the rail to put the sections in another order, and
   onto another rail to move its section there (the rail says which sections it takes).
 * The names of the sections are never translated, as on the headers before.
+* A project has as many custom panels as wanted: the chips the rail has no room for are behind a button at its end,
+  « » », whose menu names them. The open section keeps its chip, and the sections of FilterMate keep theirs.
 
 The order and the moves are plain rules (``drop_index``, ``moved``, ``parse_order``); the widget is at the end.
 """
 from __future__ import annotations
 
-from typing import Any, Callable, Iterable, List, Optional, Sequence
+from typing import Any, Callable, Iterable, List, Mapping, Optional, Sequence
 
 from ..layout.section_registry import FieldView, REGISTRY
 
@@ -23,6 +25,7 @@ TITLES = FieldView("title")
 ICONS = FieldView("icon")
 RAIL_HEIGHT = 34  # as a section header
 CHIP_GAP = 6
+MORE_NAME, MORE_WIDTH = "pushButton_rail_more", 24
 ICON_SIZE = 16
 # A widget that decides by itself what a dragged chip does on it (a rail, a panel of sections, the dock) bears this
 # property; anywhere else in the application, the rail the chip comes from takes the drop (``_Catcher``).
@@ -44,6 +47,31 @@ def moved(order: Sequence[str], key: str, index: int) -> List[str]:
     others = [name for name in order if name != key]
     index = max(0, min(index, len(others)))
     return others[:index] + [key] + others[index:]
+
+
+def fitting(order: Sequence[str], widths: Mapping[str, int], room: int, more: int, gap: int = CHIP_GAP,
+            kept: Iterable[str] = ()) -> List[str]:
+    """The chips a rail ``room`` px wide shows, in their order: all of them when they fit, else those of ``kept`` and
+    as many others as fit beside the button of those left out, ``more`` px wide.
+
+    Args:
+        widths: The width each chip asks for.
+        kept: The chips shown whatever the room (the open section, the sections of FilterMate).
+    """
+    def length(names):
+        return sum(widths[name] + gap for name in names)
+
+    names = list(order)
+    if length(names) - gap <= room:
+        return names
+    always = set(kept)
+    chosen = [name for name in names if name in always]
+    for name in names:
+        if name not in always:
+            if length(chosen) + widths[name] + gap + more > room:
+                break  # the first ones, without a hole: what follows is in the menu, in the same order
+            chosen.append(name)
+    return [name for name in names if name in chosen]
 
 
 def parse_order(value: Any, known: Iterable[str]) -> List[str]:
@@ -71,7 +99,7 @@ def _rail_class():
     """The widget, made when Qt is there (the rules above are read without it)."""
     from qgis.PyQt.QtCore import QEvent, QMimeData, QObject, QPoint, QSize, Qt, QTimer, pyqtSignal
     from qgis.PyQt.QtGui import QDrag
-    from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QWidget
+    from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QMenu, QPushButton, QSizePolicy, QWidget
 
     class _Catcher(QObject):
         """While a chip is dragged: a widget of the application that knows nothing of sections (the map, another
@@ -146,6 +174,8 @@ def _rail_class():
             self._order: List[str] = []
             self._chips: dict = {}
             self._hidden: set = set()
+            self._measured = False
+            self._notes: dict = {}  # what the tooltip of a chip says below its name
             self._current: Optional[str] = None
             self._press: Any = None
             self._trailer: Any = None
@@ -163,6 +193,14 @@ def _rail_class():
             self._row = QHBoxLayout(self)
             self._row.setContentsMargins(0, 0, 0, 0)
             self._row.setSpacing(CHIP_GAP)
+            self._more = QPushButton("»", self)  # the chips without room, named in its menu
+            self._more.setObjectName(MORE_NAME)
+            self._more.setFixedSize(MORE_WIDTH, RAIL_HEIGHT)
+            self._more.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            self._more.hide()
+            self._more.clicked.connect(self._show_more)
+            self._over: List[str] = []  # the sections whose chip has no room, in order
+            self._row.addWidget(self._more)
             self._row.addStretch(1)
             self.setAcceptDrops(True)
             owner = self
@@ -216,12 +254,23 @@ def _rail_class():
                 if key not in self._chips:
                     self._chips[key] = self._make_chip(key)
                 else:
-                    self._chips[key].setToolTip(TITLES[key])
-                    self._chips[key].setAccessibleName(TITLES[key])
+                    self._name(key)
             self._order = order
             if self._current not in order:
                 self._current = None
             self._lay_out()
+
+        def set_notes(self, notes: Any) -> None:
+            """A line below the name of a section, in the tooltip of its chip: ``{key: line}``."""
+            self._notes = dict(notes)
+            for key in self._chips:
+                self._name(key)
+
+        def _name(self, key: str) -> None:
+            chip, note = self._chips[key], self._notes.get(key, "")
+            chip.setToolTip(TITLES[key] + ("\n" + note if note else ""))
+            chip.setAccessibleName(TITLES[key])
+            chip.setAccessibleDescription(note)
 
         def set_shown(self, key: str, shown: bool) -> None:
             """Hide the chip of a section that is turned off, or shown elsewhere."""
@@ -229,9 +278,7 @@ def _rail_class():
                 self._hidden.discard(key)
             else:
                 self._hidden.add(key)
-            chip = self._chips.get(key)
-            if chip is not None:
-                chip.setVisible(shown)
+            self._fit_chips()
 
         def set_current(self, key: Optional[str]) -> None:
             """The open section: its chip is checked and shows its name; None with none open."""
@@ -239,6 +286,74 @@ def _rail_class():
             for name, chip in self._chips.items():
                 chip.setChecked(name == self._current)
                 chip.setText(TITLES[name] if name == self._current else "")
+            self._fit_chips()
+
+        # --- more sections than room ----------------------------------------------------
+
+        def _beside_width(self) -> int:
+            """What stands beside the chips (the button that creates a panel, the label of AGENT), with its gaps."""
+            width = 0
+            for index in range(self._row.count()):
+                widget = self._row.itemAt(index).widget()
+                if (widget is None or widget is self._more or widget.isHidden()
+                        or widget in self._chips.values()):
+                    continue
+                width += max(widget.minimumSizeHint().width(), widget.minimumWidth()) + CHIP_GAP
+            return width
+
+        def _kept(self) -> List[str]:
+            return [key for key in self.shown_sections()
+                    if key == self._current or not (REGISTRY.get(key) is not None and REGISTRY.get(key).custom)]
+
+        def _fit_chips(self) -> None:
+            shown = self.shown_sections()
+            widths = {key: self._chips[key].sizeHint().width() for key in shown if key in self._chips}
+            shown = [key for key in shown if key in widths]
+            room = self.width() - self._beside_width()
+            inside = set(fitting(shown, widths, room, MORE_WIDTH, kept=self._kept()) if self._measured else shown)
+            self._over = [key for key in shown if key not in inside]
+            for key, chip in self._chips.items():
+                if chip.isHidden() == (key in inside):
+                    chip.setVisible(key in inside)
+            if self._more.isHidden() == bool(self._over):
+                self._more.setVisible(bool(self._over))
+            if self._over:
+                self._more.setToolTip("\n".join(TITLES[key] for key in self._over))
+                self._more.setAccessibleName(self._more.toolTip())
+
+        def overflow(self) -> List[str]:
+            """The sections whose chip is behind « » »."""
+            return list(self._over)
+
+        def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+            super().resizeEvent(event)
+            self._measured = True  # before its first size from its layout, a rail is 100 px wide: no room to judge by
+            self._fit_chips()
+
+        def minimumSizeHint(self) -> Any:  # noqa: N802 - Qt name
+            """The chips that stay whatever the room: the dock may be narrower than all its panels side by side."""
+            hint = super().minimumSizeHint()
+            kept = self._kept()
+            if len(kept) == len(self.shown_sections()):
+                return hint
+            width = sum(self._chips[key].sizeHint().width() + CHIP_GAP for key in kept if key in self._chips)
+            return QSize(min(hint.width(), width + MORE_WIDTH + CHIP_GAP + self._beside_width()), hint.height())
+
+        def more_menu(self) -> Any:
+            """The menu of « » »: the sections without a chip, by name."""
+            menu = QMenu(self)
+            for key in self._over:
+                action = menu.addAction(self._chips[key].icon(), TITLES[key])
+                action.setObjectName("action_rail_more_" + key)
+                action.triggered.connect(lambda _checked=False, name=key: self._on_clicked(name))
+            return menu
+
+        def _show_more(self) -> None:
+            menu = self.more_menu()
+            menu.aboutToHide.connect(menu.deleteLater)
+            from .bubble_menu import bubble
+            bubble(menu, self._more)
+            menu.popup(self._more.mapToGlobal(QPoint(0, self._more.height())))
 
         def trailer(self) -> Any:
             """A muted label at the right of the rail (where the requests of AGENT go)."""
@@ -298,8 +413,11 @@ def _rail_class():
 
         # --- the chips ------------------------------------------------------------------
 
+        def _new_chip(self) -> Any:
+            return QPushButton(self)
+
         def _make_chip(self, key: str) -> Any:
-            chip = QPushButton(self)
+            chip = self._new_chip()
             chip.setObjectName(CHIP_NAME)
             chip.setProperty("fm_section", key)
             chip.setCheckable(True)
@@ -329,6 +447,7 @@ def _rail_class():
                 self._row.insertWidget(position, chip)
                 chip.setVisible(key not in self._hidden)
             self.set_current(self._current)
+            self.updateGeometry()
 
         def _on_clicked(self, key: str) -> None:
             self.set_current(self._current)  # the click toggled the chip: what is open is said by the owner
@@ -497,8 +616,11 @@ def _rail_class():
             from another one. True when it was taken."""
             if not self.takes(key, source):
                 return False
-            centres = [self._chips[name].geometry().center().x() for name in self.shown_sections() if name != key]
-            index = drop_index(centres, x)
+            shown = [name for name in self.shown_sections() if name != key]
+            visible = [name for name in shown if name not in self._over]
+            at = drop_index([self._chips[name].geometry().center().x() for name in visible], x)
+            # Its place among all the sections shown, those behind « » » included
+            index = shown.index(visible[at]) if at < len(visible) else (shown.index(visible[-1]) + 1 if visible else 0)
             if source is self:
                 self.move(key, index)
             else:
@@ -511,10 +633,15 @@ def _rail_class():
 _SECTION_RAIL = None
 
 
-def make_rail(parent: Any = None, accepts: Optional[Callable[[str], bool]] = None,
-              dark: Optional[Callable[[], bool]] = None, icons: Any = None) -> Any:
-    """A rail of sections (the class is made once, when Qt is there)."""
+def rail_class() -> Any:
+    """The class of the rails, for the row of tabs that extends it (ui/widgets/duo_tabs.py)."""
     global _SECTION_RAIL
     if _SECTION_RAIL is None:
         _SECTION_RAIL = _rail_class()
-    return _SECTION_RAIL(parent, accepts, dark, icons)
+    return _SECTION_RAIL
+
+
+def make_rail(parent: Any = None, accepts: Optional[Callable[[str], bool]] = None,
+              dark: Optional[Callable[[], bool]] = None, icons: Any = None) -> Any:
+    """A rail of sections (the class is made once, when Qt is there)."""
+    return rail_class()(parent, accepts, dark, icons)

@@ -123,7 +123,7 @@ def chat(policy, accept=True):
 
     transport, listener = Transport(), Listener(accept)
     engine = box["engine"] = ChatEngine(session, executor, transport, listener, Checkpoint(), policy=policy,
-                                        auto_offer=auto_offer)
+                                        auto_offer=auto_offer, respond_system="Read-only index")
     return engine, session, executor, transport, listener, ran, offered
 
 
@@ -179,6 +179,29 @@ def test_the_answer_mode_still_refuses_a_change():
 def test_the_answer_mode_still_reads():
     answers, ran, _listener, _offered, _session, _transport = play(policy_of("respond"), sample(5))
     assert not answers[0].is_error and ran
+
+
+def test_a_mode_change_updates_the_schema_of_the_next_request():
+    policy = policy_of("act")
+    engine, session, _executor, transport, _listener, _ran, _offered = chat(policy)
+    engine.send("Inspect the project")
+    first = json.loads(transport.starts[0][0].body)
+    assert {tool["name"] for tool in first["tools"]} == {"describe_layer", "apply_filter"}
+
+    policy.set_posture("respond")
+    policy.set_level(posture_level("respond"))
+    engine.update_context("Respond to the same question")
+    now = json.loads(transport.starts[-1][0].body)
+    assert [tool["name"] for tool in now["tools"]] == ["describe_layer"]
+    assert "Read-only index" in str(now["system"])
+    assert "apply_filter" in session.tool_names
+
+    policy.set_posture("propose")
+    policy.set_level(posture_level("propose"))
+    engine.update_context("Prepare a proposal")
+    again = json.loads(transport.starts[-1][0].body)
+    assert {tool["name"] for tool in again["tools"]} == {"describe_layer", "apply_filter"}
+    assert "Read-only index" not in str(again["system"])
 
 
 @pytest.mark.parametrize("posture", ["propose", "act"])

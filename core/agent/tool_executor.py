@@ -268,13 +268,14 @@ class ToolExecutor:
         name = gate.name if refused_as_connector else call.name
         return ToolResultPart(call.call_id, policy.refusal_text(name, call.arguments), is_error=True)
 
-    def execute(self, call: ToolCallPart) -> ToolResultPart:
+    def execute(self, call: ToolCallPart, *, handler: Optional[Handler] = None) -> ToolResultPart:
         """Result of ``call``; never raises, a model reads its mistakes and corrects them."""
         def failure(message: str) -> ToolResultPart:
             return ToolResultPart(call.call_id, message, is_error=True)
 
         tool = self._tools.get(call.name)
-        handler = self._handlers.get(call.name)
+        if handler is None:
+            handler = self._handlers.get(call.name)
         if tool is None and call.name in self._held:
             # The skills by name: the list of load_skill does not say which tool comes with which (2026-11-13).
             skills = " or ".join(f'"{name}"' for name in self._held[call.name])

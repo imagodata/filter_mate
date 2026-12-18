@@ -123,6 +123,12 @@ _PREFILTER = '("t"."geom" && (SELECT ST_Extent(g) FROM "s"."a" AS __source WHERE
     (f"(\"pk\" IN (1, 2)) AND ({_EXISTS_A})", False),           # a key list beside it
     (f"(\"nature\" = 'x') AND ({_EXISTS_A})", False),
     (f"({_EXISTS_A}) OR ({_EXISTS_B})", False),
+    (f"({_EXISTS_A}) AND NOT ({_EXISTS_B})", True),
+    (f"({_EXISTS_A}) AND NOT EXISTS (SELECT 1 FROM \"s\".\"b\" AS __source)", True),
+    # 2026-12-17: a NOT that covers more than one EXISTS: the chain would negate, or not, the wrong one
+    (f"NOT ({_EXISTS_A} AND {_EXISTS_B})", False),
+    (f"({_EXISTS_A}) AND NOT ({_PREFILTER} AND {_EXISTS_B})", False),
+    (f"NOT (NOT {_EXISTS_A})", False),
     ('"pk" IN (1, 2)', False),
     ("", False),
 ])
@@ -138,8 +144,28 @@ def test_is_exists_conjunction(expression, expected):
     ('("a" = 1) OR ("b" = 2)', "AND", '"b" = 2', '(("a" = 1) OR ("b" = 2)) AND ("b" = 2)'),
     ('("a" = 1) AND NOT ("b" = 2)', "AND", '"b" = 2', '(("a" = 1) AND NOT ("b" = 2)) AND ("b" = 2)'),
     ('"a" = 1', "AND NOT", '"a" = 1', '("a" = 1) AND NOT ("a" = 1)'),
+    # 2026-12-17: taken out once is enough
+    ('("a" = 1) AND NOT ("b" = 2)', "AND NOT", '"b" = 2', '("a" = 1) AND NOT ("b" = 2)'),
+    ('(("a" = 1) AND NOT ("b" = 2)) AND NOT ("c" = 3)', "AND NOT", '"b" = 2',
+     '(("a" = 1) AND NOT ("b" = 2)) AND NOT ("c" = 3)'),
+    ('NOT (\n"b" = 2\n)', "AND NOT", '"b" = 2', 'NOT (\n"b" = 2\n)'),
+    ('("a" = 1) OR ("b" = 2)', "AND NOT", '"b" = 2', '(("a" = 1) OR ("b" = 2)) AND NOT ("b" = 2)'),
+    ('("a" = 1) AND NOT ("b" = 2)', "AND NOT", '"c" = 3', '(("a" = 1) AND NOT ("b" = 2)) AND NOT ("c" = 3)'),
+    # NOT binds the first group only
+    ('NOT ("b" = 2) OR ("c" = 3)', "AND NOT", '("b" = 2) OR ("c" = 3)',
+     '(NOT ("b" = 2) OR ("c" = 3)) AND NOT (("b" = 2) OR ("c" = 3))'),
+    ('"a" = 1 OR "b" = 2 AND "c" = 3', "AND", '"c" = 3', '("a" = 1 OR "b" = 2 AND "c" = 3) AND ("c" = 3)'),
     ("\"n\" = 'x AND y'", "AND", "\"n\" = 'x", "(\"n\" = 'x AND y') AND (\"n\" = 'x)"),    # literals stay whole
     ('"a" = 1', "OR", '"a" = 2', '("a" = 1) OR ("a" = 2)'),
+    # the same filter again, its own AND NOT or AND at its top level (a Disjoint, an Intersects on PostgreSQL)
+    ('("g" IS NOT NULL AND NOT EXISTS (SELECT 1))', "AND", '("g" IS NOT NULL AND NOT EXISTS (SELECT 1))',
+     '("g" IS NOT NULL AND NOT EXISTS (SELECT 1))'),
+    ('"g" && (SELECT 1) AND EXISTS (SELECT 2)', "AND", '"g" && (SELECT 1) AND EXISTS (SELECT 2)',
+     '"g" && (SELECT 1) AND EXISTS (SELECT 2)'),
+    # a comment at the end of a filter does not take the parenthesis that closes it
+    ('"a" = 1 -- mine', "AND NOT", '"b" = 2', '("a" = 1 -- mine\n) AND NOT ("b" = 2)'),
+    ('"a" = 1 -- mine\n', "AND", '"b" = 2 -- theirs', '("a" = 1 -- mine\n) AND ("b" = 2 -- theirs\n)'),
+    ("\"a\" = '-- no comment'", "OR", '"b" = 2', "(\"a\" = '-- no comment') OR (\"b\" = 2)"),
 ])
 def test_combine_target_subset_adds_no_duplicate(old, operator, new, expected):
     from filtermate_core.filter.expression_combiner import combine_target_subset

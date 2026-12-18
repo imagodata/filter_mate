@@ -41,6 +41,42 @@ def rows(monkeypatch):
     monkeypatch.setattr(modules_tools.rows, "create_row", create_row)
 
 
+# --- the panel it opens with ---------------------------------------------------------------------------------------
+
+def test_a_panel_is_made_to_open_with_another_in_the_other_stack(dock):  # noqa: F811
+    title = dock.saved["modules"][0]["title"]  # m1, in the lower stack
+    made = run(dock, "create_module", title="Above", duo=title)
+    assert (made["module"]["place"], made["module"]["duo"]) == ("top", "m1")
+    assert made["modules"][0]["duo"] == made["module"]["id"]
+    assert model.duos(dock.saved["modules"]) == {made["module"]["id"]: "m1"}
+
+
+def test_a_duo_is_changed_and_taken_back(dock):  # noqa: F811
+    above = run(dock, "create_module", title="Above", place="top")["module"]["id"]
+    assert "duo" not in run(dock, "set_module", module_id=above, title="On top")["module"]
+    assert run(dock, "set_module", module_id="m1", duo=above)["module"]["duo"] == above
+    assert run(dock, "set_module", module_id="m1", auto=True)["module"]["duo"] == above  # not said: kept
+    assert "duo" not in run(dock, "set_module", module_id=above, duo="")["module"]
+
+
+def test_a_panel_takes_the_place_of_exploring_above_filtering(dock):  # noqa: F811
+    made = run(dock, "create_module", title="Types", duo="FILTERING")["module"]
+    assert (made["place"], made["duo"]) == ("top", "filtering")
+    assert model.explorers(dock.saved["modules"]) == [made["id"]]
+    assert run(dock, "set_module", module_id=made["id"], duo="m1")["module"]["duo"] == "m1"
+    assert run(dock, "set_module", module_id=made["id"], duo="filtering")["module"]["duo"] == "filtering"
+    with pytest.raises(ToolFailure, match="upper stack"):
+        run(dock, "set_module", module_id="m1", duo="filtering")
+
+
+def test_two_panels_of_the_same_stack_are_refused_as_a_duo(dock):  # noqa: F811
+    with pytest.raises(ToolFailure, match="upper stack"):
+        run(dock, "create_module", title="Below", place="bottom", duo="m1")
+    assert len(dock.saved["modules"]) == 1
+    for name, given in (("create_module", {"title": "A", "duo": "m1"}), ("set_module", {"module_id": "m1", "duo": ""})):
+        assert validate(given, chat_tool(name).input_schema) == []
+
+
 # --- the layout of a panel -----------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("name, given", [
@@ -54,10 +90,10 @@ def test_the_layout_of_a_panel_is_an_argument_its_tools_list(name, given):
 
 
 def test_a_panel_is_made_with_the_layout_asked_and_says_it(dock):  # noqa: F811
-    made = run(dock, "create_module", title="Groups", layout="groups")
-    assert dock.saved["modules"][-1]["layout"] == "groups"
-    assert made["module"]["layout"] == "groups"
-    assert made["modules"][0]["layout"] == "rows"  # the panel that was there, in rows as every panel is at first
+    made = run(dock, "create_module", title="Rows", layout="rows")
+    assert dock.saved["modules"][-1]["layout"] == "rows"
+    assert made["module"]["layout"] == "rows"
+    assert made["modules"][0]["layout"] == "groups"  # the panel that was there, in cards as every panel is at first
 
 
 def test_the_layout_of_a_panel_is_changed(dock):  # noqa: F811
@@ -97,3 +133,182 @@ def test_two_panels_of_the_same_title_are_told_apart_by_their_id(dock, rows):  #
     with pytest.raises(ToolFailure, match=r"m1 \(Zones\), m2 \(Zones\)"):
         run(dock, "create_widget", module="Zones", **RANGE)
     assert run(dock, "create_widget", module="m2", **RANGE)["widget"]["id"] == "m2.w1"
+
+
+# --- a widget asked without a panel (2026-12-13: the widgets live in the panels) -----------------------------------
+
+def test_a_widget_without_a_panel_goes_to_the_custom_panel_open(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = "m1"
+    made = run(dock, "create_widget", **RANGE)
+    assert made["module"]["id"] == "m1" and made["widget"]["id"] == "m1.w1"
+    assert "Zones (m1)" in made["note"]
+    assert [tab["id"] for tab in dock.saved["modules"]] == ["m1"]
+
+
+@pytest.mark.parametrize("open_id", [None, "m9", MagicMock()])  # none open, one gone, a controller that cannot say
+def test_a_widget_without_a_panel_open_makes_a_panel_named_after_its_layer(dock, rows, open_id):  # noqa: F811
+    dock._fm_modules.active_id.return_value = open_id
+    made = run(dock, "create_widget", **dict(RANGE, layer="communes de la Haute-Garonne"))
+    panel = dock.saved["modules"][-1]
+    assert [tab["id"] for tab in dock.saved["modules"]] == ["m1", "m2"]
+    assert panel["title"] == "communes de la Haute-Gar"[:model.MAX_TITLE] and "auto" not in panel
+    assert [row["id"] for row in panel["rows"]] == ["m2.w1"]
+    # Nothing applied yet: the panel reads as one made in the dock, with nothing to apply
+    assert panel["applied"] == {} and panel["applied_settings"] == modules_tools.settings(dict(panel, rows=[]))
+    assert made["module"]["id"] == "m2" and made["widget"]["id"] == "m2.w1"
+    assert "new custom panel" in made["note"] and "(m2)" in made["note"]
+    dock._fm_modules.save.assert_called_once()  # the panel and its widget, saved as one change
+
+
+def test_a_widget_named_to_a_panel_says_no_more_than_before(dock, rows):  # noqa: F811
+    assert "note" not in run(dock, "create_widget", module="m1", **RANGE)
+
+
+def test_a_widget_without_a_panel_is_refused_as_any_when_the_panels_are_full(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    dock.saved["modules"] = [dict(TAB_OF(n)) for n in range(1, model.MAX_MODULES + 1)]
+    with pytest.raises(ToolFailure, match=str(model.MAX_MODULES)):
+        run(dock, "create_widget", **RANGE)
+    assert len(dock.saved["modules"]) == model.MAX_MODULES
+    dock._fm_modules.save.assert_not_called()
+
+
+def test_a_widget_without_a_panel_is_refused_while_the_layout_is_edited(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    dock._fm_layout_editor.editing = True
+    with pytest.raises(ToolFailure, match="rearranging"):
+        run(dock, "create_widget", **RANGE)
+    dock._fm_modules.save.assert_not_called()
+
+
+def test_a_widget_open_panel_full_is_refused_rather_than_sent_elsewhere(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = "m1"
+    for _ in range(model.MAX_ROWS):
+        run(dock, "create_widget", module="m1", **RANGE)
+    with pytest.raises(ToolFailure, match=str(model.MAX_ROWS)):
+        run(dock, "create_widget", **RANGE)
+    assert [tab["id"] for tab in dock.saved["modules"]] == ["m1"]
+
+
+def test_the_widgets_of_a_request_without_a_panel_go_to_one_panel(dock, rows):  # noqa: F811
+    """Review of 2026-12-13: the panel made was not open, and each create_widget of the request made one more, all of
+    the same title (module="communes" ambiguous then). The skill asks three or four widgets a request."""
+    dock._fm_modules.active_id.return_value = None
+    turn = {}
+    tools = lambda: modules_tools.ModuleTools(dock, MagicMock(), turn)  # noqa: E731 - one per call, as the chat
+    first = tools().run("create_widget", dict(RANGE, field="pop"))
+    second = tools().run("create_widget", dict(RANGE, field="area"))
+    third = tools().run("create_widget", dict(RANGE, field="density"))
+    assert [tab["id"] for tab in dock.saved["modules"]] == ["m1", "m2"]
+    assert [row["id"] for row in dock.saved["modules"][1]["rows"]] == ["m2.w1", "m2.w2", "m2.w3"]
+    assert "new custom panel" in first["note"] and "(m2)" in first["note"]
+    assert all("communes (m2)" in made["note"] and "before in this request" in made["note"] for made in (second, third))
+
+
+def test_the_panel_of_the_request_wins_over_the_one_the_dock_shows_meanwhile(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    turn = {}
+    modules_tools.ModuleTools(dock, MagicMock(), turn).run("create_widget", dict(RANGE, field="pop"))
+    dock._fm_modules.active_id.return_value = "m1"  # the user opened another panel during the request
+    made = modules_tools.ModuleTools(dock, MagicMock(), turn).run("create_widget", dict(RANGE, field="area"))
+    assert made["module"]["id"] == "m2" and [row["id"] for row in dock.saved["modules"][0]["rows"]] == []
+
+
+def test_the_panel_open_at_the_first_widget_of_a_request_takes_the_next_ones(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = "m1"
+    turn = {}
+    modules_tools.ModuleTools(dock, MagicMock(), turn).run("create_widget", dict(RANGE, field="pop"))
+    dock._fm_modules.active_id.return_value = None
+    made = modules_tools.ModuleTools(dock, MagicMock(), turn).run("create_widget", dict(RANGE, field="area"))
+    assert made["module"]["id"] == "m1" and [tab["id"] for tab in dock.saved["modules"]] == ["m1"]
+
+
+def test_the_panel_of_the_request_removed_since_is_not_taken(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    turn = {"panel": "m5"}
+    made = modules_tools.ModuleTools(dock, MagicMock(), turn).run("create_widget", RANGE)
+    assert made["module"]["id"] == "m2" and "new custom panel" in made["note"] and turn == {"panel": "m2"}
+
+
+def test_requests_apart_keep_nothing_of_each_other(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    run(dock, "create_widget", **RANGE)
+    run(dock, "create_widget", **RANGE)
+    assert [tab["id"] for tab in dock.saved["modules"]] == ["m1", "m2", "m3"]
+
+
+def test_the_panel_made_for_a_widget_is_opened_as_the_panels_of_a_card(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    dock._fm_sections = MagicMock()
+    run(dock, "create_widget", **RANGE)
+    dock._fm_sections.open_section.assert_called_once_with("module_m2")
+    dock._fm_modules.section_opened.assert_called_once_with("module_m2")
+    dock._fm_sections.reset_mock()
+    dock._fm_modules.active_id.return_value = "m2"
+    run(dock, "create_widget", **RANGE)  # to the panel open: nothing more is opened
+    dock._fm_sections.open_section.assert_not_called()
+
+
+def test_a_panel_that_does_not_open_is_no_failure_of_the_widget(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    dock._fm_sections = MagicMock()
+    dock._fm_sections.open_section.side_effect = RuntimeError("no dock")
+    made = run(dock, "create_widget", **RANGE)
+    assert made["widget"]["id"] == "m2.w1"
+
+
+def test_the_panels_full_without_one_open_the_refusal_says_to_name_one(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    dock.saved["modules"] = [dict(TAB_OF(n)) for n in range(1, model.MAX_MODULES + 1)]
+    with pytest.raises(ToolFailure, match=r"no custom panel is open: name one with module \(m1 \(Panel 1\), m2 \(Panel 2\)"):
+        run(dock, "create_widget", **RANGE)
+
+
+def test_the_panel_open_full_the_refusal_names_it_and_says_what_to_do(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = "m1"
+    for _ in range(model.MAX_ROWS):
+        run(dock, "create_widget", module="m1", **RANGE)
+    with pytest.raises(ToolFailure, match=r"Zones \(m1\) holds 12 widgets already: name another panel with module"):
+        run(dock, "create_widget", **RANGE)
+
+
+def test_a_bare_widget_id_is_refused_with_the_scoped_form(dock, rows):  # noqa: F811
+    with pytest.raises(ToolFailure, match=r"m1\.w1"):
+        run(dock, "remove_widget", widget_id="w1")
+    dock._fm_modules.save.assert_not_called()
+
+
+def TAB_OF(number):
+    return {"id": f"m{number}", "title": f"Panel {number}", "place": "bottom", "icon": model.DEFAULT_ICON, "rows": []}
+
+
+# --- the widgets that choose one thing, or show it ------------------------------------------------------------------
+
+def test_the_options_of_a_widget_reach_the_row(dock, monkeypatch):  # noqa: F811
+    asked = []
+
+    def create_row(modules, module_id, **arguments):
+        asked.append(arguments)
+        raise modules_tools.WidgetError("stop")
+    monkeypatch.setattr(modules_tools.rows, "create_row", create_row)
+    options = {"fields": ["type"], "related": {"layer": "visits", "title": "visits"}, "sort": "related", "lines": 5}
+    given = dict(module="m1", kind="results", layer="places", field="name", options=options)
+    assert validate(given, chat_tool("create_widget").input_schema) == []
+    with pytest.raises(ToolFailure, match="stop"):
+        run(dock, "create_widget", **given)
+    assert asked == [dict(options, kind="results", layer="places", field="name")]
+
+
+@pytest.mark.parametrize("kind, options, said", [
+    ("pick", {"fields": ["a"]}, "pick takes these options: key, card; not fields"),
+    ("chart", {"chosen": ["a"]}, "chart takes these options: card; not chosen"),
+    ("period", {"project": 1, "modules": []}, "period takes these options: card; not modules, project"),
+    ("record", {"related": {"fields": ["a"]}}, "layer is the linked layer"),
+    ("results", {"related": {"layer": "v", "other": 1}}, "related takes"),
+    ("results", {"fields": "a"}, "fields is a list"),
+    ("record", {"related": {"layer": "v", "among": "x"}}, "among is a list"),
+    ("pick", {"key": 3}, "key is a text")])
+def test_an_option_a_widget_does_not_take_is_refused_with_those_it_takes(dock, kind, options, said):  # noqa: F811
+    with pytest.raises(ToolFailure, match=said):
+        run(dock, "create_widget", module="m1", kind=kind, layer="places", field="name", options=options)
+    assert len(dock.saved["modules"]) == 1

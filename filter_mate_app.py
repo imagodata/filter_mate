@@ -2885,7 +2885,8 @@ class FilterMateApp:
         # FILTERING in its own panel keeps its buttons whatever is open in the dock (ui/layout/section_panels.py)
         tab_index = getattr(self.dockwidget, 'tabTools_current_index', 0)
         sections = getattr(self.dockwidget, '_fm_sections', None)
-        on_filtering = sections.bottom_key() == 'filtering' if sections is not None else tab_index == 0
+        on_filtering = (getattr(sections, 'acting_key', sections.bottom_key)() == 'filtering' if sections is not None
+                        else tab_index == 0)
         # FilterMate 5: a raster / point cloud source has its own history.
         integration = getattr(self.dockwidget, '_controller_integration', None)
         coverage = getattr(integration, 'coverage_controller', None) if integration is not None else None
@@ -2897,6 +2898,8 @@ class FilterMateApp:
             redo_btn.setEnabled(coverage.can_redo())
         elif self._undo_redo_handler:
             current_layer = self.dockwidget.current_layer
+            if current_layer is not None and is_sip_deleted(current_layer):
+                current_layer = None  # removed from the project, the dock not told yet
             # Undo / Redo also restore the layers to filter checked on screen, only when their button is on
             # (_handle_undo_redo); the dock asks again when either changes (_connect_undo_redo_state)
             targets_button = getattr(self.dockwidget, 'pushButton_checkable_filtering_layers_to_filter', None)

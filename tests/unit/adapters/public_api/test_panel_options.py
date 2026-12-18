@@ -540,6 +540,15 @@ def test_a_source_with_the_selection_sync_on_is_not_shown(dock, project, follow)
     assert dock.current_layer is ROUTES and follow.journal == [] and follow.active == ROUTES.id()
 
 
+def test_with_the_row_of_tabs_the_source_is_shown_and_the_map_left_alone(dock, project, follow):
+    """« Select » is on by default there: EXPLORING does not select on the source it is given."""
+    left = []
+    dock._fm_native = SimpleNamespace(leave_map=lambda: left.append(1) or True)
+    dock.PROJECT_LAYERS[COMMUNES.id()]["exploring"]["is_selecting"] = True
+    assert panel_options.follow_cross_filter(dock, "communes", ["routes"], ["Intersect"], project=project) is True
+    assert dock.current_layer is COMMUNES and left == [1]
+
+
 def test_a_source_the_selector_does_not_take_keeps_its_options(dock, project, follow):
     follow.taken = False
     props = dock.PROJECT_LAYERS[COMMUNES.id()]

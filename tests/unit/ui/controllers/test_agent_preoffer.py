@@ -20,6 +20,7 @@ def chat(ctrl_module, controller, monkeypatch):  # noqa: F811
     module = sys.modules[f"{_PKG}.ui.controllers.agent_chat_controller"]
     from importlib import import_module
     preoffer = import_module(f"{_PKG}.core.agent.preoffer")
+    permissions = import_module(f"{_PKG}.core.agent.permissions")
     tool_catalog = import_module(f"{_PKG}.core.agent.tool_catalog")
     families = import_module(f"{_PKG}.core.agent.families")
     tools = {tool.name: tool for tool in tool_catalog.chat_tools()}
@@ -29,7 +30,9 @@ def chat(ctrl_module, controller, monkeypatch):  # noqa: F811
     controller._engine = types.SimpleNamespace(offer_tools=lambda found: offered.extend(tool.name for tool in found),
                                                session=types.SimpleNamespace(messages=()))
     controller._later, controller._by_name = dict(held), tools
-    controller._policy = types.SimpleNamespace(turned_off=lambda name: name in state.turned_off, rules=state.rules)
+    controller._policy = permissions.PermissionPolicy()
+    controller._policy.turned_off = lambda name: name in state.turned_off
+    controller._policy.rules = state.rules
     facts = preoffer.Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset({"overpass_fr"}), posture="act")
     monkeypatch.setattr(controller, "_preoffer_facts", lambda values, posture: facts, raising=False)
     monkeypatch.setattr(module, "load_settings", lambda: types.SimpleNamespace(preset="anthropic"))
@@ -116,10 +119,27 @@ def _loader(chat):
     raw = lambda arguments: skills.load(arguments["name"], {tool.name for tool in tools})  # noqa: E731
     values = types.SimpleNamespace(tool_families=True, rules={}, preset="anthropic", local_filtering_only=False)
     _tools, handlers, _held = ctrl._families(values, tools, {tool_catalog.LOAD_SKILL: raw}, ())
+    chat.use_tools = handlers[tool_catalog.USE_TOOLS]
     offered = chat.state.offered
     ctrl._engine = types.SimpleNamespace(offer_tools=lambda found: offered.extend(tool.name for tool in found),
                                          session=types.SimpleNamespace(messages=()))
     return ctrl, handlers[tool_catalog.LOAD_SKILL], offered
+
+
+def test_bathymetry_offers_tools_for_the_current_mode(chat):
+    ctrl, load, offered = _loader(chat)
+    ctrl._policy.set_posture("respond")
+    answer = load({"name": "bathymetry"})
+    assert "search_open_data" in answer["tools_now_offered"]
+    assert "add_service_layer" in ctrl._later and "add_service_layer" not in offered
+    failure = sys.modules[f"{_PKG}.core.agent.tool_executor"].ToolFailure
+    with pytest.raises(failure, match="unavailable in Respond mode"):
+        chat.use_tools({"names": ["add_service_layer"]})
+    ctrl._joined_skills.add("bathymetry")
+    assert "add_service_layer" not in load({"name": "bathymetry"}).get("tools_to_add_with_use_tools", [])
+    ctrl._policy.set_posture("propose")
+    assert "add_service_layer" in load({"name": "bathymetry"})["tools_to_add_with_use_tools"]
+    assert chat.use_tools({"names": ["add_service_layer"]})["added"] == ["add_service_layer"]
 
 
 def test_a_skill_joined_by_its_words_and_loaded_again_brings_no_family_but_names_what_is_left(chat):

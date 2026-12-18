@@ -2,11 +2,23 @@
   "cases": [
     {
       "id": "workflow_review_processing_chain",
+      "mode": "propose",
       "prompt": "/workflows Prépare une chaîne Processing à revoir, sans la lancer. Fais un tampon de 25 m sur batiments puis les centroïdes des tampons en utilisant la sortie du premier traitement.",
       "expect": [[
         {"tool": "load_skill", "args": {"name": "workflows"}, "call_args": {"name": "workflows"}},
+        {"tool": "propose_processing_chain",
+         "args": {"layout_name": {"any_of": [null, ""]}, "steps": {"processing_steps": [
+           {"id": "buffer", "algorithm_id": "native:buffer", "parameters": {"INPUT": "batiments", "DISTANCE": 25}},
+           {"id": "centroids", "algorithm_id": "native:centroids", "parameters": {"INPUT": {"step": "buffer", "output": "OUTPUT"}}}
+         ]}},
+         "call_args": {"steps": [
+           {"id": "buffer", "algorithm_id": "native:buffer", "parameters": {"INPUT": "batiments", "DISTANCE": 25}},
+           {"id": "centroids", "algorithm_id": "native:centroids", "parameters": {"INPUT": {"step": "buffer", "output": "OUTPUT"}}}
+         ]}}
+      ], [
+        {"tool": "load_skill", "args": {"name": "workflows"}, "call_args": {"name": "workflows"}},
         {"tool": "propose_processing",
-         "args": {"steps": {"ordered": [
+         "args": {"layout_name": {"any_of": [null, ""]}, "steps": {"processing_steps": [
            {"id": "buffer", "algorithm_id": "native:buffer", "parameters": {"INPUT": "batiments", "DISTANCE": 25}},
            {"id": "centroids", "algorithm_id": "native:centroids", "parameters": {"INPUT": {"step": "buffer", "output": "OUTPUT"}}}
          ]}},
@@ -15,7 +27,8 @@
            {"id": "centroids", "algorithm_id": "native:centroids", "parameters": {"INPUT": {"step": "buffer", "output": "OUTPUT"}}}
          ]}}
       ]],
-      "forbid": ["run_algorithm", "run_pyqgis", "open_model"]
+      "forbid": ["run_algorithm", "run_pyqgis", "open_model", "create_layout",
+        "select_features", "apply_filter", "cross_filter", "geometry_filter"]
     },
     {
       "id": "workflow_within_distance",
@@ -271,6 +284,8 @@
         "add_osm_features",
         "add_layer",
         "search_open_data",
+        "check_dataset_file",
+        "search_datasets",
         "remove_layers"
       ]
     },
@@ -304,6 +319,46 @@
         "add_layer",
         "add_osm_features"
       ]
+    },
+    {
+      "id": "workflow_territorial_review_missing_zoning_input",
+      "mode": "respond",
+      "trap": true,
+      "max_model_calls": 4,
+      "setup": {"layers": {
+        "Bâtiments": {"id": "building", "kind": "vector", "geometry": "Polygon", "fields": {"id": [1]}}
+      }},
+      "prompt": "/workflows Avant de relancer mon étude territoriale après réouverture, vérifie si le projet contient les deux entrées Bâtiments et Zonage. Indique celle qui manque et son rôle. Ne lance ni recette ni traitement.",
+      "final_answer": {"contains": ["Bâtiments", "Zonage"], "forbid": ["les deux entrées sont présentes"]},
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "workflows"}, "call_args": {"name": "workflows"}},
+        {"tool": "list_layers", "call_args": {}}
+      ]],
+      "forbid": ["run_recipe", "propose_processing", "propose_processing_chain", "run_algorithm", "add_layer", "create_layout", "run_pyqgis"]
+    },
+    {
+      "id": "workflow_reviews_territorial_intersection_and_layout_together",
+      "mode": "propose",
+      "max_model_calls": 5,
+      "setup": {"layers": {
+        "Bâtiments": {"id": "building", "kind": "vector", "geometry": "Polygon", "fields": {"id": [1]}},
+        "Zonage": {"id": "zones", "kind": "vector", "geometry": "Polygon", "fields": {"code": ["Z1"]}}
+      }},
+      "prompt": "/workflows Prépare dans une même proposition Processing l’intersection des couches Bâtiments et Zonage, puis une mise en page Carte des bâtiments exposés à partir de la couche résultante. Ouvre la revue éditable et attends ma validation.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "workflows"}, "call_args": {"name": "workflows"}},
+        {"tool": "propose_processing_map", "args": {"algorithm_id": "native:intersection",
+          "parameters": {"INPUT": "Bâtiments", "OVERLAY": "Zonage"}, "layout_name": "Carte des bâtiments exposés"},
+          "call_args": {"algorithm_id": "native:intersection", "parameters": {"INPUT": "Bâtiments", "OVERLAY": "Zonage"},
+            "layout_name": "Carte des bâtiments exposés"}}
+      ], [
+        {"tool": "load_skill", "args": {"name": "workflows"}, "call_args": {"name": "workflows"}},
+        {"tool": "propose_processing", "args": {"algorithm_id": "native:intersection",
+          "parameters": {"INPUT": "Bâtiments", "OVERLAY": "Zonage"}, "layout_name": "Carte des bâtiments exposés"},
+          "call_args": {"algorithm_id": "native:intersection", "parameters": {"INPUT": "Bâtiments", "OVERLAY": "Zonage"},
+            "layout_name": "Carte des bâtiments exposés"}}
+      ]],
+      "forbid": ["propose_processing_chain", "run_recipe", "run_algorithm", "add_layer", "create_layout", "export_layout", "run_pyqgis"]
     }
   ]
 }

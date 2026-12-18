@@ -598,7 +598,8 @@ class MapHandler(BaseHTTPRequestHandler):
                 self._send(b'<?xml version="1.0"?><ServiceExceptionReport><ServiceException>no</ServiceException>'
                            b'</ServiceExceptionReport>', "text/xml")
                 return
-            self._send(png(WMS_COLOR, width, height), "image/png")
+            rgba = (0, 0, 0, 0) if name == "wmsblank" else WMS_COLOR
+            self._send(png(rgba, width, height), "image/png")
         else:
             self.send_error(400)
 

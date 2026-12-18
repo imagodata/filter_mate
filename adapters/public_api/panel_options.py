@@ -233,6 +233,9 @@ def set_layer_options(dock, layers: List[Dict[str, Any]], project=None) -> Dict[
         if keys:  # an empty list would save every option of the layer
             dock.settingLayerVariable.emit(qgis_layer, keys)
         if _is_current(dock, target.layer_id):
+            native = getattr(dock, "_fm_native", None)
+            if clean.get("exploring") and native is not None:
+                native.choose_here()  # with « Select » on, what is asked here goes to the map
             _show(dock, qgis_layer)
             shown = True
         # What the panel keeps now (it may have put a value back), for the keys asked.
@@ -308,8 +311,9 @@ def follow_cross_filter(dock, source: str, targets: Sequence[str], predicates: S
     filter in eight gestures).
 
     EXPLORING, its group, its expressions and the selection of the source are never changed: the user picks the
-    features the panel filters by there. A source with the selection sync of EXPLORING on is not shown (showing it
-    selects on the map): its options are written, the panel stays on its layer. The panel is left as it is when the
+    features the panel filters by there. With the selection sync of EXPLORING on, which is how it starts with the row
+    of tabs, EXPLORING leaves the map alone until it is used (``NativeDuo.leave_map``); in a dock where it cannot, the
+    source is not shown: its options are written, the panel stays on its layer. The panel is left as it is when the
     undo of the turn did not keep what it changes (``arm_follow``), without the panel, for a source it does not list,
     has not read, the user protected, a web service, a busy panel, a coverage minimum it has no option for, a target
     it does not list, or an option of the source it would read otherwise (``_UNSAID``).
@@ -357,7 +361,8 @@ def follow_cross_filter(dock, source: str, targets: Sequence[str], predicates: S
     if shown is not None and shown.id() == layer.id():
         _sync_widgets(dock, layer, props)
         return True
-    if (props.get("exploring") or {}).get("is_selecting"):
+    native = getattr(dock, "_fm_native", None)
+    if (props.get("exploring") or {}).get("is_selecting") and (native is None or not native.leave_map()):
         return True  # the options only: showing the source would select on it
     active = _active_id()
     if _show_layer(dock, layer):

@@ -3,10 +3,10 @@ name: analysis
 title: Analyse with Processing, fields and joins
 description: Buffers, clips, joins, computed fields
 metadata:
-  version: 3
+  version: 12
   plugin_min: 5.1.0
   audience: chat, mcp
-  tools: find_algorithms, describe_algorithm, run_algorithm, add_field, join_layers, apply_filter, layer_statistics, describe_layer, export_layers
+  tools: find_algorithms, describe_algorithm, propose_processing, run_algorithm, add_field, join_layers, apply_filter, layer_statistics, list_layers, describe_layer, processing_history, export_layers
   risk: change
   trust: builtin
 ---
@@ -21,17 +21,35 @@ intersection, points to a heatmap, a slope. To answer "how many" or "how long", 
 
 ## Processing
 
+When asked whether a named layer can be used, call describe_layer for that layer first. For a zonal elevation
+check, use its `zonal_statistics_limit` to explain a rendered WMS, WMTS, XYZ map or its offline copy. Name the
+missing numeric raster, such as a DEM. With a verification-only request, finish after checking the relevant inputs.
+
+In the chat, for a completed run, open processing_history with the output layer or the run_id from its description.
+Read its recorded checks before reporting coverage, discrepancies or unverified results.
+For zonal coverage, `zones_checked` includes zones with and without a result. `zones_without_values` counts only
+the checked zones without a result. `layer_statistics` describes the layer's current attributes.
+
 1. The algorithm: one of the list below by its id, or find_algorithms with English words (buffer, centroid,
    dissolve, clip, intersection, join attributes by location, heatmap, slope) for anything else. Search a provider
    name (GDAL, GRASS, SAGA, PDAL) or model for registered models; installed providers are included.
-2. describe_algorithm for its parameters: never guess a parameter name or a value.
-3. run_algorithm with the layers by name or id and plain values; give names to the outputs the user will see.
+2. Read describe_algorithm for parameter names and values. Copy exact option labels when possible.
+   Use list_layers when you need to find inputs and describe_layer to check uncertain inputs.
+3. In the chat, call propose_processing for an editable review in Propose mode or on request. The card asks before
+   execution. For direct execution use run_algorithm. Pass layers by name or id and name the outputs.
 
 The layers it makes are added to the project and undone with the turn. Every output, file-only providers included,
 is a file in QGIS' temporary folder, lost when the project closes: Save project and layers in the agent menu, where
 the user chooses a destination, keeps them. export_layers also keeps a layer when explicitly requested. Distances are in the units of the layer's CRS
 (describe_layer says it): a geographic CRS counts in degrees, so reproject or say so.
-
+For a band 1 mean per polygon, use native:zonalstatisticsfb with parameters
+`{"INPUT": "polygon layer ID", "INPUT_RASTER": "DEM layer ID", "RASTER_BAND": 1, "STATISTICS": ["Mean"]}`.
+Replace both layer strings with the project layer IDs or names and copy the exact option label from describe_algorithm.
+Pass the band as a separate number. Omit OUTPUT for managed storage and use names.OUTPUT for a display name if needed.
+Report the created layer, mean field and counts from the run's `zonal_coverage` results. For a request to calculate the
+mean only, finish with those results. Read individual attributes when the user asks for their values. A zone without a
+usable raster result has no measured mean. Zero is a valid mean. When inspection stops at its limit, report the counts
+for the zones inspected. Choose Count if the user asks how many pixels contributed.
 For a reusable chain or the graphical model editor, load processing-models when offered.
 
 ## Which algorithm

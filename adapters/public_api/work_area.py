@@ -225,6 +225,21 @@ def _given_crs(authid: str, default):
 _SCOPE, _KEY = "FilterMate", "agent_work_area"
 
 
+def wkt_geometry(wkt: str):
+    """The geometry of the WKT a request wrote for an extent, its points put back two by two when it has no comma
+    between them and one way only to be read (``rules.repaired_wkt``); a null geometry when QGIS cannot read it, which
+    the tool says in its own words.
+
+    Raises:
+        ValueError: No comma between its points and more than one way to read them: what to write is said.
+    """
+    from qgis.core import QgsGeometry
+    wkt, _repaired, problem = rules.repaired_wkt(wkt)
+    if problem:
+        raise ValueError(problem)
+    return QgsGeometry.fromWkt(wkt)
+
+
 def choice(project=None) -> str:
     """What the user chose in the panel, as ``core.agent.work_area.choice_text`` writes it ('' for none)."""
     from qgis.core import QgsProject
@@ -324,6 +339,9 @@ def _resolve(area, extent_wkt, crs, bbox, project) -> ResolvedArea:
             return chosen
     if kind == "wkt":
         wkt, authid = value
+        wkt, repaired, problem = rules.repaired_wkt(wkt)  # points written with no comma between them
+        if problem:
+            raise ValueError(problem)
         geometry = QgsGeometry.fromWkt(wkt)
         if geometry.isNull() or geometry.isEmpty():
             raise ValueError("the WKT of the area could not be read")
@@ -335,6 +353,8 @@ def _resolve(area, extent_wkt, crs, bbox, project) -> ResolvedArea:
             raise ValueError("give the crs of the area: the map has none")
         guessed = bool(read_in) and not (authid or crs_of_wkt or "").strip()  # said, so that a wrong guess can be seen
         words = "the area given, read in degrees (EPSG:4326)" if guessed else "the area given"
+        if repaired:  # said, so that a reading that is not what was meant can be seen
+            words += ", its points read two by two (it had no comma between them)"
         return _checked(ResolvedArea(rules.GIVEN, words, rect, source))
     if kind == "box":
         west, south, east, north = value

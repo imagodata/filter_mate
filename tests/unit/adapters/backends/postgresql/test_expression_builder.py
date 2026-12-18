@@ -596,18 +596,17 @@ class TestApplyFilterQueueRouting:
         callback.assert_not_called()
 
     @pytest.mark.parametrize("operator, expected", [
-        ("AND NOT", 'NOT (\nEXISTS (SELECT 1 FROM s AS __source WHERE ST_Intersects(a, b))\n)'),
-        # 2026-11-12 (user decision): combined under AND / OR, no longer replaced
+        # 2026-11-12 (user decision): combined under AND / OR, no longer replaced; 2026-12-17: AND NOT too
+        ("AND NOT", '(NOT (EXISTS (SELECT 1 FROM s AS __source WHERE ST_Intersects(a, c)))) AND NOT '
+                    '(EXISTS (SELECT 1 FROM s AS __source WHERE ST_Intersects(a, b)))'),
         ("AND", '(NOT (EXISTS (SELECT 1 FROM s AS __source WHERE ST_Intersects(a, c)))) AND '
                 '(EXISTS (SELECT 1 FROM s AS __source WHERE ST_Intersects(a, b)))'),
         ("OR", '(NOT (EXISTS (SELECT 1 FROM s AS __source WHERE ST_Intersects(a, c)))) OR '
                '(EXISTS (SELECT 1 FROM s AS __source WHERE ST_Intersects(a, b)))'),
     ])
-    def test_and_not_after_a_replaced_spatial_filter_still_excludes(self, mock_pg_layer, operator, expected):
-        """2026-11-12 (review): the replaced spatial filter left the new selection itself under AND NOT.
-
-        2026-11-12 (user decision): only AND NOT replaces a previous spatial filter (by NOT (new));
-        AND and OR combine with it, the intersection and the union."""
+    def test_a_previous_spatial_filter_is_combined(self, mock_pg_layer, operator, expected):
+        """2026-11-12 (user decision): AND and OR combine with a previous spatial filter, the intersection and the
+        union. 2026-12-17: AND NOT takes the new selection out of it (it was replaced by NOT (new))."""
         callback = MagicMock()
         builder = PostgreSQLExpressionBuilder(task_params={"_subset_queue_callback": callback})
         old = 'NOT (EXISTS (SELECT 1 FROM s AS __source WHERE ST_Intersects(a, c)))'

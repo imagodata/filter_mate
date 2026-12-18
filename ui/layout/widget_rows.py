@@ -9,6 +9,8 @@ from qgis.PyQt.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, Q
 
 from .mockup_layout import EXPORTING_PAIRS, FILTERING_PAIRS
 
+GRIP = 24  # px: the handle of a row, both ways
+
 NATIVE_TITLES = {
     "filtering": ("Source layer", "Layers to filter", "Combine operators", "Geometric predicates", "Buffer"),
     "exporting": ("Layers to export", "Output projection", "Styles", "Output format", "Output folder", "ZIP archive"),
@@ -34,6 +36,8 @@ class Row:
     handles: list = field(default_factory=list)
     heading: Any = None
     native: bool = False
+    anchor: Any = None  # what its button is centred on, instead of the whole holder: the band of its card
+    card: Any = None  # shown instead of its fields (ui/layout/native_filtering.py)
 
 
 @dataclass
@@ -89,7 +93,7 @@ def native_hosts(dock, skip=()):
             head.addWidget(title, 1)
             grip = QPushButton("⠿", heading)
             grip.setObjectName("toolButton_layout_row_grip")
-            grip.setFixedSize(24, 24)
+            grip.setFixedSize(GRIP, GRIP)
             grip.setToolTip(tr("Move the complete row, including its button"))
             grip.setAccessibleName(grip.toolTip())
             if getattr(dock, "_icon_manager", None) is not None:
@@ -134,7 +138,7 @@ def module_rows(tab):
         if grip is None:
             grip = QPushButton("⠿", holder)
             grip.setObjectName("toolButton_layout_row_grip")
-            grip.setFixedSize(24, 24)
+            grip.setFixedSize(GRIP, GRIP)
             grip.setToolTip(tr("Move the complete row, including its button"))
             grip.setAccessibleName(grip.toolTip())
             holder.layout().itemAt(0).layout().addWidget(grip)

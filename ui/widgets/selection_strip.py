@@ -9,17 +9,21 @@ EXPLORING selection hands over to FILTERING:
 * raster: ``Selection → source geometry    200 – 260 · 38.9 %``
 * point cloud: ``Kept points    18.9 M / 38.4 M (49.1 %)``
 
+With EXPLORING and FILTERING together under the row of tabs (``set_joined``), it has one colour for every kind of layer,
+names the choice and what it keeps, « Centre → 33 matching », « 3 – 8 → 12.0 % », « Building → 89.0 k points », and
+holds the relation and the distance (ui/layout/native_filtering.py), that its arrow folds.
+
 The texts are built by pure functions of this module (testable without Qt);
 :class:`~ui.controllers.coverage_dock_extras.CoverageDockExtras` owns the widget,
 translates the texts and refreshes it.
 """
 import math
 from decimal import Decimal
-from typing import Callable, Optional
+from typing import Callable, Optional, Sequence, Tuple
 
 try:
-    from qgis.PyQt.QtCore import Qt
-    from qgis.PyQt.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy
+    from qgis.PyQt.QtCore import QCoreApplication, QSize, Qt, pyqtSignal
+    from qgis.PyQt.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
     QT_AVAILABLE = True
 except ImportError:  # pragma: no cover - unit tests without Qt
     QT_AVAILABLE = False
@@ -28,6 +32,8 @@ except ImportError:  # pragma: no cover - unit tests without Qt
 STRIP_NAME = 'frame_selection_strip'
 CAPTION_NAME = 'label_selection_strip_caption'
 VALUE_NAME = 'label_selection_strip_value'
+FOLD_NAME = 'pushButton_selection_strip_fold'
+FORM_NAME = 'widget_selection_strip_form'
 KIND_PROPERTY = 'fm_kind'  # 'vector' | 'raster' | 'point_cloud', read by mockup.qss
 
 # Unit after the bounds of a terrain derivative (raster_exploring_panel.DERIVATIVE_SUFFIXES).
@@ -133,6 +139,65 @@ def raster_strip_value(selection, kept_ratio: Optional[float],
     return text
 
 
+def names_text(names: Sequence[str], most: int = 3) -> str:
+    """``"Ground, Water"``, ``"Ground, Water, Building + 2"``."""
+    said = ", ".join(str(name) for name in names[:most])
+    return f"{said} + {len(names) - most}" if len(names) > most else said
+
+
+def raster_band(selection, kept_ratio: Optional[float], translate: Callable[[str], str] = _identity, detected=None,
+                names: Sequence[str] = (), picks: int = 0) -> Tuple[str, str]:
+    """``(what is chosen, what it keeps)`` of a raster: ``("3 – 8", "12.0 %")``; the first is empty without a choice.
+
+    Args:
+        names: The labels of the classes kept.
+        picks: The colours clicked with the pipette; 0 for an expression typed by the user, shown itself.
+    """
+    if selection is None:
+        return "", ""
+    kept = [percent_text(kept_ratio)] if kept_ratio is not None else []
+    if detected is not None and detected[0] is not None:
+        area = _area_text(detected[1] if len(detected) > 1 else None)
+        return translate("{0} object(s)").format(int(detected[0])), area or " ".join(kept)
+    mode = getattr(getattr(selection, 'mode', None), 'value', '')
+    if mode == 'classes' and names:
+        chosen = names_text(names)
+    elif mode == 'expression' and not getattr(selection, 'segments', ()):
+        chosen = translate("{0} colour(s) picked").format(picks) if picks else " ".join(selection.expression.split())
+    else:
+        chosen = raster_strip_value(selection, None, translate)
+    return chosen, " ".join(kept)
+
+
+def point_cloud_band(names: Sequence[str], kept: Optional[int], total: Optional[int], expression: str = "",
+                     height: Optional[float] = None, translate: Callable[[str], str] = _identity,
+                     detected=None) -> Tuple[str, str]:
+    """``(what is chosen, what it keeps)`` of a point cloud: ``("Building", "89.0 k points · 1.2 %")``.
+
+    Args:
+        names: The classes kept, when the classes are the choice.
+        height: The lowest height above the ground kept, None without one.
+    """
+    from .coverage_panels.point_cloud_exploring_panel import format_count
+    points = translate("{0} points")
+    if detected is not None and detected[0] is not None:
+        chosen, said = translate("{0} object(s)").format(int(detected[0])), _area_text(detected[1])
+    elif names or (expression or "").strip():
+        chosen = names_text(names) if names else " ".join(expression.split())
+        said = points.format(format_count(kept)) if kept is not None and kept >= 0 else ""
+        if said and total:
+            said += f" · {percent_text(kept / total)}"
+        if said and height is not None:
+            said = f"≤ {said}"
+    else:
+        counted = format_count(total) if total is not None and height is None else ""
+        chosen, said = "", points.format(counted) if counted else ""
+    if height is not None:
+        above = translate("height ≥ {0} m").format(_number(height))
+        chosen = f"{chosen} · {above}" if chosen else above
+    return chosen, said
+
+
 def _area_text(square_metres: Optional[float]) -> str:
     """``"125 m²"``, ``"3.4 ha"``, ``"2.15 km²"``; ``""`` when unknown."""
     try:
@@ -222,24 +287,121 @@ if QT_AVAILABLE:
     class SelectionStrip(QFrame):
         """Tinted line: a caption on the left, the selection value on the right (mono font)."""
 
+        resized = pyqtSignal()  # another height: its form came, went or was folded
+        folded = pyqtSignal(bool)  # by the user
+
         def __init__(self, parent=None):
             super().__init__(parent)
             self.setObjectName(STRIP_NAME)
             self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+            self._band = 32
             try:  # one title band high, like the section headers (spacing scale)
                 from ..styles.mockup_design import SPACING
-                self.setFixedHeight(SPACING['fm_band'])
+                self._band = SPACING['fm_band']
             except (ImportError, KeyError):  # pragma: no cover
                 pass
-            layout = QHBoxLayout(self)
+            self._joined, self._is_folded, self._full_caption = False, False, ""
+            column = QVBoxLayout(self)
+            column.setContentsMargins(0, 0, 0, 0)
+            column.setSpacing(0)
+            self._line = QWidget(self)
+            self._line.setObjectName('widget_selection_strip_line')
+            layout = QHBoxLayout(self._line)
             layout.setContentsMargins(12, 0, 12, 0)
             layout.setSpacing(8)
-            self._caption = QLabel(self)
+            self._caption = QLabel(self._line)
             self._caption.setObjectName(CAPTION_NAME)
-            self._value = _ElidedLabel(self)
+            self._arrow = QLabel("→", self._line)
+            self._arrow.setObjectName('label_selection_strip_arrow')
+            self._arrow.hide()
+            self._value = _ElidedLabel(self._line)
             self._value.setObjectName(VALUE_NAME)
+            self._fold = QPushButton(self._line)
+            self._fold.setObjectName(FOLD_NAME)
+            self._fold.setProperty('fm_half', 'true')
+            self._fold.setFixedSize(24, 24)
+            self._fold.setIconSize(QSize(14, 14))
+            self._fold.setCursor(Qt.CursorShape.PointingHandCursor)
+            self._fold.clicked.connect(self._on_fold)
+            self._fold.hide()
             layout.addWidget(self._caption)
+            layout.addWidget(self._arrow)
             layout.addWidget(self._value, 1)
+            layout.addWidget(self._fold)
+            column.addWidget(self._line)
+            self._form = QWidget(self)
+            self._form.setObjectName(FORM_NAME)
+            form = QHBoxLayout(self._form)
+            form.setContentsMargins(11, 0, 11, 9)
+            form.setSpacing(6)
+            self._form.hide()
+            column.addWidget(self._form)
+            self._take_height()
+
+        # --- with the fields of the filter -------------------------------------------------
+
+        def form(self):
+            """Where the relation and the distance are put."""
+            return self._form.layout()
+
+        def is_joined(self) -> bool:
+            return self._joined
+
+        def is_folded(self) -> bool:
+            return self._is_folded
+
+        def set_joined(self, joined: bool, folded: bool = False) -> None:
+            """The choice named, what it keeps beside it, and the form under them."""
+            if (joined, folded) == (self._joined, self._is_folded):
+                return
+            self._joined, self._is_folded = joined, folded
+            margins = self._line.layout().contentsMargins()
+            self._line.layout().setContentsMargins(margins.left(), 0, 6 if joined else 12, 0)
+            alignment = Qt.AlignmentFlag.AlignLeft if joined else Qt.AlignmentFlag.AlignRight
+            self._value.setAlignment(alignment | Qt.AlignmentFlag.AlignVCenter)
+            self.setProperty('fm_joined', 'true' if joined else 'false')
+            for widget in (self, self._caption, self._arrow, self._value):
+                widget.style().unpolish(widget)
+                widget.style().polish(widget)
+            self._fold.setVisible(joined)
+            self._form.setVisible(joined and not folded)
+            self._say()
+            self.refresh_icons()
+            self._take_height()
+
+        def _on_fold(self, _checked=False) -> None:
+            self.set_joined(self._joined, not self._is_folded)
+            self.folded.emit(self._is_folded)
+
+        def refresh_icons(self) -> None:
+            from ..styles.mockup_design import plugin_is_dark, render_icon
+            icon = render_icon('unfold' if self._is_folded else 'fold', plugin_is_dark(self))
+            if icon is not None:
+                self._fold.setIcon(icon)
+            text = QCoreApplication.translate('DockChrome', "Show the relation and the distance" if self._is_folded
+                                              else "Hide the relation and the distance")
+            self._fold.setToolTip(text)
+            self._fold.setAccessibleName(text)
+
+        def _catalog(self) -> None:  # pragma: no cover - never called
+            QCoreApplication.translate('DockChrome', "Show the relation and the distance")
+            QCoreApplication.translate('DockChrome', "Hide the relation and the distance")
+
+        def _take_height(self) -> None:
+            height = self._band
+            self._line.setMaximumHeight(height)
+            self._line.setMinimumHeight(height if self._joined else 0)  # alone, inside the edges of the band
+            if self._joined and not self._is_folded:
+                height += self._form.sizeHint().height()
+            if height != self.maximumHeight():
+                self.setFixedHeight(height)
+                self.resized.emit()
+
+        def fit(self) -> None:
+            """Its fields changed."""
+            self._take_height()
+
+        # --- what it says ------------------------------------------------------------------
 
         def set_content(self, kind_value: str, caption: str, value: str, tooltip: str = "") -> None:
             """Show ``caption`` and ``value`` in the colours of ``kind_value``."""
@@ -249,12 +411,31 @@ if QT_AVAILABLE:
                     widget.setProperty(KIND_PROPERTY, kind_value)
                     widget.style().unpolish(widget)
                     widget.style().polish(widget)
-            self._caption.setText(caption)
+            self._full_caption = caption
             self._value.set_full_text(value)
             self.setToolTip(tooltip)
+            self._say()
+
+        def _say(self) -> None:
+            """The choice named gives its room to what it keeps, when the two are too long for the line."""
+            caption = self._full_caption
+            self._arrow.setVisible(self._joined and bool(self._value.full_text()))
+            if self._joined:
+                layout = self._line.layout()
+                kept = self._value.fontMetrics().horizontalAdvance(self._value.full_text()) + 4
+                margins = layout.contentsMargins()
+                room = (self.width() - margins.left() - margins.right() - 24 - 3 * layout.spacing()
+                        - self._arrow.sizeHint().width() - kept)
+                caption = self._caption.fontMetrics().elidedText(caption, Qt.TextElideMode.ElideRight, max(60, room))
+            self._caption.setText(caption)
+
+        def resizeEvent(self, event) -> None:  # noqa: N802 - Qt override
+            super().resizeEvent(event)
+            if self._joined:
+                self._say()
 
         def caption(self) -> str:
-            return self._caption.text()
+            return self._full_caption
 
         def value(self) -> str:
             return self._value.full_text()

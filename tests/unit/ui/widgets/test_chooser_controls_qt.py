@@ -1,0 +1,301 @@
+# -*- coding: utf-8 -*-
+"""The widgets of a duo that choose one thing, or show it: their lists, segments, dates, card and lines."""
+import collections
+import importlib
+import types
+
+import pytest
+
+from . import test_module_tab_qt as support
+
+real_qt = support.real_qt  # Qt 5 or Qt 6: the late controls import it when they are built
+pytestmark = pytest.mark.unit
+QtCore, QtWidgets, kinds = support.QtCore, support.QtWidgets, support.kinds
+_APP, _PKG = support._APP, support.PKG
+
+
+def _module(name):
+    return importlib.import_module(f"{_PKG}.{name}")
+
+
+@pytest.fixture(autouse=True)
+def english():
+    """The figures and the days in English, whatever the language of the machine."""
+    before = QtCore.QLocale()
+    QtCore.QLocale.setDefault(QtCore.QLocale(QtCore.QLocale.Language.English, QtCore.QLocale.Country.UnitedStates))
+    yield
+    QtCore.QLocale.setDefault(before)
+
+
+def row(kind, field="name", **args):
+    return kinds.get(kind).make(dict(id="m1.w1", kind=kind, layer_id="L", layer_name="Places", title="", field=field),
+                                **args)
+
+
+def build(kind, field="name", **args):
+    control = _module("ui.widgets.row_controls").build(row(kind, field, **args), None)
+    control.resize(300, 200)
+    control.told = []
+    control.changed.connect(control.told.append)
+    return control
+
+
+# --- a list to choose from -------------------------------------------------------------------------
+
+PLACES = [(7, "Café"), (3, "Gare"), (9, "Port")]
+
+
+def test_a_list_offers_all_of_them_first_with_how_many_they_are():
+    control = build("pick", key="id")
+    control.set_options(PLACES)
+    assert [control.list.itemText(index) for index in range(control.list.count())] == [
+        "All (3)", "Café", "Gare", "Port"]
+    assert control.list.currentIndex() == 0 and not control.previous.isEnabled() and control.next.isEnabled()
+
+
+def test_a_choice_keeps_the_key_and_the_name_and_the_steps_follow_the_list():
+    control = build("pick", key="id")
+    control.set_options(PLACES)
+    control.next.click()
+    assert control.widget["chosen"] == [7] and control.widget["name"] == "Café"
+    control.next.click()
+    control.next.click()
+    assert control.widget["chosen"] == [9] and not control.next.isEnabled()
+    control.previous.click()
+    assert control.list.currentText() == "Gare" and control.told[-1]["chosen"] == [3]
+    control.list.setCurrentIndex(0)
+    control.list.activated.emit(0)
+    assert control.widget["chosen"] == [] and "name" not in control.widget
+
+
+def test_a_choice_left_out_by_another_one_is_still_said():
+    control = build("pick", key="id", chosen=[12], name="Musée")
+    control.set_options(PLACES)
+    assert control.list.currentText() == "Musée" and control.widget["chosen"] == [12]
+
+
+def test_the_options_given_again_do_not_move_what_is_being_typed():
+    control = build("pick", key="id")
+    control.set_options([(index, f"Place {index:03}") for index in range(80)])
+    assert control.list.isEditable()
+    control.list.lineEdit().setText("Place 01")
+    control.set_options([(index, f"Place {index:03}") for index in range(80)])
+    assert control.list.lineEdit().text() == "Place 01"
+    control.list.lineEdit().setText("place 012")
+    control.list.lineEdit().editingFinished.emit()
+    assert control.widget["chosen"] == [12]
+    control.list.lineEdit().setText("nothing")
+    control.list.lineEdit().editingFinished.emit()
+    assert control.list.currentText() == "Place 012" and control.widget["chosen"] == [12]
+
+
+def test_a_layer_not_read_leaves_only_the_choice_to_give_up():
+    control = build("pick", key="id", chosen=[3], name="Gare")
+    control.set_unread("")
+    assert control.list.currentText() == "Gare" and not control.next.isEnabled()
+    control.previous.click()
+    assert control.widget["chosen"] == []
+
+
+# --- a few values side by side ---------------------------------------------------------------------
+
+
+def segments(values=("Yes", "No"), chosen=None):
+    stored = row("values", "open", values=list(values), look="segments")
+    if chosen is not None:
+        stored["chosen"] = list(chosen)
+    control = _module("ui.widgets.row_controls").build(stored, None)
+    control.resize(300, 60)
+    return control
+
+
+def words_of(control):
+    return [button.accessibleName() for button in control.choices._buttons.values()]
+
+
+def pressed(control):
+    return [button.accessibleName() for button in control.choices._buttons.values() if button.isChecked()]
+
+
+def test_two_values_stand_side_by_side_with_their_counts():
+    control = segments((True, False))
+    assert type(control).__name__ == "SegmentsControl" and pressed(control) == ["All"]
+    assert control.widget["values"] == [False, True]
+    control.set_counts([6, 14])
+    assert words_of(control) == ["All", "Yes · 14", "No · 6"]
+    control.choices._buttons["1"].click()
+    assert control.widget["chosen"] == [True] and pressed(control) == ["Yes · 14"]
+    control.choices._buttons["all"].click()
+    assert control.widget["chosen"] == [False, True] and pressed(control) == ["All"]
+
+
+def test_ctrl_adds_a_value_or_takes_it_out(monkeypatch):
+    control = segments(("a", "b", "c"))
+    control.choices._buttons["0"].click()
+    module = _module("ui.widgets.segments_control")
+    monkeypatch.setattr(module.QApplication, "keyboardModifiers",
+                        staticmethod(lambda: QtCore.Qt.KeyboardModifier.ControlModifier))
+    control.choices._buttons["2"].click()
+    assert control.widget["chosen"] == ["a", "c"] and pressed(control) == ["a", "c"]
+    control.choices._buttons["0"].click()
+    assert control.widget["chosen"] == ["c"] and pressed(control) == ["c"]
+    control.choices._buttons["2"].click()  # the last one out: all of them again
+    assert control.widget["chosen"] == ["a", "b", "c"] and pressed(control) == ["All"]
+
+
+def test_too_many_values_stay_a_list():
+    assert row("values", "s", values=["a", "b", "c", "d"], look="segments").get("look") is None
+    assert row("values", "s", values=["a long name of a value", "another one"], look="segments").get("look") is None
+    assert row("values", "s", values=["only"], look="segments").get("look") is None
+
+
+# --- a period --------------------------------------------------------------------------------------
+
+
+def dates(values):
+    periods, facets = _module("core.modules.periods"), types.SimpleNamespace
+    found = periods.spans(values)
+    counts, older = periods.count(found, values)
+    return facets(spans=found, counts=counts, older=older)
+
+
+def test_a_period_is_chosen_by_a_preset_a_bar_or_a_day():
+    control = build("period", "seen")
+    control.set_dates(dates(["2026-01-05", "2026-01-20", "2026-03-02"]))
+    view = control.bars_view
+    assert view.counts and view.kept == [True] * len(view.counts) and not view.isHidden()
+    control._preset("year")
+    assert control.widget["preset"] == "year" and control.widget["low"].endswith("-01-01")
+    control._preset("all")
+    assert (control.widget["low"], control.widget["high"]) == (None, None) and "preset" not in control.widget
+    control._bar(0)
+    low, high = control.widget["low"], control.widget["high"]
+    assert low and high and view.kept.count(True) == 1 and control.told[-1]["low"] == low
+    control._bar(0)
+    assert control.widget["low"] is None and control.widget["high"] is None
+    control.last.setDate(QtCore.QDate(2026, 1, 31))
+    assert control.widget["high"] == "2026-01-31" and control.widget["low"] is None
+
+
+def test_a_day_typed_leaves_the_other_end_open_when_the_field_is_not_read():
+    """The layer is not read (too many features): no first nor last day to show. The end nobody touched is no day,
+    not the one the box of Qt starts with (1 January 2000 would be written in the filter)."""
+    control = build("period", "seen")
+    control.set_unread("")
+    assert control.first.text() == control.last.text() == "—" and control.first.day() is None
+    control.last.setDate(QtCore.QDate(2026, 1, 31))
+    assert (control.widget["low"], control.widget["high"]) == (None, "2026-01-31")
+    control.first.setDate(QtCore.QDate(1650, 6, 1))  # before the first day Qt takes by itself (1752)
+    assert (control.widget["low"], control.widget["high"]) == ("1650-06-01", "2026-01-31")
+    control.first.setDate(control.first.NONE)  # no day again
+    assert (control.widget["low"], control.widget["high"]) == (None, "2026-01-31")
+
+
+def test_a_click_on_the_bars_takes_the_one_under_it():
+    control = build("period", "seen")
+    control.set_dates(dates(["2026-01-05", "2026-01-20"]))
+    view = control.bars_view
+    view.resize(len(view.counts) * 10 - 2, 60)
+    assert view.bar_at(0) == 0 and view.bar_at(11) == 1 and view.bar_at(10_000) == -1
+    assert control.grab().width() > 0  # drawn
+
+
+def test_a_field_without_a_date_says_so():
+    control = build("period", "seen")
+    control.set_dates(None)
+    assert not control.note.isHidden() and "date" in control.note.text() and control.bars_view.isHidden()
+
+
+# --- the card of a feature -------------------------------------------------------------------------
+
+Record = collections.namedtuple(
+    "Record", "key title subtitle values place count before after linked linked_count among")
+Results = collections.namedtuple("Results", "lines count")
+
+
+def words(**fields):
+    return {name: _module("core.modules.choosers").FieldWords(label, date) for name, (label, date) in fields.items()}
+
+
+RELATED = dict(layer_id="V", layer_name="visits", fields=["day", "state"], field="state", among=["To do", "Again"])
+
+
+def test_a_card_shows_one_feature_and_goes_to_the_one_beside_it():
+    control = build("record", key="id", fields=["kind", "stars"], related=RELATED)
+    control.set_record(Record(7, "Café", "Port district", [("kind", "Bar"), ("stars", 3.5)], 1, 18, (3, "Gare"),
+                              (9, "Port"), [["2026-01-05", "To do"], ["2025-11-02", "Done"]], 5, 3),
+                       words(kind=("Type", False), stars=("Rating", False)), words(day=("Day", True)))
+    texts = [label.text() for label in control.findChildren(QtWidgets.QLabel) if not label.isHidden() and label.text()]
+    assert texts[:3] == ["Café", "Port district", "2 / 18"]
+    assert "Type" in texts and "Bar" in texts and "5 visits, 3 To do / Again" in texts
+    assert "2026-01-05" not in texts and any("2026" in text for text in texts)  # a day in the order of the language
+    control.next.click()
+    assert control.widget["chosen"] == [9] and control.told[-1]["name"] == "Port"
+
+
+def test_the_fields_of_the_last_feature_do_not_stay_under_the_next_one():
+    control = build("record", key="id", fields=["kind"])
+    for title in ("Café", "Gare"):
+        control.set_record(Record(1, title, None, [("kind", "Bar")], 0, 2, None, (3, "x"), [], None, None), {}, {})
+        _APP.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    assert len(control.findChildren(QtWidgets.QLabel, "label_record_value")) == 1
+    assert not control.previous.isEnabled() and control.linked.isHidden()
+    control.set_record(None, {}, {})
+    assert control.title.isHidden() and not control.note.isHidden()
+
+
+def test_a_whole_number_that_names_a_feature_keeps_its_figures_together():
+    """A code or a year is no quantity: « 75001 », not « 75 001 »; a field counts with its thousands apart from five
+    figures on, « 2026 » and « 12 000 »."""
+    control = build("record", key="id", fields=["year", "seats"])
+    control.set_record(Record(1, 75001, None, [("year", 2026), ("seats", 12000)], 0, 1, None, None, [], None, None),
+                       {}, {})
+    texts = [label.text() for label in control.findChildren(QtWidgets.QLabel) if not label.isHidden() and label.text()]
+    assert "75001" in texts and "2026" in texts and "12\u202f000" in texts
+    pick = build("pick", key="id")
+    pick.set_options([(1, 75001), (2, 75002)])
+    assert pick.list.itemText(1) == "75001"
+    results = build("results", key="id", fields=["seats"])
+    results.set_results(Results([(1, [75001, 12000])], 1), {}, None)
+    assert results.table.lines == [["75001", "12\u202f000"]]
+
+
+# --- the features left -----------------------------------------------------------------------------
+
+
+def test_the_lines_say_what_is_left_and_one_is_asked_for():
+    control = build("results", key="id", fields=["stars"], related=RELATED)
+    control.set_results(Results([(7, ["Café", 3.5, 3]), (3, ["Gare", None, 1])], 20), words(stars=("Rating", False)), 3)
+    table = control.table
+    assert table.headings == ["name", "Rating", "To do / Again"] and table.lines[1] == ["Gare", "—", "1"]
+    assert table.sorted_by == 2 and table.descending and table.current == 1
+    assert control.more.text() == "and 18 more" and not control.more.isHidden()
+    asked = []
+    control.asked.connect(lambda key, name: asked.append((key, name)))
+    table.line_clicked.emit(0)
+    table.line_clicked.emit(1)  # the one shown: none
+    assert asked == [(7, "Café"), (None, "")]
+    assert table.grab().width() > 0
+
+
+def test_a_heading_sorts_then_turns_the_order_and_more_lines_are_asked_for():
+    control = build("results", key="id", fields=["stars"])
+    control.set_results(Results([(7, ["Café", 3.5])], 20), {}, None)
+    shown = []
+    control.sorted.connect(shown.append)
+    control.table.heading_clicked.emit(1)
+    control.table.heading_clicked.emit(1)
+    control.table.heading_clicked.emit(0)
+    control.more.click()
+    assert [(one["sort"], one["descending"], one["lines"]) for one in shown] == [
+        ("stars", True, 5), ("stars", False, 5), (":title", False, 5), (":title", False, 15)]
+    assert control.told == []  # how it is shown is no choice
+
+
+def test_the_names_keep_a_third_of_a_narrow_table():
+    control = build("results", key="id", fields=["a", "b", "c"])
+    line = ["A long name of a place", "some words", "some words", "some words"]
+    control.set_results(Results([(1, line)], 1), {}, None)
+    control.table.resize(150, 48)
+    columns = control.table.columns()
+    assert columns[0].width() >= (150 - 8) / 3 - 1 and columns[-1].right() <= 150

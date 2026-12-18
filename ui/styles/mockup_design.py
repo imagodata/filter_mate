@@ -129,6 +129,29 @@ ICON_BODIES: Dict[str, str] = {
             '<circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/>'
             '<circle cx="9" cy="19" r="1"/><circle cx="15" cy="19" r="1"/>',
     'up': '<path d="M12 20V4M5 11l7-7 7 7"/>',
+    'fold': '<path d="M5 9l7 7 7-7"/>',
+    'unfold': '<path d="M9 5l7 7-7 7"/>',
+    'close': '<path d="M6 6l12 12M18 6L6 18"/>',
+    'chain': '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 '
+             '5.7 5.7l1-1"/>',
+    'unchain': '<path d="M12 17.7l-1 1a4 4 0 0 1-5.7-5.7l3-3"/><path d="M12 6.3l1-1a4 4 0 0 1 5.7 5.7l-3 3"/>',
+    'list': '<path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/>',
+    # What a layer holds, beside its name in the card of a widget
+    'layer_polygon': '<path d="M5 6l12-2 3 12-11 4z"/>',
+    'layer_line': '<path d="M3 18l6-9 6 5 6-9"/>',
+    'layer_point': '<circle cx="7" cy="8" r="2"/><circle cx="17" cy="6" r="2"/><circle cx="12" cy="17" r="2"/>',
+    'layer_table': '<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M4 10h16M10 5v14"/>',
+    'layer_raster': '<path d="M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/>',
+    'layer_cloud': '<path d="M5 8h.01M10 5h.01M15 8h.01M19 6h.01M7 13h.01M12 11h.01M17 13h.01M5 18h.01M10 17h.01'
+                   'M14 19h.01M19 18h.01" stroke-width="2.4"/>',
+    # The margin of the upper panel of a duo (ui/widgets/action_margin.py)
+    'zoom_choice': '<path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/>',
+    'follow': '<path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M12 9v6M9 12h6"/>',
+    'pick': '<path d="M4 4h12v12H4zM13 13l8 3-3.5 1.5L16 21z"/>',
+    'draw_zone': '<path d="M4 7l7-3 9 5-2 10-11 1z"/>',
+    'layer_add': '<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M19 17v5M16.5 19.5h5"/>',
+    'half_above': '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M8 8h8"/>',
+    'half_whole': '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     'down': '<path d="M12 4v16M5 13l7 7 7-7"/>',
     'done': '<path d="M4 12l5 5L20 6"/>',
     'zone': '<rect x="3" y="5" width="18" height="14" rx="1" stroke-dasharray="2.5 2"/><path d="M8 19V5"/><path d="M3 10h18"/>',
@@ -221,6 +244,18 @@ ICON_BODIES: Dict[str, str] = {
     'group_expand': '<path d="M9 6l7 6-7 6z" fill="currentColor"/>',
     'group_collapse': '<path d="M6 9l6 7 6-7z" fill="currentColor"/>',
     'star': '<path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.3l1.1-6.2L3 9.7l6.2-.9z" fill="currentColor"/>',
+    # The buttons of the rows of a panel, by what the widget does (core/modules/model.py row_icon): a slider for
+    # a range, a list to tick for values, and the shape of a chart.
+    'widget_range': '<path d="M2.5 12h3M11.5 12h1M18.5 12h3"/><circle cx="8.5" cy="12" r="3"/>'
+                    '<circle cx="15.5" cy="12" r="3"/>',
+    'widget_values': '<path d="M3.5 6.5l1.7 1.7L8.5 4.5M12 6.5h9M12 12h9M3.5 17.5l1.7 1.7 3.3-3.7M12 17.5h9"/>'
+                     '<rect x="3.5" y="10" width="4.5" height="4.5" rx="1"/>',
+    'chart_bars': '<path d="M4 3v18"/><rect x="4" y="5" width="11" height="3.5"/>'
+                  '<rect x="4" y="10.25" width="16" height="3.5"/><rect x="4" y="15.5" width="7" height="3.5"/>',
+    'chart_columns': '<path d="M3 20h18"/><rect x="5" y="10" width="3.5" height="10"/>'
+                     '<rect x="10.25" y="4" width="3.5" height="16"/><rect x="15.5" y="13" width="3.5" height="7"/>',
+    'chart_histogram': '<path d="M3 20h18M4 20v-6h4v-6h4v-4h4v9h4v7M8 14v6M12 8v12M16 13v7"/>',
+    'chart_pie': '<circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 6.4M12 12H3"/>',
 }
 
 # PNG files of the plugin replaced by a mockup icon. Files not listed keep their artwork.
@@ -228,6 +263,10 @@ PNG_TO_ICON: Dict[str, str] = {
     'layout_edit.svg': 'edit', 'layout_grip.svg': 'grip',
     'layout_up.svg': 'up', 'layout_down.svg': 'down', 'layout_done.svg': 'done',
     'layout_remove.svg': 'trash', 'layout_tools.svg': 'settings',
+    'row_unfold.svg': 'group_expand', 'row_fold.svg': 'group_collapse',
+    'widget_range.svg': 'widget_range', 'widget_values.svg': 'widget_values',
+    'chart_bars.svg': 'chart_bars', 'chart_columns.svg': 'chart_columns',
+    'chart_histogram.svg': 'chart_histogram', 'chart_pie.svg': 'chart_pie',
     'identify.png': 'identify', 'identify_alt.png': 'identify',
     'zoom.png': 'zoom',
     'select_black.png': 'select', 'selection_white.png': 'select',
@@ -332,6 +371,7 @@ def apply_tokens(stylesheet: str, dark: bool) -> str:
         stylesheet = stylesheet.replace('{fm_kind_' + kind + '}', color)
     # A group's title band is its top padding plus its 1 px top border.
     stylesheet = stylesheet.replace('{fm_band_padding}', f"{SPACING['fm_band'] - 1}px")
+    stylesheet = stylesheet.replace('{fm_band_arrow}', f"{SPACING['fm_band'] - 2}px")
     # Header: 24 px badges one block under the dock title (ui/layout/mockup_layout.py HEADER_HEIGHT).
     stylesheet = stylesheet.replace('{fm_header_height}', f"{HEADER_BADGE_HEIGHT + SPACING['fm_block']}px")
     for key, value in SPACING.items():
@@ -387,6 +427,16 @@ def plugin_is_dark(widget: Any) -> bool:
     if owner is not None:
         return bool(getattr(owner._icon_manager, 'is_dark_mode', False))
     return widget.palette().window().color().lightness() < 128
+
+
+def content_font(dock: Any) -> Any:
+    """The font the sections of the dock are written in: the one of what the dock holds, not its own.
+
+    The form gives the dock 12 points, which its stylesheet keeps from its children. A page that took them for itself
+    handed them down to its widgets once it had left the dock and come back.
+    """
+    inside = dock.widget() if callable(getattr(dock, 'widget', None)) else None
+    return (inside if inside is not None else dock).font()
 
 
 # The reasoning effort (5.1.4): a gauge of three quarters of a circle, filled up to the level chosen, with its needle.

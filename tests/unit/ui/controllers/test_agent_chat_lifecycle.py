@@ -216,7 +216,6 @@ def ctrl_module(monkeypatch):
                                        favorite_layers=lambda favorite_id: [])
     _module(monkeypatch, ".adapters.agent.protected_layers", ProjectProtection=lambda: protection,
             read_ids=lambda: [])
-    _module(monkeypatch, ".adapters.agent.agent_widgets", read_widgets=lambda project=None: [])
     _module(monkeypatch, ".adapters.agent.mcp_connection")
     _module(monkeypatch, ".adapters.agent.qt_transport")
     _module(monkeypatch, ".filtermate_api.agent_tools", build_handlers=lambda *args, **kwargs: {})
@@ -234,9 +233,6 @@ def ctrl_module(monkeypatch):
     _module(monkeypatch, ".ui.controllers.agent_outputs", AgentOutputsController=MagicMock())
     _module(monkeypatch, ".ui.widgets.agent_panel", ANSWER_CONVERSATION="conversation", ANSWER_NO="no",
             ANSWER_ONCE="once", AgentPanel=lambda parent: MagicMock(), level_short=str, preset_label=str)
-    _module(monkeypatch, ".ui.widgets.agent_widgets_strip", number_text=str)
-    _module(monkeypatch, ".ui.widgets.row_controls", number_text=str)
-    _load(monkeypatch, "ui.controllers.widgets_driver", "ui/controllers/widgets_driver.py")
     bounded_http = _load(monkeypatch, "adapters.agent.bounded_http", "adapters/agent/bounded_http.py")
     _load(monkeypatch, "ui.controllers.history_tips", "ui/controllers/history_tips.py")
     _load(monkeypatch, "ui.controllers.agent_error_texts", "ui/controllers/agent_error_texts.py")
@@ -1119,19 +1115,6 @@ def test_the_memory_goes_with_the_context_of_a_request(ctrl_module, controller, 
     assert controller._memory_part(None) == ""  # the request goes without it; the Memory tab says why
 
 
-def test_the_range_selection_goes_with_the_context_when_values_are_shared(ctrl_module, controller, monkeypatch):
-    """The bounds a range widget holds go with the request; without shared values they stay out (2026-11-25: an
-    UnboundLocalError emptied the widgets of the request silently, the try/except hiding it)."""
-    stub = sys.modules[f"{_PKG}.adapters.agent.agent_widgets"]
-    model = sys.modules[f"{_PKG}.core.agent.widgets"]
-    widget = model.make([], "range", "L1", "communes", "", field="pop", minimum=0, maximum=10)
-    monkeypatch.setattr(stub, "read_widgets", lambda project=None: [widget])
-    assert '"high": 10' in controller._project_context(full=True)
-    monkeypatch.setattr(ctrl_module, "load_settings", lambda: types.SimpleNamespace(memory=True, send_values=False))
-    assert '"high": 10' not in controller._project_context(full=True)
-    monkeypatch.setattr(ctrl_module, "load_settings", lambda: SETTINGS)
-
-
 # --- 9: a controller half built, a shutdown that goes on -------------------------------------------------------
 
 
@@ -1142,10 +1125,7 @@ def test_a_controller_whose_page_failed_does_not_follow_the_project(ctrl_module,
     with pytest.raises(RuntimeError):
         ctrl_module.AgentChatController(add_page, MagicMock(), dock, ask_user=lambda title, text: True)
     project = FakeQgsProject.project
-    assert project.cleared.slots == [dock._fm_widgets_driver._project_reset]
-    assert project.readProject.slots == [dock._fm_widgets_driver._project_reset]
-    assert not project.fileNameChanged.slots
-    assert not dock._fm_widgets_driver._hosts
+    assert not project.cleared.slots and not project.readProject.slots and not project.fileNameChanged.slots
 
 
 def test_a_controller_failing_at_its_end_leaves_no_server_and_does_not_follow_the_project(ctrl_module, dock,
@@ -1157,10 +1137,7 @@ def test_a_controller_failing_at_its_end_leaves_no_server_and_does_not_follow_th
     with pytest.raises(RuntimeError):
         ctrl_module.AgentChatController(lambda page: None, MagicMock(), dock, ask_user=lambda title, text: True)
     project = FakeQgsProject.project
-    assert project.cleared.slots == [dock._fm_widgets_driver._project_reset]
-    assert project.readProject.slots == [dock._fm_widgets_driver._project_reset]
-    assert not project.fileNameChanged.slots
-    assert not dock._fm_widgets_driver._hosts
+    assert not project.cleared.slots and not project.readProject.slots and not project.fileNameChanged.slots
     assert FakeBridge.made[-1].closed == 1
 
 
@@ -1171,23 +1148,18 @@ def test_shutdown_goes_on_when_a_step_fails(ctrl_module, controller):
     controller.shutdown()
     assert stopped == ["mcp client"]  # unloading, nothing may arrive afterwards
     assert controller._mcp.closed == 1
-    driver = controller._widgets_driver
-    assert project.cleared.slots == [driver._project_reset]
-    assert project.readProject.slots == [driver._project_reset]
-    assert not project.fileNameChanged.slots
-    assert not driver._hosts
+    assert not project.cleared.slots and not project.readProject.slots and not project.fileNameChanged.slots
     forget()
 
 
-def test_shutdown_leaves_other_hosts_of_the_dock_running(controller):
-    driver = controller._widgets_driver
-    module = types.SimpleNamespace(host_id=lambda: "module_m1", widgets=lambda: [], immediate=lambda: False,
-                                   in_view=lambda: True, set_widgets=MagicMock())
-    driver.add_host(module)
+def test_shutdown_leaves_the_widgets_of_the_custom_panels_running(ctrl_module, dock):
+    """The dock installs the driver of the custom panels (filter_mate_dockwidget.py): AGENT neither makes nor stops it,
+    its dashboard gone since 2026-12-13."""
+    dock._fm_widgets_driver = driver = MagicMock()
+    controller = ctrl_module.AgentChatController(lambda page: None, MagicMock(), dock,
+                                                 ask_user=lambda title, text: True)
     controller.shutdown()
-    assert driver._hosts == {"module_m1": module}
-    assert not driver._closed
-    assert FakeQgsProject.project.cleared.slots == [driver._project_reset]
+    assert dock._fm_widgets_driver is driver and not driver.mock_calls
 
 
 def _recipe_tools(monkeypatch, controller, ran, names=("add_layer", "remove_layers", "export_layers", "apply_filter")):
@@ -2067,69 +2039,6 @@ def test_the_setup_reads_each_switch_as_the_plugin_does(ctrl_module, monkeypatch
         default = path not in wizard._UNSET_OFF
         assert wizard.read_switch(path, written) is config._get_option_bool(written, default), path
         assert wizard.read_switch(path, None) is default, path
-
-
-class TestRangeReadings:
-    """The field of a range widget: read once for a state of its layer, not out of view, its numbers read wide open
-    kept for the bars outside its bounds."""
-
-    @pytest.fixture
-    def setup(self, controller):
-        stub = sys.modules[f"{_PKG}.adapters.agent.agent_widgets"]
-        model = sys.modules[f"{_PKG}.core.agent.widgets"]
-        state = types.SimpleNamespace(widget=model.make([], "range", "L1", "communes", "", field="pop", minimum=0,
-                                                        maximum=10), subset="", values=[1, 2, 9, None], reads=0)
-        layer = types.SimpleNamespace(id=lambda: "L1", subsetString=lambda: state.subset)
-
-        def reading(widget):
-            state.reads += 1
-            return model.read_range(state.values, widget["minimum"], widget["maximum"])
-        stub.read_widgets = lambda project=None: [state.widget]
-        stub.widget_layer = lambda widget: layer
-        stub.opened_filter = lambda widgets, widget: ""
-        stub.range_reading = reading
-        controller.panel.isVisible.return_value = True
-        return state, model
-
-    @staticmethod
-    def shown(controller):
-        return controller.panel.widgets_strip.set_bars.call_args[0][1]
-
-    def test_read_once_until_the_layer_changes_and_not_while_out_of_view(self, controller, setup):
-        state, _model = setup
-        controller._refresh_widgets()
-        assert state.reads == 0  # at the next turn of the stat timer, not at once
-        controller._widgets_driver.refresh_stats()
-        controller._widgets_driver.refresh_stats()
-        assert state.reads == 1
-        controller._widgets_driver._on_layer_changed("L1")  # a feature edited
-        controller._widgets_driver.refresh_stats()
-        assert state.reads == 2
-        controller.panel.isVisible.return_value = False
-        controller._widgets_driver._on_layer_changed("L1")
-        controller._widgets_driver.refresh_stats()
-        assert state.reads == 2 and "agent" in controller._widgets_driver._waiting
-        controller.panel.isVisible.return_value = True
-        controller._widgets_driver._stat_timer.start.reset_mock()
-        controller._on_panel_shown()
-        controller._widgets_driver._stat_timer.start.assert_called()
-        controller._widgets_driver.refresh_stats()
-        assert state.reads == 3
-
-    def test_narrowed_the_bars_read_wide_open_stay_until_a_feature_changes(self, controller, setup):
-        state, model = setup
-        controller._widgets_driver.refresh_stats()
-        opened = self.shown(controller)
-        assert sum(opened["counts"]) == 3 and opened["empty"] == 1 and opened["unknown"] == []
-        state.widget = dict(state.widget, low=5.0)  # narrowed: the layer filtered by it
-        state.subset, state.values = '"pop" >= 5.0', [9]
-        controller._widgets_driver.refresh_stats()
-        assert self.shown(controller) == opened
-        controller._widgets_driver._on_layer_changed("L1")  # an edit: what was read wide open is forgotten
-        controller._widgets_driver.refresh_stats()
-        now = self.shown(controller)
-        assert sum(now["counts"]) == 1 and now["unknown"] == model.unknown_bins(state.widget)
-        assert ("agent", "w1") not in controller._widgets_driver._opened
 
 
 # --- the suggestions under the answer that changed the map (core/agent/map_advice.py) -----------------------------

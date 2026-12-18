@@ -864,6 +864,37 @@ class FakeSignal:
             slot(*args)
 
 
+class StatisticsTimer:
+    """A QTimer that fires at once; ``deleted`` once the watch let it go."""
+
+    def __init__(self, _parent=None):
+        self.timeout, self.deleted = FakeSignal(), False
+
+    def setSingleShot(self, _single):
+        pass
+
+    def setInterval(self, _interval):
+        pass
+
+    def start(self, _state=None):  # PyQt calls QTimer.start() without the argument of the signal
+        self.timeout.emit()
+
+    def stop(self):
+        pass
+
+    def deleteLater(self):
+        self.deleted = True
+
+
+@pytest.fixture
+def statistics(monkeypatch, ctrl_module):
+    """The real StatisticsWatch, on a timer that fires at once."""
+    monkeypatch.setitem(sys.modules, f"{_PKG}.adapters.qgis.point_cloud_layer_adapter", None)  # taken back after the test
+    adapter = _load_real('adapters.qgis.point_cloud_layer_adapter', 'adapters/qgis/point_cloud_layer_adapter.py')
+    monkeypatch.setattr(importlib.import_module("qgis.PyQt.QtCore"), "QTimer", StatisticsTimer, raising=False)
+    return adapter
+
+
 class StatsLayer(FakeLayer):
     class PointCloudStatisticsCalculationState:
         NotStarted, Calculating, Calculated = 0, 1, 2
@@ -878,6 +909,7 @@ class StatsLayer(FakeLayer):
 
 
 @pytest.mark.unit
+@pytest.mark.usefixtures("statistics")
 class TestPointCloudStatisticsRefresh:
     def _controller(self, ctrl_module, layer, monkeypatch):
         ctrl = ctrl_module.CoverageModeController(_dock())
@@ -913,6 +945,14 @@ class TestPointCloudStatisticsRefresh:
         ctrl._watch_point_cloud_statistics(layer)
         assert len(layer.statisticsCalculationStateChanged.slots) == 1
 
+    def test_no_python_is_connected_to_the_signal_itself(self, ctrl_module, monkeypatch):
+        """2026-12-17: PyQt 5 cannot convert the argument of the signal; QGIS 3.44 stopped on it."""
+        layer = StatsLayer("p1")
+        ctrl, _ = self._controller(ctrl_module, layer, monkeypatch)
+        ctrl._watch_point_cloud_statistics(layer)
+        (slot,) = layer.statisticsCalculationStateChanged.slots
+        assert isinstance(slot.__self__, StatisticsTimer) and slot.__name__ == "start"
+
     def test_teardown_disconnects_the_statistics_signal(self, ctrl_module, monkeypatch):
         """2026-10-17: the lambda stayed connected: the layer called the controller of an unloaded dock."""
         layer = StatsLayer("p1")
@@ -923,6 +963,25 @@ class TestPointCloudStatisticsRefresh:
         ctrl._watch_point_cloud_statistics(layer)  # watched again once set up again
         assert len(layer.statisticsCalculationStateChanged.slots) == 1
         assert "_disconnect_point_cloud_statistics" in inspect.getsource(type(ctrl).teardown)
+
+    def test_the_classes_follow_the_legend_until_the_teardown(self, ctrl_module, monkeypatch):
+        """2026-12-17: the widgets of the panels followed a change of symbology, the classes of EXPLORING did not."""
+        active, other = StatsLayer("p1"), StatsLayer("p2")
+        active.rendererChanged, other.rendererChanged = FakeSignal(), FakeSignal()
+        active.styleChanged = FakeSignal()
+        ctrl, _ = self._controller(ctrl_module, active, monkeypatch)
+        colored = []
+        monkeypatch.setattr(ctrl, "_color_point_cloud_classes", lambda layer: colored.append(layer.id()))
+        ctrl._watch_point_cloud_statistics(active)
+        ctrl._watch_point_cloud_statistics(other)
+        other.rendererChanged.emit()
+        assert colored == []  # its classes are not shown
+        active.rendererChanged.emit()
+        assert colored == ["p1"]
+        active.styleChanged.emit()  # a class unticked in the legend
+        assert colored == ["p1", "p1"]
+        ctrl._disconnect_point_cloud_statistics()
+        assert active.rendererChanged.slots == [] and active.styleChanged.slots == []
 
 
 # ---------------------------------------------------------------------------
@@ -1182,6 +1241,7 @@ class TestLayerLifecycle:
         controller._on_project_cleared()
         assert calls == ["deactivate"]
 
+    @pytest.mark.usefixtures("statistics")
     def test_statistics_are_watched_again_after_the_project_is_opened_again(self, ctrl_module, monkeypatch):
         controller = ctrl_module.CoverageModeController(_dock())
         monkeypatch.setattr(controller, "_schedule_cache_tidy", lambda *a: None)

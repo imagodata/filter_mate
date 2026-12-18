@@ -14,6 +14,7 @@ the ceiling, Stop in the middle of the pieces).
 
 Prints one PASS / FAIL line per check; exits with 1 when one failed.
 """
+import json
 import os
 import sys
 import tempfile
@@ -37,6 +38,50 @@ SLOW = {"seconds": 0.0}  # each page of features the server of check_pieces answ
 PAGES = []  # (bbox, filter) of every page of features asked of that server, when it arrives (before the wait)
 
 
+class PreviewMapHandler(fixture.MapHandler):
+    preview_tiles = []
+
+    def do_GET(self):
+        parsed = urlsplit(self.path)
+        if parsed.path not in ("/preview-wmts", "/preview-wmts-partial"):
+            return super().do_GET()
+        query = {key.lower(): values[0] for key, values in parse_qs(parsed.query).items()}
+        request = query.get("request", "").lower()
+        if request == "gettile":
+            self.preview_tiles.append((parsed.path, query.get("tilematrix"), query.get("tilecol"), query.get("tilerow")))
+            if parsed.path.endswith("-partial") and query.get("tilecol") == "1":
+                self.send_error(503)
+                return
+            self._send(fixture.png(fixture.WMS_COLOR), "image/png")
+            return
+        if request != "getcapabilities":
+            self.send_error(400)
+            return
+        base = f"http://127.0.0.1:{self.server.server_port}{parsed.path}"
+        self._send(f"""<?xml version="1.0"?>
+<Capabilities xmlns="http://www.opengis.net/wmts/1.0" xmlns:ows="http://www.opengis.net/ows/1.1"
+ xmlns:xlink="http://www.w3.org/1999/xlink" version="1.0.0">
+ <ows:ServiceIdentification><ows:Title>Fixture</ows:Title><ows:ServiceType>OGC WMTS</ows:ServiceType>
+ <ows:ServiceTypeVersion>1.0.0</ows:ServiceTypeVersion></ows:ServiceIdentification>
+ <ows:OperationsMetadata><ows:Operation name="GetTile"><ows:DCP><ows:HTTP>
+  <ows:Get xlink:href="{base}?"><ows:Constraint name="GetEncoding"><ows:AllowedValues><ows:Value>KVP</ows:Value>
+  </ows:AllowedValues></ows:Constraint></ows:Get></ows:HTTP></ows:DCP></ows:Operation></ows:OperationsMetadata>
+ <Contents>
+  <Layer><ows:Title>Fixture tiles</ows:Title><ows:Identifier>tiles</ows:Identifier>
+   <ows:WGS84BoundingBox><ows:LowerCorner>-1 -1</ows:LowerCorner><ows:UpperCorner>1 1</ows:UpperCorner>
+   </ows:WGS84BoundingBox><Style isDefault="true"><ows:Identifier>normal</ows:Identifier></Style>
+   <Format>image/png</Format><TileMatrixSetLink><TileMatrixSet>fixture</TileMatrixSet></TileMatrixSetLink>
+  </Layer>
+  <TileMatrixSet><ows:Identifier>fixture</ows:Identifier><ows:SupportedCRS>urn:ogc:def:crs:EPSG::3857</ows:SupportedCRS>
+   <TileMatrix><ows:Identifier>0</ows:Identifier><ScaleDenominator>1553041.294642857</ScaleDenominator>
+    <TopLeftCorner>-111322 111322</TopLeftCorner><TileWidth>256</TileWidth><TileHeight>256</TileHeight>
+    <MatrixWidth>2</MatrixWidth><MatrixHeight>2</MatrixHeight>
+   </TileMatrix>
+  </TileMatrixSet>
+ </Contents>
+</Capabilities>""".encode(), "text/xml")
+
+
 class SlowWfs(fixture.WfsHandler):
     def do_GET(self):
         query = {key.lower(): value[0] for key, value in parse_qs(urlsplit(self.path).query).items()}
@@ -47,6 +92,33 @@ class SlowWfs(fixture.WfsHandler):
             if SLOW["seconds"]:
                 time.sleep(SLOW["seconds"])
         return super().do_GET()
+
+
+class GeoJsonWfs(fixture.WfsHandler):
+    def do_GET(self):
+        query = {key.lower(): value[0] for key, value in parse_qs(urlsplit(self.path).query).items()}
+        if query.get('request', '').lower() == 'getcapabilities':
+            base = f'http://127.0.0.1:{self.server.server_port}/wfs'
+            body = (fixture.capabilities(base, ('keyed',)).replace('EPSG::3857', 'EPSG::4326')
+                    .replace('-1 -1', '4.9 47.1').replace('1 1</ows:UpperCorner>', '5.1 47.4</ows:UpperCorner>').encode())
+            kind = 'text/xml'
+        elif query.get('outputformat') == 'application/json':
+            self.server.geojson_requests.append(query)
+            features = [{'type': 'Feature', 'id': f'keyed.{index}', 'properties': {'num': index, 'nom': f'p{index}'},
+                         'geometry': {'type': 'Point', 'coordinates': [x, 47.25, 300.0]}}
+                        for index, x in enumerate((5.01, 5.02, 5.04))]
+            collection = {'type': 'FeatureCollection', 'numberMatched': 3, 'numberReturned': 3, 'features': features,
+                          'crs': {'type': 'name', 'properties': {'name': 'urn:ogc:def:crs:EPSG::4326'}}}
+            collection.update(self.server.overrides)
+            body = json.dumps(collection).encode()
+            kind = 'application/json'
+        else:
+            return super().do_GET()
+        self.send_response(200)
+        self.send_header('Content-Type', kind)
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
 
 def wait_for(condition, seconds=120.0):
@@ -81,6 +153,7 @@ def project_xml(path):
 
 
 def check_tiles(actions, folder, port):
+    from filter_mate.adapters.public_api.introspection import describe_layer
     from filter_mate.adapters.qgis import stream_copy
     from filter_mate.filtermate_core.domain import stream_copy as rules
     project = QgsProject.instance()
@@ -104,6 +177,8 @@ def check_tiles(actions, folder, port):
           and os.path.dirname(layer.source()) == copies and layer.source().endswith(".tif")
           and abs(layer.renderer().opacity() - 0.6) < 1e-6,
           (task.result.error if task else None, layer.providerType(), layer.source()))
+    check("tiles: layer inspection recognises that the local GDAL copy comes from a rendered map",
+          describe_layer(layer.id()).get('rendered_map_copy') is True)
     from osgeo import gdal
     dataset = gdal.Open(layer.source())
     check("tiles: the copy has the grid of the plan, four bands and overviews",
@@ -260,12 +335,353 @@ def check_agent_tool(port):
     project.removeMapLayer(tiles.id())
 
 
+def check_web_map_preview(port):
+    from unittest.mock import patch
+    from filter_mate.adapters.public_api import project_control
+    from filter_mate.core.agent.messages import ToolResultPart
+    from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
+
+    project = QgsProject.instance()
+    before = set(project.mapLayers())
+    base = f"http://127.0.0.1:{port}"
+
+    def preview(endpoint, area, layer="plan"):
+        with patch.object(project_control, "resolve_platform", return_value=("wms", base + "/" + endpoint)):
+            return project_control.search_open_data(layer, platform="test", area=area)["datasets"][0]
+
+    area = [0.85, -0.5, 1.15, 0.1]
+    request_count = len(fixture.MAPS)
+    row = preview("wms", area)
+    info = row["availability"]
+    check("WMS preview draws an image over a bounded part of the requested area",
+          info["status"] == "image_rendered" and info["kind"] == "rendered_map"
+          and row["metadata"]["requested_bbox"] == area and row["metadata"]["extent_relation"] == "partial"
+          and info["sample_crs"] == "EPSG:3857" and len(fixture.MAPS) == request_count + 1
+          and info["sample_size"] == list(fixture.MAPS[-1][1:3])
+          and max(info["sample_size"]) == 128
+          and all(abs(left - right) < 0.01 for left, right in zip(info["sample_bounds"], fixture.MAPS[-1][3])), row)
+    detail = AgentChatController._catalogue_check_detail(ToolResultPart("map-preview", json.dumps({"datasets": [row]})))
+    check("the WMS card shows the requested geographic area and the actual projected preview area",
+          "Map preview area (EPSG:3857) · " + ", ".join(map(str, info["sample_bounds"])) in detail
+          and "Map bounds cover part of the requested area" in detail
+          and "Requested area (EPSG:4326) · " + ", ".join(map(str, area)) in detail, detail)
+    outside = preview("wms", [3, 3, 4, 4])
+    check("WMS preview of an area outside advertised bounds sends no GetMap",
+          outside["availability"]["status"] == "outside" and len(fixture.MAPS) == request_count + 1, outside)
+    blank = preview("wmsblank", [-0.5, -0.5, 0.5, 0.5])
+    check("WMS preview distinguishes a transparent rendering from visible content",
+          blank["availability"]["status"] == "blank_sample", blank)
+    failed = preview("wmsdead", [-0.5, -0.5, 0.5, 0.5])
+    check("WMS preview keeps a service exception unverified", failed["availability"]["status"] == "unverified", failed)
+    count = len(fixture.MAPS)
+    try:
+        preview("wms", area, layer="unknown")
+        problem = ""
+    except ValueError as exc:
+        problem = str(exc)
+    check("WMS preview uses an exact catalogue name and adds no layer",
+          "does not offer" in problem and len(fixture.MAPS) == count and set(project.mapLayers()) == before, problem)
+    with patch.object(project_control, "resolve_platform", return_value=("wmts", base + "/preview-wmts")):
+        tiles = project_control.search_open_data("tiles", platform="test", area=[-0.8, -0.5, 0.75, 0.25])["datasets"][0]
+    check("WMTS preview obtains the tiles it intersects and adds no map layer",
+          tiles["availability"]["status"] == "image_rendered" and tiles["availability"]["kind"] == "rendered_map"
+          and tiles["availability"]["sample_crs"] == "EPSG:3857"
+          and {tile[1:] for tile in PreviewMapHandler.preview_tiles if tile[0] == "/preview-wmts"}
+          == {("0", "0", "0"), ("0", "1", "0"), ("0", "0", "1"), ("0", "1", "1")}
+          and set(project.mapLayers()) == before, tiles)
+    with patch.object(project_control, "resolve_platform", return_value=("wmts", base + "/preview-wmts-partial")):
+        partial = project_control.search_open_data("tiles", platform="test", area=[-0.8, -0.5, 0.75, 0.25])["datasets"][0]
+    check("WMTS preview reports missing tiles when other tiles drew visible pixels",
+          partial["availability"]["status"] == "partial_image" and partial["availability"].get("missing_requests") == 2
+          and set(project.mapLayers()) == before, partial)
+
+
+def check_wfs_acquisition(project, port):
+    from unittest.mock import patch
+    from filter_mate.adapters.agent.source_metadata import keep, layer_coverage_notes, remember, sources_of
+    from filter_mate.adapters.qgis.service_area import AreaCount
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
+
+    base = f"http://127.0.0.1:{port}/wfs"
+    area = [-0.00004, -0.00004, 0.00364, 0.00184]
+    accessor = QGISFilterMateAccessor(None, None)
+    remember('datagouv', 'https://data.example.org', 'datagouv', [{
+        'id': 'earlier-district', 'title': 'Earlier district file',
+        'metadata': {'bbox': [0.0, 0.0, 0.001, 0.001], 'start': '2020-01-01', 'resolution_metres': 5},
+        'resources': []}])
+    with patch('filter_mate.adapters.public_api.project_control.resolve_platform', return_value=('wfs', base)):
+        before_check = set(project.mapLayers())
+        checked = accessor.search_open_data('fm:keyed', platform='sample', area=area)
+        evidence = checked.datasets[0]['availability']
+        check('an ordinary WFS check reports a readable sample independently of the server count',
+              evidence['status'] == 'sample_readable' and evidence['features_read'] == 1
+              and evidence['server_count'] == len(fixture.inside(-5, -5, 405, 205))
+              and set(project.mapLayers()) == before_check, evidence)
+        result = accessor.add_service_layer('sample', 'fm:keyed', area=area, filter='"num" < 100',
+                                            fallback_from={'platform': 'datagouv', 'id': 'earlier-district'})
+    layer = project.mapLayer(result.layer_id)
+    truth = sorted(number for number in fixture.inside(-5, -5, 405, 205) if number < 100)
+    observed = result.vector_observation
+    kept = sources_of(layer)[0]
+    check('WFS acquisition records the filtered service count and the actual copy in the API and provenance',
+          result.mode == 'copy' and observed['mode'] == 'copy' and observed['copy_complete']
+          and observed['copied_count'] == observed['server_count'] == len(truth)
+          and sorted(feature['num'] for feature in layer.getFeatures()) == truth
+          and kept['vector_observation'] == observed, (observed, len(truth)))
+    replacement = kept.get('catalogue_fallback', {})
+    check('WFS replacement compares the catalogue file with the exact service area and preserves the verified copy',
+          replacement.get('reference', {}).get('id') == 'earlier-district' and replacement.get('bbox') == area
+          and replacement.get('coverage', {}).get('reference') == 'partial'
+          and replacement['differences']['resolution_metres'] == {'reference': 5, 'acquired': None}
+          and kept['metadata']['requested_bbox'] == area and kept['vector_observation']['copy_complete'], kept)
+    inner = [0.0001, 0.0001, 0.0003, 0.0003]
+    overlap = [0.003, 0.0001, 0.004, 0.0003]
+    distant = [0.005, 0.0001, 0.006, 0.0003]
+    current_source = layer.source()
+    before = set(project.mapLayers())
+    with patch('filter_mate.adapters.public_api.project_control.resolve_platform', return_value=('wfs', base)), \
+            patch('filter_mate.adapters.public_api.wfs_catalog.open_layer', side_effect=AssertionError('unexpected WFS open')):
+        reused = [accessor.add_service_layer('sample', 'fm:keyed', area=area, extra_domains='')
+                  for area in (inner, overlap, distant)]
+    check('a reused WFS copy reports whether the new area fits, overlaps or lies outside the recorded area',
+          [row.existing_extent_relation for row in reused] == ['within', 'partial', 'outside']
+          and [row.requested_bbox for row in reused] == [inner, overlap, distant], [row.note for row in reused])
+    check('comparing a new WFS area preserves the active filtered copy and keeps its provenance',
+          all(row.existing and row.layer_id == result.layer_id for row in reused)
+          and set(project.mapLayers()) == before and layer.source() == current_source and sources_of(layer) == [kept],
+          [row.note for row in reused])
+    accessor.local_copy(result.layer_id, action='back')
+    with patch('filter_mate.adapters.public_api.project_control.resolve_platform', return_value=('wfs', base)), \
+            patch('filter_mate.adapters.public_api.wfs_catalog.open_layer', side_effect=AssertionError('unexpected WFS open')):
+        restored = accessor.add_service_layer('sample', 'fm:keyed', area=distant, extra_domains='')
+    check('a reused WFS stream compares the request with its active spatial filter',
+          restored.existing and restored.existing_extent_relation == 'outside' and layer.providerType() == 'WFS'
+          and sources_of(layer) == [kept],
+          (restored.note, layer.providerType(), layer.subsetString()))
+    replacement_stream = fixture.wfs_layer(port, 'strict')
+    replacement_source = replacement_stream.source()
+    project.removeMapLayer(replacement_stream.id())
+    layer.setDataSource(replacement_source, layer.name(), 'WFS')
+    check('changing the typename on the same WFS endpoint drops the previous acquisition record',
+          layer.isValid() and not sources_of(layer))
+    project.removeMapLayer(layer.id())
+    with patch('filter_mate.adapters.public_api.project_control.resolve_platform', return_value=('wfs', base)), \
+            patch('filter_mate.adapters.qgis.service_area.count', return_value=AreaCount(len(truth) + 1)):
+        different = accessor.add_service_layer('sample', 'fm:keyed', area=area, filter='"num" < 100')
+    layer = project.mapLayer(different.layer_id)
+    observation = different.vector_observation
+    warning = 'The copy count differs from the service count for that request.'
+    check('WFS acquisition exposes a count mismatch without discarding the readable copy',
+          different.mode == 'copy' and different.complete is False and observation['copy_complete'] is False
+          and observation['server_count'] == len(truth) + 1 and observation['copied_count'] == len(truth)
+          and layer.featureCount() == len(truth) and warning in different.note and warning in layer_coverage_notes(layer),
+          (different.note, observation))
+    legacy = dict(sources_of(layer)[0], vector_observation=dict(observation, copy_complete=True))
+    keep(layer, [legacy])
+    check('a saved WFS copy from an earlier version exposes the same count mismatch',
+          sources_of(layer)[0]['vector_observation']['copy_complete'] is False and warning in layer_coverage_notes(layer),
+          sources_of(layer))
+    project.removeMapLayer(layer.id())
+
+
+def check_wfs_replacement_counts(project, port):
+    from unittest.mock import patch
+    sys.path.append("/usr/share/qgis/python/plugins")
+    from processing.core.Processing import Processing
+    from qgis.PyQt.QtCore import QTranslator
+    from filter_mate.adapters.agent.processing_trace import for_layer, report_payload
+    from filter_mate.adapters.agent.source_metadata import sources_of
+    from filter_mate.adapters.public_api import project_control
+    from filter_mate.adapters.public_api.processing_tools import run_algorithm
+    from filter_mate.ui.controllers.agent_processing import _markdown_report
+
+    Processing.initialize()
+    base = f"http://127.0.0.1:{port}/wfs"
+    area = [-0.00004, -0.00004, 0.00364, 0.00184]
+    reference = {"platform": "sample", "id": "fm:keyed"}
+    with patch.object(project_control, "resolve_platform", return_value=("wfs", base)):
+        preview = project_control.search_open_data("fm:keyed", platform="sample", area=area)["datasets"][0]["availability"]
+        project_control.search_open_data("fm:keyed", platform="sample")  # Listing again retains the scoped check.
+        project_control.search_open_data("fm:strict", platform="sample")
+        previous_count = preview["server_count"]
+        removed = set(fixture.inside(-5, -5, 405, 205)[:5]) - fixture.REMOVED
+        fixture.REMOVED.update(removed)
+        try:
+            found = project_control.add_service_layer("sample", "fm:strict", area=area, fallback_from=reference)
+        finally:
+            fixture.REMOVED.difference_update(removed)
+        layer = project.mapLayer(found["layer_id"])
+        source = sources_of(layer)[0]
+        comparison = source["catalogue_fallback"]
+        result = {"status": "different", "reference_count": previous_count, "acquired_count": previous_count - len(removed)}
+        check("a WFS replacement compares counts observed with the same scope and keeps the preview date and scope",
+              bool(removed) and comparison.get("wfs_counts") == result
+              and comparison["reference"]["wfs_preview"]["checked_at"] == preview["checked_at"]
+              and comparison["reference"]["wfs_preview"]["bbox"] == area
+              and preview["count_scope"] == source["vector_observation"]["count_scope"]
+              and found["feature_count"] == result["acquired_count"], comparison)
+        check("the WFS acquisition result reports the measured counts from the layer actually added",
+              found["replacement_source"]["catalogue_fallback"]["wfs_counts"] == result
+              and found["replacement_source"]["vector_observation"]["count_scope"] == preview["count_scope"], found)
+        answer = run_algorithm("native:buffer", {"INPUT": layer.id(), "DISTANCE": 10}, record_trace=True)
+        output = project.mapLayer(answer["layers"][0]["layer_id"])
+        payload = report_payload(for_layer(output))
+        markdown = _markdown_report(payload, "{}")
+        count_scope = source["vector_observation"]["count_scope"]
+        count_bbox = ", ".join(map(str, count_scope["bbox"]))
+        check("the JSON and Markdown Processing reports cite the scoped count difference",
+              payload["sources"][0]["catalogue_fallback"]["wfs_counts"] == result
+              and sources_of(output) == [source]
+              and payload["sources"][0]["vector_observation"]["count_scope"] == count_scope
+              and source["accessed"] in markdown
+              and f"{previous_count} → {result['acquired_count']}" in markdown
+              and f"WFS count bounds ({count_scope['crs']}) · {count_bbox}" in markdown, markdown)
+        translator = QTranslator()
+        translation_file = os.path.join(os.path.dirname(__file__), "..", "..", "i18n", "FilterMate_fr.qm")
+        assert translator.load(translation_file)
+        QgsApplication.installTranslator(translator)
+        try:
+            french = _markdown_report(payload, "{}")
+        finally:
+            QgsApplication.removeTranslator(translator)
+        check("the French report displays the recorded WFS bounds in their native CRS",
+              f"Emprise du comptage WFS ({count_scope['crs']}) · {count_bbox}" in french, french)
+        project.removeMapLayers([layer.id(), output.id()])
+
+        filtered = project_control.add_service_layer("sample", "fm:strict", area=area, filter='"num" < 100',
+                                                     fallback_from=reference)
+        layer = project.mapLayer(filtered["layer_id"])
+        comparison = sources_of(layer)[0]["catalogue_fallback"]
+        check("an attribute-filtered acquisition retains the earlier count without comparing it",
+              comparison["wfs_counts"] == {"status": "filtered"}
+              and comparison["reference"]["wfs_preview"]["server_count"] == previous_count, comparison)
+        project.removeMapLayer(layer.id())
+
+
+def check_wfs_geojson(project, folder):
+    from filter_mate.core.agent.messages import ToolCallPart
+    from filter_mate.core.agent.tool_catalog import SEARCH_DATASETS, chat_tools
+    from filter_mate.core.agent.tool_executor import ToolExecutor
+    from filter_mate.core.agent.open_data import sources_with_copy_assessments
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
+    from filter_mate.filtermate_api.agent_tools import build_handlers
+    from filter_mate.ui.controllers.agent_processing import _vector_details
+    from unittest.mock import patch
+    from qgis.core import QgsWkbTypes
+    from filter_mate.adapters.agent import data_store, source_metadata
+    from filter_mate.adapters.public_api import project_control, wfs_catalog
+    from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
+    from filter_mate.adapters.qgis import stream_copy
+
+    with ThreadingHTTPServer(('127.0.0.1', 0), GeoJsonWfs) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        server.geojson_requests, server.overrides = [], {}
+        base = f'http://127.0.0.1:{server.server_port}/wfs'
+        typename, bbox = 'fm:keyed', [4.9985, 47.238, 5.033, 47.269]
+        try:
+            with patch.object(project_control, 'resolve_platform', return_value=('wfs', base)), \
+                    patch.object(wfs_catalog, '_IGN_WFS', base), patch.object(wfs_catalog, '_IGN_GEOJSON', {typename}):
+                server.overrides = {'numberMatched': 4}
+                check('WFS GeoJSON declines a response cut below the announced count',
+                      wfs_catalog.geojson_window(base, typename, bbox, 2_000) is None)
+                server.overrides = {}
+                check('WFS GeoJSON declines a response over the copy limit',
+                      wfs_catalog.geojson_window(base, typename, bbox, 2) is None)
+                before_check = set(project.mapLayers())
+                accessor = QGISFilterMateAccessor(FilterMatePublicAPI(None), None)
+                executor = ToolExecutor(chat_tools(), build_handlers(
+                    accessor, folder, platforms=('sample_geojson',),
+                    platform_aliases={'sample_geojson': 'ign_wfs'},
+                    request_text=lambda: f'Vérifie `{typename}` sur cette emprise.'))
+                seen = len(server.geojson_requests)
+                keywords = {'platform': 'sample_geojson', 'query': 'keyed'}
+                attempted = executor.execute(ToolCallPart('invalid', SEARCH_DATASETS, dict(keywords, area=bbox)))
+                listed = executor.execute(ToolCallPart('catalogue', SEARCH_DATASETS, keywords))
+                records = json.loads(listed.content)['datasets'] if not listed.is_error else []
+                check('the keyword tool lists the resource without making a feature request',
+                      attempted.is_error and len(server.geojson_requests) == seen
+                      and typename in {item['id'] for item in records} and set(project.mapLayers()) == before_check,
+                      (attempted.content, listed.content))
+                wrong = executor.execute(ToolCallPart('unknown', 'search_open_data', {
+                    'platform': 'sample_geojson', 'query': 'fm:keyed_v2', 'area': bbox}))
+                check('an unknown WFS identifier points to the exact ID in the request before reading features',
+                      wrong.is_error and 'Retry with query "@request_layer"' in wrong.content
+                      and len(server.geojson_requests) == seen, wrong.content)
+                preview = executor.execute(ToolCallPart('preview', 'search_open_data', {
+                    'platform': 'sample_geojson', 'query': 'fm:keeyd', 'area': bbox}))
+                checked = json.loads(preview.content) if not preview.is_error else {'datasets': []}
+                record, = checked['datasets']
+                observation = record['availability']
+                check('the WFS area check corrects a rejected transcription and reads only the requested layer',
+                      set(project.mapLayers()) == before_check and record['id'] == typename
+                      and checked['query'] == typename and checked['query_corrected_from'] == 'fm:keeyd'
+                      and len(server.geojson_requests) == seen + 1 and server.geojson_requests[-1]['typenames'] == typename
+                      and record['metadata']['requested_bbox'] == bbox and observation['status'] == 'response_verified'
+                      and observation['server_count'] == 3 and observation['features_read'] == 2
+                      and observation['outside_count'] == 1 and observation['checked_at'], checked)
+                outside = [5.06, 47.238, 5.08, 47.269]
+                check('a response with all features outside the bounds does not yield a readable in-scope copy',
+                      project_control.search_open_data(typename, platform='sample_geojson', area=outside)['datasets'][0]
+                      ['availability']['status'] == 'empty_in_scope' and set(project.mapLayers()) == before_check)
+                result = project_control.add_service_layer('sample_geojson', typename, area=bbox)
+            layer = project.mapLayer(result['layer_id'])
+            source = source_metadata.sources_of(layer)[0]
+            counts = source['vector_observation']
+            request = server.geojson_requests[-1]
+            features = {feature['num']: feature.geometry().constGet().z() for feature in layer.getFeatures()}
+            check('WFS acquisition consumes a scoped GeoJSON response, preserving attributes and Z in the GeoPackage',
+                  request['bbox'].endswith(',urn:ogc:def:crs:OGC::CRS84') and request['typenames'] == typename
+                  and result['mode'] == 'copy' and stream_copy.is_local_copy(layer) and layer.providerType() == 'ogr'
+                  and QgsWkbTypes.hasZ(layer.wkbType()) and features == {0: 300.0, 1: 300.0}, (result, features))
+            check('the WFS observations explain the deliberate spatial exclusion without claiming an incomplete copy',
+                  counts == result['vector_observation'] and counts['copied_count'] == 2 and counts['server_count'] == 3
+                  and counts['outside_count'] == 1 and counts['copy_complete'] and source['format'] == 'geojson'
+                  and source['metadata']['requested_bbox'] == bbox, counts)
+            described, = sources_with_copy_assessments([source])
+            details = _vector_details(source)
+            check('the WFS evidence and Processing report label the in-area count separately from the received total',
+                  described['copy_counts'] == {'within_requested_bounds': 2, 'copied_within_bounds': 2,
+                                               'excluded_outside_bounds': 1, 'received_before_bounds_check': 3}
+                  and 'Features in the response within the requested bounds · 2' in details
+                  and 'Features received before checking the requested bounds · 3' in details
+                  and 'Verified complete for the requested bounds' in details, details)
+            saved = os.path.join(folder, 'geojson-copy.qgz')
+            data_store.persist(project, saved)
+        finally:
+            server.shutdown()
+        project.clear()
+        reopened = project.read(saved)
+        restored = project.mapLayer(result['layer_id'])
+        record = stream_copy.record_of(restored) if restored is not None else None
+        check('an offline reopening keeps the verified layer, original WFS identity and observed feature counts',
+              reopened and record is not None and record.stream_provider == 'WFS' and restored.featureCount() == 2
+              and source_metadata.sources_of(restored)[0]['vector_observation'] == counts, saved)
+        with patch.object(project_control, 'resolve_platform', return_value=('wfs', base)), \
+                patch.object(wfs_catalog, '_IGN_WFS', base), patch.object(wfs_catalog, '_IGN_GEOJSON', {typename}), \
+                patch.object(wfs_catalog, 'open_layer', side_effect=AssertionError('unexpected WFS open')):
+            reused = project_control.add_service_layer('sample_geojson', typename, area=bbox)
+        check('the namespace-scoped copy still matches the canonical service when the same layer is requested again',
+              reused['existing'] and reused['layer_id'] == result['layer_id']
+              and reused['existing_extent_relation'] == 'within', reused)
+        replacement = os.path.join(folder, 'unrelated.geojson')
+        with open(replacement, 'w', encoding='utf-8') as stream:
+            json.dump({'type': 'FeatureCollection', 'features': [{'type': 'Feature', 'properties': {},
+                       'geometry': {'type': 'Point', 'coordinates': [5.02, 47.25]}}]}, stream)
+        restored.setDataSource(replacement, restored.name(), 'ogr')
+        check('an external replacement for a WFS copy does not inherit the original source or count',
+              restored.isValid() and restored.featureCount() == 1 and not source_metadata.sources_of(restored))
+        project.clear()
+
+
 def check_wfs(actions, folder):
     from filter_mate.adapters.qgis import stream_copy
     from filter_mate.adapters.qgis.remote_materializer import supports_reply_validation
     server = ThreadingHTTPServer(("127.0.0.1", 0), fixture.WfsHandler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     project = QgsProject.instance()
+    if supports_reply_validation():
+        check_wfs_acquisition(project, server.server_port)
+        check_wfs_replacement_counts(project, server.server_port)
     layer = fixture.wfs_layer(server.server_port, "keyed")
     check("WFS: the layer opens", layer.isValid())
     if not supports_reply_validation():
@@ -541,12 +957,15 @@ def check_review(actions, folder, port, server):
     """What the review of 22 November found on web maps: Copy again cancelled or past the budget, a copy clipped by
     another layer, the opacity of a web map opened offline."""
     from qgis.core import QgsGeometry
+    from filter_mate.adapters.agent import source_metadata
     from filter_mate.adapters.public_api import operations
     from filter_mate.adapters.qgis import stream_copy
     project = QgsProject.instance()
     wms = QgsRasterLayer(f"crs=EPSG:3857&format=image/png&layers=plan&styles=&url=http://127.0.0.1:{port}/wms",
                          "WMS revu", "wms")
     project.addMapLayer(wms)
+    source = source_metadata.attach(wms, 'plan', fallback={
+        'id': 'plan', 'service': 'wms', 'platform': 'test_wms', 'title': wms.name()})
     copy(actions, wms, QgsRectangle(-50000, -50000, 50000, 50000), width=500)
     first = stream_copy.record_of(wms)
     actions._ask = lambda title, text, buttons: len(buttons) - 1  # Cancel at the cost of the new copy
@@ -564,6 +983,7 @@ def check_review(actions, folder, port, server):
     check("Copy again of a WMS: the detail of the first copy, the previous file removed",
           second is not None and abs(second.resolution - first.resolution) <= first.resolution * 0.02
           and not os.path.exists(first.path), (first.resolution, second and second.resolution))
+    check("a renewed WMS copy retains the source of the map actually read", source_metadata.sources_of(wms) == [source])
 
     tiles = QgsRasterLayer(f"type=xyz&url=http://127.0.0.1:{port}/tiles/{{z}}/{{x}}/{{y}}.png&zmin=0&zmax=14"
                            "&crs=EPSG:3857", "Tuiles revues", "wms")
@@ -579,17 +999,18 @@ def check_review(actions, folder, port, server):
     written = next((element for element in ElementTree.fromstring(xml).iter("maplayer")
                     if element.findtext("id") == tiles.id()), None)
     datasource = written.findtext("datasource") if written is not None else ""
-    check("a copy clipped by another layer: the project holds its service, not the copy nor the clip",
-          not report.error and "127.0.0.1" in datasource and ".tif" not in datasource and ".vrt" not in datasource,
+    check("a clipped copy keeps its rendered-map origin and the project stores the service",
+          not report.error and stream_copy.is_rendered_map_copy(tiles)
+          and "127.0.0.1" in datasource and ".tif" not in datasource and ".vrt" not in datasource,
           (report.error, datasource[-160:]))
     layer_id = tiles.id()
     server.shutdown()  # offline from here: the service of the web maps no longer answers
     project.clear()
     project.read(path)
     again = project.mapLayer(layer_id)
-    check("offline, read again: the layer reads its copy with its opacity",
+    check("offline, read again: the rendered copy retains its opacity",
           again is not None and stream_copy.is_local_copy(again) and again.renderer() is not None
-          and abs(again.renderer().opacity() - 0.4) < 1e-6,
+          and stream_copy.is_rendered_map_copy(again) and abs(again.renderer().opacity() - 0.4) < 1e-6,
           again and (again.providerType(), again.renderer() and again.renderer().opacity()))
 
 
@@ -603,7 +1024,7 @@ def main():
     options.setdefault("RASTER", {})["enabled"] = {"value": True}  # a copy clipped by another layer (check_review)
     from filter_mate.adapters.qgis.coverage_layers import cache
     cache.set_cache_root(tempfile.mkdtemp())
-    server = ThreadingHTTPServer(("127.0.0.1", 0), fixture.MapHandler)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), PreviewMapHandler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     folder = tempfile.mkdtemp()
     project = QgsProject.instance()
@@ -615,7 +1036,11 @@ def main():
     check_refusals(actions, server.server_port)
     check_export(server.server_port)
     check_agent_tool(server.server_port)
+    check_web_map_preview(server.server_port)
     check_wfs(actions, folder)
+    if Qgis.QGIS_VERSION_INT >= 32600:
+        project.setFileName(os.path.join(folder, "etude.qgz"))
+        check_wfs_geojson(project, folder)
     check_pieces(actions)
     project.setFileName(os.path.join(folder, "etude.qgz"))
     check_review(actions, folder, server.server_port, server)  # shuts the map server down: last

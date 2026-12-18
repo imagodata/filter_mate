@@ -1,47 +1,31 @@
 # -*- coding: utf-8 -*-
-"""The widgets of the agent in QGIS: kept in the project file, read from the layers, applied as filters."""
+"""The widgets of the custom panels in QGIS: their figures and charts read from the layers, their filters read back.
+
+The dashboard of the agent kept its widgets here too until 2026-12-13: a project of 5.1 opens them as a custom panel
+(adapters/modules/dashboard.py)."""
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+import math
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from qgis.core import QgsExpression, QgsProject, QgsVectorLayer
-from qgis.PyQt.QtCore import QCoreApplication, Qt
+from qgis.PyQt.QtCore import QCoreApplication, QDate, QDateTime, QTime, Qt
 
 from ...core.agent.widgets import (
-    CATEGORIES, CHART, MAX_VALUES, RANGE, STAT, VALUES, WidgetError, category_bars, dumps, histogram_bars,
-    RangeReading, label_bars, layer_conditions, make, parse, read_range, recomposed, reflected, rest_of_filter,
-    widget_conditions,
+    CATEGORIES, WidgetError, category_bars, conjuncts, histogram_bars, RangeReading, label_bars, read_range,
+    rest_of_filter, widget_conditions,
 )
-from ...core.modules import kinds
-from ...core.modules.domains import refreshed_domain
-from ...core.modules.widget_types import MAX_TITLE, MAX_WIDGET_EXPRESSION, _number
+from ...core.modules.widget_types import (
+    CLOUD_KINDS, DATE, MAX_WIDGET_EXPRESSION, NUMBER, PER, SHARE, TEXT, _number,
+)
+from ..qgis.point_cloud_capability import is_point_cloud_layer
 
 logger = logging.getLogger("FilterMate.agent")
-
-SCOPE = "FilterMateAgent"
-KEY = "widgets"
-SOURCE = "FilterMate widget"
 
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("AgentWidgets", text)
-
-
-def read_widgets(project=None) -> List[Dict[str, Any]]:
-    project = project or QgsProject.instance()
-    stored, _found = project.readEntry(SCOPE, KEY, "")
-    return parse(stored)
-
-
-def write_widgets(widgets: Sequence[Dict[str, Any]], project=None) -> None:
-    """Keep ``widgets`` in the project, saved with it."""
-    project = project or QgsProject.instance()
-    if list(widgets) == read_widgets(project):
-        return
-    saved = project.writeEntry(SCOPE, KEY, dumps(widgets)) if widgets else project.removeEntry(SCOPE, KEY)
-    if saved is False:
-        raise WidgetError(_tr("The dashboard could not be saved in the project."))
 
 
 def quote_field(name: str) -> str:
@@ -66,12 +50,30 @@ def value_quoter(layer) -> Callable[[Any], str]:
         from filtermate_core.filter.pk_formatter import sql_string_literal
     if layer is None or classify_layer(layer).subset_is_qgis_expression:
         return quote_value
-    return lambda value: sql_string_literal(value) if isinstance(value, str) else quote_value(value)
+
+    def quoted(value: Any) -> str:
+        if isinstance(value, str):
+            return sql_string_literal(value)
+        return str(int(value)) if isinstance(value, bool) and _ogr_sql(layer) else quote_value(value)
+    return quoted
 
 
-def widget_layer(widget: Dict[str, Any]) -> Optional[QgsVectorLayer]:
+def _ogr_sql(layer) -> bool:
+    """Whether the filter of ``layer`` is read by the SQL of OGR, which knows neither TRUE nor FALSE (a Shapefile, a
+    GeoJSON): a GeoPackage and a database do."""
+    try:
+        return layer.providerType() == "ogr" and (layer.storageType() or "").upper() not in ("GPKG", "SQLITE")
+    except (AttributeError, RuntimeError):
+        return False
+
+
+def widget_layer(widget: Dict[str, Any]):
+    """The layer a widget reads: a vector layer, or a point cloud for those that take one (``CLOUD_KINDS``: their
+    callers ask ``is_point_cloud_layer`` before they read a feature); None when it is gone."""
     layer = QgsProject.instance().mapLayer(widget.get("layer_id", ""))
-    return layer if isinstance(layer, QgsVectorLayer) and layer.isValid() else None
+    if isinstance(layer, QgsVectorLayer):
+        return layer if layer.isValid() else None
+    return layer if (widget.get("kind") in CLOUD_KINDS and is_point_cloud_layer(layer) and layer.isValid()) else None
 
 
 def _plain(value: Any) -> Any:
@@ -94,63 +96,6 @@ def _plain(value: Any) -> Any:
     return str(value)
 
 
-def _vector(reference: str) -> QgsVectorLayer:
-    from ..public_api.introspection import _vector_layer, _refuse_web_service
-    try:
-        layer = _vector_layer(reference)
-    except ValueError as exc:
-        raise WidgetError(str(exc)) from None
-    if layer is None:
-        raise WidgetError(f"No vector layer {reference!r} in the project: see list_layers.")
-    try:
-        _refuse_web_service(layer)
-    except ValueError as exc:
-        raise WidgetError(str(exc)) from None
-    return layer
-
-
-def create(kind: str, layer: str, field: str = "", title: str = "", aggregate: str = "",
-           shape: str = "", scope: str = "", data_expression: str = "",
-           label_expression: str = "") -> Dict[str, Any]:
-    """Create and store a widget for the Agent tool."""
-    widgets = read_widgets()
-    widget = prepare_widget(widgets, kind, layer, field, title, aggregate, shape, scope, data_expression, label_expression)
-    write_widgets(widgets + [widget])
-    return widget
-
-
-def prepare_widget(widgets, kind, layer, field="", title="", aggregate="", shape="", scope="",
-                   data_expression="", label_expression=""):
-    """Read the current layer and validate a dashboard widget before storing it."""
-    target = _vector(layer)
-    index = target.fields().lookupField(field) if field else -1
-    if field and index < 0:
-        raise WidgetError(f"No field {field!r} in {target.name()!r}: see describe_layer.")
-    if kind in (RANGE, VALUES) and index < 0:
-        raise WidgetError(f"A {kind} widget needs a field.")
-    definition = target.fields().at(index) if index >= 0 else None
-    if definition is not None and kind in (RANGE, STAT) and (kind == RANGE or aggregate not in ("", "count")) \
-            and not definition.isNumeric():
-        raise WidgetError(f"{field!r} is not numeric: use a values widget, or count.")
-    options = _field_options(kind, target, index)
-    if kind == CHART:
-        options["numeric"] = definition is not None and definition.isNumeric()
-    if kind in (CHART, STAT):
-        options.update(summary_expressions(target, data_expression, label_expression if kind == CHART else ""))
-    return make(widgets, kind, target.id(), target.name(), title=title,
-                field=definition.name() if definition is not None else "", aggregate=aggregate,
-                shape=shape, scope=scope, **options)
-
-
-def _field_options(kind, layer, index):
-    if kind == RANGE:
-        low, high = _plain(layer.minimumValue(index)), _plain(layer.maximumValue(index))
-        return dict(minimum=low, maximum=high, integer=isinstance(low, int) and isinstance(high, int))
-    if kind == VALUES:
-        return dict(values=[_plain(value) for value in layer.uniqueValues(index, MAX_VALUES + 1)])
-    return {}
-
-
 def summary_expressions(layer, data_expression="", label_expression=""):
     """Validate widget expressions against the source layer before saving their definition."""
     options = dict(data_expression=data_expression, label_expression=label_expression)
@@ -171,58 +116,13 @@ def summary_expressions(layer, data_expression="", label_expression=""):
     return options
 
 
-def edit_summary(row, description):
-    """Rebuild a dashboard chart or stat with its existing identity and source."""
-    layer = widget_layer(row)
-    if layer is None:
-        raise WidgetError(QCoreApplication.translate("AgentChat", "Its layer is no longer in the project."))
-    field = description.get("field") or ""
-    index = layer.fields().lookupField(field) if field else -1
-    if field and index < 0:
-        raise WidgetError(_tr("The widget expression is invalid."))
-    definition = layer.fields().at(index) if index >= 0 else None
-    options = summary_expressions(layer, description.get("data_expression", ""), description.get("label_expression", ""))
-    numeric = definition is not None and definition.isNumeric()
-    if row["kind"] == STAT and description["aggregate"] != "count" and not (numeric or options["data_expression"]):
-        raise WidgetError(_tr("This widget needs a numeric field or expression."))
-    base = {key: row[key] for key in ("id", "kind", "layer_id", "layer_name")}
-    base.update(title=description["title"], field=definition.name() if definition is not None else "")
-    updated = kinds.get(row["kind"]).make(base, numeric=numeric, aggregate=description.get("aggregate", ""),
-                                         shape=description.get("shape", ""), scope=description.get("scope", ""), **options)
-    if row.get("applied_pick"):
-        if updated["field"] != row["field"]:
-            raise WidgetError(_tr("Clear this widget's filter before changing its field."))
-        updated["applied_pick"] = row["applied_pick"]
-    return updated
-
-
-def edit_widget(widgets, row, description):
-    """Edit a dashboard card while retaining its identity and the compatible filter choice."""
-    if row["kind"] in (CHART, STAT):
-        return edit_summary(row, description)
-    title = description["title"].strip()[:MAX_TITLE]
-    if description["field"] == row["field"]:
-        return dict(row, title=title)
-    updated = prepare_widget([item for item in widgets if item["id"] != row["id"]],
-                             row["kind"], row["layer_id"], field=description["field"], title=title)
-    return dict(updated, id=row["id"])
-
-
-def refresh_widget_domain(row):
-    """Update a range or list from today's visible data and retain its known options."""
-    layer = widget_layer(row)
-    index = layer.fields().lookupField(row["field"]) if layer is not None else -1
-    if index < 0:
-        raise WidgetError(_tr("The widget field is no longer available."))
-    if row["kind"] == RANGE and not layer.fields().at(index).isNumeric():
-        raise WidgetError(_tr("This widget needs a numeric field or expression."))
-    options = _field_options(row["kind"], layer, index)
-    if row["kind"] == RANGE:
-        low, high = _number(options["minimum"]), _number(options["maximum"])
-        if low is None or high is None:
-            return row
-        options.update(minimum=low, maximum=high)
-    return refreshed_domain(row, dict(row, **options))
+def summary_expressions_problem(layer, text: str) -> bool:
+    """Whether ``text`` no longer reads on ``layer`` (a field it names renamed, removed)."""
+    try:
+        summary_expressions(layer, data_expression=text)
+    except WidgetError:
+        return True
+    return False
 
 
 # The last filter a widget wrote on a layer: {layer id: (what it asked, what the layer then held)}. A backend may hand
@@ -238,59 +138,13 @@ def filter_of(layer) -> str:
     return asked if held == answered and asked else held
 
 
-def writes_filter(before: Sequence[Dict[str, Any]], after: Sequence[Dict[str, Any]], layer_id: str) -> bool:
-    """Whether the widgets of a layer write other conditions into its filter once ``before`` becomes ``after``: what
-    ``apply_layer`` would then change in the filter of the layer."""
-    return (layer_conditions(before, layer_id, quote_field, quote_value)
-            != layer_conditions(after, layer_id, quote_field, quote_value))
-
-
-def apply_layer(before: Sequence[Dict[str, Any]], after: Sequence[Dict[str, Any]], layer_id: str,
-                public_api=None, unique: bool = False) -> str:
-    """Filter a layer as its widgets say now, once they were ``before``: "" when done, else why not (for the user).
-
-    The conditions the widgets of the layer wrote into its filter before are replaced by the ones they write now, and
-    every other condition of that filter (the user's, the agent's) stays as it is (core.agent.widgets.recomposed).
-    ``unique``: a condition the filter holds already is not written again (a filter restored with the widgets).
-    """
-    layer = QgsProject.instance().mapLayer(layer_id)
-    if not isinstance(layer, QgsVectorLayer):
-        return _tr("The layer of this widget is no longer in the project.")
-    current = filter_of(layer)
-    quote = value_quoter(layer)
-    expression = recomposed(current, layer_conditions(before, layer_id, quote_field, quote),
-                            layer_conditions(after, layer_id, quote_field, quote), unique)
-    if expression == current:
-        return ""
-    if layer.isEditable():
-        return _tr("The layer is being edited: save or discard its edits to filter it.")
-    named = QgsProject.instance().mapLayersByName(layer.name())
-    try:
-        if public_api is not None and len(named) == 1:
-            done = public_api.apply_filter(layer.name(), expression, SOURCE)
-        else:
-            done = layer.setSubsetString(expression)
-    except Exception:  # the widget says it failed; the details go to the log
-        logger.exception("Widget filter failed on %s", layer.name())
-        done = False
-    if done:
-        _WRITTEN[layer_id] = (expression, layer.subsetString() or "")
-        return ""
-    return _tr("The filter of this widget was refused by the layer.")
-
-
-def release_layer(layer_id: str, project=None) -> bool:
-    """The widgets of a layer let go of what its filter no longer holds (a filter cleared or replaced since): written to
-    the project; True when one changed."""
-    layer = QgsProject.instance().mapLayer(layer_id)
-    if not isinstance(layer, QgsVectorLayer):
-        return False
-    widgets = read_widgets(project)
-    now = reflected(widgets, layer_id, filter_of(layer), quote_field, value_quoter(layer))
-    if now == widgets:
-        return False
-    write_widgets(now, project)
-    return True
+def _cheap_count(layer) -> Optional[float]:
+    """The features of ``layer`` as filtered now. featureCount() of a web service can ask its server, on the main
+    thread, at each refresh: not read."""
+    from ..qgis.feature_count import exact_feature_count
+    from ..qgis.source_capability_probe import counts_cheaply
+    count = exact_feature_count(layer) if counts_cheaply(layer) else None
+    return float(count) if isinstance(count, int) and count >= 0 else None
 
 
 def stat_value(widget: Dict[str, Any], selected_only: bool = False, *, extent=None) -> Optional[float]:
@@ -298,12 +152,17 @@ def stat_value(widget: Dict[str, Any], selected_only: bool = False, *, extent=No
     layer = widget_layer(widget)
     if layer is None:
         return None
+    if widget.get("aggregate") == PER:
+        other = widget_layer(dict(widget["per"], kind=widget.get("kind")))
+        if selected_only or extent is not None or other is None:
+            return None
+        count, others = _cheap_count(layer), _cheap_count(other)
+        return count / others if count is not None and others else None
+    if widget.get("aggregate") == SHARE:
+        values = _field_values(widget, selected_only, extent=extent)
+        return None if values is None else float(sum(value in widget["among"] for value in values))
     if widget.get("aggregate") == "count" and not selected_only and extent is None:
-        # featureCount() of a web service can ask its server, on the main thread, at each refresh: not read.
-        from ..qgis.feature_count import exact_feature_count
-        from ..qgis.source_capability_probe import counts_cheaply
-        count = exact_feature_count(layer) if counts_cheaply(layer) else None
-        return float(count) if isinstance(count, int) and count >= 0 else None
+        return _cheap_count(layer)
     from ..public_api.introspection import layer_statistics
     key = {"min": "minimum", "max": "maximum"}.get(widget["aggregate"], widget["aggregate"])
     if widget["aggregate"] != "count" and widget.get("data_expression"):
@@ -331,13 +190,23 @@ def stat_value(widget: Dict[str, Any], selected_only: bool = False, *, extent=No
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
 
-def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent=None, labels=False) -> Optional[List[Any]]:
-    """Values in the filtered layer, optionally paired with their labels. Return None if the read is unavailable."""
+def _typed(value: Any) -> Any:
+    """As ``_plain``, but a date, a time or a date and time stays a Qt object: a summary computes on them."""
+    if isinstance(value, (QDate, QTime, QDateTime)):
+        return value if value.isValid() else None
+    return _plain(value)
+
+
+def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent=None, labels=False,
+                  typed=False) -> Optional[List[Any]]:
+    """Values in the filtered layer, optionally paired with their labels. Return None if the read is unavailable.
+
+    ``typed``: dates and times as Qt objects (``_typed``), not their ISO text."""
     from qgis.core import QgsFeatureRequest
     from ..public_api.introspection import MAX_STAT_FEATURES, _refuse_web_service
     from ..qgis.feature_count import features_to_read
     layer = widget_layer(widget)
-    if layer is None:
+    if layer is None or is_point_cloud_layer(layer):
         return None
     fields = layer.fields()
     index = fields.lookupField(widget.get("field", ""))
@@ -380,10 +249,11 @@ def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent
     if extent is not None:
         request.setFilterRect(extent).setFlags(request.flags() | QgsFeatureRequest.Flag.ExactIntersect)
     values = []
+    convert = _typed if typed else _plain
     for feature in layer.getFeatures(request):
         if context is not None:
             context.setFeature(feature)
-        value = _plain(data.evaluate(context) if data is not None else feature.attribute(index))
+        value = convert(data.evaluate(context) if data is not None else feature.attribute(index))
         if labels:
             values.append((value, _plain(label.evaluate(context)) if label is not None else None))
         else:
@@ -412,6 +282,129 @@ def chart_bars(widget: Dict[str, Any], *, extent=None) -> Optional[List[Dict[str
     return label_bars(bars, reading, widget["mode"]) if labeled else bars
 
 
+# QVariant (Qt 5) and QMetaType (Qt 6) numbers of a date, a time and a date and time: the same in both.
+_DATE_TYPES = (14, 15, 16)
+
+
+def _value_type(definition) -> str:
+    """The type of statistics of a field (``widget_types.NUMBER``, ``TEXT`` or ``DATE``): a boolean, a list or a
+    blob is summed up as text, as the Statistical Summary panel of QGIS does with what is neither number nor date."""
+    if definition.isNumeric():
+        return NUMBER
+    kind = definition.type()
+    return DATE if int(getattr(kind, "value", kind)) in _DATE_TYPES else TEXT
+
+
+def field_value_type(layer, field: str) -> str:
+    """``_value_type`` of the field ``field`` of ``layer``; "" for a field it does not have (or an expression)."""
+    index = layer.fields().lookupField(field) if field else -1
+    return _value_type(layer.fields().at(index)) if index >= 0 else ""
+
+
+def _finite(value: Any) -> Any:
+    """A statistic of QGIS as JSON: NaN (no value to compute it on) is None."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
+
+
+def _number_statistics(values: List[Any]) -> Dict[str, Any]:
+    from qgis.core import QgsStatisticalSummary
+    numbers = [number for number in (_number(value) for value in values) if number is not None]
+    summary = QgsStatisticalSummary()  # every statistic: the default of the constructor from QGIS 3.28 to 4.x
+    summary.calculate(numbers)
+    found = dict(count=summary.count(), missing=len(values) - len(numbers))
+    if numbers:  # without a number, QGIS gives NaN or 0 for the others: none is shown
+        found.update(sum=summary.sum(), mean=summary.mean(), median=summary.median(), stdev=summary.stDev(),
+                     stdev_sample=summary.sampleStDev() if len(numbers) > 1 else None, min=summary.min(),
+                     max=summary.max(), range=summary.range(), minority=_plain(summary.minority()),
+                     majority=_plain(summary.majority()), variety=summary.variety(), q1=summary.firstQuartile(),
+                     q3=summary.thirdQuartile(), iqr=summary.interQuartileRange())
+    return {key: _finite(value) for key, value in found.items()}
+
+
+def _text_statistics(values: List[Any]) -> Dict[str, Any]:
+    from qgis.core import QgsStringStatisticalSummary
+    texts = [value if isinstance(value, str) else str(_plain(value)) for value in values if value is not None]
+    summary = QgsStringStatisticalSummary()
+    summary.calculate(texts)
+    # Missing: the NULL values, as for numbers and dates (QGIS counts an empty text as missing too, not here); the
+    # least and the greatest text are those of QGIS, which leaves an empty text out of them.
+    found = dict(count=len(texts), distinct=summary.countDistinct(), missing=len(values) - len(texts))
+    if texts:
+        found.update(min=summary.min(), max=summary.max(), min_length=summary.minLength(),
+                     max_length=summary.maxLength(), mean_length=summary.meanLength(), minority=summary.minority(),
+                     majority=summary.majority())
+    return {key: _finite(value) for key, value in found.items()}
+
+
+def _date_statistics(values: List[Any]) -> Dict[str, Any]:
+    from qgis.core import QgsDateTimeStatisticalSummary
+    dates = [value for value in values if isinstance(value, (QDate, QTime, QDateTime))]
+    summary = QgsDateTimeStatisticalSummary()
+    summary.calculate(dates)
+    found = dict(count=len(dates), distinct=summary.countDistinct(), missing=len(values) - len(dates))
+    if dates:
+        # QGIS keeps a date as a date and time at midnight, a time as one on its day 0: each is said as it was.
+        sample = dates[0]
+        if isinstance(sample, QDate):
+            def said(moment):
+                return moment.date().toString(Qt.DateFormat.ISODate)
+        elif isinstance(sample, QTime):
+            def said(moment):
+                return moment.time().toString("HH:mm:ss")
+        else:
+            def said(moment):
+                return moment.toString("yyyy-MM-dd HH:mm:ss")
+        found.update(min=said(summary.min()), max=said(summary.max()), range=summary.range().seconds())
+    return {key: _finite(value) for key, value in found.items()}
+
+
+def summary_statistics(widget: Dict[str, Any], selected_only: bool = False, *, extent=None) -> Optional[Dict[str, Any]]:
+    """Every statistic of the field or expression of a summary widget on its layer as filtered now, over its
+    selection or inside ``extent``, computed by QGIS as its Statistical Summary panel does (the classes of QGIS on the
+    values ``_field_values`` reads: the same limits, the same refusals).
+
+    Returns:
+        None when its layer is gone; else ``{"type", "statistics", "features", "reason"}``: the type of its values
+        (``NUMBER``, ``TEXT``, ``DATE``; "" while unknown), every statistic of that type by key, the features read,
+        and why none could be read ("" when they were), in the words of the user (context AgentWidgets).
+    """
+    from ..public_api.introspection import MAX_STAT_FEATURES
+    from ..qgis.source_capability_probe import capability_for_layer
+    layer = widget_layer(widget)
+    if layer is None:
+        return None
+    expression = widget.get("data_expression", "")
+    value_type = "" if expression else field_value_type(layer, widget.get("field", ""))
+
+    def unread(reason):
+        return dict(type=value_type, statistics={}, features=None, reason=reason)
+
+    if not expression and not value_type:
+        return unread(_tr("The field {} is no longer in the layer.").format(widget.get("field", "")))
+    capability = capability_for_layer(layer)
+    if capability is not None and capability.is_remote_service:
+        return unread(_tr("The statistics of a web service layer are not read: use a local copy of it."))
+    options = {"extent": extent} if extent is not None else {}
+    values = _field_values(widget, selected_only, typed=True, **options)
+    if values is None:
+        if expression and summary_expressions_problem(layer, expression):
+            return unread(_tr("The widget expression is invalid."))
+        return unread(_tr("More than {} features to read: filter the layer first.").format(
+            f"{MAX_STAT_FEATURES:,}".replace(",", " ")))
+    if expression:  # its type is that of the values it gives: numbers, dates, else text
+        given = [value for value in values if value is not None]
+        if given and all(_number(value) is not None for value in given):
+            value_type = NUMBER
+        elif given and all(isinstance(value, (QDate, QTime, QDateTime)) for value in given):
+            value_type = DATE
+        else:
+            value_type = TEXT
+    read = {NUMBER: _number_statistics, TEXT: _text_statistics, DATE: _date_statistics}[value_type]
+    return dict(type=value_type, statistics=read(values), features=len(values), reason="")
+
+
 def canvas_extent(layer, canvas):
     """The map rectangle expressed in the layer CRS, or None for a nonspatial layer or an unavailable map."""
     from qgis.core import QgsCoordinateTransform, QgsCsException
@@ -432,9 +425,32 @@ def range_reading(widget: Dict[str, Any]) -> Optional[RangeReading]:
     return None if values is None else read_range(values, widget["minimum"], widget["maximum"])
 
 
-def other_filters(widget: Dict[str, Any]) -> Tuple[str, ...]:
+def other_filters(widget: Dict[str, Any], subset: Optional[str] = None) -> Tuple[str, ...]:
     """What else filters the layer of a range widget than the widget: the conditions of its filter that are not the
-    widget's own, in a fixed order (its other widgets, the user, the agent)."""
+    widget's own, in a fixed order (its other widgets, the user, the agent).
+
+    A condition is told by its text: the same text written by another panel, the user or the agent is the widget's
+    too, and left out with it (a list of conditions cannot tell its copies apart).
+
+    Args:
+        subset: The filter to read, as ``filter_of`` gave it before; None: the filter of the layer now.
+    """
     layer = widget_layer(widget)
-    subset = filter_of(layer) if layer is not None else ""
+    if subset is None:
+        subset = filter_of(layer) if layer is not None else ""
     return rest_of_filter(subset, widget_conditions(widget, quote_field, value_quoter(layer)))
+
+
+def filters_now(widget: Dict[str, Any]) -> bool:
+    """Whether the filter of its layer holds every condition the widget applied (a widget that applies none: False):
+    a chart's choice that filters the layer is a criterion, no longer a choice a selection elsewhere takes back.
+
+    As ``other_filters``, by their text: the same condition written by someone else counts as the widget's."""
+    layer = widget_layer(widget)
+    if layer is None:
+        return False
+    own = widget_conditions(widget, quote_field, value_quoter(layer))
+    if not own:
+        return False  # its filter is not read: a chart without a choice applied, at each refresh
+    held = conjuncts(filter_of(layer))
+    return all(part in held for part in own)

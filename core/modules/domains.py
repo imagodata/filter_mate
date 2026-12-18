@@ -22,7 +22,7 @@ def refreshed_domain(previous, row):
         for value in row["values"]:
             if value not in values:
                 values.append(value)
-        row = make_values(row, values=values)
+        row = make_values(row, values=values)  # its ``coding`` stays: make_values adds it, never takes it
         if not all(value in previous["chosen"] for value in previous["values"]):
             row["chosen"] = list(previous["chosen"])
     return row

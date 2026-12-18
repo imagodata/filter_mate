@@ -116,13 +116,25 @@ def test_a_click_without_a_controller_runs_the_unfilter_task():
     dock.launchTaskEvent.assert_called_once_with(False, 'unfilter')
 
 
-def test_the_original_unfilter_button_serves_the_active_custom_tab_before_the_global_menu():
+def test_the_unfilter_button_asks_its_controller_before_the_custom_tab_shown():
+    """17/12/2026: the active layer is unfiltered, whichever panel shows; the panel gives it back (``release``)."""
     menu = MagicMock()
+    menu.handle_click.return_value = True
+    dock = _click_dock(menu)
+    dock._fm_modules = SimpleNamespace(take_action=MagicMock(return_value=True))
+    dock.on_unfilter_clicked()
+    dock._fm_modules.take_action.assert_not_called()
+    dock.launchTaskEvent.assert_not_called()
+
+
+def test_a_click_left_to_the_custom_tab_shown_launches_no_task():
+    """Its layers were emptied elsewhere: the panel lets go of them, and says it."""
+    menu = MagicMock()
+    menu.handle_click.return_value = False
     dock = _click_dock(menu)
     dock._fm_modules = SimpleNamespace(take_action=MagicMock(return_value=True))
     dock.on_unfilter_clicked()
     dock._fm_modules.take_action.assert_called_once_with('unfilter')
-    menu.handle_click.assert_not_called()
     dock.launchTaskEvent.assert_not_called()
 
 

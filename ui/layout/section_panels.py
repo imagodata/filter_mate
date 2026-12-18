@@ -22,6 +22,10 @@
   dock. Closing a panel brings its sections back to the dock, folded.
 * What is apart, and with what, is kept in ``FilterMate/panels/detached`` (``agent,filtering+exporting``) and
   restored when the dock is built.
+* Custom panels can go to the panels window instead (ui/layout/panels_window.py): side by side in a window of their
+  own, for another screen. They leave the dock and come back the same way, the window is one more place a section
+  is apart in (``_home``), and never a panel of QGIS: a section is in one or the other. What the window holds is kept
+  with the layout of the project, as the custom panels apart (``window_state``, ``restore_window``).
 * A change of what the dock or a panel shows (a section out, back, in another panel, another one opened, the panel
   moved) sizes it again in its column of the window (``column_heights``), with the column it left: FILTERING and
   EXPORTING, their rows at their own height, at the height they need; the room left to EXPLORING, AGENT and
@@ -41,6 +45,15 @@ logger = logging.getLogger("FilterMate")
 
 DETACHABLE = KeysView()
 BOTTOM = KeysView("bottom")  # the sections of the lower stack: they go together
+
+
+def scrolls(key: str) -> bool:
+    """A section scrolls in a panel of its own as it does in the dock: those of the lower stack (the tool box gave
+    them a scroll area), and a custom panel wherever it comes from. EXPLORING and AGENT scroll inside themselves."""
+    section = REGISTRY.get(key)
+    return key in BOTTOM or bool(section is not None and section.custom)
+
+
 STAYS = "exploring"  # the section "every section out" leaves in the dock, and the first to come back to an empty one
 TITLES = FieldView("title")
 SETTINGS_KEY = "FilterMate/panels/detached"
@@ -316,43 +329,78 @@ def floating_corner(corner: Tuple[int, int], size: Tuple[int, int], area: Tuple[
     return left, top
 
 
+def window_candidates(custom: Iterable[str], in_dock: Iterable[str], windowed: Iterable[str]) -> List[str]:
+    """What "every panel in the panels window" moves, in the order of ``custom`` (the custom panels the dock has):
+    each one not in the window yet. One in a panel of its own goes; one in the dock goes while the dock keeps
+    another section (``in_dock``: the sections it shows; the dock is never left empty)."""
+    here, inside = list(in_dock), set(windowed)
+    taken: List[str] = []
+    for key in custom:
+        if key in inside:
+            continue
+        if key in here:
+            if len(here) < 2:
+                continue
+            here.remove(key)
+        taken.append(key)
+    return taken
+
+
 def menu_entries(key: str, groups: Iterable[Sequence[str]],
-                 present: Iterable[str] = DETACHABLE) -> List[Tuple[str, str]]:
+                 present: Iterable[str] = DETACHABLE, windowed: Iterable[str] = ()) -> List[Tuple[str, str]]:
     """What the menu of the section ``key`` offers, as ``(command, name)``, to separate, group and merge:
 
     * ``detach``: its own panel (from the dock, where the last section stays, or out of a panel it shares);
     * ``group``: into another panel, named by its first section; the one ``smart_group`` gives comes first, before
       ``detach`` for a section of the dock: it is where the section goes when nothing says where;
+    * ``window``: a custom panel into the panels window (ui/layout/panels_window.py), from the dock or from a panel;
     * ``attach``: merged back into the dock;
     * ``detach_all`` when it would take another section than this one out of the dock (EXPLORING is not one of
-      them: the dock is then its panel), ``attach_all`` when a section is apart.
+      them: the dock is then its panel), ``window_all`` when every panel in the panels window would move another
+      custom panel than this one (``window_candidates``), ``attach_all`` when a section is apart.
 
-    ``present``: the sections the dock has, in it or apart (a section turned off is not among them)."""
+    A panel in the panels window is offered a panel of its own, the other panels, and the dock (``attach``).
+
+    ``present``: the sections the dock has, in it or apart (a section turned off is not among them); ``windowed``:
+    the panels in the panels window."""
     panels = parse_groups([list(group) for group in groups])
+    shown = set(present)
+    inside = [name for name in windowed if name in shown]
     home = next((group for group in panels if key in group), None)
     apart = [name for group in panels for name in group]
-    in_dock = [name for name in DETACHABLE if name in set(present) and name not in apart]
+    in_dock = [name for name in DETACHABLE if name in shown and name not in apart and name not in inside]
     others = [group[0] for group in panels if group is not home]
     smart = smart_group(key, panels)
     join = [("group", anchor) for anchor in ([smart] if smart in others else []) + [a for a in others if a != smart]]
+    section = REGISTRY.get(key)
+    custom = section is not None and section.custom
     entries: List[Tuple[str, str]] = []
-    if home is None:
+    if key in inside:
+        entries += [("detach", key)] + join + [("attach", key)]
+    elif home is None:
         if can_leave(key, in_dock):
             first = join[:1] if smart in others else []
             entries += first + [("detach", key)] + join[len(first):]
+            if custom:
+                entries.append(("window", key))
     else:
         if len(home) > 1:
             entries.append(("detach", key))
         entries += join
+        if custom:
+            entries.append(("window", key))
         entries.append(("attach", key))
     if [name for name in would_leave(in_dock) if name != key]:
         entries.append(("detach_all", ""))
-    if apart:
+    mates = [name for name in DETACHABLE if name in shown and REGISTRY.get(name) is not None and REGISTRY.get(name).custom]
+    if custom and [name for name in window_candidates(mates, in_dock, inside) if name != key]:
+        entries.append(("window_all", ""))
+    if apart or inside:
         entries.append(("attach_all", ""))
-    section = REGISTRY.get(key)
-    if section is not None and section.custom:
+    if custom and key not in inside:
         # Where the chip stands, as the other entries. What changes the panel itself (its name, its icon, its
-        # widgets, a copy, its deletion) is in one place: the bar of the session that edits it.
+        # widgets, a copy, its deletion) is in one place: the bar of the session that edits it. Not in the panels
+        # window: it shows no stack, and a panel that changes its stack comes back to the dock first.
         entries.append(("move", key))
     return entries
 
@@ -627,6 +675,8 @@ def _panel_class():
 class SectionPanels:
     """The sections of ``dock`` shown in panels, and the ways there, between them and back."""
 
+    _panels_window: Any = None  # the panels window (ui/layout/panels_window.py), made the first time a panel goes there
+
     def __init__(self, dock: Any, window: Any = None) -> None:
         from qgis.PyQt.QtCore import QObject
         self._dock = dock
@@ -663,6 +713,10 @@ class SectionPanels:
         # started): compared after it, never in an ordinary pass (a separator dragged by the user is no change).
         self._pre_areas: Dict[int, int] = {}
         self._press_leaving: Any = None  # what the panel pressed on would leave, kept if it moves (_on_mouse)
+        # Where the panels window stood, maximized or full screen, and the width each panel had in it: what it opens
+        # with again (kept while it is closed, or before it is first shown).
+        self._window_memory: Dict[str, Any] = {}
+        self._window_widths: Dict[str, int] = {}
         self._panel_class = _panel_class()
         owner = self
 
@@ -681,6 +735,8 @@ class SectionPanels:
             sections.bring_back = lambda key: self.attach(key, remember=False)
             sections.on_menu = self._on_chip_menu  # a right click on the chip of a section, in a rail of the dock
             sections.on_dropped = lambda key, _index: self.attach(key)  # a chip of a panel dropped on a rail of the dock
+            sections.on_tab_menu = self._on_tab_menu
+            sections.on_tab_out = self._on_tab_out
             sections.on_dropped_out = self._on_dropped_out  # a chip of the dock dropped out of every rail and panel
             sections.on_opened = lambda: self._note_open(dock)  # another section open in the dock, or none
         contents = getattr(dock, CONTENTS_NAME, None)
@@ -719,8 +775,18 @@ class SectionPanels:
         _save(remembered(groups, (), self._present()))
 
     def panel(self, key: str) -> Any:
-        """The panel that holds the section ``key``, None when it is in the dock."""
-        return self._home.get(key)
+        """The panel of QGIS that holds the section ``key``, None when it is in the dock or in the panels window."""
+        home = self._home.get(key)
+        return None if home is not None and home is self._panels_window else home
+
+    def in_window(self, key: str) -> bool:
+        """The panel ``key`` is in the panels window."""
+        return self._panels_window is not None and self._home.get(key) is self._panels_window
+
+    def windowed(self) -> Tuple[str, ...]:
+        """The panels in the panels window, in the order of its columns."""
+        window = self._panels_window
+        return tuple(window.members) if window is not None else ()
 
     def can_detach(self, key: str) -> bool:
         """The section is in the dock and can leave it: not the last one, the dock is never left empty."""
@@ -761,7 +827,12 @@ class SectionPanels:
     def detach(self, key: str, remember: bool = True, place: Any = None, named: Optional[str] = None) -> bool:
         """``key`` in a panel of its own: out of the dock, or out of a panel it shares. ``place`` (of the screen):
         the panel floats there. ``named``: the section QGIS keeps the place of the panel under, when it is another
-        one (the first of a group, which is not there yet). False when the section cannot move."""
+        one (the first of a group, which is not there yet). False when the section cannot move. A panel of the panels
+        window comes back to the dock first: the way out every panel takes."""
+        if self.in_window(key):
+            self.attach(key, remember=False)
+            if key in self._home:
+                return False
         if key in self._home:
             return self._split(key, remember, place)
         if not self.can_detach(key):
@@ -776,7 +847,7 @@ class SectionPanels:
             if page is None:
                 self._forget(panel)
                 return False
-            panel.add(key, page, key in BOTTOM)
+            panel.add(key, page, scrolls(key))
             self._home[key] = panel
             panel.kept_name = named if named != key else None
             panel.retitle()
@@ -810,7 +881,7 @@ class SectionPanels:
                 page = source.take(key)
             if page is None:
                 return False
-            panel.add(key, page, key in BOTTOM, index)
+            panel.add(key, page, scrolls(key), index)
             self._home[key] = panel
             panel.retitle()
             self._unpin(key, panel)
@@ -857,7 +928,7 @@ class SectionPanels:
                 logger.debug("The buttons of %s were not taken out of its panel", key, exc_info=True)
             self._home.pop(key, None)
             page = self._page(key)
-            for panel in list(self._panels):
+            for panel in self._holders():
                 if key in panel.members:
                     panel.take(key)
             sections = self._sections()
@@ -868,7 +939,7 @@ class SectionPanels:
                 if isinstance(area, QScrollArea) and area.widget() is page and area is not self._origins.get(key):
                     area.takeWidget()  # of a panel that goes: the page would be deleted with it
                 self._into_dock(key, page)
-            for panel in list(self._panels):
+            for panel in self._holders():
                 self._rescue(key, panel)
                 self._settle_panel(panel)
             self._after_change()
@@ -895,7 +966,7 @@ class SectionPanels:
         before = self.groups()
         placed = {key for group in wanted for key in group}
         for key in self.detached():
-            if key not in placed:
+            if key not in placed and not self.in_window(key):  # the panels window is no arrangement of the setup
                 self.attach(key, remember=False)
         for group in wanted:
             panel = None
@@ -983,7 +1054,7 @@ class SectionPanels:
             panel = self._new_panel(window)
             self._unhost(key)
             page = source.take(key)
-            panel.add(key, page, key in BOTTOM)
+            panel.add(key, page, scrolls(key))
             self._home[key] = panel
             panel.retitle()
             self._unpin(key, panel)
@@ -1001,7 +1072,8 @@ class SectionPanels:
             return False
 
     def attach(self, key: str, remember: bool = True) -> bool:
-        """``key`` back in the dock, folded; its panel goes with its last section."""
+        """``key`` back in the dock, folded; its panel goes with its last section (the panels window closes with its
+        last panel)."""
         panel = self._home.get(key)
         if panel is None:
             return False
@@ -1040,18 +1112,397 @@ class SectionPanels:
             self._remember()
         return True
 
-    def attach_all(self, remember: bool = True) -> None:
+    def attach_all(self, remember: bool = True, window: bool = True) -> None:
         """Every section back in the dock. Remembered: none is kept as apart, not even one that is turned off
-        now (it used to go back to its panel the day it was turned on again, against this last word)."""
+        now (it used to go back to its panel the day it was turned on again, against this last word).
+
+        Args:
+            window: The panels of the panels window too. The setup and the tour leave them there (``window=False``):
+                their "everything in FilterMate" is about the panels of QGIS, and "as before" does not reopen it.
+        """
         for key in self.detached():
-            self.attach(key, remember)
+            if window or not self.in_window(key):
+                self.attach(key, remember)
         if remember:
             _save(())
+
+    # --- the panels window ------------------------------------------------------------
+
+    def attach_docked(self, remember: bool = True) -> None:
+        """Every section of a panel of QGIS back in the dock; those of the panels window stay there (a layout put back
+        sets the panels of QGIS, then the window: ``restore_window``)."""
+        for key in self.detached():
+            if not self.in_window(key):
+                self.attach(key, remember)
+
+    def to_window(self, key: str, remember: bool = True, index: Optional[int] = None, show: bool = True) -> bool:
+        """The custom panel ``key`` into the panels window, at ``index`` of its columns (last without one): from the
+        dock, or from a panel of QGIS by way of the dock. The window opens with its first panel (``show``). False when
+        the panel cannot move: a section of the plugin, the last section of the dock, a page not in the dock."""
+        section = REGISTRY.get(key)
+        if section is None or not section.custom or self.in_window(key) or self._closing:
+            return False
+        if key in self._home:
+            self.attach(key, remember=False)
+            if key in self._home:
+                return False
+        if not self.can_detach(key):
+            return False
+        window = self._ensure_window()
+        if window is None:
+            return False
+        try:
+            page = self._out_of_dock(key)
+            if page is None:
+                return False
+            window.add(key, page, index)
+            self._home[key] = window
+            self._after_change(self._dock)  # its buttons go with it, the dock folds what left
+            if show:  # asked by the user (a menu entry): in front, its columns fitted again
+                self._show_window(front=True, refit=True)
+            if remember:
+                self._remember()
+            return True
+        except RuntimeError:  # the dock went away
+            logger.debug("Panel %s not put in the panels window: the dock went away", key, exc_info=True)
+            return False
+        except Exception:
+            logger.exception("Panel %s could not be put in the panels window", key)
+            self._bring_home(key)
+            return False
+
+    def all_to_window(self) -> List[str]:
+        """Every custom panel the dock has into the panels window (``window_candidates``), in the order of the
+        project; one step of a layout session for all of them. Those that went."""
+        mates = [key for key in self._present() if REGISTRY.get(key) is not None and REGISTRY.get(key).custom]
+        moved = [key for key in window_candidates(mates, self.in_dock(), self.windowed())
+                 if self.to_window(key, remember=False, show=False)]
+        if moved:
+            self._show_window(front=True, refit=True)
+            self._remember()
+        return moved
+
+    def retitle_window(self, key: Optional[str] = None) -> None:
+        """A panel renamed: its title in the window too."""
+        if self._panels_window is not None:
+            self._panels_window.retitle(key)
+
+    def window_state(self) -> Optional[Dict[str, Any]]:
+        """What the layout of the project keeps of the panels window (core/modules/panel_layout.py checks it): the
+        panels it holds in their order, the width of each, where it stands, maximized or full screen, columns or
+        zones, what the user set in zones (of the widgets the project still has). Where it stood and the widths stay
+        known while it is closed: it opens there again. None while it was never used (a project that never had it
+        gets no entry for it)."""
+        window = self._panels_window
+        members = list(window.members) if window is not None else []
+        if not members and not self._window_memory and not self._window_widths:
+            return None
+        if members:
+            self._keep_window_place()
+        from ...core.modules.panels_window import column_sizes
+        state = {name: value for name, value in self._window_memory.items()
+                 if name in ("geometry", "maximized", "full_screen", "layout", "zones")}
+        if window is not None:
+            state["layout"] = window.chosen_layout
+        if "zones" in state:
+            state["zones"] = self._known_adjustments(state["zones"])
+            if not state["zones"]:
+                del state["zones"]
+        state["members"] = members
+        known = self._window_widths
+        state["sizes"] = column_sizes(members, list(known), list(known.values())) if members else []
+        return state
+
+    def restore_window(self, state: Any) -> List[str]:
+        """The panels window as a layout keeps it (a project read, a step of a layout session put back): the panels it
+        names, in that order, that the dock has and can let go; every other panel of the window back in the dock.
+        Opened where it stood, maximized or full screen as it was (``core/modules/panels_window.placed``: on the
+        screen of QGIS when its screen is gone); shown once already in this project (open, or closed by the user and
+        brought back by Undo), it stays where the user had it. In columns or in zones as it says (zones when it says
+        nothing). Those that came."""
+        if self._closing:
+            return []
+        state = state if isinstance(state, dict) else {}
+        sections = self._sections()
+        pages = getattr(sections, "_pages", {}) if sections is not None else {}
+        present = set(self._present())
+        named = [key for key in state.get("members") or () if isinstance(key, str)]
+        wanted = [key for index, key in enumerate(named) if key not in named[:index] and key in pages
+                  and key in present and REGISTRY.get(key) is not None and REGISTRY.get(key).custom]
+        window = self._panels_window
+        if window is None or not window.placed:  # what the user did with the window since is not a step: it stays
+            from ...core.modules.panels_window import layout_of
+            for name in ("geometry", "maximized", "full_screen"):
+                if name in state:
+                    self._window_memory[name] = state[name]
+            if "layout" in state:
+                self._window_memory["layout"] = layout_of(state["layout"])
+            self._window_memory.pop("zones", None)
+            if state.get("zones"):
+                self._window_memory["zones"] = state["zones"]
+            if window is not None:
+                window.set_layout(state.get("layout"))
+                window.set_adjustments(state.get("zones"))
+        sizes = state.get("sizes") or []
+        if len(sizes) == len(named):
+            self._window_widths.update({key: size for key, size in zip(named, sizes)
+                                        if isinstance(size, int) and not isinstance(size, bool) and size > 0})
+        for key in self.windowed():
+            if key not in wanted:
+                self.attach(key, remember=False)
+        came = [key for key in wanted if not self.in_window(key) and self.to_window(key, remember=False, show=False)]
+        window = self._panels_window
+        if window is not None and window.members:
+            order = [key for key in wanted if self.in_window(key)]
+            moved = order != list(window.members)
+            window.set_order(order)
+            if not window.isVisible():
+                self._show_window()
+            elif came or moved:
+                self._fit_columns()
+        return came
+
+    def forget_window(self) -> None:
+        """Another project: where the panels window of the one that left stood, and the widths of its columns, are
+        not those of this one (its layout says them, or the window opens anew). Its panels are back in the dock by
+        now (``LayoutEditor.before_project_change``)."""
+        self._window_memory, self._window_widths = {}, {}
+        window = self._panels_window
+        if window is not None and not window.members:
+            window.placed = False
+            window.set_layout(None)  # zones, unless the layout of the project that comes says columns
+            window.set_adjustments(None)  # and their automatic arrangement
+
+    def _holders(self) -> List[Any]:
+        """The panels of QGIS, and the panels window when there is one: where a section apart may be."""
+        return list(self._panels) + ([self._panels_window] if self._panels_window is not None else [])
+
+    def _ensure_window(self) -> Any:
+        if self._panels_window is not None:
+            return self._panels_window
+        main = self._main_window()
+        if main is None:
+            return None
+        from qgis.PyQt.QtCore import Qt
+        from .panels_window import PanelsWindow
+        dock = self._dock
+        window = PanelsWindow(main, dock)
+        contents = getattr(dock, CONTENTS_NAME, None)
+        if contents is not None:  # the background of the dock is painted from its style sheet, or not at all
+            styled = Qt.WidgetAttribute.WA_StyledBackground
+            window.contents.setAttribute(styled, contents.testAttribute(styled))
+        window.closed_by_user.connect(self._on_window_closed)
+        window.closed_by_application.connect(self._on_window_closed_by_application)
+        window.back_asked.connect(lambda key: self.attach(key))
+        window.menu_asked.connect(lambda key, place: self._popup(key, window, place))
+        window.menu_builder = self.build_menu
+        window.layout_chosen.connect(self._note_window_layout)
+        window.adjusted.connect(self._note_window_adjusted)
+        window.splitter.splitterMoved.connect(lambda *_args: self._note_widths())
+        # Not watched for its activation: the panel Filter acts for is named by the banner of the window, never
+        # guessed from the panel that had the focus when it was activated.
+        shortcuts = getattr(dock, "keyboard_shortcuts_for", None)
+        if callable(shortcuts):  # F5, Ctrl+Z and Ctrl+Y of the dock, with the focus in the window
+            window.shortcuts = shortcuts(window)
+        self._panels_window = window
+        if "layout" in self._window_memory:
+            window.set_layout(self._window_memory["layout"])
+        window.set_adjustments(self._window_memory.get("zones"))
+        self._style_window()
+        return window
+
+    def _style_window(self) -> None:
+        """The style sheet of the dock, on the contents of the window (they bear the same name)."""
+        contents = getattr(self._dock, CONTENTS_NAME, None)
+        window = self._panels_window
+        if contents is None or window is None:
+            return
+        sheet = contents.styleSheet()
+        if window.contents.styleSheet() != sheet:
+            window.contents.setStyleSheet(sheet)
+
+    def _screens(self) -> Tuple[List[Tuple[int, int, int, int]], int]:
+        """The room each screen gives windows, and the index of the screen of QGIS."""
+        from qgis.PyQt.QtGui import QGuiApplication
+        screens = list(QGuiApplication.screens())
+        areas = []
+        for screen in screens:
+            room = screen.availableGeometry()
+            areas.append((room.x(), room.y(), room.width(), room.height()))
+        here = None
+        try:
+            main = self._main_window()
+            here = main.screen() if main is not None else None
+        except (AttributeError, RuntimeError):  # Qt before 5.14, or the window went away
+            here = None
+        here = here or QGuiApplication.primaryScreen()
+        return areas, (screens.index(here) if here in screens else 0)
+
+    def _show_window(self, front: bool = False, refit: bool = False) -> None:
+        """The window in view with its panels, opened where it stood, without taking the focus. Not while the dock is
+        closed: it comes back with it.
+
+        Args:
+            front: The user asked for it (a menu entry): in front, with the focus.
+            refit: Its panels changed: its columns at their widths again. Not otherwise: a section opened (by the
+                agent, by a session) leaves the widths the user gave them.
+        """
+        window = self._panels_window
+        if window is None or not window.members or self._hidden_with_dock:
+            return
+        if window.isVisible():
+            if refit:
+                self._fit_columns()
+            if front:
+                window.bring_forward()
+            return
+        from qgis.PyQt.QtCore import QRect, QTimer
+        from ...core.modules.panels_window import on_its_screen, placed
+        areas, current = self._screens()
+        memory = self._window_memory
+        rect = placed(memory.get("geometry"), areas, current, len(window.members))
+        # Its screen gone, it opens on the screen of QGIS as a window: maximized or full screen there would cover it.
+        home = on_its_screen(memory.get("geometry"), areas)
+        window.show_as(QRect(*rect), home and bool(memory.get("maximized")),
+                       home and bool(memory.get("full_screen")))
+        if front:
+            window.bring_forward()
+        self._fit_columns()
+        QTimer.singleShot(0, self._fit_columns)  # again once the window manager has given it its size
+
+    def _fit_columns(self) -> None:
+        """Each column at the width it had (in proportion: the splitter fits them to its width); a panel the window
+        did not hold yet at the mean width of the others; every column alike when none is known."""
+        window = self._panels_window
+        try:
+            if window is None or not window.members:
+                return
+            from ...core.modules.panels_window import column_sizes
+            known = self._window_widths
+            if not window.set_sizes(column_sizes(window.members, list(known), list(known.values()))):
+                window.share()
+        except RuntimeError:  # the window went away
+            pass
+
+    def _note_widths(self) -> None:
+        """The widths the user gave the columns, dragging a handle: those they get back (in proportion). Not the room
+        the splitter spreads when a column leaves or comes: it would change them each time."""
+        window = self._panels_window
+        try:
+            if window is not None and window.members and window.isVisible():
+                self._window_widths.update(zip(window.members, window.sizes()))
+        except RuntimeError:
+            pass
+
+    def _keep_window_place(self) -> None:
+        """Where the window stands, maximized or full screen: what it opens with again."""
+        window = self._panels_window
+        try:
+            if window is None or not getattr(window, "placed", False):
+                return  # never shown (the dock closed since the project was read): what the layout said stays
+            rect = window.normal_geometry()
+            self._window_memory.update(geometry=[rect.x(), rect.y(), rect.width(), rect.height()],
+                                       maximized=window.maximized(), full_screen=window.full_screen())
+        except RuntimeError:
+            pass
+
+    def _settle_window(self) -> None:
+        """A panel left the window: with none left it closes, where it stood kept for the next time."""
+        window = self._panels_window
+        if window is None or window.members:
+            return
+        self._keep_window_place()
+        window.hide()
+
+    def _on_window_closed(self) -> None:
+        """The user closed the panels window: its panels come back to the dock, at their places, once the close event
+        is over. Not when QGIS itself closes: they stay in the window for the next time."""
+        if self._closing or self._panels_window is None:
+            return
+        self._keep_window_place()
+        from qgis.PyQt.QtCore import QTimer
+        QTimer.singleShot(0, self._attach_window_closed)
+
+    def _on_window_closed_by_application(self) -> None:
+        """The application closed every window (QApplication.closeAllWindows, as QGIS quits): the panels stay in
+        the window. If QGIS goes on (its quitting canceled, a project to save), the window comes back as it was."""
+        if self._closing or self._panels_window is None:
+            return
+        self._keep_window_place()
+        from qgis.PyQt.QtCore import QTimer
+        QTimer.singleShot(0, self._reopen_window)
+
+    def _reopen_window(self) -> None:
+        window, main = self._panels_window, self._main_window()
+        try:
+            if (self._closing or window is None or main is None or not main.isVisible() or window.isVisible()
+                    or not window.members):
+                return
+        except RuntimeError:
+            return
+        self._show_window()
+
+    def _note_window_layout(self) -> None:
+        """Columns or zones, as the user chose: kept with the other things of the window that are not a step of
+        the layout (its place, the widths of its columns), written with the project."""
+        window = self._panels_window
+        if window is not None:
+            self._window_memory["layout"] = window.chosen_layout
+
+    def _note_window_adjusted(self) -> None:
+        """A widget moved or sized in zones, the rail made wider: kept as the choice of columns or zones is (not a
+        step of the layout, no Undo for it, the project is not said modified for it), written with the project."""
+        window = self._panels_window
+        if window is None:
+            return
+        if window.adjustments:
+            self._window_memory["zones"] = dict(window.adjustments)
+        else:
+            self._window_memory.pop("zones", None)
+
+    def _known_adjustments(self, adjustments: Any) -> Dict[str, Any]:
+        """``adjustments`` of the widgets the project still has: a widget removed takes what was set for it along."""
+        from ...core.modules.panels_window import clean_adjustments, pruned
+        adjustments = clean_adjustments(adjustments)
+        modules = getattr(self._dock, "_fm_modules", None)
+        tabs = getattr(modules, "_tabs", None)
+        if not isinstance(tabs, dict) or not tabs:  # its panels not read yet: nothing is known gone
+            return adjustments
+        known = [row_id for tab in tabs.values() for row_id in getattr(tab, "_rows", {})]
+        return pruned(adjustments, known)
+
+    def _attach_window_closed(self) -> None:
+        window, main = self._panels_window, self._main_window()
+        try:
+            if self._closing or window is None or main is None or not main.isVisible() or window.isVisible():
+                return
+            members = list(window.members)
+        except RuntimeError:
+            return
+        for key in members:
+            self.attach(key, remember=False)
+        if members:
+            self._remember()
+
+    def _drop_window(self) -> None:
+        """The plugin unloads, or the dock went: the window goes, with what it still holds (nothing once its panels
+        are back in the dock)."""
+        window, self._panels_window = self._panels_window, None
+        if window is None:
+            return
+        try:
+            window.zones.release_all()  # any control still lent goes back to its row (none once they are home)
+            window.hide()
+            window.setParent(None)
+            window.deleteLater()
+        except RuntimeError:  # gone with the main window of QGIS
+            pass
 
     def shutdown(self) -> None:
         """The plugin unloads: the sections go back to the dock and their panels go, what was apart stays saved."""
         self._closing = True
         self.attach_all(remember=False)
+        self._drop_window()
 
     def restore(self) -> List[str]:
         """The panels of the last time, with their sections in their order: those that are in the dock by now
@@ -1117,10 +1568,10 @@ class SectionPanels:
         if page is None:
             return None
         was_open = sections.is_open(key)
-        sections._top_layout.removeWidget(page)
+        sections.release_top(key)
         sections.detached.add(key)
         if was_open and "exploring" not in sections.detached:
-            sections.open_top("exploring")  # in its own panel, EXPLORING stays where the user put it
+            sections.rest_top()  # in its own panel, EXPLORING stays where the user put it
         return page
 
     def _into_dock(self, key: str, page: Any) -> None:
@@ -1221,6 +1672,9 @@ class SectionPanels:
 
     def _settle_panel(self, panel: Any) -> None:
         """After a section left ``panel``: it goes with its last one, else it is named after those left."""
+        if panel is self._panels_window:
+            self._settle_window()
+            return
         if panel.members:
             panel.retitle()
         else:
@@ -1465,7 +1919,7 @@ class SectionPanels:
             except Exception:  # nosec B112 - a value that cannot be compared is not the option
                 continue
         found: list = []
-        for panel in self._panels:
+        for panel in self._holders():
             try:
                 found.extend(panel.findChildren(*args, **kwargs))
             except RuntimeError:  # a panel that is going away
@@ -2015,6 +2469,12 @@ class SectionPanels:
         self._opened[holder] = state
         if before is _UNSEEN or before == state or (holder is self._dock and not self._home):
             return
+        sections = self._sections()
+        if holder is not self._dock and sections is not None and not self._restoring:
+            try:
+                sections.pair(state)  # chosen in the rail of its panel: the one it makes a duo with comes too
+            except RuntimeError:  # the dock or the panel went away
+                return
         self._resize_soon([holder])
 
     # --- merged when put together ---------------------------------------------------
@@ -2078,8 +2538,11 @@ class SectionPanels:
     def _after_change(self, *touched: Any) -> None:
         """The buttons follow their section, the stacks of the dock take the room of what left or make room for
         what came back. ``touched``: the dock and the panels a section left or joined, sized again with their
-        columns (every column without them: a move that failed half way)."""
+        columns (every column without them: a move that failed half way). The panels window is in no column of the
+        main window: the dock is sized in its stead."""
         dock = self._dock
+        if touched and self._panels_window is not None:
+            touched = tuple(holder for holder in touched if holder is not self._panels_window) or (dock,)
         manager = getattr(dock, "_action_bar_manager", None)
         if manager is not None:
             manager.sync_sections()
@@ -2151,8 +2614,28 @@ class SectionPanels:
         area = viewport.parentWidget() if viewport is not None else None
         return area if isinstance(area, QScrollArea) and area.widget() is page else None
 
-    def raise_panel(self, key: str) -> None:
-        """The panel of ``key`` in view, with ``key`` open in it."""
+    def zones_focus(self) -> Any:
+        """The keyboard in the panels window showing zones: the panel (``module_…``) of the control lent to them it
+        is in, None in none of them (its banner, an empty place); False when the keyboard is elsewhere. Ctrl+Z,
+        Ctrl+Y and Ctrl+Shift+E there act on that panel, or on none: never on the panel open in the dock."""
+        from qgis.PyQt.QtWidgets import QApplication
+        window, focus = self._panels_window, QApplication.focusWidget()
+        try:
+            if window is None or not window.zones.active:
+                return False
+            if focus is None:  # the control lost it with the operation under way: for no other panel meanwhile
+                return None if QApplication.activeWindow() is window else False
+            if not (focus is window or window.isAncestorOf(focus)):
+                return False
+            tab = window.zones.owner_of(focus)
+            return tab.host_id() if tab is not None and hasattr(tab, "host_id") else None
+        except RuntimeError:
+            return False
+
+    def raise_panel(self, key: str, by_user: bool = False) -> None:
+        """The panel of ``key`` in view, with ``key`` open in it; a panel of QGIS in front of the others, the panels
+        window shown: in front, with the focus, only when the user asked for it (``by_user``: a click on its
+        chip); not when a section is opened by the agent, a session, a project."""
         panel = self._home.get(key)
         if panel is None:
             return
@@ -2160,6 +2643,11 @@ class SectionPanels:
             panel.open(key)
             if self._hidden_with_dock:
                 return  # the dock is closed: its panels come back with it, this one with ``key`` open
+            if panel is self._panels_window:
+                # Shown when it was not, without the focus nor its columns sized again: a section opened by the
+                # agent, a session or a project does not take the window from where the user has it.
+                self._show_window(front=by_user)
+                return
             panel.show()
             panel.raise_()
         except RuntimeError:
@@ -2202,6 +2690,7 @@ class SectionPanels:
                 if kind == QEvent.Type.StyleChange:
                     for panel in self._panels:
                         self._style(panel)
+                    self._style_window()
             elif watched is not self._dock:
                 return False
             elif kind == QEvent.Type.Close:
@@ -2211,6 +2700,8 @@ class SectionPanels:
                 for panel in self._panels:
                     self._offer(panel, True)
                     panel.show()
+                if self._panels_window is not None:
+                    self._show_window()
             elif kind in (QEvent.Type.DragEnter, QEvent.Type.DragMove, QEvent.Type.Drop):
                 key = self._dragged_section(event)
                 if key is None or key not in self._home:
@@ -2244,6 +2735,12 @@ class SectionPanels:
             except RuntimeError:
                 continue
             self._offer(panel, False)
+        if self._panels_window is not None:  # the panels window too, for the same reasons
+            self._keep_window_place()
+            try:
+                self._panels_window.hide()
+            except RuntimeError:
+                pass
 
     @staticmethod
     def _offer(panel: Any, offered: bool) -> None:
@@ -2259,6 +2756,7 @@ class SectionPanels:
         panels, self._panels, self._home = list(self._panels), [], {}
         for panel in panels:
             self._forget(panel)
+        self._drop_window()
 
     def _on_panel_closed(self, panel: Any) -> None:
         if self._closing or panel not in self._panels:
@@ -2371,6 +2869,43 @@ class SectionPanels:
         """A right click on the chip of a section, in a rail of the dock."""
         self._popup(key, self._dock, place)
 
+    def _on_tab_menu(self, keys: Sequence[str], folds: Sequence[Any], place: Any) -> None:
+        """A right click on the tab of a duo: a submenu for each of its panels, then what folds them."""
+        from qgis.PyQt.QtWidgets import QMenu
+        try:
+            menu = QMenu(self._dock)
+            for key in keys:
+                part = self.build_menu(key, menu)
+                if part is not None:
+                    section = REGISTRY.get(key)
+                    part.setTitle((section.title if section is not None else key).replace("&", "&&"))
+                    part.menuAction().setObjectName("action_tab_panel_" + key)
+                    menu.addMenu(part)
+            if folds:
+                menu.addSeparator()
+            for text, run, able in folds:
+                action = menu.addAction(text.replace("&", "&&"))
+                action.setObjectName("action_tab_fold")
+                action.setEnabled(bool(able))
+                action.triggered.connect(lambda _checked=False, call=run: call())
+            menu.aboutToHide.connect(menu.deleteLater)
+            from ..widgets.bubble_menu import CURSOR, bubble
+            bubble(menu, CURSOR)
+            menu.popup(place)
+        except RuntimeError:
+            pass
+
+    def _on_tab_out(self, upper: str, lower: str) -> None:
+        """The upper panel of a tab left the dock for a panel of its own: the lower one goes under it, in its own, so
+        that both stay in view as they were."""
+        home = self._home.get(upper)
+        if home is None or lower in self._home or not self.can_detach(lower):
+            return
+        try:
+            self.detach(lower, place=home.mapToGlobal(home.rect().bottomLeft()))
+        except RuntimeError:
+            pass
+
     @staticmethod
     def _panel_command_possible(command: str, key: str, modules: Any, editor: Any) -> bool:
         """Whether a command of the chip of a custom panel can succeed now (it is shown greyed otherwise)."""
@@ -2388,21 +2923,26 @@ class SectionPanels:
         when it would be empty."""
         from qgis.PyQt.QtWidgets import QMenu
         editor = getattr(self._dock, "_fm_layout_editor", None)
-        entries = [(command, name) for command, name in menu_entries(key, self.groups(), self._present())
-                   if command not in ("detach", "group") or key in self._home or self.can_detach(key)]
+        windowed = self.windowed() if callable(getattr(self, "windowed", None)) else ()
+        entries = [(command, name) for command, name in menu_entries(key, self.groups(), self._present(), windowed)
+                   if command not in ("detach", "group", "window") or key in self._home or self.can_detach(key)]
         if not entries and not (editor is not None and (key in editor.hosts or key == "exploring")):
             return None
         texts = {
             "detach": lambda name: _tr("Open {} in its own panel").format(TITLES[name]),
             "detach_all": lambda name: _tr("Take every section out of FilterMate"),
             "group": lambda name: _tr("Group with {}").format(panel_title(self._home[name].members)),
-            "attach": lambda name: _tr("Merge {} back into FilterMate").format(TITLES[name]),
+            "attach": lambda name: (_tr("Bring back to the dock") if name in windowed
+                                    else _tr("Merge {} back into FilterMate").format(TITLES[name])),
             "attach_all": lambda name: _tr("Merge every section back into FilterMate"),
+            "window": lambda name: _tr("Open in the panels window"),
+            "window_all": lambda name: _tr("Open all panels in the panels window"),
         }
         runs = {
             "detach": self.detach, "detach_all": lambda _name: self.detach_all(),
             "group": lambda name: self.group(key, name), "attach": self.attach,
             "attach_all": lambda _name: self.attach_all(),
+            "window": lambda name: self.to_window(name), "window_all": lambda _name: self.all_to_window(),
         }
         section = REGISTRY.get(key)
         modules = getattr(self._dock, "_fm_modules", None)
@@ -2415,6 +2955,15 @@ class SectionPanels:
                 copies = editor is None or editor.editing
                 commands += ["rename", "duplicate", "delete"] if copies else ["rename", "delete"]
                 entries += [(command, key) for command in commands[1:]]
+            elif modules is not None:
+                # Deleting a panel is one right click away, as moving it (16/12/2026): only in the menu of the bar
+                # of its session, it was not found. Asked to confirm, as from that bar.
+                commands.append("delete")
+                entries.append(("delete", key))
+            if modules is not None and modules.split_proposal(key[len("module_"):]) is not None:
+                # A panel of many widgets: the split proposed for it, asked before it is made.
+                commands.append("split")
+                entries.append(("split", key))
             for command in commands:
                 texts[command] = lambda _name, cmd=command: menu_label(cmd, section.stack)
                 runs[command] = lambda name, cmd=command: modules.menu_command(name[len("module_"):], cmd)
@@ -2441,9 +2990,12 @@ class SectionPanels:
             tools_action = menu.addAction(menu_title())
             tools_action.setObjectName("action_section_exploring_tools")
             tools_action.triggered.connect(lambda _checked=False: editor.show_exploring_tools())
+            native = getattr(self._dock, "_fm_native", None)
+            if native is not None:
+                native.add_to_menu(menu)
             menu.addSeparator()
-        parts = {"detach": 0, "group": 0, "attach": 1, "detach_all": 2, "attach_all": 2,
-                 "move": 3, "rename": 3, "duplicate": 3, "delete": 3}
+        parts = {"detach": 0, "group": 0, "window": 0, "attach": 1, "detach_all": 2, "window_all": 2, "attach_all": 2,
+                 "move": 3, "rename": 3, "duplicate": 3, "delete": 3, "split": 3}
         before = None
         for command, name in entries:
             if before is not None and parts[command] != before:
@@ -2454,6 +3006,11 @@ class SectionPanels:
                 action.setEnabled(modules is not None and self._panel_command_possible(command, name, modules, editor))
             action.triggered.connect(lambda _checked=False, run=runs[command], name=name: run(name))
             before = parts[command]
+        if section is not None and section.custom and modules is not None:
+            mates = menu.addMenu(QCoreApplication.translate("Modules", "Opens with"))
+            mates.menuAction().setObjectName("action_section_mates")
+            modules.fill_mates(mates, key[len("module_"):])
+        _add_jumps(self, menu, key)
         return menu
 
     def _popup(self, key: str, parent: Any, place: Any) -> None:
@@ -2490,3 +3047,21 @@ def install_section_panels(dock: Any) -> Optional[SectionPanels]:
     except Exception:
         logger.exception("The sections cannot be shown in their own panels")
         return None
+
+
+def _add_jumps(panels: Any, menu: Any, key: str) -> None:
+    """A panel taller than its view: « Go to », each of its widgets (ui/widgets/scroll_cues.py), as the right click
+    on its scroll bar."""
+    finder = getattr(panels, "_page", None)
+    page = finder(key) if callable(finder) else None
+    if page is None or not callable(getattr(page, "jump_rows", None)) or not page.isVisible():
+        return
+    from ..widgets.scroll_cues import ScrollCues, cue_area
+    area = cue_area(page)
+    if area is None or area.verticalScrollBar().maximum() <= area.verticalScrollBar().minimum():
+        return
+    if not menu.isEmpty():
+        menu.addSeparator()
+    jumps = menu.addMenu(_tr("Go to"))
+    jumps.menuAction().setObjectName("action_section_go_to")
+    ScrollCues.attach(area).fill(jumps)

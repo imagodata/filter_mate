@@ -112,14 +112,15 @@ def plan_for(layer, extent_wkt: str = '', crs: str = '', area: Any = None, serve
 
 
 def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str = '', area: Any = None,
-               server_filter: bool = False, counted: bool = False) -> Dict[str, Any]:
+               server_filter: bool = False, counted: bool = False, geojson=None) -> Dict[str, Any]:
     """Copy ``layer`` (a web service) over the visible map, or ``extent_wkt``, and make it read the copy; with
     ``action`` back, make it read its service again (the file stays); with ``action`` again, copy the area of its
     copy anew at the same detail (the previous file replaced; read again when the new copy is not made).
 
     For the code of the plugin only (not the tools): ``server_filter`` copies what the filter of the layer keeps, asked
     of the server, instead of the whole area with the filter put back on the copy; ``counted`` says the caller counted
-    the area already, under that filter: it is not counted a second time.
+    the area already, under that filter: it is not counted a second time. ``geojson`` is a verified WFS response for
+    the same extent, obtained by the acquisition tool.
 
     Raises:
         ValueError: An unknown layer, a layer that is no web service, a copy refused (terms of the server, nothing
@@ -190,6 +191,15 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
                 raise
     if plan.refusal:
         raise ValueError(plan.refusal)
+    if geojson is not None:
+        try:
+            from ...filtermate_core.domain.source_capability import extent_expression
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import extent_expression
+
+        plan.geojson = geojson
+        rect = plan.area
+        plan.subset = extent_expression(rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum()) or ''
     from dataclasses import replace
     from qgis.PyQt.QtCore import QEventLoop, QTimer
     # 2026-11-29 (audit P7): the chat waits for its service the time the chat allows, not the 600 s of the dock (two

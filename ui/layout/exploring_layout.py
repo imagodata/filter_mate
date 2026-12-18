@@ -14,6 +14,9 @@ GROUPS = {
                     "mGroupBox_point_cloud_height", "mGroupBox_point_cloud_expression"),
 }
 
+# Not a way to choose: the cards of the mockup show them after the choice.
+BESIDE_THE_CHOICE = ("mGroupBox_raster_bands", "mGroupBox_point_cloud_height")
+
 # Keys that would press a handle. The others pass: Tab leaves it, Escape reaches the session.
 _PRESS_KEYS = (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Select)
 
@@ -51,6 +54,7 @@ class ExploringDrag(QObject):
         self.editor = editor
         self.page = editor.dock._fm_sections._pages.get("exploring")
         self._handles = {}
+        self._names = {}  # of the groups, for the words that stand for them
         self._cursors = {}
         self._press = None
         self._moving = None
@@ -68,8 +72,17 @@ class ExploringDrag(QObject):
             self._line.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
             self._line.hide()
 
+    def _words(self, kind):
+        """With the cards, the order of the groups is the one of the words « One », « Several », « Expression »: one
+        group only is shown, and its words are what is moved."""
+        native = getattr(self.editor.dock, "_fm_native", None)
+        return native.words(kind) if native is not None and native.cards is True else None
+
     def _widgets(self, category, kind):
         dock = self.editor.dock
+        words = self._words(kind) if category == "groups" else None
+        if words is not None:
+            return list(words)
         if category == "buttons":
             layout = getattr(dock, "verticalLayout_exploring_content", None)
             names = LAYOUT_BUTTONS[kind].values()
@@ -92,6 +105,7 @@ class ExploringDrag(QObject):
             return []
         self._handles = {widget: category for category in ("buttons", "groups") for kind in GROUPS
                          for widget in self._widgets(category, kind) if self.page.isAncestorOf(widget)}
+        self._names = {widget: name for kind in GROUPS for widget, name in (self._words(kind) or {}).items()}
         for widget in self._handles:
             if widget not in self._cursors:
                 self._cursors[widget] = (widget.cursor()
@@ -166,9 +180,14 @@ class ExploringDrag(QObject):
         if kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease):
             # Alt+Up and Alt+Down move a handle by one place, as they move a row of the other panels: the
             # pointer was the only way to order the rail and the groups.
-            if event.key() in (Qt.Key.Key_Up, Qt.Key.Key_Down) and alt_alone(event.modifiers()):
+            # The words of the groups are side by side: Left and Right move them too.
+            steps = {Qt.Key.Key_Up: -1, Qt.Key.Key_Down: 1}
+            if watched in self._names:
+                after = -1 if watched.isRightToLeft() else 1
+                steps.update({Qt.Key.Key_Left: -after, Qt.Key.Key_Right: after})
+            if event.key() in steps and alt_alone(event.modifiers()):
                 if kind == QEvent.Type.KeyPress:
-                    self.step(watched, -1 if event.key() == Qt.Key.Key_Up else 1)
+                    self.step(watched, steps[event.key()])
                 return True
             # A handle is a button or a group of the panel: it must not run, but it must not hold the keyboard.
             return event.key() in _PRESS_KEYS
@@ -181,8 +200,8 @@ class ExploringDrag(QObject):
         if category is None or self._moving is not None or self.editor._busy():
             return False
         kind = self.editor.exploring_kind()
-        shown = [item.objectName() for item in self._widgets(category, kind) if item.isVisibleTo(self.page)]
-        name = widget.objectName()
+        shown = [self._name(item) for item in self._widgets(category, kind) if item.isVisibleTo(self.page)]
+        name = self._name(widget)
         if name not in shown:
             return False
         index = shown.index(name) + delta
@@ -195,6 +214,9 @@ class ExploringDrag(QObject):
         QTimer.singleShot(0, lambda: self._keep_keyboard(widget))  # the rail laid out again may have taken it
         return True
 
+    def _name(self, widget):
+        return self._names.get(widget) or widget.objectName()
+
     def _keep_keyboard(self, widget):
         try:
             if widget in self._handles and self.editor.is_editing("exploring") and widget.isVisibleTo(self.page):
@@ -206,14 +228,14 @@ class ExploringDrag(QObject):
         if self.editor._busy():
             return
         category, kind = self._handles[widget], self.editor.exploring_kind()
-        name = widget.objectName()
+        name = self._name(widget)
         if widget not in self._widgets(category, kind):
             return
         mime = QMimeData()
         mime.setData(self.MIME, b"")
         drag = QDrag(self.page)
         drag.setMimeData(mime)
-        height = min(36, widget.height()) if category == "groups" else widget.height()
+        height = min(36, widget.height()) if category == "groups" else widget.height()  # the title of a group
         drag.setPixmap(widget.grab(QRect(0, 0, widget.width(), height)))
         self._moving = category, kind, name
         try:
@@ -230,18 +252,28 @@ class ExploringDrag(QObject):
     def _indicate(self):
         category, kind, moving = self._moving
         widgets = [widget for widget in self._widgets(category, kind) if widget.isVisibleTo(self.page)]
-        shown = [widget.objectName() for widget in widgets]
-        remaining = [widget for widget in widgets if widget.objectName() != moving]
-        before = next((widget for widget in remaining
-                       if widget.mapTo(self.page, widget.rect().center()).y() >= self._point.y()), None)
+        shown = [self._name(widget) for widget in widgets]
+        remaining = [widget for widget in widgets if self._name(widget) != moving]
+        beside = bool(remaining) and remaining[0] in self._names  # words, side by side; else one under the other
+        mirrored = beside and remaining[0].isRightToLeft()
+
+        def comes_after(widget):
+            centre = widget.mapTo(self.page, widget.rect().center())
+            if not beside:
+                return centre.y() >= self._point.y()
+            return centre.x() <= self._point.x() if mirrored else centre.x() >= self._point.x()
+        before = next((widget for widget in remaining if comes_after(widget)), None)
         if remaining:
             anchor = before or remaining[-1]
-            edge = anchor.rect().topLeft() if before is not None else anchor.rect().bottomLeft()
-            at = anchor.mapTo(self.page, edge)
-            self._line.setGeometry(at.x(), at.y() - 1, anchor.width(), 3)
+            at, first = anchor.mapTo(self.page, QPoint(0, 0)), before is not None
+            if beside:
+                x = at.x() if first != mirrored else at.x() + anchor.width()
+                self._line.setGeometry(x - 2, at.y(), 3, anchor.height())
+            else:
+                self._line.setGeometry(at.x(), at.y() - 1 + (0 if first else anchor.height() - 1), anchor.width(), 3)
             self._line.show()
             self._line.raise_()
-        return before.objectName() if before is not None else None, shown
+        return self._name(before) if before is not None else None, shown
 
     def _autoscroll(self):
         if self._moving is None:

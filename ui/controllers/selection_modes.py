@@ -65,3 +65,17 @@ def group_for_count(current: Optional[str], count: int) -> Optional[str]:
     if current == 'single_selection' and count > 1:
         return 'multiple_selection'
     return current
+
+
+def select_quietly(layer, ids) -> None:
+    """Select ``ids`` on ``layer`` without its signals: EXPLORING follows what is selected in QGIS, and would take its
+    own selection for one of the user. The canvas hears of a selection by the same signals: it is told to draw the
+    layer again (2026-12-16: a feature picked in EXPLORING was selected, and the map did not show it)."""
+    from ...infrastructure.signal_utils import SignalBlocker
+    before = sorted(layer.selectedFeatureIds())
+    with SignalBlocker(layer):
+        layer.removeSelection()
+        if ids:
+            layer.select(list(ids))
+    if sorted(layer.selectedFeatureIds()) != before:
+        layer.triggerRepaint()

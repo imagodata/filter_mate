@@ -217,6 +217,50 @@
  },
  "add_layer": {
   "properties": {
+   "fallback_from": {
+    "anyOf": [
+     {
+      "additionalProperties": false,
+      "properties": {
+       "bbox": {
+        "anyOf": [
+         {
+          "items": {
+           "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "id": {
+        "maxLength": 300,
+        "minLength": 1,
+        "type": "string"
+       },
+       "platform": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "platform",
+       "id"
+      ],
+      "type": "object"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
    "kind": {
     "default": "vector",
     "enum": [
@@ -410,6 +454,50 @@
     ],
     "default": null
    },
+   "fallback_from": {
+    "anyOf": [
+     {
+      "additionalProperties": false,
+      "properties": {
+       "bbox": {
+        "anyOf": [
+         {
+          "items": {
+           "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "id": {
+        "maxLength": 300,
+        "minLength": 1,
+        "type": "string"
+       },
+       "platform": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "platform",
+       "id"
+      ],
+      "type": "object"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
    "filter": {
     "default": "",
     "maxLength": 10000,
@@ -473,7 +561,8 @@
       "enum": [
        "AND",
        "AND NOT",
-       "OR"
+       "OR",
+       ""
       ],
       "type": "string"
      },
@@ -700,6 +789,50 @@
   ],
   "type": "object"
  },
+ "check_dataset_file": {
+  "additionalProperties": false,
+  "properties": {
+   "area": {
+    "anyOf": [
+     {
+      "items": {
+       "type": "number"
+      },
+      "maxItems": 4,
+      "minItems": 4,
+      "type": "array"
+     },
+     {
+      "maxLength": 100000,
+      "minLength": 1,
+      "type": "string"
+     }
+    ]
+   },
+   "dataset_id": {
+    "maxLength": 200,
+    "minLength": 1,
+    "type": "string"
+   },
+   "platform": {
+    "maxLength": 200,
+    "minLength": 1,
+    "type": "string"
+   },
+   "resource_url": {
+    "maxLength": 2000,
+    "minLength": 1,
+    "type": "string"
+   }
+  },
+  "required": [
+   "platform",
+   "dataset_id",
+   "resource_url",
+   "area"
+  ],
+  "type": "object"
+ },
  "clear_filters": {
   "properties": {
    "layers": {
@@ -923,6 +1056,14 @@
  "create_module": {
   "additionalProperties": false,
   "properties": {
+   "auto": {
+    "default": false,
+    "type": "boolean"
+   },
+   "duo": {
+    "maxLength": 24,
+    "type": "string"
+   },
    "icon": {
     "enum": [
      "add.png",
@@ -974,7 +1115,7 @@
     "type": "string"
    },
    "layout": {
-    "default": "rows",
+    "default": "groups",
     "enum": [
      "rows",
      "groups"
@@ -982,7 +1123,6 @@
     "type": "string"
    },
    "place": {
-    "default": "bottom",
     "enum": [
      "top",
      "bottom"
@@ -1010,7 +1150,9 @@
      "sum",
      "mean",
      "min",
-     "max"
+     "max",
+     "share",
+     "per"
     ],
     "type": "string"
    },
@@ -1046,7 +1188,12 @@
      "values",
      "stat",
      "chart",
-     "cross"
+     "summary",
+     "cross",
+     "pick",
+     "period",
+     "record",
+     "results"
     ],
     "type": "string"
    },
@@ -1062,6 +1209,9 @@
    "module": {
     "maxLength": 24,
     "type": "string"
+   },
+   "options": {
+    "type": "object"
    },
    "position": {
     "maximum": 11,
@@ -1103,6 +1253,12 @@
      "pie"
     ],
     "type": "string"
+   },
+   "statistics": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
    },
    "targets": {
     "items": {
@@ -1924,6 +2080,11 @@
     ],
     "default": null
    },
+   "expected_subset": {
+    "maxLength": 500000,
+    "minLength": 1,
+    "type": "string"
+   },
    "layers": {
     "items": {
      "type": "string"
@@ -1952,7 +2113,8 @@
     "default": "COG",
     "enum": [
      "COG",
-     "GTiff"
+     "GTiff",
+     "none"
     ],
     "type": "string"
    },
@@ -2095,6 +2257,44 @@
   "required": [
    "layer",
    "field"
+  ],
+  "type": "object"
+ },
+ "filter_and_export_zip": {
+  "additionalProperties": false,
+  "properties": {
+   "expression": {
+    "maxLength": 500000,
+    "minLength": 1,
+    "type": "string"
+   },
+   "layer_name": {
+    "maxLength": 1000,
+    "minLength": 1,
+    "type": "string"
+   },
+   "package_name": {
+    "default": "export",
+    "maxLength": 100,
+    "type": "string"
+   },
+   "styles": {
+    "default": "none",
+    "enum": [
+     "none",
+     "qml"
+    ],
+    "type": "string"
+   },
+   "subfolder": {
+    "default": "export",
+    "maxLength": 300,
+    "type": "string"
+   }
+  },
+  "required": [
+   "layer_name",
+   "expression"
   ],
   "type": "object"
  },
@@ -2584,7 +2784,6 @@
      "cartography",
      "charts",
      "configuration",
-     "dashboards",
      "datasets",
      "deliver",
      "designer",
@@ -2597,6 +2796,7 @@
      "modules",
      "network-analysis",
      "open-data",
+     "panel-design",
      "panels",
      "processing-diagnostics",
      "processing-models",
@@ -2995,12 +3195,33 @@
   },
   "type": "object"
  },
+ "propose_panels": {
+  "additionalProperties": false,
+  "properties": {
+   "layer": {
+    "maxLength": 1000,
+    "type": "string"
+   },
+   "limit": {
+    "default": 3,
+    "maximum": 8,
+    "minimum": 1,
+    "type": "integer"
+   }
+  },
+  "type": "object"
+ },
  "propose_processing": {
   "additionalProperties": false,
   "properties": {
    "algorithm_id": {
     "default": "",
     "maxLength": 200,
+    "type": "string"
+   },
+   "layout_name": {
+    "default": "",
+    "maxLength": 100,
     "type": "string"
    },
    "names": {
@@ -3064,25 +3285,35 @@
       "type": "string"
      },
      "origin": {
-      "additionalProperties": false,
-      "properties": {
-       "crs": {
-        "maxLength": 64,
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "crs": {
+          "maxLength": 64,
+          "type": "string"
+         },
+         "x": {
+          "type": "number"
+         },
+         "y": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "x",
+         "y",
+         "crs"
+        ],
+        "type": "object"
+       },
+       {
+        "enum": [
+         "request_point"
+        ],
         "type": "string"
-       },
-       "x": {
-        "type": "number"
-       },
-       "y": {
-        "type": "number"
        }
-      },
-      "required": [
-       "x",
-       "y",
-       "crs"
-      ],
-      "type": "object"
+      ]
      },
      "snap_metres": {
       "default": 100,
@@ -3136,10 +3367,55 @@
      "type": "object"
     },
     "maxItems": 6,
+    "type": "array"
+   }
+  },
+  "type": "object"
+ },
+ "propose_processing_chain": {
+  "additionalProperties": false,
+  "properties": {
+   "objective": {
+    "default": "",
+    "maxLength": 250,
+    "type": "string"
+   },
+   "steps": {
+    "items": {
+     "additionalProperties": false,
+     "properties": {
+      "algorithm_id": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      },
+      "id": {
+       "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$",
+       "type": "string"
+      },
+      "names": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "parameters": {
+       "additionalProperties": true,
+       "type": "object"
+      }
+     },
+     "required": [
+      "id",
+      "algorithm_id"
+     ],
+     "type": "object"
+    },
+    "maxItems": 6,
     "minItems": 2,
     "type": "array"
    }
   },
+  "required": [
+   "steps"
+  ],
   "type": "object"
  },
  "propose_processing_extension": {
@@ -3214,6 +3490,136 @@
   "required": [
    "kind",
    "name"
+  ],
+  "type": "object"
+ },
+ "propose_processing_map": {
+  "additionalProperties": false,
+  "properties": {
+   "algorithm_id": {
+    "maxLength": 200,
+    "minLength": 1,
+    "type": "string"
+   },
+   "layout_name": {
+    "maxLength": 100,
+    "minLength": 1,
+    "type": "string"
+   },
+   "names": {
+    "additionalProperties": true,
+    "default": {},
+    "type": "object"
+   },
+   "objective": {
+    "default": "",
+    "maxLength": 250,
+    "type": "string"
+   },
+   "parameters": {
+    "additionalProperties": true,
+    "default": {},
+    "type": "object"
+   }
+  },
+  "required": [
+   "algorithm_id",
+   "layout_name"
+  ],
+  "type": "object"
+ },
+ "propose_service_area": {
+  "additionalProperties": false,
+  "properties": {
+   "backward": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "both": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "default_direction": {
+    "default": "both",
+    "enum": [
+     "forward",
+     "backward",
+     "both"
+    ],
+    "type": "string"
+   },
+   "direction_field": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "forward": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "minutes": {
+    "minimum": 0.001,
+    "type": "number"
+   },
+   "network": {
+    "maxLength": 300,
+    "minLength": 1,
+    "type": "string"
+   },
+   "origin": {
+    "anyOf": [
+     {
+      "additionalProperties": false,
+      "properties": {
+       "crs": {
+        "maxLength": 64,
+        "type": "string"
+       },
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "x",
+       "y",
+       "crs"
+      ],
+      "type": "object"
+     },
+     {
+      "enum": [
+       "request_point"
+      ],
+      "type": "string"
+     }
+    ]
+   },
+   "snap_metres": {
+    "default": 100,
+    "minimum": 0.001,
+    "type": "number"
+   },
+   "speed_field": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "speed_kmh": {
+    "minimum": 0.001,
+    "type": "number"
+   }
+  },
+  "required": [
+   "network",
+   "origin",
+   "minutes",
+   "speed_kmh"
   ],
   "type": "object"
  },
@@ -3570,6 +3976,51 @@
   ],
   "type": "object"
  },
+ "search_datasets": {
+  "additionalProperties": false,
+  "properties": {
+   "fallback": {
+    "additionalProperties": false,
+    "properties": {
+     "platform": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "year": {
+      "maximum": 9999,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "platform",
+     "year"
+    ],
+    "type": "object"
+   },
+   "limit": {
+    "default": 10,
+    "maximum": 20,
+    "minimum": 1,
+    "type": "integer"
+   },
+   "platform": {
+    "default": "datagouv",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "query": {
+    "maxLength": 200,
+    "minLength": 1,
+    "type": "string"
+   }
+  },
+  "required": [
+   "query"
+  ],
+  "type": "object"
+ },
  "search_geospatial_references": {
   "additionalProperties": false,
   "properties": {
@@ -3648,6 +4099,11 @@
     "maxLength": 10,
     "type": "string"
    },
+   "fallback_platform": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
    "limit": {
     "default": 5,
     "maximum": 20,
@@ -3669,12 +4125,51 @@
     "default": "",
     "maxLength": 10,
     "type": "string"
+   },
+   "verify_assets": {
+    "anyOf": [
+     {
+      "items": {
+       "maxLength": 2000,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 2,
+      "minItems": 1,
+      "type": "array"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
    }
   },
   "type": "object"
  },
  "search_open_data": {
   "properties": {
+   "area": {
+    "anyOf": [
+     {
+      "maxLength": 100000,
+      "minLength": 1,
+      "type": "string"
+     },
+     {
+      "items": {
+       "type": "number"
+      },
+      "maxItems": 4,
+      "minItems": 4,
+      "type": "array"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
    "limit": {
     "default": 10,
     "maximum": 20,
@@ -3690,6 +4185,19 @@
     "maxLength": 200,
     "minLength": 1,
     "type": "string"
+   },
+   "resource_url": {
+    "anyOf": [
+     {
+      "maxLength": 2000,
+      "minLength": 1,
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
    }
   },
   "required": [
@@ -4689,6 +5197,13 @@
  "set_module": {
   "additionalProperties": false,
   "properties": {
+   "auto": {
+    "type": "boolean"
+   },
+   "duo": {
+    "maxLength": 24,
+    "type": "string"
+   },
    "icon": {
     "enum": [
      "add.png",
@@ -4759,7 +5274,7 @@
     "type": "string"
    },
    "position": {
-    "maximum": 7,
+    "maximum": 99,
     "minimum": 0,
     "type": "integer"
    },
@@ -5106,6 +5621,50 @@
   },
   "required": [
    "raster"
+  ],
+  "type": "object"
+ },
+ "split_module": {
+  "additionalProperties": false,
+  "properties": {
+   "module_id": {
+    "maxLength": 20,
+    "minLength": 1,
+    "type": "string"
+   },
+   "parts": {
+    "items": {
+     "additionalProperties": false,
+     "properties": {
+      "title": {
+       "maxLength": 24,
+       "minLength": 1,
+       "type": "string"
+      },
+      "widgets": {
+       "items": {
+        "maxLength": 20,
+        "minLength": 1,
+        "type": "string"
+       },
+       "maxItems": 11,
+       "minItems": 1,
+       "type": "array"
+      }
+     },
+     "required": [
+      "title",
+      "widgets"
+     ],
+     "type": "object"
+    },
+    "maxItems": 11,
+    "minItems": 1,
+    "type": "array"
+   }
+  },
+  "required": [
+   "module_id"
   ],
   "type": "object"
  },

@@ -89,9 +89,22 @@ def test_the_buttons_are_greyed_while_a_filter_runs():
         _controller_integration=None, current_layer=MagicMock(), get_layers_to_filter=lambda: [],
         pushButton_checkable_filtering_layers_to_filter=MagicMock())
     app = types.SimpleNamespace(dockwidget=dock, _undo_redo_handler=handler, _filter_task_running=lambda: True)
-    _compiled("filter_mate_app.py", "FilterMateApp", "update_undo_redo_buttons")(app)
+    _compiled("filter_mate_app.py", "FilterMateApp", "update_undo_redo_buttons", is_sip_deleted=lambda _layer: False)(app)
     dock.pushButton_action_undo_filter.setEnabled.assert_called_with(False)
     dock.pushButton_action_redo_filter.setEnabled.assert_called_with(False)
+
+
+def test_the_buttons_do_not_read_a_layer_that_has_just_left_the_project():
+    handler = MagicMock()
+    dock = types.SimpleNamespace(
+        pushButton_action_undo_filter=MagicMock(), pushButton_action_redo_filter=MagicMock(),
+        agent_has_focus=lambda: False, refresh_undo_tips=lambda *a: None, tabTools_current_index=0,
+        _controller_integration=None, current_layer=MagicMock(), get_layers_to_filter=MagicMock(),
+        pushButton_checkable_filtering_layers_to_filter=MagicMock())
+    app = types.SimpleNamespace(dockwidget=dock, _undo_redo_handler=handler, _filter_task_running=lambda: False)
+    _compiled("filter_mate_app.py", "FilterMateApp", "update_undo_redo_buttons", is_sip_deleted=lambda _layer: True)(app)
+    assert handler.update_button_states.call_args[1]["current_layer"] is None
+    dock.get_layers_to_filter.assert_not_called()
 
 
 # --- H11 -------------------------------------------------------------------------------------------------------------

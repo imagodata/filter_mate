@@ -156,17 +156,14 @@ class SpatialiteExpressionBuilder(SpatialiteSqlBuilder):
             # Combine with existing filter if needed
             if old_subset and combine_operator:
                 # 2026-11-12 (user decision): a previous spatial filter is combined
-                # under AND / OR (FilterOrchestrator._determine_subset_strategy);
-                # only AND NOT replaces it, and still excludes: NOT (new)
-                if self._is_geometric_filter(old_subset) and combine_operator.strip().upper() == 'AND NOT':
-                    self.log_info("Replacing geometric filter in old_subset (AND NOT)")
-                    final_expression = combine_without_old_subset(expression, combine_operator)
-                else:
-                    # 2026-11-12 (review): no duplicate operand (combine_target_subset).
-                    # Known limit: the inline budget of build_expression
-                    # (_inline_cost_seconds) is the new predicate's alone; a kept
-                    # inline predicate adds its own cost to every statement.
-                    final_expression = combine_target_subset(old_subset, combine_operator, expression)
+                # (FilterOrchestrator._determine_subset_strategy), under AND / OR;
+                # 2026-12-17: and under AND NOT, which takes the new selection out
+                # of what is shown.
+                # 2026-11-12 (review): no duplicate operand (combine_target_subset).
+                # Known limit: the inline budget of build_expression
+                # (_inline_cost_seconds) is the new predicate's alone; a kept
+                # inline predicate adds its own cost to every statement.
+                final_expression = combine_target_subset(old_subset, combine_operator, expression)
             elif combine_operator and not old_subset:
                 # 2026-11-12: no filter yet: NOT (new) under AND NOT
                 final_expression = combine_without_old_subset(expression, combine_operator)

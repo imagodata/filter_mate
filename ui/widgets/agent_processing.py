@@ -5,11 +5,11 @@ import json
 
 from qgis.PyQt.QtCore import QCoreApplication, Qt, QTimer
 from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel,
-                                QLineEdit, QPlainTextEdit, QPushButton, QScrollArea, QTabWidget, QTreeWidget, QTreeWidgetItem,
-                                QVBoxLayout, QWidget)
+                                QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton, QScrollArea,
+                                QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from ...core.agent.processing_catalogue import GEOMETRIES
-from ...core.agent.processing_policy import LAYER_DESTINATIONS, LAYER_INPUTS
+from ...core.agent.processing_policy import LAYER_DESTINATIONS, LAYER_INPUTS, MULTI_LAYER_INPUTS
 
 
 def _tr(text):
@@ -183,6 +183,7 @@ class ProcessingProposalDialog(QDialog):
         self.plan = plan
         self._revise = revise
         self.revised = None
+        self.save_copy = False
         steps = plan.get("steps")
         self.setWindowTitle(_tr("Processing chain") if steps else _tr("Processing proposal"))
         self.resize(550, 525)
@@ -223,13 +224,16 @@ class ProcessingProposalDialog(QDialog):
             for form in self.forms:
                 form.set_read_only()
         else:
+            if plan.get("collection"):
+                save = actions.addButton(_tr("Save a recipe copy"), QDialogButtonBox.ButtonRole.ActionRole)
+                save.clicked.connect(lambda: self._validate(save_copy=True))
             run = actions.addButton(_tr("Continue to run"), QDialogButtonBox.ButtonRole.AcceptRole)
             run.setDefault(False)
             actions.accepted.connect(self._validate)
         actions.rejected.connect(self.reject)
         layout.addWidget(actions)
 
-    def _validate(self):
+    def _validate(self, *, save_copy=False):
         try:
             if self.plan.get("steps"):
                 steps = []
@@ -237,7 +241,7 @@ class ProcessingProposalDialog(QDialog):
                     parameters, names = form.arguments()
                     steps.append({"id": step["id"], "algorithm_id": step["algorithm_id"],
                                   "parameters": parameters, "names": names})
-                self.revised = self._revise(self.plan, steps)
+                self.revised = self._revise(self.plan, steps, layout_name=self.forms[-1].layout_name())
             else:
                 form = self.forms[0]
                 self.revised = self._revise(self.plan, *form.arguments(), layout_name=form.layout_name())
@@ -245,6 +249,7 @@ class ProcessingProposalDialog(QDialog):
             self.error.setText(str(exc))
             self.error.show()
             return
+        self.save_copy = save_copy
         self.accept()
 
 
@@ -264,6 +269,17 @@ class _ProcessingStepForm(QScrollArea):
             assumptions.setTextFormat(Qt.TextFormat.PlainText)
             assumptions.setWordWrap(True)
             layout.addWidget(assumptions)
+        self._source_coverage = QLabel(fields)
+        self._source_coverage.setTextFormat(Qt.TextFormat.PlainText)
+        self._source_coverage.setWordWrap(True)
+        layout.addWidget(self._source_coverage)
+        self._coverage_readers = []
+        self._layer_coverage = {}
+        self._layer_names = {}
+        for layer in layers:
+            notes = layer.get("source_notes", plan.get("source_notes", {}).get(layer["id"], ()))
+            self._layer_coverage[layer["id"]] = (layer["name"], notes)
+            self._layer_names.setdefault(layer["name"], []).append(layer["id"])
         form = QFormLayout()
         layout.addLayout(form)
         layout.addStretch()
@@ -277,6 +293,13 @@ class _ProcessingStepForm(QScrollArea):
             if name in plan["units"]:
                 label += f" ({plan['units'][name]})"
             widget, read = self._editor(fields, field, value, layers, earlier)
+            if kind in LAYER_INPUTS:
+                self._coverage_readers.append(read)
+                combo = widget if isinstance(widget, QComboBox) else widget.findChild(QComboBox)
+                combo.currentIndexChanged.connect(self._show_source_coverage)
+            elif kind in MULTI_LAYER_INPUTS:
+                self._coverage_readers.append(read)
+                widget.textChanged.connect(self._show_source_coverage)
             if kind in LAYER_DESTINATIONS:
                 box = QWidget(fields)
                 row = QHBoxLayout(box)
@@ -295,6 +318,29 @@ class _ProcessingStepForm(QScrollArea):
             self._layout_name.setMaxLength(100)
             self._layout_name.setPlaceholderText(_tr("Name for the map of the Processing output"))
             form.addRow(_tr("Then create a print layout"), self._layout_name)
+        self._show_source_coverage()
+
+    def _show_source_coverage(self, *_):
+        lines = []
+        for read in self._coverage_readers:
+            try:
+                value = read()
+            except ValueError:
+                continue  # An incomplete value is checked when the form is submitted.
+            for reference in value if isinstance(value, list) else (value,):
+                if isinstance(reference, dict):
+                    reference = reference.get("layer")
+                if not isinstance(reference, str):
+                    continue
+                layer = self._layer_coverage.get(reference)
+                if layer is None and len(ids := self._layer_names.get(reference, ())) == 1:
+                    layer = self._layer_coverage[ids[0]]
+                if layer is not None:
+                    name, notes = layer
+                    lines.extend(f"{name} · {_tr(note)}" for note in notes)
+        self._source_coverage.setText("\n".join(dict.fromkeys(lines)))
+        self._source_coverage.setVisible(bool(lines))
+
     def _editor(self, parent, field, value, layers, earlier):
         kind = field["type"]
         if kind in LAYER_INPUTS:
@@ -315,6 +361,7 @@ class _ProcessingStepForm(QScrollArea):
             selected = QCheckBox(_tr("Selected features only"), box)
             selected.setChecked(isinstance(value, dict) and value.get("selected_only", False))
             row.addWidget(selected)
+
             def update_selection():
                 if isinstance(combo.currentData(), dict):
                     selected.setChecked(False)
@@ -334,13 +381,17 @@ class _ProcessingStepForm(QScrollArea):
                 combo.addItem(_tr("No"), False)
             combo.setCurrentIndex(max(0, combo.findData(value)))
             return combo, combo.currentData
-        if kind == "enum" and not field.get("multiple"):
+        if kind == "enum" and not field.get("multiple") and not field.get("options_truncated"):
             combo = QComboBox(parent)
             combo.addItem(_tr("Algorithm default"), None)
             for number, label in enumerate(field.get("options", ())):
                 combo.addItem(str(label), number)
             combo.setCurrentIndex(max(0, combo.findData(value)))
             return combo, combo.currentData
+        if kind == "enum" and field.get("multiple") and field.get("options") and not field.get("options_truncated"):
+            editor = self._enum_editor(parent, field, value)
+            if editor is not None:
+                return editor
         entry = QLineEdit(parent)
         as_json = kind in {"number", "distance", "area", "volume", "band", "scale", "duration", "matrix", "multilayer",
                            "enum", "range", "heatmappixelsize", "interpolationpixelsize"} or isinstance(value, (list, dict))
@@ -349,6 +400,48 @@ class _ProcessingStepForm(QScrollArea):
         if field.get("default") is not None:
             entry.setPlaceholderText(str(field["default"]))
         return entry, lambda: (json.loads(entry.text()) if as_json else entry.text()) if entry.text() else None
+
+    @staticmethod
+    def _enum_editor(parent, field, value):
+        labels = field["options"]
+        initial = field.get("default") if value is None else value
+        selected = initial if isinstance(initial, list) else [] if initial is None else [initial]
+        indices = {str(index): index for index in range(len(labels))}
+        if any(str(item) not in indices for item in selected):
+            return None  # The JSON editor preserves values outside the displayed choices.
+        selected = [indices[str(item)] for item in selected]
+        box = QWidget(parent)
+        layout = QVBoxLayout(box)
+        layout.setContentsMargins(0, 0, 0, 0)
+        default = field.get("default")
+        defaults = default if isinstance(default, list) else [default]
+        default_labels = [labels[indices[str(item)]] for item in defaults if str(item) in indices]
+        caption = _tr("Algorithm default")
+        if default_labels:
+            caption += " · " + ", ".join(default_labels)
+        use_default = QCheckBox(caption, box)
+        layout.addWidget(use_default)
+        choices = QListWidget(box)
+        choices.setObjectName(field["name"])
+        choices.setAccessibleName(field["description"] or field["name"])
+        layout.addWidget(choices)
+        for index, label in enumerate(labels):
+            item = QListWidgetItem(str(label), choices)
+            item.setCheckState(Qt.CheckState.Checked if index in selected else Qt.CheckState.Unchecked)
+        choices.setFixedHeight(min(6, len(labels)) * (choices.sizeHintForRow(0) + 2) + 4)
+
+        def remember(item):
+            index = choices.row(item)
+            if item.checkState() == Qt.CheckState.Checked:
+                if index not in selected:
+                    selected.append(index)
+            else:
+                selected[:] = [entry for entry in selected if entry != index]
+
+        choices.itemChanged.connect(remember)
+        use_default.toggled.connect(lambda checked: choices.setVisible(not checked))
+        use_default.setChecked(value is None)
+        return box, lambda: None if use_default.isChecked() else list(selected)
 
     def arguments(self):
         parameters = {}
@@ -364,6 +457,6 @@ class _ProcessingStepForm(QScrollArea):
     def set_read_only(self):
         for field in self.findChildren(QLineEdit):
             field.setReadOnly(True)
-        for kind in (QComboBox, QCheckBox):
+        for kind in (QComboBox, QCheckBox, QListWidget):
             for field in self.findChildren(kind):
                 field.setEnabled(False)

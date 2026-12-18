@@ -15,8 +15,8 @@ def picked(value):
 
 
 class Host(support.Host):
-    def __init__(self, name, rows, choices=None, immediate=False):
-        super().__init__(name, rows, immediate)
+    def __init__(self, name, rows, choices=None):
+        super().__init__(name, rows)
         self.choices = choices or {}
         self.picks_changed = support.Signal()
 
@@ -51,7 +51,6 @@ def test_two_charts_of_a_layer_cross(env, selection):
     selection.host.picks_changed.emit("c2")
     assert env.layer.selected_expression == '("type" IN (\'école\')) AND ("commune" IN (\'Lyon\'))'
     assert len(selection.calls) == 1
-    env.adapter.apply_layer.assert_not_called()
     selection.host.save_widgets.assert_not_called()
 
 
@@ -101,12 +100,3 @@ def test_another_host_does_not_constrain_the_clicked_host(env, selection):
     selection.host.choices = {"c1": picked("école")}
     selection.host.picks_changed.emit("c1")
     assert env.layer.selected_expression == '("type" IN (\'école\'))'
-
-
-def test_immediate_dashboard_hosts_also_select_without_filtering(env, selection):
-    host = Host("agent", selection.host.rows, {"c1": picked("école")}, immediate=True)
-    env.driver.add_host(host)
-    host.picks_changed.emit("c1")
-    assert env.layer.selected_expression == '("type" IN (\'école\'))'
-    env.adapter.apply_layer.assert_not_called()
-    host.save_widgets.assert_not_called()

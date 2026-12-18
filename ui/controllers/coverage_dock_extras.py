@@ -296,6 +296,7 @@ class CoverageDockExtras(QObject):
         self._strip = None
         self._strip_host = None
         self._strip_kind = 'vector'
+        self._card_kind = ''  # the kind of layer the card names, '' without one
         self._rail_kind = 'vector'  # the kind whose rail is shown: the tools the user hid are those of this kind
         self._rail_menu_rail = None  # the rail whose right-click menu is connected
         self._strip_timer = None
@@ -327,6 +328,8 @@ class CoverageDockExtras(QObject):
         self.tr("no constraint")
         self.tr("{0} class(es)")
         self.tr("raster expression")
+        self.tr("height ≥ {0} m")
+        self.tr("{0} colour(s) picked")
         self.tr("all points")
         self.tr("{0} object(s)")
         self.tr("shown as the whole class in their box")
@@ -388,6 +391,8 @@ class CoverageDockExtras(QObject):
         timer.setInterval(STRIP_DELAY_MS)
         timer.timeout.connect(self._safe_update_strip)
         self._strip_timer = timer
+        if self._native() is not None:
+            self._native().refresh()  # the band is there: it takes the relation and the distance
 
     def _build_tools(self) -> None:
         from qgis.PyQt.QtWidgets import QPushButton
@@ -602,6 +607,8 @@ class CoverageDockExtras(QObject):
             self._refresh_icons()
             # The buttons the kinds of layer share: the icon manager just gave them their vector icon back.
             self._set_kind_icons(self._strip_kind)
+            if self._strip is not None:
+                self._strip.refresh_icons()
         except RuntimeError:  # the dock went away meanwhile
             pass
 
@@ -654,6 +661,7 @@ class CoverageDockExtras(QObject):
         if layer_id != self._layer_id:
             self.leave()
             self._guarded(self._stop_vector_selection)
+            self._guarded(self._show_top)
         self._layer_id = layer_id
         self._update_card(layer, kind_value)
         self._hide_vector_buttons(RASTER_HIDDEN_BUTTONS if kind_value == 'raster' else ())
@@ -691,6 +699,16 @@ class CoverageDockExtras(QObject):
         self._guarded(self._watch_strip_panels)
         self._strip_kind = kind_value
         self.schedule_strip()
+        self._guarded(self._fit_cards)
+
+    def _show_top(self) -> None:
+        """Another layer is read from its first card, not from where the last one was scrolled to."""
+        self.dockwidget.scrollArea_frame_exploring.verticalScrollBar().setValue(0)
+
+    def _fit_cards(self) -> None:
+        """The cards of another layer are higher or lower: FILTERING starts under them."""
+        if self._native() is not None:
+            self._native().fit_cards()
 
     def _watch_panel(self) -> None:
         """Keep the tools in step with the quantity the range applies to (connected once)."""
@@ -702,7 +720,7 @@ class CoverageDockExtras(QObject):
         self._sync_derivative_tools()
 
     def _sync_derivative_tools(self, *_args) -> None:
-        """The style link is the tool of the VALUE RANGE group (R1): off outside it, and off for a slope or an aspect."""
+        """The style link is the tool of the range of values (R1): off outside it, and off for a slope or an aspect."""
         panel = self._controller._raster_panel
         button = self._tools.get('pushButton_checkable_exploring_raster_link')
         if panel is None or button is None:
@@ -716,7 +734,7 @@ class CoverageDockExtras(QObject):
         if band_display:
             button.setToolTip(self.tr("To link the range to the style, choose Layer style in Map display"))
         elif not in_range:
-            button.setToolTip(self.tr("The style link follows the VALUE RANGE group: make it the active one first"))
+            button.setToolTip(self.tr("The style link follows the range of values: choose Values first"))
         elif terrain:
             button.setToolTip(self.tr("The style link follows pixel values: not available while the range applies "
                                       "to a slope, aspect, hillshade or roughness"))
@@ -752,10 +770,12 @@ class CoverageDockExtras(QObject):
             self._guarded(self.ensure_card)
             self._guarded(self._update_card, layer, 'vector')
         elif self._card is not None:
+            self._card_kind = ''
             self._guarded(self._card.setVisible, False)
         self._strip_kind = 'vector'
         self._guarded(self.ensure_strip)
         self.schedule_strip()  # deferred: the dock makes the layer current after this call
+        self._guarded(self._fit_cards)
 
     def _translator(self, text: str) -> str:
         """``self.tr`` for the text helpers: a bare ``self.tr`` misleads pylupdate5 (context ``self.self``)."""
@@ -806,6 +826,12 @@ class CoverageDockExtras(QObject):
         """
         from ...adapters.qgis.coverage_layers.raster_adapter import forget_linked_styles
         forget_linked_styles(layer_ids)
+        counts = getattr(self._native(), 'counts', None)
+        if counts is not None:
+            counts.forget_layers()
+        view = getattr(getattr(self.dockwidget, '_fm_sections', None), 'view', None)
+        if getattr(view, 'export_band', None) is not None:
+            view.export_band.forget_layers()
 
         def gone(layer_id: Optional[str]) -> bool:
             return layer_id is not None and (layer_ids is None or layer_id in layer_ids)
@@ -836,6 +862,8 @@ class CoverageDockExtras(QObject):
         self._guarded(self._release_zone_tool)
         if self._strip_timer is not None:
             self._guarded(self._strip_timer.stop)
+        if self._native() is not None:
+            self._guarded(self._native().release)  # the fields the band holds are not its own
         widgets = [self._card, self._strip_host, *self._tools.values()]
         self._card, self._tools = None, {}
         self._strip, self._strip_host, self._strip_timer = None, None, None
@@ -860,6 +888,11 @@ class CoverageDockExtras(QObject):
         """Features of the EXPLORING selection, from the exploring controller (custom selection count)."""
         if layer_id and groupbox:
             self._vector_counts[(layer_id, groupbox)] = max(0, int(count))
+        self.schedule_strip()
+
+    def forget_vector_selection(self, layer_id: str, groupbox: str) -> None:
+        """What chooses the features changed (the expression): the count of the choice before it is not its own."""
+        self._vector_counts.pop((layer_id, groupbox), None)
         self.schedule_strip()
 
     def _watch_strip_panels(self) -> None:
@@ -890,13 +923,81 @@ class CoverageDockExtras(QObject):
         if strip is None or host is None:
             return
         builders = {'raster': self._raster_strip, 'point_cloud': self._point_cloud_strip}
+        native = self._native()
+        if native is not None:
+            native.sync()
         content = builders.get(self._strip_kind, self._vector_strip)()
-        if content is None:
+        joined = getattr(strip, 'is_joined', None)
+        joined = callable(joined) and joined()
+        if content is None and not joined:
             host.setVisible(False)
             return
-        caption, value, tooltip = content
-        strip.set_content(self._strip_kind if self._strip_kind in builders else 'vector', caption, value, tooltip)
+        caption, value, tooltip = content if content is not None else (self.tr("no feature selected"), '', '')
+        one_colour = native is not None and native.cards is True
+        if one_colour and content is not None:  # with FILTERING elsewhere too, or while its rows are edited
+            if self._strip_kind in builders:
+                # The relation is under it: what is chosen and what it keeps, without what it is for
+                chosen, value = (self._joined_raster if self._strip_kind == 'raster' else self._joined_cloud)()
+                caption = chosen or native.whole(self._strip_layer_name())
+                if chosen:
+                    tooltip = chosen + "\n" + tooltip  # whole: the band cuts a long one
+            else:
+                caption, value = self._joined_vector()
+        strip.set_content(self._strip_kind if self._strip_kind in builders and not one_colour else 'vector',
+                          caption, value, tooltip)
         host.setVisible(True)
+
+    def _joined_raster(self) -> Tuple[str, str]:
+        from ..widgets.selection_strip import raster_band
+        panel = self._controller._raster_panel
+        return raster_band(panel.selection(), panel.kept_ratio(), self._translator, panel.detected_objects(),
+                           panel.class_names(), panel.pick_count())
+
+    def _joined_cloud(self) -> Tuple[str, str]:
+        from ..widgets.selection_strip import point_cloud_band
+        panel = self._controller._pc_panel
+        kept, total = panel.class_point_counts()
+        height = panel.hag_settings()
+        return point_cloud_band(panel.class_names(), kept, total if total is not None else panel.point_counts()[1],
+                                panel.expression(), height[1] if height is not None else None, self._translator,
+                                panel.detected_objects())
+
+    def _strip_layer_name(self) -> str:
+        layer = getattr(self._controller, 'active_layer', None)
+        try:
+            return layer.name()
+        except (AttributeError, RuntimeError):
+            return ''
+
+    def say_joined(self) -> None:
+        """The numbers of the layers to filter came: the band says them, nothing else is read again."""
+        if self._strip is not None and self._strip_kind == 'vector' \
+                and self._safe_id(getattr(self.dockwidget, 'current_layer', None)) is not None:
+            caption, value = self._joined_vector()
+            self._strip.set_content('vector', caption, value, self.tr("Source geometry: the features selected in EXPLORING"))
+
+    def _joined_vector(self) -> Tuple[str, str]:
+        """The features chosen, by the names their lists show, and what they keep of the layers to filter."""
+        dw = self.dockwidget
+        layer, group = dw.current_layer, getattr(dw, 'current_exploring_groupbox', '') or ''
+        count, has_expression = self._vector_selection_count(layer.id(), group)
+        exploring = (getattr(dw, 'widgets', None) or {}).get('EXPLORING', {})
+        names, expression = [], ''
+        if count and group == 'single_selection':
+            from qgis.PyQt.QtWidgets import QComboBox
+            box = exploring['SINGLE_SELECTION_FEATURES']['WIDGET'].findChild(QComboBox)
+            names = [box.currentText() if box is not None else '1']
+        elif count and group == 'multiple_selection':
+            names = [str(item[0]) for item in exploring['MULTIPLE_SELECTION_FEATURES']['WIDGET'].checkedItems() or []]
+        elif has_expression:
+            try:
+                from ...filtermate_core.domain.expression_kind import is_filter_expression
+            except ImportError:  # loaded outside the plugin package (unit tests)
+                from filtermate_core.domain.expression_kind import is_filter_expression
+            expression = exploring['CUSTOM_SELECTION_EXPRESSION']['WIDGET'].expression().strip()
+            if not is_filter_expression(expression):  # a field alone: nothing is chosen with it
+                count, expression = None, ''
+        return self._native().band(group, names, count, expression, layer.name())
 
     def _vector_strip(self) -> Optional[Tuple[str, str, str]]:
         from ..widgets.selection_strip import vector_strip_value
@@ -978,8 +1079,29 @@ class CoverageDockExtras(QObject):
         labels = {'raster': self.tr("Raster"), 'point_cloud': self.tr("Point cloud"), 'vector': self.tr("Vector")}
         self._card.setText(card_html(layer.name() if layer is not None else '', labels.get(kind_value, ''), meta,
                                      KIND_COLORS.get(kind_value, KIND_COLORS['vector']), kind_value == 'raster'))
-        self._card.setToolTip(layer.publicSource() if layer is not None else '')  # no password
-        self._card.setVisible(True)
+        source = layer.publicSource() if layer is not None else ''  # no password
+        self._card.setToolTip(source)
+        self._card_kind = kind_value
+        self._say_details(" · ".join(part for part in (labels.get(kind_value, ''), meta) if part), source)
+        self.show_card()
+
+    def _say_details(self, *lines: str) -> None:
+        """What the card of the layer says, in the tooltip of the list the layer is chosen in: the card is not shown
+        with the row of tabs."""
+        combo = getattr(self.dockwidget, 'comboBox_filtering_current_layer', None)
+        if combo is not None:
+            combo.setProperty('fm_details', "\n".join(line for line in lines if line))
+            self.dockwidget._update_combo_tooltip(combo)
+
+    def _native(self) -> Any:
+        return getattr(self.dockwidget, '_fm_native', None)
+
+    def show_card(self) -> None:
+        """The card of the layer; not with the row of tabs, where the list the layer is chosen in stands above the
+        choices (``NativeDuo``) and says the rest in its tooltip."""
+        native = self._native()
+        if self._card is not None and self._card_kind:
+            self._card.setVisible(native is None or not native.cards)
 
     def _vector_meta(self, layer: Any) -> str:
         geometry = ''
@@ -1093,6 +1215,12 @@ class CoverageDockExtras(QObject):
         shortcuts = editor.exploring_shortcuts(kind) if editor is not None else ()
         return layout_hidden(kind, self.hidden_tools(kind), shortcuts)
 
+    def modes_in_menu(self, kind: str) -> frozenset:
+        """The modes of the layer that are in the More tools menu now, not on the rail."""
+        from ...core.domain.exploring_tools import MODES_IN_MORE
+        native = self._native()
+        return MODES_IN_MORE if kind == 'vector' and native is not None and native.cards else frozenset()
+
     def apply_tool_choice(self) -> None:
         """The rail of the kind shown, as the user chose it: the buttons they hid are hidden, the others shown.
 
@@ -1107,11 +1235,14 @@ class CoverageDockExtras(QObject):
         self._guarded(self._connect_rail_menu)
         kind = self._rail_kind
         hidden = self.layout_hidden_tools(kind)
+        modes_in_menu = self.modes_in_menu(kind)
         for key, name in LAYOUT_BUTTONS.get(kind, {}).items():
             button = self._tool_button(name)
             if button is None:
                 continue
-            if key in hidden:
+            if key in modes_in_menu:
+                self._guarded(button.setVisible, False)  # in the More tools menu, its state kept
+            elif key in hidden:
                 map_control = key in MAP_TOOLS or (kind == 'vector' and (key == 'sync' or key in VECTOR_MAP_ACTIONS))
                 if map_control and not button.isHidden():
                     self._guarded(self._put_tool_down, kind, key, button)
@@ -1152,6 +1283,7 @@ class CoverageDockExtras(QObject):
         keys = (editor.exploring_order(kind) if editor is not None
                 else [key for key in choice.tools_of(kind) if key not in choice.IN_MORE])
         hidden = self.layout_hidden_tools(kind) if editor is not None else self.hidden_tools(kind)
+        keys = [key for key in keys if key not in self.modes_in_menu(kind)]
         menu = QMenu(rail)
         from ..widgets.bubble_menu import CURSOR, bubble
         bubble(menu, CURSOR)  # the bubble of the menus of FilterMate
@@ -1226,7 +1358,7 @@ class CoverageDockExtras(QObject):
                 states[key] = (HIDDEN, '')
             elif editing:  # its buttons are the handles of the session: enabled, and not to be run
                 states[key] = (UNAVAILABLE, editing)
-            elif button is None or button.isHidden():
+            elif button is None or (button.isHidden() and key not in self.modes_in_menu(kind)):
                 states[key] = (UNAVAILABLE, '')
             elif not button.isEnabled():
                 states[key] = (UNAVAILABLE, str(button.toolTip() or ''))
@@ -1611,11 +1743,31 @@ class CoverageDockExtras(QObject):
             action = menu.addAction(text)
             action.setEnabled(self._main_window_action(names) is not None)
             action.triggered.connect(lambda _checked=False, n=names, m=mode: self._select_with_qgis(n, mode=m))
+        self._append_modes(menu)
         menu.addSeparator()
         table = menu.addAction(self.tr("Attribute table of the selection"))
         table.setEnabled(self._main_window_action(ACTION_OPEN_TABLE_SELECTED) is not None)
         table.triggered.connect(lambda _checked=False: self._select_with_qgis(ACTION_OPEN_TABLE_SELECTED, mode=False))
         self._popup(button, menu)
+
+    def _append_modes(self, menu: Any) -> None:
+        """The modes that left the rail (``modes_in_menu``): on or off, as their button."""
+        from .exploring_tool_choice import BUTTONS, labels, tool_icon
+        kind = self._rail_kind
+        shown = [(key, self._tool_button(BUTTONS[kind][key])) for key in sorted(self.modes_in_menu(kind))]
+        shown = [(key, button) for key, button in shown if button is not None]
+        if shown:
+            menu.addSeparator()
+        for key, button in shown:
+            action = menu.addAction(labels(kind)[key])
+            action.setObjectName('action_exploring_mode_' + key)
+            action.setCheckable(True)
+            action.setChecked(button.isChecked())
+            action.setEnabled(button.isEnabled())
+            icon = tool_icon(kind, key)
+            if icon is not None:
+                action.setIcon(icon)
+            action.triggered.connect(lambda _checked=False, pressed=button: pressed.click())
 
     def _select_with_qgis(self, names: Sequence[str], mode: bool, map_tool: bool = False) -> None:
         """Run a QGIS selection action on the current vector layer.

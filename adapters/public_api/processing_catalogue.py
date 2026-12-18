@@ -173,6 +173,11 @@ class ProcessingCatalogue:
         rows = self._snapshot()
         return deepcopy(self._overview), len(rows)
 
+    def models(self):
+        """List registered models without validating each one or loading model files ourselves."""
+        keys = ("id", "name", "provider", "provider_name", "group")
+        return [{key: row[key] for key in keys} for row in self._snapshot().values() if row["model"]]
+
     def _check(self, row, algorithm):
         if row["deprecated"]:
             return
@@ -199,7 +204,11 @@ class ProcessingCatalogue:
             self.invalidate()
             row = self._snapshot()[algorithm.id()]
         self._check(row, algorithm)
-        return deepcopy(row)
+        detail = deepcopy(row)
+        if row["model"]:
+            detail["steps"] = [{"id": key, "algorithm_id": child.algorithmId()}
+                               for key, child in tools._children(algorithm).items()]
+        return detail
 
     def search(self, query="", provider="", geometry="", status="", include_hidden=True,
                limit=12, offset=0, revision="", check=False):

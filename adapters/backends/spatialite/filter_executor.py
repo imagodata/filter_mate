@@ -600,7 +600,7 @@ def process_spatialite_geometries(
         geom_copy = QgsGeometry(geometry)
 
         # Centroid optimization
-        # ORDER OF APPLICATION: Centroid first, then multipart conversion, then reprojection
+        # ORDER OF APPLICATION: Centroid first, then the only part of a multipart, then reprojection
         # This creates points from source geometries before union to WKT
         # Use pointOnSurface (guaranteed inside polygon) instead of centroid()
         # which can fall outside concave polygons (e.g. communes along rivers)
@@ -610,7 +610,9 @@ def process_spatialite_geometries(
                 geom_copy = centroid
                 logger.debug("[Spatialite] Converted to pointOnSurface")
 
-        if geom_copy.isMultipart():
+        # 2026-12-16: a geometry of one part only. convertToSingleType() keeps the first part
+        # and drops the others: a town with an island filtered by the mainland alone.
+        if geom_copy.isMultipart() and geom_copy.constGet().numGeometries() == 1:
             geom_copy.convertToSingleType()
 
         if transform:

@@ -14,8 +14,12 @@ réflexion du même jour (parcours, liaisons, moteur de graphiques) et aux audit
    rapport à ce qu'il y a sur la carte ». Il n'héberge rien.
 4. **Les graphiques dans le fil du tchat restent** (cartes de `show_chart`, un histogramme en réponse à une
    question). Rien de ce plan ne les touche.
-5. Pas de mode « applications sur mesure » ni de code généré par l'agent. Une skill qui propose le jeu de panneaux du
-   projet reste à trancher (PR 7).
+5. Pas de mode « applications sur mesure » ni de code généré par l'agent.
+6. **Oui à la PR 7** (l'agent propose les panneaux du projet) et **oui à la règle de la PR 4** : `create_widget` sans
+   `module` vise le panneau personnalisé ouvert, sinon un nouveau panneau au nom de la couche, application
+   automatique cochée.
+7. **Rien de nouveau n'est envoyé au dépôt public pour l'instant** : les PR 2 à 7 vivent sur des branches `claude/*`
+   d'un dépôt de travail privé, tant que la part gratuite et la part réservée à l'abonnement ne sont pas tranchées.
 
 ## État de départ (origin/main `785cbb217`)
 
@@ -74,4 +78,40 @@ visibles, fil des filtres actifs), relations entre couches par clé, lien entre 
 ## État
 
 - PR 1 : faite sur `claude/panels-only-widgets` (voir sa description pour les résultats des bancs).
-- PR 2 à 6 : à faire, dans l'ordre. PR 7 : attend une décision.
+- PR 2 : faite sur `claude/panel-auto-apply` (« Apply automatically » dans le menu « ⋯ » de la session du panneau ;
+  la ligne d'état dit « Applies automatically » ; cibles lentes : pas de passe ni de dialogue, la ligne d'état dit de
+  cliquer Filtrer).
+- PR 2, corrections après relecture : la valeur choisie pendant une passe n'est jamais écrasée, une passe annulée
+  n'est pas relancée, Undo et Redo remettent les choix sur les lignes, essais bornés quand FILTERING est occupé.
+- PR 3 : faite sur `claude/panel-chart-filter` (`condition_chart`, rôle `SHOWS_PICKS`).
+- `claude/panels-local` : branche d'intégration, PR 2 puis PR 3 fusionnées ; les PR suivantes partent d'elle.
+- PR 4 et 5 : faites sur `claude/agent-widgets-in-panels` (locale, non poussée). `create_widget` sans `module` vise
+  le panneau ouvert, sinon un nouveau panneau au nom de la couche qui s'applique tout seul ; la réponse dit lequel.
+  `remove_widget` reste, avec un identifiant de panneau (`m1.w1`). Skill `dashboards` fondue dans `modules`. À
+  l'ouverture, `FilterMateAgent/widgets` devient un panneau (`adapters/modules/dashboard.py`, appelé par
+  `ModulesController.reload`) ; un panneau fait à la main avec les mêmes widgets n'est pas pris pour lui. Bandeau,
+  `DashboardWidgetsHost`, effet `widgets` et contexte des widgets retirés ; un ancien effet `widgets` est ignoré à
+  l'annulation. Nouveau banc : `check_dashboard_conversion.py`. Reste : notes de version, chaînes `AgentWidgets`
+  inutilisées dans les catalogues.
+- PR 7 : faite sur `claude/panel-profile` (profilage sans modèle, outil `propose_panels`, carte de proposition dans
+  le fil), fusionnée dans `claude/panels-local`.
+- PR 6 : faite sur `claude/panel-gestures`, fusionnée dans `claude/panels-local`.
+- Relecture des PR 4 à 6 (13/12, deux relecteurs, sondes dans de vrais QGIS) et corrections, fusionnées dans
+  `claude/panels-local` :
+  - `claude/agent-widgets-in-panels-fixes` : on ne retire de `FilterMateAgent/widgets` que ce qu'un panneau tient à
+    l'identique (couche invalide, introuvable ou ambiguë, widget illisible : la part concernée reste et se retente à
+    l'ouverture suivante) ; les deux écritures des valeurs (5.1 et actuelle) sont reconnues ; le panneau converti
+    porte une marque `dashboard` ; les widgets d'une même demande de l'agent vont dans un seul panneau, montré ;
+    Undo de la première passe d'un panneau rouvert rend ses choix ; un message prévient de la conversion. Nouveau
+    banc : `check_dashboard_panel_gui.py` (vrai contrôleur).
+  - `claude/panel-gestures-fixes` : le champ, le sélecteur, `chosen` et la passe désignent la même entité ; Entrée,
+    Échap et clic sont entendus au popup de complétion ; précédent / suivant vont par nom (puis identifiant), même
+    ordre sous Qt5 et Qt6, hors de la liste du sélecteur (`ordered_features`, lecture unique ; pas de pas au-delà
+    de 300 000 entités, 50 000 pour une couche de base de données, qui n'est pas lue à l'ouverture) ; « Reset all »
+    est toujours une étape (« choix seuls » quand aucune couche ne change) ; le zoom ajoute le tampon en mètres.
+    Nouveaux bancs : `check_panel_gestures.py` (vrai `QgsFeaturePickerWidget`), `check_result_zoom.py`.
+- Restes connus : notes de version (projet converti rouvert en 5.1.x) ; chaînes `AgentWidgets` et « Previous / Next
+  in the list » inutilisées dans les catalogues ; la conversion n'est pas retentée en cours de session quand une
+  couche redevient valide ; le premier pas et le plafond ne sont pas mesurés sur une vraie base distante ;
+  `check_panel_spatial_filter.py` plante par intermittence sous QGIS 4.3 dans « a project changed during a pass »
+  (#833, déjà là avant ce plan : `CRASHES_833` ne vise que la 4.5) ; rien n'a été essayé dans un QGIS avec écran.

@@ -22,9 +22,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import numpy  # noqa: E402
 from osgeo import gdal, osr  # noqa: E402
 from qgis.core import (  # noqa: E402
-    Qgis, QgsApplication, QgsColorRampShader, QgsCoordinateReferenceSystem, QgsFeature, QgsGeometry,
-    QgsMapRendererSequentialJob,
-    QgsMapSettings, QgsPalLayerSettings, QgsPointXY, QgsProject, QgsRasterLayer, QgsVectorLayer,
+    Qgis, QgsApplication, QgsColorRampShader, QgsCoordinateReferenceSystem, QgsFeature, QgsFeatureRequest,
+    QgsGeometry, QgsMapRendererSequentialJob, QgsMapSettings, QgsPalLayerSettings, QgsPointXY, QgsProject,
+    QgsRasterLayer, QgsRectangle, QgsVectorLayer,
 )
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSize, QTimer  # noqa: E402
 from qgis.PyQt.QtGui import QPainter  # noqa: E402
@@ -436,6 +436,14 @@ def check_duplicate(project, dem, contours):
     held = project.mapLayer(project_control.duplicate_layer("memory")["layer_id"])
     check("duplicate: a layer held in memory gets its features", held.featureCount() == 1)
     project.removeMapLayers([held.id(), memory.id()])
+    indexed = QgsVectorLayer("Point?crs=EPSG:32631&field=nom:string&index=yes", "indexed", "memory")
+    indexed.dataProvider().addFeatures([feature])
+    project.addMapLayer(indexed)
+    held = project.mapLayer(project_control.duplicate_layer("indexed")["layer_id"])
+    around = QgsFeatureRequest().setFilterRect(QgsRectangle(640900, 5068900, 641100, 5069100))
+    check("duplicate: the copy of an indexed memory layer finds its features in a rectangle, so it is drawn",
+          len(list(held.getFeatures(around))) == 1)
+    project.removeMapLayers([held.id(), indexed.id()])
     said = refused(project_control.duplicate_layer, "nope")
     check("duplicate: an unknown layer is refused", "not found" in said, said)
 
@@ -548,6 +556,14 @@ def check_elevation(project, work):
         check("elevation: named after its source, with its attribution and what it is",
               made["name"] == "Elevation (Copernicus DEM 30 m)" and layer.metadata().rights() == [real.attribution]
               and made["attribution"] == real.attribution and "surface model" in made["note"], made)
+        from filter_mate.adapters.agent.source_metadata import sources_of
+
+        source, = sources_of(layer)
+        check("elevation: the acquired DEM records its licence, access date, requested bounds and observed grid",
+              source['id'] == 'COP-DEM-GLO-30-F' and source['accessed']
+              and source['metadata']['licence_reference'].endswith('/License-COPDEM-30.pdf')
+              and source['metadata']['requested_bbox'] == [4.78, 45.70, 4.92, 45.80]
+              and source['grid_observation']['pixel_size'] == [30, 30], source)
         kept = written() - already
         folder = os.path.dirname(layer.source())
         check("elevation: one raster kept in the store, temporary for QGIS", layer.isTemporary() and len(kept) == 1 and os.path.basename(folder) in kept
@@ -563,6 +579,10 @@ def check_elevation(project, work):
         apply_effects(effects, undo=False)
         back = [found for found in project.mapLayers().values() if found.name() == made["name"]]
         check("elevation: redoing opens its file again", len(back) == 1 and back[0].isValid())
+        derived = terrain.contour_lines(back[0].id(), interval=25)
+        contour_layer = project.mapLayer(derived['layer_id'])
+        check("contours: a derived layer retains the acquisition record of its DEM", sources_of(contour_layer) == [source])
+        project.removeMapLayer(contour_layer.id())
         project.removeMapLayer(back[0].id())
 
         project.setCrs(QgsCoordinateReferenceSystem("EPSG:2154"))
@@ -825,7 +845,8 @@ def check_tools(project, work):
         error, content = tool("add_elevation", extent_wkt=LYON, crs="EPSG:4326", name="Relief")
         made = {} if error else json.loads(content)
         check("tool add_elevation", not error and made["name"] == "Relief" and made["platform"] == "copernicus_dem"
-              and made["crs_authid"] == "EPSG:32631" and made["resolution"] == 30.0, content)
+              and made["crs_authid"] == "EPSG:32631" and made["resolution"] == 30.0
+              and made["requested_bbox"] == [4.78, 45.70, 4.92, 45.80], content)
         check("tool add_elevation: the address of the server is not in the answer", "127.0.0.1" not in content, content)
         error, content = tool("set_layer_style", layer="Relief", mode="pseudocolor", ramp="Spectral", invert=True, cut=2,
                               opacity=0.5)

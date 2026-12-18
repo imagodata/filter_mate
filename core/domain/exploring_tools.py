@@ -48,6 +48,10 @@ DEFAULT_HIDDEN: Dict[str, Tuple[str, ...]] = {
 # longer acts on it, and the setup does not ask about it.
 IN_MORE: FrozenSet[str] = frozenset({"reset"})
 
+# Modes of a vector layer that EXPLORING keeps in its More tools menu with the row of tabs (``SECTION_HEADERS`` =
+# ``rail``): its margin holds what acts on the map. Agents and layouts still drive their buttons.
+MODES_IN_MORE: FrozenSet[str] = frozenset({"link"})
+
 # What the workstation setting never hides: the "more" button is the way to the functions that live only in its menu
 # (zone selection, the target of the object detector, the shape of the zone, the QGIS tools, reset), and
 # the one button that always stays on the rail: the rail is never empty, and a right-click on it brings the others
@@ -55,6 +59,18 @@ IN_MORE: FrozenSet[str] = frozenset({"reset"})
 # project choices may hide this button too. The other buttons only start a tool or turn a mode on, and the group each belongs to (the pipette, the
 # classes, the ranges, the single / multiple selections...) stays usable from its own widgets.
 LOCKED: FrozenSet[str] = frozenset({"more"})
+
+
+def selects_by_default(config_data: Any) -> bool:
+    """Whether a layer FilterMate meets for the first time has its choices selected on the map: with the row of tabs
+    (``SECTION_HEADERS`` = ``rail``, the default), a choice selects and Filter filters (asked on 16/12/2026). With the
+    rails or the headers stacked, « Select » is off until it is clicked, as in 5.1.1."""
+    try:
+        node = config_data["APP"]["DOCKWIDGET"]["SECTION_HEADERS"]
+    except (KeyError, TypeError):
+        return True
+    value = node.get("value") if isinstance(node, dict) else node
+    return not (isinstance(value, str) and value.strip().lower() in ("rails", "stacked"))
 
 
 _SEPARATORS = ",;|\n\r\t"

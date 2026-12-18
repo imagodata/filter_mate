@@ -50,6 +50,7 @@ def decide(text, facts=VECTOR, held=HELD, **kwargs):
     ("Fais une copie locale de la couche des communes.", "local_copy"),
     ("Mon QGIS est très lent quand je filtre", "diagnose_performance"),
     ("Rends l'interface de FilterMate en anglais", "change_settings"),
+    ("Affiche seulement les réglages des sources.", "show_settings_link"),
     ("Ouvre la table attributaire des routes", "control_qgis"),
     ("Ajoute aux bâtiments un champ hauteur_etage, la hauteur divisée par le nombre d'étages.", "add_field"),
     ("Join the population table to the communes on the INSEE code", "join_layers"),
@@ -58,6 +59,9 @@ def decide(text, facts=VECTOR, held=HELD, **kwargs):
     ("Ajoute un fond de carte sombre", "add_basemap"),
     ("Fais une anamorphose des communes selon leur population.", "make_cartogram"),
     ("Calcule un buffer de 100 m autour des cours d'eau dans une nouvelle couche", "run_algorithm"),
+    ("Lis la trace de la couche Altitudes et indique les résultats contrôlés.", "processing_history"),
+    ("Read the Processing report for the NDVI output.", "processing_history"),
+    ("Guide-moi pour partager le rapport Markdown du traitement sur la couche NDVI.", "processing_history"),
     # 2026-12-01: a script to keep is a card of show_code, as the instructions of the chat say
     ("Écris-moi un script PyQGIS qui compte les entités de chaque couche.", "show_code"),
     ("Fais un script Processing qui calcule la surface des parcelles.", "show_code"),
@@ -68,6 +72,35 @@ def decide(text, facts=VECTOR, held=HELD, **kwargs):
 ])
 def test_the_words_of_one_action_offer_its_tool(text, tool):
     assert tool in decide(text).tools
+
+
+def test_plotting_a_curve_does_not_offer_processing_history():
+    offer = decide("Trace une courbe des altitudes des communes.")
+    assert "show_chart" in offer.tools and "processing_history" not in offer.tools
+    assert "processing_history" not in decide("Aide-moi à rédiger un rapport Markdown.").tools
+
+
+def test_named_report_layer_requires_a_unique_project_match():
+    named = {"a": "NDVI", "b": "Zones humides"}
+    assert po.requested_report_layer("Lis le rapport du traitement sur la couche « NDVI ».", named) == "a"
+    assert po.requested_report_layer("Read the processing report for the Zones humides layer.", named) == "b"
+    assert not po.requested_report_layer("Lis le rapport du traitement de la couche NDVI-2026.", named)
+    assert not po.requested_report_layer("Lis le rapport du traitement de la couche « NDVI de juillet ».", named)
+    assert not po.requested_report_layer("Lis le rapport du traitement de la couche NDVI de juillet.", named)
+    assert not po.requested_report_layer("Lis le rapport du traitement de la couche NDVI.", dict(named, c="NDVI"))
+    assert po.requested_report_layer("/deliver Guide-moi pour partager le rapport du traitement de la couche NDVI. "
+                                     "Donne la source et le résultat.", named) == "a"
+    assert not po.requested_report_layer("Guide-moi pour partager le rapport du traitement de la couche NDVI.", named)
+    assert not po.requested_report_layer("Donne la marche à suivre pour la couche NDVI sans lire le rapport.", named)
+
+
+def test_catalogue_keywords_and_resource_checks_offer_different_tools():
+    catalogue = decide("Cherche les communes sur data.gouv.fr et n'ajoute aucune couche.")
+    assert catalogue.tools == ("search_datasets",) and catalogue.skills == ("datasets",)
+    proof = decide("Vérifie si la couche WFS BDTOPO_V3:batiment couvre cette emprise.")
+    assert "search_open_data" in proof.tools and not {"search_datasets", "check_dataset_file"}.intersection(proof.tools)
+    file = decide("Vérifie la lisibilité du GeoJSON sur cette emprise.")
+    assert "check_dataset_file" in file.tools and "search_open_data" not in file.tools
 
 
 # --- a task of several steps joins its skill ---------------------------------------------------------------------------
@@ -83,14 +116,15 @@ def test_the_words_of_one_action_offer_its_tool(text, tool):
     ("Style moderne pour les routes, lisible pour les daltoniens.", "styles", {"design_style"}),
     ("Quel SCR me conseilles-tu pour comparer les surfaces de mes communes ?", "projections", {"suggest_crs"}),
     ("Corrige la valeur du champ nom pour la commune de Foix", "editing", {"update_features"}),
-    ("Je veux un curseur pour filtrer par année de construction", "dashboards", {"create_widget"}),
+    # 2026-12-13: every widget is a row of a custom panel, and the skill of the panels says how to make it
+    ("Je veux un curseur pour filtrer par année de construction", "modules", {"create_widget"}),
     # 2026-12-08: a panel is a custom tab; its words alone offered nothing, and a widget for one went to the dashboard
     ("Crée un panneau Zones avec une liste des MRO qui filtre le réseau.", "modules", {"create_module", "create_widget"}),
     ("Fais-moi un panneau de filtres pour les communes", "modules", {"create_module", "create_widget"}),
     ("Build a panel with a list of zones that filters the network layers", "modules", {"create_module", "create_widget"}),
     ("Ajoute un widget plage dans le panneau Zones", "modules", {"create_widget"}),
     ("Add a values widget to the panel Zones", "modules", {"create_widget"}),
-    ("Ajoute un curseur dans le panneau AGENT pour l'année de construction", "dashboards", {"create_widget"}),
+    ("Ajoute un curseur dans le panneau AGENT pour l'année de construction", "modules", {"create_widget"}),
     # 2026-12-01: a model is a card of show_code (open_model is disabled), written with the skill processing-models
     ("Fais-moi un modèle Processing réutilisable avec un buffer puis les centroïdes.", "processing-models", {"show_code"}),
     ("Keep my working chain as a reusable model I can install in the toolbox.", "processing-models", {"show_code"}),
@@ -156,6 +190,37 @@ def test_a_request_that_only_asks_or_advises_joins_no_skill():
     assert decide("Quel SCR me conseilles-tu pour comparer les surfaces de mes communes ? Ne modifie rien.").skills == ("projections",)
 
 
+def test_network_review_offers_the_general_proposal_when_a_layout_is_requested():
+    propose = po.Facts(kinds=frozenset({"vector"}), layers=1, posture=po.PROPOSE)
+    analysis = decide("Prépare une aire de desserte sur le réseau Routes.", propose)
+    assert "propose_service_area" in analysis.tools and "propose_processing" not in analysis.tools
+    illustrated = decide("Prépare une aire de desserte sur le réseau Routes et une mise en page.", propose)
+    assert "propose_processing" in illustrated.tools
+
+
+def test_processing_review_offers_the_editable_proposal_in_the_first_request():
+    propose = po.Facts(kinds=frozenset({"vector"}), layers=1, posture=po.PROPOSE)
+    review = decide("Fais un tampon de 25 m sur les bâtiments.", propose)
+    assert "propose_processing" in review.tools and "run_algorithm" not in review.tools
+    chain = decide("Prépare une chaîne Processing à revoir, sans la lancer. Fais un tampon puis les centroïdes.")
+    assert {"propose_processing_chain", "describe_algorithm"} <= set(chain.tools)
+    assert "run_algorithm" not in chain.tools and chain.skills == ("workflows",)
+    mapped = decide("Prépare une chaîne Processing à revoir, tampon puis centroïdes, avec une mise en page.")
+    assert "propose_processing" in mapped.tools and "propose_processing_chain" not in mapped.tools
+    execute = decide("Calcule un tampon de 25 m sur les bâtiments.")
+    assert "run_algorithm" in execute.tools
+
+
+def test_intersection_and_layout_offer_one_review_of_the_result():
+    propose = po.Facts(kinds=frozenset({"vector"}), layers=2, posture=po.PROPOSE)
+    request = "Prépare l’intersection des bâtiments et du zonage, puis une mise en page de la couche résultante."
+    combined = decide(request, propose)
+    assert combined.tools[0] == "propose_processing_map" and combined.skills == ("workflows",)
+    assert "create_layout" not in combined.tools
+    chain = decide("Prépare une chaîne Processing à revoir, tampon puis intersection, avec une mise en page.")
+    assert "propose_processing" in chain.tools and "propose_processing_map" not in chain.tools
+
+
 def test_a_ceiling_on_the_tools_and_their_weight():
     text = ("Colore les communes, étiquette-les, range les couches en groupe, renomme la couche, fais une mise en page, "
             "un graphique, un signet et un thème de carte, et ajoute un champ.")
@@ -212,6 +277,12 @@ def test_the_section_of_the_dock_open_gives_weight_to_its_words():
     assert "set_export_options" not in decide(plain_words).tools
     exporting = po.Facts(kinds=frozenset({"vector"}), layers=2, posture="act", section="exporting")
     assert "set_export_options" in decide(plain_words, exporting).tools
+
+
+def test_a_filter_and_zip_request_offers_the_combined_delivery():
+    delivery = decide("Filtre les communes du 31 et envoie-les-moi en zip avec leurs styles.")
+    assert delivery.tools == ("filter_and_export_zip",) and delivery.skills == ("deliver",)
+    assert "filter_and_export_zip" not in decide("Exporte les communes filtrées en zip.").tools
 
 
 def test_a_prefered_official_source_goes_to_the_service_not_to_osm():

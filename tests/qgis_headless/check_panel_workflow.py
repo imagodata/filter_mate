@@ -12,6 +12,17 @@ first widget brings them; the bar of a custom panel holds its commands, and dele
 session. The creation dialog asks a title, a model and an icon picked in a grid of pictures; the editor of a
 widget asks the layer, its field, then proposes the widget that suits the field; the icon of a panel changes
 from the bar of its session.
+
+A panel made in the dock applies by itself (2026-12-14); « Apply automatically », in the bar of its session, turns
+it off and on. While it does: a range changed filters the
+layer without a click, two changes close together make one pass with the last value, each pass is one step of its
+history, and neither Undo, Unfilter nor a value changed during the session starts one; Undo puts the choice of the
+pass it goes back to on the panel.
+
+The operator who replays one panel all day (a spatial filter of one zone, applying by itself, « Zoom to the result »
+on): the name of a zone typed then Enter filters the layers and takes the map to the zone; « next » goes to the zone
+after, in one step of the history; « Reset all » gives the layers and the choice back in one step, which Undo takes
+back whole.
 """
 import faulthandler
 import json
@@ -21,7 +32,10 @@ import sys
 import time
 import traceback
 
-from qgis.core import Qgis, QgsApplication, QgsFieldProxyModel, QgsProject, QgsVectorLayer
+from qgis.core import (
+    Qgis, QgsApplication, QgsCoordinateTransform, QgsFeature, QgsFieldProxyModel, QgsGeometry, QgsPointXY, QgsProject,
+    QgsRectangle, QgsVectorLayer,
+)
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, QTimer, Qt
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import (
@@ -102,6 +116,8 @@ def main():
     profile_config.parent.mkdir(parents=True, exist_ok=True)
     config = json.loads((SOURCE / "filter_mate/config/config.default.json").read_text(encoding="utf-8"))
     config["APP"]["OPTIONS"]["AGENT"]["enabled"]["value"] = False
+    # The two rails: the chips this recipe clicks. The row of tabs has its own (check_panel_tabs.py).
+    config["APP"]["DOCKWIDGET"]["SECTION_HEADERS"]["value"] = "rails"
     profile_config.write_text(json.dumps(config), encoding="utf-8")
     sys.path.insert(0, str(SOURCE))
     qgis.utils.plugin_paths.insert(0, str(SOURCE))
@@ -314,8 +330,9 @@ def main():
     check("in its session, the menu of the chip ends the session and moves the chip",
           names[:2] == ["action_section_edit_done", "action_section_edit_discard"] and "action_section_move" in names,
           names)
-    check("the menu of the chip no longer renames, copies, configures or deletes the panel",
-          not [name for name in names if name.rsplit("_", 1)[-1] in ("rename", "duplicate", "configure", "delete")]
+    check("the menu of the chip deletes the panel, and no longer renames, copies or configures it",
+          "action_section_delete" in names
+          and not [name for name in names if name.rsplit("_", 1)[-1] in ("rename", "duplicate", "configure")]
           and not menu_actions(chip_menu).get("action_section_layout_rows"), names)
     chip_menu.deleteLater()
 
@@ -324,9 +341,10 @@ def main():
     settle()
     require("the menu of the bar opens on a custom panel", menu is not None and menu.isVisible())
     found = menu_actions(menu)
-    wanted = {"action_layout_panel_add_widget", "action_layout_panel_rename", "action_layout_panel_duplicate",
+    wanted = {"action_panel_mate_none", "action_panel_mate_new",  # « Opens with »
+              "action_layout_panel_add_widget", "action_layout_panel_rename", "action_layout_panel_duplicate",
               "action_layout_panel_move", "action_layout_panel_layout_rows", "action_layout_panel_layout_groups",
-              "action_layout_panel_delete", "action_layout_every_panel"}
+              "action_layout_panel_auto", "action_layout_panel_zoom", "action_layout_panel_delete", "action_layout_every_panel"}
     pictures = menu.findChild(QMenu, "menu_layout_panel_icon")
     icons_grid = pictures.findChild(QListWidget, "listWidget_module_icons") if pictures is not None else None
     require("the menu has the icons of the panel as pictures", icons_grid is not None and icons_grid.count() > 20
@@ -347,6 +365,90 @@ def main():
     close_menus()
     check("the layout of the panel changes from the bar, in the session", modules.modules()[0].get("layout") == "groups"
           and editor.is_editing("module_m1"))
+
+    # --- a panel that applies by itself
+    menu = editor.show_panel_menu()
+    settle()
+    automatic = menu_actions(menu)["action_layout_panel_auto"]
+    check("a panel made in the dock waits for Filter, and the bar says so (2026-12-16)", automatic.isCheckable()
+          and not automatic.isChecked() and "auto" not in modules.modules()[0], modules.modules()[0].get("auto"))
+    automatic.trigger()
+    close_menus()
+    check("the option is set from the bar, in the session", modules.modules()[0].get("auto") is True
+          and editor.is_editing("module_m1"), modules.modules()[0].get("auto"))
+    menu = editor.show_panel_menu()
+    settle()
+    automatic = menu_actions(menu)["action_layout_panel_auto"]
+    check("the bar offers to apply the panel automatically, on", automatic.isCheckable() and automatic.isChecked())
+    automatic.trigger()
+    close_menus()
+    check("the option is turned off from the bar, in the session", "auto" not in modules.modules()[0]
+          and editor.is_editing("module_m1"))
+    menu = editor.show_panel_menu()
+    settle()
+    menu_actions(menu)["action_layout_panel_auto"].trigger()  # on for what follows
+    close_menus()
+    from filter_mate.adapters.modules import runner
+    starts = []
+    start_pass = modules._start_pass
+
+    def counted(module, page, *more, **options):
+        starts.append(dict(module["rows"][0]))
+        return start_pass(module, page, *more, **options)
+    modules._start_pass = counted
+    row = tab.widgets()[0]
+    control = tab.control(row["id"])
+    total = source.featureCount()
+    lowest, highest = row["minimum"], row["maximum"]
+
+    def choose(value):
+        control.low.setValue(value)
+        control.flush()
+
+    def passed(count):
+        return until(lambda: len(starts) >= count and modules._feedback is None and idle(), 10)
+
+    from filter_mate.core.modules.model import history_key
+    from filter_mate.core.services.cross_filter_service import get_cross_filter_service
+
+    def steps():
+        return len(get_cross_filter_service().history.undo_stack(history_key("m1")))
+    steps_before = steps()
+    choose(lowest + 1)  # a value of the session: saved, never applied
+    settle(600)
+    check("a value changed during the session starts no pass", not starts and not source.subsetString(),
+          source.subsetString())
+    require("the session ends", editor.finish())
+    settle(600)
+    check("ending the session starts no pass", not starts and not source.subsetString())
+    middle = lowest + (highest - lowest) // 2
+    choose(middle)
+    check("a changed range filters the layer without a click", passed(1) and len(starts) == 1
+          and starts[0]["low"] == middle and bool(source.subsetString()) and source.featureCount() < total,
+          (len(starts), source.subsetString(), source.featureCount(), total))
+    first = source.featureCount()
+    check("the panel says it applies by itself", until(lambda: "Applies automatically" in tab._status.text(), 3),
+          tab._status.text())
+    choose(highest)
+    choose(highest - 1)
+    check("two changes close together make one pass, the last value", passed(2) and (settle(800) or True)
+          and len(starts) == 2 and starts[1]["low"] == highest - 1 and source.featureCount() < first,
+          ([item["low"] for item in starts], source.featureCount(), first))
+    check("one history step per pass", runner.can_undo("m1") and steps() == steps_before + 2, (steps(), steps_before))
+    modules.run("m1", "undo")
+    settle(800)
+    check("Undo puts back the first pass and starts none", len(starts) == 2 and source.featureCount() == first,
+          (len(starts), source.featureCount(), first))
+    check("Undo puts the choice of the first pass back on the panel", tab.widgets()[0]["low"] == middle
+          and tab.control(row["id"]).low.value() == middle and "Changes to apply" not in tab._status.text(),
+          (tab.widgets()[0]["low"], tab.control(row["id"]).low.value(), tab._status.text()))
+    modules.run("m1", "unfilter")
+    settle(800)
+    check("Unfilter takes the filter away and starts no pass", len(starts) == 2 and not source.subsetString()
+          and not modules.modules()[0]["applied"], (len(starts), source.subsetString()))
+    modules._start_pass = start_pass
+    require("the session of the panel opens again", editor.begin_panel("module_m1"))
+    settle()
     menu = editor.show_panel_menu()
     settle()
     menu_actions(menu)["action_layout_panel_delete"].trigger()
@@ -367,8 +469,156 @@ def main():
           (sections.bottom_key() if callable(getattr(sections, "bottom_key", None)) else None,
            dock.pushButton_action_filter.isEnabled()))
 
+    operator(plugin, modules, sections)
     check("no unhandled Python exception", not ERRORS, ERRORS[:1])
     plugin.unload()
+
+
+ZONES = {"Zone 12": (0, 2), "Zone 13": (1, 3), "Zone 14": (2, 1)}  # name: (place, poles in it)
+SIDE, X0, Y0 = 1000.0, 700000.0, 6600000.0  # EPSG:2154, metres: three zones 9 km apart
+
+
+def zone_rect(name):
+    place = ZONES[name][0]
+    return QgsRectangle(X0 + place * 10000, Y0, X0 + place * 10000 + SIDE, Y0 + SIDE)
+
+
+def operator_layers():
+    """The zones of the operator (polygons named « Zone 12 »…) and the poles they hold (the target)."""
+    zones = QgsVectorLayer("Polygon?crs=EPSG:2154&field=name:string&field=id:integer", "operator zones", "memory")
+    poles = QgsVectorLayer("Point?crs=EPSG:2154&field=id:integer", "operator poles", "memory")
+    shapes, points = [], []
+    for number, (name, (_place, held)) in enumerate(ZONES.items(), 1):
+        feature = QgsFeature(zones.fields())
+        feature.setGeometry(QgsGeometry.fromRect(zone_rect(name)))
+        feature.setAttributes([name, number])
+        shapes.append(feature)
+        for each in range(held):
+            point = QgsFeature(poles.fields())
+            corner = zone_rect(name)
+            point.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(corner.xMinimum() + 100 + each * 200,
+                                                                 corner.yMinimum() + 500)))
+            point.setAttributes([len(points) + 1])
+            points.append(point)
+    zones.dataProvider().addFeatures(shapes)
+    poles.dataProvider().addFeatures(points)
+    for made in (zones, poles):
+        made.updateExtents()
+    return zones, poles
+
+
+def operator(plugin, modules, sections):
+    """The operator's pass: a zone typed then Enter, the next zone, everything reset then taken back."""
+    from filter_mate.adapters.modules import rows as row_kinds, runner
+    from filter_mate.core.modules import model
+    from filter_mate.core.services.cross_filter_service import get_cross_filter_service
+    zones, poles = operator_layers()
+    QgsProject.instance().addMapLayers([zones, poles])
+    require("the layers of the operator are read by the app", until(
+        lambda: zones.id() in plugin.app.PROJECT_LAYERS and poles.id() in plugin.app.PROJECT_LAYERS and idle(), 30))
+    listed = modules.modules()
+    made = model.make_module(listed, "Operator", auto=True, zoom=True)
+    listed = model.with_module(listed, made)
+    row = row_kinds.create_row(listed, made["id"], "spatial", layer=zones.id(), mode="single_selection",
+                               expression='"name"', targets=[poles.id()],
+                               settings=dict(geometric_predicates=["Intersect"]))
+    listed = model.with_row(listed, made["id"], row)
+    modules.save(listed)
+    module_id = made["id"]
+    sections.open_section(model.section_key(module_id))
+    settle(600)
+    page = modules.tab(module_id)
+
+    def picker():
+        """The control of the spatial filter: built again when a step hands its row a choice of its own."""
+        return page.control(page.widgets()[0]["id"])
+    control = picker()
+    require("the panel of the operator shows a picker of one zone", control is not None
+            and control.next is not None and control._line() is not None)
+    canvas = iface.mapCanvas()
+    to_map = QgsCoordinateTransform(zones.crs(), canvas.mapSettings().destinationCrs(), QgsProject.instance())
+
+    def on(name):
+        """The map shows the zone ``name``, close: the zone in it, the map no wider than a few zones."""
+        zone, shown = to_map.transformBoundingBox(zone_rect(name)), canvas.extent()
+        return shown.contains(zone) and shown.width() < 5 * zone.width() and shown.height() < 5 * zone.height()
+
+    def key_of(name):
+        return next(feature[control.widget["key"]] for feature in zones.getFeatures()
+                    if feature["name"] == name) if control.widget.get("key") else None
+
+    def steps():
+        return len(get_cross_filter_service().history.undo_stack(model.history_key(module_id)))
+
+    def done():
+        return modules._feedback is None and modules._pass is None and idle()
+
+    canvas.setExtent(to_map.transformBoundingBox(QgsRectangle(X0 - 50000, Y0 - 50000, X0 + 80000, Y0 + 80000)))
+    canvas.refresh()
+    settle(300)
+    total, before = poles.featureCount(), steps()
+    starts, start_pass = [], modules._start_pass
+
+    def counted(module, *more, **options):
+        starts.append(module["id"])
+        return start_pass(module, *more, **options)
+    modules._start_pass = counted
+    try:
+        line = control._line()
+        line.setFocus()
+        line.selectAll()
+        QTest.keyClicks(line, "zone 13")
+        settle(800)
+        check("typing a name runs no pass", not starts and not poles.subsetString(), (starts, poles.subsetString()))
+        QTest.keyClick(line, Qt.Key.Key_Return)
+        typed = until(lambda: len(starts) == 1 and done() and bool(poles.subsetString()), 30)
+        check("Enter after the name of a zone filters the layers", typed and poles.featureCount() == ZONES["Zone 13"][1]
+              and control.widget["chosen"] == [key_of("Zone 13")],
+              (len(starts), poles.subsetString(), poles.featureCount(), control.widget.get("chosen")))
+        check("the map goes to the zone", until(lambda: on("Zone 13"), 5),
+              (canvas.extent().toString(1), to_map.transformBoundingBox(zone_rect("Zone 13")).toString(1)))
+        check("one history step for the zone typed", steps() == before + 1, (steps(), before))
+        # The buttons come back once the pass is over and the row has taken its result: wait for them, not a pause.
+        check("next is offered after the zone typed",
+              until(lambda: control.next.isEnabled() and control.previous.isEnabled(), 10))
+        control.next.click()
+        nexted = until(lambda: len(starts) == 2 and done() and poles.featureCount() == ZONES["Zone 14"][1], 30)
+        check("next goes to the zone after and filters it", nexted
+              and control.widget["chosen"] == [key_of("Zone 14")],
+              (len(starts), poles.subsetString(), poles.featureCount(), control.widget.get("chosen")))
+        check("next is one step of the history", steps() == before + 2, (steps(), before))
+        check("the map follows the zone", until(lambda: on("Zone 14"), 5), canvas.extent().toString(1))
+        check("next is off at the end of the list", not control.next.isEnabled())
+        check("Reset all is offered", not page.reset_button.isHidden() and page.reset_button.isEnabled())
+        extent = QgsRectangle(canvas.extent())
+        page.reset_button.click()
+        settle(800)
+        check("Reset all gives the layers back", not poles.subsetString() and poles.featureCount() == total
+              and not next(item for item in modules.modules() if item["id"] == module_id)["applied"],
+              (poles.subsetString(), poles.featureCount()))
+        control = picker()
+        check("Reset all clears the choice", control.widget["chosen"] == []
+              and next(item for item in modules.modules() if item["id"] == module_id)["rows"][0]["chosen"] == [],
+              control.widget.get("chosen"))
+        check("Reset all is one step and runs no pass", steps() == before + 3 and len(starts) == 2,
+              (steps(), before, len(starts)))
+        check("Reset all leaves the map where it is", canvas.extent() == extent, canvas.extent().toString(1))
+        modules.run(module_id, "undo")
+        settle(800)
+        check("Undo takes the layers back", poles.featureCount() == ZONES["Zone 14"][1], poles.subsetString())
+        control = picker()
+        check("Undo takes the choice back", control.widget["chosen"] == [key_of("Zone 14")]
+              and next(item for item in modules.modules() if item["id"] == module_id)["rows"][0]["chosen"]
+              == [key_of("Zone 14")] and control.control.feature().attribute("name") == "Zone 14",
+              (control.widget.get("chosen"), control.control.feature().attribute("name")))
+        check("Undo of Reset all runs no pass", until(done, 5) and len(starts) == 2, len(starts))
+    finally:
+        modules._start_pass = start_pass
+        if runner.pass_running():
+            until(done, 30)
+        modules.delete(module_id)
+        settle(400)
+        QgsProject.instance().removeMapLayers([zones.id(), poles.id()])
 
 
 def run():

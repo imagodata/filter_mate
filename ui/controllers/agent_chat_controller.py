@@ -51,11 +51,12 @@ from ...core.agent.elevation import known as elevation_known
 from ...core.agent.osm import SERVERS as OVERPASS_SERVERS
 from ...core.agent.population import known as population_known
 from ...core.agent.open_data import (
-    KIND_DATABASE, KIND_ELEVATION, KIND_GEOCODER, KIND_OVERPASS, KIND_POPULATION, KIND_STAC, KIND_XYZ, NO_DATA_KINDS,
-    NO_FILE_KINDS,
-    SERVICE_KINDS, display_source,
+    FILE_CATALOGUE_KINDS, KIND_DATABASE, KIND_ELEVATION, KIND_GEOCODER, KIND_OVERPASS, KIND_POPULATION, KIND_STAC,
+    KIND_XYZ, NO_DATA_KINDS, NO_FILE_KINDS,
+    SERVICE_KINDS, display_source, geographic_bounds,
     parse_extra_domains,
 )
+from ...core.agent.work_area import parse_area
 from ...core.agent.sources import (
     KIND_MCP, KIND_WEB_SEARCH, ORIGIN_COMMUNITY, ORIGIN_LOCAL, ORIGIN_OFFICIAL, all_sources, custom_from_json, enabled,
     database_sources, model_name, platform_aliases, platform_domains, platform_name,
@@ -68,7 +69,7 @@ from ...core.agent.postures import (
 )
 from ...core.agent.permissions import (
     ADVISOR, AGENT_OWN, ASK, AUTONOMOUS, BUFFER, LOCAL, MAX_ASKED_TOGETHER, OUTSIDE, PROJECT, PROTECTED, REFUSE,
-    PROTECTED_REFUSAL, PROTECTION_UNREADABLE, RULE_NEVER, RUN, STANDARD, TURNED_OFF, PermissionPolicy,
+    RULE_NEVER, RUN, STANDARD, TURNED_OFF, PermissionPolicy,
     ANSWER_ALWAYS, ANSWER_REST, KEY_BOUND_TOOLS, asked_alone, grant_key, https_host, risk_of, standing_key,
 )
 from ...adapters.agent.protected_layers import ProjectProtection, read_ids as read_protected, write_ids as write_protected
@@ -79,8 +80,8 @@ from ...core.agent.recipes import (
     stale_reference, steps_of as recipe_steps, summary as recipe_summary, with_live, without as recipe_without,
 )
 from ...core.agent.messages import (
-    ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, ROLE_USER, Message, ProviderError, StreamFailure,
-    TextPart, ToolCallPart, ToolResultPart,
+    ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, REASON_TOOL_SUPPORT, ROLE_USER,
+    STOP_TOOL_USE, Message, ProviderError, StreamFailure, TextPart, ToolCallPart, ToolResultPart, TurnComplete,
 )
 from ...core.agent.providers import KIND_OLLAMA, PRESETS, create_provider
 from ...core.agent.providers.effort import effort_levels
@@ -89,11 +90,12 @@ from ...core.agent.providers.base import HttpRequest, encode_json, error_from_re
 from ...core.agent.providers.model_list import listing_url, models_from_listing
 from ...core.agent.project_summary import project_state, project_summary, project_update
 from ...core.agent.request_context import (
-    ContextMemory, ContextParts, compose, decided_part, modules_part, protected_part, widgets_part,
+    ContextMemory, ContextParts, compose, decided_part, modules_part, protected_part,
 )
 from ...core.agent.messages import request_usage
 from ...core.agent.session import (
-    REASON_REFUSED, REASON_TRUNCATED, REASON_TURN_LIMIT, AgentLimits, AgentSession, history_budget, tools_weight,
+    REASON_NO_ANSWER, REASON_REFUSED, REASON_TRUNCATED, REASON_TURN_LIMIT, AgentLimits, AgentSession, history_budget,
+    tools_weight,
 )
 from ...core.agent.memory import (
     ADD as MEMORY_ADD, DECLINE as MEMORY_DECLINE, DECLINED as MEMORY_DECLINED, EXPECT as MEMORY_EXPECT, FULL as MEMORY_FULL,
@@ -106,20 +108,19 @@ from ...core.agent.code_checks import (
 from ...core.agent.project_notes import added as note_added, notes_block, removed as note_removed
 from ...core.agent.questions import Option, Question, answers_payload, parse_questions
 from ...core.agent.tool_catalog import (
-    ADD_NOTE, ADD_TABLE, ASK_USER, CHART_TO_LAYOUT, CREATE_WIDGET, EXPORT_CHART, RUN_CHART_CODE, SHOW_CHART,
+    ADD_NOTE, ADD_TABLE, ASK_USER, CHART_TO_LAYOUT, CHECK_DATASET_FILE, CREATE_WIDGET, EXPORT_CHART, FILTER_AND_EXPORT_ZIP,
+    PROPOSE_PROCESSING_MAP, RUN_CHART_CODE, SEARCH_DATASETS, SHOW_CHART,
     LIST_TABLES, REMOVE_NOTE, REMOVE_RECIPE, REMOVE_WIDGET, RUN_PYTHON, RUN_RECIPE, SAVE_RECIPE, SHOW_CODE,
+    PROPOSE_PANELS,
     UNDO_AGENT_STEP, LOAD_SKILL, USE_TOOLS, VIEW_MAP, chat_tools, filtering_only, skill_tool, with_skill_tool,
-    AGENT_OPTIONS, TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS,
-)
-from ...core.agent.widgets import (
-    WidgetError, summary as widget_summary, without,
+    AGENT_OPTIONS, TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS, ToolSpec,
 )
 try:
     from ...filtermate_core.domain.layer_kind import LayerKind
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.layer_kind import LayerKind
-from ...adapters.agent import agent_widgets
 from ...core.agent.tool_executor import MAX_SKILL_RESULT_CHARS, ToolExecutor, ToolFailure, bounded_json, connector_gate
+from ...core.modules import split as panel_split
 from ...core.agent.transcript import entry as transcript_entry, recap as transcript_recap
 from ...core.agent.session_io import dump as session_dump, parse as session_parse, resumable as session_resumable
 from ...filtermate_api.agent_tools import build_handlers
@@ -139,7 +140,6 @@ from ..widgets.agent_panel import (
     ANSWER_CONVERSATION, ANSWER_NO, ANSWER_ONCE, AgentPanel, AgentSettingsDialog, ask_code, ask_plain,
     ask_with_conversation, preset_label, source_group_titles,
 )
-from .widgets_driver import DashboardWidgetsHost, install_widgets_driver
 
 logger = logging.getLogger("FilterMate.agent")
 # What on a layer changes the requests of the welcome: its selection, its filter, its source (a raster or a point cloud
@@ -165,12 +165,46 @@ PROVIDER_TEST_WAIT_MS = 30_000
 PROVIDER_TEST_OLLAMA_WAIT_MS = 120_000
 PROVIDER_TEST_OLLAMA_LIST_WAIT_MS = 5_000  # the list after a request that failed: a server that is gone is not awaited
 PROVIDER_TEST_OLLAMA_CONTEXT = 2_048
+PROVIDER_TEST_OLLAMA_TOKENS = 96
+PROVIDER_TEST_OLLAMA_TOOL = ToolSpec("agent_probe", "Confirm the test tool call.",
+                                    {"type": "object", "properties": {}, "additionalProperties": False}, read_only=True)
 PROVIDER_TEST_MAX_BYTES = 4_000_000  # the list of OpenRouter, a few MB
 MAX_LISTED = 20
 
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("AgentChat", text)
+
+
+def _split_words(message: str) -> str:
+    """A title a split gives a panel (core/modules/split.py) in the words of the user, as the dock gives it."""
+    return {
+        panel_split.FIGURES_TITLE: QCoreApplication.translate("Modules", "{} · figures"),
+        panel_split.NUMBERS_TITLE: QCoreApplication.translate("Modules", "{} · numbers"),
+        panel_split.CHARTS_TITLE: QCoreApplication.translate("Modules", "{} · charts"),
+        panel_split.VALUES_TITLE: QCoreApplication.translate("Modules", "{} · values"),
+    }.get(message, message)
+
+
+def _service_request_area_text(bbox, *, raster=False):
+    label = (_tr("Requested raster area (EPSG:4326) · {}") if raster
+             else _tr("Service request area (EPSG:4326) · {}"))
+    return label.format(", ".join(map(str, bbox)))
+
+
+def _with_recorded_run(handler):
+    def run(arguments):
+        from ...adapters.agent.processing_trace import for_layer
+        from ...adapters.public_api.operations import resolve_layer
+        from ...core.agent.processing_policy import processing_run_reference
+
+        answer = handler(arguments)
+        layer = resolve_layer(answer.get("layer_id") or arguments["layer"])
+        if record := for_layer(layer):
+            answer["processing_run"] = processing_run_reference(record)
+        return answer
+
+    return run
 
 
 def _toolbox_names(algorithm_ids) -> List[str]:
@@ -320,6 +354,7 @@ class AgentChatController(QObject):
         self._ask_name = ask_name or (lambda title, text, default: self._name_dialog(parent_widget, title, text, default))
         # The calls of the request under way, and the steps of the last request that changed something: a recipe.
         self._request_calls = []
+        self._request_panel = {}  # what the tools of the custom panels keep for the request (ModuleTools.turn)
         self._exploring_offered = False  # the button that opens EXPLORING was put in the thread for this request
         self._joined_skills = set()  # the skills a request joined by its words in this conversation
         self._tuning_offered = set()  # the layers whose threshold the model was told to offer to tune, this conversation
@@ -467,10 +502,6 @@ class AgentChatController(QObject):
         self._speech = None  # multimedia is optional and loaded only when dictation/settings are opened
         self.panel.microphone_requested.connect(lambda: self._speech_controller().toggle())
         self.panel.microphone_cancel_requested.connect(self._cancel_speech)
-        self._widgets_driver = install_widgets_driver(parent_widget or self, plugin.get_public_api)
-        self._widgets_host = DashboardWidgetsHost(
-            self.panel.widgets_strip, lambda: self.panel.isVisible() and self._agent_shown(),
-            lambda problem: self._say(problem, error=True))
         self.panel.recipe_save_requested.connect(self._on_save_recipe)
         self.panel.recipe_run_requested.connect(self.run_recipe)
         self.panel.recipe_remove_requested.connect(self._on_remove_recipe)
@@ -495,8 +526,7 @@ class AgentChatController(QObject):
         except Exception:
             self._mcp.close()  # a controller that failed is never shut down: no server of it may stay listening
             raise
-        # Last: a controller that failed before is never shut down, and must not follow the project or own a host.
-        self._widgets_driver.add_host(self._widgets_host)
+        # Last: a controller that failed before is never shut down, and must not follow the project.
         QgsProject.instance().cleared.connect(self._on_project_cleared)
         QgsProject.instance().readProject.connect(self._on_project_read)
         QgsProject.instance().fileNameChanged.connect(self._on_file_name_changed)
@@ -729,7 +759,6 @@ class AgentChatController(QObject):
                 logger.exception("Agent panel: a step of its shutdown failed")
 
     def _unfollow_layers(self) -> None:
-        self._widgets_driver.remove_host("agent", self._widgets_host)
         self._follow_sources([])
         self._live_timer.stop()
 
@@ -947,7 +976,6 @@ class AgentChatController(QObject):
 
     def _refresh_history(self) -> None:
         self._charts.watch_layers()  # an undo or a redo may have brought a chart of a layout back
-        self._refresh_widgets()  # an undo or a redo may have brought widgets back or taken them away
         self._sync_undone_cards()  # before the buttons of the cards are decided
         self._refresh_recipes()
         self.panel.set_can_undo(TurnCheckpoint.can_undo())
@@ -1393,7 +1421,6 @@ class AgentChatController(QObject):
             self._keep_setup_offered()
         elif self._setup_card is None and not self._setup_offer and self._agent_shown():
             self.offer_starter_sources_once()  # after the offer of the setup, never beside it
-        self._widgets_driver.host_shown("agent")
 
     STARTER_OFFERED_KEY = "FilterMate/agent/starter_sources_offered"
     STARTER_SOURCES = ("overpass_fr", "osm_tiles", "photon")  # OpenStreetMap data, a basemap without a key, place search
@@ -1563,9 +1590,9 @@ class AgentChatController(QObject):
         return self._web_search_tool(arguments, 'search_geospatial_references')
 
     @staticmethod
-    def _diagnose_processing_tool(arguments) -> dict:
+    def _diagnose_processing_tool(arguments, *, search_offered=False) -> dict:
         from .agent_processing import diagnose
-        return diagnose(arguments)
+        return diagnose(arguments, search_offered=search_offered)
 
     @staticmethod
     def _processing_catalogue_tool(arguments) -> dict:
@@ -1580,8 +1607,15 @@ class AgentChatController(QObject):
         from .agent_library import open_library
         open_library(self)
 
-    def _propose_processing_tool(self, arguments) -> dict:
+    def _propose_processing_tool(self, arguments, *, require_layout=False) -> dict:
         from .agent_processing import propose
+        return propose(self, arguments, require_layout=require_layout)
+
+    def _propose_service_area_tool(self, arguments) -> dict:
+        return self._propose_processing_tool({"service_area": arguments})
+
+    def _propose_panels_tool(self, arguments) -> dict:
+        from .agent_panels import propose
         return propose(self, arguments)
 
     def _propose_processing_extension_tool(self, arguments) -> dict:
@@ -1630,18 +1664,41 @@ class AgentChatController(QObject):
             raise ToolFailure(str(exc)) from None
         try:
             if processing:
-                return search(query, limit, source)
+                answer = search(query, limit, source)
+                if source == 'qgis_plugins':
+                    self._link_qgis_plugin_candidates(answer.get('results', ()))
+                return answer
             if tool_name == 'search_geospatial_references':
                 return search(query, limit, arguments['kind'])
             return search(query, limit)
         except SourceSearchError as exc:
-            def open_search():
-                from qgis.PyQt.QtCore import QUrl
-                from qgis.PyQt.QtGui import QDesktopServices
-                QDesktopServices.openUrl(QUrl(url))
-            self._links.append(open_search)
-            self.panel.add_link(_tr('Open this search in the browser'), open_search)
+            self._link_source_page(_tr('Open this search in the browser'), url)
             raise ToolFailure(str(exc)) from None
+
+    def _link_qgis_plugin_candidates(self, candidates):
+        from ...core.agent.source_search import qgis_plugin_url
+        from .agent_processing import plugin_state_label
+
+        for candidate in candidates:
+            plugin_id = candidate.get('plugin_id', '')
+            url = qgis_plugin_url(plugin_id)
+            if not url or url != candidate.get('url'):
+                continue
+            title = one_line(candidate.get('title', ''), 100) or plugin_id
+            version = one_line(candidate.get('version', ''), 40)
+            state = candidate.get('local_plugin')
+            status = plugin_state_label(state) if state else ''
+            label = ' · '.join(word for word in (title, version, 'plugins.qgis.org', status) if word)
+            self._link_source_page(label, url, tooltip=url)
+
+    def _link_source_page(self, label, url, *, tooltip=''):
+        def open_page():
+            from qgis.PyQt.QtCore import QUrl
+            from qgis.PyQt.QtGui import QDesktopServices
+            QDesktopServices.openUrl(QUrl(url))
+
+        self._links.append(open_page)
+        self.panel.add_link(label, open_page, tooltip=tooltip)
 
     @staticmethod
     def _open_feedback(form: str, ref: str) -> None:
@@ -2077,6 +2134,10 @@ class AgentChatController(QObject):
         data_sources = [source for source in active if not source.is_connector and source.kind != KIND_DATABASE]
         databases = {source.id: source.address for source in active if source.kind == KIND_DATABASE}
         left_out = {name for name, rule in values.rules.items() if rule == "never"} | DISABLED_TOOLS
+        if {"apply_filter", "export_layers"} & left_out:
+            left_out.add(FILTER_AND_EXPORT_ZIP)
+        if "propose_processing" in left_out and PROPOSE_PROCESSING_MAP not in values.rules:
+            left_out.add(PROPOSE_PROCESSING_MAP)
         if not values.send_values:
             left_out.update(VALUES_TOOLS)
         if not values.expert_python:
@@ -2088,6 +2149,11 @@ class AgentChatController(QObject):
             left_out.add(VIEW_MAP)  # an image of the map shows its labels and symbols: a value as much as a field
         if not kinds - {KIND_MCP, KIND_STAC, *NO_DATA_KINDS} and not searched:
             left_out.add(OPEN_DATA_TOOL)
+            left_out.add(SEARCH_DATASETS)
+        if OPEN_DATA_TOOL in left_out:
+            left_out.update({SEARCH_DATASETS, CHECK_DATASET_FILE} - values.rules.keys())
+        if not (kinds | set(configured_kinds.values())).intersection(FILE_CATALOGUE_KINDS):
+            left_out.add(CHECK_DATASET_FILE)
         if KIND_WEB_SEARCH not in kinds or not for_chat:
             left_out.update({'search_data_sources', 'search_skills', 'search_processing_extensions',
                              'search_geospatial_references'})
@@ -2114,7 +2180,7 @@ class AgentChatController(QObject):
         if not databases or not for_chat:
             left_out.update((LIST_TABLES, ADD_TABLE))
         # the tools a setting brings after the others (lot 4 of the token diet: the start stays alike for the cache)
-        tools = stable_order([tool for tool in chat_tools() if tool.name not in left_out])
+        tools = stable_order([tool for tool in chat_tools(chat_descriptions=for_chat) if tool.name not in left_out])
         offered = {tool.name for tool in tools}
         skill_approved = skill_declined = None
         try:  # the skills of the profile and of the project folder, read again (the project may have changed)
@@ -2144,16 +2210,24 @@ class AgentChatController(QObject):
         opens_web = (any(source.kind not in NO_FILE_KINDS for source in data_sources)
                      or any(kind not in NO_FILE_KINDS for kind in configured_kinds.values()))
         self._last_opens_web = opens_web  # the engine copies it when it builds its own handlers
+        aliases = platform_aliases(data_sources)
+        domains = ",".join(item for item in (platform_domains(active), configured) if item)
+        if for_chat:
+            self._catalogue_sources = aliases, domains
         handlers = build_handlers(accessor, self._agent_export_root, share_values=values.send_values,
                                   allow_remote_sources=opens_web,
                                   # The panel shows a cross filter of a request of the chat only: a recipe (live
                                   # or not) or another application must not change the layer under the user's hands.
                                   follow_panel=for_chat,
+                                  request_text=(lambda: getattr(self, "_last_request", "")) if for_chat else None,
                                   # By the names a model knows them by, only: the address of a service the user
                                   # added would come back in the words of a refusal ("Enabled: ...").
                                   platforms=[model_name(source) for source in data_sources] + configured_names,
-                                  platform_aliases=platform_aliases(data_sources),
-                                  extra_domains=",".join(item for item in (platform_domains(active), configured) if item))
+                                  platform_aliases=aliases, extra_domains=domains)
+        if for_chat and any(tool.name == "processing_history" for tool in tools):
+            for name in ("describe_layer", "layer_statistics"):
+                if name in handlers:
+                    handlers[name] = _with_recorded_run(handlers[name])
         policy = getattr(self, "_policy", None)
         if for_chat and policy is not None:
             # What the policy of the chat recognizes as a source the user enabled: the names these handlers accept,
@@ -2194,7 +2268,7 @@ class AgentChatController(QObject):
                                                                                 share_values=values.send_values)
         handlers[REMOVE_WIDGET] = lambda arguments: self._remove_widget_tool(arguments,
                                                                               share_values=values.send_values)
-        for name in ("create_module", "set_module", "remove_module"):
+        for name in ("create_module", "set_module", "remove_module", "split_module"):
             handlers[name] = lambda arguments, tool=name: self._module_tool(tool, arguments, values.send_values)
         handlers[SHOW_CHART] = lambda arguments: self._charts.show_chart(arguments, share_values=values.send_values)
         handlers[RUN_CHART_CODE] = lambda arguments: self._charts.run_chart_code(arguments,
@@ -2214,9 +2288,15 @@ class AgentChatController(QObject):
         handlers['search_skills'] = self._search_skills_tool
         handlers['search_processing_extensions'] = self._search_processing_extensions_tool
         handlers['search_geospatial_references'] = self._search_geospatial_references_tool
-        handlers['diagnose_processing'] = self._diagnose_processing_tool
+        extension_search_offered = any(tool.name == 'search_processing_extensions' for tool in tools)
+        handlers['diagnose_processing'] = lambda args: self._diagnose_processing_tool(
+            args, search_offered=extension_search_offered)
         handlers['processing_catalogue'] = self._processing_catalogue_tool
         handlers['propose_processing'] = self._propose_processing_tool
+        handlers[PROPOSE_PANELS] = self._propose_panels_tool
+        handlers[PROPOSE_PROCESSING_MAP] = lambda args: self._propose_processing_tool(args, require_layout=True)
+        handlers['propose_processing_chain'] = self._propose_processing_tool
+        handlers['propose_service_area'] = self._propose_service_area_tool
         handlers['propose_processing_extension'] = self._propose_processing_extension_tool
         handlers['processing_history'] = self._processing_history_tool
         handlers['bathymetry_sources'] = self._bathymetry_sources_tool
@@ -2871,51 +2951,17 @@ class AgentChatController(QObject):
                                  can_undo=False)
 
     def _create_widget_tool(self, arguments, share_values: bool = True) -> dict:
-        """create_widget: a control in the panel, read from the layer, kept in the project."""
-        if arguments.get("module"):
-            return self._module_tool("create_widget", arguments, share_values)
-        if arguments.get("kind") == "cross":
-            raise ToolFailure("This kind lives in a custom tab: create one first (create_module), then pass its id as module.")
-        try:
-            widget = agent_widgets.create(arguments.get("kind", ""), arguments.get("layer", ""),
-                                          field=arguments.get("field") or "", title=arguments.get("title") or "",
-                                          aggregate=arguments.get("aggregate") or "",
-                                          **{key: arguments[key] for key in ("shape", "scope", "data_expression",
-                                                                             "label_expression") if key in arguments})
-        except WidgetError as exc:
-            raise ToolFailure(str(exc)) from None
-        self._refresh_widgets()
-        return {"widget": widget_summary([widget], share_values=share_values)[0],
-                "widgets": widget_summary(agent_widgets.read_widgets(), share_values=share_values)}
+        """create_widget: a row of a custom panel (the one named, else the one open, else a new one), kept in the
+        project and undone with the turn."""
+        return self._module_tool("create_widget", arguments, share_values)
 
     def _remove_widget_tool(self, arguments, share_values: bool = True) -> dict:
-        widget_id = str(arguments.get("widget_id", ""))
-        if "." in widget_id:
-            return self._module_tool("remove_widget", arguments, share_values)
-        before = agent_widgets.read_widgets()
-        try:
-            widgets = without(before, widget_id)
-        except WidgetError as exc:
-            raise ToolFailure(str(exc)) from None
-        # Taking a widget away takes its conditions out of the filter of its layer: not of a layer the user protected
-        # from the agent (remove_widget names a widget, so the policy sees no layer in the call).
-        layer_id = next((widget["layer_id"] for widget in before if widget["id"] == widget_id), "")
-        if layer_id and agent_widgets.writes_filter(before, widgets, layer_id):
-            try:
-                protected = self._protection.name_of(layer_id)
-            except Exception:  # never let through unchecked
-                raise ToolFailure(PROTECTION_UNREADABLE) from None
-            if protected is not None:
-                raise ToolFailure(PROTECTED_REFUSAL.format(repr(protected))
-                                  + " The user can take this widget away with its cross.")
-        problem = self._widgets_driver.remove_dashboard_widget(self._widgets_host, before, widgets, widget_id, remember=False)
-        if problem:
-            raise ToolFailure(problem)
-        return {"widgets": widget_summary(widgets, share_values=share_values)}
+        return self._module_tool("remove_widget", arguments, share_values)
 
     def _module_tool(self, name, arguments, share_values=True):
         from ...adapters.agent.modules_tools import ModuleTools
-        return ModuleTools(self._parent_widget, self._protection).run(name, arguments, share_values)
+        return ModuleTools(self._parent_widget, self._protection, self._request_panel, _split_words).run(
+            name, arguments, share_values)
 
     # --- recipes ----------------------------------------------------------------
 
@@ -3175,7 +3221,7 @@ class AgentChatController(QObject):
         """From the menu: the last request that changed something, kept under the name the user types."""
         self._save_recipe_from_steps(self._last_steps, self._last_steps_request)
 
-    def _save_recipe_from_steps(self, steps, request):
+    def _save_recipe_from_steps(self, steps, request, *, collection=None):
         if not steps or self.chat_busy():
             return
         generation = self._memory_generation
@@ -3186,7 +3232,7 @@ class AgentChatController(QObject):
         if not name or generation != self._memory_generation:
             return
         try:
-            recipes = recipe_saved(read_recipes(), name, request, steps)
+            recipes = recipe_saved(read_recipes(), name, request, steps, collection=collection)
         except RecipeError as exc:
             self._say(str(exc), error=True)
             return
@@ -3235,6 +3281,10 @@ class AgentChatController(QObject):
         if recipe is None or (live and not self._armed(recipe)):
             self._refresh_recipes()
             return False
+        if recipe.get("collection"):
+            from .agent_processing import run_collection_recipe
+
+            return run_collection_recipe(self, recipe)
         return self._run_steps(recipe, live=live)
 
     def _run_steps(self, recipe, live=False, title="", validate=None) -> bool:
@@ -3245,7 +3295,7 @@ class AgentChatController(QObject):
             self._say(busy, error=True)
             return False
         recipe_id = recipe["id"]
-        strict_mode = validate is not None
+        strict_mode = validate is not None and not recipe.get("collection")
         values = load_settings()
         # No model runs a recipe: the lighter set of a small local model would stop its steps (2026-11-13)
         tools, handlers, _active = self.tools_and_handlers(values, for_chat=False)
@@ -3279,6 +3329,7 @@ class AgentChatController(QObject):
         # 2026-11-13: everything after this line runs under the finally that frees the panel. The steps asked together
         # were read before the try, and an error there (a recipe is a text of the project) left the panel busy for good.
         self._replaying, self._replay_stop = True, False
+        self._request_panel = {}  # the widgets of a recipe without a panel go to one panel, as those of a request
         try:
             self._checkpoint.label = title
             if not live:  # a live run must not pull the user away from the history or the settings
@@ -3446,6 +3497,7 @@ class AgentChatController(QObject):
         finally:
             abandoned, self._abandoned = self._abandoned, False
             self._replaying, self._replay_stop = False, False
+            self._request_panel = {}
             if self._pending_options:  # a click in the menu during the recipe
                 QTimer.singleShot(0, self._apply_pending_options)
             try:
@@ -3484,11 +3536,6 @@ class AgentChatController(QObject):
         # Not _remember_project: what the recipe changed is the user's doing, and the next request is told so.
         return not stop and not abandoned
 
-    # --- widgets ----------------------------------------------------------------
-
-    def _refresh_widgets(self) -> None:
-        self._widgets_driver.refresh("agent")
-
     def _undo_tool(self, _arguments) -> dict:
         """undo_agent_step: the last request of the agent taken back, as the Undo of the panel does it."""
         busy = self._checkpoint.busy()
@@ -3516,7 +3563,7 @@ class AgentChatController(QObject):
         loads its entry (core/agent/connectors.py), option on or off. The filtering tools of a local model stay as
         they are: that small set is the user's choice."""
         from ...core.agent import skills as skill_registry
-        from ...core.agent.families import bringing, split_tools, unlocked, use_tools_handler
+        from ...core.agent.families import bringing, skill_tools, split_tools, use_tools_handler
         self._connectors = None
         self._index_tools = []
         self._known_tools = None
@@ -3545,20 +3592,22 @@ class AgentChatController(QObject):
                     raise ToolFailure("This conversation is over: nothing added.")
                 self._engine.offer_tools(found)
 
-            def turned_off(name: str) -> str:
+            def unavailable(name: str) -> str:
                 # the rules as they are now: the user may change them while the conversation goes on
-                return "turned off by the user in the Tools tab of the agent settings" \
-                    if self._policy.turned_off(name) else ""
+                if self._policy.turned_off(name):
+                    return "turned off by the user in the Tools tab of the agent settings"
+                spec = self._by_name.get(name) or self._tools.get(name)
+                return "unavailable in Respond mode" if spec is not None and not self._policy.offers_tool(spec) else ""
             # Live: local_copy, offered once a web service layer comes in (_offer_local_copy), is added to it.
             self._known_tools = {tool.name for tool in tools} | {USE_TOOLS}
             handlers = dict(handlers, **{USE_TOOLS: use_tools_handler(
-                later, offer, known=self._known_tools, refused=turned_off, skills=hidden,
+                later, offer, known=self._known_tools, refused=unavailable, skills=hidden,
                 everything={tool.name for tool in chat_tools()})})
 
         def offer_family(skill_name: str):
             """The tools the skill ``skill_name`` brings, offered now; their names, none when already there."""
             skill = skill_registry.all_skills().get(skill_name)
-            names = sorted(unlocked(skill, set(later))) if skill is not None else []
+            names = skill_tools(skill, later, self._policy.offers_tool)
             if names and self._engine is not None:
                 self._engine.offer_tools([later.pop(name) for name in names])
             return names
@@ -3571,6 +3620,10 @@ class AgentChatController(QObject):
                 finally:
                     if not self._abandoned:  # a conversation left behind writes nothing in the panel
                         self.panel.set_status("")
+                if self._policy.posture == RESPOND:
+                    visible = [name for name in answer.get("tools_now_offered", ())
+                               if name in self._tools and self._policy.offers_tool(self._tools[name])]
+                    answer = dict(answer, tools_now_offered=visible)
                 # 2026-11-14: a model found a file with a connector, had never loaded the skill open-data that
                 # brings add_layer, and answered that its tools add no layer from a URL. What a connector finds
                 # is brought in with these tools: they come with it.
@@ -3587,7 +3640,7 @@ class AgentChatController(QObject):
                 # left the others out on purpose (cartography names 18,000 characters of tools): loaded again by the
                 # model, it gets the short answer and the names of the tools still to add, not the whole family. A skill
                 # loaded by the model itself, or in a conversation taken up again, brings its family as it always did.
-                held = sorted(set(skill_registry.all_skills()[name].tools) & set(later)) if name in skill_registry.all_skills() else []
+                held = skill_tools(skill_registry.all_skills().get(name), later, self._policy.offers_tool)
                 return dict(answer, tools_to_add_with_use_tools=held) if held else answer
             names = offer_family(name)
             return dict(answer, tools_now_offered=names) if names else answer
@@ -3651,9 +3704,10 @@ class AgentChatController(QObject):
         tools, handlers, held = self._families(values, tools, handlers, active)
         configured = parse_extra_domains(self._accessor().configured_domains())
         index = getattr(self, "_index_tools", [])
-        prompt = self._prompt(
-            values, active, [name for name, (kind, _) in configured.items() if kind == KIND_XYZ], offered, index,
-            designer=getattr(self, '_designer_mode', False) is True)
+        basemaps = [name for name, (kind, _) in configured.items() if kind == KIND_XYZ]
+        designer = getattr(self, '_designer_mode', False) is True
+        prompt = self._prompt(values, active, basemaps, offered, index, designer=designer)
+        respond_prompt = self._prompt(values, active, basemaps, offered, index, designer=designer, respond=True)
         # Lot 3: the history a provider gets before the compaction, after what the instructions and tools take.
         # Measured on the form of the schemas the providers send (lot 2, core/agent/tool_schema.py).
         # The tools a skill or use_tools offers later are taken off it by the session (``shrinks_with_tools``).
@@ -3669,13 +3723,15 @@ class AgentChatController(QObject):
         self._engine_context = self._session_context(values)
         # A call certain to fail is not asked about (no card before an error): the chat only, a recipe asks as before.
         executor = ToolExecutor(tools, self._chat_owned(handlers), checks=CallChecks(
-            lambda: bool(getattr(self, "_opens_web", False)), self._export_root_now))
+            lambda: bool(getattr(self, "_opens_web", False)), self._export_root_now,
+            getattr(self, "_catalogue_sources", None)))
         executor.hold(held)
         return ChatEngine(session, executor, QtTransport(self), self,
                           self._checkpoint, defer=lambda step: QTimer.singleShot(0, step), policy=self._policy,
                           delay=lambda seconds, step: QTimer.singleShot(int(seconds * 1000), self._again(step)),
                           released=self._release_tools, auto_offer=self._auto_offer_held,
-                          preloader=self._skill_text(plain_handlers))
+                          preloader=self._skill_text(plain_handlers), respond_system=respond_prompt,
+                          layer_names=self._project_layers)
 
     def _auto_offer_held(self, name: str) -> bool:
         """A tool the model called before use_tools offered it: offer its family now so the call runs in this turn.
@@ -3841,7 +3897,8 @@ class AgentChatController(QObject):
 
     @staticmethod
     def _prompt(values: AgentSettings, active, configured_basemaps: Sequence[str] = (),
-                offered: Optional[Sequence[str]] = None, available: Sequence = (), *, designer=False) -> str:
+                offered: Optional[Sequence[str]] = None, available: Sequence = (), *, designer=False,
+                respond=False) -> str:
         """``offered``: the tools of the conversation, those a skill brings later among them; None when not known.
         A note that says a tool is missing must be true: a geocoder of the configuration file offers find_place with
         nothing ticked, and a tool turned off in the Tools tab is missing with its source ticked."""
@@ -3850,7 +3907,7 @@ class AgentChatController(QObject):
                                    configured_basemaps=configured_basemaps, offered=offered, available=available,
                                    settings_link=values.rules.get(SHOW_SETTINGS_LINK) != RULE_NEVER,
                                    preferred_source=preferred_source(),
-                                   haiku_optimized=getattr(values, 'optimized_haiku', False))
+                                   haiku_optimized=getattr(values, 'optimized_haiku', False), respond=respond)
         if designer:
             from ...core.agent.design_workspace import DESIGNER_NOTE
             prompt += DESIGNER_NOTE
@@ -3910,10 +3967,9 @@ class AgentChatController(QObject):
     def _test_provider(preset: str, model: str, base_url: str, key: str) -> Tuple[bool, str, Tuple[str, ...]]:
         """For the Provider tab: does this provider answer, and which chat models does it list?
 
-        The key is the one typed, or else the stored one when it is for the same server. One request, "Reply with OK."
-        and 16 tokens, goes through the adapter of the provider; then its list of models is read, even after a request
-        that failed on the model (the list says which ones exist), unless the key or the network is the problem. With
-        no model typed, only the list is read. Failures are worded as the chat words them, never with the key.
+        The key is the one typed, or else the stored one when it is for the same server. Test a short response, or a
+        synthetic tool call for Ollama. The probe tool has no handler and receives no project data. Then read the model
+        list, unless the key or network prevents it. With no model typed, read only the list.
 
         Returns:
             (it answers, what to tell the user, the chat models the provider lists).
@@ -3932,25 +3988,38 @@ class AgentChatController(QObject):
             config = replace(provider_config(AgentSettings(preset=preset, model=model or "-", base_url=base_url), key),
                              max_tokens=PROVIDER_TEST_TOKENS, effort=None)
             provider = create_provider(config)
-            ask = Message(ROLE_USER, (TextPart(PROVIDER_TEST_ASK),))
-            chat = provider.build_request("A connection test.", [ask], [])
+            local = kind == KIND_OLLAMA
+            probe = (PROVIDER_TEST_OLLAMA_TOOL,) if local and model else ()
+            question = f"Call {probe[0].name} once with empty arguments." if probe else PROVIDER_TEST_ASK
+            ask = Message(ROLE_USER, (TextPart(question),))
+            chat = provider.build_request("A connection test.", [ask], probe)
             if kind == KIND_OLLAMA:
                 chat = AgentChatController._small_ollama_test(chat)
         except (KeyStoreError, ValueError) as exc:
             return False, without_key(str(exc), key), ()
 
         def said(error: ProviderError) -> str:
+            if error.reason == REASON_TOOL_SUPPORT:
+                words = error_words(error)
+                return without_key(f"{words.title} {words.advice}", key)
             text = AgentChatController._error_message(error)
             return without_key(text, key)
 
         error: Optional[ProviderError] = None
+        probe_passed = False
         if model:
             error, content = AgentChatController._call_provider(
                 chat, wait_ms=PROVIDER_TEST_OLLAMA_WAIT_MS if kind == KIND_OLLAMA else PROVIDER_TEST_WAIT_MS)
             if error is None:
                 parser = provider.new_parser()
-                failed = [event for event in parser.feed(content) + parser.close() if isinstance(event, StreamFailure)]
+                events = parser.feed(content) + parser.close()
+                failed = [event for event in events if isinstance(event, StreamFailure)]
                 error = failed[0].error if failed else None
+                if probe and error is None:
+                    calls = [call for event in events if isinstance(event, TurnComplete) and event.stop_reason == STOP_TOOL_USE
+                             for call in event.message.tool_calls]
+                    probe_passed = (len(calls) == 1 and calls[0].name == probe[0].name
+                                    and not calls[0].parse_error and not calls[0].arguments)
             # The list would say the same, but for Ollama: it may be there and slow, and its list helps the user next.
             if error is not None and (error.kind == ERROR_AUTH or (error.kind == ERROR_NETWORK and kind != KIND_OLLAMA)):
                 return False, said(error), ()
@@ -3963,6 +4032,10 @@ class AgentChatController(QObject):
         models = models_from_listing(kind, content) if listing_error is None else ()
         if error is not None:
             return False, said(error), models
+        if probe:
+            if probe_passed:
+                return True, _tr("The local model returned the test tool call."), models
+            return False, _tr("The local model answered without a valid test tool call."), models
         if model:
             return True, _tr("It answers."), models
         if listing_error is not None:
@@ -3975,7 +4048,8 @@ class AgentChatController(QObject):
     def _small_ollama_test(request: HttpRequest) -> HttpRequest:
         """The request of the Test for Ollama: a few tokens of answer and a small context, for the Test only."""
         body = json.loads(request.body)
-        body["options"] = {"num_ctx": PROVIDER_TEST_OLLAMA_CONTEXT, "num_predict": PROVIDER_TEST_TOKENS}
+        body["options"] = {"num_ctx": PROVIDER_TEST_OLLAMA_CONTEXT, "num_predict": PROVIDER_TEST_OLLAMA_TOKENS}
+        body["think"] = False
         return replace(request, body=encode_json(body))
 
     @staticmethod
@@ -4227,6 +4301,7 @@ class AgentChatController(QObject):
         self._offer_local_copy(values)
         self._last_request = text
         self._request_calls = []
+        self._request_panel = {}
         self._layers_before_request = set(QgsProject.instance().mapLayers())
         self._memory_proposed = 0
         self._memory_request += 1
@@ -4334,7 +4409,8 @@ class AgentChatController(QObject):
     def _project_context(self, full: bool = True) -> str:
         """The map, the layers, their filters, the selections now and what the user changed since the last answer:
         the whole of it at the first request and after the history was rewritten (``full``), else what changed only,
-        and the notes, the memory, widgets, recipes and protected layers when they changed (token diet, lot 3).
+        and the notes, the memory, the custom panels, recipes and protected layers when they changed (token diet,
+        lot 3).
 
         Sent after the request; empty when the project cannot be read.
         """
@@ -4351,10 +4427,6 @@ class AgentChatController(QObject):
             notes = ""
         memory = self._memory_part(read, query=getattr(self, "_last_request", ""))
         try:
-            widgets = widget_summary(agent_widgets.read_widgets(), share_values=load_settings().send_values)
-        except Exception:  # the request goes without them
-            widgets = []
-        try:
             from ...adapters.modules.store import read_modules
             modules = modules_part(read_modules())
         except Exception:
@@ -4370,7 +4442,7 @@ class AgentChatController(QObject):
         outcomes, self._settings_outcomes = self._settings_outcomes, []  # the cards answered since the last request
         self._outcomes_sent = outcomes  # given back if the request is taken out of the conversation
         return compose(self._context_memory.delta(ContextParts(
-            summary=summary, notes=notes, memory=memory, widgets=widgets_part(widgets), modules=modules, recipes=recipes,
+            summary=summary, notes=notes, memory=memory, modules=modules, recipes=recipes,
             protected=protected_part(protected), decided=decided_part(outcomes), level=self._level_part()),
             full))
 
@@ -4461,7 +4533,7 @@ class AgentChatController(QObject):
             setter(phase)
 
     def _tool_activity(self, call: ToolCallPart) -> str:
-        if call.name in ('search_open_data', 'search_data_sources', 'search_skills', 'search_processing_extensions',
+        if call.name in (OPEN_DATA_TOOL, SEARCH_DATASETS, CHECK_DATASET_FILE, 'search_data_sources', 'search_skills', 'search_processing_extensions',
                          'search_imagery', 'find_place', 'find_algorithms', 'list_database_tables'):
             return 'searching'
         if call.name in ('run_algorithm', 'contour_lines', 'make_cartogram', 'cross_filter', 'geometry_filter',
@@ -4563,6 +4635,10 @@ class AgentChatController(QObject):
         if gate is not None:
             source = self._connector_source(gate.name)
             return _tr("Connector: {}").format(one_line(shown_title(source) if source is not None else gate.name, 100))
+        if call.name == SEARCH_DATASETS and isinstance(args.get("fallback"), dict):
+            fallback = args["fallback"]
+            return _tr("Searching {} for {} with fallback to {}").format(
+                args.get("platform", "datagouv"), one_line(args.get("query", ""), 100), fallback.get("platform", ""))
         layer = self._shown_layer(args.get("layer") or args.get("layer_name") or "")
         return {
             "list_layers": lambda: _tr("Reading the layers"),
@@ -4632,6 +4708,8 @@ class AgentChatController(QObject):
             + (args.get("title") or args.get("module_id", "")),
             "remove_module": lambda: QCoreApplication.translate("Modules", "Delete this panel") + ": "
             + args.get("module_id", ""),
+            "split_module": lambda: _tr("Panel {} split").format(args.get("module_id", "")),
+            PROPOSE_PANELS: lambda: _tr("Proposing panels for the project"),
             SAVE_RECIPE: lambda: _tr("Recipe kept: {}").format(args.get("name", "")),
             REMOVE_RECIPE: lambda: _tr("Recipe {} forgotten").format(args.get("recipe_id", "")),
             RUN_RECIPE: lambda: _tr("Recipe: {}").format(self._recipe_name(str(args.get("recipe_id", "")))),
@@ -4646,7 +4724,8 @@ class AgentChatController(QObject):
             "point_cloud_filter": lambda: _tr("Filter on the points of {}").format(self._names(args.get("layers"))),
             "clear_filters": lambda: _tr("Filters removed from {}").format(self._names(args.get("layers"))),
             "apply_favorite": lambda: _tr("Favorite applied"),
-            "export_layers": lambda: _tr("Export of {}").format(self._names(args.get("layers"))),
+            "export_layers": lambda: _tr("Export of {}").format(self._names(self._layer_names(call))),
+            FILTER_AND_EXPORT_ZIP: lambda: _tr("Filter and export a ZIP for {}").format(layer),
             "zoom_to": lambda: _tr("Zoom on {}").format(layer or (_tr("an area") if args.get("extent_wkt") else _tr("everything"))),
             "select_features": lambda: (_tr("Selection cleared on {}") if args.get("clear") else _tr("Selection on {}")).format(layer),
             "set_layers_visibility": lambda: (_tr("Shown: {}") if args.get("visible") else _tr("Hidden: {}")).format(
@@ -4659,6 +4738,8 @@ class AgentChatController(QObject):
                 args.get("name") or "{} (similar objects)".format(args.get("raster", ""))),
             "remove_layers": lambda: _tr("Layers removed: {}").format(self._names(args.get("layers"))),
             "search_open_data": lambda: _tr("Searching {} for {}").format(args.get("platform", ""), args.get("query", "")),
+            SEARCH_DATASETS: lambda: _tr("Searching {} for {}").format(args.get("platform", ""), args.get("query", "")),
+            CHECK_DATASET_FILE: lambda: _tr("Searching {} for {}").format(args.get("platform", ""), args.get("dataset_id", "")),
             "search_imagery": lambda: _tr("Searching satellite imagery on {}").format(args.get("platform", "")),
             "find_place": lambda: _tr("Searching {} for the place {}").format(
                 args.get("platform", "ign_geocoder"), args.get("query", "")),
@@ -4792,6 +4873,10 @@ class AgentChatController(QObject):
             logger.info("Agent tool %s refused: %s", call.name, result.content[:300])
         self.panel.finish_steps(not result.is_error)
         self._log_action(call, result, self._describe(call))
+        if call.name == "processing_history" and not result.is_error and (call.arguments.get("layer") or call.arguments.get("run_id")):
+            from .agent_processing import show_history
+            self._flush_answer()
+            show_history(self, result)
         self._show_chart_card(call, result)
         self._show_infographic_card(call, result)
         self._show_code_card(call, result)
@@ -5195,6 +5280,16 @@ class AgentChatController(QObject):
                 # Why it failed, as the model was told: the card used to show the expression alone, and the cause
                 # was only in the log.
                 detail = one_line(result.content, MAX_DETAIL_CHARS) or detail
+            elif call.name in ("add_service_layer", OSM_TOOL, ELEVATION_TOOL, POPULATION_TOOL):
+                detail = self._service_result_detail(result, raster=call.name in (ELEVATION_TOOL, POPULATION_TOOL)) or detail
+            elif call.name in (OPEN_DATA_TOOL, CHECK_DATASET_FILE):
+                detail = self._catalogue_check_detail(result) or detail
+            elif call.name == SEARCH_DATASETS and call.arguments.get("fallback"):
+                detail = self._catalogue_year_detail(result) or detail
+            elif call.name == IMAGERY_TOOL:
+                detail = self._imagery_search_detail(result) or detail
+            if not result.is_error and call.name in ("add_layer", "add_service_layer") and call.arguments.get("fallback_from"):
+                detail = self._replacement_result_detail(result, detail if call.name == "add_service_layer" else "") or detail
             count = self._kept_count(result)
             strong = self._layer_names(call)
             card = self.panel.add_action(label, not result.is_error, detail, count, strong)
@@ -5205,14 +5300,11 @@ class AgentChatController(QObject):
             if call.name == "run_algorithm" and not result.is_error and '"trace_id"' in result.content:
                 from .agent_processing import link_trace
                 link_trace(self, result)
-            if call.name == "search_geospatial_references" and not result.is_error:
-                generation = self._memory_generation
+            qgis_plugins = (call.name == "search_processing_extensions" and call.arguments.get("source") == "qgis_plugins")
+            if not result.is_error and (qgis_plugins or call.name == "search_geospatial_references"):
+                from .agent_library import offer_search_references
 
-                def pin_reference():
-                    from .agent_library import pin_search_reference
-                    pin_search_reference(self, result.content, generation)
-
-                self.panel.add_link(_tr("Pin reference to project"), pin_reference)
+                offer_search_references(self, result.content, qgis_plugins=qgis_plugins)
             self._outputs.from_result(call, result, record=keep)
 
     # --- what another application does (AgentMcpBridge) --------------------------
@@ -5343,7 +5435,10 @@ class AgentChatController(QObject):
     def _call_detail(self, call: ToolCallPart) -> str:
         """What a call does beyond its title, on one line, for the question that asks the user about it: what is
         written for its tool (``_run_detail``), else its arguments in words (``_call_words``)."""
-        return one_line(self._run_detail(call), 300) or one_line(self._call_words(call), 300)
+        detail = one_line(self._run_detail(call), 300) or one_line(self._call_words(call), 300)
+        if call.name == "add_service_layer" and (preview := self._source_confirmation_text(call)):
+            detail = one_line(f"{preview}{WORDS_SEPARATOR}{detail}", 300)
+        return detail
 
     def _call_words(self, call: ToolCallPart) -> str:
         """The arguments of a call in words, never as JSON (2026-11-29: the card of a cross filter read
@@ -5854,6 +5949,150 @@ class AgentChatController(QObject):
                 one_line(self._describe(call), 200), "")
             return text.replace("\n\n\n", "\n\n")
 
+    @staticmethod
+    def _service_result_detail(result, *, raster=False):
+        try:
+            data = json.loads(result.content)
+        except ValueError:
+            return ""
+        if isinstance(data, dict) and not data.get("existing") and (bbox := geographic_bounds(data.get("requested_bbox"))):
+            return _service_request_area_text(bbox, raster=raster)
+        return ""
+
+    @staticmethod
+    def _catalogue_check_detail(result):
+        try:
+            data = json.loads(result.content)
+        except ValueError:
+            return ""
+        datasets = data.get("datasets") if isinstance(data, dict) else None
+        if not isinstance(datasets, list) or len(datasets) != 1 or not isinstance(datasets[0], dict):
+            return ""
+        evidence = datasets[0].get("availability")
+        metadata = datasets[0].get("metadata")
+        if not isinstance(evidence, dict) or evidence.get("status") == "not_checked" or not isinstance(metadata, dict):
+            return ""
+        bbox = geographic_bounds(metadata.get("requested_bbox"))
+        if not bbox:
+            return ""
+
+        details = [one_line(datasets[0].get("id", ""), 120)] if data.get("query_corrected_from") else []
+        rendered_map = evidence.get("kind") == "rendered_map"
+        if rendered_map:
+            sample_crs = one_line(evidence.get("sample_crs") or "", 60)
+            kind, sample_bounds = parse_area(evidence.get("sample_bounds"))
+            if sample_crs and kind == "box":
+                details.append(_tr("Map preview area ({}) · {}").format(sample_crs, ", ".join(map(str, sample_bounds))))
+            if metadata.get("extent_relation") == "partial":
+                details.append(_tr("Map bounds cover part of the requested area"))
+        for key, label in (
+            ("server_count", _tr("Features reported by the service ({})")),
+            ("features_read", _tr("Sampled features ({})") if evidence.get("status") == "sample_readable"
+             else _tr("Features read by QGIS ({})")),
+            ("pixels_read", _tr("Sampled pixels ({})")),
+        ):
+            value = evidence.get(key)
+            if type(value) is int and value >= 0:
+                details.append(label.format(value))
+        if evidence.get("bounds_relation") == "partial":
+            details.append(_tr("File bounds cover part of the area"))
+        elif evidence.get("status") == "sample_readable":
+            details.append(_tr("Full coverage unverified"))
+        details.append(_tr("Requested area (EPSG:4326) · {}").format(", ".join(map(str, bbox))))
+        if evidence.get("status") not in ("sample_readable", "response_verified") and (note := evidence.get("note")):
+            details.append(str(note))
+        return one_line(" · ".join(details), 2 * MAX_DETAIL_CHARS if rendered_map else MAX_DETAIL_CHARS)
+
+    @staticmethod
+    def _catalogue_year_detail(result):
+        try:
+            data = json.loads(result.content)
+        except ValueError:
+            return ""
+        if not isinstance(data, dict) or not isinstance(data.get("fallback"), dict):
+            return ""
+        labels = {
+            "declared_year": _tr("Declared dates in {}"),
+            "year_unverified": _tr("Year {} unverified from catalogue metadata"),
+            "no_match_in_results": _tr("Year {} absent from the returned results"),
+            "unavailable": _tr("Catalogue unavailable, year {} unverified"),
+        }
+        year = data.get("requested_year", "")
+        main = {"platform": data.get("platform", ""), **data.get("primary", {})}
+        details = []
+        periods = []
+        for catalogue in (main, data["fallback"]):
+            if label := labels.get(catalogue.get("status")):
+                details.append(f'{catalogue["platform"]} · {label.format(year)}')
+            dates = catalogue.get("returned_periods") or []
+            if dates and not (catalogue.get("status") == "declared_year" and dates == [str(year)]):
+                declared = _tr("Declared dates in {}").format(", ".join(dates))
+                periods.append(f'{catalogue["platform"]} · {declared}')
+        return one_line(" · ".join(details + periods), MAX_DETAIL_CHARS)
+
+    @staticmethod
+    def _imagery_search_detail(result):
+        try:
+            data = json.loads(result.content)
+        except ValueError:
+            return ""
+        if not isinstance(data, dict) or not (bbox := geographic_bounds(data.get("requested_bbox"))):
+            return ""
+        detail = _service_request_area_text(bbox)
+        if isinstance(fallback := data.get("fallback"), dict) and (name := fallback.get("platform")):
+            label = (_tr("Fallback catalogue {} unavailable") if fallback.get("status") == "unavailable"
+                     else _tr("Same area sent to fallback catalogue {}"))
+            detail = f"{detail} · {label.format(name)}"
+        return one_line(detail, MAX_DETAIL_CHARS)
+
+    def _source_confirmation_text(self, call: ToolCallPart) -> str:
+        arguments = call.arguments
+        reference = arguments.get("fallback_from")
+        service = call.name == "add_service_layer"
+        aliases, domains = getattr(self, "_catalogue_sources", ({}, ""))
+        bbox, comparison = None, []
+        if isinstance(reference, dict):
+            from .agent_processing import _catalogue_fallback_details
+
+            try:
+                source = card_facts.catalogue_replacement_facts(call.name, arguments, aliases, domains)
+            except (ValueError, KeyError, TypeError, AttributeError, RuntimeError):
+                identifier = one_line(str(reference.get("id", "")), 200)
+                comparison = [_tr("Catalogue comparison unavailable for reference {}.").format(identifier)]
+            else:
+                bbox = source["metadata"].get("requested_bbox") if service else None
+                area = source["catalogue_fallback"].get("bbox")
+                comparison = [one_line(line, 450) for line in _catalogue_fallback_details(
+                    source, show_area=not bbox or (area is not None and area != bbox), before_acquisition=True)]
+        elif service:
+            try:
+                bbox = card_facts.service_request_bounds(arguments, aliases, domains)
+            except (ValueError, KeyError, TypeError, AttributeError, RuntimeError):
+                pass  # The handler gives the diagnostic for an unreadable scope or service.
+
+        lines = []
+        if bbox:
+            lines.append(_service_request_area_text(bbox))
+        if service and arguments.get("filter"):
+            lines.append(_tr("Service filter · {}").format(one_line(arguments["filter"], 300)))
+        return "\n".join(lines + comparison)
+
+    @staticmethod
+    def _replacement_result_detail(result, request_scope=""):
+        from .agent_processing import _catalogue_fallback_details
+
+        try:
+            data = json.loads(result.content)
+        except ValueError:
+            return ""
+        source = data.get("replacement_source") if isinstance(data, dict) else None
+        if not isinstance(source, dict):
+            return ""
+        compared = (source.get("catalogue_fallback") or {}).get("bbox")
+        requested = (source.get("metadata") or {}).get("requested_bbox")
+        lines = _catalogue_fallback_details(source, show_area=not request_scope or compared != requested)
+        return one_line(" · ".join(part for part in (request_scope, *lines) if part), 5 * MAX_DETAIL_CHARS)
+
     def _confirm_text_of(self, call: ToolCallPart) -> str:
         names = [one_line(layer, 100) for layer in (call.arguments.get("layers") or [])]
         layers = "\n".join(names[:MAX_LISTED]) + (f"\n(+{len(names) - MAX_LISTED})" if len(names) > MAX_LISTED else "")
@@ -5864,10 +6103,13 @@ class AgentChatController(QObject):
         elif call.name == "local_copy":
             text = self._local_copy_question(call.arguments)
         elif call.name == "add_service_layer":
+            shown = one_line(call.arguments.get("typename", ""), 200)
+            if comparison := self._source_confirmation_text(call):
+                shown = f"{shown}\n{comparison}"
             text = _tr("The agent wants to add this layer of a web service to the project:\n{} · {}\n\nOver the work "
                        "area: the layer is copied to the temporary files when the server holds few features there, "
                        "else it stays on the service, cut to the area. Do you agree?").format(
-                one_line(call.arguments.get("platform", ""), 100), one_line(call.arguments.get("typename", ""), 200))
+                one_line(call.arguments.get("platform", ""), 100), shown)
         elif call.name == ADD_TABLE:
             text = _tr("The agent wants to add this table of your database {} to the project:\n{}\n\nIts rows are then "
                        "read by the tools of the agent as those of any layer, and can be sent to the provider of the "
@@ -5885,6 +6127,8 @@ class AgentChatController(QObject):
                 shown = card_texts.shorten(source, 600) if kind == card_texts.LOCAL_FILE else display_source(source)
             except ValueError:  # an address Python cannot read: the tool refuses it, the card shows it as it is
                 shown = card_texts.shorten(source, 600)
+            if comparison := self._source_confirmation_text(call):
+                shown = f"{shown}\n{comparison}"
             text = card_texts.add_layer_body(kind, shown)
         elif call.name in (ELEVATION_TOOL, OSM_TOOL, POPULATION_TOOL):
             # The elevation of an area and the features of OpenStreetMap are layers read from a server too: the same
@@ -5896,6 +6140,8 @@ class AgentChatController(QObject):
             else:
                 shown = "{}\n{}".format(self._osm_tags(call.arguments),
                                         self._osm_label(str(call.arguments.get("platform", OVERPASS_SERVERS[0].id))))
+            if bbox := card_facts.work_area_bounds(call.arguments):
+                shown = f"{shown}\n{_service_request_area_text(bbox, raster=call.name != OSM_TOOL)}"
             text = _tr("The agent wants to add this layer to the project:\n{}\n\nA remote source is read from its "
                        "server by QGIS, and what the layer holds can be sent to the provider of the agent. "
                        "Do you agree?").format(shown)
@@ -6076,6 +6322,7 @@ class AgentChatController(QObject):
             self._last_steps, self._last_steps_request = steps, self._last_request
         changed_map = any(call[0] in MAP_CHANGING_TOOLS and not call[2] for call in self._request_calls)
         self._request_calls = []
+        self._request_panel = {}
         self._bind_cards()  # the engine recorded the turn before telling its end
         self._settle_auto_pin()
         self.panel.set_working(False)
@@ -6153,6 +6400,12 @@ class AgentChatController(QObject):
             self._say("")
             if outcome.reason == REASON_TURN_LIMIT:
                 self._offer_to_go_on()
+                return
+            if outcome.reason == REASON_NO_ANSWER:
+                note = _tr("The agent stopped before the end ({}).").format(_tr("No answer"))
+                if kept:
+                    note += " " + _tr("The {} steps before stay, and can be undone.").format(kept)
+                self._offer_to_go_on(note)
                 return
             self.panel.show_error(*self._stop_words(outcome.reason, kept))
             return
@@ -6470,12 +6723,10 @@ class AgentChatController(QObject):
         return _tr("This request: {} tokens read ({} from the cache), {} written").format(
             *(f"{count:,}".replace(",", "\u202f") for count in spent))
 
-    def _offer_to_go_on(self) -> None:
-        """The request reached its number of steps (``AgentLimits.max_model_turns``): a pause, not a failure. What
-        was done stays; one click sends the request to go on, with the whole conversation behind it (2026-11-22: shown
-        as an error in red, it read as a bug, and the user had to type what was left)."""
-        self.panel.add_note(_tr("The agent paused after many steps, before the end of the request. What it changed "
-                                "stays and can be undone."))
+    def _offer_to_go_on(self, note: str = "") -> None:
+        """Offer to resume the paused request with the conversation and tool results kept."""
+        self.panel.add_note(note or _tr("The agent paused after many steps, before the end of the request. What it "
+                                       "changed stays and can be undone."))
         clicked = []
         posture, selected = self._request_posture, self._posture
         request, generation = self._memory_request, self._memory_generation

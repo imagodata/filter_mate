@@ -3,10 +3,10 @@ name: datasets
 title: Find datasets and suitable sources
 description: Find datasets and suggest sources
 metadata:
-  version: 4
+  version: 19
   plugin_min: 5.1.3
   audience: chat
-  tools: agent_options, show_settings_link, search_data_sources, search_open_data, search_imagery, list_database_tables, describe_layer, list_layers, add_layer, add_service_layer, ask_user, turn_on_agent_options
+  tools: agent_options, show_settings_link, search_data_sources, search_datasets, search_open_data, check_dataset_file, search_imagery, list_database_tables, describe_layer, list_layers, add_layer, add_service_layer, ask_user, turn_on_agent_options
   requires: agent_options, show_settings_link
   risk: read
   trust: builtin
@@ -16,6 +16,15 @@ metadata:
 
 Usable even when every external source is off: a disabled source does not mean the data cannot be found. Propose
 the appropriate source and the user's next action.
+
+## Explicit replacement
+
+When asked to load a named replacement, look up both entries. The old entry only supplies a citation. Its file
+can be absent or unavailable. Use the new entry's exact resource URL as `source` in add_layer, or its platform and
+exact layer name in add_service_layer. Set `fallback_from` to `{"platform": "<old platform>", "id": "<old dataset id>"}`.
+Include `bbox` there in WGS84 degrees when the user gives a comparison area. In Propose mode, make this tool call
+to show the confirmation card. Report the outcome after the tool returns. A request to compare or recommend only
+stays read-only.
 
 ## Scope and propose
 
@@ -63,11 +72,43 @@ that review.
 
 ### An authorized catalogue
 
-1. search_open_data on the enabled portal or service with the theme and place; search_imagery by area, date and
-   cloud cover; list_database_tables for an authorized database. A narrow query; empty: say so, try a clear synonym
-   or another enabled source. An empty or failed search is never a dataset found.
+1. Use search_datasets for catalogue discovery. Put the subject, place name and requested year in query.
+   For an explicitly requested second data.gouv.fr, Opendatasoft or CKAN catalogue when a year is missing,
+   pass `fallback` with its `platform` and the user's target `year` on the first search. An older edition
+   found in the results does not change `fallback.year`. The tool reuses the query and returns both catalogues'
+   results, each row with its platform. The second search also runs when the first catalogue is unavailable.
+   Use search_imagery for scenes and
+   list_database_tables for an authorized database.
 2. Compare only the metadata returned: title, producer, extent, period, scale or resolution, formats or service kind,
    license, source page (cite it). Missing: "not provided". A catalogue suggestion is not a result retrieved.
+   `declared_year` means all declared periods have both bounds within that year. Keep the gaps between multiple CKAN
+   periods and preserve the provider's date precision. Use the catalogue update date to describe the record's update.
+   Report each portal separately using its `status` and `returned_periods`.
+   Say "in the returned results" for `no_match_in_results`; `year_unverified` means the dates are insufficient.
+   When a portal has status `unavailable`, say its search failed and whether it has the requested year remains unknown.
+   End a search-only request there. An area or file check cannot change the declared edition. Run one only when
+   the request asks to verify access or coverage for an area.
+   Identify any changes of date or coverage for an alternative.
+   After an acquisition, the comparison appears in describe_layer and the Processing reports.
+   An acquisition result with `replacement_source` contains the evidence from the layer actually opened. Report
+   material differences there before using the replacement in a dependent analysis.
+   For a vector file, `vector_schema` describes its QGIS geometry type and field definitions. A catalogue replacement
+   can show changes in geometry, field names and field types. Feature values and counts require separate evidence.
+   A WFS bounding box is the publisher's envelope. Global bounds leave local coverage unverified. When available,
+   report the features counted for the requested area and the features actually copied, with the mode and filters.
+   When the current request names one `namespace:layer` WFS identifier, pass `query: "@request_layer"` to copy it
+   exactly. For a WFS candidate from the catalogue, pass its exact identifier as `query`. Send the requested bounds as `area` to
+   `search_open_data`. For a box in degrees, send the four numbers directly as an array in west, south, east, north
+   order, e.g. `"area": [4.5, 47.1, 4.6, 47.2]`. Name the area sent to the service. In `availability`, report the
+   exact `server_count` when present, including zero, and distinguish it from `features_read` measured by QGIS.
+   A readable sample leaves full coverage unverified.
+   To check a file from data.gouv.fr, Opendatasoft or CKAN, call `check_dataset_file` with the same platform, the
+   returned `id` as `dataset_id`, the exact selected `resource_url` and the requested `area`.
+   QGIS checks the file locally without adding a layer or sending the bounds to the server. Report `availability`,
+   including whether the file bounds cover only part of the area, whether a feature or pixel was read and whether
+   the size limit prevented the check. Give the exact number from `features_read` for vector data or `pixels_read`
+   for raster data. For `features_read: 1`, say that QGIS read 1 vector feature (1 entité in French) in the area.
+   A readable sample proves local access. The total count and full coverage remain unverified.
 3. Data for analysis is not a rendered map: a WFS or vector file gives features; WMS/WMTS is a picture without
    attributes; a basemap is not a building, road or address dataset; a PDF notice is documentation, not a layer.
 4. Finding, listing or recommending does not authorize adding. Present two or three results and the best match; only

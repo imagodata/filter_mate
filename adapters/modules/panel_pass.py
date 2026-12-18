@@ -5,6 +5,7 @@ A field widget writes its condition into the filter of its layer; a spatial filt
 panel, and puts every layer back when a step fails.
 """
 import logging
+from types import MappingProxyType
 from typing import Callable, Mapping, Optional, Sequence
 
 from ...core.agent.widgets import conjuncts, recomposed
@@ -32,6 +33,9 @@ logger = logging.getLogger("FilterMate.Modules")
 
 GONE = "Its layer is no longer in the project."
 CHANGED = "Changed since, left as is."
+# Why a layer linked to those of the choices does not follow them
+TOO_MANY_KEYS = "Too many linked features to write in its filter."
+LINKED_EDITED = "It is being edited."
 # The errors of a pass, translated where they are shown (ModulesController._words).
 CANCELED = "Canceled."
 LAYERS_CHANGED = "The project layers changed during filtering."
@@ -61,17 +65,23 @@ def _held(parts, text):
 def _prepared(module, project, report):
     """The panel with the layers of its active widgets found in the project; those gone are named in ``report``.
 
-    A spatial filter keeps the targets still there, and is left out with none.
+    A spatial filter keeps the targets still there, and is left out with none. A chart is found only with the choice
+    it applies: without one it filters nothing. A chart whose layer is gone is left out without a word, as a row off
+    (the choice it applied stays its own, ``widget_types.picked_rows``).
     """
     rows = []
     for row in module["rows"]:
         kind = kinds.get(row.get("kind"))
-        if kind is None or kind.role not in (kinds.FIELD, kinds.SPATIAL) or not row.get("on", True):
+        filters = kind is not None and (kind.role in (kinds.FIELD, kinds.SPATIAL)
+                                        or kind.role == kinds.SHOWS_PICKS
+                                        and bool(row.get("applied_pick") or row.get("chosen")))
+        if not filters or not row.get("on", True):
             rows.append(row)
             continue
         layer = layer_of(row, project)
         if layer is None:
-            report.skipped[row.get("layer_name") or row.get("layer_id", "")] = GONE
+            if row["kind"] != "chart":
+                report.skipped[row.get("layer_name") or row.get("layer_id", "")] = GONE
             continue
         row = dict(row, layer_id=layer.id())
         if kind.role == kinds.SPATIAL:
@@ -101,14 +111,23 @@ class PanelPass:
         environment: The keyword arguments of native_filter_parameters but source, choice, settings and project
             (``project_layers``, ``config_data``, ``options``, ``session_id``, ``db_file_path``, ``project_uuid``,
             ``forced_backends``), read when each spatial step starts.
-        on_done: Called once with the RunReport when the pass is over.
+        on_done: Called once with the RunReport when the pass is over; its ``charts`` are those of ``module``, with
+            the choice each applies by this pass, for the panel to save with the result.
         order: The ids of the rows in the order the panel shows them (apply_plan.steps).
+        rows_before: The rows as the panel holds them before the pass (the choices its charts applied so far, which
+            Undo hands back); ``module["rows"]`` when not given.
+        links: What its choices ask of the layers linked to theirs (``ui/controllers/panel_facets.py``), as the
+            conditions of its widgets: applied after them, and taken back with them.
+        unlinked: ``{name: TOO_MANY_KEYS or LINKED_EDITED}`` of the linked layers left as they are.
     """
 
     def __init__(self, module: dict, *, project, launch: Callable, environment: Callable[[], Mapping],
-                 on_done: Callable, order: Optional[Sequence[str]] = None):
+                 on_done: Callable, order: Optional[Sequence[str]] = None, rows_before: Optional[Sequence] = None,
+                 links: Sequence[FieldStep] = (), unlinked: Mapping[str, str] = MappingProxyType({})):
         self._module, self._project, self._launch = module, project, launch
         self._environment, self._on_done, self._order = environment, on_done, order
+        self._rows_before = rows_before
+        self._links, self._unlinked = tuple(links), dict(unlinked)
         self.stages = {}  # row id -> the subset its source had just before its step
         self.replaced = {}  # row id -> the names of the layers where a later spatial filter replaced its filter
         self._holders = {}  # layer id -> the rows whose filter the layer holds from this pass so far, in order
@@ -135,10 +154,12 @@ class PanelPass:
             return False
         module, project = self._module, self._project
         report = self._report = runner.RunReport(applied=model._copy(module.get("applied", {})),
-                                                 settings=settings(module))
+                                                 settings=settings(module), charts=runner.charts_of(module["rows"]))
         prepared = _prepared(module, project, report)
         self._steps = steps(prepared, agent_widgets.quote_field, agent_widgets.quote_value, order=self._order,
                             quote_value_for_layer=lambda key: agent_widgets.value_quoter(project.mapLayer(key)))
+        self._steps += tuple(step for step in self._links if project.mapLayer(step.layer_id) is not None)
+        report.skipped.update(self._unlinked)
         touched = []
         for step in self._steps:
             if isinstance(step, FieldStep):
@@ -353,7 +374,8 @@ class PanelPass:
                 # fingerprints, not the text (a list of thousands of ids, rewritten at every save of the project).
                 applied[key].update(spatial=True, left=[fingerprint(part) for part in conjuncts(held)])
         self._report.stages, self._report.replaced = self._said()  # kept with the step of Undo (Redo hands them)
-        runner.record_pass(self._module, self._before, self._layers, applied, self._report)
+        runner.record_pass(self._module, self._before, self._layers, applied, self._report,
+                           rows_before=self._rows_before)
         self._end()
 
     def _fail(self, error):

@@ -134,6 +134,9 @@ def main():
     test_layer_values(project)
     test_agent_builds(project)
     test_field_conditions(target)
+    test_chart_choices(project)
+    test_chart_choices_left_out(project)
+    test_chart_choice_follows_the_steps(project)
 
 
 def test_layer_values(project):
@@ -260,6 +263,242 @@ def test_field_conditions(target):
     result = runner.unfilter(tab)
     check("unfilter takes back the bounds alone, whatever was added since",
           not result.error and not result.skipped and not result.applied and target.featureCount() == 999)
+
+
+def test_chart_choices(project):
+    """Filtrer takes the choice of a chart (PR 3 of the charts note, spec § 3): categories with NULL and the others,
+    the last class of a histogram, two charts and a list of values of one layer, Undo, Redo and Unfilter; in a
+    memory layer (QGIS expressions) and in a GeoPackage (SQL)."""
+    from qgis.core import QgsFeature, QgsVectorFileWriter
+    from filter_mate.adapters.agent import agent_widgets
+    from filter_mate.adapters.modules import rows, runner
+    from filter_mate.core.modules import model
+
+    memory = QgsVectorLayer("None?field=id:integer&field=kind:string&field=size:double", "Kinds", "memory")
+    features = []
+    for n, kind in enumerate(["a", "a", "a", "b", "b", "c", None, "O'Brien"]):
+        feature = QgsFeature(memory.fields())
+        feature.setAttributes([n, kind, float(n)])
+        features.append(feature)
+    memory.dataProvider().addFeatures(features)
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName, options.layerName = "GPKG", "kinds"
+    QgsVectorFileWriter.writeAsVectorFormatV3(memory, str(WORK / "kinds.gpkg"), project.transformContext(), options)
+    stored = QgsVectorLayer(f"{WORK / 'kinds.gpkg'}|layername=kinds", "Kinds stored", "ogr")
+    project.addMapLayers([memory, stored])
+    for layer in (memory, stored):
+        name = layer.name()
+        runner.forget("m1")  # the panels of the steps before had this id: their history is not this one's
+        tabs = [model.make_module([], "Charts")]
+        kind = rows.create_row(tabs, "m1", "chart", layer=name, field="kind", project=project)
+        tabs = model.with_row(tabs, "m1", kind)
+        size = rows.create_row(tabs, "m1", "chart", layer=name, field="size", project=project)
+        tabs = model.with_row(tabs, "m1", size)
+        listed = rows.create_row(tabs, "m1", "values", layer=name, field="kind", project=project)
+        check(f"{name}: a list of values is made beside a chart of its field", listed["kind"] == "values")
+        tabs = model.with_row(tabs, "m1", listed)
+        bars = agent_widgets.chart_bars(dict(size, layer_id=layer.id()))  # the classes the histogram shows
+        named = ["a", "b", "c", None, "O'Brien"]
+        state = {"panel": tabs[0]}
+
+        def filtered(picks, chosen=None):
+            panel = dict(state["panel"], rows=rows.with_picks(state["panel"]["rows"], picks, project))
+            panel["rows"][2] = dict(panel["rows"][2], chosen=list(listed["values"] if chosen is None else chosen))
+            result = apply_pass(panel, project)
+            panel["applied"] = result.applied
+            state["panel"] = panel
+            kept = sorted((agent_widgets._plain(feature["kind"]) for feature in layer.getFeatures()),
+                          key=lambda value: (value is None, str(value)))
+            return panel, result, kept
+
+        def choice(values=(), others=False, frozen=named):
+            return dict(values=list(values), others=others, named=list(frozen))
+
+        panel, result, kept = filtered({kind["id"]: choice(["a", "O'Brien"])})
+        check(f"{name}: Filtrer keeps the categories chosen in a chart", not result.error
+              and kept == ["O'Brien", "a", "a", "a"], (layer.subsetString(), kept))
+        check(f"{name}: the choice applied filters the layer", agent_widgets.filters_now(panel["rows"][0]))
+        check(f"{name}: a project read keeps the choice its applied conditions hold",
+              rows.applied_picks_only([panel], project)[0]["rows"][0].get("applied_pick") is not None)
+        check(f"{name}: and takes out one they do not hold",
+              "applied_pick" not in rows.applied_picks_only([dict(panel, applied={})], project)[0]["rows"][0])
+        panel, result, kept = filtered({kind["id"]: choice([None], frozen=["a", "b", None])})
+        check(f"{name}: NULL alone", not result.error and kept == [None], (layer.subsetString(), kept))
+        panel, result, kept = filtered({kind["id"]: choice(["c", None])})
+        check(f"{name}: NULL and a value", not result.error and kept == ["c", None], (layer.subsetString(), kept))
+        panel, result, kept = filtered({kind["id"]: choice(others=True, frozen=["a", "b"])})
+        check(f"{name}: the others are what the named bars were not, NULL with them", not result.error
+              and kept == ["O'Brien", "c", None], (layer.subsetString(), kept))
+        last = dict(low=bars[-1]["low"], high=bars[-1]["high"], last=True)
+        panel, result, kept = filtered({size["id"]: last})
+        check(f"{name}: the last class of a histogram keeps its high bound", not result.error
+              and layer.featureCount() == bars[-1]["count"] == 1, (layer.subsetString(), bars[-1]))
+        panel, result, kept = filtered({kind["id"]: choice(["a", "b"]), size["id"]: dict(low=0.0, high=3.5, last=False)})
+        check(f"{name}: two charts of a layer cross their choices", not result.error
+              and kept == ["a", "a", "a", "b"], (layer.subsetString(), kept))
+        panel, result, kept = filtered({kind["id"]: choice(["b", "c"])}, chosen=["a", "b"])
+        check(f"{name}: a chart and a list of values of one field add their conditions", not result.error
+              and kept == ["b", "b"], (layer.subsetString(), kept))
+        filtered_subset = layer.subsetString()
+        undone = runner.undo("m1", project)
+        check(f"{name}: Undo gives the layer the filter of the pass before", not undone.error
+              and layer.subsetString() != filtered_subset and layer.featureCount() == 4, layer.subsetString())
+        redone = runner.redo("m1", project)
+        check(f"{name}: Redo writes the choice again", not redone.error and layer.subsetString() == filtered_subset)
+        released = runner.unfilter(panel, project)
+        check(f"{name}: Unfilter takes the choice back", not released.error and layer.subsetString() == ""
+              and layer.featureCount() == 8, layer.subsetString())
+        gone = dict(kind, field="gone")
+        check(f"{name}: a choice whose field is gone stays a selection, left out by Filtrer",
+              rows.with_picks([gone], {kind["id"]: choice(["a"])}, project) == [gone]
+              and rows.left_out_pick([gone], {kind["id"]: choice(["a"])}, project)
+              == "The chart field is no longer available.")
+        runner.forget("m1")
+    project.removeMapLayers([memory.id(), stored.id()])
+
+
+def test_chart_choices_left_out(project):
+    """A choice no condition can say stays a selection (rows.pick_field_refusal): a field of an expression, a joined
+    field, a date and time or a time in categories, a layer gone; a date is taken. On real layers: memory, GeoPackage."""
+    from qgis.core import QgsFeature, QgsField, QgsVectorFileWriter, QgsVectorLayerJoinInfo
+    from qgis.PyQt.QtCore import QDate, QDateTime, QTime, QVariant
+    from filter_mate.adapters.agent import agent_widgets
+    from filter_mate.adapters.modules import rows
+    from filter_mate.core.modules import model
+
+    memory = QgsVectorLayer("None?field=k:string&field=d:date&field=dt:datetime&field=tm:time&field=n:integer",
+                            "Clocks", "memory")
+    features = []
+    for n in range(4):
+        feature = QgsFeature(memory.fields())
+        feature.setAttributes([f"k{n % 2}", QDate(2020, 1, 1 + n % 2), QDateTime(QDate(2022, 1, 1), QTime(12, 30, n)),
+                               QTime(8, 0, n), n])
+        features.append(feature)
+    memory.dataProvider().addFeatures(features)
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName, options.layerName = "GPKG", "clocks"
+    QgsVectorFileWriter.writeAsVectorFormatV3(memory, str(WORK / "clocks.gpkg"), project.transformContext(), options)
+    stored = QgsVectorLayer(f"{WORK / 'clocks.gpkg'}|layername=clocks", "Clocks stored", "ogr")
+    lookup = QgsVectorLayer("None?field=k:string&field=label:string", "Lookup", "memory")
+    for key, label in (("k0", "even"), ("k1", "odd")):
+        feature = QgsFeature(lookup.fields())
+        feature.setAttributes([key, label])
+        lookup.dataProvider().addFeatures([feature])
+    project.addMapLayers([memory, stored, lookup])
+    for layer in (memory, stored):
+        name = layer.name()
+        layer.addExpressionField('"n" * 10', QgsField("tens", QVariant.Int))
+        join = QgsVectorLayerJoinInfo()
+        join.setJoinLayer(lookup)
+        join.setJoinFieldName("k")
+        join.setTargetFieldName("k")
+        join.setPrefix("j_")
+        join.setUsingMemoryCache(True)
+        layer.addJoin(join)
+        tabs = [model.make_module([], "Clocks")]
+
+        def chart(field, **options):
+            made = rows.create_row(tabs, "m1", "chart", layer=name, field=field, project=project, **options)
+            return dict(made, layer_id=layer.id())
+
+        invalid = "This chart choice cannot be saved as a filter."
+        time = layer.fields().field("tm").type()
+        expected = {"tens": invalid, "j_label": invalid, "dt": invalid, "d": "", "k": "",
+                    # a GeoPackage keeps a time as a text, which a condition finds again
+                    "tm": invalid if int(getattr(time, "value", time)) == 15 else ""}
+        for field, said in expected.items():
+            row = chart(field, shape="bars")
+            check(f"{name}: why Filtrer leaves out a choice of {field}", rows.pick_field_refusal(row, project) == said,
+                  rows.pick_field_refusal(row, project))
+        dated = chart("d", shape="bars")
+        bar = agent_widgets.chart_bars(dated)[0]
+        picked = rows.with_picks([dated], {dated["id"]: dict(values=[bar["value"]], others=False, named=[])}, project)
+        panel = dict(tabs[0], rows=picked)
+        result = apply_pass(panel, project)
+        check(f"{name}: a date chosen in a chart keeps its features", not result.error
+              and layer.featureCount() == bar["count"], (layer.subsetString(), bar))
+        layer.setSubsetString("")
+        clocks = chart("dt", shape="bars")
+        bar = agent_widgets.chart_bars(clocks)[0]
+        choice = {clocks["id"]: dict(values=[bar["value"]], others=False, named=[])}
+        check(f"{name}: a date and time chosen stays a selection", rows.with_picks([clocks], choice, project) == [clocks])
+    gone = dict(rows.create_row([model.make_module([], "Gone")], "m1", "chart", layer=memory.name(), field="k",
+                                project=project), layer_id=memory.id())
+    project.removeMapLayers([memory.id(), stored.id(), lookup.id()])
+    check("a choice of a chart whose layer is gone stays its own, left out by Filtrer",
+          rows.with_picks([gone], {gone["id"]: dict(values=["k0"], others=False, named=[])}, project) == [gone]
+          and rows.pick_field_refusal(gone, project) == "The chart field is no longer available.")
+
+
+def test_chart_choice_follows_the_steps(project):
+    """The choice a chart applied travels with its pass (the report's charts), Undo and Redo give back the one of the
+    step they go to, Unfilter takes it back; ``filters_now`` reads the real filter of the layer (a negative check);
+    a chart is found by the name of its layer, as the other rows."""
+    from qgis.core import QgsFeature
+    from filter_mate.adapters.agent import agent_widgets
+    from filter_mate.adapters.modules import rows, runner
+    from filter_mate.adapters.modules.panel_pass import PanelPass
+    from filter_mate.core.modules import model
+
+    layer = QgsVectorLayer("None?field=id:integer&field=kind:string", "Steps", "memory")
+    features = []
+    for n, kind in enumerate(["a", "a", "b", "c"]):
+        feature = QgsFeature(layer.fields())
+        feature.setAttributes([n, kind])
+        features.append(feature)
+    layer.dataProvider().addFeatures(features)
+    project.addMapLayer(layer)
+    runner.forget("m1")
+    tabs = [model.make_module([], "Steps")]
+    chart = rows.create_row(tabs, "m1", "chart", layer=layer.name(), field="kind", project=project)
+    state = {"panel": model.with_row(tabs, "m1", chart)[0]}
+
+    def filtered(values):
+        before = state["panel"]
+        pick = dict(values=list(values), others=False, named=["a", "b", "c"])
+        panel = dict(before, rows=rows.with_picks(before["rows"], {chart["id"]: pick}, project))
+        reports = []
+        PanelPass(panel, project=project, launch=lambda *_args: False, environment=dict, on_done=reports.append,
+                  rows_before=before["rows"]).start()
+        state["panel"] = model.with_applied_picks(dict(before, applied=reports[0].applied), reports[0].charts)
+        return reports[0]
+
+    def picked(charts):
+        return [(item.get("applied_pick") or {}).get("values") for item in charts]
+
+    first = filtered(["a"])
+    row = state["panel"]["rows"][0]
+    check("a chart: its pass reports the choice it applied", not first.error and picked(first.charts) == [["a"]]
+          and row["applied_pick"]["values"] == ["a"] and layer.featureCount() == 2, (layer.subsetString(), first.charts))
+    check("a chart: filters_now reads that the layer holds its choice", agent_widgets.filters_now(row))
+    held = layer.subsetString()
+    layer.setSubsetString('"id" < 3')  # another filter in its place: the choice no longer filters the layer
+    check("a chart: filters_now says no once the filter of the layer is another (negative)",
+          not agent_widgets.filters_now(row), layer.subsetString())
+    layer.setSubsetString(held)
+    filtered(["b"])
+    project.writeEntry("FilterMate", "modules", model.dumps([state["panel"]]))
+    undone = runner.undo("m1", project)
+    check("a chart: Undo gives back the choice of the pass before", not undone.error
+          and picked(undone.charts) == [["a"]] and layer.featureCount() == 2, (undone.charts, layer.subsetString()))
+    undone = runner.undo("m1", project)
+    check("a chart: Undo of the first pass gives back no choice", not undone.error
+          and picked(undone.charts) == [None] and layer.subsetString() == "", (undone.charts, layer.subsetString()))
+    redone = runner.redo("m1", project)
+    check("a chart: Redo gives its choice back", picked(redone.charts) == [["a"]] and layer.featureCount() == 2)
+    released = runner.unfilter(dict(state["panel"], applied=redone.applied,
+                                    rows=model.with_applied_picks(state["panel"], redone.charts)["rows"]), project)
+    check("a chart: Unfilter takes the choice back", not released.error and picked(released.charts) == [None]
+          and layer.subsetString() == "", (released.charts, layer.subsetString()))
+    runner.forget("m1")
+    moved = dict(model.make_module([], "Moved"), rows=[dict(chart, layer_id="an id of another session",
+                                                            applied_pick=dict(values=["c"], named=[], others=False))])
+    result = apply_pass(moved, project)
+    check("a chart is found by the name of its layer, as the other rows",
+          not result.error and layer.featureCount() == 1 and set(result.applied) == {layer.id()},
+          (result.error, layer.subsetString()))
+    runner.forget("m1")
+    project.removeMapLayer(layer.id())
 
 
 if __name__ == "__main__":

@@ -20,6 +20,7 @@ SOURCES = \
     ../adapters/public_api/layouts.py \
     ../adapters/public_api/operations.py \
     ../adapters/public_api/processing_models.py \
+    ../adapters/public_api/processing_proposals.py \
     ../adapters/qgis/async_query.py \
     ../adapters/qgis/python_dependencies.py \
     ../adapters/qgis/coverage_layers/favorites_bridge.py \
@@ -76,9 +77,11 @@ SOURCES = \
     ../core/export/layer_exporter.py \
     ../adapters/agent/settings.py \
     ../adapters/qgis/coverage_layers/point_cloud_footprint.py \
+    ../adapters/qgis/point_cloud_classes.py \
     ../ui/controllers/action_tips.py \
     ../ui/controllers/agent_chat_controller.py \
     ../ui/controllers/agent_library.py \
+    ../ui/controllers/agent_panels.py \
     ../ui/controllers/agent_processing.py \
     ../ui/controllers/widgets_driver.py \
     ../ui/controllers/modules_controller.py \
@@ -86,6 +89,7 @@ SOURCES = \
     ../ui/controllers/layout_editor.py \
     ../ui/layout/widget_rows.py \
     ../ui/widgets/module_tab.py \
+    ../ui/widgets/scroll_cues.py \
     ../ui/dialogs/module_editor.py \
     ../ui/dialogs/dashboard_widget_creator.py \
     ../ui/widgets/spatial_row.py \
@@ -102,21 +106,40 @@ SOURCES = \
     ../adapters/agent/agent_widgets.py \
     ../ui/controllers/property_controller.py \
     ../ui/layout/dock_chrome.py \
+    ../ui/layout/stack_room.py \
+    ../ui/layout/duo_view.py \
+    ../ui/layout/native_duo.py \
+    ../ui/layout/native_filtering.py \
+    ../ui/layout/main_action.py \
+    ../ui/controllers/panel_criteria.py \
+    ../ui/controllers/target_counts.py \
+    ../ui/controllers/panel_actions.py \
+    ../ui/widgets/action_margin.py \
+    ../ui/widgets/duo_tabs.py \
+    ../ui/widgets/chain_button.py \
+    ../ui/widgets/half_header.py \
+    ../ui/widgets/criteria_band.py \
     ../ui/layout/section_panels.py \
+    ../ui/layout/panels_window.py \
+    ../ui/layout/panels_zones.py \
     ../ui/styles/mockup_design.py \
     ../ui/widgets/agent_panel.py \
     ../ui/widgets/agent_processing.py \
     ../adapters/agent/cloud_account.py \
+    ../adapters/modules/dashboard.py \
+    ../adapters/modules/cloud_rows.py \
     ../ui/dialogs/cloud_library.py \
     ../ui/widgets/agent_activity.py \
     ../ui/widgets/agent_area_menu.py \
     ../ui/widgets/agent_code.py \
     ../ui/widgets/agent_speech.py \
     ../ui/widgets/agent_thread.py \
-    ../ui/widgets/agent_widgets_strip.py \
     ../ui/widgets/row_controls.py \
     ../ui/widgets/checkable_menu.py \
     ../ui/widgets/selection_strip.py \
+    ../ui/widgets/export_band.py \
+    ../ui/widgets/layer_list.py \
+    ../ui/widgets/check_field.py \
     ../ui/controllers/backend_controller.py \
     ../ui/controllers/config_controller.py \
     ../ui/controllers/favorites_controller.py \
@@ -149,6 +172,7 @@ SOURCES = \
     ../ui/widgets/coverage_panels/histogram_widget.py \
     ../ui/widgets/coverage_panels/raster_exploring_panel.py \
     ../ui/widgets/coverage_panels/point_cloud_exploring_panel.py \
+    ../ui/widgets/card_titles.py \
     ../ui/controllers/exploring_controller.py
 
 TRANSLATIONS = \

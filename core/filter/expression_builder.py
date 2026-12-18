@@ -572,8 +572,7 @@ class ExpressionBuilder:
         # ( EXISTS a ): the chain below keeps the EXISTS clauses only, joined by AND
         # (the intersection, the key list lost). Unless the subset is nothing but
         # EXISTS joined by AND, the source is read by its features (PATH 3A).
-        # Known limit (pre-existing): _with_negations puts a NOT that covers a
-        # conjunction of EXISTS, NOT ( EXISTS a AND EXISTS b ), in front of each one.
+        # 2026-12-17: so is a NOT that covers more than one EXISTS.
         if chains_the_source_subset and source_subset and not is_exists_conjunction(source_subset):
             chains_the_source_subset = False
         if scenario in ('spatial_chain', 'spatial_chain_with_custom') and chains_the_source_subset:

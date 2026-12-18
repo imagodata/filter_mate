@@ -1,11 +1,14 @@
 """Own the FilterMate/modules project entry, independently of the agent's widget store."""
 from __future__ import annotations
 
+import json
 from typing import Any, Dict, List, Sequence
 
 from qgis.core import QgsProject, QgsVectorLayer
 
 from ...core.modules import model
+from ...core.modules.widget_types import CLOUD_KINDS
+from ..qgis.point_cloud_capability import is_point_cloud_layer
 from .layout_store import own_write
 
 SCOPE, KEY = "FilterMate", "modules"
@@ -42,20 +45,54 @@ def write_modules(modules: Sequence[Dict[str, Any]], project=None) -> bool:
         return bool(project.removeEntry(SCOPE, KEY))
 
 
+def add_module(module: Dict[str, Any], project=None) -> bool:
+    """Write ``module`` last of the panels of ``project``, the others as their entry holds them: a panel this version
+    cannot read, or a row of one, stays as it was written (``write_modules`` writes the panels it reads).
+
+    Returns:
+        Whether the panels read then are those read before and ``module``.
+    """
+    project = _project(project)
+    stored, _found = project.readEntry(SCOPE, KEY, "")
+    current, version = model.parse(stored)
+    if version > model.VERSION:
+        return False
+    wanted = model.with_module(current, module)
+    try:
+        value = json.loads(stored, parse_constant=model._invalid_constant) if version else None
+    except (ValueError, RecursionError):
+        value = None
+    with own_write():
+        if isinstance(value, dict) and isinstance(value.get("modules"), list):
+            kept = value["modules"] + wanted[-1:]
+            least = model.VERSION if len(kept) > model.FIRST_MAX else model.FIRST_VERSION
+            written = project.writeEntry(SCOPE, KEY, json.dumps(
+                dict(value, version=max(value["version"], least), modules=kept),
+                ensure_ascii=False, sort_keys=True, allow_nan=False))
+        else:
+            written = project.writeEntry(SCOPE, KEY, model.dumps(wanted))
+    return bool(written) and _read(project)[0] == wanted
+
+
+def _takes(kind, layer) -> bool:
+    """Whether a widget of this kind reads ``layer``: a vector layer, or a point cloud for a range and a list."""
+    if isinstance(layer, QgsVectorLayer):
+        return layer.isValid()
+    return kind in CLOUD_KINDS and is_point_cloud_layer(layer) and layer.isValid()
+
+
 def layer_of(row_or_target: Dict[str, Any], project=None):
-    """Resolve a valid vector layer by id, then by name only when the name is unambiguous."""
+    """Resolve the valid layer of a row by id, then by name only when the name is unambiguous: a vector layer, or a
+    point cloud for the rows that take one (``CLOUD_KINDS``; a target of a spatial filter has no kind)."""
     if not isinstance(row_or_target, dict):
         return None
     project = _project(project)
     layer_id, name = row_or_target.get("layer_id"), row_or_target.get("layer_name")
+    kind = row_or_target.get("kind")
     layer = project.mapLayer(layer_id) if isinstance(layer_id, str) and layer_id else None
-    if isinstance(layer, QgsVectorLayer) and layer.isValid():
+    if _takes(kind, layer):
         return layer
     if not isinstance(name, str) or not name:
         return None
     matches = project.mapLayersByName(name)
-    if len(matches) == 1:
-        layer = matches[0]
-        if isinstance(layer, QgsVectorLayer) and layer.isValid():
-            return layer
-    return None
+    return matches[0] if len(matches) == 1 and _takes(kind, matches[0]) else None

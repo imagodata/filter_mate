@@ -267,6 +267,13 @@ class TestLayerExtent:
         assert ext.isEmpty() is False
         layer.updateExtents.assert_called_once()
 
+    def test_a_point_cloud_without_update_extents_has_its_extent(self):
+        """QgsPointCloudLayer has no ``updateExtents``: the zoom of a panel used to find no extent for it."""
+        layer = MagicMock(spec=["id", "crs", "extent"])
+        layer.extent.return_value = auto_zoom_mod.QgsRectangle(object())
+        ext = auto_zoom_mod._layer_extent(layer)
+        assert ext is layer.extent.return_value
+
     def test_returns_none_when_update_extents_raises(self):
         layer = _make_layer(raises_extents=True)
         ext = auto_zoom_mod._layer_extent(layer)

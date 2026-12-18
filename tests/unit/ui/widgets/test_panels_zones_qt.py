@@ -1,0 +1,891 @@
+"""The panels window in zones: the controls of the rows of its panels lent to the figures, the rail and the tiles, and
+always given back to their rows; its banner acts on the panels it names."""
+import importlib
+import types
+from unittest.mock import Mock
+
+import pytest
+
+from .test_module_tab_qt import (BINDING, PKG, QtCore, QtGui, QtWidgets, controller_module,  # noqa: F401
+                                 kinds, model, registry, real_qt, tab_module)
+
+pytestmark = pytest.mark.unit
+KEYS = ("module_m1", "module_m2", "module_m3")
+TITLES = {"module_m1": "Choose", "module_m2": "Figures", "module_m3": "Mixed"}
+STATE = dict(auto=False, pending=False, valid=True, applied=False, undo=False, redo=False, busy=False)
+
+
+def _app():
+    return QtWidgets.QApplication.instance()
+
+
+def _flush():
+    app = _app()
+    for _round in range(3):
+        app.processEvents()
+        app.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+
+
+def _row(module_id, number, kind, title, **args):
+    base = dict(id=f"{module_id}.w{number}", kind=kind, layer_id="L", layer_name="Layer", title=title, field="f")
+    return kinds.get(kind).make(base, **args)
+
+
+def _module(module_id, title, rows):
+    module = dict(model.make_module([], title), id=module_id)
+    for row in rows:
+        module = model.with_row([module], module_id, row)[0]
+    return module
+
+
+def _modules():
+    return {
+        "m1": _module("m1", "Choose", [_row("m1", 1, "range", "Age", field="n", minimum=0, maximum=10)]),
+        "m2": _module("m2", "Figures", [_row("m2", 1, "stat", "Count", field="")]),
+        "m3": _module("m3", "Mixed", [_row("m3", 1, "chart", "Types"), _row("m3", 2, "range", "Height", field="h",
+                                                                            minimum=0, maximum=5),
+                                      _row("m3", 3, "chart", "Kinds")]),
+    }
+
+
+class FakeModules:
+    """What the zones ask of ModulesController: its panels, their state, and to run a command on one of them."""
+
+    def __init__(self, tabs):
+        self._tabs = tabs
+        self.states = {}
+        self.runs = []
+        self._feedback = None
+        self._confirming = None
+        self.on_run = None
+
+    def panel_state(self, module_id):
+        if module_id not in self.states:
+            return None
+        return dict(STATE, title=TITLES["module_" + module_id], **self.states[module_id])
+
+    def run(self, module_id, command):
+        self.runs.append((module_id, command))
+        if self.on_run is not None:
+            self.on_run(module_id, command)
+
+
+class FakeEditor(QtCore.QObject):
+    session_changed = QtCore.pyqtSignal()
+
+    def __init__(self):
+        super().__init__()
+        self.editing, self.editing_host, self.closed = False, None, False
+
+    def edit(self, host):
+        self.editing, self.editing_host = host is not False, (host if host is not False else None)
+        self.session_changed.emit()
+
+
+@pytest.fixture
+def registered():
+    for key in KEYS:
+        registry.REGISTRY.add(registry.Section(key, TITLES[key], "filter_multi.png", "top", custom=True))
+    yield
+    for key in KEYS:
+        registry.REGISTRY.remove(key)
+
+
+@pytest.fixture
+def zoned(registered):
+    window_module = importlib.import_module(PKG + ".ui.layout.panels_window")
+    icons = types.SimpleNamespace(set_button_icon=Mock())
+    tabs = {module_id: tab_module.ModuleTab(module, icons) for module_id, module in _modules().items()}
+    modules = FakeModules(tabs)
+    dock = types.SimpleNamespace(_fm_modules=modules, _fm_layout_editor=FakeEditor())
+    window = window_module.PanelsWindow(None, dock)
+    for module_id, tab in tabs.items():
+        window.add("module_" + module_id, tab)
+    window.resize(1300, 700)
+    window.show()
+    _flush()
+    yield types.SimpleNamespace(window=window, tabs=tabs, modules=modules, dock=dock, zones=window.zones)
+    for key in list(window.members):
+        page = window.take(key)
+        page.setParent(None)
+        page.deleteLater()
+    window.hide()
+    window.deleteLater()
+    _flush()
+
+
+def _view(tab, row_id):
+    return tab._views[row_id]
+
+
+def _in_its_row(tab, row_id):
+    _button, control, error, holder = _view(tab, row_id)
+    layout = holder.layout()
+    return control.parentWidget() is holder and layout.indexOf(control) == 1 and layout.indexOf(error) == 2
+
+
+@pytest.fixture
+def settings(monkeypatch):
+    """The lists and the ranges have a button in the margin, as the spatial filters of a panel of nothing else."""
+    monkeypatch.setattr(tab_module.model, "keyed", lambda rows: frozenset(
+        row["id"] for row in rows if not tab_module.shows_only(row)))
+
+
+# --- the zones -----------------------------------------------------------------------------------------------------
+
+def test_each_control_is_lent_to_its_zone_the_same_instance(zoned):
+    zones, tabs = zoned.zones, zoned.tabs
+    assert zoned.window.shows_zones() and zones.active
+    figure = _view(tabs["m2"], "m2.w1")[1]
+    assert zones.figures.isAncestorOf(figure) and figure.isVisible()
+    assert [zones._groups[key].title.text() for key, _rows in zones._arranged["rail"]] == ["Choose", "Mixed"]
+    assert zones._groups["module_m1"].isAncestorOf(_view(tabs["m1"], "m1.w1")[1])
+    assert zones._groups["module_m3"].isAncestorOf(_view(tabs["m3"], "m3.w2")[1])
+    for row_id in ("m3.w1", "m3.w3"):
+        tile = zones._lent[row_id].frame
+        assert tile.objectName() == "frame_panels_window_tile" and tile.isAncestorOf(_view(tabs["m3"], row_id)[1])
+    # No copy: every control of a row is still the one its row has, and is in one place only.
+    assert {row_id: lent.control for row_id, lent in zones._lent.items()} == {
+        row_id: view[1] for tab in tabs.values() for row_id, view in tab._views.items()}
+    assert not zoned.window.columns_area.isVisible()
+
+
+def test_the_figure_is_larger_in_its_tile_and_as_it_was_back_in_its_row(zoned):
+    value = _view(zoned.tabs["m2"], "m2.w1")[1].value
+    row_size = zoned.tabs["m2"].font().pointSizeF()
+    assert value.font().pointSizeF() == pytest.approx(zoned.zones.font().pointSizeF() * 1.5)
+    zoned.window.set_layout("columns")
+    assert not value.testAttribute(QtCore.Qt.WidgetAttribute.WA_SetFont)
+    assert value.font().pointSizeF() == pytest.approx(row_size)
+
+
+def test_columns_give_every_control_back_to_its_row_in_its_place(zoned):
+    chosen = []
+    zoned.window.layout_chosen.connect(lambda: chosen.append(zoned.window.chosen_layout))
+    zoned.window.layout_buttons["columns"].click()
+    assert chosen == ["columns"] and not zoned.zones.active and not zoned.zones._lent
+    assert zoned.window.stack.currentWidget() is zoned.window.columns_area
+    for tab in zoned.tabs.values():
+        for row_id in tab._views:
+            assert _in_its_row(tab, row_id)
+    _flush()
+    assert _view(zoned.tabs["m3"], "m3.w1")[1].isVisible()
+    zoned.window.layout_buttons["zones"].click()
+    assert zoned.zones.active and set(zoned.zones._lent) == {"m1.w1", "m2.w1", "m3.w1", "m3.w2", "m3.w3"}
+
+
+def test_a_panel_leaving_takes_all_its_rows_back_in_order(zoned):
+    tab = zoned.tabs["m3"]
+    page = zoned.window.take("module_m3")
+    assert page is tab and tab.placer is None
+    assert [tab._values.itemAt(index).widget() for index in range(tab._values.count())
+            if tab._values.itemAt(index).widget() is not None] == [_view(tab, row_id)[3] for row_id in
+                                                                   ("m3.w1", "m3.w2", "m3.w3")]
+    assert all(_in_its_row(tab, row_id) for row_id in tab._views)
+    assert "module_m3" not in zoned.zones._groups and not any(lent.owner is tab for lent in zoned.zones._lent.values())
+    zoned.window.add("module_m3", page)  # back again: lent again
+    assert zoned.zones._lent["m3.w1"].control is _view(tab, "m3.w1")[1]
+
+
+def test_a_row_built_again_has_its_new_control_lent_and_the_old_one_goes(zoned):
+    tab = zoned.tabs["m3"]
+    old = _view(tab, "m3.w1")[1]
+    old.setObjectName("old_chart")
+    module = dict(tab._module)
+    module["rows"] = [dict(row, title="Types renamed", mode="pie") if row["id"] == "m3.w1" else row
+                      for row in module["rows"]]
+    tab.set_module(module)
+    new = _view(tab, "m3.w1")[1]
+    assert new is not old and zoned.zones._lent["m3.w1"].control is new
+    assert zoned.zones._lent["m3.w1"].frame.title.text() == "Types renamed"
+    _flush()
+    assert not [widget for widget in _app().allWidgets() if widget.objectName() == "old_chart"]
+
+
+def test_a_row_removed_goes_with_its_control_a_row_added_is_lent(zoned):
+    tab = zoned.tabs["m3"]
+    _view(tab, "m3.w3")[1].setObjectName("removed_chart")
+    module = dict(tab._module)
+    module["rows"] = [row for row in module["rows"] if row["id"] != "m3.w3"] + [_row("m3", 4, "stat", "Total",
+                                                                                      field="")]
+    tab.set_module(module)
+    assert "m3.w3" not in zoned.zones._lent and zoned.zones._lent["m3.w4"].zone == "figures"
+    assert [row for _panel, row in zoned.zones._arranged["figures"]] == ["m2.w1", "m3.w4"]
+    _flush()
+    assert not [widget for widget in _app().allWidgets() if widget.objectName() == "removed_chart"]
+
+
+def test_a_layout_session_on_its_panels_shows_columns_and_its_end_zones(zoned):
+    editor = zoned.dock._fm_layout_editor
+    editor.edit("module_m1")
+    assert not zoned.zones.active and all(_in_its_row(tab, row_id) for tab in zoned.tabs.values()
+                                          for row_id in tab._views)
+    _flush()
+    notes = [label.text() for label in zoned.window.notes.findChildren(QtWidgets.QLabel)]
+    assert "Columns while the layout of its panels is edited" in notes
+    editor.edit(False)
+    assert zoned.zones.active
+    editor.edit("module_elsewhere")  # a session on a panel of the dock: the window stays in zones
+    assert zoned.zones.active
+    editor.edit(None)  # every panel edited
+    assert not zoned.zones.active
+
+
+def test_narrow_it_shows_columns_and_wide_again_zones(zoned):
+    for button in zoned.window.action_buttons.values():
+        button.setText("")  # the icons of the buttons of the dock in QGIS, words without them
+    assert zoned.window.minimumSizeHint().width() < 600  # neither the zones nor the banner keep it wide
+    zoned.window.resize(600, 600)
+    _flush()
+    assert not zoned.zones.active and zoned.window.chosen_layout == "zones"
+    zoned.window.resize(1600, 900)
+    _flush()
+    assert zoned.zones.active
+    assert zoned.zones._grid_columns[1] == min(4, max(1, (zoned.zones.tiles.width() + 12) // 292))
+
+
+def test_the_tiles_sit_at_the_top_of_their_row_as_high_as_they_need(zoned):
+    zones = zoned.zones
+    zoned.window.resize(1300, 700)
+    _flush()
+    first, second = (zones._lent[row].frame for row in ("m3.w1", "m3.w3"))
+    assert first.y() == second.y() or first.x() == second.x()
+    assert first.height() == first.sizeHint().height()
+
+
+def test_the_menu_of_a_tile_does_what_its_margin_button_did(settings, zoned):
+    tab = zoned.tabs["m3"]
+    button = _view(tab, "m3.w1")[0]
+    rows = []
+    tab.changed.connect(rows.append)
+    menu = zoned.zones.menu("module_m3", zoned.zones._lent["m3.w1"])
+    use = next(action for action in menu.actions() if action.objectName() == "action_panels_window_use")
+    assert use.isCheckable() and use.isChecked() and use.text() == "Use “Types”"
+    use.trigger()
+    assert not button.isChecked() and rows[-1]["on"] is False
+    names = [action.objectName() for action in menu.actions()]
+    assert ["action_panels_window_" + name for name in ("filter", "unfilter", "undo", "redo", "reset")] == [
+        name for name in names if name.startswith("action_panels_window_")
+        and name not in ("action_panels_window_use", "action_panels_window_automatic_size")]
+    group = zoned.zones.menu("module_m3")  # the group of the rail: its filters
+    assert [action.text() for action in group.actions() if action.objectName() == "action_panels_window_use"] == [
+        "Use “Height”"]
+
+
+def test_a_figure_folds_from_its_menu(zoned):
+    tab = zoned.tabs["m2"]
+    menu = zoned.zones.menu("module_m2", zoned.zones._lent["m2.w1"])
+    folds = [action for action in menu.actions() if action.objectName() == "action_panels_window_fold"]
+    if not hasattr(_view(tab, "m2.w1")[3], "setCollapsed"):  # a plain group box without QGIS: nothing folds
+        assert not folds
+        return
+    fold = folds[0]
+    rows = []
+    tab.changed.connect(rows.append)
+    fold.trigger()
+    assert rows and rows[-1].get("collapsed") is True
+
+
+# --- the banner: named actions -------------------------------------------------------------------------------------
+
+def test_filter_applies_the_panels_that_wait_for_it_one_after_the_other_and_no_other(zoned):
+    modules = zoned.modules
+    modules.states = {"m1": dict(pending=True), "m2": dict(), "m3": dict(pending=True, auto=False)}
+    zoned.zones.refresh_banner()
+    button = zoned.window.action_buttons["filter"]
+    assert button.isEnabled() and button.toolTip() == "Filter the panels with changes to apply: Choose, Mixed"
+
+    def a_pass(module_id, command):  # the pass of a panel is under way until the next tick
+        modules._feedback = object()
+        modules.states[module_id]["pending"] = False
+        QtCore.QTimer.singleShot(0, lambda: setattr(modules, "_feedback", None))
+    modules.on_run = a_pass
+    button.click()
+    assert modules.runs == [("m1", "filter")]  # the second waits for the first
+    for _round in range(20):
+        _app().processEvents()
+        QtCore.QThread.msleep(10)
+    assert modules.runs == [("m1", "filter"), ("m3", "filter")]
+
+
+def test_filter_leaves_a_panel_that_applies_by_itself_and_a_choice_not_valid(zoned):
+    modules = zoned.modules
+    modules.states = {"m1": dict(auto=True), "m2": dict(pending=True, valid=False), "m3": dict(pending=True)}
+    zoned.zones.act("filter")
+    assert modules.runs == [("m3", "filter")]
+    zoned.zones.refresh_banner()
+    notes = [label.text() for label in zoned.window.notes.findChildren(QtWidgets.QLabel)]
+    assert "Applies automatically: Choose" in notes and "Mixed: changes to apply" in notes
+    apply = zoned.window.notes.findChild(QtWidgets.QPushButton, "pushButton_panels_window_apply_module_m3")
+    modules.runs.clear()
+    apply.click()
+    assert modules.runs == [("m3", "filter")]
+
+
+def _notes(zoned):
+    return zoned.window.notes.findChildren(QtWidgets.QLabel, "label_panels_window_note")
+
+
+def test_the_banner_says_the_line_of_a_panel_the_zones_do_not_show(zoned):
+    modules = zoned.modules
+    modules.states = {"m1": dict(auto=True, applied=True), "m2": dict(), "m3": dict(pending=True)}
+    zoned.tabs["m1"].set_status("Filter applied · 2 layer(s) · Applies automatically")
+    zoned.tabs["m2"].set_status("The layers no longer carry this filter")
+    zoned.tabs["m3"].set_status("Changes to apply · click Filter")
+    zoned.zones.refresh_banner()
+    said = [(note.property("fm_note"), note.text()) for note in _notes(zoned)]
+    assert said == [("pending", "Mixed: changes to apply"), ("status", "Choose: Filter applied · 2 layer(s)"),
+                    ("status", "Figures: The layers no longer carry this filter"),
+                    ("auto", "Applies automatically: Choose")]
+    for line, slow, waits in (("Changes to apply · click Filter · 3 bars left out", False,
+                               "Mixed: changes to apply · 3 bars left out"),
+                              ("Filter applied · 1 layer(s)", False, "Mixed: changes to apply"),  # not said again yet
+                              ("Slow on Roads · click Filter", True, "Mixed: Slow on Roads · click Filter")):
+        modules.states["m3"] = dict(pending=True, slow=slow)
+        zoned.tabs["m3"].set_status(line)
+        zoned.zones.refresh_banner()
+        assert [note.text() for note in _notes(zoned) if note.property("fm_note") == "pending"] == [waits]
+    zoned.window.set_layout("columns")  # each panel shows its own line there
+    _flush()
+    zoned.zones.refresh_banner()
+    assert not [note for note in _notes(zoned) if note.property("fm_note") == "status"]
+
+
+def test_a_note_without_room_is_cut_with_an_ellipsis_and_the_urgent_one_the_least(zoned):
+    modules = zoned.modules
+    modules.states = {"m1": dict(auto=True), "m2": dict(auto=True), "m3": dict(pending=True)}
+    zoned.window.resize(1600, 700)
+    zoned.zones.refresh_banner()
+    _flush()
+    assert all(note.shown_text() == note.text() for note in _notes(zoned))
+    zoned.tabs["m1"].set_status("Filter applied on a great many layers of the project, one after the other")
+    zoned.window.resize(1180, 700)  # its buttons have words here, not icons: little is left
+    zoned.zones.refresh_banner()
+    _flush()
+    urgent, *others = _notes(zoned)
+    assert any(note.shown_text().endswith("…") for note in others)
+    assert all(note.toolTip() == note.text() for note in _notes(zoned))
+    assert urgent.property("fm_note") == "pending" and urgent.width() >= urgent.minimumSizeHint().width()
+
+
+def test_unfilter_undo_and_redo_name_their_panels(zoned):
+    modules = zoned.modules
+    modules.states = {"m1": dict(applied=True, undo=True), "m2": dict(), "m3": dict(applied=True, undo=True,
+                                                                                   redo=True)}
+    zoned.zones.refresh_banner()
+    buttons = zoned.window.action_buttons
+    assert buttons["undo"].toolTip() == "Undo in Choose, Mixed" and buttons["redo"].toolTip() == "Redo in Mixed"
+    buttons["unfilter"].click()
+    assert modules.runs == [("m1", "unfilter"), ("m3", "unfilter")]
+    modules.runs.clear()
+    buttons["redo"].click()
+    assert modules.runs == [("m3", "redo")]  # one panel can: it is the one
+    modules.runs.clear()
+    buttons["undo"].click()  # two can: the user says which, nothing is undone yet
+    assert modules.runs == []
+    menu = buttons["undo"].findChild(QtWidgets.QMenu, "menu_panels_window_undo")
+    assert [action.text() for action in menu.actions()] == ["Choose", "Mixed"]
+    menu.actions()[1].trigger()
+    assert modules.runs == [("m3", "undo")]
+    menu.hide()
+
+
+def test_nothing_waits_nothing_is_offered(zoned):
+    zoned.modules.states = {"m1": dict(), "m2": dict(), "m3": dict()}
+    zoned.zones.refresh_banner()
+    assert not any(button.isEnabled() for button in zoned.window.action_buttons.values())
+    assert zoned.window.action_buttons["undo"].toolTip() == "Nothing to undo"
+
+
+# --- what the user sets over the automatic arrangement --------------------------------------------------------------
+
+QTest = importlib.import_module(BINDING + ".QtTest").QTest
+LEFT = QtCore.Qt.MouseButton.LeftButton
+NONE = QtCore.Qt.MouseButton.NoButton
+BARS = [dict(value="a", count=4), dict(value="b", count=2), dict(value="c", count=1)]
+
+
+def _mouse(widget, kind, place, buttons=LEFT, button=LEFT):
+    place = QtCore.QPoint(place)
+    QtWidgets.QApplication.sendEvent(widget, QtGui.QMouseEvent(
+        kind, QtCore.QPointF(place), QtCore.QPointF(widget.mapToGlobal(place)), button, buttons,
+        QtCore.Qt.KeyboardModifier.NoModifier))
+
+
+def _press(widget, place):
+    _mouse(widget, QtCore.QEvent.Type.MouseButtonPress, place)
+
+
+def _move(widget, place):
+    _mouse(widget, QtCore.QEvent.Type.MouseMove, place, button=NONE)
+
+
+def _release(widget, place):
+    _mouse(widget, QtCore.QEvent.Type.MouseButtonRelease, place, buttons=NONE)
+
+
+def _shown(zones, zone):
+    return [row for _panel, row in zones._arranged[zone]]
+
+
+def _drag_by_name(zones, frame, onto):
+    """``frame`` pressed on its name, dragged onto the middle of ``onto`` (a frame of the same zone)."""
+    start = frame.title.geometry().center()
+    _press(frame, start)
+    _move(frame, start + QtCore.QPoint(QtWidgets.QApplication.startDragDistance() + 2, 0))
+    _flush()
+    space = frame.parentWidget()
+    _move(frame, frame.mapFrom(space, onto.geometry().center()))
+    _flush()
+
+
+def _columns_chart(zoned, row_id="m3.w1"):
+    chart = _view(zoned.tabs[row_id.split(".")[0]], row_id)[1].chart
+    chart.shape = "columns"
+    chart.set_bars(BARS)
+    chart._fit()
+    _flush()
+    return chart
+
+
+def test_a_tile_dragged_by_its_name_moves_among_the_tiles_escape_puts_it_back(zoned):
+    zones, window = zoned.zones, zoned.window
+    said = []
+    window.adjusted.connect(lambda: said.append(dict(window.adjustments)))
+    first, second = (zones._lent[row].frame for row in ("m3.w1", "m3.w3"))
+    assert _shown(zones, "tiles") == ["m3.w1", "m3.w3"]
+    _drag_by_name(zones, first, second)
+    assert zones.gesture is not None and first.property("fm_moving") is True
+    assert _shown(zones, "tiles") == ["m3.w3", "m3.w1"]  # the other made room while it is dragged
+    assert window.adjustments == {}  # nothing kept before it is let go
+    _release(first, first.title.geometry().center())
+    _flush()
+    assert zones.gesture is None and not first.property("fm_moving")
+    assert window.adjustments["order"] == ["m3.w3", "m3.w1"] and len(said) == 1
+    zones.sync()  # arranged again: as the user put them
+    assert _shown(zones, "tiles") == ["m3.w3", "m3.w1"]
+    # Dragged again, and Escape: back where it was, nothing kept.
+    _drag_by_name(zones, first, second)
+    assert _shown(zones, "tiles") == ["m3.w1", "m3.w3"]
+    QTest.keyClick(first, QtCore.Qt.Key.Key_Escape)
+    _flush()
+    assert zones.gesture is None and _shown(zones, "tiles") == ["m3.w3", "m3.w1"]
+    assert window.adjustments["order"] == ["m3.w3", "m3.w1"] and len(said) == 1
+
+
+def test_a_widget_never_leaves_its_zone_nor_a_filter_the_group_of_its_panel(zoned):
+    zones = zoned.zones
+    figure = zones._lent["m2.w1"].frame
+    _drag_by_name(zones, figure, zones._lent["m3.w1"].frame)  # onto a tile: another zone
+    _release(figure, figure.title.geometry().center())
+    assert zoned.window.adjustments == {}
+    rail = zones._lent["m3.w2"].frame
+    zones.key(rail, "Alt+Up")  # the only filter of its group: it stays, never in the group above
+    assert zoned.window.adjustments == {} and [names for _key, names in zones._arranged["rail"]] == [
+        ["m1.w1"], ["m3.w2"]]
+
+
+def test_a_click_in_a_tile_still_picks_and_a_click_on_its_name_moves_nothing(zoned):
+    chart = _columns_chart(zoned)
+    frame = zoned.zones._lent["m3.w1"].frame
+    QTest.mouseClick(chart, LEFT, QtCore.Qt.KeyboardModifier.NoModifier, chart.bar_rects()[1].center().toPoint())
+    assert chart.picked["values"] == ["b"]
+    place = frame.title.geometry().center()
+    _press(frame, place)
+    _move(frame, place + QtCore.QPoint(1, 0))  # under the drag distance
+    _release(frame, place)
+    assert zoned.zones.gesture is None and zoned.window.adjustments == {}
+
+
+def test_an_edge_dragged_sets_the_columns_and_the_height_of_a_tile_and_its_chart_follows(zoned):
+    zones = zoned.zones
+    chart = _columns_chart(zoned)
+    frame = zones._lent["m3.w1"].frame
+    before = (frame.width(), frame.height(), chart.height())
+    corner = next(edge for edge in frame.edges if edge.edges == 3)
+    assert corner.cursor().shape() == QtCore.Qt.CursorShape.SizeFDiagCursor
+    assert frame.width() - corner.x() <= 6 and not corner.geometry().intersects(chart.geometry())
+    start = corner.rect().center()
+    _press(corner, start)
+    assert zones._band is not None and zones._band.isVisible()
+    _move(corner, start + QtCore.QPoint(frame.width() // 2 + 20, 5 * 24))
+    preview = zones._band.geometry()
+    assert preview.width() > 1.9 * before[0] and preview.height() >= before[1] + 4 * 24
+    _release(corner, start + QtCore.QPoint(frame.width() // 2 + 20, 5 * 24))
+    _flush()
+    sizes = zoned.window.adjustments["tiles"]["m3.w1"]
+    assert sizes["span"] == 2 and sizes["height"] % 24 == 0 and zones._band is None
+    grid = zones._tiles
+    assert grid.getItemPosition(grid.indexOf(frame))[3] == 2 and frame.width() > 1.9 * before[0]
+    assert frame.height() >= sizes["height"] - 1 and chart.offered > 0 and chart.height() > before[2]
+    # The columns as high as the chart now is, and a click on one picks it.
+    rects = chart.bar_rects()
+    assert abs(rects[0].height() - (chart._plot())) < 1 and rects[0].bottom() <= chart.height()
+    assert abs(rects[1].height() - chart._plot() / 2) < 1
+    QTest.mouseClick(chart, LEFT, QtCore.Qt.KeyboardModifier.NoModifier, rects[2].center().toPoint())
+    assert chart.picked["values"] == ["c"]
+    # Double-clicked, the bottom edge: the height automatic again, the span kept.
+    bottom = next(edge for edge in frame.edges if edge.edges == 2)
+    QTest.mouseDClick(bottom, LEFT)
+    _flush()
+    assert zoned.window.adjustments["tiles"]["m3.w1"] == {"span": 2} and chart.offered == 0
+
+
+def test_a_pie_set_higher_draws_larger_beside_its_whole_legend_and_a_click_finds_its_slice(zoned):
+    from math import cos, radians, sin
+    zones = zoned.zones
+    chart = _view(zoned.tabs["m3"], "m3.w1")[1].chart
+    chart.shape = "pie"
+    chart.set_bars(BARS)
+    chart._fit()
+    _flush()
+    small = chart._pie_layout()[0].width()
+    zones._set_sizes("m3.w1", height=360)  # one column: higher only
+    _flush()
+    for _again in range(2):  # laid out again (a panel read again, the window resized): the same
+        zones.sync()
+        _flush()
+        circle, angles, legend = chart._pie_layout()
+        assert chart.offered > 0 and circle.width() > small and circle.height() <= chart.height() - 4
+        assert all(rect.right() <= chart.width() + 1 for rect in legend)  # its legend whole beside it
+        assert legend[0].left() >= circle.right()
+    for index, (start, end) in enumerate(angles):
+        angle = radians((start + end) / 2 / 16)
+        radius = circle.width() / 4
+        point = QtCore.QPointF(circle.center().x() + radius * sin(angle), circle.center().y() - radius * cos(angle))
+        assert chart.bar_at(point.toPoint()) == index
+    zones._set_sizes("m3.w1", height=None)
+    _flush()
+    assert chart.offered == 0 and chart._pie_layout()[0].width() == small
+
+
+def test_a_few_figures_share_their_row_each_at_most_so_wide_from_the_left(zoned):
+    zones, tab = zoned.zones, zoned.tabs["m3"]
+    zoned.window.resize(1300, 700)
+    _flush()
+    alone = zones._lent["m2.w1"].frame
+    assert alone.x() == 0 and alone.width() == 320  # one figure: never a banner
+    module = dict(tab._module)
+    module["rows"] = list(module["rows"]) + [_row("m3", 4, "stat", "Total", field=""),
+                                             _row("m3", 5, "stat", "Others", field="")]
+    tab.set_module(module)
+    zoned.window.resize(800, 700)
+    _flush()
+    frames = [alone, zones._lent["m3.w4"].frame, zones._lent["m3.w5"].frame]
+    assert zones.figures.width() < 3 * 320 + 2 * 12  # narrower than three at their widest: they share it
+    assert max(frame.width() for frame in frames) - min(frame.width() for frame in frames) <= 1
+    assert frames[0].x() == 0 and frames[2].geometry().right() >= zones.figures.width() - 2
+
+
+def test_the_keys_move_and_size_the_focused_tile(zoned):
+    zones = zoned.zones
+    frame = zones._lent["m3.w1"].frame
+    shortcuts = [item for item in frame.findChildren(QtGui.QShortcut if hasattr(QtGui, "QShortcut")
+                                                   else QtWidgets.QShortcut)]
+    assert sorted(item.key().toString() for item in shortcuts) == sorted(
+        ["Alt+Left", "Alt+Up", "Alt+Right", "Alt+Down", "Alt+Shift+Left", "Alt+Shift+Right", "Alt+Shift+Up",
+         "Alt+Shift+Down"])
+    assert {item.context() for item in shortcuts} == {QtCore.Qt.ShortcutContext.WidgetWithChildrenShortcut}
+    zones.key(frame, "Alt+Right")
+    assert _shown(zones, "tiles") == ["m3.w3", "m3.w1"]
+    zones.key(frame, "Alt+Shift+Right")
+    zones.key(frame, "Alt+Shift+Right")
+    assert zoned.window.adjustments["tiles"]["m3.w1"]["span"] == min(4, zones._grid_columns[1], 3)
+    zones.key(frame, "Alt+Shift+Down")
+    height = zoned.window.adjustments["tiles"]["m3.w1"]["height"]
+    assert height % 24 == 0 or height == zones._lent["m3.w1"].natural
+    zones.key(frame, "Alt+Shift+Down")
+    assert zoned.window.adjustments["tiles"]["m3.w1"]["height"] == height + 24
+
+
+def test_automatic_size_and_reset_the_layout(zoned):
+    zones, window = zoned.zones, zoned.window
+    zones._set_sizes("m3.w1", span=2, height=240)
+    zones._set_order(["m3.w3", "m3.w1"])
+    menu = zones.menu("module_m3", zones._lent["m3.w1"])
+    automatic = next(action for action in menu.actions()
+                     if action.objectName() == "action_panels_window_automatic_size")
+    assert automatic.isEnabled() and automatic.text() == "Automatic size"
+    automatic.trigger()
+    assert "tiles" not in window.adjustments and window.adjustments["order"] == ["m3.w3", "m3.w1"]
+    assert window.more_button.isVisible()
+    window.more_button.click()
+    menu = window.more_button.findChild(QtWidgets.QMenu, "menu_panels_window_more")
+    reset = next(action for action in menu.actions() if action.objectName() == "action_panels_window_reset_layout")
+    assert reset.isEnabled() and reset.text() == "Reset the layout of the window"
+    reset.trigger()
+    menu.close()
+    assert window.adjustments == {} and _shown(zones, "tiles") == ["m3.w1", "m3.w3"]
+
+
+def test_the_rail_keeps_the_width_its_handle_gave_it(zoned):
+    zones, window = zoned.zones, zoned.window
+    said = []
+    window.adjusted.connect(lambda: said.append(True))
+    automatic = zones.rail_area.width()
+    assert 260 <= automatic <= 300  # on its first show too, before any resize: a bar counted once laid out
+    zones.body.moveSplitter(400, 1)
+    _flush()
+    assert zones.rail_area.width() == 400 and window.adjustments == {"rail": 400} and said
+    window.resize(1500, 700)
+    _flush()
+    assert zones.rail_area.width() == 400
+    zones.body.moveSplitter(900, 1)  # never wider than RAIL_LIMITS
+    _flush()
+    assert zones.rail_area.width() == 480 and window.adjustments["rail"] == 480
+    window.set_adjustments({}, by_user=True)
+    _flush()
+    assert 260 <= zones.rail_area.width() <= 300  # automatic again, for the width the window has now
+
+
+def test_what_the_user_set_comes_back_after_the_columns_and_the_dock_sees_nothing_of_it(zoned):
+    zones, window = zoned.zones, zoned.window
+    chart = _columns_chart(zoned)
+    window.set_layout("columns")
+    _flush()
+    in_dock = chart.height()
+    window.set_layout("zones")
+    zones._set_sizes("m3.w1", span=2, height=480)
+    _flush()
+    assert chart.offered > 0 and chart.height() > in_dock
+    window.resize(600, 700)  # too narrow: columns, every control as in the dock
+    _flush()
+    assert not zones.active and chart.offered == 0 and chart.height() == in_dock  # not the height of its tile
+    window.resize(1300, 700)
+    _flush()
+    assert zones.active and chart.offered > 0 and window.adjustments["tiles"]["m3.w1"] == {"span": 2, "height": 480}
+
+
+# --- what the review of the zones found ----------------------------------------------------------------------------
+
+def _wait_queue(zones):
+    for _round in range(10):
+        _app().processEvents()
+        QtCore.QThread.msleep(zones._wait.interval() + 5)
+    _app().processEvents()
+
+
+def test_a_drag_never_takes_the_keyboard_and_ends_when_the_window_is_deactivated(zoned):
+    zones, window = zoned.zones, zoned.window
+    first, second = (zones._lent[row].frame for row in ("m3.w1", "m3.w3"))
+    _drag_by_name(zones, first, second)
+    assert zones.gesture is not None and QtWidgets.QWidget.keyboardGrabber() is None
+    assert _shown(zones, "tiles") == ["m3.w3", "m3.w1"]
+    QtWidgets.QApplication.sendEvent(window, QtCore.QEvent(QtCore.QEvent.Type.WindowDeactivate))  # Alt+Tab
+    assert zones.gesture is None and not first.property("fm_moving") and zones._escape is None
+    assert _shown(zones, "tiles") == ["m3.w1", "m3.w3"] and window.adjustments == {}  # put back, nothing kept
+    _release(first, first.title.geometry().center())  # its release, come later: nothing
+    assert window.adjustments == {}
+    # Its frame losing the focus, or Escape of the window, end it the same way.
+    _drag_by_name(zones, first, second)
+    QtWidgets.QApplication.sendEvent(first, QtGui.QFocusEvent(QtCore.QEvent.Type.FocusOut))
+    assert zones.gesture is None
+    _drag_by_name(zones, first, second)
+    zones._escape.activated.emit()
+    assert zones.gesture is None and _shown(zones, "tiles") == ["m3.w1", "m3.w3"]
+
+
+def test_a_pass_that_begins_during_a_gesture_cancels_it_before_its_frame_is_disabled(zoned):
+    zones, tab = zoned.zones, zoned.tabs["m3"]
+    frame = zones._lent["m3.w1"].frame
+    corner = next(edge for edge in frame.edges if edge.edges == 3)
+    _press(corner, corner.rect().center())
+    _move(corner, corner.rect().center() + QtCore.QPoint(40, 60))
+    assert zones.gesture is not None and zones._band is not None
+    tab.set_busy(True)  # a pass of the panel begins (by itself, or the next of the queue of Filter)
+    _flush()
+    assert zones.gesture is None and zones._band is None and not frame.isEnabled()
+    _release(corner, corner.rect().center())
+    assert zoned.window.adjustments == {}
+    tab.set_busy(False)
+    _flush()
+    _drag_by_name(zones, frame, zones._lent["m3.w3"].frame)
+    tab.set_busy(True)
+    _flush()
+    assert zones.gesture is None and not frame.property("fm_moving")
+    tab.set_busy(False)
+
+
+def test_a_panel_that_leaves_during_a_gesture_takes_it_along(zoned):
+    zones, window = zoned.zones, zoned.window
+    frame = zones._lent["m3.w1"].frame
+    corner = next(edge for edge in frame.edges if edge.edges == 3)
+    _press(corner, corner.rect().center())
+    page = window.take("module_m3")
+    assert zones.gesture is None and zones._band is None
+    window.add("module_m3", page)
+    _flush()
+    assert zones.active
+
+
+def test_a_choice_of_the_menu_made_after_its_row_was_built_again_acts_on_the_new_one(settings, zoned):
+    tab = zoned.tabs["m3"]
+    menu = zoned.zones.menu("module_m3", zoned.zones._lent["m3.w1"])
+    use = next(action for action in menu.actions() if action.objectName() == "action_panels_window_use")
+    old = _view(tab, "m3.w1")[0]
+    module = dict(tab._module)
+    module["rows"] = [dict(row, title="Renamed") if row["id"] == "m3.w1" else row for row in module["rows"]]
+    tab.set_module(module)
+    _flush()
+    assert _view(tab, "m3.w1")[0] is not old
+    use.trigger()  # it was checked: unchecked now
+    assert not _view(tab, "m3.w1")[0].isChecked()
+    module["rows"] = [row for row in module["rows"] if row["id"] != "m3.w1"]
+    tab.set_module(module)
+    _flush()
+    use.trigger()  # its row gone: nothing, no error
+
+
+def test_the_apply_of_a_waiting_panel_is_named_by_its_title_in_any_language(zoned, monkeypatch):
+    zones_module = importlib.import_module(PKG + ".ui.layout.panels_zones")
+    words = {"{}: changes to apply": "{}：待应用", "Filter {}": "筛选 {}"}
+    monkeypatch.setattr(zones_module, "_tr", lambda text: words.get(text, text))
+    zoned.modules.states = {"m3": dict(pending=True)}
+    zoned.zones._said_last = None
+    zoned.zones.refresh_banner()
+    apply = zoned.window.notes.findChild(QtWidgets.QPushButton, "pushButton_panels_window_apply_module_m3")
+    assert apply is not None and apply.toolTip() == "筛选 Mixed"
+
+
+def test_the_queue_of_filter_waits_for_a_question_on_large_targets_and_for_the_busy_plugin(zoned):
+    modules, zones = zoned.modules, zoned.zones
+    modules.states = {"m1": dict(pending=True), "m3": dict(pending=True)}
+
+    def asks(module_id, _command):  # the first panel asks whether to filter its large targets
+        modules.states[module_id]["pending"] = False
+        if module_id == "m1":
+            modules._confirming = "m1"
+    modules.on_run = asks
+    zones.act("filter")
+    _wait_queue(zones)
+    assert modules.runs == [("m1", "filter")]  # the next one waits for the answer
+    zoned.dock._plugin_busy = True
+    modules._confirming = None  # answered
+    _wait_queue(zones)
+    assert modules.runs == [("m1", "filter")]  # the plugin busy: it still waits, it is not passed
+    zoned.dock._plugin_busy = False
+    _wait_queue(zones)
+    assert modules.runs == [("m1", "filter"), ("m3", "filter")]
+
+
+def test_unfilter_leaves_a_panel_that_is_busy_or_edited(zoned):
+    zoned.modules.states = {"m1": dict(applied=True, busy=True), "m3": dict(applied=True)}
+    zoned.zones.act("unfilter")
+    assert zoned.modules.runs == [("m3", "unfilter")]
+
+
+def test_the_keyboard_in_a_lent_control_names_its_panel(zoned):
+    zones, tabs = zoned.zones, zoned.tabs
+    control = _view(tabs["m3"], "m3.w1")[1]
+    assert not tabs["m3"].isAncestorOf(control)
+    assert zones.owner_of(control) is tabs["m3"] and zones.owner_of(zones._lent["m1.w1"].frame) is tabs["m1"]
+    assert zones.owner_of(zoned.window.heading) is None
+    holds = controller_module.ModulesController._holds
+    assert holds(tabs["m3"], control) and not holds(tabs["m1"], control)
+    zoned.window.set_layout("columns")
+    _flush()
+    assert zones.owner_of(control) is None and holds(tabs["m3"], control)
+
+
+def test_a_lent_control_is_free_as_soon_as_its_panel_is(zoned):
+    """The focus it lost with the operation is given back right then: a control still disabled would not take it."""
+    tab, lent = zoned.tabs["m3"], zoned.zones._lent["m3.w2"]
+    tab.set_busy(True)
+    zoned.zones.refresh_banner()
+    assert not lent.control.isEnabled()
+    tab.set_busy(False)
+    assert lent.control.isEnabled()
+
+
+def test_the_focus_gone_to_the_banner_with_the_operation_is_given_back(zoned, monkeypatch):
+    """The frame of a filter disabled, Qt hands its focus to the next widget: there Space would undo once more."""
+    lost = controller_module.ModulesController._focus_lost
+    owner = types.SimpleNamespace(_tabs=zoned.tabs, _holds=controller_module.ModulesController._holds)
+    frame, other = zoned.zones._lent["m3.w2"].frame, zoned.zones._lent["m1.w1"].frame
+    elsewhere = QtWidgets.QPushButton()
+    for now, expected in ((None, True), (zoned.window.action_buttons["undo"], True), (other, False),
+                          (elsewhere, False)):  # the user went to another panel, or window: left there
+        monkeypatch.setattr(QtWidgets.QApplication, "focusWidget", staticmethod(lambda now=now: now))
+        assert lost(owner, frame) is expected, now
+
+
+def test_a_folded_tile_is_not_kept_high_and_is_again_unfolded(zoned, monkeypatch):
+    zones = zoned.zones
+    lent = zones._lent["m3.w1"]
+    zones._set_sizes("m3.w1", height=480)
+    _flush()
+    assert lent.frame.minimumHeight() == 480
+    folded = [True]
+    monkeypatch.setattr(lent.holder, "isCollapsed", lambda: folded[0], raising=False)
+    zones.sync()
+    _flush()
+    assert lent.frame.minimumHeight() == 0 and zoned.window.adjustments["tiles"]["m3.w1"] == {"height": 480}
+    folded[0] = False
+    zones.sync()
+    _flush()
+    assert lent.frame.minimumHeight() == 480
+
+
+def test_the_keys_of_a_field_stay_its_own(zoned, monkeypatch):
+    """Real focus, real keys: Alt+Down is the field's, once, and moves the widget when the focus is on its frame."""
+    test = importlib.import_module(BINDING + ".QtTest").QTest
+    zones, window = zoned.zones, zoned.window
+    frame = zones._lent["m3.w2"].frame  # the range of the rail: its boxes of numbers
+    box = frame.findChild(QtWidgets.QAbstractSpinBox)
+    window.activateWindow()
+    box.setFocus()
+    _flush()
+    assert QtWidgets.QApplication.focusWidget() is not None and frame.typed_in()
+    asked, seen = [], []
+    key = zones.key
+    monkeypatch.setattr(zones, "key", lambda *args: (asked.append(args[1]), key(*args)))
+
+    class Watch(QtCore.QObject):
+        def eventFilter(self, _watched, event):  # noqa: N802 - Qt name
+            if event.type() == QtCore.QEvent.Type.KeyPress and event.key() != QtCore.Qt.Key.Key_Alt:
+                seen.append((event.key(), event.modifiers()))
+            return False
+    watch, focus = Watch(), QtWidgets.QApplication.focusWidget()
+    focus.installEventFilter(watch)
+    alt = QtCore.Qt.KeyboardModifier.AltModifier
+    test.keyClick(focus, QtCore.Qt.Key.Key_Down, alt)
+    focus.removeEventFilter(watch)
+    assert asked == [] and len(seen) == 1 and seen[0][0] == QtCore.Qt.Key.Key_Down and seen[0][1] & alt
+    assert window.adjustments == {}
+    frame.setFocus()
+    _flush()
+    assert not frame.typed_in()
+    test.keyClick(frame, QtCore.Qt.Key.Key_Down, alt)
+    assert asked == ["Alt+Down"]
+
+
+def test_the_banner_is_offered_again_once_a_question_is_refused(zoned):
+    """Nothing tells the panels that a question on large targets was closed, or the plugin free again."""
+    modules = zoned.modules
+    modules.states = {"m1": dict(), "m2": dict(), "m3": dict(pending=True)}
+    modules._confirming = "m3"
+    zoned.zones.refresh_banner()
+    button = zoned.window.action_buttons["filter"]
+    assert not button.isEnabled()
+    modules._confirming = None
+    for _round in range(60):
+        _app().processEvents()
+        QtCore.QThread.msleep(10)
+    assert button.isEnabled() and not zoned.zones._again.isActive()
+
+
+def test_a_panel_that_leaves_is_no_longer_waiting_for_filter(zoned):
+    """Its id may be that of a panel of the next project."""
+    zones, modules, window = zoned.zones, zoned.modules, zoned.window
+    modules.states = {"m1": dict(pending=True), "m2": dict(), "m3": dict(pending=True)}
+    modules.on_run = lambda *_args: setattr(modules, "_feedback", object())
+    zones.act("filter")
+    assert modules.runs == [("m1", "filter")] and zones._queue == ["module_m3"]
+    page = window.take("module_m3")
+    assert zones._queue == []
+    window.add("module_m3", page)
+    modules._feedback = None
+    for _round in range(20):
+        _app().processEvents()
+        QtCore.QThread.msleep(10)
+    assert modules.runs == [("m1", "filter")]

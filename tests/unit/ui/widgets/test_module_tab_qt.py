@@ -92,7 +92,7 @@ def real_qt(monkeypatch):
     for name, value in (("QtCore", QtCore), ("QtGui", QtGui), ("QtWidgets", QtWidgets)):
         monkeypatch.setitem(sys.modules, "qgis.PyQt." + name, value)
     monkeypatch.setattr(sys.modules["qgis.gui"], "QgsFieldExpressionWidget", _FieldPicker)
-    monkeypatch.setattr(sys.modules["qgis.core"], "QgsFieldProxyModel", types.SimpleNamespace(Numeric=1, AllTypes=2))
+    monkeypatch.setattr(sys.modules["qgis.core"], "QgsFieldProxyModel", types.SimpleNamespace(Numeric=1, AllTypes=2, Date=4))
     yield
     _APP.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
     _APP.processEvents()
@@ -116,6 +116,56 @@ def tab():
     yield widget
     widget.close()
     widget.deleteLater()
+
+
+@pytest.fixture
+def series(monkeypatch):
+    """A panel whose rows are settings that depend on one another: ranges stand for the spatial filters, whose control
+    reads a layer of QGIS."""
+    monkeypatch.setattr(kinds, "switched", lambda name: name == "range")
+    state = module()
+    second = dict(state["rows"][1], id="m1.w1", title="first")
+    state = dict(state, rows=[second, state["rows"][1]])
+    widget = tab_module.ModuleTab(state, types.SimpleNamespace(set_button_icon=Mock()))
+    yield widget
+    widget.close()
+    widget.deleteLater()
+
+
+def test_a_panel_of_widgets_has_no_column_of_buttons(tab):
+    assert tab.keys.isHidden() and all(view[0].isHidden() for view in tab._views.values())
+    tab.resize(420, 400)
+    tab.show()
+    for _ in range(4):
+        _APP.processEvents()
+    assert tab.values.width() == tab.width() and tab.values.mapTo(tab, QtCore.QPoint()).x() == 0
+
+
+def test_linked_settings_keep_their_buttons(series):
+    assert not series.keys.isHidden() and not any(view[0].isHidden() for view in series._views.values())
+    stat = dict(module()["rows"][0], id="m1.w3")
+    series.set_module(dict(series._module, rows=series._module["rows"] + [stat]))  # a count joins them
+    assert series.keys.isHidden() and all(view[0].isHidden() for view in series._views.values())
+    off = [dict(row, on=False) if row["id"] == "m1.w1" else row for row in series._module["rows"]]
+    series.set_module(dict(series._module, rows=off))  # off, its button is the only way to turn it on
+    assert not series.keys.isHidden()
+    assert [view[0].isHidden() for view in series._views.values()].count(False) == 1
+
+
+def test_a_card_names_its_widget_and_its_layer_and_folds_from_its_band(tab):
+    tab.resize(420, 400)
+    tab.show()
+    for _ in range(4):
+        _APP.processEvents()
+    card = tab._views["m1.w2"][3]
+    assert card.title() == "range" and card.is_card() and not card.isCheckable()
+    assert card.layer_tag.name() == "Layer" and card.layer_tag.isVisible()
+    assert card.layer_tag.geometry().right() <= card.width() and card.layer_tag.geometry().bottom() <= 34
+    card.setTitle("A widget with a name as long as the panel is wide, and then some more of it")
+    card._place_tag()
+    assert not card.layer_tag.isVisible()  # no room beside the name: the name stays
+    tab.set_editing(True)
+    assert not card.is_card() and card.title() == "" and not card.layer_tag.isVisible()
 
 
 def test_rows_have_checkable_icon_buttons_and_the_shared_controls(tab):
@@ -152,9 +202,11 @@ class _Pass:
     """The pass of a panel as the controller sees it (adapters/modules/panel_pass.PanelPass)."""
     made = []
 
-    def __init__(self, module, *, project, launch, environment, on_done, order=None):
+    def __init__(self, module, *, project, launch, environment, on_done, order=None, rows_before=None, links=(),
+                 unlinked=()):
         self.module, self.project, self.launch, self.environment = module, project, launch, environment
-        self.on_done, self.order = on_done, order
+        self.on_done, self.order, self.rows_before = on_done, order, rows_before
+        self.links, self.unlinked = links, unlinked
         self.running, self.canceled, self.aborted, self.closed = False, False, False, False
         self.refuse, self.fail = False, None
         _Pass.made.append(self)
@@ -177,7 +229,10 @@ class _Pass:
         self.closed, self.running = True, False
 
     def finish(self, **more):
-        report = types.SimpleNamespace(applied={}, settings=None, error="", skipped={}, stages={}, done={})
+        # As PanelPass: the charts of the panel with the choice each applies by the pass
+        charts = [json.loads(json.dumps(row)) for row in self.module["rows"] if row.get("kind") == "chart"]
+        report = types.SimpleNamespace(applied={}, settings=None, error="", skipped={}, stages={}, done={},
+                                       charts=charts)
         for key, value in more.items():
             setattr(report, key, value)
         self.running = False
@@ -517,23 +572,24 @@ def test_metadata_updates_keep_the_controls_and_uncommitted_input(tab):
     assert control.flush() and tab.widgets()[1]["low"] == 4
 
 
-def test_rows_and_groups_share_controls_values_and_the_same_rail_toggle(tab):
+def test_rows_and_cards_share_controls_values_and_the_button_of_a_setting(series):
+    tab = series
     control = tab.control("m1.w2")
     control.low.setValue(4)
     button, _, _, holder = tab._views["m1.w2"]
     tab.set_module(dict(tab._module, layout="groups"))
     assert tab.control("m1.w2") is control and control.low.value() == 4
-    assert holder.title() == "range" and holder.isCheckable()
+    assert holder.title() == "range" and not holder.isCheckable()
     assert control.flush()
     changed = []
     tab.changed.connect(changed.append)
-    holder.setChecked(False)
+    button.click()
     assert not button.isChecked() and not control.isEnabled() and len(changed) == 1
     assert changed[-1]["low"] == 4 and changed[-1]["on"] is False
     button.click()
-    assert holder.isChecked() and control.isEnabled() and len(changed) == 2
+    assert control.isEnabled() and len(changed) == 2
     tab.set_module(dict(tab._module, layout="rows"))
-    assert tab.control("m1.w2") is control and not holder.isCheckable() and holder.title() == ""
+    assert tab.control("m1.w2") is control and holder.title() == ""
     assert control.low.value() == 4
 
 
@@ -541,16 +597,16 @@ def test_changing_panel_presentation_is_undoable_without_losing_controls(layout_
     editor, ctrl, state, project, dock, entries = layout_editor
     control = ctrl.tab("m1").control("m1.w2")
     control.low.setValue(6)
-    ctrl.menu_command("m1", "layout_groups")
-    assert state.data[0]["layout"] == "groups"
+    ctrl.menu_command("m1", "layout_rows")
+    assert state.data[0]["layout"] == "rows"
     assert ctrl.tab("m1").control("m1.w2") is control and control.low.value() == 6
-    assert not control.isEnabled()  # Editing keeps business inputs suspended, including group checkboxes.
+    assert not control.isEnabled()  # Editing keeps business inputs suspended.
     editor.undo()
-    assert state.data[0].get("layout", "rows") == "rows"
+    assert state.data[0]["layout"] == "groups"
     assert ctrl.tab("m1").control("m1.w2") is control
     editor.redo()
     editor.finish()
-    assert ctrl.tab("m1")._views["m1.w2"][3].isCheckable() and control.isEnabled()
+    assert not ctrl.tab("m1")._views["m1.w2"][3].is_card() and control.isEnabled()
 
 
 def test_a_style_change_refreshes_dynamic_row_icons_even_outside_the_main_dock(tab):
@@ -572,17 +628,90 @@ def test_missing_layer_disables_the_row_then_a_restored_layer_reenables_it(tab):
     assert tab.widgets()[1]["layer_id"] == "new"
 
 
-def test_buttons_stay_centered_on_rows_after_the_histogram_grows(tab):
+def test_buttons_stay_centered_on_rows_after_the_histogram_grows(series):
+    tab = series
     tab.resize(420, 400)
     tab.show()
     tab.set_bars("m1.w2", {"counts": [1] * 24, "unknown": [], "outside": 0, "empty": 0})
     for _ in range(8):
         _APP.processEvents()
-    for row_id in ("m1.w1", "m1.w2"):
-        button = tab.findChild(QtWidgets.QPushButton, "pushButton_checkable_module_" + row_id.replace(".", "_"))
-        holder = tab.control(row_id).parentWidget()
-        center = holder.mapTo(tab, holder.rect().center()).y()
-        assert abs(button.mapTo(tab, button.rect().center()).y() - center) <= 1
+    button = tab.findChild(QtWidgets.QPushButton, "pushButton_checkable_module_m1_w2")
+    holder = tab.control("m1.w2").parentWidget()
+    center = holder.mapTo(tab, holder.rect().center()).y()
+    assert abs(button.mapTo(tab, button.rect().center()).y() - center) <= 1
+    assert center > tab.control("m1.w1").parentWidget().geometry().bottom()
+
+
+def test_a_widget_that_only_shows_sits_in_a_card_in_either_layout(tab):
+    tab.resize(420, 400)
+    tab.show()
+    for _ in range(4):
+        _APP.processEvents()
+    tab.set_module(dict(tab._module, layout="rows"))
+    group, row = tab._views["m1.w1"][3], tab._views["m1.w2"][3]
+    assert tab_module.shows_only(tab._rows["m1.w1"]) and not tab_module.shows_only(tab._rows["m1.w2"])
+    assert not tab_module.shows_only({"kind": "chart"}) and not tab_module.shows_only({"kind": "unknown"})
+    assert tab_module.shows_only({"kind": "summary"})
+    assert group.title() == "stat" and not group.isFlat() and not group.isCheckable()
+    assert row.title() == "" and row.isFlat()
+    assert group.property("fm_row_group") is True and row.property("fm_row_group") is False
+    assert not group.layout().itemAt(0).layout().itemAt(0).widget().isVisible()  # one title, in the band
+    tab.set_module(dict(tab._module, layout="groups"))
+    assert not group.isCheckable() and not row.isCheckable() and group.title() == "stat" and row.title() == "range"
+    tab.set_module(dict(tab._module, layout="rows"))
+    assert not group.isFlat() and row.isFlat()
+
+
+def test_a_widget_stored_off_is_shown_all_the_same():
+    state = module()
+    state = dict(state, rows=[dict(row, on=False) for row in state["rows"]])
+    state = model.parse(model.dumps([state]))[0][0]
+    tab = tab_module.ModuleTab(state, types.SimpleNamespace(set_button_icon=Mock()))
+    try:
+        # Nothing turns a count nor a range back on: they read as on, the range over its whole field.
+        assert tab.control("m1.w1").isEnabled() and tab.control("m1.w2").isEnabled()
+    finally:
+        tab.close()
+        tab.deleteLater()
+
+
+def test_the_fold_of_a_count_is_kept_in_rows_and_the_one_of_a_filter_only_in_cards(tab):
+    tab.set_module(dict(tab._module, layout="rows"))
+    said = []
+    tab.changed.connect(said.append)
+    tab._collapsed("m1.w2", True)
+    assert not said and "collapsed" not in tab._rows["m1.w2"]
+    tab._collapsed("m1.w1", True)
+    assert said[-1]["id"] == "m1.w1" and said[-1]["collapsed"] is True
+    tab._collapsed("m1.w1", False)
+    assert "collapsed" not in said[-1] and len(said) == 2
+    tab.set_module(dict(tab._module, layout="groups"))
+    tab._collapsed("m1.w2", True)
+    assert said[-1]["id"] == "m1.w2" and said[-1]["collapsed"] is True
+
+
+def test_only_a_fold_the_user_gave_is_kept(tab):
+    said = []
+    tab.changed.connect(said.append)
+    # A group of QGIS says its state at its first show: unfolded, as the project has it. Nothing to save.
+    tab._collapsed("m1.w1", False)
+    assert not said
+    tab._placing = True  # rows being built: a new group shown before it is given the fold of its row
+    tab._collapsed("m1.w1", True)
+    tab._placing = False
+    assert not said
+    tab.set_editing(True)  # an edited row is unfolded to show its form: not a choice either
+    tab._collapsed("m1.w1", True)
+    assert not said
+    tab.set_editing(False)
+    tab._collapsed("m1.w1", True)
+    tab._collapsed("m1.w1", True)
+    assert len(said) == 1 and said[0]["collapsed"] is True
+    tab._rows["m1.w1"]["collapsed"] = True
+    tab._placing = True
+    tab._collapsed("m1.w1", False)  # the first show of the group rebuilt, before _style_rows folds it again
+    tab._placing = False
+    assert len(said) == 1 and tab._rows["m1.w1"]["collapsed"] is True
 
 
 def test_twelve_rows_remain_reachable_in_a_short_tab(tab):
@@ -639,6 +768,21 @@ def test_one_widget_keeps_its_title_and_fields_together_in_a_tall_section(tab):
     assert holder.height() == holder.sizeHint().height()
 
 
+def test_reset_all_is_hidden_while_the_panel_is_edited_and_off_while_it_works(tab):
+    tab.set_resettable(True)
+    assert not tab.reset_button.isHidden() and tab.reset_button.isEnabled()
+    tab.set_editing(True)
+    assert tab.reset_button.isHidden()
+    tab.set_editing(False)
+    assert not tab.reset_button.isHidden()
+    tab.set_busy(True)
+    assert not tab.reset_button.isEnabled()
+    tab.set_busy(False)
+    assert tab.reset_button.isEnabled()
+    tab.set_resettable(False)
+    assert tab.reset_button.isHidden()
+
+
 def test_moving_a_tab_releases_the_old_toolbox_scroll_area_before_qt_deletes_it(tab):
     chrome = importlib.import_module(PKG + ".ui.layout.dock_chrome")
     box = QtWidgets.QToolBox()
@@ -684,7 +828,7 @@ class Sections:
         self.top_rail = types.SimpleNamespace(sections=lambda: [], set_sections=Mock())
         self.bottom_rail = types.SimpleNamespace(sections=lambda: [], set_sections=Mock(),
                                                 add_action=lambda text, tip: QtWidgets.QPushButton(text))
-        self.open_section = Mock()
+        self.open_section, self.set_duos, self.pair = Mock(), Mock(), Mock()
 
     def add_section(self, section, page):
         registry.REGISTRY.add(section)
@@ -709,11 +853,16 @@ def host(monkeypatch):
         cleared = QtCore.pyqtSignal()
         readProject = QtCore.pyqtSignal()
 
+        file_name = "project.qgz"
+
         def mapLayer(self, _key):
             return None
 
         def mapLayers(self):
             return {}
+
+        def fileName(self):
+            return self.file_name
 
     project = Project()
     state = types.SimpleNamespace(data=[module()], writable=True, writes=0)
@@ -748,8 +897,9 @@ def test_controller_loads_and_updates_only_changed_tabs(host):
     ctrl.move("m1", "top")
     assert ctrl.tab("m1") is old and state.data[0]["title"] == "Other" and state.data[0]["place"] == "top"
     assert registry.REGISTRY.get("module_m1").title == "Other"
-    old.findChild(QtWidgets.QPushButton, "pushButton_checkable_module_m1_w2").click()
-    assert not state.data[0]["rows"][1]["on"]
+    old.control("m1.w2").low.setValue(4)
+    old.flush()
+    assert state.data[0]["rows"][1]["low"] == 4
     assert driver.refresh.call_args.args == ("module_m1",)
 
 
@@ -813,9 +963,10 @@ def test_failed_row_save_restores_the_stored_state_and_reports_the_error(host, m
     ctrl, state, *_ = host
     tab = ctrl.tab("m1")
     monkeypatch.setattr(controller_module.store, "write_modules", lambda modules: False)
-    tab.findChild(QtWidgets.QPushButton, "pushButton_checkable_module_m1_w2").click()
-    assert state.data[0]["rows"][1]["on"] is True
-    assert tab.control("m1.w2").isEnabled()
+    tab.control("m1.w2").low.setValue(4)
+    tab.flush()
+    assert state.data[0]["rows"][1]["low"] == 0
+    assert tab.control("m1.w2").low.value() == 0
     assert tab._status.text() and tab._status.property("error") is True
 
 
@@ -1081,7 +1232,8 @@ def test_editing_uses_drag_handles_without_repeated_move_buttons(layout_editor):
     tools = ctrl.tab("m1").findChildren(QtWidgets.QWidget, "widget_module_row_tools")
     for bar in tools:
         visible = [button for button in bar.findChildren(QtWidgets.QPushButton) if not button.isHidden()]
-        assert len(visible) == 2
+        assert len(visible) == 3
+        assert any("_fold_" in button.objectName() for button in visible)
         assert any("_edit_" in button.objectName() for button in visible)
         assert any("_remove_" in button.objectName() for button in visible)
     grip = editor.rows["m1.w1"].holder.findChild(QtWidgets.QPushButton, "toolButton_layout_row_grip")
@@ -1535,9 +1687,10 @@ def exploring_editor(layout_editor):
                                    _stream_copy_state='')
     policy._tool_button = lambda name: getattr(dock, name, None)
     policy.hidden_tools = types.MethodType(extras.CoverageDockExtras.hidden_tools, policy)
+    policy.modes_in_menu = lambda _kind: frozenset()  # the rails: Link has its button
     policy.layout_hidden_tools = types.MethodType(extras.CoverageDockExtras.layout_hidden_tools, policy)
     dock.apply_exploring_tools = types.MethodType(extras.CoverageDockExtras.apply_tool_choice, policy)
-    dock._fm_rail_spreader = layout_module._RailSpreader(rail, column, dock)
+    dock._fm_rail_packer = layout_module._RailPacker(rail, column, dock)
     yield editor, ctrl, state, project, dock, entries, choices, policy
 
 
@@ -1915,14 +2068,42 @@ def test_widget_edit_retains_bounds_and_order_when_only_its_title_changes(host, 
     ctrl, state, *_ = host
     adapters = importlib.import_module(PKG + ".adapters.modules.rows")
     old = state.data[0]["rows"][1]
-    old.update(low=3, high=8, on=False)
+    old.update(low=3, high=8)
     ctrl.save(state.data)
     monkeypatch.setattr(adapters, "create_row", lambda modules, module_id, **args:
                         dict(old, id="m1.w99", title=args["title"], low=0, high=10))
     ctrl.save_widget("m1", dict(title="Depth"), "m1.w2")
     saved = state.data[0]["rows"][1]
     assert saved["id"] == "m1.w2" and saved["title"] == "Depth"
-    assert saved["low"] == 3 and saved["high"] == 8 and saved["on"] is False
+    assert saved["low"] == 3 and saved["high"] == 8
+
+
+def test_widget_edit_keeps_the_fold_of_a_count(host, monkeypatch):
+    ctrl, state, *_ = host
+    adapters = importlib.import_module(PKG + ".adapters.modules.rows")
+    old = state.data[0]["rows"][0]
+    old.update(collapsed=True)
+    ctrl.save(state.data)
+    monkeypatch.setattr(adapters, "create_row", lambda modules, module_id, **args:
+                        {key: value for key, value in dict(old, id="m1.w99", title=args["title"]).items()
+                         if key != "collapsed"})
+    ctrl.save_widget("m1", dict(title="Places"), "m1.w1")
+    saved = state.data[0]["rows"][0]
+    assert saved["id"] == "m1.w1" and saved["title"] == "Places" and saved["collapsed"] is True
+
+
+def test_the_row_of_a_count_is_reached_with_the_keyboard_on_its_grip(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("module_m1")
+    count, span = editor.rows["m1.w1"], editor.rows["m1.w2"]
+
+    def grip_of(row):
+        return next(handle for handle in row.handles if handle.objectName() == "toolButton_layout_row_grip")
+
+    # A widget has no button: hidden, it cannot hold the keyboard, and Tab skipped its row.
+    assert count.button.isHidden() and editor._key_stop(count) is grip_of(count)
+    assert grip_of(count).focusPolicy() == QtCore.Qt.FocusPolicy.StrongFocus
+    assert span.button.isHidden() and editor._key_stop(span) is grip_of(span)
 
 
 def test_widget_editor_offers_the_predicates_of_the_catalog(monkeypatch):
@@ -1947,6 +2128,9 @@ def test_widget_editor_filters_numeric_fields_and_retains_spatial_target_choices
 
         def isNumeric(self):
             return self._numeric
+
+        def type(self):
+            return 6 if self._numeric else 10  # a number, a text
 
     class Layer:
         def __init__(self, name):
@@ -2074,3 +2258,137 @@ def test_right_after_a_go_back_undo_and_redo_of_a_panel_are_on_for_it_whatever_t
         dock._agent_turn_walk = lambda walk=walk: walk
         states = ctrl.action_states()
         assert (states["undo"], states["redo"]) == expected, walk
+
+
+def dashboard_conversion(host, monkeypatch, kept=0):
+    """A conversion of the dashboard of the project read (adapters/modules/dashboard.py) that makes one panel, once;
+    what the project is said and what the message bar says, in order."""
+    ctrl, state, project, dock, driver = host
+    said = []
+    project.setDirty = lambda dirty: said.append(("dirty", dirty))
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    monkeypatch.setattr(feedback, "show_info", lambda text, *args: said.append(("info", text)))
+    converted = dict(model.make_module(state.data, "Communes", auto=True), rows=[])
+    conversion = importlib.import_module(PKG + ".adapters.modules.dashboard").Conversion
+
+    def convert(given):
+        assert given is project
+        if project.file_name != "project.qgz" or any(module["id"] == converted["id"] for module in state.data):
+            return None
+        state.data = state.data + [converted]
+        return conversion("Communes", kept)
+
+    monkeypatch.setitem(sys.modules, PKG + ".adapters.modules.dashboard", types.SimpleNamespace(convert=convert))
+    return ctrl, state, project, converted, said
+
+
+def test_the_dashboard_of_a_project_of_5_1_opens_as_a_panel_and_the_project_is_said_changed(host, monkeypatch):
+    """PR 5: the panels are read once the dashboard is converted (adapters/modules/dashboard.py); QGIS says a project it
+    just read is unchanged once its signals are over, so it is said changed after that, and only when there was
+    something to convert; the message bar says once which panel the dashboard is now (review of 2026-12-13)."""
+    ctrl, state, project, converted, said = dashboard_conversion(host, monkeypatch)
+    project.readProject.emit()
+    assert ctrl.tab(converted["id"]) is not None and said == []  # nothing said within the signals of the reading
+    project.setDirty(False)  # what QGIS does once it read a project
+    _APP.processEvents()
+    assert said[-2:] == [("dirty", True), ("info", "The dashboard of this project is now the panel “Communes”.")]
+    said.clear()
+    project.readProject.emit()  # opened again: nothing more to convert, nothing said
+    _APP.processEvents()
+    assert said == [] and [module["id"] for module in state.data] == ["m1", converted["id"]]
+
+
+def test_a_project_read_twice_before_the_event_loop_is_said_changed_once(host, monkeypatch):
+    ctrl, state, project, converted, said = dashboard_conversion(host, monkeypatch)
+    project.readProject.emit()
+    state.data = state.data[:1]  # read again from its file: its dashboard is there again, and converted again
+    project.cleared.emit()
+    project.readProject.emit()
+    _APP.processEvents()
+    assert [kind for kind, _value in said] == ["dirty", "info"]
+
+
+def test_widgets_left_in_the_old_entry_are_said_with_the_panel(host, monkeypatch):
+    ctrl, state, project, converted, said = dashboard_conversion(host, monkeypatch, kept=1)
+    project.readProject.emit()
+    _APP.processEvents()
+    assert said[-1][0] == "info" and "their layer is unavailable" in said[-1][1]
+
+
+def test_a_project_read_after_the_converted_one_is_not_said_changed(host, monkeypatch):
+    """Review of 2026-12-13: the project said changed later is the one QGIS holds then, another project read in the
+    meantime (QgsProject.read twice without the event loop between) was said changed with nothing to save."""
+    ctrl, state, project, converted, said = dashboard_conversion(host, monkeypatch)
+    project.readProject.emit()  # the project of 5.1, converted
+    project.file_name = "other.qgz"
+    project.cleared.emit()
+    project.readProject.emit()  # another one, read before the event loop ran: nothing to convert in it
+    _APP.processEvents()
+    assert said == []
+
+
+def test_a_dashboard_that_fails_to_convert_never_keeps_the_panels_from_being_read(host, monkeypatch):
+    ctrl, state, project, dock, driver = host
+
+    def convert(_project):
+        raise RuntimeError("damaged entry")
+
+    monkeypatch.setitem(sys.modules, PKG + ".adapters.modules.dashboard", types.SimpleNamespace(convert=convert))
+    project.readProject.emit()
+    assert ctrl.tab("m1") is not None
+
+
+def _shown(widget):
+    area = QtWidgets.QScrollArea()
+    area.setWidgetResizable(True)
+    area.resize(300, 120)
+    area.setWidget(widget)
+    area.show()
+    _APP.processEvents()
+    return area
+
+
+def test_an_error_leads_to_the_row_it_is_about_and_to_no_other(tab):
+    area = _shown(tab)
+    tab.set_error("m1.w1", "A note of its own")
+    tab.set_status("Wait for filtering to finish.", True)
+    assert not tab._status.leads()  # it is about no row
+    tab.set_status("The filter was refused by Layer.", True, cause="m1.w2")
+    assert tab._status.leads()
+    _APP.processEvents()  # its words are laid out: the panel is longer
+    tab._status.asked.emit()
+    _APP.processEvents()
+    holder = tab._views["m1.w2"][3]
+    assert not holder.visibleRegion().isEmpty() and area.verticalScrollBar().value() > 0
+    tab.set_status("", False)
+    assert not tab._status.leads()
+    area.takeWidget()
+
+
+def test_an_error_about_a_row_shown_in_another_panel_goes_there(tab):
+    """A session can show a row of a panel in another one: asked of its own scroll area, its place crashed Qt 5."""
+    other = tab_module.ModuleTab(module(), types.SimpleNamespace(set_button_icon=Mock()))
+    area, elsewhere = _shown(tab), _shown(other)
+    holder = tab._views["m1.w2"][3]
+    other._values.addWidget(holder)  # with the keys aligned on the rows shown, as LayoutEditor._apply leaves them
+    tab._aligner._pairs = [pair for pair in tab._aligner._pairs if pair[1] is not holder]
+    holder.show()
+    _APP.processEvents()
+    tab.set_status("The filter was refused by Layer.", True, cause="m1.w2")
+    _APP.processEvents()
+    tab._status.asked.emit()
+    _APP.processEvents()
+    assert area.verticalScrollBar().value() == 0 and elsewhere.verticalScrollBar().value() > 0
+    tab._values.addWidget(holder)
+    area.takeWidget()
+    elsewhere.takeWidget()
+    other.close()
+    other.deleteLater()
+
+
+def test_the_row_of_a_refusal_is_found_by_its_layer(host):
+    ctrl = host[0]
+    tab = ctrl.tab("m1")
+    name = tab.widgets()[0]["layer_name"]
+    assert ctrl._row_about(tab, [name]) == ctrl._row_about(tab, ["Other, " + name]) != ""
+    assert ctrl._row_about(tab, []) == ctrl._row_about(tab, ["Other"]) == ""

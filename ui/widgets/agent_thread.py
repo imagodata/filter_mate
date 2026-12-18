@@ -312,6 +312,97 @@ class SettingsCard(QFrame):
         _sheet(self.cancel_button, look_of.button(look_of.REFUSE, palette, dark))
 
 
+class PanelsCard(QFrame):
+    """Custom panels proposed for the project (propose_panels): one per line, ticked, with its reason and its widgets
+    under it, then Create and Dismiss. Nothing is made until Create: the controller makes the panels ticked
+    (``create_requested``, their ranks) and freezes the card with ``finish``; ``say`` writes on the card and leaves it
+    open (a refusal the user can lift, such as a request under way). ``proposals``: ``(title, reason, widgets)``."""
+
+    create_requested = pyqtSignal(list)
+    dismiss_requested = pyqtSignal()
+
+    def __init__(self, texts: dict, proposals: Sequence, parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("frame_agent_panels")
+        self._done = False
+        column = QVBoxLayout(self)
+        column.setContentsMargins(look_of.INSET, look_of.INSET, look_of.INSET, look_of.INSET)
+        column.setSpacing(look_of.GAP)
+        self.heading = _plain_label(texts["heading"], self)
+        column.addWidget(self.heading)
+        self.choices: List[QCheckBox] = []
+        self._muted: List[QLabel] = []
+        for title, reason, widgets in proposals:
+            choice = QCheckBox(title.replace("&", "&&"), self)  # a lone & would make a shortcut and vanish
+            choice.setObjectName("checkBox_agent_panels_choice")
+            choice.setCursor(Qt.CursorShape.PointingHandCursor)
+            choice.setChecked(True)
+            choice.toggled.connect(lambda _checked: self._refresh())
+            self.choices.append(choice)
+            column.addWidget(choice)
+            for line in (reason, widgets):
+                if line:
+                    note = _plain_label(line, self)
+                    note.setContentsMargins(22, 0, 0, 0)  # under the title of its panel, not under its box
+                    self._muted.append(note)
+                    column.addWidget(note)
+        buttons = QHBoxLayout()
+        buttons.setContentsMargins(0, 0, 0, 0)
+        buttons.setSpacing(look_of.GAP)
+        self.create_button = QPushButton(texts["create"], self)
+        self.create_button.setObjectName("pushButton_agent_panels_create")
+        self.dismiss_button = QPushButton(texts["dismiss"], self)
+        self.dismiss_button.setObjectName("pushButton_agent_panels_dismiss")
+        for button in (self.create_button, self.dismiss_button):
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            buttons.addWidget(button)
+        buttons.addStretch(1)
+        column.addLayout(buttons)
+        self.result = _plain_label("", self)
+        self.result.setVisible(False)
+        column.addWidget(self.result)
+        self.create_button.clicked.connect(
+            lambda: None if self._done or not self.chosen() else self.create_requested.emit(self.chosen()))
+        self.dismiss_button.clicked.connect(lambda: None if self._done else self.dismiss_requested.emit())
+
+    @property
+    def done(self) -> bool:
+        return self._done
+
+    def chosen(self) -> List[int]:
+        """The ranks of the panels ticked."""
+        return [rank for rank, choice in enumerate(self.choices) if choice.isChecked()]
+
+    def _refresh(self) -> None:
+        if not self._done:
+            self.create_button.setEnabled(bool(self.chosen()))
+
+    def say(self, text: str) -> None:
+        """A line on the card, which stays open."""
+        self.result.setText(text)
+        self.result.setVisible(bool(text))
+
+    def finish(self, text: str) -> None:
+        """Made, dismissed or no longer valid: the boxes freeze as they were left, the buttons go, ``text`` stays."""
+        self._done = True
+        for choice in self.choices:
+            choice.setEnabled(False)
+        for button in (self.create_button, self.dismiss_button):
+            button.setEnabled(False)
+            button.setVisible(False)
+        self.say(text)
+
+    def restyle(self, palette: dict, dark: bool) -> None:
+        _sheet(self, look_of.frame(look_of.OFFER, "frame_agent_panels", palette, dark))
+        _sheet(self.heading, look_of.text("title", palette, dark))
+        for choice in self.choices:
+            _sheet(choice, f"font-size: {look_of.FONT_BODY}px; color: {palette['fm_text']}; spacing: {look_of.GAP}px;")
+        for label in self._muted + [self.result]:
+            _sheet(label, look_of.text("consequence", palette, dark))
+        _sheet(self.create_button, look_of.button(look_of.PRIMARY, palette, dark))
+        _sheet(self.dismiss_button, look_of.button(look_of.REFUSE, palette, dark))
+
+
 # The answers of a card of the permissions, in the order they are offered. ``no`` and ``once`` are always there; the
 # others only when the call can be allowed that way (core/agent/permissions.py, ``PermissionPolicy.answers_offered``).
 ANSWER_NO, ANSWER_ONCE, ANSWER_REST, ANSWER_CONVERSATION, ANSWER_ALWAYS = "no", "once", "rest", "conversation", "always"
@@ -1533,6 +1624,14 @@ class AgentThread(QScrollArea):
         card = SettingsCard(texts, lines, reason, self._content, offer)
         plain = "\n".join([texts["heading"], *(f"   {line}" for line in lines)] + ([f"   {reason}"] if reason else []))
         self._append(_Item(card, plain, "settings", card.restyle))
+        self.end_answer()
+        return card
+
+    def add_panels_card(self, texts: dict, proposals) -> "PanelsCard":
+        """Custom panels proposed for the project, to create (PanelsCard); the caller listens to its signals."""
+        card = PanelsCard(texts, proposals, self._content)
+        plain = "\n".join([texts["heading"], *(f"   {title}: {reason}" for title, reason, _widgets in proposals)])
+        self._append(_Item(card, plain, "panels", card.restyle))
         self.end_answer()
         return card
 

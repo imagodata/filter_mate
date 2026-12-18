@@ -109,12 +109,13 @@ def test_the_bar_of_a_custom_panel_holds_its_commands(layout_editor):
     menu = editor.panel_menu()
     found = actions(menu)
     assert set(found) == {
+        "action_panel_mate_none", "action_panel_mate_new",  # « Opens with »
         "action_layout_panel_add_widget", "action_layout_panel_rename", "action_layout_panel_duplicate",
         "action_layout_panel_move", "action_layout_panel_layout_rows", "action_layout_panel_layout_groups",
-        "action_layout_panel_delete", "action_layout_every_panel"}
-    assert found["action_layout_panel_layout_rows"].isChecked()
-    found["action_layout_panel_layout_groups"].trigger()
-    assert ctrl.modules()[0].get("layout") == "groups" and editor.is_editing("module_m1")
+        "action_layout_panel_auto", "action_layout_panel_zoom", "action_layout_panel_delete", "action_layout_every_panel"}
+    assert found["action_layout_panel_layout_groups"].isChecked()
+    found["action_layout_panel_layout_rows"].trigger()
+    assert ctrl.modules()[0].get("layout") == "rows" and editor.is_editing("module_m1")
     opened = []
     ctrl.edit_widget = lambda module_id, row_id="", kind="": opened.append((module_id, row_id, kind))
     found["action_layout_panel_add_widget"].trigger()
@@ -202,6 +203,27 @@ def test_the_editor_of_a_new_widget_starts_with_the_kind_it_was_asked(monkeypatc
     plain.deleteLater()
 
 
+def test_a_new_chart_range_or_list_shows_its_name_until_the_box_is_changed(monkeypatch):
+    editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    project = types.SimpleNamespace(mapLayers=lambda: {})
+    for kind, named in (("values", True), ("range", True), ("chart", True), ("spatial", False)):
+        editor = editor_module.WidgetEditor(project=project, kind=kind)
+        assert editor.show_title.isChecked() is named and editor.description()["show_title"] is named, kind
+        editor.deleteLater()
+    editor = editor_module.WidgetEditor(project=project, kind="spatial")
+    editor.kind.setCurrentIndex(editor.kind.findData("chart"))  # the box follows the kind...
+    assert editor.show_title.isChecked()
+    editor.show_title.setChecked(False)
+    editor.kind.setCurrentIndex(editor.kind.findData("values"))  # ...until it is changed
+    assert not editor.show_title.isChecked()
+    editor.deleteLater()
+    monkeypatch.setattr(editor_module.store, "layer_of", lambda row, project=None: None)
+    for stored, named in (({"kind": "chart", "field": "n"}, True), ({"kind": "chart", "show_title": False}, False)):
+        editor = editor_module.WidgetEditor(stored, project=project)  # a widget edited keeps what it has
+        assert editor.show_title.isChecked() is named
+        editor.deleteLater()
+
+
 def test_a_panel_with_rows_shows_neither_the_empty_words_nor_the_starters(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
     dock.show()
@@ -236,6 +258,9 @@ def fake_layers(monkeypatch, editor_module):
 
         def isNumeric(self):  # noqa: N802 - QGIS name
             return self._numeric
+
+        def type(self):
+            return 6 if self._numeric else 10  # a number, a text
 
     class Layer:
         def __init__(self, name, fields):
@@ -322,18 +347,18 @@ def test_the_creation_dialog_asks_a_title_a_model_and_an_icon(layout_editor):
     fields = [dialog.form.itemAt(row, QtWidgets.QFormLayout.ItemRole.FieldRole).widget()
               for row in range(dialog.form.rowCount())]
     assert fields == [dialog.title, dialog.source, dialog.icon]
-    assert [dialog.source.itemData(n) for n in range(dialog.source.count())] == ["__rows__", "__groups__", "m1"]
+    assert [dialog.source.itemData(n) for n in range(dialog.source.count())] == ["__groups__", "__rows__", "m1"]
     assert dialog.widget_editor.isHidden() and dialog.fields_area.isHidden() and not save.isEnabled()
     dialog.title.setText("Réseau")
     assert save.isEnabled()
-    dialog.source.setCurrentIndex(dialog.source.findData("__groups__"))
+    dialog.source.setCurrentIndex(dialog.source.findData("__rows__"))
     assert dialog.icon.select("layers.png")
     assert dialog.description() == dict(title="Réseau", source_id="", icon="layers.png", place="bottom",
-                                        layout="groups", widget=None)
+                                        layout="rows", widget=None)
     dialog.submitted.emit()
     created = ctrl.modules()[-1]
     assert (created["title"], created["icon"], created.get("layout"), created["rows"]) == (
-        "Réseau", "layers.png", "groups", [])
+        "Réseau", "layers.png", "rows", [])
     assert editor.is_editing("module_" + created["id"])
 
 
@@ -497,7 +522,7 @@ def test_a_panel_that_filters_is_deleted_from_its_session_which_ends_first(layou
     runner = importlib.import_module(PKG + ".adapters.modules.runner")
     seen = []
 
-    def unfilter(module, project=None):
+    def unfilter(module, project=None, **_asked):
         seen.append((module["id"], editor.editing))  # nothing unfilters during a session
         return types.SimpleNamespace(error="")
 
@@ -547,19 +572,21 @@ def _chip_menu(dock, key):
 
 def test_the_chip_of_a_custom_panel_places_it_and_leads_to_its_session(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
-    assert _chip_menu(dock, "module_m1") == ["action_section_edit_layout", "action_section_move"]
+    # Deleted from its chip too, not only from its bar; « Opens with » says the panel it makes a duo with.
+    placed = ["action_section_move", "action_section_delete", "action_section_mates"]
+    assert _chip_menu(dock, "module_m1") == ["action_section_edit_layout"] + placed
     assert editor.begin_panel("module_m1")
-    assert _chip_menu(dock, "module_m1") == ["action_section_edit_done", "action_section_edit_discard",
-                                             "action_section_move"]
+    assert _chip_menu(dock, "module_m1") == ["action_section_edit_done", "action_section_edit_discard"] + placed
     editor.finish()
     assert editor.begin_panel("filtering")  # the session of another panel: this one can still have its own
-    assert _chip_menu(dock, "module_m1") == ["action_section_edit_layout", "action_section_move"]
+    assert _chip_menu(dock, "module_m1") == ["action_section_edit_layout"] + placed
 
 
 def test_the_chip_keeps_the_commands_of_its_panel_where_no_bar_can_offer_them(layout_editor, monkeypatch):
     import json
     editor, ctrl, state, project, dock, entries = layout_editor
-    properties = ["action_section_move", "action_section_rename", "action_section_duplicate", "action_section_delete"]
+    properties = ["action_section_move", "action_section_rename", "action_section_duplicate", "action_section_delete",
+                  "action_section_mates"]
     assert editor.begin()  # every panel: the bar has no menu of a panel
     assert editor.panel_menu() is None
     assert _chip_menu(dock, "module_m1") == ["action_section_edit_done", "action_section_edit_discard"] + properties

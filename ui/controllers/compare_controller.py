@@ -31,7 +31,7 @@ from qgis.PyQt.QtWidgets import QMenu, QPushButton
 
 from ...adapters.qgis.compare_swipe import CompareSession, MapWatch, map_state
 from ...core.domain.compare_states import (BeforeMap, MapState, from_cross_operation, map_from_history_entry,
-                                           map_from_operation, map_from_pin)
+                                           map_from_operation, map_from_operations, map_from_pin)
 from ..layout.action_bar_manager import even_action_spacing
 
 logger = logging.getLogger("FilterMate.compare")
@@ -295,11 +295,8 @@ class CompareController(QObject):
         modules = getattr(dock, "_fm_modules", None)
         owns = getattr(modules, "owns_actions", None)
         if callable(owns) and owns() is True:
-            module_id = modules.active_id()
-            from ...core.modules.model import history_key
-            from ...core.services.cross_filter_service import get_cross_filter_service
-            operation = get_cross_filter_service().history.peek_undo(history_key(module_id))
-            return map_from_operation(operation) if operation is not None else BeforeMap()
+            undone = modules.steps()[0]  # the two steps of a duo filtered at once, the newest first
+            return map_from_operations(undone[::-1]) if undone else BeforeMap()
         coverage = getattr(self._integration, "coverage_controller", None) if self._integration is not None else None
         layer = getattr(coverage, "active_layer", None) if coverage is not None else None
         if layer is not None:

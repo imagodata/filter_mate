@@ -34,7 +34,6 @@ from .agent_thread import DONE_COLOR, AgentThread, ElidedButton, ElidedLabel, pl
 from .agent_activity import AgentActivityIcon, phase_label
 from .agent_area_menu import AreaMenu
 from .bubble_menu import CURSOR, BubbleMenu, bubble
-from .agent_widgets_strip import WidgetsStrip
 from ...core.agent.example_prompts import (
     CATALOG as EXAMPLE_CATALOG, DATA, Facts, SHOWN as EXAMPLES_SHOWN, adjust as adjust_examples, pick as pick_examples,
 )
@@ -1099,9 +1098,6 @@ class AgentPanel(QFrame):
         layout.setSpacing(6)
         layout.addWidget(self.progress)  # a thin bar under the header while the agent works (mockup)
         layout.addWidget(self.stack, 1)
-        # The widgets the agent made for the user: they stay in view while the conversation scrolls.
-        self.widgets_strip = WidgetsStrip(self)
-        layout.addWidget(self.widgets_strip)
         layout.addLayout(actions)
         layout.addWidget(self.queue_row)
         layout.addLayout(ask)
@@ -1712,10 +1708,12 @@ class AgentPanel(QFrame):
             self.recipe_steps_view.setVisible(False)
             return
         shown = recipe["steps"][:MAX_RECIPE_STEPS_SHOWN]
-        text = "\n".join(f"{number}. {step['label']}" for number, step in enumerate(shown, 1))
+        lines = [f"{number}. {step['label']}" for number, step in enumerate(shown, 1)]
         if len(recipe["steps"]) > MAX_RECIPE_STEPS_SHOWN:
-            text += f"\n(+{len(recipe['steps']) - MAX_RECIPE_STEPS_SHOWN})"
-        self.recipe_steps_view.setPlainText(text)
+            lines.append(f"(+{len(recipe['steps']) - MAX_RECIPE_STEPS_SHOWN})")
+        if collection := recipe.get("collection"):
+            lines.extend(("", _tr("Source collection · {} · {}").format(collection["id"], collection["revision"])))
+        self.recipe_steps_view.setPlainText("\n".join(lines))
         self.recipe_steps_view.setVisible(True)
         problem = recipe.get("live_problem", "")
         live.setChecked(bool(recipe.get("live")))
@@ -1849,8 +1847,6 @@ class AgentPanel(QFrame):
         """Icons and colors of the current theme, as the mockup draws them."""
         dark = self._dark()
         palette = self._tokens()
-        if hasattr(self, "widgets_strip"):
-            self.widgets_strip.refresh_look()
         muted = palette["fm_text_muted"]
         self.destination.setStyleSheet(f"color: {muted};")
         stopping = self._working and not self.input.text().strip()
@@ -2997,6 +2993,13 @@ class AgentPanel(QFrame):
         """A change of the settings of FilterMate asked in the thread, with Apply and Cancel (agent_thread)."""
         self._show_conversation()
         card = self.thread.add_settings_card(texts, lines, reason, offer)
+        self._in_answer = False
+        return card
+
+    def add_panels_card(self, texts: dict, proposals):
+        """Custom panels proposed for the project, with Create and Dismiss (agent_thread.PanelsCard)."""
+        self._show_conversation()
+        card = self.thread.add_panels_card(texts, proposals)
         self._in_answer = False
         return card
 

@@ -23,7 +23,9 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 RAIL_CHIP = "pushButton_rail_section"  # the chips of ui/widgets/section_rail.py: sized by their rail, not here
-RAIL_ACTIONS = ("pushButton_module_create",)  # the actions beside the chips: the height of their rail
+# The actions beside the chips: the height of their rail
+RAIL_ACTIONS = ("pushButton_module_create", "pushButton_rail_more", "pushButton_duo_list", "pushButton_duo_create")
+HALF_BUTTONS = "pushButton_half_"  # those of the line above each half (ui/widgets/half_header.py): its height
 
 
 class ButtonStyler(StylerBase):
@@ -245,7 +247,11 @@ class ButtonStyler(StylerBase):
             set_cursor_intent(button, Qt.CursorShape.PointingHandCursor)
             if button.objectName() == 'collapseButton' or type(button).__name__ == 'QgsGroupBoxCollapseButton':
                 continue  # group arrows: sized with the title band (ui/layout/mockup_layout.py)
-            button.setMinimumHeight(self._get_height('tool'))
+            # Inside a field (the arrows of a list of features, the ε of an expression): never taller than the
+            # field, which cut their lower border.
+            holder = button.parentWidget()
+            most = holder.maximumHeight() if holder is not None else self._get_height('tool')
+            button.setMinimumHeight(min(self._get_height('tool'), most))
 
     def _sizes_itself(self, button: QPushButton) -> bool:
         """Whether ``button`` keeps the size its owner gave it.
@@ -255,7 +261,8 @@ class ButtonStyler(StylerBase):
         minimum height of a standard button made the layout button twice as high as the float and close
         buttons beside it, and the creation button higher than its rail.
         """
-        if button.objectName() == RAIL_CHIP or button.objectName() in RAIL_ACTIONS:
+        if (button.objectName() == RAIL_CHIP or button.objectName() in RAIL_ACTIONS
+                or button.objectName().startswith(HALF_BUTTONS)):
             return True
         bar = getattr(self.dockwidget, "_fm_title_bar", None)
         try:
@@ -320,8 +327,6 @@ class ButtonStyler(StylerBase):
         Update visual states of buttons.
 
         Synchronizes button visual states with their logical states:
-        - Checked state styling
-        - Enabled/disabled styling
         - Flat mode based on check state
 
         Extracted from filter_mate_dockwidget.py lines 6202-6245.
@@ -333,10 +338,8 @@ class ButtonStyler(StylerBase):
             # Update flat state based on checked state
             if button.isCheckable():
                 button.setFlat(not button.isChecked())
-
-            # Update enabled state visual
-            if not button.isEnabled():
-                button.setStyleSheet(self._theme_colors_only(self._get_disabled_style()))
+        # A disabled button looks as the style sheet says: a style of its own drew a grey box on those that were
+        # disabled when the dock opened.
 
     def _get_action_buttons(self) -> List[QPushButton]:
         """Get list of action buttons from dockwidget."""
@@ -494,25 +497,6 @@ class ButtonStyler(StylerBase):
                 }
                 QPushButton:hover {
                     background-color: #e9ecef;
-                }
-            """
-
-    def _get_disabled_style(self) -> str:
-        """Get CSS for disabled buttons."""
-        if self.is_dark_theme():
-            return """
-                QPushButton:disabled {
-                    background-color: #2d2d2d;
-                    color: #666666;
-                    border-color: #444444;
-                }
-            """
-        else:
-            return """
-                QPushButton:disabled {
-                    background-color: #e9ecef;
-                    color: #adb5bd;
-                    border-color: #dee2e6;
                 }
             """
 

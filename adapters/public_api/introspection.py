@@ -215,7 +215,10 @@ def describe_layer(reference: str) -> Optional[Dict[str, Any]]:
         details.update(_vector_details(layer))
         details.update({'joins': _joins(layer), 'relations': _relations(layer), **edit_state(layer)})
     elif kind is LayerKind.RASTER:
+        from ..qgis.stream_copy import is_rendered_map_copy
         details.update(_raster_details(layer))
+        if is_rendered_map_copy(layer):
+            details['rendered_map_copy'] = True
     elif kind is LayerKind.POINT_CLOUD:
         details.update(_point_cloud_details(layer))
     from ..agent.source_metadata import sources_of

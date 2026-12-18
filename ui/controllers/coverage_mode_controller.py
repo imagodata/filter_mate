@@ -22,7 +22,8 @@ import logging
 import math
 from collections import OrderedDict
 from contextlib import contextmanager
-from typing import Any, Dict, List, Optional, Tuple, TYPE_CHECKING
+from functools import partial
+from typing import Any, Callable, Dict, List, Optional, Tuple, TYPE_CHECKING
 
 from .base_controller import BaseController
 
@@ -183,9 +184,9 @@ class CoverageModeController(BaseController):
         self._raster_surface_task: Any = None
         self._raster_sample_users: Dict[str, int] = {}
         self._retired_raster_samples: set = set()
-        self._stats_watched: set = set()  # point cloud layer ids whose statistics signal is connected
-        # layer id -> (layer, slot) of those connections: disconnected at teardown (2026-10-17)
-        self._stats_slots: Dict[str, Tuple[Any, Any]] = {}
+        # point cloud layer id -> StatisticsWatch of its statistics: stopped at teardown (2026-10-17)
+        self._stats_watches: Dict[str, Any] = {}
+        self._cloud_slots: Dict[str, Tuple[Any, Dict[str, Callable]]] = {}  # layer id -> the cloud, its slots by signal
         self._button_slots: List[Tuple[Any, Any]] = []
         # Vector sources: one entry per vector filter run, with the cross operation it recorded (if any).
         self._linked_runs: Dict[str, List[_LinkedRun]] = {}
@@ -280,8 +281,7 @@ class CoverageModeController(BaseController):
         self._detected = None
         self._pc_footprints.clear()
         self._pc_reader = None
-        self._stats_watched.clear()  # the same ids come back with new layers when the project is opened again
-        self._stats_slots.clear()  # their layers are gone
+        self._disconnect_point_cloud_statistics()  # the same ids come back with new layers when it is opened again
         self._schedule_cache_tidy()
 
     def _on_layers_removed(self, layer_ids) -> None:
@@ -293,8 +293,7 @@ class CoverageModeController(BaseController):
             self._linked_runs.pop(layer_id, None)
             self._linked_redo.pop(layer_id, None)
             self._panel_states.pop(layer_id, None)
-            self._stats_watched.discard(layer_id)
-            self._stats_slots.pop(layer_id, None)
+            self._forget_statistics(layer_id)
         for key in [key for key in self._pc_footprints if key[0] in layer_ids]:
             del self._pc_footprints[key]
         self._schedule_cache_tidy()  # runs once the layers are gone
@@ -602,6 +601,9 @@ class CoverageModeController(BaseController):
         self._call(self._coverage_spin, 'setVisible', False)
         self._active_layer = None
         self._kind = None
+        sync = getattr(self.dockwidget, '_sync_choice_card', None)
+        if callable(sync):
+            sync()  # the group of EXPLORING in use now, which may not be the one left for the raster
         logger.debug("[FM5] coverage mode deactivated")
 
     def _leave_layer(self) -> None:
@@ -726,7 +728,15 @@ class CoverageModeController(BaseController):
         editor = getattr(self.dockwidget, '_fm_layout_editor', None)
         if editor is not None:
             editor.exploring_panels_ready()
+        native = getattr(self.dockwidget, '_fm_native', None)
+        if native is not None:
+            native.place_coverage()  # as the cards of a vector layer
         return True
+
+    def coverage_panels(self) -> Dict[str, Any]:
+        """``{kind: panel}`` of the raster and of the point cloud, once they are built."""
+        panels = {'raster': self._raster_panel, 'point_cloud': self._pc_panel}
+        return {kind: panel for kind, panel in panels.items() if panel is not None}
 
     def _extras_call(self, method: str, *args) -> None:
         """Run a :class:`CoverageDockExtras` method; the dock additions never break the mode."""
@@ -760,6 +770,10 @@ class CoverageModeController(BaseController):
     def note_exploring_selection(self, layer_id: str, groupbox: str, count: int) -> None:
         """Features of the vector EXPLORING selection, for the strip above FILTERING."""
         self._extras_call('note_vector_selection', layer_id, groupbox, count)
+
+    def forget_exploring_selection(self, layer_id: str, groupbox: str) -> None:
+        """The expression of a vector EXPLORING group changed: the strip above FILTERING reads it again."""
+        self._extras_call('forget_vector_selection', layer_id, groupbox)
 
     def _ensure_coverage_spin(self) -> None:
         """Add the "minimum coverage" box next to the geometric predicates combo."""
@@ -1261,7 +1275,7 @@ class CoverageModeController(BaseController):
             if derivative.is_terrain:
                 cached = derivative_histogram(self._base_raster(layer), band, derivative, bins=64)
             else:
-                cached = band_histogram(self._base_raster(layer), band, bins=64)
+                cached = band_histogram(self._base_raster(layer), band)
             if cached[0]:  # statistics unavailable (yet): read them again next time
                 self._histogram_cache[key] = cached
             while len(self._histogram_cache) > HISTOGRAM_CACHE_SIZE:
@@ -1956,6 +1970,7 @@ class CoverageModeController(BaseController):
             kept = self._pc_panel.point_counts()[0] if keep_kept and hasattr(self._pc_panel, 'point_counts') else None
             summary = read_point_cloud_summary(layer)
             self._pc_panel.populate(summary)
+            self._color_point_cloud_classes(layer)
             self._pc_panel.set_current_subset(layer.subsetString())
             self._pc_panel.set_point_counts(kept, getattr(summary, 'point_count', None))
             reason = pdal_cli.copc_unavailable_reason()
@@ -1975,24 +1990,69 @@ class CoverageModeController(BaseController):
     def _watch_point_cloud_statistics(self, layer: Any) -> None:
         """Refresh the panel when QGIS finishes the statistics of the layer (computed in the background
         after loading: until then only some attributes, often Z alone, have a range)."""
-        signal = getattr(layer, 'statisticsCalculationStateChanged', None)
-        if signal is None or layer.id() in self._stats_watched:
-            return
         layer_id = layer.id()
-        slot = lambda *_args, lid=layer_id: self._on_point_cloud_statistics(lid)  # noqa: E731
-        signal.connect(slot)
-        self._stats_watched.add(layer_id)
-        self._stats_slots[layer_id] = (layer, slot)
+        if getattr(layer, 'statisticsCalculationStateChanged', None) is None or layer_id in self._stats_watches:
+            return
+        from ...adapters.qgis.point_cloud_layer_adapter import StatisticsWatch
+        self._stats_watches[layer_id] = StatisticsWatch(layer, partial(self._on_point_cloud_statistics, layer_id))
+        slots = {}
+        for name, follow in (('subsetStringChanged', self._on_point_cloud_subset),
+                             ('rendererChanged', self._on_point_cloud_renderer),
+                             ('styleChanged', self._on_point_cloud_renderer)):  # a class unticked in the legend
+            signal = getattr(layer, name, None)
+            if signal is not None:
+                slots[name] = partial(follow, layer_id)
+                signal.connect(slots[name])
+        self._cloud_slots[layer_id] = (layer, slots)
+
+    def _forget_statistics(self, layer_id: str) -> None:
+        watch = self._stats_watches.pop(layer_id, None)
+        if watch is not None:
+            watch.stop()
+        layer, slots = self._cloud_slots.pop(layer_id, (None, {}))
+        for name, slot in slots.items():
+            try:
+                getattr(layer, name).disconnect(slot)
+            except (RuntimeError, TypeError, AttributeError):  # layer deleted
+                pass
+
+    def _on_point_cloud_subset(self, layer_id: str) -> None:
+        """The filter of the cloud changed elsewhere (a panel of the user, the agent, the layer properties): the strip
+        of EXPLORING says the one it has. Not the live preview, which is no filter yet."""
+        layer = self._active_layer
+        try:
+            if layer is not None and layer.id() == layer_id and self._preview_base_subset is None:
+                self._refresh_counts(layer)
+        except RuntimeError:  # layer deleted
+            pass
+
+    def _on_point_cloud_renderer(self, layer_id: str) -> None:
+        """The map draws the cloud another way: the classes of EXPLORING follow its legend, as those of the panels."""
+        layer = self._active_layer
+        try:
+            if layer is not None and layer.id() == layer_id and self._pc_panel is not None:
+                self._color_point_cloud_classes(layer)
+        except RuntimeError:  # layer deleted
+            pass
+
+    def _color_point_cloud_classes(self, layer: Any) -> None:
+        if hasattr(self._pc_panel, 'set_class_colors'):
+            from ...adapters.modules.cloud_rows import value_colors
+            self._pc_panel.set_class_colors(value_colors(layer, 'Classification'))  # those of the panels too
+
+    def leave_preview(self, layer_ids) -> None:
+        """Take back the live preview of a point cloud before another part of FilterMate filters it."""
+        layer = self._active_layer
+        try:
+            if layer is not None and self._preview_base_subset is not None and layer.id() in layer_ids:
+                self._stop_preview(layer)
+        except RuntimeError:  # layer deleted
+            pass
 
     def _disconnect_point_cloud_statistics(self) -> None:
         """Teardown: the point cloud layers outlive the controller; their statistics signal must not call it."""
-        for layer, slot in list(self._stats_slots.values()):
-            try:
-                layer.statisticsCalculationStateChanged.disconnect(slot)
-            except (TypeError, RuntimeError, AttributeError):  # not connected / layer deleted
-                pass
-        self._stats_slots.clear()
-        self._stats_watched.clear()
+        for layer_id in list(self._stats_watches):
+            self._forget_statistics(layer_id)
 
     def _on_point_cloud_statistics(self, layer_id: str) -> None:
         try:
@@ -2047,15 +2107,16 @@ class CoverageModeController(BaseController):
         self._hide_derivative_preview()  # its grids stay cached: the same layer comes back without a read
         if self._expression_timer is not None:
             self._expression_timer.stop()
+        # No preview any more before the filter goes back: the cloud then says its counts (_on_point_cloud_subset).
+        base, self._preview_base_subset = self._preview_base_subset, None
         try:
             if self._kind is LayerKind.RASTER:
                 from ...adapters.qgis.coverage_layers.raster_adapter import clear_selection_preview
                 clear_selection_preview(layer)
-            elif self._preview_base_subset is not None:
-                layer.setSubsetString(self._preview_base_subset)
+            elif base is not None:
+                layer.setSubsetString(base)
         except Exception as exc:
             logger.debug(f"[FM5] preview not cleared: {exc}")
-        self._preview_base_subset = None
         self._preview_active = False
         self._set_selecting_checked(False)
         if self._kind is LayerKind.RASTER:
@@ -3830,7 +3891,7 @@ class CoverageModeController(BaseController):
             return
         # Same rule as FilterMateApp.update_undo_redo_buttons: Undo / Redo only on the FILTERING tab.
         sections = getattr(dw, '_fm_sections', None)
-        current_filtering = (sections.bottom_key() == 'filtering' if sections is not None
+        current_filtering = (getattr(sections, 'acting_key', sections.bottom_key)() == 'filtering' if sections is not None
                              else getattr(dw, 'tabTools_current_index', 0) == 0)
         on_filtering = (current_filtering
                         or getattr(dw, 'filtering_detached', False) is True)  # FILTERING in its own panel

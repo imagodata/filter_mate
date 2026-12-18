@@ -64,6 +64,8 @@ class FakeRequest:
 
 class FakeLayer(QtCore.QObject):
     made = 0
+    dataChanged = QtCore.pyqtSignal()
+    layerModified = QtCore.pyqtSignal()
 
     def __init__(self, name="Zones", layer_id="Z", subset="", fields=("id", "name"), remote=False):
         super().__init__()
@@ -102,6 +104,12 @@ class FakeLayer(QtCore.QObject):
 
     def getFeature(self, fid):  # noqa: N802 - QGIS name
         return FakeFeature(fid)
+
+    def featureCount(self):  # noqa: N802 - QGIS name
+        return len(self.getFeatures())
+
+    def displayExpression(self):  # noqa: N802 - QGIS name
+        return ""
 
 
 class FakeFeaturePicker(QtWidgets.QWidget):
@@ -261,9 +269,9 @@ def press(widget):
     QTest.mouseClick(widget, QtCore.Qt.MouseButton.LeftButton)
 
 
-def key(widget):
-    """The user types at ``widget``."""
-    QTest.keyClick(widget, QtCore.Qt.Key.Key_A)
+def key(widget, which=QtCore.Qt.Key.Key_A):
+    """The user presses a key at ``widget``."""
+    QTest.keyClick(widget, which)
 
 
 @pytest.fixture
@@ -282,6 +290,19 @@ def world(monkeypatch):
     monkeypatch.setattr(module, "clear_feature_picker_feature", lambda picker: setattr(picker, "fid", None))
     monkeypatch.setattr(module, "classify_layer", lambda layer: types.SimpleNamespace(
         is_remote_service=getattr(layer, "remote", False)))
+    # The features by name, as QGIS reads them: their ids under the stage, by the name of each (``name_of``)
+    names = {}
+
+    def name_of(fid):
+        return names.get(fid, "F%d" % fid)
+
+    def ordered(layer, _expression):
+        fids = sorted((feature.id() for feature in layer.getFeatures()), key=lambda fid: (name_of(fid).casefold(), fid))
+        return fids, [name_of(fid) for fid in fids]
+
+    monkeypatch.setattr(module, "QgsApplication", types.SimpleNamespace(nullRepresentation=lambda: "NULL"))
+    monkeypatch.setattr(module, "ordered_features", ordered)
+    monkeypatch.setattr(module, "display_name", lambda layer, expression, fid: name_of(fid))
     made = []
 
     def build(row):
@@ -289,7 +310,7 @@ def world(monkeypatch):
         made.append(control)
         return control
 
-    yield types.SimpleNamespace(module=module, layers=layers, project=project, build=build)
+    yield types.SimpleNamespace(module=module, layers=layers, project=project, build=build, names=names)
     for control in made:
         try:
             control.deleteLater()
@@ -807,7 +828,9 @@ def test_the_user_acting_at_the_picker_is_heard_by_a_press_or_a_key(world):
     press(control.control.edit)  # the mouse
     control.control.pick(7)
     assert sent[-1]["chosen"] == [7] and control.applied["chosen"] == [7]
-    key(control.control.edit)  # the keyboard, then a clear (the button of the line edit is one of its children)
+    # The keyboard, then a clear (the button of the line edit is one of its children). A key that writes is a name
+    # being typed, which waits for Enter (test_panel_gestures_qt): this one moves in the text only.
+    key(control.control.edit, QtCore.Qt.Key.Key_End)
     control.control.defer(NullFeature(None))
     settle()
     assert sent[-1]["chosen"] == [] and control.applied["chosen"] == []
@@ -860,7 +883,7 @@ def test_a_widget_the_picker_makes_later_is_watched_too(world):
     late = QtWidgets.QLineEdit(control.control)  # a child made after the row was built
     QtWidgets.QApplication.sendPostedEvents(None, 0)
     settle()
-    key(late)
+    key(late, QtCore.Qt.Key.Key_End)  # a key that writes would be a name being typed, waiting for Enter
     control.control.pick(3)
     assert sent[-1]["chosen"] == [3]
 

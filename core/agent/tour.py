@@ -24,6 +24,7 @@ class DockFacts:
     # Each stack lists its sections in a rail of chips (ui/widgets/section_rail.py); False with the headers stacked
     # one above the other (APP.DOCKWIDGET.SECTION_HEADERS), which is told with the word "header".
     rail: bool = False
+    tabs: bool = False  # one row of tabs (ui/layout/duo_view.py); its halves have a header each, told as such
     panels: bool = False  # a section can be shown in its own panel of QGIS (ui/layout/section_panels.py)
     apart: Tuple[str, ...] = ()  # the sections that are in their own panel
     can_move: bool = False  # one more section can leave the panel
@@ -36,8 +37,8 @@ def steps(facts: DockFacts) -> List[Tuple[str, str]]:
     A section turned off is not described: one line names those that are, and the setup that brings them back.
     The links move the sections only when there is something to move."""
     told: List[Tuple[str, str]] = [(TEXT, "intro")]
-    if facts.rail:
-        told.append((TEXT, "rail"))
+    if facts.rail or facts.tabs:
+        told.append((TEXT, "rail" if facts.rail else "tabs"))
     told += [(TEXT, key) for key in SECTIONS if key not in facts.off]
     if any(key in MAY_BE_OFF for key in facts.off):
         told.append((TEXT, "off"))

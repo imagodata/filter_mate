@@ -1,4 +1,4 @@
-"""Widget text values on real subset providers: dashboard/API, reflection, panel passes and Unfilter (audit W12).
+"""Widget text values on real subset providers: a 5.1 dashboard opened as a panel, panel passes and Unfilter (W12).
 
     docker run --rm --network none -v "$PWD:/src:ro" qgis/qgis:ltr \
         python3 /src/tests/qgis_headless/check_widget_provider_literals.py
@@ -11,7 +11,6 @@ from pathlib import Path
 import sys
 import tempfile
 import traceback
-from types import SimpleNamespace
 import uuid
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -81,29 +80,38 @@ def layers(project):
 
 def main():
     from filter_mate.adapters.agent import agent_widgets as widgets
-    from filter_mate.adapters.modules import runner, store
+    from filter_mate.adapters.modules import dashboard, runner, store
     from filter_mate.adapters.modules.panel_pass import PanelPass
-    from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
+    from filter_mate.core.agent.widgets import dumps, layer_conditions, make, recomposed
     from filter_mate.core.modules import kinds, model
 
     print(f"QGIS {Qgis.QGIS_VERSION}", flush=True)
     project = QgsProject.instance()
-    api = FilterMatePublicAPI(SimpleNamespace())
     found = layers(project)
     for label, layer in found:
         check(f"{label}: fixture opens with all values", layer.isValid() and len(ids(layer)) == len(TEXT) + 1)
         assert layer.isValid(), layer.error().message()
         project.addMapLayer(layer)
-        original = widgets.make([], "values", layer.id(), layer.name(), field="nom", values=TEXT + ["other"])
+        original = make([], "values", layer.id(), layer.name(), field="nom", values=TEXT + ["other"])
         for index, value in enumerate(TEXT, 1):
-            assert layer.setSubsetString(BASE)
+            # The dashboard of 5.1 as it left the project: its widget kept, its condition on the layer.
             picked = dict(original, chosen=[value])
-            error = widgets.apply_layer([], [picked], layer.id(), public_api=api)
-            dashboard = not error and ids(layer) == [index]
-            widgets.write_widgets([picked])
-            reflected = not widgets.release_layer(layer.id()) and widgets.read_widgets()[0]["chosen"] == [value]
-            error = widgets.apply_layer([picked], [], layer.id(), public_api=api)
-            removed = not error and layer.subsetString() == BASE and len(ids(layer)) == len(TEXT) + 1
+            own = layer_conditions([picked], layer.id(), widgets.quote_field, widgets.value_quoter(layer))
+            assert layer.setSubsetString(recomposed(BASE, (), own))
+            held = layer.subsetString()
+            store.write_modules([])  # the panel of the value before is not one of those it opened with
+            project.writeEntry(dashboard.SCOPE, dashboard.KEY, dumps([picked]))
+            converted = dashboard.convert(project)
+            made = (store.read_modules(project) or [{}])[-1]
+            conversion = (converted and not project.readEntry(dashboard.SCOPE, dashboard.KEY, "")[1]
+                          and layer.subsetString() == held and ids(layer) == [index]
+                          and [row.get("chosen") for row in made.get("rows", ())] == [[value]]
+                          and runner.state_of(made, project) == "applied")
+            undone = runner.unfilter(made, project) if made else None
+            removed = undone is not None and not undone.error and layer.subsetString() == BASE
+            runner.forget(made.get("id", ""))
+            store.write_modules([])
+            assert layer.setSubsetString(BASE)
             module = model.make_module([], "Values")
             row = kinds.get("values").make(dict(id="m1.w1", kind="values", layer_id=layer.id(),
                                                  layer_name=layer.name(), field="nom", title=""), values=TEXT + ["other"])
@@ -120,17 +128,17 @@ def main():
             panel = not report.error and ids(layer) == [index]
             applied = dict(module, applied=report.applied, applied_settings=report.settings)
             store.write_modules([applied])
-            held = runner.state_of(applied, project) == "applied"
+            owned = runner.state_of(applied, project) == "applied"
             unfiltered = runner.unfilter(applied, project)
             released = not unfiltered.error and not unfiltered.skipped and layer.subsetString() == BASE
             runner.forget("m1")
             # Feature requests always evaluate QGIS, including on an SQL provider.
             request = QgsFeatureRequest().setFilterExpression('"nom" = ' + widgets.quote_value(value))
             requested = ids(layer, request) == [index]
-            checks = dict(dashboard=dashboard, reflection=reflected, remove=removed, panel=panel,
-                          ownership=held, unfilter=released, feature_request=requested)
-            check(f"{label} value {index}: dashboard, reflection, removal, panel, Unfilter and feature request",
-                  all(checks.values()), (checks, error, report.error))
+            checks = dict(conversion=conversion, remove=removed, panel=panel, ownership=owned, unfilter=released,
+                          feature_request=requested)
+            check(f"{label} value {index}: dashboard opened as a panel, its Unfilter, panel, Unfilter, feature request",
+                  all(checks.values()), (checks, held, report.error))
             operation.close()
         assert layer.setSubsetString("")
 

@@ -67,7 +67,9 @@ def rows(monkeypatch):
     layers = {layer.id(): layer for layer in (ZONES, CABLES)}
     stubs = {
         ".adapters.agent.agent_widgets": types.SimpleNamespace(
-            _plain=lambda value: value, quote_field=lambda field: '"' + field + '"', quote_value=repr),
+            _plain=lambda value: value, quote_field=lambda field: '"' + field + '"', quote_value=repr,
+            summary_expressions=MagicMock(side_effect=AssertionError("unexpected summary expression")),
+            value_quoter=lambda layer: repr),
         ".adapters.modules.store": types.SimpleNamespace(
             layer_of=lambda row, project=None: layers.get(row["layer_id"]) or next(
                 (layer for layer in layers.values() if layer.name() == row["layer_name"]), None)),
@@ -146,3 +148,27 @@ def test_create_row_spatial_refuses_a_web_service_source_with_its_reason(rows, m
     monkeypatch.setattr(rows, "classify_layer", lambda layer: remote)
     with pytest.raises(WidgetError, match="web service"):
         spatial(rows)
+
+
+def test_a_new_chart_range_or_list_shows_its_name_a_spatial_filter_does_not(rows, monkeypatch):
+    assert spatial(rows)["show_title"] is False
+    monkeypatch.setattr(rows, "summary_expressions", lambda layer, data="", label="": {})
+
+    class Numbers(FakeLayer):
+        def minimumValue(self, index):  # noqa: N802 - QGIS name
+            return 1
+
+        def maximumValue(self, index):  # noqa: N802 - QGIS name
+            return 9
+
+        def uniqueValues(self, index, limit):  # noqa: N802 - QGIS name
+            return {1, 9}
+
+    numbers = Numbers("numbers", "Numbers", [FakeField("n")])
+    monkeypatch.setattr(rows, "_layer", lambda ref, project, kind="": numbers)
+    modules = [model.make_module([], "Numbers")]
+    for kind, args in (("chart", dict(field="n")), ("range", dict(field="n")), ("values", dict(field="n"))):
+        row = rows.create_row(modules, "m1", kind, layer="numbers", project=MagicMock(), **args)
+        assert row["show_title"] is True, kind  # the agent and the dock alike, unless told otherwise
+        told = rows.create_row(modules, "m1", kind, layer="numbers", project=MagicMock(), show_title=False, **args)
+        assert told["show_title"] is False, kind

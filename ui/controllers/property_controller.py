@@ -517,6 +517,15 @@ class PropertyController(BaseController):
 
         logger.debug(f"_update_other_property: {property_path}, group_state={group_state}")
 
+        widget_type = widgets.get(
+            property_path[0].upper(), {}
+        ).get(property_path[1].upper(), {}).get("TYPE")
+
+        if not group_state and property_path != group_property and widget_type in ('QgsDoubleSpinBox', 'QgsSpinBox'):
+            # 2026-12-17: a number written before its key goes on (a favorite restores the distance, then the key): reset
+            # here, the favorite filtered without its distance. The key says what happens to it, on or off.
+            return False
+
         if not group_state:
             # Group disabled - reset to defaults
             if hasattr(dw, 'properties_group_state_reset_to_default'):
@@ -528,10 +537,6 @@ class PropertyController(BaseController):
         # Group enabled - update property
         if hasattr(dw, 'properties_group_state_enabler'):
             dw.properties_group_state_enabler(properties_tuples)
-
-        widget_type = widgets.get(
-            property_path[0].upper(), {}
-        ).get(property_path[1].upper(), {}).get("TYPE")
 
         current_value = layer_props.get(property_path[0], {}).get(property_path[1])
 
@@ -1087,6 +1092,10 @@ class PropertyController(BaseController):
                 # Audit 24/11 #9: clearValue() reads the clear value, it resets nothing. The widget kept the
                 # previous layer's buffer, which was then stored (and persisted) for the next layer.
                 widget.setValue(0.0)
+                project_layers[layer_id][property_path[0]][property_path[1]] = widget.value()
+
+            elif widget_type == 'QgsSpinBox':  # the segments of the buffer: those of a new layer (layer_management_task)
+                widget.setValue(5)
                 project_layers[layer_id][property_path[0]][property_path[1]] = widget.value()
 
             elif widget_type == 'LineEdit':

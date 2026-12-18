@@ -321,6 +321,10 @@ class RangeHistogramWidget(QWidget):
         """Smallest readable size of the plot."""
         return QSize(200, 72)
 
+    def has_bars(self) -> bool:
+        """Whether a histogram was given: without one the plot says « No histogram »."""
+        return any(self._counts)
+
     # === Geometry ===
 
     def _has_extent(self) -> bool:
@@ -345,7 +349,7 @@ class RangeHistogramWidget(QWidget):
             painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
             palette = self.palette()
             rect = self._plot_rect()
-            painter.fillRect(rect, palette.color(QPalette.ColorRole.Base))
+            self._paint_plot(painter, rect, palette)
             # the Active group: an inactive window (QGIS behind another one) greys the Highlight role on Windows
             accent = self._accent if self._accent is not None else palette.color(
                 QPalette.ColorGroup.Active, QPalette.ColorRole.Highlight)
@@ -373,11 +377,23 @@ class RangeHistogramWidget(QWidget):
                 if bar_height <= 0:
                     continue
                 left = rect.left() + index * bar_width
-                painter.fillRect(QRectF(left, rect.bottom() - bar_height, max(1.0, bar_width - gap), bar_height),
-                                 accent if inside[index] else muted)
+                bar = QRectF(left, rect.bottom() - bar_height, max(1.0, bar_width - gap), bar_height)
+                self._paint_bar(painter, bar, self._bar_color(index, inside[index], accent, muted))
             self._paint_handles(painter, rect, palette)
         finally:
             painter.end()
+
+    def _paint_plot(self, painter, rect, palette) -> None:
+        """The ground of the plot, under the bars."""
+        painter.fillRect(rect, palette.color(QPalette.ColorRole.Base))
+
+    def _bar_color(self, index: int, inside: bool, accent: 'QColor', muted: 'QColor') -> 'QColor':
+        """The colour of the bar of bin ``index``: the accent inside the range, grey outside."""
+        return accent if inside else muted
+
+    def _paint_bar(self, painter, rect: 'QRectF', color: 'QColor') -> None:
+        """One bar of the histogram."""
+        painter.fillRect(rect, color)
 
     def _paint_handles(self, painter, rect, palette) -> None:
         color = palette.color(QPalette.ColorRole.WindowText)

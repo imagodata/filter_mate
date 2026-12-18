@@ -32,7 +32,7 @@ from .base_controller import BaseController
 from ..widgets.custom_widgets import apply_feature_picker_fetch_limit, clear_feature_picker_feature
 from ...infrastructure.signal_utils import SignalBlocker
 from .mixins.layer_selection_mixin import LayerSelectionMixin
-from .selection_modes import group_for_count
+from .selection_modes import group_for_count, select_quietly
 
 try:
     from ...infrastructure.feedback import show_warning
@@ -1657,7 +1657,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 # First try to use saved FID from canvas selection (authoritative source)
                 if saved_fid is not None and saved_layer_id == self._dockwidget.current_layer.id():
                     try:
-                        feature = self._dockwidget.current_layer.getFeature(saved_fid)
+                        feature = self._choice_layer().getFeature(saved_fid)
                         if not feature or not feature.isValid():
                             feature = None
                             logger.debug(f"_compute_zoom_extent_for_mode: saved FID {saved_fid} not found, falling back to widget")
@@ -1673,7 +1673,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 if feature and feature.isValid():
                     # Reload feature to ensure geometry is available
                     try:
-                        reloaded = self._dockwidget.current_layer.getFeature(feature.id())
+                        reloaded = self._choice_layer().getFeature(feature.id())
                         if reloaded.isValid() and reloaded.hasGeometry() and not reloaded.geometry().isEmpty():
                             extent = reloaded.geometry().boundingBox()
                             features_found = 1
@@ -1750,7 +1750,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                                 request = QgsFeatureRequest(qgs_expr)
                                 # PERFORMANCE FIX: Limit features processed for extent calculation
                                 MAX_EXTENT_FEATURES = 5000  # Enough for good extent, prevents freeze
-                                for feat in self._dockwidget.current_layer.getFeatures(request):
+                                for feat in self._choice_layer().getFeatures(request):
                                     if feat.hasGeometry() and not feat.geometry().isEmpty():
                                         if extent.isEmpty():
                                             extent = feat.geometry().boundingBox()
@@ -1831,7 +1831,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                     request = QgsFeatureRequest(qgs_expr)
                     # PERFORMANCE FIX: Limit features fetched for zoom
                     request.setLimit(5000)  # Enough for zoom extent calculation
-                    features = list(self._dockwidget.current_layer.getFeatures(request))
+                    features = list(self._choice_layer().getFeatures(request))
                     logger.debug(f"zooming_to_features: Fetched {len(features)} features from expression")
             except Exception as e:
                 logger.warning(f"zooming_to_features: Failed to fetch features from expression: {e}")
@@ -1856,7 +1856,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
             else:
                 # Try to reload feature with geometry from layer
                 try:
-                    reloaded = self._dockwidget.current_layer.getFeature(feature.id())
+                    reloaded = self._choice_layer().getFeature(feature.id())
                     if reloaded.isValid() and reloaded.hasGeometry() and not reloaded.geometry().isEmpty():
                         features_with_geometry.append(reloaded)
                         logger.debug(f"Reloaded feature {feature.id()} with geometry for zoom")
@@ -1937,6 +1937,12 @@ class ExploringController(BaseController, LayerSelectionMixin):
             self._dockwidget.iface.mapCanvas().zoomToFeatureIds(self._dockwidget.current_layer, [feature.id() for feature in features_with_geometry])
 
         self._dockwidget.iface.mapCanvas().refresh()
+
+    def _choice_layer(self):
+        """The layer what is chosen is read from: the active one, or a copy of it without its filter while « Add »
+        offers what that filter hides (ui/controllers/whole_choices.py)."""
+        from .whole_choices import choice_layer
+        return choice_layer(self._dockwidget, self._dockwidget.current_layer)
 
     def get_current_features(self, use_cache: bool = True):
         """
@@ -2054,7 +2060,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
         # This is the authoritative source from canvas selection
         if is_selecting and saved_fid is not None and dw.current_layer and saved_layer_id == dw.current_layer.id():
             try:
-                input_feature = dw.current_layer.getFeature(saved_fid)
+                input_feature = self._choice_layer().getFeature(saved_fid)
                 if input_feature and input_feature.isValid():
                     logger.debug(f"_get_single_selection_features: Using saved FID {saved_fid} (is_selecting=True)")
                 else:
@@ -2086,7 +2092,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 and dw._last_single_selection_fid is not None
                     and dw.current_layer.id() == getattr(dw, '_last_single_selection_layer_id', None)):
                 try:
-                    recovered = dw.current_layer.getFeature(dw._last_single_selection_fid)
+                    recovered = self._choice_layer().getFeature(dw._last_single_selection_fid)
                     if recovered.isValid() and recovered.hasGeometry():
                         logger.info(f"SINGLE_SELECTION: Recovered feature id={dw._last_single_selection_fid}")  # nosec B608
                         input_feature = recovered
@@ -2119,7 +2125,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
         if input_feature and input_feature.isValid():
             try:
                 fid = input_feature.id()
-                reloaded = dw.current_layer.getFeature(fid)
+                reloaded = self._choice_layer().getFeature(fid)
                 if reloaded.isValid() and reloaded.hasGeometry():
                     logger.info(f"SINGLE_SELECTION: Reloaded feature id={fid} with geometry")  # nosec B608
                     # Save FID for future recovery
@@ -2295,7 +2301,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
             # Reload all features matching the custom expression
             try:
                 from ...adapters.native_filter.choice import features_matching
-                features = features_matching(self._dockwidget.current_layer, expression)
+                features = features_matching(self._choice_layer(), expression)
                 logger.debug(f"Custom expression matched {len(features)} features")
             except Exception as e:
                 logger.warning(f"Error evaluating custom expression '{expression}': {e}")
@@ -2315,7 +2321,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
                     # Reload feature from layer by ID for geometry
                     try:
-                        reloaded_feature = self._dockwidget.current_layer.getFeature(feature_id)
+                        reloaded_feature = self._choice_layer().getFeature(feature_id)
                         if reloaded_feature.isValid() and reloaded_feature.hasGeometry():
                             features = [reloaded_feature]
                             logger.debug(f"Reloaded feature {feature_id} with geometry")
@@ -2348,7 +2354,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                     # C++ object deleted - must reload from layer
                     logger.warning(f"Feature C++ object deleted, reloading from layer: {e}")
                     try:
-                        reloaded = self._dockwidget.current_layer.getFeature(input.id())
+                        reloaded = self._choice_layer().getFeature(input.id())
                         if reloaded.isValid():
                             input = reloaded
                             logger.info(f"Successfully reloaded deleted feature {input.id()}")
@@ -2391,7 +2397,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
                     # CRITICAL: Also reload feature to ensure geometry is available for zoom
                     try:
-                        reloaded_feature = self._dockwidget.current_layer.getFeature(input.id())
+                        reloaded_feature = self._choice_layer().getFeature(input.id())
                         if reloaded_feature.isValid() and reloaded_feature.hasGeometry():
                             features = [reloaded_feature]
                             logger.debug(f"Reloaded feature {input.id()} with geometry")
@@ -2419,7 +2425,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
                     # Reload feature from layer by ID for geometry
                     try:
-                        reloaded_feature = self._dockwidget.current_layer.getFeature(input.id())
+                        reloaded_feature = self._choice_layer().getFeature(input.id())
                         if reloaded_feature.isValid() and reloaded_feature.hasGeometry():
                             features = [reloaded_feature]
                         else:
@@ -2433,7 +2439,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 # CRITICAL: Reload feature from layer to ensure geometry is loaded
                 # QgsFeaturePickerWidget.featureChanged may emit features without geometry
                 try:
-                    reloaded_feature = self._dockwidget.current_layer.getFeature(input.id())
+                    reloaded_feature = self._choice_layer().getFeature(input.id())
                     if reloaded_feature.isValid() and reloaded_feature.hasGeometry():
                         features = [reloaded_feature]
                         logger.debug(f"Reloaded feature {input.id()} with geometry for tracking")
@@ -2537,7 +2543,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 if expression:
                     try:
                         from ...adapters.native_filter.choice import features_matching
-                        features = features_matching(self._dockwidget.current_layer, expression)
+                        features = features_matching(self._choice_layer(), expression)
                         logger.debug(f"Reloaded {len(features)} features from expression")
                     except Exception as e:
                         logger.warning(f"Could not reload features from expression: {e}")
@@ -2863,9 +2869,9 @@ class ExploringController(BaseController, LayerSelectionMixin):
         if len(features) == 0:
             logger.debug("handle_exploring_features_result: No features to process")
             # Clear selection if is_selecting is active
-            if layer_props.get("exploring", {}).get("is_selecting", False):
+            if layer_props.get("exploring", {}).get("is_selecting", False) and self._has_the_map():
                 if not getattr(dw, '_syncing_from_qgis', False):
-                    dw.current_layer.removeSelection()
+                    dw.current_layer.removeSelection()  # announced: the canvas draws the layer again
             return []
 
         # Sync QGIS selection when is_selecting is active
@@ -2873,18 +2879,14 @@ class ExploringController(BaseController, LayerSelectionMixin):
         is_selecting_from_props = layer_props.get("exploring", {}).get("is_selecting", False)
         is_selecting = is_selecting_from_props or is_selecting_from_button
 
-        if is_selecting:
+        if is_selecting and self._has_the_map():
             if not getattr(dw, '_syncing_from_qgis', False):
                 # FIX 2026-01-19 v4: Block selectionChanged signal during our selection update
                 # This prevents feedback loop where select() triggers selectionChanged
                 # which then resets the checkboxes via _sync_widgets_from_qgis_selection
                 try:
-                    # Block the selectionChanged signal temporarily
-                    with SignalBlocker(dw.current_layer):
-                        logger.debug("handle_exploring_features_result: Blocked layer signals")
-                        dw.current_layer.removeSelection()
-                        dw.current_layer.select([f.id() for f in features])
-                        logger.debug(f"handle_exploring_features_result: Synced QGIS selection ({len(features)} features)")
+                    select_quietly(dw.current_layer, [f.id() for f in features])
+                    logger.debug(f"handle_exploring_features_result: Synced QGIS selection ({len(features)} features)")
                 except Exception as e:
                     logger.warning(f"handle_exploring_features_result: Error syncing selection: {e}")
 
@@ -2908,6 +2910,11 @@ class ExploringController(BaseController, LayerSelectionMixin):
         dw._update_exploring_buttons_state()
 
         return features
+
+    def _has_the_map(self):
+        """Whether EXPLORING may change what is selected on the map (ui/layout/native_duo.py, ``selects``)."""
+        native = getattr(self._dockwidget, '_fm_native', None)
+        return native is None or bool(native.selects() and not native.expression_selects())
 
     def _note_selection_for_strip(self, feature_count, groupbox):
         """FilterMate 5: tell the selection strip above FILTERING how many features EXPLORING hands over."""
@@ -2994,7 +3001,11 @@ class ExploringController(BaseController, LayerSelectionMixin):
                     _safe_set_single_filter(_within_custom(expression) if expression else custom_filter)
                 elif checked is not False:
                     features, checked_expression = self.get_exploring_features(checked, True)
-                    if len(features) > 0 and checked_expression is not None:
+                    if len(features) == 1 and self._dockwidget.current_exploring_groupbox == "single_selection":
+                        # 2026-12-16: one feature clicked on the map is checked in the multiple list too: the single
+                        # list went down to that feature, and no other one could be chosen in it.
+                        _safe_set_single_filter(custom_filter)
+                    elif len(features) > 0 and checked_expression is not None:
                         _safe_set_single_filter(_within_custom(checked_expression))
                 elif custom_filter is not None:
                     _safe_set_single_filter(custom_filter)
@@ -3738,12 +3749,13 @@ class ExploringController(BaseController, LayerSelectionMixin):
         if configure is not None:
             configure()
 
-    def _sync_widgets_from_qgis_selection(self, selected_features=None) -> None:
+    def _sync_widgets_from_qgis_selection(self, selected_features=None, group=None) -> None:
         """
         Synchronize single and multiple selection widgets with QGIS selection.
 
         v3.1 Sprint 7: Migrated from dockwidget._sync_widgets_from_qgis_selection.
-        Opens Multiple if Single is active and several features are selected.
+        Opens Multiple if Single is active and several features are selected, or ``group`` when it is given (what
+        was chosen in a widget of a panel is not left behind a custom expression).
         """
         try:
             logger.info("🔄 _sync_widgets_from_qgis_selection CALLED")
@@ -3762,7 +3774,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
                     def deliver(features):
                         if self._dockwidget.current_layer is layer and list(layer.selectedFeatureIds()) == ids:
-                            self._sync_widgets_from_qgis_selection(features)
+                            self._sync_widgets_from_qgis_selection(features, group)
 
                     mode = self._read_mode(layer, request, self._dockwidget.tr("Selection"))
                     if mode == 'now':
@@ -3792,12 +3804,15 @@ class ExploringController(BaseController, LayerSelectionMixin):
             # which reset the checked items
             self._dockwidget._syncing_from_qgis = True
             try:
-                target = group_for_count(current_groupbox, selected_count)
+                target = group or group_for_count(current_groupbox, selected_count)
                 # Reconfiguring the active group can clear the multiple picker's checks.
                 if target != current_groupbox:
                     logger.info(f"  🔀 {selected_count} features from the map: {current_groupbox} -> {target}")
                     self._dockwidget._force_exploring_groupbox_exclusive(target)
                     self._configure_groupbox(target)
+
+                if group:
+                    self._forget_choice(empty=not selected_count)
 
                 # Sync both widgets (still under _syncing_from_qgis protection)
                 logger.info("  🔧 Syncing single selection widget...")
@@ -3829,6 +3844,22 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
         except Exception as e:
             logger.warning(f"Error in _sync_widgets_from_qgis_selection: {type(e).__name__}: {e}")
+
+    def _forget_choice(self, empty: bool) -> None:
+        """What EXPLORING held of the layer is replaced by a choice made in a widget of a panel: neither what was read
+        for the choice before, nor, once nothing is chosen (``empty``), what it keeps to find a lost choice again."""
+        dw = self._dockwidget
+        cache, layer_id = getattr(dw, '_exploring_cache', None), dw.current_layer.id()
+        if cache is not None:
+            for name in ('single_selection', 'multiple_selection', 'custom_selection'):
+                cache.invalidate(layer_id, name)
+        if not empty:
+            return
+        dw._last_single_selection_fid = dw._last_multiple_selection_fids = None
+        picker = dw.widgets["EXPLORING"]["MULTIPLE_SELECTION_FEATURES"]["WIDGET"]
+        with SignalBlocker(picker):
+            picker.deselect_all('De-select All')
+        dw._update_exploring_buttons_state()
 
     def _sync_single_selection_from_qgis(self, selected_features, selected_count) -> None:
         """

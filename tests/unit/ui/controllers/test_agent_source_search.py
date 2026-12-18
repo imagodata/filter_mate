@@ -1,4 +1,5 @@
 import importlib
+import sys
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -41,6 +42,34 @@ def test_a_blocked_search_has_no_fake_results_and_only_offers_a_browser_link(sea
         search.run({'query': 'public GIS SKILL.md'})
     search.ctrl.panel.add_link.assert_called_once()
     assert callable(search.ctrl.panel.add_link.call_args.args[1])
+
+
+def test_official_plugin_candidate_opens_its_page_only_on_click(ctrl_module, controller, monkeypatch):
+    official = 'https://plugins.qgis.org/plugins/QNEAT3/'
+    hits = [{'plugin_id': 'QNEAT3', 'title': 'QNEAT3', 'version': '1.0.8', 'url': official, 'verified': False,
+             'local_plugin': {'listed': False, 'loaded': False}},
+            {'plugin_id': 'QNEAT3', 'title': 'Other page', 'url': 'https://other.example.net/plugins/QNEAT3/'}]
+    search = MagicMock(return_value={'results': hits})
+    _module(monkeypatch, '.adapters.agent.source_search', search_processing_extensions=search)
+    _module(monkeypatch, '.ui.controllers.agent_processing', plugin_state_label=MagicMock(return_value='Plugin missing'))
+    values = SimpleNamespace(**vars(ctrl_module.load_settings()))
+    values.enabled_sources = ['web_search']
+    monkeypatch.setattr(ctrl_module, 'load_settings', lambda: values)
+    open_url = MagicMock()
+    monkeypatch.setattr(sys.modules['qgis.PyQt.QtCore'], 'QUrl', str, raising=False)
+    monkeypatch.setattr(sys.modules['qgis.PyQt.QtGui'], 'QDesktopServices',
+                        SimpleNamespace(openUrl=open_url), raising=False)
+
+    answer = controller._search_processing_extensions_tool({'query': 'isochrones', 'source': 'qgis_plugins'})
+    assert answer['results'][0]['verified'] is False
+    search.assert_called_once_with('isochrones', 5, 'qgis_plugins')
+    open_url.assert_not_called()
+    controller.panel.add_link.assert_called_once()
+    label, click = controller.panel.add_link.call_args.args
+    assert label == 'QNEAT3 · 1.0.8 · plugins.qgis.org · Plugin missing'
+    assert controller.panel.add_link.call_args.kwargs['tooltip'] == official
+    click()
+    open_url.assert_called_once_with(official)
 
 
 def test_source_suggestion_only_opens_a_prefilled_form_after_the_user_clicks(controller, monkeypatch):
@@ -97,11 +126,14 @@ def test_skill_search_returns_candidate_links_without_treating_them_as_data_sour
     assert http.fetch.call_args.args[0].startswith('https://html.duckduckgo.com/html/?')
 
 
-def test_processing_search_reads_the_qgis_catalogue_for_the_running_version(adapter, monkeypatch):
+@pytest.mark.parametrize(('known', 'loaded'), [(False, False), (True, False), (True, True)])
+def test_processing_search_reads_the_qgis_catalogue_for_the_running_version(adapter, monkeypatch, known, loaded):
     from qgis.core import Qgis
 
     module, http = adapter
     monkeypatch.setattr(Qgis, 'QGIS_VERSION_INT', 34415, raising=False)
+    registry = MagicMock(return_value=({'QNEAT3'} if known else set(), {'QNEAT3'} if loaded else set()))
+    _module(monkeypatch, '.adapters.public_api.processing_tools', python_plugin_registry=registry)
     http.fetch.return_value = SimpleNamespace(status=200, content=(
         b'<plugins><pyqgis_plugin name="QNEAT3" version="1.0.8"><description>Isochrone polygons</description>'
         b'<download_url>https://plugins.qgis.org/plugins/QNEAT3/version/1.0.8/download/</download_url>'
@@ -115,9 +147,12 @@ def test_processing_search_reads_the_qgis_catalogue_for_the_running_version(adap
     assert answer['results'] == [{'url': 'https://plugins.qgis.org/plugins/QNEAT3/', 'title': 'QNEAT3',
                                   'description': 'Isochrone polygons', 'plugin_id': 'QNEAT3', 'version': '1.0.8',
                                   'publisher': 'QNEAT maintainer',
+                                  'citation': '[QNEAT3](https://plugins.qgis.org/plugins/QNEAT3/)',
+                                  'local_plugin': {'listed': known, 'loaded': loaded},
                                   'qgis_min': '3.0', 'qgis_max': '3.99', 'dependencies': 'matplotlib', 'verified': False}]
     http.fetch.assert_called_once()
     assert http.fetch.call_args.args[0] == 'https://plugins.qgis.org/plugins/plugins.xml?qgis=3.44'
+    registry.assert_called_once_with()
 
 
 def test_processing_search_on_hub_distinguishes_models_and_scripts_from_other_resources(adapter):

@@ -39,6 +39,18 @@ def policy_for(posture, rules=None, sources=ENABLED, hosts=HOSTS):
     return policy
 
 
+@pytest.mark.parametrize("name", ["propose_service_area", "propose_processing_chain", "propose_processing_map"])
+def test_specific_reviews_inherit_the_processing_rule_until_configured(name):
+    tool = spec(name)
+    assert policy_for(PROPOSE).verdict(tool) == RUN
+    restricted = policy_for(PROPOSE, rules={"propose_processing": "never"})
+    assert not restricted.offers_tool(tool) and restricted.verdict(tool) == TURNED_OFF
+    asks = policy_for(PROPOSE, rules={"propose_processing": "ask"})
+    assert asks.offers_tool(tool) and asks.verdict(tool) == ASK
+    enabled = policy_for(PROPOSE, rules={"propose_processing": "never", name: "allow"})
+    assert enabled.offers_tool(tool) and enabled.verdict(tool) == RUN
+
+
 # (label, tool, arguments): one call of each class.
 CALLS = {
     "read": ("list_layers", {}),

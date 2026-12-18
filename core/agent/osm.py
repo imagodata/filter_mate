@@ -318,11 +318,128 @@ def remark_problem(tail: bytes) -> str:
 
 def cut_problem(tail: bytes) -> str:
     """Why an answer is not a whole OpenStreetMap document, from its end; "" when it is one."""
-    return "" if b"</osm>" in (tail or b"") else "the answer was cut before its end: try again, or ask another server"
+    return "" if b"</osm>" in (tail or b"") else "the answer was cut before its end"
+
+
+def remark_busy(tail: bytes) -> bool:
+    """Whether the remark that ends an answer says a server too busy to take the request, and not a query too heavy
+    for it ("Dispatcher_Client::request_read_and_idx::timeout. The server is probably too busy to handle your
+    request"): another server, or the same one a moment later, may answer."""
+    found = _REMARK.search(tail or b"")
+    said = found.group(1).decode("utf-8", "replace").lower() if found else ""
+    return "too busy" in said or "dispatcher_client" in said
 
 
 REDIRECTS = (301, 302, 303, 307, 308)
 ANOTHER = "ask another OpenStreetMap server of the list when one is enabled, or try again in a minute"
+# A server that answers one of these is busy, not wrong: the same request passes a moment later, or on another server.
+# 2026-12-14: a model that read "busy" asked again at once, eight times in one request (429 four times from one
+# server, 502 three times from the other), each time reading its whole conversation again. The waiting is done here,
+# by the tool, and what a model reads at the end says not to ask again.
+BUSY_STATUSES = (429, 502, 503, 504)
+# What is waited before each new round of requests once every server asked was busy; a server that says how long it
+# wants to be left alone (Retry-After) is not asked before that.
+WAITS_S = (5, 15, 30)
+# No new round starts once this much time has passed since the first request: a call ends, busy servers or not (the
+# wait of an MCP client counts it, filtermate_api/mcp/server.py).
+RETRY_WINDOW_S = 75
+# Between the end of a request to a server and the next one sent to it: these servers are run by volunteers, and
+# they answer 429 to requests that follow each other at once (a count, then the features, then the next call).
+SPACING_S = 2.0
+# A server is not handed the request of another one once this much time has passed in a call. It bounds when the
+# last server starts, not when it ends: that one may still count and answer in its own time. Two servers too slow
+# for an area end a call before that (``slow_refusal``): the area is what is wrong, not the servers.
+HANDOVER_WINDOW_S = 150
+NOT_AGAIN = ("Do not call add_osm_features again in this request: tell the user that the OpenStreetMap servers could "
+             "not answer right now, and that the same request can be sent again in a few minutes")
+
+
+def is_busy(status: int) -> bool:
+    """Whether an HTTP status says a server that works but cannot take the request now."""
+    return status in BUSY_STATUSES
+
+
+def retry_after(headers: Mapping[str, str]) -> Optional[float]:
+    """For how many seconds a server asks to be left alone (``Retry-After``, names in lower case); None when it
+    does not say, or says a date."""
+    text = str(headers.get("retry-after") or "").strip()
+    return float(text) if re.fullmatch(r"\d{1,6}", text) else None
+
+
+def next_wait(rounds_done: int, elapsed_s: float, soonest_s: float = 0.0) -> Optional[float]:
+    """How long to wait before asking again once ``rounds_done`` rounds found every server busy; None when it is time
+    to give up.
+
+    Args:
+        rounds_done: The rounds of requests made so far (1 after the first).
+        elapsed_s: The time since the first request.
+        soonest_s: In how long the first server that asked to be left alone can be asked again (0 when one can now).
+    """
+    if rounds_done < 1 or rounds_done > len(WAITS_S):
+        return None
+    wait = max(float(WAITS_S[rounds_done - 1]), float(soonest_s))
+    return wait if elapsed_s + wait <= RETRY_WINDOW_S else None
+
+
+def _tried(tried: Sequence[Tuple[str, str, int]]) -> str:
+    return "; ".join(f"{name}, asked {'once' if times <= 1 else f'{times} times'}: {words}"
+                     for name, words, times in tried)
+
+
+def busy_refusal(tried: Sequence[Tuple[str, str, int]], waited_s: float, alone: bool = False,
+                 smaller: bool = False) -> str:
+    """What a model reads once no server gave the features: what each one said, and not to ask again.
+
+    Args:
+        tried: Each server asked with what it last said ("the server is busy (502)", "did not answer") and how many
+            times it was asked, in the order they were asked.
+        waited_s: The time waited between the rounds.
+        alone: No other server could be asked: said, with where another one is enabled.
+        smaller: One of them could not count or finish in its time: a smaller area may pass where this one did not.
+    """
+    waiting = f" after {waited_s:.0f} s of waiting" if f"{waited_s:.0f}" != "0" else ""
+    other = ("" if not alone else
+             " (one OpenStreetMap server could be asked: when another one is enabled in the Sources tab, the chat asks "
+             "it in its place)")
+    less = " A smaller area, or fewer tags, is lighter for these servers." if smaller else ""
+    return f"{_tried(tried)}. Nothing was added{waiting}. {NOT_AGAIN}{other}.{less}"
+
+
+def slow_refusal(tried: Sequence[Tuple[str, str, int]]) -> str:
+    """What a model reads once the servers asked could not count or finish in their time: the area is what is wrong,
+    and asking a smaller one is what to do (never the same request again)."""
+    them = "it" if len(tried) == 1 else "them"
+    return (f"{_tried(tried)}. Nothing was added: the area is too large for {them} in the time allowed. Ask a smaller "
+            "area (a district, one commune), or fewer tags")
+
+
+def busy_words(status: int, wait: Optional[float] = None) -> str:
+    """What a busy server said, with for how long it asks to be left alone when that is longer than a call waits."""
+    words = status_problem(status)
+    if wait is not None and wait > RETRY_WINDOW_S:
+        words += f"; it asks to be left alone for {max(1, round(wait / 60))} min"
+    return words
+
+
+def failure_words(platform: str, status: int) -> str:
+    """What a status that is neither 200 nor busy means, for a message that names several servers: the address of a
+    server the user added is corrected in the Sources tab, that of a server of the list is not the user's to
+    correct."""
+    words = status_problem(status)
+    if status in REDIRECTS and platform not in {server.id for server in SERVERS}:
+        words += "; it is corrected in the Sources tab"
+    return words
+
+
+def busy_note(named: str, answered: str, said: Mapping[str, str], waited_s: float) -> str:
+    """What the answer of the tool says of the servers that could not answer on the way (what each one last said,
+    by name); "" when the server named answered at once."""
+    after = f" after {waited_s:.0f} s of waiting" if waited_s > 0 else ""
+    if answered != named and named in said:
+        return f"{named}: {said[named]}; {answered} answered in its place{after}. "
+    if answered in said and after:
+        return f"{answered} was busy at first: it answered{after}. "
+    return ""
 
 
 def status_problem(status: int) -> str:

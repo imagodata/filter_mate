@@ -4,8 +4,9 @@ Two geometric filters combined on a GeoPackage, a SpatiaLite and a Shapefile tar
 
 2026-11-12 (user decision): when a target already holds the subset of a previous geometric filter,
 a new geometric filter combines with it under the combine operator of the other layers, OR and AND
-(it replaced it), AND NOT is unchanged, no operator still replaces. For each target and each backend
-path the plugin really takes (``FilterOrchestrator._determine_subset_strategy``, then the backend's
+(it replaced it), no operator still replaces. 2026-12-17: AND NOT combines too, whatever the format (it
+started again from the whole layer when the subset held a spatial predicate, not when it was a key list).
+For each target and each backend path the plugin really takes (``FilterOrchestrator._determine_subset_strategy``, then the backend's
 ``build_expression`` and ``apply_filter``):
 
 - GeoPackage through the SpatiaLite backend (inline predicate + R-tree prefilter);
@@ -15,9 +16,9 @@ path the plugin really takes (``FilterOrchestrator._determine_subset_strategy``,
 - Shapefile through the OGR backend (OGR SQL key list).
 
 A first filter (polygon P1, no operator), then a second one (P2, partly overlapping P1) with OR, AND,
-AND NOT and no operator, then a three-step chain P1, OR P2, AND P3. Every expected count comes from
-GDAL (``ogr.Geometry.Intersects`` on the file's points), not from QGIS nor the plugin. AND NOT keeps
-its rule: a geometric subset is replaced by ``NOT (new)``, a key list gives ``(keys) AND NOT (new)``.
+AND NOT and no operator, then two three-step chains, P1, OR P2, AND P3 and P1, OR P2, AND NOT P3 (asked
+twice: the subset does not grow). Every expected count comes from GDAL (``ogr.Geometry.Intersects`` on the
+file's points), not from QGIS nor the plugin.
 
     docker run --rm -v "$PWD:/src:ro" qgis/qgis:stable python3 /src/tests/qgis_headless/check_geo_combine.py
 
@@ -142,12 +143,10 @@ def geometric_filter(layer, backend_name, polygon_wkt, operator):
 
 # --- scenarios -------------------------------------------------------------------------
 
-def scenarios(label, path, layer, first_backend, second_backend, key_list_after_first):
+def scenarios(label, path, layer, first_backend, second_backend):
     one, two, three = (gdal_ids(path, wkt) for wkt in (P1, P2, P3))
-    total = len(POINTS)
-    and_not = len(one - two) if key_list_after_first else total - len(two)
-    expected = {'OR': len(one | two), 'AND': len(one & two), 'AND NOT': and_not, None: len(two)}
-    assert len({expected['OR'], expected['AND'], expected[None]}) == 3, expected
+    expected = {'OR': len(one | two), 'AND': len(one & two), 'AND NOT': len(one - two), None: len(two)}
+    assert len(set(expected.values()) | {len(POINTS) - len(two)}) == 5, expected
     for operator, wanted in expected.items():
         layer.setSubsetString('')
         geometric_filter(layer, first_backend, P1, None)
@@ -161,6 +160,15 @@ def scenarios(label, path, layer, first_backend, second_backend, key_list_after_
     geometric_filter(layer, second_backend, P3, 'AND')
     check(f"{label}: P1, OR P2, AND P3", len((one | two) & three), features(layer),
           f"subset={layer.subsetString()[:110]!r}")
+    layer.setSubsetString('')
+    geometric_filter(layer, first_backend, P1, None)
+    geometric_filter(layer, second_backend, P2, 'OR')
+    geometric_filter(layer, second_backend, P3, 'AND NOT')
+    once = layer.subsetString()
+    check(f"{label}: P1, OR P2, AND NOT P3", len((one | two) - three), features(layer), f"subset={once[:110]!r}")
+    geometric_filter(layer, second_backend, P3, 'AND NOT')
+    check(f"{label}: AND NOT P3 again, the same subset", True, layer.subsetString() == once)
+    check(f"{label}: AND NOT P3 again, the same features", len((one | two) - three), features(layer))
     layer.setSubsetString('')
 
 
@@ -186,18 +194,18 @@ def main():
         return QgsVectorLayer(f"dbname='{sqlite_path}' table=\"points\" (GEOMETRY)", name, 'spatialite')
 
     cases = [
-        ('GeoPackage, SpatiaLite backend', gpkg_path, gpkg('gpkg_sl'), 'spatialite', 'spatialite', False),
-        ('GeoPackage, OGR backend', gpkg_path, gpkg('gpkg_ogr'), 'ogr', 'ogr', True),
-        ('GeoPackage, SpatiaLite then OGR', gpkg_path, gpkg('gpkg_mixed'), 'spatialite', 'ogr', False),
-        ('SpatiaLite, SpatiaLite backend', sqlite_path, spatialite('sqlite_sl'), 'spatialite', 'spatialite', False),
-        ('SpatiaLite, OGR backend', sqlite_path, spatialite('sqlite_ogr'), 'ogr', 'ogr', True),
-        ('Shapefile, OGR backend', shp_path, QgsVectorLayer(shp_path, 'shp_ogr', 'ogr'), 'ogr', 'ogr', True),
+        ('GeoPackage, SpatiaLite backend', gpkg_path, gpkg('gpkg_sl'), 'spatialite', 'spatialite'),
+        ('GeoPackage, OGR backend', gpkg_path, gpkg('gpkg_ogr'), 'ogr', 'ogr'),
+        ('GeoPackage, SpatiaLite then OGR', gpkg_path, gpkg('gpkg_mixed'), 'spatialite', 'ogr'),
+        ('SpatiaLite, SpatiaLite backend', sqlite_path, spatialite('sqlite_sl'), 'spatialite', 'spatialite'),
+        ('SpatiaLite, OGR backend', sqlite_path, spatialite('sqlite_ogr'), 'ogr', 'ogr'),
+        ('Shapefile, OGR backend', shp_path, QgsVectorLayer(shp_path, 'shp_ogr', 'ogr'), 'ogr', 'ogr'),
     ]
-    for label, path, layer, first, second, key_list in cases:
+    for label, path, layer, first, second in cases:
         print(f"--- {label}: valid={layer.isValid()} provider={layer.providerType()} features={features(layer)}",
               flush=True)
         try:
-            scenarios(label, path, layer, first, second, key_list)
+            scenarios(label, path, layer, first, second)
         except Exception as exc:
             traceback.print_exc()
             check(f"{label} raised {type(exc).__name__}: {exc}", 'no error', 'error')
