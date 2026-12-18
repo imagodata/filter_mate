@@ -218,6 +218,10 @@ def test_a_block_moves_and_widens_from_its_menu_and_its_keys(blocked):
     _key(block.header, QtCore.Qt.Key.Key_Right, alt | QtCore.Qt.KeyboardModifier.ShiftModifier)
     _flush()
     assert window.adjustments["widths"]["module_m1"] == width + 40 and abs(block.width() - (width + 40)) <= 1
+    block.width = lambda: width + 36  # a few pixels less shown than given (a style sheet, under Qt 6)
+    window.widen_block(block, 40)
+    del block.width
+    assert window.adjustments["widths"]["module_m1"] == width + 80  # from the width given: the steps never drift
     automatic = next(action for action in window.menu_of(block).actions()
                      if action.objectName() == "action_panels_window_automatic_width")
     assert automatic.isEnabled()
