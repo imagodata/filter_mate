@@ -333,3 +333,39 @@ def test_a_word_says_what_it_does_to_the_filter_there_is():
     assert phrase("exclude", filtered=False) != phrase("refine", filtered=False)
     assert phrase("add", offers=True) != phrase("add")
     assert "two ways" in phrase("") and phrase("", filtered=False) == phrase("")
+
+
+# --- the look of the band of the duo and its link (chosen by the user on 18/12/2026); in QGIS: check_native_duo.py ---
+
+@pytest.mark.parametrize("kept, pending, chosen, filtered, state", [
+    (True, False, True, True, "kept"),  # Filter filtered by the choice of now
+    (False, True, False, False, "chosen"),  # the whole layer, the layers to filter counted: it waits for Filter
+    (False, False, True, True, "chosen"),  # another choice over the filter of before: it waits
+    (False, False, True, False, "chosen"),  # a source that is not counted (a service): chosen all the same
+    (False, False, False, True, "kept"),  # nothing chosen, a layer filtered by something else: said, with Unfilter
+    (False, False, False, False, "rest")])
+def test_the_band_of_the_duo_looks_as_the_band_of_the_panels(kept, pending, chosen, filtered, state):
+    duo = types.SimpleNamespace(counts=types.SimpleNamespace(kept=lambda: kept, pending=lambda: pending))
+    assert native_duo.NativeDuo.state(duo, chosen, filtered) == state
+
+
+def test_clear_empties_the_list_of_several_features_or_the_one_feature_never_an_expression():
+    calls = []
+    picker = types.SimpleNamespace(setFeature=calls.append)
+    choice = types.SimpleNamespace(_check_features=lambda on: calls.append(("several", on)),
+                                   used=types.SimpleNamespace(emit=lambda: calls.append("used")))
+    for group in ("multiple_selection", "single_selection", "custom_selection"):
+        dock = types.SimpleNamespace(current_exploring_groupbox=group, **{native_duo.PICKER: picker})
+        native_duo.NativeDuo.take_back(types.SimpleNamespace(_dock=dock, choice=choice))
+    assert calls == [("several", False), "used", native_duo.FID_NULL], calls
+    assert native_duo.TAKEN_BACK == ("single_selection", "multiple_selection")
+
+
+def test_unfilter_frees_the_layers_the_band_says_filtered_in_one_step():
+    asked = []
+    duo = types.SimpleNamespace(_dock=types.SimpleNamespace(_unfilter_menu=types.SimpleNamespace(unfilter=asked.append)),
+                                filtered_layers=lambda: ["quarters", "places"])
+    native_duo.NativeDuo.unfilter(duo)
+    duo.filtered_layers = lambda: []
+    native_duo.NativeDuo.unfilter(duo)
+    assert asked == [["quarters", "places"]]

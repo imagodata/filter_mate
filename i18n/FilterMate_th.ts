@@ -10500,6 +10500,21 @@ Turn the MCP server on?</source>
         <translation>ลบตัวกรองของชั้นข้อมูลนี้</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/target_counts.py" line="492"/>
+        <source>{count} kept</source>
+        <translation>คงไว้ {count}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="478"/>
+        <source>Take back the features chosen in EXPLORING</source>
+        <translation>ยกเลิกฟีเจอร์ที่เลือกใน EXPLORING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="475"/>
+        <source>Remove the filter of the source layer and of the layers to filter</source>
+        <translation>ยกเลิกตัวกรองของชั้นข้อมูลต้นทางและชั้นข้อมูลที่จะกรอง</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Unfilter</source>
         <translation>ยกเลิกตัวกรอง</translation>

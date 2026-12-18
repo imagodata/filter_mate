@@ -111,10 +111,22 @@ class TargetCounts(QObject):
         self._dropping = self._unsaid = False
         self._asked: Any = None  # the choice and the relation alone, without the state of the layers
         self._done: Any = None  # the one that has been filtered
+        self._launched: Any = None  # the one Filter was clicked for, until another task of the dock
         self._ours: Dict[str, frozenset] = {}  # {layer id: the features selected here}
         self._bare: Dict[str, Tuple[str, Any]] = {}  # {layer id: (its source, the same read without its filter)}
         self._watched: Dict[str, Any] = {}
         self._selecting = False
+        launching = getattr(dock, "launchingTask", None)
+        if launching is not None:
+            launching.connect(self._on_task)
+
+    def _on_task(self, name: Any) -> None:
+        """Filter clicked: the filter the source layer gets meanwhile is made from the choice of now. Another task
+        that changes the filters (Unfilter, Undo…): it is not."""
+        if name == "filter":
+            self._launched = self._asked
+        elif name in ("unfilter", "reset", "undo", "redo"):
+            self._launched = None
 
     # --- when it reads ------------------------------------------------------------------------
 
@@ -243,7 +255,7 @@ class TargetCounts(QObject):
         network. Without a layer to filter, or without a relation, the active layer alone is counted."""
         from ...adapters.qgis.source_capability_probe import counts_cheaply
         targets, way = self._targets(), cards.way()
-        self._watch(targets)
+        self._watch([layer] + targets)  # the source layer too: Filter may filter it alone
         if not way or not counts_cheaply(layer) or not layer.isValid() or layer.isModified():
             return None
         relation = cards.relation() if targets else None
@@ -370,11 +382,17 @@ class TargetCounts(QObject):
                 target.subsetStringChanged.connect(self._filtered)
 
     def _filtered(self) -> None:
-        target = self.sender()
+        layer = self.sender()
         try:
-            self._done = self._asked if target is None or target.subsetString() else None
+            filtered = layer is None or bool(layer.subsetString())
+            source = layer is not None and self._asked is not None and layer.id() == self._asked[0]
         except RuntimeError:
             return
+        if not filtered:
+            self._done = None
+        elif not source or self._launched == self._asked:
+            self._done = self._asked
+        # else the source layer filtered by something else than Filter (a panel, the agent): the choice still waits
         self._clear_selections()
         self.schedule()
 
@@ -439,6 +457,10 @@ class TargetCounts(QObject):
         """The choice waits for Filter."""
         return self._key is not None and self._done != self._asked
 
+    def kept(self) -> bool:
+        """The layers hold the filter Filter made from the choice of now."""
+        return self._key is not None and self._asked is not None and self._done == self._asked
+
     def figures(self) -> Dict[str, str]:
         """What the list of the layers to filter says at the right of each vector layer."""
         combo = getattr(self._dock, TARGETS)
@@ -457,8 +479,9 @@ class TargetCounts(QObject):
         return said
 
     def total(self) -> str:
-        """« 33 matching » (what Filter keeps, adds or takes away), for all the layers to filter; "" while one of them
-        has no number. Not « chosen »: the band says the features chosen next to it."""
+        """« 33 matching » (what Filter keeps, adds or takes away), for all the layers to filter, then « 33 kept » once
+        they are filtered by it (the verbs of the band of the panels, 18/12/2026); "" while one of them has no number.
+        Not « chosen »: the band says the features chosen next to it."""
         if self._key is None or not self._found:
             return ""
         counts = [match.count for match in self._found.values()]
@@ -466,7 +489,7 @@ class TargetCounts(QObject):
             return "" if None in counts else _tr("{count} matching").format(count=number(sum(counts)))
         layers = [QgsProject.instance().mapLayer(layer_id) for layer_id in self._found]
         shown = list(self._native.shown.of([layer for layer in layers if layer is not None]).values())
-        return _tr("{count} shown").format(count=number(sum(shown))) if shown and None not in shown else ""
+        return _tr("{count} kept").format(count=number(sum(shown))) if shown and None not in shown else ""
 
     def outcomes(self) -> Dict[str, List[Tuple[str, int, int]]]:
         """``{word: [(name of a layer, the features it shows, those it would show)]}``, the active layer first.

@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The band of EXPLORING + FILTERING takes the looks of the band of the panels: grey at rest, the selection colour of
+  the project while a choice waits for Filter, the blue of Filter with its funnel once the layers are filtered by it,
+  « 27 kept ». Its link says « Clear » (one feature or several taken back) or « Unfilter » (the source layer and the
+  layers to filter freed in one step of Undo). A layer filtered by something else than Filter keeps the choice
+  waiting.
 - The band writes its first layer in full, the others behind « + N layers »: a click lists each layer with its
   verb, and a cross on each filtered one removes its filter alone (one step of Undo). The whole sentence is in
   the tooltip.

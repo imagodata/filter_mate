@@ -93,13 +93,14 @@ def _apart(color: QColor, ground: QColor, least: float, dark: bool) -> QColor:
     return toward
 
 
-def chosen_look(selection: QColor, ground: QColor, dark: bool) -> Tuple[str, QColor]:
+def chosen_look(selection: QColor, ground: QColor, dark: bool, frame: str = "frame_criteria_band") -> Tuple[str, QColor]:
     """``(style sheet, colour of the sign)`` of the band while a choice waits: a tint of the selection colour, its
-    edge in that colour, opaque, apart enough from the dock; the sign apart enough from the tint to be read."""
+    edge in that colour, opaque, apart enough from the dock; the sign apart enough from the tint to be read.
+    ``frame``: the name of the band (the one of the duo EXPLORING + FILTERING too, ui/widgets/selection_strip.py)."""
     edge = _apart(QColor(selection.red(), selection.green(), selection.blue()), ground, 0.12, dark)
     tint, line = _mixed(ground, edge, 0.24 if dark else 0.2), _mixed(ground, edge, 0.6)
     sign = _apart(edge, tint, 0.4, dark)
-    sheet = (f"QFrame#frame_criteria_band[fm_state=\"{CHOSEN}\"] {{ background-color: {tint.name()}; "
+    sheet = (f"QFrame#{frame}[fm_state=\"{CHOSEN}\"] {{ background-color: {tint.name()}; "
              f"border: 1px solid {line.name()}; border-left: {EDGE}px solid {edge.name()}; }}")
     return sheet, sign
 

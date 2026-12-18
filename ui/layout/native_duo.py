@@ -42,6 +42,8 @@ FIELDS = {key: "mFieldExpressionWidget_exploring_" + key for key in GROUPS}
 FOLLOW = "pushButton_checkable_filtering_auto_current_layer"
 SELECT = "pushButton_checkable_exploring_selecting"
 BAND_ROWS = ("filtering.predicates", "filtering.buffer")  # their fields are in the band
+FID_NULL = -(2 ** 63)  # the id of the empty row of the list of one feature (custom_widgets._FID_NULL)
+TAKEN_BACK = ("single_selection", "multiple_selection")  # the groups « Clear » empties; an expression is the user's
 
 
 def _tr(text: str) -> str:
@@ -741,6 +743,60 @@ class NativeDuo(QObject):
     @staticmethod
     def whole(layer: str) -> str:
         return _tr("All of {layer}").format(layer=layer)
+
+    # --- its look and its link: those of the band of the panels (chosen by the user on 18/12/2026) ---------------
+
+    def state(self, chosen: bool, filtered: bool) -> str:
+        """The look of the band for a vector layer (core/modules/band_words.py). ``KEPT`` once Filter filtered by the
+        choice of now; ``CHOSEN`` while something chosen waits for it; ``KEPT`` too with nothing chosen and a layer
+        filtered by something else, that the band says with « Unfilter »; ``REST`` otherwise.
+
+        Args:
+            chosen: Features or an expression are chosen in EXPLORING.
+            filtered: The source layer or a layer to filter holds a filter (``filtered_layers``).
+        """
+        from ...core.modules.band_words import CHOSEN, KEPT, REST
+        counts = self.counts
+        if counts is not None and counts.kept():
+            return KEPT
+        if chosen or (counts is not None and counts.pending()):
+            return CHOSEN
+        return KEPT if filtered else REST
+
+    def filtered_layers(self) -> List[str]:
+        """The source layer and the layers to filter that hold a filter: those « Unfilter » frees."""
+        from qgis.core import QgsProject, QgsVectorLayer
+        from .native_filtering import TARGETS_KEY
+        dock, project = self._dock, QgsProject.instance()
+        layers = [getattr(dock, "current_layer", None)]
+        key = getattr(dock, TARGETS_KEY, None)
+        if key is not None and key.isChecked():
+            layers += [project.mapLayer(layer_id) for layer_id in dock.get_layers_to_filter() or []]
+        found: List[str] = []
+        for layer in layers:
+            try:
+                if isinstance(layer, QgsVectorLayer) and layer.subsetString() and layer.id() not in found:
+                    found.append(layer.id())
+            except RuntimeError:  # removed meanwhile
+                continue
+        return found
+
+    def take_back(self) -> None:
+        """« Clear »: no feature chosen any more, as when the user empties its field."""
+        group = getattr(self._dock, "current_exploring_groupbox", "") or ""
+        if group == "multiple_selection":
+            self.choice._check_features(False)
+        elif group == "single_selection":
+            picker = getattr(self._dock, PICKER, None)
+            if picker is not None:
+                self.choice.used.emit()
+                picker.setFeature(FID_NULL)  # with its signals: the empty row chosen empties the choice of EXPLORING
+
+    def unfilter(self) -> None:
+        """« Unfilter »: the source layer and the layers to filter lose their filter, in one step of Undo."""
+        menu, layers = getattr(self._dock, "_unfilter_menu", None), self.filtered_layers()
+        if menu is not None and layers:
+            menu.unfilter(layers)
 
     # --- the source layer -------------------------------------------------------------------
 

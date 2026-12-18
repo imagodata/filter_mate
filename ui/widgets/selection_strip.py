@@ -13,6 +13,10 @@ With EXPLORING and FILTERING together under the row of tabs (``set_joined``), it
 names the choice and what it keeps, « Centre → 33 matching », « 3 – 8 → 12.0 % », « Building → 89.0 k points », and
 holds the relation and the distance (ui/layout/native_filtering.py), that its arrow folds.
 
+For a vector layer it has the three looks of the band of the panels (``set_state``, chosen by the user on 18/12/2026):
+grey at rest, the selection colour of the project while a choice waits for Filter, the blue of Filter with its funnel
+once the filter is set; and their link (``set_link``): « Clear » takes the choice back, « Unfilter » removes the filter.
+
 The texts are built by pure functions of this module (testable without Qt);
 :class:`~ui.controllers.coverage_dock_extras.CoverageDockExtras` owns the widget,
 translates the texts and refreshes it.
@@ -34,6 +38,11 @@ CAPTION_NAME = 'label_selection_strip_caption'
 VALUE_NAME = 'label_selection_strip_value'
 FOLD_NAME = 'pushButton_selection_strip_fold'
 FORM_NAME = 'widget_selection_strip_form'
+LINK_NAME = 'pushButton_selection_strip_link'
+SIGN_NAME = 'label_selection_strip_sign'
+STATE_PROPERTY = 'fm_state'  # '' | 'rest' | 'chosen' | 'kept', read by mockup.qss (core/modules/band_words.py)
+SIGN = 16  # px, as the sign of the band of the panels
+EDGE = 3  # px the edge on the left adds to the border of 1 px: the text does not move from one look to another
 KIND_PROPERTY = 'fm_kind'  # 'vector' | 'raster' | 'point_cloud', read by mockup.qss
 
 # Unit after the bounds of a terrain derivative (raster_exploring_panel.DERIVATIVE_SUFFIXES).
@@ -289,6 +298,7 @@ if QT_AVAILABLE:
 
         resized = pyqtSignal()  # another height: its form came, went or was folded
         folded = pyqtSignal(bool)  # by the user
+        linked = pyqtSignal(str)  # its link clicked: 'clear' or 'unfilter'
 
         def __init__(self, parent=None):
             super().__init__(parent)
@@ -301,6 +311,7 @@ if QT_AVAILABLE:
             except (ImportError, KeyError):  # pragma: no cover
                 pass
             self._joined, self._is_folded, self._full_caption = False, False, ""
+            self._role, self._look = "", None
             column = QVBoxLayout(self)
             column.setContentsMargins(0, 0, 0, 0)
             column.setSpacing(0)
@@ -309,6 +320,10 @@ if QT_AVAILABLE:
             layout = QHBoxLayout(self._line)
             layout.setContentsMargins(12, 0, 12, 0)
             layout.setSpacing(8)
+            self._sign = QLabel(self._line)  # the colour is never alone: the sign of the selection, or the funnel
+            self._sign.setObjectName(SIGN_NAME)
+            self._sign.setFixedSize(SIGN, SIGN)
+            self._sign.hide()
             self._caption = QLabel(self._line)
             self._caption.setObjectName(CAPTION_NAME)
             self._arrow = QLabel("→", self._line)
@@ -324,9 +339,17 @@ if QT_AVAILABLE:
             self._fold.setCursor(Qt.CursorShape.PointingHandCursor)
             self._fold.clicked.connect(self._on_fold)
             self._fold.hide()
+            self._link = QPushButton(self._line)
+            self._link.setObjectName(LINK_NAME)
+            self._link.setProperty('fm_criterion', 'true')
+            self._link.setCursor(Qt.CursorShape.PointingHandCursor)
+            self._link.clicked.connect(lambda _checked=False: self.linked.emit(self._role))
+            self._link.hide()
+            layout.addWidget(self._sign)
             layout.addWidget(self._caption)
             layout.addWidget(self._arrow)
             layout.addWidget(self._value, 1)
+            layout.addWidget(self._link)
             layout.addWidget(self._fold)
             column.addWidget(self._line)
             self._form = QWidget(self)
@@ -365,6 +388,9 @@ if QT_AVAILABLE:
                 widget.style().polish(widget)
             self._fold.setVisible(joined)
             self._form.setVisible(joined and not folded)
+            if not joined:  # alone at the foot of EXPLORING: its look of before
+                self.set_state("")
+                self.set_link("")
             self._say()
             self.refresh_icons()
             self._take_height()
@@ -386,6 +412,75 @@ if QT_AVAILABLE:
         def _catalog(self) -> None:  # pragma: no cover - never called
             QCoreApplication.translate('DockChrome', "Show the relation and the distance")
             QCoreApplication.translate('DockChrome', "Hide the relation and the distance")
+
+        # --- its look and its link (vector layer, with FILTERING) --------------------------------------------
+
+        def state(self) -> str:
+            """'' (its look of before), 'rest', 'chosen' or 'kept'."""
+            return str(self.property(STATE_PROPERTY) or '')
+
+        def set_state(self, state: str) -> None:
+            """The look of ``state``, drawn again only when it, the selection colour of the project or the theme
+            changed: it is said at each look of the dock."""
+            from ..styles.mockup_design import plugin_is_dark, render_icon, tokens
+            from .criteria_band import selection_color, chosen_look
+            from ...core.modules.band_words import CHOSEN, KEPT
+            dark = plugin_is_dark(self)
+            selection = selection_color() if state == CHOSEN else None
+            look = (state, (selection.name(), selection.alpha()) if selection is not None else None, dark)
+            if look == self._look:
+                return
+            self._look = look
+            ink = None
+            if state == CHOSEN:
+                from qgis.PyQt.QtGui import QColor
+                sheet, ink = chosen_look(selection, QColor(tokens(dark)['fm_bg']), dark, STRIP_NAME)
+                self.setStyleSheet(sheet)
+            elif self.styleSheet():
+                self.setStyleSheet("")
+            if self.state() != state:
+                self.setProperty(STATE_PROPERTY, state)
+                self.style().unpolish(self)
+                self.style().polish(self)
+                edge = EDGE if state else 0
+                for part, left in ((self._line, 12), (self._form, 11)):
+                    margins = part.layout().contentsMargins()
+                    part.layout().setContentsMargins(left - edge, margins.top(), margins.right(), margins.bottom())
+            icon = None
+            if state in (CHOSEN, KEPT):
+                icon = render_icon('select' if state == CHOSEN else 'filter', dark,
+                                   ink.name() if ink is not None else tokens(dark)['fm_accent'])
+            if icon is None:
+                self._sign.clear()
+            else:
+                self._sign.setPixmap(icon.pixmap(SIGN, SIGN))
+            self._sign.setVisible(icon is not None)
+            self._say()
+
+        def link_role(self) -> str:
+            return self._role
+
+        def link(self):
+            return self._link
+
+        def set_link(self, role: str) -> None:
+            """``'clear'``: « Clear » takes the choice back; ``'unfilter'``: « Unfilter » removes the filter; '': none."""
+            if role == self._role:
+                return
+            self._role = role
+            if role:
+                if role == 'unfilter':
+                    text = QCoreApplication.translate('DockChrome', "Unfilter")
+                    tip = QCoreApplication.translate(
+                        'DockChrome', "Remove the filter of the source layer and of the layers to filter")
+                else:
+                    text = QCoreApplication.translate('DockChrome', "Clear")
+                    tip = QCoreApplication.translate('DockChrome', "Take back the features chosen in EXPLORING")
+                self._link.setText(text)
+                self._link.setToolTip(tip)
+                self._link.setAccessibleName(tip)
+            self._link.setVisible(bool(role))
+            self._say()
 
         def _take_height(self) -> None:
             height = self._band
@@ -424,8 +519,10 @@ if QT_AVAILABLE:
                 layout = self._line.layout()
                 kept = self._value.fontMetrics().horizontalAdvance(self._value.full_text()) + 4
                 margins = layout.contentsMargins()
+                beside = sum(part.sizeHint().width() + layout.spacing() for part in (self._sign, self._link)
+                             if not part.isHidden())
                 room = (self.width() - margins.left() - margins.right() - 24 - 3 * layout.spacing()
-                        - self._arrow.sizeHint().width() - kept)
+                        - self._arrow.sizeHint().width() - kept - beside)
                 caption = self._caption.fontMetrics().elidedText(caption, Qt.TextElideMode.ElideRight, max(60, room))
             self._caption.setText(caption)
 

@@ -180,6 +180,10 @@ def steps(dock, layers, click, shot, view):
           found())
     settle(400)
     check("the band says the sum", strip.value().startswith("27 "), strip.value())
+    # The looks of the band of the panels (chosen by the user on 18/12/2026)
+    check("a choice waits for Filter: the selection colour of the project, its sign, « Clear »",
+          strip.state() == "chosen" and "frame_selection_strip" in strip.styleSheet()
+          and strip.link_role() == "clear" and strip.link().isVisible(), (strip.state(), strip.link_role()))
     check("the tooltip of the field too", "12" in cards.field.toolTip() and "15" in cards.field.toolTip(),
           cards.field.toolTip())
     shot("02_checked.png")
@@ -243,6 +247,10 @@ def steps(dock, layers, click, shot, view):
     settle(1200)
     check("Filter keeps what was announced", announced == {places.id(): places.featureCount(),
                                                            trees.id(): trees.featureCount()}, (announced, shown()))
+    check("filtered by the choice: blue with the funnel, « kept », « Unfilter »",
+          until(lambda: strip.state() == "kept" and strip.value().endswith(" kept"), 10)
+          and strip.styleSheet() == "" and strip.link_role() == "unfilter",
+          (strip.state(), strip.value(), strip.link_role()))
     shot("04_filtered.png")
     offered = dock._unfilter_menu.choice()
     check("Unfilter acts on the active layer", offered[0].name == "ACTIVE" and offered[1] == [quarters.name()], offered)
@@ -250,6 +258,9 @@ def steps(dock, layers, click, shot, view):
     until(lambda: not quarters.subsetString() and idle(), 60)
     settle(800)
     check("it alone is free", not quarters.subsetString() and places.subsetString() and trees.subsetString(), shown())
+    check("the source free, the choice waits again, the layers still filtered are said",
+          until(lambda: strip.state() == "chosen", 10) and strip.link_role() == "unfilter",
+          (strip.state(), strip.link_role()))
     offered = dock._unfilter_menu.choice()
     check("the active layer is not filtered: Unfilter asks which of the others", offered[0].name == "MENU"
           and set(offered[1]) == {places.name(), trees.name()}, offered)
@@ -262,6 +273,16 @@ def steps(dock, layers, click, shot, view):
     until(lambda: not places.subsetString() and not trees.subsetString() and idle(), 60)
     settle(800)
     check("and everything is back", shown() == (57, 65), shown())
+    check("nothing filtered, the choice still waits: « Clear »", until(lambda: strip.link_role() == "clear", 10)
+          and strip.state() == "chosen", (strip.state(), strip.link_role()))
+    press(strip.link())
+    check("« Clear » takes the feature back: nothing chosen, the band at rest",
+          until(lambda: strip.state() == "rest", 10) and strip.caption() == "Nothing chosen"
+          and strip.link().isHidden(), (strip.state(), strip.caption(), strip.link_role()))
+    shot("04b_rest.png")
+    dock.mFeaturePickerWidget_exploring_single_selection.setFeature(1)
+    check("chosen again", until(lambda: strip.caption() == "Centre" and found() == announced, 20), found())
+    settle(600)
 
     # --- with FILTERING folded, under AGENT ---------------------------------------------------------------------
     view.fold_below()
@@ -276,6 +297,18 @@ def steps(dock, layers, click, shot, view):
     until(lambda: not places.subsetString() and idle(), 60)
     settle(800)
     check("Undo acts too", shown() == (57, 65), shown())
+    press(dock.pushButton_action_filter)
+    until(lambda: places.subsetString() and trees.subsetString() and idle(), 60)
+    settle(1000)
+    check("filtered again, the band says « Unfilter »", until(lambda: strip.link_role() == "unfilter", 10),
+          strip.link_role())
+    press(strip.link())
+    until(lambda: not places.subsetString() and not trees.subsetString() and idle(), 60)
+    settle(800)
+    check("its link frees the source and the layers to filter at once", shown() == (57, 65)
+          and not quarters.subsetString(), (shown(), quarters.subsetString()))
+    check("and the choice stays, waiting", until(lambda: strip.state() == "chosen", 10)
+          and strip.link_role() == "clear" and strip.caption() == "Centre", (strip.state(), strip.link_role()))
     view.fold_below()
     settle(500)
 
