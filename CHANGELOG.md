@@ -39,6 +39,12 @@ All notable changes to FilterMate will be documented in this file.
   classes, or unticked at a second click: a choice of the panel as one made in its card, that Filter applies. "Move
   the section" makes the section of a cloud pass through the point clicked, as its handle does. A click where there
   is nothing to read says so, and a tool whose panel is closed or out of view leaves the map.
+- A zone can be drawn for a point cloud too, with the same button of the margin. The filter of a cloud knows the X
+  and the Y of its points only: the cloud keeps the box around what is drawn, as the zone of EXPLORING does. Its
+  outline is on the map, the band says its area, and Filter, Undo and Unfilter treat it as any choice of the panel.
+  The section of the cloud then goes across the zone, not the whole cloud, and "Move the section" takes it as near
+  the point clicked as the zone lets it. A panel that reads a raster and a cloud draws one zone for both: the raster
+  is cut by its shape, the cloud by its box.
 - Two panels that filter the same raster each still know their filter after the project is opened again, and the Undo
   of a panel takes away the preview EXPLORING was showing on that raster: a veil stayed over it.
 - A filtered raster is transparent around the pixels kept in QGIS 3.22 to 3.34 too: they were drawn in black.
