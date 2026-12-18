@@ -21627,6 +21627,36 @@ Vé de {1}, es comprova amb el seu SHA-256 i va al vostre perfil del QGIS. Despr
         <source>{child}.{child_field} holds {parent}.{parent_field}</source>
         <translation>{child}.{child_field} conté {parent}.{parent_field}</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Map</source>
+        <translation>Mapa</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Show the map in this window</source>
+        <translation>Mostra el mapa en aquesta finestra</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Hide the map</source>
+        <translation>Amaga el mapa</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Same view as QGIS</source>
+        <translation>La mateixa vista que QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Show here what the map of QGIS shows</source>
+        <translation>Mostra aquí el que mostra el mapa de QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Map hidden: the window is too narrow</source>
+        <translation>Mapa amagat: la finestra és massa estreta</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

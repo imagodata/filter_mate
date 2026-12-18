@@ -21627,6 +21627,36 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>{child}.{child_field} holds {parent}.{parent_field}</source>
         <translation>{child}.{child_field} 包含 {parent}.{parent_field}</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Map</source>
+        <translation>地图</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Show the map in this window</source>
+        <translation>在此窗口中显示地图</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Hide the map</source>
+        <translation>隐藏地图</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Same view as QGIS</source>
+        <translation>与 QGIS 相同的视图</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Show here what the map of QGIS shows</source>
+        <translation>在此显示 QGIS 地图所显示的内容</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Map hidden: the window is too narrow</source>
+        <translation>地图已隐藏：窗口太窄</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

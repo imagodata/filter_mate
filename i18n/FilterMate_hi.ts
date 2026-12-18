@@ -21627,6 +21627,36 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>{child}.{child_field} holds {parent}.{parent_field}</source>
         <translation>{child}.{child_field} में {parent}.{parent_field} है</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Map</source>
+        <translation>मानचित्र</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Show the map in this window</source>
+        <translation>इस विंडो में मानचित्र दिखाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Hide the map</source>
+        <translation>मानचित्र छिपाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Same view as QGIS</source>
+        <translation>QGIS जैसा ही दृश्य</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Show here what the map of QGIS shows</source>
+        <translation>QGIS का मानचित्र जो दिखाता है, उसे यहाँ दिखाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Map hidden: the window is too narrow</source>
+        <translation>मानचित्र छिपा है: विंडो बहुत संकरी है</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>
