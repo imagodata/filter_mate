@@ -280,6 +280,13 @@ class _Column(QWidget):
         self.zone_area.setVisible(self.zoned)
         self.area.setVisible(not self.zoned)
 
+    def sizeHint(self) -> QSize:  # noqa: N802 - Qt name
+        """The half above of a duo: as high as what it holds needs (``need``), the height its block gives it. Its
+        scroll area keeps the size its widget had when it was first asked: widgets lent to its zones since were
+        left under its edge."""
+        hint = super().sizeHint()
+        return QSize(hint.width(), self.need()) if self.place == TOP else hint
+
     def need(self) -> int:
         """The height it needs to show what it holds without scrolling: its line, its page or its zones."""
         shown = self.zone_area.widget() if self.zoned else self.page

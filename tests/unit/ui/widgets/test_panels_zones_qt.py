@@ -1093,6 +1093,30 @@ def test_back_in_columns_a_double_click_on_the_handle_of_the_map_gives_it_its_au
     assert window.map_width is None and window.map_state() == {"shown": True}
 
 
+def test_in_a_duo_the_half_above_shows_the_widgets_lent_to_it_since_whole(zoned):
+    """Its scroll area keeps the size its widgets had when it was first asked: the half above of a duo is as high as
+    what is lent to it since all the same, nothing under its edge."""
+    window, tab = zoned.window, zoned.tabs["m1"]
+    zoned.dock._fm_sections = types.SimpleNamespace(
+        top_rail=types.SimpleNamespace(sections=lambda: ["module_m1", "module_m3"]),
+        bottom_rail=types.SimpleNamespace(sections=lambda: ["module_m2"]),
+        _mates={"module_m1": "module_m2", "module_m2": "module_m1"})
+    window._arrange()
+    _flush()
+    upper = window.block_of("module_m1").upper
+    assert upper.place == "top" and upper.zoned and window.block_of("module_m2") is window.block_of("module_m1")
+    module = dict(tab._module)
+    module["rows"] = list(module["rows"]) + [_row("m1", number, "range", f"Size {number}", field=f"s{number}",
+                                                  minimum=0, maximum=9) for number in (2, 3, 4)]
+    tab.set_module(module)
+    _flush()
+    window.fit_soon()
+    _flush()
+    area = upper.zone_area
+    assert area.widget().sizeHint().height() > 150  # four ranges to choose in
+    assert area.verticalScrollBar().maximum() == 0 and upper.height() == upper.maximumHeight() == upper.need()
+
+
 # --- a tile with nothing to show -----------------------------------------------------------------------------------
 
 def test_a_tile_with_nothing_to_show_is_one_line_that_unfolds_and_whole_again_once_it_shows(zoned):
