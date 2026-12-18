@@ -11014,6 +11014,16 @@ Włączyć serwer MCP?</translation>
         <source>The object clicked in {layers} is too large: draw a zone.</source>
         <translation>Obiekt kliknięty w {layers} jest zbyt duży: narysuj strefę.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="324"/>
+        <source>Choose the points of an object: {layer}</source>
+        <translation>Wybierz punkty obiektu: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="594"/>
+        <source>Click a building: its points are chosen.</source>
+        <translation>Kliknij budynek: jego punkty zostają wybrane.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

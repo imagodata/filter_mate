@@ -77,3 +77,9 @@ def test_the_row_given_is_left_as_it_was():
     map_drop.around(row, 7)
     map_drop.toggled(list_row, 6)
     assert row == span() and list_row == classes()
+
+
+def test_the_class_of_an_object_clicked_is_the_only_one_kept():
+    assert map_drop.only(classes(), 6)["chosen"] == [6]
+    assert map_drop.only(classes(chosen=[2, 3]), 6)["chosen"] == [6]  # its points, whatever was chosen before
+    assert map_drop.only(classes(), 9) is None
