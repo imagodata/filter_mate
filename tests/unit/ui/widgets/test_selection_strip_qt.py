@@ -138,6 +138,18 @@ def test_the_room_kept_for_the_others_is_their_count_not_more(strip):
     assert chip.text() == "Centre  ×" and strip._more.text() == "+1"
 
 
+def test_without_room_for_a_label_the_names_are_said_in_words_and_what_is_kept_stays_whole(strip):
+    strip.set_link("clear")
+    strip.set_content("vector", "Centre, Port", "43 matching")
+    strip.set_chips(["Centre", "Port"])
+    strip.resize(200, 40)
+    settled()
+    assert strip.chips() == [] and not strip._caption.isHidden() and strip._chips_box.isHidden()
+    strip.resize(420, 40)
+    settled()
+    assert strip.chips() and strip.chips()[0].text() == "Centre  ×" and strip._caption.isHidden()
+
+
 def test_a_label_gives_back_its_key_and_a_double_click_is_one_cross(strip, monkeypatch):
     dropped = []
     strip.dropped.connect(dropped.append)

@@ -486,8 +486,24 @@ if QT_AVAILABLE:
         # --- the labels of the features chosen ---------------------------------------------------------------
 
         def chips(self) -> list:
-            """The labels shown, in their order."""
+            """The labels shown, in their order; none while the band says the names in words (no room for them)."""
+            if self._chips_box.isHidden():
+                return []
             return [chip for chip in self._chips if not chip.isHidden()]
+
+        def _chips_fit(self, room: int) -> bool:
+            """The first label holds a name begun, with « +N » for the others, in ``room``."""
+            chip = self._chips[0]
+            chip.ensurePolished()
+            self._more.ensurePolished()
+            metrics = chip.fontMetrics()
+            frame = metrics.horizontalAdvance("  ×") + 20
+            need = min(min(CHIP_MOST, metrics.horizontalAdvance(str(chip.property('fm_text'))) + 2 + frame),
+                       frame + metrics.horizontalAdvance("Mm…"))
+            others = len(self._chip_names) - 1
+            if others:
+                need += self._more.fontMetrics().horizontalAdvance(f"+{others}") + self._chips_box.layout().spacing()
+            return need <= room
 
         def set_chips(self, names: Sequence[str], keys: Sequence = ()) -> None:
             """A label with a cross for each feature of ``names``, in place of their names; none: the names said.
@@ -625,8 +641,12 @@ if QT_AVAILABLE:
                              if not part.isHidden())
                 arrow = 0 if self._arrow.isHidden() else self._arrow.sizeHint().width() + layout.spacing()
                 room = self.width() - margins.left() - margins.right() - 24 - 2 * layout.spacing() - arrow - kept - beside
-                if self._chips:
-                    self._fit_chips(max(60, room))
+                if self._chips:  # labels while a name begun holds; else the names in words, what is kept readable
+                    labelled = self._chips_fit(room)
+                    self._chips_box.setVisible(labelled)
+                    self._caption.setVisible(not labelled)
+                    if labelled:
+                        self._fit_chips(room)
                 caption = self._caption.fontMetrics().elidedText(caption, Qt.TextElideMode.ElideRight, max(60, room))
             self._caption.setText(caption)
 
