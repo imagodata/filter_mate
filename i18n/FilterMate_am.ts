@@ -9206,6 +9206,36 @@ Turn the MCP server on?</source>
         <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
         <translation>ራስተር ክልል፣ የምድቦች ዝርዝር ወይም የዞን እሴቶች ይወስዳል፦ የሚቆጠሩ ወይም የሚሳሉ ባህሪያት የሉትም።</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="154"/>
+        <source>Clicked object</source>
+        <translation>የተጫነው ነገር</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="67"/>
+        <source>SAM 2.1 outlines the next object clicked</source>
+        <translation>SAM 2.1 ቀጥሎ ጠቅ የሚደረገውን ነገር ኮንቱር ይስላል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>Colour</source>
+        <translation>ቀለም</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>The colour outlines the next object clicked: the pixels like the one clicked, around it</source>
+        <translation>ቀለሙ ቀጥሎ ጠቅ የሚደረገውን ነገር ኮንቱር ይስላል፦ ጠቅ ከተደረገው ፒክስል ጋር የሚመሳሰሉ ፒክስሎች፣ በዙሪያው</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="115"/>
+        <source>SAM 2.1 is not installed: install it in EXPLORING, the colour outlines the objects</source>
+        <translation>SAM 2.1 አልተጫነም፦ በEXPLORING ውስጥ ይጫኑት፣ ቀለሙ የነገሮችን ኮንቱር ይስላል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="120"/>
+        <source>Click an object on the map with “Outline an object”, in the margin.</source>
+        <translation>በኅዳጉ ውስጥ ባለው “የነገር ኮንቱር ሳል” በካርታው ላይ ነገር ላይ ጠቅ ያድርጉ።</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -10480,6 +10510,26 @@ Turn the MCP server on?</source>
         <translation>{said} በ« {panel} »</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ 1 layer</source>
+        <translation>+ 1 ንብርብር</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ {count} layers</source>
+        <translation>+ {count} ንብርብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="157"/>
+        <source>The other layers counted</source>
+        <translation>የተቆጠሩት ሌሎች ንብርብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="251"/>
+        <source>Remove the filter of this layer</source>
+        <translation>የዚህን ንብርብር ማጣሪያ አስወግድ</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Unfilter</source>
         <translation>ማጣሪያውን አስወግድ</translation>
@@ -11073,6 +11123,26 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/panel_actions.py" line="819"/>
         <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
         <translation>የአንድ ነገር ነጥቦችን ምረጥ፦ እነዚህ ፓነሎች የ{layer} የምድቦች ዝርዝር የላቸውም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="364"/>
+        <source>Outline an object: {layer}</source>
+        <translation>የነገር ኮንቱር ሳል፦ {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="641"/>
+        <source>Click an object: it is outlined in its card.</source>
+        <translation>ነገር ላይ ጠቅ ያድርጉ፦ ኮንቱሩ በካርዱ ውስጥ ይሳላል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="941"/>
+        <source>The object clicked in {layers} is too large to be outlined.</source>
+        <translation>በ{layers} ውስጥ ጠቅ የተደረገው ነገር ኮንቱሩ ሊሳል የማይችል ያህል በጣም ትልቅ ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1295"/>
+        <source>{layer}, objects outlined</source>
+        <translation>{layer}፣ ኮንቱራቸው የተሳለ ነገሮች</translation>
     </message>
 </context>
 <context>
@@ -16435,6 +16505,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <location filename="../ui/dialogs/module_editor.py" line="241"/>
         <source>Section</source>
         <translation>መስቀለኛ ክፍል</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="243"/>
+        <source>Clicked object</source>
+        <translation>የተጫነው ነገር</translation>
     </message>
 </context>
 <context>

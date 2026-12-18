@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from ...core.modules import model
 from ...core.modules.apply_plan import settings
@@ -64,12 +64,14 @@ class PanelCriteria:
         about = self._about(keys, modules)
         held = [key for key, layer in about.items() if self._filtered([layer])]
         self._note_wholes(layer for key, layer in about.items() if key not in held)
-        state, counted = self._count(keys, modules)
+        state, counted, spent = self._count(keys, modules)
         if state == KEPT and not {layer.layer_id for layer in counted} & set(held):
             state = ""  # their filter was removed elsewhere: they are counted, and kept from nothing
         if state == KEPT:
             counted = self._by(keys, counted, held)
-        return told(state, counted, bool(held), self._waiting(modules)), held
+            counted = sorted(counted, key=lambda layer: layer.layer_id not in held)  # a filtered one written in full
+        counted = [layer._replace(held=True) if layer.layer_id in held else layer for layer in counted]
+        return told(state, counted, bool(held), self._waiting(modules) and not self._all_spent(modules, spent)), held
 
     def _by(self, keys: Sequence[str], counted: List[Counted], held: Sequence[str]) -> List[Counted]:
         """Each layer other panels filtered, with their names: the band is about those of ``keys`` and their mates,
@@ -141,8 +143,9 @@ class PanelCriteria:
                     found[layer_id] = layer
         return found
 
-    def _count(self, keys: Sequence[str], modules: Sequence[Dict[str, Any]]) -> Tuple[str, List[Counted]]:
-        """``(CHOSEN or KEPT, the layers counted)``."""
+    def _count(self, keys: Sequence[str], modules: Sequence[Dict[str, Any]]) -> Tuple[str, List[Counted], Set[str]]:
+        """``(CHOSEN or KEPT, the layers counted, the ids of those a filter was made from)``: a layer a choice
+        selected before FILTERING under the panel filtered from it is kept, its choice waits no more."""
         panels = self._panels
         waiting = self._waiting(modules)
         layers = {}
@@ -152,12 +155,14 @@ class PanelCriteria:
         reading = next((found for found in map(panels._facets.known, keys) if found is not None), None)
         if reading is not None:
             about = [panels._project.mapLayer(layer_id) for layer_id in reading.told]
+            spent = self._spent(about) if waiting else []
             said = self._counted(about, "selectedFeatureCount", least=1) if waiting else []
-            if said:
-                return CHOSEN, said
+            if self._waits(said, spent):
+                return CHOSEN, said, set()
             above = set(reading.layers) - set(reading.told)
             layers = {key: layers.get(key) for key in (*reading.told, *layers) if key in layers and key not in above}
-            return KEPT, self._counted(layers.values() or self._filtered(about), "featureCount")
+            return KEPT, self._counted(layers.values() or self._filtered(about), "featureCount"), self._ids(spent)
+        spent = []
         if waiting:
             for module in modules:
                 held = {criterion.row_id for criterion in criteria(module)}
@@ -165,13 +170,42 @@ class PanelCriteria:
                     layer = panels._project.mapLayer(row.get("layer_id", "")) if row["id"] in held else None
                     if layer is not None:
                         layers.setdefault(layer.id(), layer)
+            spent = self._spent(layers.values())
             said = self._counted(layers.values(), "selectedFeatureCount", least=1)
-            if said:
-                return CHOSEN, said
+            if self._waits(said, spent):
+                return CHOSEN, said, set()
         held = [layers[key] for module in modules for key in module.get("applied") or ()]
         return KEPT, self._counted(held or self._filtered(
             panels._project.mapLayer(row.get("layer_id", "")) for module in modules for row in module["rows"]),
-            "featureCount")
+            "featureCount"), self._ids(spent)
+
+    @staticmethod
+    def _ids(layers: Sequence[Any]) -> Set[str]:
+        return {layer.id() for layer in layers}
+
+    @staticmethod
+    def _all_spent(modules: Sequence[Dict[str, Any]], spent: Set[str]) -> bool:
+        """Every choice of the panels is on a layer a filter was made from: none waits for Filter."""
+        if not spent:
+            return False
+        chosen = []
+        for module in modules:
+            rows = {criterion.row_id for criterion in criteria(module)}
+            chosen += [row.get("layer_id", "") for row in module["rows"] if row["id"] in rows]
+        return bool(chosen) and all(layer_id in spent for layer_id in chosen)
+
+    def _spent(self, layers: Any) -> List[Any]:
+        """Those that hold a filter made from a choice of the panels (``WidgetsDriver.went_through``)."""
+        went = getattr(getattr(self._panels, "_driver", None), "went_through", None)
+        if not callable(went):
+            return []
+        return [layer for layer in self._filtered(layers) if went(layer.id()) is True]
+
+    @staticmethod
+    def _waits(said: List[Counted], spent: List[Any]) -> bool:
+        """A choice selects a layer that no filter followed: what is selected is said, every layer of it."""
+        gone = {layer.id() for layer in spent}
+        return any(layer.layer_id not in gone for layer in said)
 
     @staticmethod
     def _filtered(layers: Any) -> List[Any]:
@@ -307,6 +341,15 @@ class PanelCriteria:
         return next((module["title"] for module in self._panels.modules() if model.section_key(module["id"]) == key), "")
 
     # --- taken back -----------------------------------------------------------------------
+
+    def unfilter_layer(self, keys: Sequence[str], layer_id: str) -> None:
+        """The cross of a layer in the list of the band: that layer alone loses its filter, one step of Undo."""
+        panels = self._panels
+        if self.is_busy() or panels._closed or layer_id not in self.filtered(keys):
+            return
+        menu = getattr(panels._dock, "_unfilter_menu", None)
+        if menu is not None:
+            menu.unfilter([layer_id])
 
     def unfilter(self, keys: Sequence[str]) -> None:
         """« Unfilter » of the band: the layers of the panels lose their filter, as when they are chosen in the menu

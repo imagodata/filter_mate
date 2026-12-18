@@ -426,6 +426,9 @@ def zoned(world, monkeypatch):
         def show_cuts(self, cuts):
             self.cuts = list(cuts)
 
+        def show_objects(self, objects):
+            self.objects = list(objects)
+
         def teardown(self):
             self.gone = True
     drawer = world.actions._drawer = Drawer()
@@ -894,8 +897,8 @@ def outlined(zoned, monkeypatch):
                         or objects.Patch(world.shape, world.truncated))
 
     def start(layer, x, y, side, sam, done):
-        task = types.SimpleNamespace(layer_id=layer.id(), at=(x, y), side=side, sam=sam, done=done, failure="",
-                                     geometry=Shape(), canceled=False, stopped=False)
+        task = types.SimpleNamespace(layer_id=layer.id(), at=(x, y), x=x, y=y, side=side, sam=sam, done=done,
+                                     failure="", geometry=Shape(), canceled=False, stopped=False)
         task.isCanceled, task.cancel = lambda: task.canceled, lambda: setattr(task, "canceled", True)
         if world.queued:  # a QgsTask still in the queue of QGIS: no QgsTask.Running
             task.status = lambda: "queued"
@@ -1393,3 +1396,181 @@ def test_a_choice_read_for_panels_gone_is_not_written(writing):
     finally:
         writing.ctrl._closed = False  # its panels are still taken down by the fixture: none left for the next tests
     assert writing.added == [] and writing.said == []
+
+
+# --- the object clicked in an orthophoto, in its card « Clicked object » -------------------------------------------
+
+@pytest.fixture
+def pictured(world, monkeypatch):
+    """m1 shows a « Clicked object » of an orthophoto « Ortho »; SAM is not on the machine unless a test puts it."""
+    ortho = types.SimpleNamespace(id=lambda: "O", name=lambda: "Ortho", isSpatial=lambda: True, crs=lambda: "ortho crs")
+    ortho.extent = lambda: types.SimpleNamespace(contains=lambda point: point != "beside")
+    rows = importlib.import_module(PKG + ".adapters.modules.raster_rows")
+    objects = importlib.import_module(PKG + ".adapters.modules.raster_object")
+    monkeypatch.setattr(rows, "is_raster", lambda layer: layer is ortho)
+    monkeypatch.setattr(rows, "refusal", lambda layer: "“Ortho” has 3 bands")
+    monkeypatch.setattr(world.module.store, "layer_of",
+                        lambda row, project=None: ortho if row.get("layer_id") == "O" else world.layer)
+    monkeypatch.setattr(world.module.PanelActions, "layers", lambda actions, module_id: [])
+    monkeypatch.setattr(world.module.PanelActions, "_in_layer", lambda actions, point, layer, searched=False: point)
+    monkeypatch.setattr(world.module.PanelActions, "_to_map", lambda actions, shape, layer: shape)
+    monkeypatch.setattr(world.module.PanelActions, "_visible_side", lambda actions, layer: 120.0)
+    found, started, drawn = [], [], []
+
+    class Drawer(QtCore.QObject):
+        drawn, clicked = QtCore.pyqtSignal(object), QtCore.pyqtSignal(object)
+        on, pointing, marked, objects = False, False, True, ()
+
+        def is_on(self, pointing=False):
+            return self.pointing if pointing else self.on
+
+        def holds_map(self):
+            return self.on or self.pointing
+
+        def put_away(self):
+            self.on = self.pointing = False
+
+        def point(self):
+            self.on, self.pointing = False, True
+
+        def unmark(self):
+            self.marked = False
+
+        def show(self, zones):
+            pass
+
+        def show_cuts(self, cuts):
+            pass
+
+        def show_objects(self, shown):
+            self.objects = list(shown)
+
+        def teardown(self):
+            pass
+    drawer = world.actions._drawer = Drawer()
+    drawer.clicked.connect(world.actions._clicked)
+    world.canvas.mapSettings = lambda: types.SimpleNamespace(destinationCrs=lambda: "map crs")
+    monkeypatch.setattr(world.ctrl._project, "transformContext", lambda: "context", raising=False)
+    monkeypatch.setattr(world.ctrl._project, "mapLayer", lambda layer_id: ortho if layer_id == "O" else None,
+                        raising=False)
+    cut = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.zoned_selection")
+    world.text = ("Polygon ((0 0, 2 0, 2 2, 0 0))", 2.0)
+    monkeypatch.setattr(cut, "zone_text", lambda geometry, crs, layer, context: drawn.append(geometry) or world.text)
+    world.sam, world.shape, world.truncated = None, Shape(), False
+    monkeypatch.setattr(objects, "ready", lambda: world.sam is not None)
+    monkeypatch.setattr(objects, "model", lambda: world.sam)
+    monkeypatch.setattr(objects, "patch", lambda layer, x, y, chosen: found.append((layer.id(), x, y, chosen))
+                        or objects.Patch(world.shape, world.truncated))
+
+    def start(layer, x, y, side, sam, done):
+        task = types.SimpleNamespace(layer_id=layer.id(), x=x, y=y, sam=sam, done=done, failure="", geometry=Shape(),
+                                     canceled=False, stopped=False)
+        task.isCanceled, task.cancel = lambda: task.canceled, lambda: setattr(task, "canceled", True)
+        started.append(task)
+        return task
+    monkeypatch.setattr(objects, "start", start)
+    widget = dict(id="m1.w20", kind="clicked_object", layer_id="O", layer_name="Ortho", field="",
+                  title="Clicked object", engine="sam", object_wkt="", object_area=None, object_at=None)
+    world.ctrl.save(model.with_row(world.ctrl.modules(), "m1", widget))
+    for name in ("m1", "m2"):
+        tab = world.ctrl.tab(name)
+        tab.layer_resolver = lambda row: ortho if row.get("layer_id") == "O" else world.layer
+        tab.isVisible = lambda: True
+    world.ortho, world.drawer, world.found, world.started, world.drawn = ortho, drawer, found, started, drawn
+    world.objects = objects
+    return world
+
+
+def card_of(world):
+    return next(row for module in world.ctrl.modules() for row in module["rows"] if row["id"] == "m1.w20")
+
+
+def test_a_duo_of_an_orthophoto_takes_the_object_and_writes_it_but_no_pipette_nor_zone():
+    module = importlib.import_module(PKG + ".ui.controllers.panel_actions")
+    rows = importlib.import_module(PKG + ".adapters.modules.raster_rows")
+    ortho = types.SimpleNamespace(id=lambda: "O")
+    is_raster = rows.is_raster
+    rows.is_raster = lambda layer: layer is ortho
+    try:
+        assert module.PanelActions._tools([ortho], [], [], [ortho]) == ("zoom", "follow", "object", "layer")
+        # A raster of heights beside it still takes the pipette and the zone
+        heights = types.SimpleNamespace(id=lambda: "R")
+        rows.is_raster = lambda layer: layer in (ortho, heights)
+        assert module.PanelActions._tools([ortho, heights], [], [heights], [ortho]) == (
+            "zoom", "follow", "drop", "object", "zone", "layer")
+    finally:
+        rows.is_raster = is_raster
+
+
+def test_the_object_clicked_in_an_orthophoto_goes_to_its_card_by_its_colour(pictured):
+    button = pictured.ctrl.tab("m1").actions.buttons["object"]
+    pictured.actions.refresh()
+    assert pictured.ctrl.tab("m1").actions.tools() == ("zoom", "follow", "object", "layer")
+    assert button.isEnabled() and button.toolTip() == "Outline an object: Ortho"
+    assert not pictured.ctrl.tab("m1").actions.buttons["layer"].isEnabled()  # no object yet
+    pictured.actions.act("m1", "object", True)
+    pictured.drawer.clicked.emit(point(4.0, 5.0))
+    assert pictured.found == [("O", 4.0, 5.0, None)]  # an orthophoto: no choice of its pixels
+    card = card_of(pictured)
+    assert (card["object_wkt"], card["object_area"], card["object_at"]) == ("Polygon ((0 0, 2 0, 2 2, 0 0))", 2.0,
+                                                                           [4.0, 5.0])
+    assert status(pictured) == "" and not pictured.drawer.marked and pictured.ran == []
+    assert zone_rows(pictured) == [] and pictured.drawer.objects == [("Polygon ((0 0, 2 0, 2 2, 0 0))", "ortho crs")]
+    assert pictured.ctrl.tab("m1").actions.buttons["layer"].isEnabled()
+    assert pictured.ctrl.tab("m1").actions.buttons["object"].isChecked()  # another click outlines another object
+
+
+def test_an_object_too_large_or_none_leaves_the_card_as_it_was(pictured):
+    pictured.actions.act("m1", "object", True)
+    pictured.truncated = True
+    pictured.drawer.clicked.emit(point(4.0, 5.0))
+    assert status(pictured) == "The object clicked in Ortho is too large to be outlined." and not card_of(
+        pictured)["object_wkt"]
+    pictured.truncated, pictured.shape = False, Shape(empty=True)
+    pictured.drawer.clicked.emit(point(4.0, 5.0))
+    assert status(pictured) == "No object under the click in Ortho." and not card_of(pictured)["object_wkt"]
+    pictured.drawer.clicked.emit("beside")
+    assert status(pictured) == "The click is beside Ortho." and len(pictured.found) == 2
+
+
+def test_sam_outlines_the_object_of_the_card_unless_the_colour_is_chosen(pictured):
+    pictured.sam = "SAM 2.1"
+    pictured.actions.act("m1", "object", True)
+    pictured.drawer.clicked.emit(point(4.0, 5.0))
+    assert pictured.found == [] and len(pictured.started) == 1
+    task = pictured.started[-1]
+    assert (task.layer_id, task.x, task.y, task.card) == ("O", 4.0, 5.0, ("m1", "m1.w20"))
+    task.done(task, True)
+    assert card_of(pictured)["object_at"] == [4.0, 5.0] and card_of(pictured)["object_area"] == 2.0
+    tab = pictured.ctrl.tab("m1")
+    pictured.ctrl._row_changed(pictured.ctrl._generation, tab, dict(card_of(pictured), engine="colour"))
+    pictured.text = ("Polygon ((0 0, 3 0, 3 3, 0 0))", 4.5)
+    pictured.drawer.clicked.emit(point(6.0, 7.0))
+    assert len(pictured.started) == 1 and pictured.found == [("O", 6.0, 7.0, None)]
+    assert card_of(pictured)["object_area"] == 4.5 and card_of(pictured)["engine"] == "colour"
+
+
+def test_an_object_sam_outlines_for_a_card_gone_since_goes_nowhere(pictured):
+    pictured.sam = "SAM 2.1"
+    pictured.actions.act("m1", "object", True)
+    pictured.drawer.clicked.emit(point(4.0, 5.0))
+    task = pictured.started[-1]
+    pictured.ctrl.save(model.without_row(pictured.ctrl.modules(), "m1.w20"))
+    task.done(task, True)
+    assert all(row["id"] != "m1.w20" for module in pictured.ctrl.modules() for row in module["rows"])
+    assert status(pictured) == ""
+
+
+def test_the_object_of_the_card_is_written_to_a_layer_of_its_own(pictured, monkeypatch):
+    made, added, said = [], [], []
+    monkeypatch.setattr(pictured.objects, "objects_layer", lambda raster, shapes, name: made.append(
+        (raster.id(), shapes, name)) or types.SimpleNamespace(name=lambda: name, featureCount=lambda: len(shapes)))
+    monkeypatch.setattr(pictured.module.PanelActions, "_add", lambda actions, copy, source: added.append(source.id()))
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    monkeypatch.setattr(feedback, "show_info", lambda text, *_args: said.append(text))
+    assert pictured.actions.write("m1") == [] and made == []
+    pictured.actions.act("m1", "object", True)
+    pictured.drawer.clicked.emit(point(4.0, 5.0))
+    pictured.actions.act("m1", "layer", False)
+    assert made == [("O", [("Polygon ((0 0, 2 0, 2 2, 0 0))", 2.0)], "Ortho, objects outlined")] and added == ["O"]
+    assert said == ["New layer “Ortho, objects outlined”: 1 features."]

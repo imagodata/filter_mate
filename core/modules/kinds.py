@@ -105,6 +105,9 @@ from .map_choice import (  # noqa: E402
 from .map_zone import MAP_ZONE, clean_map_zone, condition_map_zone, make_map_zone, summary_map_zone  # noqa: E402
 from .zone_values import ZONE_VALUES, clean_zone_values, make_zone_values, summary_zone_values  # noqa: E402
 from .cloud_cut import CLOUD_CUT, clean_cloud_cut, make_cloud_cut, summary_cloud_cut  # noqa: E402
+from .clicked_object import (  # noqa: E402
+    CLICKED_OBJECT, ENGINES, clean_clicked_object, make_clicked_object, summary_clicked_object,
+)
 from .spatial import clean_spatial, convert_cross, make_converted_cross, make_spatial, summary_spatial  # noqa: E402
 
 # Several statistics of one field, as the Statistical Summary panel of QGIS: a custom panel only (no dashboard of 5.1
@@ -132,6 +135,10 @@ register(Kind(ZONE_VALUES, SHOWS, "identify_alt.png", make_zone_values, clean_zo
 
 # A section of a point cloud: its points along a strip, seen from the side.
 register(Kind(CLOUD_CUT, SHOWS, "identify_alt.png", make_cloud_cut, clean_cloud_cut, summary_cloud_cut))
+
+# The object last clicked in an orthophoto, outlined by SAM 2.1 or by its colour.
+register(Kind(CLICKED_OBJECT, SHOWS, "identify_alt.png", make_clicked_object, clean_clicked_object,
+              summary_clicked_object, schema={"engine": {"type": "string", "enum": list(ENGINES)}}))
 
 # What was chosen on the map with the margin of a panel: it adds its condition to those of the widgets, as a chart.
 register(Kind(MAP_CHOICE, SHOWS_PICKS, "select_black.png", make_map_choice, clean_map_choice, summary_map_choice,

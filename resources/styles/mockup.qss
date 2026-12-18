@@ -1214,13 +1214,15 @@
 #dockWidgetContents QPushButton[fm_criterion="true"]:disabled {
     color: {fm_text_disabled};
 }
-#dockWidgetContents QPushButton#pushButton_criteria_clear {
+#dockWidgetContents QPushButton#pushButton_criteria_clear,
+#dockWidgetContents QPushButton#pushButton_criteria_layers {
     background-color: transparent;
     border-color: transparent;
     color: {fm_strip_vector_text};
     padding: 0px 4px 0px 4px;
 }
-#dockWidgetContents QPushButton#pushButton_criteria_clear:hover {
+#dockWidgetContents QPushButton#pushButton_criteria_clear:hover,
+#dockWidgetContents QPushButton#pushButton_criteria_layers:hover {
     text-decoration: underline;
 }
 /* The section headers are QToolBox buttons (not QToolButton), styled by ::tab above.

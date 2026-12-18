@@ -7,6 +7,13 @@ All notable changes to FilterMate will be documented in this file.
 - Without an AI model set up, the welcome of AGENT says that the panels are built by hand and has "Build a duo by
   hand" under the setup: it opens the page of "+", the duos read in the project. Nothing is sent, no model is
   needed.
+- The band writes its first layer in full, the others behind « + N layers »: a click lists each layer with its
+  verb, and a cross on each filtered one removes its filter alone (one step of Undo). The whole sentence is in
+  the tooltip.
+- A choice made in a panel above FILTERING stays after Filter, its label in the band: the widget keeps it, and the
+  band says what is kept, in the blue of Filter. QGIS empties the selection with each new filter: that is no longer
+  taken for a selection made elsewhere. Its cross takes the choice back and leaves the filter; with Unfilter a bar
+  clicked in a chart still goes with the filter.
 - When a layer of the panels was filtered by a panel of another tab, the band names it: "57 of 300 places kept
   by « Walk »". Its link Unfilter removes that filter too.
 - The band over the panels takes the look of what it says: the selection colour of the project (yellow unless the
@@ -98,6 +105,11 @@ All notable changes to FilterMate will be documented in this file.
   buildings they hide too; a filter of the user's own still holds. One click is one step of Undo, in both panels of
   the pair. Panels with no list of the classes of the cloud have no object to choose: the button is greyed and says
   why. A click made while the cloud is read takes the place of the one before.
+- An orthophoto in the panels: the form of a panel offers a raster of several bands, as a "Clicked object" card.
+  "Outline an object", in the margin, outlines the object clicked on the photo, by SAM 2.1 or by the colour (chips of
+  the card; SAM is greyed and says why when its model is not installed). The card shows the object cut out of the
+  photo and its area, the map its outline, in yellow; it selects, it does not filter, and it takes no step of Undo.
+  "Write the choice to a new layer" writes the objects outlined in a layer of their own, with their area.
 - "Write the choice to a new layer" in the margin of a panel that reads a raster: the pixels its range, its classes
   and its zone keep become one polygon with its area, in a layer of its own above the raster, read in the background.
   The raster is not touched. A choice that keeps no pixel makes no layer, and says so. With a zone, only the pixels

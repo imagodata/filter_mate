@@ -128,7 +128,8 @@ class ModulesController(QObject):
             self._view.set_panels(criteria, self.create_button, self.link)
             band = getattr(self._view, "band", None)
             if callable(getattr(band, "set_unfilter", None)):  # replaces the one of a controller gone: no signal left
-                band.set_unfilter(lambda: criteria.unfilter(self._view.said()))
+                band.set_unfilter(lambda: criteria.unfilter(self._view.said()),
+                                  lambda layer_id: criteria.unfilter_layer(self._view.said(), layer_id))
         self.reload()
         self._status_timer = QTimer(self)
         self._status_timer.setInterval(500)

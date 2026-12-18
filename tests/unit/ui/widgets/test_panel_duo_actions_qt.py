@@ -528,6 +528,24 @@ def test_a_choice_that_selects_nothing_over_a_filter_waits_all_the_same(duo, tol
     assert said.waiting and said.filtered and said.state == "kept", "nothing selected: the filter is counted"
 
 
+def test_a_choice_a_filter_was_made_from_is_kept_and_waits_no_more(duo, told, places):
+    """FILTERING under the panel filtered from its choice (the driver saw the selection live through the new filter):
+    the choice stays a criterion, the band says what is kept, in the blue of Filter (chosen by the user on 18/12/2026).
+    A choice made over a filter that was already there waits, even when it selects all it shows."""
+    places.filter('"type" = 1', 57)
+    places.chosen = 57
+    choose(duo, "m1", 3)
+    assert _said(told, KEYS) == "57 of 57 places chosen" and told.figures(KEYS).waiting
+    duo.ctrl._driver.went_through = lambda key: key == "L"
+    said = told.figures(KEYS)
+    assert _said(told, KEYS) == "57 of 300 places kept" and said.filtered and not said.waiting
+    assert told.every()["module_m1"], "the choice is still a criterion"
+    places.chosen = 0  # Filter did not give the selection back: the same
+    assert _said(told, KEYS) == "57 of 300 places kept" and not told.figures(KEYS).waiting
+    places.filter("", 300)  # unfiltered since: the choice waits again
+    assert told.figures(KEYS).waiting
+
+
 def test_a_panel_that_applies_by_itself_waits_for_nothing(duo, told, places):
     """Its pass is on the way: nothing is selected meanwhile, the band does not flash the selection colour."""
     choose(duo, "m1", 3)
@@ -943,3 +961,19 @@ def test_a_mate_in_its_own_panel_stays_one(apart):
     apart.view._sections.detached.add("module_m1")
     apart.show("module_m3", "module_m2")
     assert apart.ctrl._duos.of("m1") == ["m1", "m2"] and apart.ctrl._duos.of("m3") == ["m3"]
+
+
+def test_the_cross_of_a_layer_in_the_list_of_the_band_unfilters_it_alone(duo, told, places, monkeypatch):
+    """« + N layers »: each layer filtered has its cross, that removes its filter alone (chosen on 18/12/2026)."""
+    asked = []
+    monkeypatch.setattr(duo.ctrl._dock, "_unfilter_menu", types.SimpleNamespace(unfilter=asked.append), raising=False)
+    assert not any(layer.held for layer in told.figures(KEYS).layers)
+    told.unfilter_layer(KEYS, "L")
+    assert asked == [], "nothing is filtered: nothing to remove"
+    places.filter('"type" = 1', 57)
+    _applied(duo, "L")
+    assert [layer.held for layer in told.figures(KEYS).layers] == [True]
+    told.unfilter_layer(KEYS, "X")
+    assert asked == [], "a layer the band does not count is left alone"
+    told.unfilter_layer(KEYS, "L")
+    assert asked == [["L"]]

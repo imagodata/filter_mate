@@ -1,5 +1,5 @@
 """The sentence of the band over the splitter (core/modules/band_words.py): « N of M », a verb for each state."""
-from core.modules.band_words import CHOSEN, KEPT, REST, WORDS, Counted, Said, aspect, sentence, told
+from core.modules.band_words import CHOSEN, KEPT, REST, WORDS, Counted, Said, aspect, each, first, sentence, told
 
 
 def test_nothing_is_said_of_no_layer():
@@ -78,3 +78,18 @@ def test_a_layer_another_panel_filtered_names_it():
     for lost in ("{said} par « {panneau} »", "{said} par", "{said.x} « {panel} »"):  # a field lost or mangled
         assert sentence(said, lambda text: {"{said} by « {panel} »": lost}.get(text, text)).endswith(
             "46 of 800 trees by « Walk »"), lost
+
+
+def test_the_first_layer_then_each_with_its_verb():
+    said = told(KEPT, [Counted("L", "places", "57", "300", held=True), Counted("T", "trees", "46", "800", held=True)],
+                filtered=True)
+    assert sentence(first(said)) == "57 of 300 places kept" and first(said).filtered
+    assert [sentence(one) for one in each(said)] == ["57 of 300 places kept", "46 of 800 trees kept"]
+
+
+def test_a_layer_of_the_list_whose_filter_went_elsewhere_is_not_said_kept():
+    said = told(KEPT, [Counted("L", "places", "57", "300", held=True), Counted("T", "trees", "46", "800")],
+                filtered=True)
+    assert [sentence(one) for one in each(said)] == ["57 of 300 places kept", "46 of 800 trees"]
+    waits = told(CHOSEN, [Counted("L", "places", "57", "300"), Counted("T", "trees", "46", "800", held=True)])
+    assert [sentence(one) for one in each(waits)] == ["57 of 300 places chosen", "46 of 800 trees chosen"]

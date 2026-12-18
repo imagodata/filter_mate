@@ -19,6 +19,7 @@ class Counted(NamedTuple):
         count: What it selects or shows, as the user reads it: « 1 200 », or the area a raster keeps, « 12.0 % ».
         total: What it has without the choice or without its filter; "" when it is not known.
         by: The panel that filtered it, when it is not one of those the band is about; "" otherwise.
+        held: It holds a filter the band can remove: its line of the list of layers has a cross.
     """
 
     layer_id: str
@@ -26,6 +27,7 @@ class Counted(NamedTuple):
     count: str
     total: str = ""
     by: str = ""
+    held: bool = False
 
 
 class Said(NamedTuple):
@@ -87,6 +89,19 @@ def _said(translate: Callable[[str], str], words: str, **told_by: str) -> str:
         except (AttributeError, IndexError, KeyError, ValueError):  # a brace lost: said in English, not an error
             pass
     return words.format(**told_by)
+
+
+def first(said: Said) -> Said:
+    """``said`` of its first layer alone: what the band writes in full, the others behind « + N layers »."""
+    return said._replace(layers=said.layers[:1])
+
+
+def each(said: Said) -> Tuple[Said, ...]:
+    """``said`` of each of its layers: the lines of the list of layers, each with the verb of the state. « kept » only
+    on the first one, as in the sentence, and on those that hold a filter of the panels: the others say their count."""
+    return tuple(said._replace(layers=(layer,), state=said.state if said.state != KEPT or index == 0 or layer.held
+                               else "")
+                 for index, layer in enumerate(said.layers))
 
 
 def sentence(said: Said, translate: Callable[[str], str] = str) -> str:

@@ -561,7 +561,7 @@ def test_the_band_says_what_is_chosen_then_what_is_kept_in_a_sentence(band):
     band.say(said, words.told(words.CHOSEN, [words.Counted("L", "places", "24", "48")]))
     assert band.figures.text() == "24 of 48 places chosen" and band.figures.toolTip() == band.figures.text()
     band.say(said, words.told(words.KEPT, [words.Counted("L", "places", "57", "300"), words.Counted("T", "trees", "46")]))
-    assert band.figures.text() == "57 of 300 places kept · 46 trees"
+    assert band.figures.text() == "57 of 300 places kept" and band.figures.toolTip() == "57 of 300 places kept · 46 trees"
     band.say([], words.Said())
     assert band.figures.text() == "Nothing chosen: everything is shown"
 
@@ -597,6 +597,52 @@ def test_the_link_of_the_band_clears_the_choices_then_removes_the_filter(band):
     assert band._clear.text() == "Clear"
     band.say(said, words.told(words.CHOSEN, [words.Counted("L", "places", "12", "24")], filtered=True))
     assert band._clear.text() == "Unfilter", "a choice that waits over a filter: the link removes the filter"
+
+
+def test_the_link_to_the_other_layers_is_said_in_english_when_its_translation_lost_its_field(monkeypatch):
+    module = importlib.import_module(PKG + ".ui.widgets.criteria_band")
+    monkeypatch.setattr(module, "_tr", lambda text: text.replace("{count}", "{nombre}"))
+    assert module.others_text(3) == "+ 3 layers" and module.others_text(1) == "+ 1 layer"
+
+
+def test_the_band_writes_its_first_layer_the_others_behind_a_link(band):
+    """« + N layers » (chosen by the user on 18/12/2026): the first layer in full, the list on a click, a cross on each
+    layer filtered, that unfilters it alone."""
+    words, asked = _words(), []
+    band.resize(600, 60)
+    band.set_unfilter(lambda: asked.append("all"), asked.append)
+    layers = [words.Counted("L", "places", "57", "300", held=True), words.Counted("T", "trees", "46", "800"),
+              words.Counted("V", "visits", "9", "90", held=True)]
+    band.say([], words.told(words.KEPT, layers, filtered=True))
+    settled()
+    assert band.figures.text() == "57 of 300 places kept" and band.others.isVisible()
+    assert band.others.text() == "+ 2 layers" and "46 of 800 trees" in band.figures.toolTip()
+    band.others.click()
+    settled()
+    menu = band._layers_menu
+    lines = [action.defaultWidget() for action in menu.actions()]
+    texts = [line.findChild(QtWidgets.QLabel).text() for line in lines]
+    assert texts == ["57 of 300 places kept", "46 of 800 trees", "9 of 90 visits kept"], "kept: the layers it holds"
+    assert [action.text() for action in menu.actions()] == texts, "what a screen reader says of each line"
+    crossed = [line.findChild(QtWidgets.QToolButton) for line in lines]
+    assert [cross is not None for cross in crossed] == [True, False, True], "a cross on each layer it can unfilter"
+    assert lines[0].focusProxy() is crossed[0], "the arrows of the menu reach the cross"
+    crossed[2].click()
+    assert asked == ["V"] and not menu.isVisible()
+    band.others.click()
+    assert band._layers_menu is menu, "the click that closed the list does not open it again"
+    band._menu_closed_at = 0.0
+    band.others.click()
+    settled()
+    assert band._layers_menu is not menu and band._layers_menu.isVisible()
+    band.say([], words.told(words.KEPT, layers[1:], filtered=True))
+    assert not band._layers_menu.isVisible(), "what it listed changed: the list goes"
+    band.say([], words.told(words.KEPT, layers[:2], filtered=True))
+    assert band.others.text() == "+ 1 layer"
+    band.say([], words.told(words.KEPT, layers[:1], filtered=True))
+    assert band.others.isHidden() and band.figures.text() == "57 of 300 places kept"
+    band.say([], words.told(words.KEPT, layers, filtered=True), busy=True)
+    assert not band.others.isEnabled()
 
 
 def test_a_filter_with_no_choice_left_is_removed_from_the_band(band):
