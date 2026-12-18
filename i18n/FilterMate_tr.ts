@@ -10480,6 +10480,26 @@ MCP sunucusu açılsın mı?</translation>
         <translation>{said} (“{panel}” paneli)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ 1 layer</source>
+        <translation>+ 1 katman</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ {count} layers</source>
+        <translation>+ {count} katman</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="157"/>
+        <source>The other layers counted</source>
+        <translation>Sayılan diğer katmanlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="251"/>
+        <source>Remove the filter of this layer</source>
+        <translation>Bu katmanın filtresini kaldır</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Unfilter</source>
         <translation>Filtreyi kaldır</translation>

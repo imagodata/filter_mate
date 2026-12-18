@@ -10480,6 +10480,26 @@ Vols activar el servidor MCP?</translation>
         <translation>{said} per « {panel} »</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ 1 layer</source>
+        <translation>+ 1 capa</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ {count} layers</source>
+        <translation>+ {count} capes</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="157"/>
+        <source>The other layers counted</source>
+        <translation>Les altres capes comptades</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="251"/>
+        <source>Remove the filter of this layer</source>
+        <translation>Treu el filtre d'aquesta capa</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Unfilter</source>
         <translation>Treu el filtre</translation>

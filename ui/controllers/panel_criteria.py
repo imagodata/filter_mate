@@ -69,6 +69,7 @@ class PanelCriteria:
             state = ""  # their filter was removed elsewhere: they are counted, and kept from nothing
         if state == KEPT:
             counted = self._by(keys, counted, held)
+        counted = [layer._replace(held=True) if layer.layer_id in held else layer for layer in counted]
         return told(state, counted, bool(held), self._waiting(modules) and not self._all_spent(modules, spent)), held
 
     def _by(self, keys: Sequence[str], counted: List[Counted], held: Sequence[str]) -> List[Counted]:
@@ -339,6 +340,15 @@ class PanelCriteria:
         return next((module["title"] for module in self._panels.modules() if model.section_key(module["id"]) == key), "")
 
     # --- taken back -----------------------------------------------------------------------
+
+    def unfilter_layer(self, keys: Sequence[str], layer_id: str) -> None:
+        """The cross of a layer in the list of the band: that layer alone loses its filter, one step of Undo."""
+        panels = self._panels
+        if self.is_busy() or panels._closed or layer_id not in self.filtered(keys):
+            return
+        menu = getattr(panels._dock, "_unfilter_menu", None)
+        if menu is not None:
+            menu.unfilter([layer_id])
 
     def unfilter(self, keys: Sequence[str]) -> None:
         """« Unfilter » of the band: the layers of the panels lose their filter, as when they are chosen in the menu

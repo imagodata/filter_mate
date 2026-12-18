@@ -961,3 +961,19 @@ def test_a_mate_in_its_own_panel_stays_one(apart):
     apart.view._sections.detached.add("module_m1")
     apart.show("module_m3", "module_m2")
     assert apart.ctrl._duos.of("m1") == ["m1", "m2"] and apart.ctrl._duos.of("m3") == ["m3"]
+
+
+def test_the_cross_of_a_layer_in_the_list_of_the_band_unfilters_it_alone(duo, told, places, monkeypatch):
+    """« + N layers »: each layer filtered has its cross, that removes its filter alone (chosen on 18/12/2026)."""
+    asked = []
+    monkeypatch.setattr(duo.ctrl._dock, "_unfilter_menu", types.SimpleNamespace(unfilter=asked.append), raising=False)
+    assert not any(layer.held for layer in told.figures(KEYS).layers)
+    told.unfilter_layer(KEYS, "L")
+    assert asked == [], "nothing is filtered: nothing to remove"
+    places.filter('"type" = 1', 57)
+    _applied(duo, "L")
+    assert [layer.held for layer in told.figures(KEYS).layers] == [True]
+    told.unfilter_layer(KEYS, "X")
+    assert asked == [], "a layer the band does not count is left alone"
+    told.unfilter_layer(KEYS, "L")
+    assert asked == [["L"]]

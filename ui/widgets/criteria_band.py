@@ -14,9 +14,11 @@ from typing import Any, Callable, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QColor
-from qgis.PyQt.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout
+from qgis.PyQt.QtWidgets import (
+    QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget, QWidgetAction,
+)
 
-from ...core.modules.band_words import CHOSEN, KEPT, REST, Said, aspect, sentence
+from ...core.modules.band_words import CHOSEN, KEPT, REST, Said, aspect, each, first, sentence
 
 HEIGHT = 62  # px, as the mockup; more with a larger font
 SIGN = 16  # px: the sign of the state, before the sentence (the size its icon is drawn at: sharp)
@@ -44,8 +46,13 @@ def _words(text: str) -> str:
 
 
 def said_text(figures: Any) -> str:
-    """The sentence of the band; a plain text is said as it is."""
+    """The sentence of the band, every layer of it; a plain text is said as it is."""
     return sentence(figures, _words) if isinstance(figures, Said) else str(figures or "")
+
+
+def others_text(count: int) -> str:
+    """The link to the other layers counted: the band writes the first one in full (chosen by the user on 18/12/2026)."""
+    return _tr("+ 1 layer") if count == 1 else _tr("+ {count} layers").format(count=count)
 
 
 def selection_color() -> QColor:
@@ -102,6 +109,8 @@ class CriteriaBand(QFrame):
         self._chips: List[QPushButton] = []
         self._filtered = False
         self._unfilter: Optional[Callable[[], None]] = None
+        self._unfilter_one: Optional[Callable[[str], None]] = None
+        self._layers_menu: Optional[QMenu] = None
         self._look: Any = None  # (aspect, selection colour, dark) as last drawn
         self._signed = False  # a sign is drawn for the aspect
         self.selection = selection_color  # read again at each saying: the project may change it
@@ -141,6 +150,14 @@ class CriteriaBand(QFrame):
         self.figures.setTextFormat(Qt.TextFormat.PlainText)
         self.figures.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         said.addWidget(self.figures, 1)
+        self.others = QPushButton(self)  # « + 2 layers »: the list of the layers counted, a cross on each filtered
+        self.others.setObjectName("pushButton_criteria_layers")
+        self.others.setProperty("fm_criterion", "true")
+        self.others.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.others.setToolTip(_tr("The other layers counted"))
+        self.others.clicked.connect(lambda _checked=False: self._show_layers())
+        self.others.hide()
+        said.addWidget(self.others)
         column.addLayout(said)
         self._fit_timer = QTimer(self)
         self._fit_timer.setSingleShot(True)
@@ -150,9 +167,11 @@ class CriteriaBand(QFrame):
     def criteria(self) -> List[Tuple[str, str, str]]:
         return [item[:3] for item in self._said[0]] if self._said is not None else []
 
-    def set_unfilter(self, unfilter: Optional[Callable[[], None]]) -> None:
-        """Who removes the filter of the layers the band counts, while its link says « Unfilter »."""
-        self._unfilter = unfilter
+    def set_unfilter(self, unfilter: Optional[Callable[[], None]],
+                     one: Optional[Callable[[str], None]] = None) -> None:
+        """Who removes the filter of the layers the band counts, while its link says « Unfilter »; ``one``, of a
+        layer alone, from its cross in the list of layers."""
+        self._unfilter, self._unfilter_one = unfilter, one
 
     @property
     def filtered(self) -> bool:
@@ -194,11 +213,56 @@ class CriteriaBand(QFrame):
             chip.setEnabled(not busy)
         self._clear.setEnabled(not busy)
         # Nothing counted while a layer is filtered (a point cloud, a service): not « everything is shown »
-        self.figures.setText(said_text(figures) or ("" if said[0] or filtered
-                                                    else _tr("Nothing chosen: everything is shown")))
+        whole = said_text(figures)
+        layers = figures.layers if isinstance(figures, Said) else ()
+        self.figures.setText((said_text(first(figures)) if len(layers) > 1 else whole)
+                             or ("" if said[0] or filtered else _tr("Nothing chosen: everything is shown")))
         self._say_sign()
-        self.figures.setToolTip(self.figures.text())
+        self.figures.setToolTip(whole or self.figures.text())
+        self.others.setText(others_text(len(layers) - 1) if len(layers) > 1 else "")
+        self.others.setVisible(len(layers) > 1)
+        self.others.setEnabled(not busy)
         return self._take_height() or before is None
+
+    def _show_layers(self) -> None:
+        """The list of the layers counted under the link, each with its verb, a cross on each the band can unfilter."""
+        figures = self._said[1] if self._said is not None else None
+        if not isinstance(figures, Said) or len(figures.layers) < 2:
+            return
+        if self._layers_menu is not None:
+            self._layers_menu.deleteLater()
+        menu = self._layers_menu = QMenu(self)
+        menu.setObjectName("menu_criteria_layers")
+        busy = bool(self._said[2])
+        for told in each(figures):
+            layer = told.layers[0]
+            line = QWidget(menu)
+            row = QHBoxLayout(line)
+            row.setContentsMargins(8, 2, 4, 2)
+            row.setSpacing(6)
+            label = QLabel(said_text(told), line)
+            label.setTextFormat(Qt.TextFormat.PlainText)
+            row.addWidget(label, 1)
+            if layer.held and self._unfilter_one is not None:
+                cross = QToolButton(line)
+                cross.setObjectName("toolButton_criteria_layer_unfilter")
+                cross.setText("×")
+                cross.setAutoRaise(True)
+                cross.setToolTip(_tr("Remove the filter of this layer"))
+                cross.setAccessibleName(cross.toolTip() + " — " + layer.name)
+                cross.setEnabled(not busy)
+                cross.clicked.connect(lambda _checked=False, key=layer.layer_id: self._unfilter_layer(key))
+                row.addWidget(cross)
+            action = QWidgetAction(menu)
+            action.setDefaultWidget(line)
+            menu.addAction(action)
+        menu.popup(self.others.mapToGlobal(self.others.rect().bottomLeft()))
+
+    def _unfilter_layer(self, layer_id: str) -> None:
+        if self._layers_menu is not None:
+            self._layers_menu.close()
+        if self._unfilter_one is not None:
+            self._unfilter_one(layer_id)
 
     @property
     def state(self) -> str:

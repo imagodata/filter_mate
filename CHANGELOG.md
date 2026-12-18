@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The band writes its first layer in full, the others behind « + N layers »: a click lists each layer with its
+  verb, and a cross on each filtered one removes its filter alone (one step of Undo). The whole sentence is in
+  the tooltip.
 - A choice made in a panel above FILTERING stays after Filter, its label in the band: the widget keeps it, and the
   band says what is kept, in the blue of Filter. QGIS empties the selection with each new filter: that is no longer
   taken for a selection made elsewhere. Its cross takes the choice back and leaves the filter; with Unfilter a bar

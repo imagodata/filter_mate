@@ -28,6 +28,7 @@ from qgis.core import (
 )
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
+from qgis.PyQt.QtWidgets import QLabel
 import qgis.utils
 
 faulthandler.enable()
@@ -284,10 +285,21 @@ def main():
     tick(ids["Tree species"], "oak")
     check("each chooses on its own layer", shops.selectedFeatureCount() == 9 and trees.selectedFeatureCount() == 24,
           (shops.selectedFeatureCount(), trees.selectedFeatureCount()))
+    said = view.band.figures.toolTip()
     check("the band says both, each of how many", len(view.band.criteria()) == 2
-          and f"9 of {shops.featureCount()} shops" in view.band.figures.text()
-          and f"24 of {trees.featureCount()} trees" in view.band.figures.text(),
-          (view.band.criteria(), view.band.figures.text()))
+          and f"9 of {shops.featureCount()} shops" in said and f"24 of {trees.featureCount()} trees" in said,
+          (view.band.criteria(), said))
+    check("it writes the first, the other behind « + 1 layer »", view.band.others.isVisible()
+          and view.band.others.text() == "+ 1 layer" and " · " not in view.band.figures.text()
+          and view.band.figures.text() in said, (view.band.figures.text(), view.band.others.text()))
+    QTest.mouseClick(view.band.others, Qt.MouseButton.LeftButton)
+    settle(300)
+    listed = view.band._layers_menu
+    rows_said = [action.defaultWidget().findChild(QLabel).text() for action in listed.actions()] if listed else []
+    check("its list says each layer, with its verb", listed is not None and listed.isVisible() and len(rows_said) == 2
+          and all("chosen" in line for line in rows_said), rows_said)
+    if listed is not None:
+        listed.close()
     check("each tab has its number", view.row.chip(the_shops).count() == 1
           and view.lower_row.chip(species).count() == 1)
     margin = modules.tab(ids["Shops"]).actions.buttons
