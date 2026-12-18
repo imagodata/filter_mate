@@ -5,6 +5,7 @@ from ...core.agent.tool_executor import ToolFailure
 from ...core.modules import duos, kinds, model, profile, split
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
+from ...core.modules.ready_duos import DUO, FORMS, SINGLE, there
 from ..modules import rows, runner, store
 
 logger = logging.getLogger("FilterMate.agent")
@@ -31,11 +32,21 @@ SPLIT_CHAINED = ("The custom panel {title} ({id}) holds {count} widgets, but a s
 SPLIT_FULL = f"A project holds at most {model.MAX_MODULES} panels: remove one before splitting this one."
 # The refusals of the panels proposed (create_proposed): the card says them in the words of the user.
 PROPOSALS_STALE = "The layers of the project changed since these panels were proposed: ask for them again."
-PROPOSALS_THERE = "The project has one of these panels already: ask for the panels again."
+PROPOSALS_THERE = "The project has these panels already: ask for the panels again."
 PROPOSALS_FULL = f"A project holds at most {model.MAX_MODULES} panels: untick some, or delete a panel."
 
 PROPOSALS_NOTE = ("The user sees these panels on a card and creates the ones they tick with its Create button: nothing "
                   "is created until then. Do not repeat them: one sentence is enough.")
+# The duos « + » offers too (core/modules/ready_duos.py), proposed on the card since 18/12/2026: the same list.
+OFFERS_NOTE = ("The user sees these dashboards on a card, each made of pairs of panels (above what is chosen, below "
+               "what filters), ticks the ones they want and chooses on it what Create makes of a pair: a duo that "
+               "opens and filters together, a panel above and one below each chosen on its own, or a single panel. "
+               "Nothing is created until then. Do not repeat them: one sentence that asks which one they want, and in "
+               "which of these three forms, is enough.")
+GUESSED_NOTE = "made without it: the user confirms a guessed link with the + button of the dock"
+NO_OFFER = ("No dashboard to offer now: the panels of the project show what could be offered already, or no vector "
+            "layer has a field worth a widget. Do not build again what the project has (list_modules); ask the user "
+            "what they want to see, then build that with create_module and create_widget.")
 
 
 # What create_widget takes in ``options``, beside the arguments of its schema (core/modules/choosers.py, widget_types).
@@ -79,6 +90,21 @@ def proposals_answer(found):
     return {"proposed": [dict(title=proposal.title, reason=proposal.reason,
                               widgets=[profile.row_line(spec) for spec in proposal.rows])
                          for proposal in found.proposals], "note": PROPOSALS_NOTE}
+
+
+def offers_answer(offers, words=str):
+    """What propose_panels tells the model of the duos offered (``ready_duos.Offer``): each dashboard in a few words,
+    as the card shows it; what « Create » makes of an offer whose links stay to be confirmed in « + »."""
+    if not offers:
+        return {"proposed": [], "reason": NO_OFFER}
+    return {"proposed": [dict(title=offer.named(words), reason=offer.reason(words), duos=[
+        dict(zip(("title", "above", "below"), (duo.named(words), *duo.said(words)))) for duo in offer.made()],
+        **({"guessed_link": GUESSED_NOTE} if offer.links else {})) for offer in offers], "note": OFFERS_NOTE}
+
+
+def offer_layers(offer):
+    """The ids of the layers the widgets of an offer read."""
+    return {widget["layer"] for duo in offer.made() for widget in (*duo.above, *duo.below) if widget.get("layer")}
 
 
 def summary(modules, share_values=True):
@@ -191,6 +217,44 @@ class ModuleTools:
         except (WidgetError, model.ModuleError, ValueError) as exc:
             raise ToolFailure(str(exc)) from None
         return made
+
+    def create_offered(self, offers, layer_ids, words=str, form=DUO):
+        """The duos of ``offers`` (core/modules/ready_duos.py), all or none, saved as one change: the panels « + »
+        makes of them. A link only guessed stays to be confirmed in « + »: the duos are made without it.
+
+        Args:
+            offers: The ``ready_duos.Offer`` the user chose, in order.
+            layer_ids: The layers of the project now: an offer on a layer gone is no longer the one shown.
+            words: The titles of the panels in the words of the user.
+            form: What a pair is made as (``ready_duos.FORMS``): an upper and a lower panel that open together, the
+                same two each on its own, or one panel.
+
+        Returns:
+            (the panels made, in order; the id of the first one of each pair: the upper one, or the only one).
+
+        Raises:
+            ToolFailure: The refusals of ``run``, and ``PROPOSALS_*``: nothing was changed.
+        """
+        from ..modules import ready_duos
+        modules = self._modules()
+        form = form if form in FORMS else DUO
+        if any(not offer_layers(offer) <= set(layer_ids) for offer in offers):
+            raise ToolFailure(PROPOSALS_STALE)
+        chosen = []
+        for duo in (duo for offer in offers for duo in offer.made()):
+            if duo not in chosen and not there(duo, modules):
+                chosen.append(duo)  # once, for two offers that share it; not again, made since by « + » or a card
+        if not chosen:
+            raise ToolFailure(PROPOSALS_THERE)
+        if len(modules) + (1 if form == SINGLE else 2) * len(chosen) > model.MAX_MODULES:
+            raise ToolFailure(PROPOSALS_FULL)
+        try:
+            candidates, uppers = ready_duos.panels(modules, chosen, words, form=form)
+            self._save(candidates)
+        except (WidgetError, model.ModuleError, ValueError) as exc:
+            raise ToolFailure(str(exc)) from None
+        before = {module["id"] for module in modules}
+        return [module for module in candidates if module["id"] not in before], uppers
 
     def _open_panel(self, modules):
         """The id of the custom panel open in the dock, None when none is: a section of FilterMate is never one."""

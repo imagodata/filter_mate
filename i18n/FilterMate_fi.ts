@@ -20800,6 +20800,21 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <translation>Jotain muuta?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="58"/>
+        <source>Duo: opens and filters together</source>
+        <translation>Duo: avautuvat ja suodattavat yhdessä</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Top and bottom: each chosen on its own</source>
+        <translation>Ylä ja ala: kumpikin valitaan erikseen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="60"/>
+        <source>Single panel</source>
+        <translation>Yksi paneeli</translation>
+    </message>
+    <message>
         <source>Build one by hand</source>
         <translation>Rakenna käsin</translation>
     </message>

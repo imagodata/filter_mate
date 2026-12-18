@@ -20800,6 +20800,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Нещо друго?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="58"/>
+        <source>Duo: opens and filters together</source>
+        <translation>Дует: отварят се и филтрират заедно</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Top and bottom: each chosen on its own</source>
+        <translation>Горе и долу: всеки се избира отделно</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="60"/>
+        <source>Single panel</source>
+        <translation>Един панел</translation>
+    </message>
+    <message>
         <source>Build one by hand</source>
         <translation>Направи един ръчно</translation>
     </message>

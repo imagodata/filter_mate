@@ -20800,6 +20800,21 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
         <translation>Còn gì khác không?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="58"/>
+        <source>Duo: opens and filters together</source>
+        <translation>Cặp: mở và lọc cùng nhau</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Top and bottom: each chosen on its own</source>
+        <translation>Trên và dưới: mỗi bảng được chọn riêng</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="60"/>
+        <source>Single panel</source>
+        <translation>Một bảng duy nhất</translation>
+    </message>
+    <message>
         <source>Build one by hand</source>
         <translation>Tự dựng thủ công</translation>
     </message>

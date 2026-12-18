@@ -52,6 +52,10 @@ NAME_ONE, NAME_MANY, NAME_NEAR = "{}", "{}, in {} duos", "{} around what is kept
 CARDS, NEARBY = "{}: cards", "{} nearby"
 SAID = {"pick": "choice", "stat": "figures", "compare": "comparison", "record": "card", "results": "results",
         "spatial": "distance"}
+# The forms the panels of an offer take (asked on 18/12/2026: « top and bottom, or duo, or single »): the two panels
+# that open and filter together, the same two each chosen on its own, or their widgets in one panel.
+DUO, APART, SINGLE = "duo", "apart", "single"
+FORMS = (DUO, APART, SINGLE)
 
 Widget = Dict[str, Any]
 Words = Callable[[str], str]
@@ -427,6 +431,17 @@ def _there(duo: Duo, shown: FrozenSet[Tuple[str, str, str]]) -> bool:
     return len(own & shown) >= profile.SIMILAR * len(own)
 
 
+def _shown(modules: Sequence[Dict[str, Any]]) -> FrozenSet[Tuple[str, str, str]]:
+    return frozenset((row.get("kind"), row.get("layer_id"), row.get("field", ""))
+                     for module in modules for row in module.get("rows", ()))
+
+
+def there(duo: Duo, modules: Sequence[Dict[str, Any]]) -> bool:
+    """Whether the panels of the project already show most of what ``duo`` would: ``offers`` leaves it out, and so
+    does what creates an offer made before they were there."""
+    return _there(duo, _shown(modules))
+
+
 def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: Optional[Mapping[str, Hints]] = None,
            keys: Optional[Mapping[str, str]] = None, modules: Sequence[Dict[str, Any]] = (), current: str = "",
            limit: int = MOST_OFFERS, guesses: Optional[Sequence[Link]] = None) -> List[Offer]:
@@ -441,8 +456,7 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
         guesses: The links guessed, checked by the caller; None to read them in the values of the profile.
     """
     read = _Project(project, links, hints or {}, keys or {}, guesses)
-    shown = frozenset((row.get("kind"), row.get("layer_id"), row.get("field", ""))
-                      for module in modules for row in module.get("rows", ()))
+    shown = _shown(modules)
     found: List[Offer] = []
     told: set = set()  # the layers an offer already speaks of
     used = {layer_id for _kind, layer_id, _field in shown}  # those the panels of the project do

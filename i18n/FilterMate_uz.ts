@@ -20800,6 +20800,21 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
         <translation>Yana nimadir?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="58"/>
+        <source>Duo: opens and filters together</source>
+        <translation>Juftlik: birga ochiladi va filtrlaydi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Top and bottom: each chosen on its own</source>
+        <translation>Yuqori va past: har biri alohida tanlanadi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="60"/>
+        <source>Single panel</source>
+        <translation>Yagona panel</translation>
+    </message>
+    <message>
         <source>Build one by hand</source>
         <translation>Qoʻlda yigʻish</translation>
     </message>

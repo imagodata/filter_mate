@@ -6,7 +6,7 @@ Nothing is created, nor any link added to the project, before Add; the panels co
 from __future__ import annotations
 
 import logging
-from typing import Any, List, Sequence, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 
 from qgis.core import QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer
@@ -50,6 +50,30 @@ def words(message: str) -> str:
     }.get(message, message)
 
 
+def forms() -> List[Tuple[str, str]]:
+    """What the panels of an offer are made as, in the words of the user (``ready_duos.FORMS``), the duo first."""
+    return [(ready_duos.DUO, _tr("Duo: opens and filters together")),
+            (ready_duos.APART, _tr("Top and bottom: each chosen on its own")),
+            (ready_duos.SINGLE, _tr("Single panel"))]
+
+
+def show_made(panels: Any, made: Sequence[Dict[str, Any]], uppers: Sequence[str], form: str = ready_duos.DUO) -> None:
+    """Open what was just made (``adapter.panels``): the first pair by its upper panel, which brings the lower one;
+    made apart, each of the two in its half, the chain of the dock open; or the one panel."""
+    sections, view = panels._dock._fm_sections, getattr(panels, "_view", None)
+    keys = [model.section_key(uppers[0])]
+    if form == ready_duos.APART:
+        if view is not None and view.on:
+            view.set_apart(True)  # each half has its own tabs: what was asked for
+        lower = next((module["id"] for module in made if module["place"] == "bottom"), "")
+        keys = [model.section_key(lower)] * bool(lower) + keys
+    elif form == ready_duos.DUO and view is not None and view.on and view.unchained:
+        view.set_apart(False)  # left open by panels made apart, the chain would open the upper panel without its duo
+    for key in keys:
+        sections.open_section(key)
+        panels.section_opened(key)
+
+
 class ReadyDuos(QObject):
     """The page of « + » over the panels of the dock, for one ``ModulesController``."""
 
@@ -82,6 +106,7 @@ class ReadyDuos(QObject):
             from ..widgets.ready_duos_page import ReadyDuosPage
             host = self._panels._dock.widget()
             self.page = ReadyDuosPage(host, view.row)
+            self.page.set_forms(forms())
             self.page.added.connect(self._add)
             self.page.by_hand.connect(self._by_hand)
             self.page.to_agent.connect(self._to_agent)
@@ -137,7 +162,8 @@ class ReadyDuos(QObject):
             return
         offer = self._offers[rank]
         try:
-            self.create(offer.made(confirmed), offer.links if confirmed else ())
+            self.create(offer.made(confirmed), offer.links if confirmed else (),
+                        self.page.form() or ready_duos.DUO)
         except (model.ModuleError, ValueError, RuntimeError) as error:
             self.page.say(_tr("These panels could not be added: {}").format(error))
             return
@@ -147,11 +173,13 @@ class ReadyDuos(QObject):
             return
         self.close()
 
-    def create(self, duos: Sequence[ready_duos.Duo], found: Sequence[Any] = ()) -> List[str]:
-        """The panels of ``duos`` in one save, the first pair open; ``found``: the links to add to the project first.
+    def create(self, duos: Sequence[ready_duos.Duo], found: Sequence[Any] = (),
+               form: str = ready_duos.DUO) -> List[str]:
+        """The panels of ``duos`` in one save, the first ones open; ``found``: the links to add to the project first;
+        ``form``: a duo, the two panels apart, or one panel (``ready_duos.FORMS``).
 
         Returns:
-            The ids of the upper panels.
+            The id of the first panel of each: the upper one, or the only one.
 
         Raises:
             model.ModuleError: The project cannot take them, or a filter runs.
@@ -170,15 +198,17 @@ class ReadyDuos(QObject):
             raise model.ModuleError(_tr("The panels are being rearranged."))
         panels._flush_tabs()
         made = adapter.add_links(found, project)
+        before = {module["id"] for module in panels.modules()}
         try:
-            modules, uppers = adapter.panels(panels.modules(), duos, words, project)
+            modules, uppers = adapter.panels(panels.modules(), duos, words, project, form)
             panels.save(modules)
         except Exception:
             adapter.drop_links(made, project)  # a link is written with its panels, or not at all
             raise
-        key = model.section_key(uppers[0])
-        panels._dock._fm_sections.open_section(key)
-        panels.section_opened(key)
+        try:  # the panels are made and saved: one that does not open is no failure of Add
+            show_made(panels, [module for module in modules if module["id"] not in before], uppers, form)
+        except Exception:  # noqa: BLE001
+            logger.exception("Ready duos: the panel %s could not be opened", uppers[0])
         return uppers
 
     def _by_hand(self) -> None:
