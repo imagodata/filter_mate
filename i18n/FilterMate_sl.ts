@@ -11034,6 +11034,11 @@ Vklopiti strežnik MCP?</translation>
         <source>Click a building: its points are chosen.</source>
         <translation>Kliknite stavbo: izberejo se njene točke.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>Izberi točke objekta: te plošče nimajo seznama razredov sloja {layer}</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

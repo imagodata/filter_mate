@@ -11034,6 +11034,11 @@ I-on ang MCP server?</translation>
         <source>Click a building: its points are chosen.</source>
         <translation>Mag-click ng gusali: mapipili ang mga punto nito.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>Pumili ng mga punto ng object: walang listahan ng mga klase ng {layer} sa mga panel na ito</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

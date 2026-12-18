@@ -11034,6 +11034,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <source>Click a building: its points are chosen.</source>
         <translation>Napsauta rakennusta: sen pisteet valitaan.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>Valitse objektin pisteet: näissä paneeleissa ei ole luetteloa kohteen {layer} luokista</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

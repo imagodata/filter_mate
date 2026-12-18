@@ -11034,6 +11034,11 @@ Turn the MCP server on?</source>
         <source>Click a building: its points are chosen.</source>
         <translation>Щёлкните по зданию: будут выбраны его точки.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>Выбрать точки объекта: в этих панелях нет списка классов слоя {layer}</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

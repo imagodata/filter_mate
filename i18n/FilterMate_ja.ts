@@ -11034,6 +11034,11 @@ MCP サーバーをオンにしますか?</translation>
         <source>Click a building: its points are chosen.</source>
         <translation>建物をクリック：その点が選択されます。</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>オブジェクトの点を選ぶ：これらのパネルには、{layer} のクラスのリストがありません</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
