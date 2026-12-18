@@ -20740,6 +20740,21 @@ Il vient de {1}, est vérifié par sa somme SHA-256 et va dans votre profil QGIS
         <translation>Autre chose ?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="58"/>
+        <source>Duo: opens and filters together</source>
+        <translation>Duo : s’ouvrent et filtrent ensemble</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Top and bottom: each chosen on its own</source>
+        <translation>Haut et bas : chacun choisi séparément</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="60"/>
+        <source>Single panel</source>
+        <translation>Panneau simple</translation>
+    </message>
+    <message>
         <source>Build one by hand</source>
         <translation>Monter un duo à la main</translation>
     </message>

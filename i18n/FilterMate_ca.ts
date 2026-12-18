@@ -20830,6 +20830,21 @@ Vé de {1}, es comprova amb el seu SHA-256 i va al vostre perfil del QGIS. Despr
         <translation>Alguna altra cosa?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="58"/>
+        <source>Duo: opens and filters together</source>
+        <translation>Duo: s'obren i filtren junts</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Top and bottom: each chosen on its own</source>
+        <translation>A dalt i a baix: cadascun es tria per separat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="60"/>
+        <source>Single panel</source>
+        <translation>Un sol plafó</translation>
+    </message>
+    <message>
         <source>Build one by hand</source>
         <translation>Munta'n un a mà</translation>
     </message>

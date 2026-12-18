@@ -20830,6 +20830,21 @@ Model berasal dari {1}, diperiksa dengan SHA-256, dan disimpan di profil QGIS An
         <translation>Ada yang lain?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="58"/>
+        <source>Duo: opens and filters together</source>
+        <translation>Duo: dibuka dan memfilter bersamaan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Top and bottom: each chosen on its own</source>
+        <translation>Atas dan bawah: masing-masing dipilih sendiri</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="60"/>
+        <source>Single panel</source>
+        <translation>Panel tunggal</translation>
+    </message>
+    <message>
         <source>Build one by hand</source>
         <translation>Susun secara manual</translation>
     </message>

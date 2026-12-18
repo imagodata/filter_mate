@@ -20830,6 +20830,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>还有别的吗？</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="58"/>
+        <source>Duo: opens and filters together</source>
+        <translation>组合：一起打开、一起筛选</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Top and bottom: each chosen on its own</source>
+        <translation>上和下：各自单独选择</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="60"/>
+        <source>Single panel</source>
+        <translation>单个面板</translation>
+    </message>
+    <message>
         <source>Build one by hand</source>
         <translation>手动创建</translation>
     </message>

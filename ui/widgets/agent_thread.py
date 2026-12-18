@@ -316,7 +316,8 @@ class PanelsCard(QFrame):
     """Custom panels proposed for the project (propose_panels): one per line, ticked, with its reason and its widgets
     under it, then Create and Dismiss. Nothing is made until Create: the controller makes the panels ticked
     (``create_requested``, their ranks) and freezes the card with ``finish``; ``say`` writes on the card and leaves it
-    open (a refusal the user can lift, such as a request under way). ``proposals``: ``(title, reason, widgets)``."""
+    open (a refusal the user can lift, such as a request under way). ``proposals``: ``(title, reason, widgets)``.
+    ``texts["forms"]``, when given: ``(key, words)`` of what Create makes them as, one chosen (``form``)."""
 
     create_requested = pyqtSignal(list)
     dismiss_requested = pyqtSignal()
@@ -346,6 +347,19 @@ class PanelsCard(QFrame):
                     note.setContentsMargins(22, 0, 0, 0)  # under the title of its panel, not under its box
                     self._muted.append(note)
                     column.addWidget(note)
+        self.forms: List[QRadioButton] = []
+        self._forms = QButtonGroup(self)
+        for key, words in texts.get("forms") or ():
+            radio = QRadioButton(words.replace("&", "&&"), self)
+            radio.setObjectName("radioButton_agent_panels_form")
+            radio.setProperty("fm_form", key)
+            radio.setCursor(Qt.CursorShape.PointingHandCursor)
+            # A long sentence of another language is cut, it does not widen the dock
+            radio.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+            radio.setChecked(not self.forms)
+            self._forms.addButton(radio)
+            self.forms.append(radio)
+            column.addWidget(radio)
         buttons = QHBoxLayout()
         buttons.setContentsMargins(0, 0, 0, 0)
         buttons.setSpacing(look_of.GAP)
@@ -373,6 +387,10 @@ class PanelsCard(QFrame):
         """The ranks of the panels ticked."""
         return [rank for rank, choice in enumerate(self.choices) if choice.isChecked()]
 
+    def form(self) -> str:
+        """The key of the form chosen; "" when none was offered."""
+        return next((str(radio.property("fm_form")) for radio in self.forms if radio.isChecked()), "")
+
     def _refresh(self) -> None:
         if not self._done:
             self.create_button.setEnabled(bool(self.chosen()))
@@ -385,7 +403,7 @@ class PanelsCard(QFrame):
     def finish(self, text: str) -> None:
         """Made, dismissed or no longer valid: the boxes freeze as they were left, the buttons go, ``text`` stays."""
         self._done = True
-        for choice in self.choices:
+        for choice in self.choices + self.forms:
             choice.setEnabled(False)
         for button in (self.create_button, self.dismiss_button):
             button.setEnabled(False)
@@ -395,7 +413,7 @@ class PanelsCard(QFrame):
     def restyle(self, palette: dict, dark: bool) -> None:
         _sheet(self, look_of.frame(look_of.OFFER, "frame_agent_panels", palette, dark))
         _sheet(self.heading, look_of.text("title", palette, dark))
-        for choice in self.choices:
+        for choice in self.choices + self.forms:
             _sheet(choice, f"font-size: {look_of.FONT_BODY}px; color: {palette['fm_text']}; spacing: {look_of.GAP}px;")
         for label in self._muted + [self.result]:
             _sheet(label, look_of.text("consequence", palette, dark))

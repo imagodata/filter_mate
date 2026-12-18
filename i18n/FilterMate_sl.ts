@@ -20830,6 +20830,21 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
         <translation>Še kaj?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="58"/>
+        <source>Duo: opens and filters together</source>
+        <translation>Dvojica: odpirata se in filtrirata skupaj</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Top and bottom: each chosen on its own</source>
+        <translation>Zgoraj in spodaj: vsaka izbrana posebej</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="60"/>
+        <source>Single panel</source>
+        <translation>Ena plošča</translation>
+    </message>
+    <message>
         <source>Build one by hand</source>
         <translation>Sestavi ročno</translation>
     </message>

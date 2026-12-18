@@ -20823,6 +20823,21 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <translation>Něco jiného?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="58"/>
+        <source>Duo: opens and filters together</source>
+        <translation>Dvojice: otevírají se a filtrují společně</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Top and bottom: each chosen on its own</source>
+        <translation>Nahoře a dole: každý se volí zvlášť</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="60"/>
+        <source>Single panel</source>
+        <translation>Jeden panel</translation>
+    </message>
+    <message>
         <source>Build one by hand</source>
         <translation>Sestavit ručně</translation>
     </message>

@@ -390,6 +390,7 @@ class FilteringCards(QObject):
         self._clears = True
         self._outcomes: dict = {}  # {word: what it would leave in each layer}
         self._cover: Any = None  # the least cover lent to its line, and the words before its number
+        self._source_icon_hidden: Optional[bool] = None  # the icon of the centroid of the source, before the cards
         self.on_change: Any = None  # called when a setting of the filter changed
         self._relation_timer = QTimer(self)
         self._relation_timer.setSingleShot(True)
@@ -503,8 +504,24 @@ class FilteringCards(QObject):
                 spin.setPrefix(prefix)
                 spin.removeEventFilter(self)
         self.options.setVisible(on)
+        self._hold_source_icon(on)
         self.sync()
         return True
+
+    def _hold_source_icon(self, on: bool) -> None:
+        """The centroid of what is chosen is a line of « More options » (``source_centroid``): the icon the form shows
+        beside the source layer said the same twice, and goes while the cards are there (asked on 18/12/2026). The
+        rows of 5.1.1 have it back, shown or not as they left it."""
+        icon = self._of(SOURCE_CENTROID)
+        if icon is None:
+            return
+        if on:
+            if self._source_icon_hidden is None:
+                self._source_icon_hidden = icon.isHidden()
+            icon.hide()
+        elif self._source_icon_hidden is not None:
+            icon.setVisible(not self._source_icon_hidden)
+            self._source_icon_hidden = None
 
     def _borrow_options(self) -> None:
         for name in (ENDS, SEGMENTS, BY_EXPRESSION):
@@ -700,6 +717,7 @@ class FilteringCards(QObject):
             if widget.isEnabled() != ready and widget.parentWidget().isEnabled():
                 widget.setEnabled(ready)
         self._say_way()
+        self._hold_source_icon(True)  # the dock shows its fields again when the layer changes
         for box in (self.target_centroids, self.source_centroid):
             box.sync()
         for live in self.live + self.live_options:

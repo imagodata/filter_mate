@@ -3,7 +3,7 @@ name: modules
 title: Create custom panels and their widgets
 description: Panels, sliders, values, numbers, charts
 metadata:
-  version: 9
+  version: 10
   plugin_min: 5.1.5
   audience: chat
   tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, split_module, apply_filter, describe_layer, field_values, layer_statistics
@@ -19,10 +19,14 @@ FilterMate from a description, never code. It works with AGENT turned off. Use i
 play with values, follow a number or see a distribution. Never use Python to build a window or a panel, and never
 configure EXPLORING or FILTERING for this request.
 
-When the user asks you to prepare or propose panels for their project ("set up my project", "what panels would
-help here"), call propose_panels instead of building them: the user sees a card of panels and creates the ones they
-tick with its Create button. Never call it unasked. After the card, one sentence: do not repeat what it shows. To
-adjust a panel made from the card, use the tools below; Create is undone like a turn.
+When the user asks for a dashboard or panels for their project without saying what they must show ("make me a
+dashboard", "set up my project", "what panels would help here"), build nothing yet: call propose_panels (never
+unasked, nor for a panel the project already has). The user
+sees a card of the dashboards this project can have, those of the + button (each a few pairs of panels: above what
+is chosen, below what filters), ticks the ones they want, chooses their form on it (a duo, a panel above and one
+below, a single panel) and creates them with its Create button. After the card, one sentence that asks which one
+they want: do not repeat what it shows. Build with the tools below only what the user describes (a layer, a field,
+a question), or to adjust what the card made; Create is undone like a turn.
 
 ## Method
 
@@ -31,15 +35,22 @@ adjust a panel made from the card, use the tools below; Create is undone like a 
 2. One widget per create_widget call. Without module it goes to the custom panel open, else to a new panel named
    after its layer: the answer says which (module.id, module.title). For a panel of several layers or a title of
    the user, create_module first (a short title, at the bottom by default; each widget is a card with its name
-   and its layer), then give its id (m1) as module. In a panel you make, a choice selects the features on the map
-   and Filter filters by them (module.auto false); auto true only when the user wants each choice to filter at once,
-   its lists, counts and charts following each other. The answer names the widget (widget.id, m1.w1); position (0
-   is the top) places it, else it goes last.
+   and its layer), then give its id (m1) as module. A dashboard has one of three forms, the user's choice: when
+   they did not say which, ask in one short question before you build. A duo: a panel with place top for what is
+   chosen (the pick or the results of the layer the question is about, its record), then one at the bottom with
+   duo set to the id of the first, for what filters and counts (values, range, period, stats, charts); they open
+   and filter together under one tab, so both bear the same title, their subject in two or three words ("Sites",
+   never "Sites: list"). A panel above and one below: the same two, without duo, each opened on its own, for two
+   subjects (other layers above and below). A single panel: one create_module, five widgets at most. Never one
+   long panel. A choice selects the features on the map and Filter filters by them (module.auto false, the
+   default: leave it); auto true only when the user says that each choice must filter at once. The answer names
+   the widget (widget.id, m1.w1); position (0 is the top) places it, else last.
 3. Start from the question: the key field first; three or four widgets answer most requests, in this order:
    - a stat with count first (the features shown, kept up to date); a sum or a mean of the key number next to it
      when the user follows one. aggregate share is the part of some values of field (options.among: the values),
      per the count for each feature of another layer (options.per: that layer); options.look compare sets the
-     choice against the whole layer. Figures of the same options.card stand side by side;
+     choice against the whole layer. Figures of the same options.card stand side by side: its text is the
+     title the user reads over them ("Key figures"), never a letter;
    - a chart of the field that matters most: shape bars, columns or pie for the eight most frequent values plus
      others, histogram for ten numeric bins. Scope selection follows the QGIS selection, extent the map extent,
      layer the whole filtered layer (stats too). data_expression gives QGIS values instead of a field,

@@ -1,9 +1,11 @@
-"""Custom panels the agent proposes for the project (propose_panels): a card of the thread, and Create on it.
+"""Dashboards the agent proposes for the project (propose_panels): a card of the thread, and Create on it.
 
-The tool reads the project (adapters/modules/project_profile.py) and changes nothing. The card keeps the proposals in
-its closures: Create makes the panels ticked through the checks of the agent's tools (``ModuleTools``), as a step of
-the history of its own, as Apply of a card of the settings does (``AgentChatController._apply_settings_card``): the
-undo of the turns takes them back.
+Asked by Simon: « + » and the agent offer the same list (16/12/2026), the agent asks which dashboard the user wants
+before it builds one, and what it makes has its upper panel (18/12/2026). The tool reads the duos « + » offers
+(adapters/modules/ready_duos.py) and changes nothing. The card keeps the offers in its closures: Create makes the
+duos of those ticked through the checks of the agent's tools (``ModuleTools``), as a step of the history of its own,
+as Apply of a card of the settings does (``AgentChatController._apply_settings_card``): the undo of the turns takes
+them back. A link only guessed is confirmed in « + »: the card makes the duos without it.
 """
 from __future__ import annotations
 
@@ -19,31 +21,15 @@ from ...core.agent.messages import ToolCallPart
 from ...core.agent.postures import RESPOND
 from ...core.agent.tool_catalog import CREATE_MODULE
 from ...core.agent.tool_executor import ToolFailure
-from ...core.modules import model, profile
+from ...core.modules import model, ready_duos
 from .agent_mcp_bridge import NO_UNDO_POINT
+from .ready_duos import forms as duo_forms, show_made, words as duo_words
 
 logger = logging.getLogger("FilterMate.agent")
 
 
 def _tr(text):
     return QCoreApplication.translate("AgentPanel", text)
-
-
-def _words(message):
-    """A message of the profile (core/modules/profile.py) in the words of the user; itself when it is not one."""
-    return {
-        profile.ZONES_TITLE: _tr("Zones"),
-        profile.SHARED_TITLE: _tr("By {}"),
-        profile.EXPLORE_TITLE: _tr("Explore {}"),
-        profile.ZONES_NETWORK_REASON: _tr("{} → {} network layers."),
-        profile.ZONES_ONE_NETWORK_REASON: _tr("{} → {} network layer."),
-        profile.SHARED_REASON: _tr("{} layers, each filtered by its own {} field."),
-        profile.EXPLORE_REASON: _tr("{}: number of features."),
-        profile.EXPLORE_CHART_REASON: _tr("{}: number of features, chart of {}."),
-        profile.EXPLORE_RANGE_REASON: _tr("{}: number of features, range of {}."),
-        profile.EXPLORE_BOTH_REASON: _tr("{}: number of features, chart of {}, range of {}."),
-        profile.FEATURES: _tr("Features"),
-    }.get(message, message)
 
 
 def _refusal(error):
@@ -63,72 +49,65 @@ def _refusal(error):
     return said.get(error, (error, True))
 
 
-def _widget_line(spec):
-    """A widget of a proposal in a few words, as the card lists it."""
-    layer, options = spec["layer_name"], spec["options"]
-    if spec["kind"] == "spatial":
-        names = [target["layer_name"] for target in options.get("targets", ())]
-        shown = ", ".join(names[:profile.MAX_TARGETS_SHOWN]) + (
-            f" (+{len(names) - profile.MAX_TARGETS_SHOWN})" if len(names) > profile.MAX_TARGETS_SHOWN else "")
-        return _tr("list of {} → {}").format(layer, shown)
-    if spec["kind"] == "stat":
-        return _tr("number of features of {}").format(layer)
-    return {"values": _tr("values of {} ({})"), "range": _tr("range of {} ({})"),
-            "chart": _tr("chart of {} ({})")}.get(spec["kind"], "{} ({})").format(spec["title"], layer)
+def _duo_line(duo):
+    """A duo of an offer in a few words, as « + » says it: its name, what stands above, what stands below."""
+    above, below = duo.said(duo_words)
+    return f"{duo.named(duo_words)}: {above} / {below}"
 
 
 def propose(chat, arguments):
-    """propose_panels: the panels the profile of the project offers, on a card; the model reads them in a few words.
+    """propose_panels: the dashboards « + » offers for the project, on a card; the model reads them in a few words.
 
     Raises:
         ToolFailure: The layer given is not in the project.
     """
-    from ...adapters.modules.project_profile import propose_panels
+    from ...adapters.modules import ready_duos as adapter
     reference = str(arguments.get("layer") or "").strip()
     layer = chat._memory_layer(reference) if reference else chat._active_layer()
     if reference and layer is None:
         raise ToolFailure(f"No layer {reference!r}: give the id of a layer, or a name only one layer has.")
-    found = propose_panels(limit=arguments.get("limit", profile.DEFAULT_PROPOSALS),
-                           current_layer_id=layer.id() if layer is not None else "")
-    found = profile.Proposals(tuple(profile.worded(proposal, _words) for proposal in found.proposals), found.reason)
-    if found.proposals:
-        _show(chat, found.proposals)
-    return modules_tools.proposals_answer(found)
+    limit = min(int(arguments.get("limit", ready_duos.MOST_OFFERS)), ready_duos.MOST_OFFERS)
+    # An offer that would make nothing without its guessed links is for « + », where they are confirmed
+    offers = [offer for offer in adapter.offers(current=layer.id() if layer is not None else "", limit=limit)
+              if offer.made()]
+    if offers:
+        _show(chat, offers)
+    return modules_tools.offers_answer(offers, duo_words)  # the titles the card shows, to speak of them
 
 
 def _show(chat, proposals):
-    texts = {"heading": _tr("Panels proposed for this project"), "create": _tr("Create"), "dismiss": _tr("Dismiss")}
-    shown = [(proposal.title, proposal.reason, " · ".join(_widget_line(spec) for spec in proposal.rows))
-             for proposal in proposals]
+    texts = {"heading": _tr("Panels proposed for this project"), "create": _tr("Create"), "dismiss": _tr("Dismiss"),
+             "forms": duo_forms()}  # a duo, a panel above and one below, or a single one: the choice of « + »
+    shown = [(offer.named(duo_words), offer.reason(duo_words), " · ".join(_duo_line(duo) for duo in offer.made()))
+             for offer in proposals]
     chat._flush_answer()
     card = chat.panel.add_panels_card(texts, shown)
     generation = chat._memory_generation
     card.create_requested.connect(lambda ranks: _create(chat, card, [proposals[rank] for rank in ranks], generation))
     card.dismiss_requested.connect(lambda: _dismiss(chat, card, proposals))
-    chat._record("note", _tr("Panels proposed: {}").format(", ".join(proposal.title for proposal in proposals)))
+    chat._record("note", _tr("Panels proposed: {}").format(", ".join(offer.named(duo_words) for offer in proposals)))
 
 
 def _dismiss(chat, card, proposals):
     card.finish(_tr("Dismissed: no panel was created."))
     chat._settings_outcomes.append("the user dismissed the panels proposed on the card: "
-                                   + ", ".join(proposal.title for proposal in proposals))
+                                   + ", ".join(offer.named() for offer in proposals))
 
 
-def _open(dock, module_id):
-    """The first panel made, opened as the dock opens a panel it made (ModulesController.create)."""
-    sections, controller = getattr(dock, "_fm_sections", None), getattr(dock, "_fm_modules", None)
-    if sections is None or not hasattr(controller, "section_opened"):
+def _open(dock, made, uppers, form):
+    """The first panels made, opened as « + » opens those it makes (``ready_duos.show_made``)."""
+    controller = getattr(dock, "_fm_modules", None)
+    if getattr(dock, "_fm_sections", None) is None or not hasattr(controller, "section_opened"):
         return
-    key = model.section_key(module_id)
     try:  # the panels are made: a section that does not open is no failure of Create
-        sections.open_section(key)
-        controller.section_opened(key)
+        show_made(controller, made, uppers, form)
     except Exception:  # noqa: BLE001
-        logger.exception("Agent: the panel %s made from a card could not be opened", module_id)
+        logger.exception("Agent: the panel %s made from a card could not be opened", uppers[0])
 
 
 def _create(chat, card, chosen, generation):
-    """Create on the card: the panels ticked, all or none, as a step of the history of its own (undoable)."""
+    """Create on the card: the panels of the offers ticked, in the form chosen on it (a duo, a panel above and one
+    below, a single one), all or none, as a step of the history of its own (undoable); the first ones open."""
     if card.done:
         return
     if generation != chat._memory_generation:
@@ -144,7 +123,7 @@ def _create(chat, card, chosen, generation):
     if busy:
         card.say(busy)
         return
-    call = ToolCallPart(uuid4().hex, CREATE_MODULE, {"title": ", ".join(proposal.title for proposal in chosen)})
+    call = ToolCallPart(uuid4().hex, CREATE_MODULE, {"title": ", ".join(offer.named(duo_words) for offer in chosen)})
     checkpoint = TurnCheckpoint()
     checkpoint.describe = chat.describe_call
     checkpoint.label = chat.describe_call(call)
@@ -154,10 +133,11 @@ def _create(chat, card, chosen, generation):
         logger.exception("Agent: undo point of a card failed")
         chat._say(NO_UNDO_POINT, error=True)
         return
-    made, error = [], ""
+    made, uppers, error, form = [], [], "", card.form()
+    form = form if form in ready_duos.FORMS else ready_duos.DUO
     try:
-        made = modules_tools.ModuleTools(chat._parent_widget, chat._protection).create_proposed(
-            chosen, QgsProject.instance().mapLayers())
+        made, uppers = modules_tools.ModuleTools(chat._parent_widget, chat._protection).create_offered(
+            chosen, QgsProject.instance().mapLayers(), duo_words, form)
     except ToolFailure as exc:
         error = str(exc)
     finally:
@@ -166,7 +146,7 @@ def _create(chat, card, chosen, generation):
         said, again = _refusal(error)
         (card.say if again else card.finish)(said)
         return
-    titles = ", ".join(module["title"] for module in made)
+    titles = ", ".join(dict.fromkeys(module["title"] for module in made))  # a duo: two panels of one name
     label = checkpoint.label
     chat._flush_answer()
     chat.panel.begin_step()  # a step of the history on its own
@@ -176,8 +156,11 @@ def _create(chat, card, chosen, generation):
         item["turn"] = checkpoint.recorded[0]
     chat._action_cards.append((action, item))
     card.finish(_tr("Created: {}. Undoing the step takes them back.").format(titles))
-    _open(chat._parent_widget, made[0]["id"])
-    chat._settings_outcomes.append("panels created by the user from the card: " + ", ".join(
-        f"{module['id']} ({module['title']})" for module in made))
+    _open(chat._parent_widget, made, uppers, form)
+    said = {ready_duos.DUO: "in duos (upper, lower) that open together",
+            ready_duos.APART: "an upper and a lower one each chosen on its own, no duo",
+            ready_duos.SINGLE: "each a single panel"}[form]
+    chat._settings_outcomes.append(f"panels created by the user from the card, {said}: " + ", ".join(
+        f"{module['id']} ({module['title']}, {module['place']})" for module in made))
     chat._save_transcript()
     chat.history_changed()

@@ -138,45 +138,65 @@ def drop_links(made: Sequence[str], project: Any = None) -> None:
         project.relationManager().removeRelation(name)
 
 
-def _filled(modules: List[Dict[str, Any]], module: Dict[str, Any], widgets: Sequence[Dict[str, Any]],
-            words: Callable[[str], str], project: Any) -> List[Dict[str, Any]]:
-    """``modules`` with the panel ``module`` and its widgets; a widget its layer cannot have is left out."""
-    candidates = model.with_module(modules, module)
+def _filled(candidates: List[Dict[str, Any]], name: str, widgets: Sequence[Dict[str, Any]],
+            words: Callable[[str], str], project: Any) -> Tuple[List[Dict[str, Any]], int]:
+    """``candidates`` with the ``widgets`` in the panel ``name``, and how many of them: a widget its layer cannot have
+    is left out, and those a panel has no more room for."""
+    made = 0
     for widget in widgets:
+        rows = next(module["rows"] for module in candidates if module["id"] == name)
+        if len(model.widget_rows(rows)) >= model.MAX_ROWS:
+            break  # the widgets of two panels in one: it holds no more
         args = dict(widget)
         title = args.get("title", "")
         args["title"] = ready_duos.said(title, words) if isinstance(title, tuple) else title
         if args.get("card"):
             args["card"] = words(args["card"])
         try:
-            row = create_row(candidates, module["id"], project=project, **args)
+            row = create_row(candidates, name, project=project, **args)
         except WidgetError as error:
             logger.info("Ready duo: a widget left out (%s)", error)
             continue
-        candidates = model.with_row(candidates, module["id"], row)
-    return candidates
+        candidates, made = model.with_row(candidates, name, row), made + 1
+    return candidates, made
 
 
 def panels(modules: Sequence[Dict[str, Any]], duos: Sequence[ready_duos.Duo], words: Callable[[str], str] = str,
-           project: Any = None) -> Tuple[List[Dict[str, Any]], List[str]]:
-    """``modules`` with the panels of ``duos``, each pair opening together; then the ids of the upper ones.
+           project: Any = None, form: str = ready_duos.DUO) -> Tuple[List[Dict[str, Any]], List[str]]:
+    """``modules`` with the panels of ``duos``; then the id of the first panel of each: the upper one, or the only one.
+
+    Args:
+        form: ``DUO`` (also for a form that is none of the three), each pair opens and filters together; ``APART``,
+            the same two panels, one above and one below, each chosen on its own; ``SINGLE``, their widgets in one
+            panel, what is chosen first.
 
     Raises:
         model.ModuleError: No room for them, or no widget could be made.
     """
     project = QgsProject.instance() if project is None else project
+    form = form if form in ready_duos.FORMS else ready_duos.DUO
     candidates, uppers = list(modules), []
     for duo in duos:
-        kept, ids = candidates, []
-        for place, widgets in (("bottom", duo.below), ("top", duo.above)):
+        kept, ids, whole = candidates, [], True
+        parts = ((("bottom", (duo.above, duo.below)),) if form == ready_duos.SINGLE
+                 else (("bottom", (duo.below,)), ("top", (duo.above,))))
+        for place, groups in parts:
             module = model.make_module(kept, duo.named(words), place)
             module["applied_settings"] = settings(dict(module, rows=[]))
-            kept = _filled(kept, module, widgets, words, project)
+            kept = model.with_module(kept, module)
+            for widgets in groups:
+                kept, made = _filled(kept, module["id"], widgets, words, project)
+                whole = whole and made > 0  # what chooses without what filters, or half a duo, is none
             ids.append(module["id"])
-        rows = {module["id"]: module["rows"] for module in kept}
-        if all(rows[name] for name in ids):  # half a duo is none
-            candidates = model.with_duo(kept, ids[1], ids[0])
-            uppers.append(ids[1])
+        if not whole:
+            continue
+        if form == ready_duos.DUO:
+            kept = model.with_duo(kept, ids[1], ids[0])
+        else:
+            for name in ids:
+                kept = model.with_duo(kept, name)  # a link left by a panel that went would make a duo of it
+        candidates = kept
+        uppers.append(ids[-1])
     if not uppers:
         raise model.ModuleError("None of these panels could be made from the layers as they are.")
     return candidates, uppers

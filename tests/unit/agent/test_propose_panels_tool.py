@@ -59,9 +59,37 @@ def test_no_recipe_keeps_it():
     "What panels would help here?",
     "Set up my project with a few panels",
     "Suggest some panels for this project",
+    # 2026-12-18: an open request for a dashboard is answered by the card, which asks which one
+    "fais moi un dashboard complet pour le projet",
+    "Make me a dashboard",
+    "Je veux un tableau de bord",
+    # what « + » writes in AGENT, in English and in French
+    "Offer me duos of panels for this project: ",
+    "Propose-moi des duos de panneaux pour ce projet : ",
+    # reviewed on 2026-12-18: the plural, and a duo asked for without the word « propose »
+    "Crée-moi des duos de panneaux",
+    "Make me some duos for this project",
+    "Mets en place des duos pour ce projet",
+    "Fais-moi des tableaux de bords",
+    "Ajoute un tableau de bord pour ce projet",
 ])
 def test_a_request_for_panels_offers_it(text):
     assert PROPOSE_PANELS in decide(text, VECTOR, HELD, weigh=tool_weight).tools
+
+
+@pytest.mark.parametrize("text", [
+    "Supprime le tableau de bord Zones",
+    "Le tableau de bord ne se met pas à jour quand je filtre",
+    "Ajoute un camembert des types au tableau de bord",
+    "Add a pie chart of the types to the dashboard",
+    "Remove the dashboard",
+    "Why is my dashboard empty?",
+    "Exporte le tableau de bord en PDF",
+    "À propos du duo Sites, que montre-t-il ?",
+])
+def test_a_dashboard_that_is_there_does_not_offer_it(text):
+    """Its words alone would bring the card for a request about the panels the project has."""
+    assert PROPOSE_PANELS not in decide(text, VECTOR, HELD, weigh=tool_weight).tools
 
 
 def test_respond_offers_it_too_and_a_panel_made_by_hand_does_not():
