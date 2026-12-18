@@ -21712,6 +21712,41 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
         <source>{child}.{child_field} holds {parent}.{parent_field}</source>
         <translation>{child}.{child_field} chứa {parent}.{parent_field}</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="164"/>
+        <source>guessed link</source>
+        <translation>liên kết suy đoán</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="393"/>
+        <source>{field} ?</source>
+        <translation>{field}?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="394"/>
+        <source>Guessed link: every value of {child_field} in {child} is a value of {parent_field} in {parent}. Click to add it to the relations of the project.</source>
+        <translation>Liên kết suy đoán: mọi giá trị của {child_field} trong {child} đều là giá trị của {parent_field} trong {parent}. Nhấp để thêm vào các quan hệ của dự án.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="401"/>
+        <source>Added to the relations of the project. Click to take it back.</source>
+        <translation>Đã thêm vào các quan hệ của dự án. Nhấp để gỡ ra.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="686"/>
+        <source>This link was not added</source>
+        <translation>Liên kết này chưa được thêm</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="710"/>
+        <source>This link was not taken back</source>
+        <translation>Liên kết này chưa được gỡ ra</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="693"/>
+        <source>The values of its two layers no longer tell it.</source>
+        <translation>Giá trị của hai lớp không còn cho thấy liên kết này nữa.</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

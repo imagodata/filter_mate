@@ -5,18 +5,22 @@ Each duo is a band: its upper panel at the left, its lower panel at the right, a
 widgets read stand in a column between them, each one under those it is linked to, with the fields that are read. A
 wire goes from a widget to what it reads: in the accent colour, its tip at the layer, when the widget chooses there;
 grey, its tip at the widget, when it only shows. A line joins two linked layers, with its key. A widget clicked says
-what it reads and which layers follow its choice; the others fade.
+what it reads and which layers follow its choice; the others fade. A link only guessed (the values of two layers tell
+it, nothing declares it) is dotted, its key a button « field ? ».
 
-It draws and says: nothing is changed from here yet. ``core/modules/relations_map.py`` says what there is to draw and
-where; ``source`` gives the panels and the layers of the project.
+It draws and says. The one thing it changes is a guessed link whose key the user clicks: once its values, read again,
+still tell it, it becomes a relation of the project, which a second click takes back while the window is open, in that
+project. ``core/modules/relations_map.py`` says what there is to draw and where; ``source`` gives the panels and the
+layers of the project.
 """
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+import time
+from typing import Any, Callable, Dict, FrozenSet, List, Optional, Set, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtGui import QColor, QPainter, QPainterPath, QPen, QTextOption
+from qgis.PyQt.QtGui import QColor, QGuiApplication, QPainter, QPainterPath, QPen, QTextOption
 from qgis.PyQt.QtWidgets import (QFrame, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QPushButton, QScrollArea,
                                  QSizePolicy, QVBoxLayout, QWidget)
 
@@ -67,6 +71,13 @@ def told(drawn: Map, node: Optional[Node], names: Dict[str, str]) -> Tuple[str, 
             _tr("Follow: {layers}.").format(layers=follows) if follows else _tr("No other layer follows."))
 
 
+def _holds(link: Any, names: Dict[str, str]) -> str:
+    """« Stops.district holds Districts.name »: what a link says."""
+    return _tr("{child}.{child_field} holds {parent}.{parent_field}").format(
+        child=names.get(link.child, link.child), child_field=link.child_field,
+        parent=names.get(link.parent, link.parent), parent_field=link.parent_field)
+
+
 def read_project(dock: Any) -> Optional[Tuple[Map, Dict[str, str], Dict[str, str]]]:
     """(the map, the names of the layers, the features each one shows) for the panels of the project of ``dock``;
     None without its panels."""
@@ -75,7 +86,7 @@ def read_project(dock: Any) -> Optional[Tuple[Map, Dict[str, str], Dict[str, str
         return None
     from qgis.core import QgsVectorLayer
 
-    from ...adapters.modules import links, store
+    from ...adapters.modules import links, ready_duos, store
     from ...core.modules import model
     from ..widgets.row_controls import number_text
     project = controller._project
@@ -103,12 +114,21 @@ def read_project(dock: Any) -> Optional[Tuple[Map, Dict[str, str], Dict[str, str
             rows.append(row)
         modules.append(dict(module, rows=rows))
 
+    def vectors_of(asked: List[str]) -> List[Any]:
+        return [layers[key] for key in asked if isinstance(layers.get(key), QgsVectorLayer)]
+
     def links_of(asked: List[str]) -> List[Any]:
-        found = [layers[key] for key in asked if isinstance(layers.get(key), QgsVectorLayer)]
+        found = vectors_of(asked)
         return list(links.between(found, project)) if len(found) > 1 else []
 
+    def guessed_of(asked: List[str]) -> List[Any]:
+        """Their values are read again only when a layer changes (``guessed_between``): not at each turn of the timer
+        of the page."""
+        found = vectors_of(asked)
+        return list(ready_duos.guessed_between(found, project)) if len(found) > 1 else []
+
     vectors = [key for key, layer in layers.items() if isinstance(layer, QgsVectorLayer)]
-    drawn = relations_map.build(modules, model.duos(modules), names, links_of, vectors)
+    drawn = relations_map.build(modules, model.duos(modules), names, links_of, vectors, guessed_of)
     figures = {}
     for card in drawn.cards:
         count = layers[card.layer].featureCount() if card.layer in vectors else -1
@@ -123,6 +143,13 @@ def _colours(widget: QWidget) -> Dict[str, str]:
     return tokens(plugin_is_dark(widget))
 
 
+def _guessed_pen(colours: Dict[str, str]) -> QPen:
+    """The line of a link only guessed: dotted, as the mockup draws it."""
+    pen = QPen(QColor(colours["fm_text_muted"]), 2.0)
+    pen.setStyle(Qt.PenStyle.DashLine)
+    return pen
+
+
 class Legend(QWidget):
     """What the lines of the map mean, in the banner of the window."""
 
@@ -133,7 +160,8 @@ class Legend(QWidget):
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(10)
         self.samples: List[Tuple[QLabel, str]] = []
-        for kind, text in (("chooses", _tr("chooses")), ("shows", _tr("shows")), ("link", _tr("link of the project"))):
+        for kind, text in (("chooses", _tr("chooses")), ("shows", _tr("shows")), ("link", _tr("link of the project")),
+                           ("guess", _tr("guessed link"))):
             label = QLabel(text, self)
             label.setObjectName(f"label_relations_legend_{kind}")
             label.setContentsMargins(30, 0, 0, 0)  # the room of its line, drawn by ``paintEvent``
@@ -146,9 +174,12 @@ class Legend(QWidget):
         try:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
             for label, kind in self.samples:
-                colour, wide = {"chooses": (colours["fm_accent"], 3.0), "shows": (SHOWS, 1.6)}.get(
-                    kind, (colours["fm_text"], 2.2))
-                painter.setPen(QPen(QColor(colour), wide))
+                if kind == "guess":
+                    painter.setPen(_guessed_pen(colours))
+                else:
+                    colour, wide = {"chooses": (colours["fm_accent"], 3.0), "shows": (SHOWS, 1.6)}.get(
+                        kind, (colours["fm_text"], 2.2))
+                    painter.setPen(QPen(QColor(colour), wide))
                 y = label.geometry().center().y() + 1
                 painter.drawLine(label.x() + 1, y, label.x() + 24, y)
         finally:
@@ -260,6 +291,8 @@ class RelationsMap(QWidget):
     """The map itself: the bands, the layers, the wires and the links."""
 
     focus_changed = pyqtSignal()
+    confirm_asked = pyqtSignal(object)  # the key of a guessed link clicked: the link, to add to the project
+    take_back_asked = pyqtSignal(object)  # the key of a link of ``added`` clicked: the link, to take back
 
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
@@ -269,6 +302,11 @@ class RelationsMap(QWidget):
         self.plan: Plan = relations_map.place(self.drawn, LEAST_WIDTH)
         self.names: Dict[str, str] = {}
         self.colours: Dict[str, str] = {}  # of the dock, light or dark: ``RelationsPage.restyle``
+        # The links added from the map while its window is open, with the ids of the relations written for them: their
+        # keys take them back. Not a relation the user or « + » wrote: panels follow it.
+        self.added: Dict[Any, List[str]] = {}
+        self._kept: FrozenSet[Any] = frozenset()  # the links of ``added`` when the keys were drawn
+        self._pressed: Optional[Tuple[Any, float]] = None  # the link of the key last clicked, and when: ``_ask``
         self._figures: Dict[str, str] = {}
         self._focus: Optional[Tuple[str, str]] = None
         self._carried: Set[Any] = set()  # the links the choice of the widget clicked goes through
@@ -276,13 +314,13 @@ class RelationsMap(QWidget):
         self.band_labels: Dict[str, QLabel] = {}
         self.node_buttons: Dict[Tuple[str, str], _Row] = {}
         self.cards: Dict[str, _Card] = {}
-        self.pills: List[QLabel] = []  # one for each link drawn: ``plan.bonds``
+        self.pills: List[QWidget] = []  # one for each link drawn: ``plan.bonds``; a button for one guessed
 
     # --- what it shows -------------------------------------------------------------------
 
     def show_map(self, drawn: Map, names: Dict[str, str], figures: Dict[str, str]) -> None:
         """Draw ``drawn``; the widget clicked stays the one in view when it is still there."""
-        if drawn == self.drawn and names == self.names:
+        if drawn == self.drawn and names == self.names and frozenset(self.added) == self._kept:
             if figures != self._figures:  # the features only: the map stays, with the keyboard where it is
                 self._figures = dict(figures)
                 for layer, card in self.cards.items():
@@ -291,8 +329,10 @@ class RelationsMap(QWidget):
         was, now = self.focus(), drawn.node(*self._focus) if self._focus is not None else None
         if was is None or now is None or (was.kind, was.layer) != (now.kind, now.layer):
             self._focus = None  # gone, or another widget under its name: that of another project
-        self.drawn, self.names, self._figures = drawn, dict(names), dict(figures)
+        self.drawn, self.names, self._figures, self._kept = drawn, dict(names), dict(figures), frozenset(self.added)
         held = next((key for key, button in self.node_buttons.items() if button.hasFocus()), None)
+        # A key clicked with the keyboard: the one of the same link has it again, guessed or added
+        held_link = next((bond.link for pill, bond in zip(self.pills, self.plan.bonds) if pill.hasFocus()), None)
         for child in (*self.band_labels.values(), *self.node_buttons.values(), *self.cards.values(), *self.pills):
             child.hide()
             child.setParent(None)
@@ -315,20 +355,10 @@ class RelationsMap(QWidget):
             frame.show()
             self.cards[card.layer] = frame
         for bond in relations_map.place(drawn, self.width()).bonds:
-            link = bond.link
-            words = _tr("key {field}").format(field=link.child_field)
-            pill = QLabel(self)
-            pill.setTextFormat(Qt.TextFormat.PlainText)
-            pill.setText(pill.fontMetrics().elidedText(words, Qt.TextElideMode.ElideRight, PILL_MOST - 18))
-            pill.setObjectName("label_relations_key")
-            pill.setProperty("fm_relations", "key")
-            pill.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            pill.setToolTip(_tr("{child}.{child_field} holds {parent}.{parent_field}").format(
-                child=names.get(link.child, link.child), child_field=link.child_field,
-                parent=names.get(link.parent, link.parent), parent_field=link.parent_field))
+            pill, wide = self._pill(bond, names)
             pill.show()
             self.pills.append(pill)
-            self._labels[link] = min(pill.sizeHint().width() + 18, PILL_MOST)
+            self._labels[bond.link] = min(wide, PILL_MOST)
         # Once everything of the map is there: a width that changes places it at once. No narrower than its links
         # ask: the tab scrolls sideways instead.
         self.setMinimumWidth(relations_map.least_width(drawn))
@@ -336,7 +366,60 @@ class RelationsMap(QWidget):
         self._say_focus()
         if held in self.node_buttons:  # the keyboard stays on the widget it was on
             self.node_buttons[held].setFocus(Qt.FocusReason.OtherFocusReason)
+        for pill, bond in zip(self.pills, self.plan.bonds):
+            if held_link is not None and bond.link == held_link and isinstance(pill, QPushButton):
+                pill.setFocus(Qt.FocusReason.OtherFocusReason)
         self.focus_changed.emit()
+
+    def _pill(self, bond: Any, names: Dict[str, str]) -> Tuple[QWidget, int]:
+        """(the key of a link, on its line; the width it asks): a label, but for a link only guessed, a button that adds
+        it to the relations of the project, and for one added from here, a button that takes it back."""
+        link = bond.link
+        said = dict(child=names.get(link.child, link.child), child_field=link.child_field,
+                    parent=names.get(link.parent, link.parent), parent_field=link.parent_field)
+        holds = _holds(link, names)
+        if not bond.guessed and link not in self.added:
+            pill = QLabel(self)
+            pill.setTextFormat(Qt.TextFormat.PlainText)
+            pill.setText(pill.fontMetrics().elidedText(_tr("key {field}").format(field=link.child_field),
+                                                       Qt.TextElideMode.ElideRight, PILL_MOST - 18))
+            pill.setObjectName("label_relations_key")
+            pill.setProperty("fm_relations", "key")
+            pill.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            pill.setToolTip(holds)
+            return pill, pill.sizeHint().width() + 18
+        button = QPushButton(self)
+        if bond.guessed:
+            words = _tr("{field} ?").format(field=link.child_field)
+            tip = _tr("Guessed link: every value of {child_field} in {child} is a value of {parent_field} in "
+                      "{parent}. Click to add it to the relations of the project.").format(**said)
+            button.setObjectName("button_relations_guess")
+            button.setProperty("fm_relations", "guess")
+            button.clicked.connect(lambda _checked=False: self._ask(self.confirm_asked, link))
+        else:
+            words = _tr("key {field}").format(field=link.child_field)
+            tip = holds + "\n" + _tr("Added to the relations of the project. Click to take it back.")
+            button.setObjectName("button_relations_added")
+            button.setProperty("fm_relations", "added")
+            button.clicked.connect(lambda _checked=False: self._ask(self.take_back_asked, link))
+        shown = button.fontMetrics().elidedText(words, Qt.TextElideMode.ElideRight, PILL_MOST - 22)
+        button.setText(shown.replace("&", "&&"))  # a field named « a&b »: no shortcut
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        button.setToolTip(tip)
+        button.setAccessibleName(tip)
+        return button, button.fontMetrics().horizontalAdvance(shown) + 22
+
+    def _ask(self, signal: Any, link: Any) -> None:
+        """The key of ``link`` clicked: ``signal`` asks for it. Not the second press of the same gesture (a double
+        click, Space struck twice), which lands on the key drawn in place of the one clicked: it would take back what
+        the first one added."""
+        now = time.monotonic()
+        last, self._pressed = self._pressed, (link, now)
+        if last is not None and last[0] == link and (
+                now - last[1]) * 1000 < QGuiApplication.styleHints().mouseDoubleClickInterval():
+            return
+        signal.emit(link)
 
     def focus(self) -> Optional[Node]:
         """The widget clicked; None for none."""
@@ -420,8 +503,11 @@ class RelationsMap(QWidget):
                 painter.drawRoundedRect(QRectF(x + 0.5, y + 0.5, wide - 1, tall - 1), 8, 8)
             painter.setBrush(Qt.BrushStyle.NoBrush)
             for bond in self.plan.bonds:
-                lit = self.follows(bond.link)
-                painter.setPen(QPen(QColor(colours["fm_accent" if lit else "fm_text"]), 3.5 if lit else 2.2))
+                lit = self.follows(bond.link)  # never one only guessed: no choice goes through it
+                if bond.guessed:
+                    painter.setPen(_guessed_pen(colours))
+                else:
+                    painter.setPen(QPen(QColor(colours["fm_accent" if lit else "fm_text"]), 3.5 if lit else 2.2))
                 path = QPainterPath(QPointF(*bond.path[0]))
                 for point in bond.path[1:]:
                     path.lineTo(QPointF(*point))
@@ -459,6 +545,8 @@ class RelationsPage(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.source: Optional[Callable[[], Optional[Tuple[Map, Dict[str, str], Dict[str, str]]]]] = None
         self._styled: Optional[Dict[str, str]] = None  # the colours its style sheet was written with
+        self._window: Optional[QWidget] = None  # whose closing ends what ``map.added`` can take back: ``eventFilter``
+        self._era: Optional[int] = None  # of the project the links of ``map.added`` were written to: ``_forgotten``
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)
@@ -489,6 +577,9 @@ class RelationsPage(QWidget):
         foot.addWidget(self.told)
         column.addLayout(foot)
         self.map.focus_changed.connect(self._say)
+        # Once the click is over: the map drawn again replaces the key that was clicked
+        self.map.confirm_asked.connect(self._confirm, Qt.ConnectionType.QueuedConnection)
+        self.map.take_back_asked.connect(self._take_back, Qt.ConnectionType.QueuedConnection)
         self._poll = QTimer(self)
         self._poll.setInterval(POLL_MS)
         self._poll.timeout.connect(self.refresh)
@@ -521,6 +612,14 @@ class RelationsPage(QWidget):
                 font-weight: 600; }}
             QLabel[fm_relations="key"] {{ background: {fm_field}; color: {fm_text};
                 border: 1px solid {fm_field_hover}; border-radius: 12px; }}
+            QPushButton[fm_relations="guess"], QPushButton[fm_relations="added"] {{ background: {fm_field};
+                color: {fm_text}; border: 1px dashed {fm_text_muted}; border-radius: 12px; padding: 0px;
+                min-height: 0px; }}
+            QPushButton[fm_relations="added"] {{ border: 1px solid {fm_field_hover}; }}
+            QPushButton[fm_relations="guess"]:hover, QPushButton[fm_relations="added"]:hover {{
+                border-color: {fm_accent}; }}
+            QPushButton[fm_relations="guess"]:focus {{ border: 2px dashed {fm_accent}; }}
+            QPushButton[fm_relations="added"]:focus {{ border: 2px solid {fm_accent}; }}
             QPushButton[fm_relations="chooses"], QPushButton[fm_relations="shows"] {{ background: {fm_field};
                 border: 1px solid {fm_field_border}; border-radius: 5px; padding: 0px; min-height: 0px; }}
             QPushButton[fm_relations="chooses"]:hover, QPushButton[fm_relations="shows"]:hover {{
@@ -544,6 +643,7 @@ class RelationsPage(QWidget):
         """Read the panels and the layers again, and draw them when they changed."""
         if self.source is None:
             return
+        self._forgotten()
         try:
             found = self.source()
         except (AttributeError, KeyError, RuntimeError, TypeError, ValueError):
@@ -557,11 +657,65 @@ class RelationsPage(QWidget):
             logger.exception("The map of the relations was not drawn")
             self._poll.stop()  # until the tab shows again
 
-    def _say(self) -> None:
-        title, words = told(self.map.drawn, self.map.focus(), self.map.names)
+    def _say(self, title: str = "", words: str = "") -> None:
+        """What the map shows; ``title`` and ``words`` in its place when given, until the next click."""
+        if not title:
+            title, words = told(self.map.drawn, self.map.focus(), self.map.names)
         self.title.setText(title)
         self.title.setToolTip(title)
         self.words.setText(words)
+
+    def _forgotten(self) -> None:
+        """Another project since the links of ``map.added`` were written (``ready_duos.era``): none of them is taken
+        back from it, though it may bear the same relations."""
+        from ...adapters.modules import ready_duos
+        era = ready_duos.era()
+        if era != self._era:
+            self._era = era
+            self.map.added.clear()
+
+    def _confirm(self, link: Any) -> None:
+        """A guessed link clicked: a relation of the open project (that of the panels), drawn at once as the others,
+        once its values, read again, still tell it."""
+        from ...adapters.modules import ready_duos
+        self._forgotten()
+        try:
+            held = ready_duos.still_holds(link)
+            made = ready_duos.add_links([link]) if held else []
+        except Exception as error:  # noqa: BLE001 - a slot of Qt: nothing goes up to the error box of QGIS
+            self._failed(_tr("This link was not added"), error)
+            return
+        if made and self.window().isVisible():  # its window closed meanwhile: the relation is the project's
+            self.map.added[link] = made
+        names = dict(self.map.names)
+        self.refresh()
+        if not made:  # said once the map is drawn again: without the guess its values no longer tell
+            why = _tr("The values of its two layers no longer tell it.") if not held else _holds(link, names)
+            self._say(_tr("This link was not added"), why)
+
+    def _take_back(self, link: Any) -> None:
+        """The key of a link added from here clicked: the relation goes, the link is only guessed again. One the user
+        changed or wrote again meanwhile stays: its key is that of a link of the project."""
+        from ...adapters.modules import ready_duos
+        self._forgotten()
+        made = self.map.added.pop(link, None)
+        if made is None:  # the key of a window closed, of another project: that of a link of the project now
+            self.refresh()
+            return
+        try:
+            if ready_duos.still_added(link, made):
+                ready_duos.drop_links(made)
+        except Exception as error:  # noqa: BLE001 - a slot of Qt
+            self.map.added[link] = made
+            self._failed(_tr("This link was not taken back"), error)
+            return
+        self.refresh()
+
+    def _failed(self, title: str, error: Exception) -> None:
+        from ...core.modules.model import ModuleError
+        if not isinstance(error, ModuleError):  # what the project refused says itself
+            logger.warning("The map of the relations: %s", title, exc_info=error)
+        self._say(title, str(error))
 
     def changeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().changeEvent(event)
@@ -570,6 +724,15 @@ class RelationsPage(QWidget):
 
     def showEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().showEvent(event)
+        window = self.window()
+        if window is not self._window:  # its closing is seen whatever tab it shows
+            if self._window is not None:
+                try:
+                    self._window.removeEventFilter(self)
+                except RuntimeError:  # gone with its window
+                    pass
+            window.installEventFilter(self)
+            self._window = window
         self.restyle()
         self._poll.start()
         self.refresh()  # after its timer starts: a map that cannot be drawn stops it
@@ -577,3 +740,10 @@ class RelationsPage(QWidget):
     def hideEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         self._poll.stop()
         super().hideEvent(event)
+
+    def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
+        # Its window closed, from this tab or another (not made smaller: still visible): what was added stays in the
+        # project, and is no longer taken back from here
+        if watched is self._window and event.type() == QEvent.Type.Hide and not watched.isVisible():
+            self.map.added.clear()
+        return super().eventFilter(watched, event)

@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The Relations tab of the panels window draws, dotted, the links the values of two layers tell but the project does
+  not declare: every value of a field of one layer is a key of the other. Its pill says « field ? »; a click adds it
+  to the relations of the project, after the values are read again; a second click, while the window stays open,
+  takes it back. A filtered layer has no guessed link (its values are those its filter leaves), neither in the tab
+  nor in the duos « + » offers. Guessed links change nothing the panels follow.
 - In the band of EXPLORING + FILTERING the features chosen one by one are labels with a cross, as the criteria of
   the band of the panels: the cross takes that feature back, the others stay checked. Those without room are
   counted (« +3 »), named in the tooltip; their number is no longer repeated after them. In a dock too narrow for
