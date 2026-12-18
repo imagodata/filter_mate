@@ -16826,6 +16826,11 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
         <source>Nothing to undo: the duos changed since.</source>
         <translation>Inget att ångra: duorna har ändrats sedan dess.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1505"/>
+        <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
+        <translation>Varje val filtrerar direkt, utan knappen Filtrera: i panelerna, och i EXPLORING så länge FILTERING står bredvid.</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

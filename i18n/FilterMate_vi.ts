@@ -16826,6 +16826,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <source>Nothing to undo: the duos changed since.</source>
         <translation>Không có gì để hoàn tác: các cặp đã thay đổi từ đó.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1505"/>
+        <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
+        <translation>Mỗi lựa chọn lọc ngay, không cần nhấn nút Lọc: trong các bảng, và trong EXPLORING khi FILTERING ở bên cạnh.</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

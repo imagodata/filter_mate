@@ -16826,6 +16826,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <source>Nothing to undo: the duos changed since.</source>
         <translation>የሚቀለበስ ነገር የለም፦ ዱኦዎቹ ከዚያ ወዲህ ተቀይረዋል።</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1505"/>
+        <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
+        <translation>እያንዳንዱ ምርጫ ያለ «አጣራ» አዝራር ወዲያውኑ ያጣራል፦ በፓነሎቹ ውስጥ፣ እና FILTERING ከጎኑ ሲሆን በEXPLORING ውስጥ።</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

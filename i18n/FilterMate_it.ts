@@ -16826,6 +16826,11 @@ Assicurarsi che la tabella PostgreSQL abbia un PRIMARY KEY definito.</translatio
         <source>Nothing to undo: the duos changed since.</source>
         <translation>Niente da annullare: i duo sono cambiati nel frattempo.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1505"/>
+        <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
+        <translation>Ogni scelta filtra subito, senza il pulsante Filtra: nei pannelli, e in EXPLORING finché FILTERING gli sta accanto.</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

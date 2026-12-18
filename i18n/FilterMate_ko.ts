@@ -16826,6 +16826,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <source>Nothing to undo: the duos changed since.</source>
         <translation>실행 취소할 항목이 없습니다. 그 사이 듀오가 바뀌었습니다.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1505"/>
+        <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
+        <translation>선택할 때마다 필터 버튼 없이 즉시 필터링됩니다. 패널에서, 그리고 FILTERING이 옆에 있는 동안 EXPLORING에서 적용됩니다.</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

@@ -16826,6 +16826,11 @@ Pastikan jadual PostgreSQL mempunyai PRIMARY KEY yang ditakrifkan.</translation>
         <source>Nothing to undo: the duos changed since.</source>
         <translation>Tiada apa untuk dibuat asal: duo telah berubah sejak itu.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1505"/>
+        <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
+        <translation>Setiap pilihan menapis serta-merta, tanpa butang Tapis: dalam panel, dan dalam EXPLORING selagi FILTERING berada di sebelahnya.</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>
