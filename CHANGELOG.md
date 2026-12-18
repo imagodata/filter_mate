@@ -4,6 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Two custom panels of one title in one stack (made by « + », by the agent or by hand, or read with the project) say
+  it at their top, « Two “Aménités” panels at the top. Merge them? », with Keep both and Merge; the menu of each
+  offers « Merge with “Aménités” » as long as the other stands. Merge keeps the older panel (or the one whose menu
+  asked), its title, icon, options and duo, and adds the widgets of the other after its own, those it has already
+  left out; the filter of the panel merged away is taken off its layers as its deletion would, its widgets keep
+  their choices, and Filter applies them. Two duos alike are merged whole, top with top; otherwise the mate of the
+  panel merged away opens alone, and the note says so. The panel kept says what was done with « Undo », which gives
+  back both panels and what their layers held. Keep both is kept in the project for the pair. The agent says when
+  it made a panel that has such a twin.
 - The chain of the splitter still links in one click, with no question; when the new duo takes a panel from the duo
   it was in, the upper panel says so for a few seconds, « Duo undone: “Shops” and “Types”. », with « Undo », which
   gives back the duos as they were (refused, with the reason, once the duos changed again or while a panel filters).

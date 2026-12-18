@@ -95,6 +95,38 @@
 #dockWidgetContents QLabel#label_module_status[error="true"] {
     color: {fm_danger};
 }
+/* Two panels of one title in one stack: the offer to merge them, at the top of each (ui/widgets/twin_note.py). */
+#dockWidgetContents QFrame#frame_panel_twins {
+    background-color: {fm_group};
+    border: 1px solid {fm_group_border};
+    border-radius: 6px;
+}
+#dockWidgetContents QLabel#label_panel_twins {
+    background: transparent;
+    border: none;
+    color: {fm_text};
+}
+#dockWidgetContents QLabel#label_panel_twins[error="true"] {
+    color: {fm_danger};
+}
+#dockWidgetContents QFrame#frame_panel_twins QPushButton {
+    background-color: {fm_field};
+    color: {fm_text};
+    border: 1px solid {fm_field_border};
+    border-radius: 4px;
+    min-height: 24px;
+    padding: 2px 10px;
+}
+#dockWidgetContents QFrame#frame_panel_twins QPushButton:hover,
+#dockWidgetContents QFrame#frame_panel_twins QPushButton:focus {
+    border-color: {fm_accent};
+}
+#dockWidgetContents QFrame#frame_panel_twins QPushButton[fm_main="true"] {
+    background-color: {fm_accent};
+    color: {fm_accent_text};
+    border: 1px solid {fm_accent};
+    font-weight: 600;
+}
 /* The spatial filter at use time: its locked summary under the choice, and why it cannot filter. */
 #dockWidgetContents QLabel#label_spatial_summary {
     color: {fm_text_muted};

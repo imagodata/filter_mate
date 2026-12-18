@@ -96,6 +96,8 @@ class ModulesController(QObject):
         self._duos = DuoActions(self)  # the buttons of the bar, for both panels of a duo
         from .ready_duos import ReadyDuos
         self.ready = ReadyDuos(self)  # « + »: the duos read in the links of the project
+        from .panel_twins import PanelTwins
+        self.twins = PanelTwins(self)  # two panels of one title in one stack: merged, or both kept
         from .panel_actions import PanelActions
         from .panel_facets import PanelFacets
         self._facets = PanelFacets(self)  # what the choices of the panels leave: their figures, the links Filter writes
@@ -644,6 +646,7 @@ class ModulesController(QObject):
             if editor is not None:
                 editor.modules_changed()
             self._inline.refresh()
+            self.twins.changed()
 
     def _need_changed(self, host, folded):
         """Another height suits the panel: its widgets are others, or one of its groups was folded."""
@@ -2408,6 +2411,7 @@ class ModulesController(QObject):
         self._auto_timer.stop()
         self._duos.forget()
         self.ready.shutdown()
+        self.twins.shutdown()
         self._driver.facets = None
         self._facets.forget()
         self._margin.teardown()

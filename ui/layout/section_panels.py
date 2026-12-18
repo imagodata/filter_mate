@@ -3065,6 +3065,9 @@ class SectionPanels:
             modules.fill_mates(mates, key[len("module_"):])
             # The options of a duo, as the mockup lists them: what it opens with, then whether a choice filters at once
             modules.fill_direct(menu, key[len("module_"):])
+            twins = getattr(modules, "twins", None)
+            if twins is not None:  # « Merge with “…” », while a panel of its title stands in its stack
+                twins.fill_menu(menu, key[len("module_"):])
         _add_jumps(self, menu, key)
         return menu
 
