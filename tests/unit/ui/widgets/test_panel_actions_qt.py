@@ -70,7 +70,8 @@ def world(duo, monkeypatch):
     driver.cut_moved, driver.cut_lines = signals.cut_moved, lambda: []
     monkeypatch.setattr(ctrl._dock, "iface", iface, raising=False)
     monkeypatch.setattr(module.store, "layer_of", lambda row, project=None: layer)
-    monkeypatch.setattr(module.PanelActions, "_keys", staticmethod(lambda chosen, field: sorted(said.selected)))
+    monkeypatch.setattr(module.PanelActions, "_keys", staticmethod(
+        lambda chosen, field, ids=None: sorted(said.selected if ids is None else ids)))
     probe = importlib.import_module(PKG + ".adapters.qgis.source_capability_probe")
     key = types.SimpleNamespace(is_field=True, name="id")
     monkeypatch.setattr(probe, "stable_key_for_layer", lambda chosen: key)
@@ -2014,3 +2015,80 @@ def test_keep_nearby_says_when_nothing_is_near(alike, monkeypatch):
     alike.ctrl._row_changed(alike.ctrl._generation, alike.ctrl.tab("m1"), similar.with_near(alike_of(alike), 10))
     _APP.processEvents()
     assert status(alike) == "Nothing of Places is within 10 m of the objects kept." and kept(alike) == []
+
+
+def test_keep_nearby_leaves_a_choice_alone_before_an_object_is_clicked_and_what_others_said(alike, monkeypatch):
+    similar = importlib.import_module(PKG + ".core.modules.similar_objects")
+    near = importlib.import_module(PKG + ".adapters.modules.near_features")
+    asked, near_ids = [], [7]
+    monkeypatch.setattr(near, "within", lambda layer, wkts, crs, distance, context: asked.append(distance)
+                        or list(near_ids))
+    monkeypatch.setattr(alike.module.PanelActions, "layers", lambda actions, module_id: [alike.layer])
+    alike.layer.selectByIds = lambda ids: setattr(alike.said, "selected", list(ids))
+    tab = alike.ctrl.tab("m1")
+    alike.actions.choose("m1", alike.layer)  # 4 and 2, chosen by hand
+    alike.ctrl._row_changed(alike.ctrl._generation, tab, similar.with_near(alike_of(alike), 25))
+    _APP.processEvents()
+    assert asked == [] and [row["chosen"] for row in kept(alike)] == [[2, 4]]  # no object to be near yet
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))
+    _APP.processEvents()
+    assert asked and [row["chosen"] for row in kept(alike)] == [[7]]
+    tab.set_status("Said by another.", True)
+    alike.ctrl._row_changed(alike.ctrl._generation, tab, similar.toggled(alike_of(alike), 0))
+    _APP.processEvents()
+    assert status(alike) == "Said by another."  # « Keep nearby » takes back only what it said itself
+    near_ids[:] = []
+    alike.ctrl._row_changed(alike.ctrl._generation, tab, similar.toggled(alike_of(alike), 0))
+    _APP.processEvents()
+    assert status(alike) == "Nothing of Places is within 25 m of the objects kept."
+    near_ids[:] = [3]
+    alike.ctrl._row_changed(alike.ctrl._generation, tab, similar.toggled(alike_of(alike), 0))
+    _APP.processEvents()
+    assert "Nothing of" not in status(alike) and [row["chosen"] for row in kept(alike)] == [[3]]  # the panel says
+
+
+def test_keep_nearby_chooses_in_each_layer_one_refusing_or_failing_leaves_the_others(alike, monkeypatch):
+    similar = importlib.import_module(PKG + ".core.modules.similar_objects")
+    near = importlib.import_module(PKG + ".adapters.modules.near_features")
+    others = [types.SimpleNamespace(id=lambda name=name: name, name=lambda name=name: name, subsetString=lambda: "",
+                                    selectedFeatureCount=lambda: 0, isSpatial=lambda: True)
+              for name in ("Bad", "Gone")]
+
+    def within(layer, wkts, crs, distance, context):
+        if layer.id() == "Bad":
+            raise ValueError("Bad has no field that tells its features apart.")
+        if layer.id() == "Gone":
+            raise RuntimeError("wrapped C/C++ object has been deleted")
+        return [3]
+    monkeypatch.setattr(near, "within", within)
+    monkeypatch.setattr(alike.module.PanelActions, "layers", lambda actions, module_id: others + [alike.layer])
+    alike.layer.selectByIds = lambda ids: setattr(alike.said, "selected", list(ids))
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))
+    alike.ctrl._row_changed(alike.ctrl._generation, alike.ctrl.tab("m1"), similar.with_near(alike_of(alike), 50))
+    _APP.processEvents()
+    assert [row["chosen"] for row in kept(alike)] == [[3]] and alike.said.selected == [3]
+    assert status(alike) == "Bad has no field that tells its features apart."
+
+
+def test_keep_nearby_waits_for_the_operation_under_way(alike, monkeypatch):
+    similar = importlib.import_module(PKG + ".core.modules.similar_objects")
+    near = importlib.import_module(PKG + ".adapters.modules.near_features")
+    asked = []
+    monkeypatch.setattr(near, "within", lambda layer, wkts, crs, distance, context: asked.append(distance) or [3])
+    monkeypatch.setattr(alike.module.PanelActions, "layers", lambda actions, module_id: [alike.layer])
+    monkeypatch.setattr(alike.module, "NEAR_WAIT_MS", 1)
+    alike.layer.selectByIds = lambda ids: setattr(alike.said, "selected", list(ids))
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))
+    alike.ctrl.save(model.with_row(alike.ctrl.modules(), "m1", similar.with_near(alike_of(alike), 10)))
+    alike.ctrl._feedback = object()  # a filter runs
+    try:
+        alike.actions.near_soon("m1")
+        QTest.qWait(30)
+        assert asked == []
+    finally:
+        alike.ctrl._feedback = None
+    QTest.qWait(30)
+    assert asked == [10] and [row["chosen"] for row in kept(alike)] == [[3]]

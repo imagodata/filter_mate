@@ -305,10 +305,10 @@ def test_the_clicked_object_of_a_photo_takes_what_outlines_it():
 
 def test_similar_objects_take_a_likeness_in_percent_and_a_distance_of_the_mockup():
     assert modules_tools.widget_options("objects_alike", {"likeness": 80, "near": 25}) == {"likeness": 80, "near": 25}
-    for wrong in (0, 140, True, "80"):
+    for wrong in (0, 50, 95, True, "80"):
         with pytest.raises(ToolFailure, match="likeness is a number, in percent"):
             modules_tools.widget_options("objects_alike", {"likeness": wrong})
-    for wrong in (5, 100, "25", None):
+    for wrong in (5, 100, "25", None, False):
         with pytest.raises(ToolFailure, match="near is one of 0, 10, 25, 50"):
             modules_tools.widget_options("objects_alike", {"near": wrong})
 

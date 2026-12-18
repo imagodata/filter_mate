@@ -941,7 +941,13 @@ class ModulesController(QObject):
 
     def save_widget(self, module_id, description, row_id=""):
         modules, row = self._prepared_widget(module_id, description, row_id)
+        old = next((item for module in modules for item in module["rows"] if row_id and item["id"] == row_id), None)
         self.save(model.with_row(modules, module_id, row))
+        was = old is not None and old.get("kind") == SIMILAR_OBJECTS and bool(old.get("near"))
+        if was and not row.get("near"):  # another photo, another kind: what « Keep nearby » chose goes
+            self._margin.near_soon(module_id, cleared=True)
+        elif row.get("kind") == SIMILAR_OBJECTS and similar_objects.near_moved(old if was else None, row):
+            self._margin.near_soon(module_id)
         return row
 
     def widget_command(self, generation, tab, command, row_id):
@@ -962,7 +968,10 @@ class ModulesController(QObject):
                 return self.menu_command(tab.module_id(), "split")
             modules = self.modules()
             if command == "remove":
+                gone = model.find_row(modules, row_id)[1]
                 self.save(model.without_row(modules, row_id))
+                if gone.get("kind") == SIMILAR_OBJECTS and gone.get("near"):
+                    self._margin.near_soon(tab.module_id(), cleared=True)  # what « Keep nearby » chose goes with it
             elif command in ("up", "down"):
                 module, row = model.find_row(modules, row_id)
                 index = next(n for n, item in enumerate(module["rows"]) if item["id"] == row_id)
@@ -1003,6 +1012,9 @@ class ModulesController(QObject):
             held = self._held.setdefault(module_id, {})
             held.pop(row["id"], None)  # in the order of the last gesture on each row (``_apply_report``)
             held[row["id"]] = model._copy(row)
+            if row.get("kind") == SIMILAR_OBJECTS and similar_objects.near_moved(saved, row):
+                # « Keep nearby » made again once the operation is over and this row saved (``near_soon`` waits)
+                self._margin.near_soon(module_id, cleared=bool(saved and saved.get("near")) and not row.get("near"))
             return
         if not result:
             self._held.get(module_id, {}).pop(row["id"], None)  # the last gesture on a row wins

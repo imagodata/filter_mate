@@ -136,13 +136,15 @@ def with_near(row: Dict[str, Any], value: Any) -> Dict[str, Any]:
 
 
 def near_moved(before: Optional[Dict[str, Any]], after: Dict[str, Any]) -> bool:
-    """Whether what « Keep nearby » chooses changes from ``before`` to ``after``: its distance, or the objects kept
-    while it keeps some."""
+    """Whether what « Keep nearby » chooses changes from ``before`` to ``after``: its distance, or, while it keeps
+    some, the objects kept or the one clicked they were looked for from (another click, even with nothing like it)."""
     if before is None:
         return bool(after.get("near"))
     if before.get("near", 0) != after.get("near", 0):
         return True
-    return bool(after.get("near")) and [item["wkt"] for item in kept(before)] != [item["wkt"] for item in kept(after)]
+    return bool(after.get("near")) and (
+        [item["wkt"] for item in kept(before)] != [item["wkt"] for item in kept(after)]
+        or before.get("searched_from", "") != after.get("searched_from", ""))
 
 
 def cleared(row: Dict[str, Any]) -> Dict[str, Any]:

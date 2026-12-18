@@ -1207,6 +1207,19 @@ def main():
           and names(moved, near_features.within(moved, in_degrees, wgs84, 25, context)) == ["Près A", "Près B"]
           and names(moved, near_features.within(moved, in_degrees, wgs84, 10, context)) == ["Près A"],
           names(moved, near_features.within(moved, in_degrees, wgs84, 25, context)))
+    mercator = QgsCoordinateReferenceSystem("EPSG:3857")
+    to_mercator = QgsCoordinateTransform(lambert, mercator, context)
+    in_mercator = []
+    for wkt in objects:
+        shape = QgsGeometry.fromWkt(wkt)
+        shape.transform(to_mercator)
+        in_mercator.append(shape.asWkt())
+    check("roofs in Web Mercator: not its metres, 1.5 times too large here, but those of the UTM zone",
+          near_features.metric_crs(mercator, [QgsGeometry.fromWkt(wkt) for wkt in in_mercator], context).authid()
+          == "EPSG:32631"
+          and near_features.metric_crs(lambert, [QgsGeometry.fromWkt(wkt) for wkt in objects], context) == lambert
+          and names(moved, near_features.within(moved, in_mercator, mercator, 25, context)) == ["Près A", "Près B"],
+          names(moved, near_features.within(moved, in_mercator, mercator, 25, context)))
 
     buildings = blocks()
     project.addMapLayer(buildings)
@@ -1250,6 +1263,15 @@ def main():
     press("filter")
     check("Filter keeps them", layer_filter.read(buildings) and buildings.featureCount() == 2
           and sorted(feature["name"] for feature in buildings.getFeatures()) == ["Près A", "Près B"],
+          (buildings.subsetString(), buildings.featureCount()))
+    alike_card()[0].near.button("50").click()
+    settle(1500)
+    check("filtered, 50 m still finds the one further: the buildings are read without the filter of the panels",
+          alike_card()[1].get("near") == 50 and len(chosen_keys()[0]) == 3 and chosen() == ["Près A", "Près B"],
+          (chosen_keys(), chosen()))
+    press("filter")
+    check("and Filter keeps the three", buildings.featureCount() == 3
+          and sorted(feature["name"] for feature in buildings.getFeatures()) == ["Loin", "Près A", "Près B"],
           (buildings.subsetString(), buildings.featureCount()))
     unfilter(buildings)
     check("unfiltered, all of them again", buildings.featureCount() == 5, buildings.featureCount())

@@ -97,4 +97,7 @@ def test_keep_nearby_holds_one_distance_of_the_mockup_and_says_when_what_it_choo
     assert near_moved(near, toggled(near, 0))  # an object rejected leaves what it chose
     assert not near_moved(near, with_likeness(near, 70))  # the same objects shown
     assert near_moved(near, with_likeness(near, 92))
+    other = searched(cleared(near), "POLYGON((0 0,4 0,4 4,0 4,0 0))", [])
+    assert near_moved(near, cleared(near)) and near_moved(cleared(near), other)  # another click, nothing like it
+    assert not near_moved(near, searched(near, ROOF, FOUND)) and not near_moved(held, cleared(held))
     assert not model.shows_only(held, near) and kinds.get(SIMILAR_OBJECTS).summary(near, False)["near"] == 25
