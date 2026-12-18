@@ -15,11 +15,11 @@ from typing import Any, Dict, Iterable, Optional, Tuple
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSize, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import QAbstractScrollArea, QPushButton, QVBoxLayout, QWidget
 
-FLASH, ZOOM, FOLLOW, PICK, DROP, OBJECT, ZONE, CUT, LAYER = (
-    "flash", "zoom", "follow", "pick", "drop", "object", "zone", "cut", "layer")
+FLASH, ZOOM, FOLLOW, PICK, DROP, OBJECT, ALIKE, ZONE, CUT, LAYER = (
+    "flash", "zoom", "follow", "pick", "drop", "object", "alike", "zone", "cut", "layer")
 # In the order they stand in: Flash first, as Identify in the margin of EXPLORING
 ICONS = {FLASH: "identify", ZOOM: "zoom_choice", FOLLOW: "follow", PICK: "pick", DROP: "drop",
-         OBJECT: "outline_object", ZONE: "draw_zone", CUT: "cut_place", LAYER: "layer_add"}
+         OBJECT: "outline_object", ALIKE: "find_alike", ZONE: "draw_zone", CUT: "cut_place", LAYER: "layer_add"}
 HELD = (FOLLOW, PICK, DROP, OBJECT, ZONE, CUT)  # those that stay pressed
 FEATURES = (FLASH, ZOOM, FOLLOW, PICK, ZONE, LAYER)  # of a panel that reads layers with features, or none yet
 BUTTON, GAP, ICON = 32, 2, 18

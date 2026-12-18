@@ -19,7 +19,7 @@ KINDS = (FEATURES, RASTER, CLOUD)
 # The buttons each kind of layer can give a duo, in the order of the margin (``PanelActions._tools``)
 OF_KIND = {
     FEATURES: ("flash", "zoom", "follow", "pick", "zone", "layer"),
-    RASTER: ("zoom", "follow", "drop", "object", "zone", "layer"),
+    RASTER: ("zoom", "follow", "drop", "object", "alike", "zone", "layer"),
     CLOUD: ("zoom", "follow", "drop", "object", "zone", "cut"),
 }
 MOST = 16  # names kept in one choice: more is no choice of the user

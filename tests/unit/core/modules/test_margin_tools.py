@@ -53,7 +53,7 @@ def test_what_is_not_a_choice_is_dropped_when_read_and_refused_when_written():
 
 
 def test_each_kind_names_the_buttons_of_the_margin_in_its_order():
-    order = ("flash", "zoom", "follow", "pick", "drop", "object", "zone", "cut", "layer")
+    order = ("flash", "zoom", "follow", "pick", "drop", "object", "alike", "zone", "cut", "layer")
     for kind in tools.KINDS:
         names = tools.OF_KIND[kind]
         assert list(names) == [name for name in order if name in names], kind

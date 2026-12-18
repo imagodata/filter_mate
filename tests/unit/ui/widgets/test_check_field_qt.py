@@ -405,3 +405,30 @@ def test_unfilter_frees_the_layers_the_band_says_filtered_in_one_step():
     duo.filtered_layers = lambda: []
     native_duo.NativeDuo.unfilter(duo)
     assert asked == [["quarters", "places"]]
+
+
+def test_the_cross_of_a_label_takes_that_feature_back_alone():
+    calls = []
+    picker = types.SimpleNamespace(checkedItems=lambda: [["Centre", 1], ["Port", 2]], uncheck_feature=calls.append)
+    choice = types.SimpleNamespace(used=types.SimpleNamespace(emit=lambda: calls.append("used")))
+    duo = types.SimpleNamespace(_dock=types.SimpleNamespace(current_exploring_groupbox="multiple_selection",
+                                                            **{native_duo.SEVERAL: picker}), choice=choice,
+                                take_back=lambda: calls.append("all"))
+    native_duo.NativeDuo.drop_feature(duo, "multiple_selection", 2)
+    native_duo.NativeDuo.drop_feature(duo, "multiple_selection", 5)  # unchecked meanwhile: nothing
+    native_duo.NativeDuo.drop_feature(duo, "single_selection", None)  # shown before EXPLORING chose otherwise
+    duo._dock.current_exploring_groupbox = "single_selection"
+    native_duo.NativeDuo.drop_feature(duo, "single_selection", None)
+    assert calls == ["used", 2, "all"]
+
+
+def test_the_cross_of_a_label_takes_back_the_feature_it_showed_whatever_the_list_became():
+    """Its feature id, not its place: a feature checked since (a remote layer that read late) moves the others."""
+    calls = []
+    picker = types.SimpleNamespace(checkedItems=lambda: [["Bastide", 7], ["Centre", 1], ["Port", 2]],
+                                   uncheck_feature=calls.append)
+    choice = types.SimpleNamespace(used=types.SimpleNamespace(emit=lambda: None))
+    duo = types.SimpleNamespace(_dock=types.SimpleNamespace(current_exploring_groupbox="multiple_selection",
+                                                            **{native_duo.SEVERAL: picker}), choice=choice)
+    native_duo.NativeDuo.drop_feature(duo, "multiple_selection", 1)  # the label of « Centre », shown first
+    assert calls == [1]

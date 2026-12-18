@@ -34,6 +34,7 @@ from ...core.modules.widget_types import (
     SUMMARY, ZONE_VALUES, decimals, summary_keys,
 )
 from ...core.modules.clicked_object import CLICKED_OBJECT
+from ...core.modules.similar_objects import SIMILAR_OBJECTS
 from ...core.modules.cloud_cut import CLOUD_CUT
 from .coverage_panels.histogram_widget import _GRIP_HEIGHT, HIGH_HANDLE, LOW_HANDLE, RangeHistogramWidget, x_of
 from .check_field import CheckField
@@ -1802,3 +1803,4 @@ register(RESULTS, _late("results_control", "ResultsControl"))
 register(ZONE_VALUES, _late("zone_values_control", "ZoneValuesControl"))
 register(CLOUD_CUT, _late("cloud_cut_control", "CutControl"))
 register(CLICKED_OBJECT, _late("clicked_object_control", "ClickedObjectControl"))
+register(SIMILAR_OBJECTS, _late("similar_objects_control", "SimilarObjectsControl"))
