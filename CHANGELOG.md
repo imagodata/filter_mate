@@ -8,6 +8,13 @@ All notable changes to FilterMate will be documented in this file.
   it, flash on the map (500 features at most). A right click on any of its buttons chooses the buttons it shows: for
   this panel, kept in the project, or for every panel of vector layers, rasters or point clouds, kept in the settings
   of QGIS. The choice of the panel wins; one button always stays; « As for every panel of its layers » forgets it.
+- The numbers « With the filter already set » says before Filter (« Aménités 105 → 73 ») draw a distance around
+  features in degrees where Filter draws it, in the UTM zone of the source layer: they drew 150 m in EPSG:3857, 121 m
+  at 36° N, and said 73 of a layer Filter left at 105. A Shapefile or a memory layer to filter gets the same buffer as
+  a GeoPackage one (it was drawn in EPSG:3857 too). A source layer wider than 12° of longitude draws its distance in
+  EPSG:3857: the UTM zone of its middle does not reach features 90° away.
+- With « Show Feature Count », the counts of each class in the Layers panel are counted again once a filter is set or
+  taken off: QGIS keeps them through a new filter, and they said the count before it.
 - The Relations tab of the panels window draws, dotted, the links the values of two layers tell but the project does
   not declare: every value of a field of one layer is a key of the other. Its pill says « field ? »; a click adds it
   to the relations of the project, after the values are read again; a second click, while the window stays open,

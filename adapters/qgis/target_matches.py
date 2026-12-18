@@ -3,7 +3,8 @@
 
 Read in a worker from snapshots of the layers, with the rules of the engines that filter (adapters/backends): the features
 chosen are united, then the union gets the buffer; BBOX alone compares the box of each of them; a centroid is a point on
-the surface; a buffer of more than one unit on a layer in degrees is drawn in EPSG:3857. The numbers are those of the
+the surface; a buffer around features in degrees or in feet is drawn in the UTM zone of their layer
+(core/geometry/crs_utils.metric_crs_for). The numbers are those of the
 features that have the relation: what Filter leaves, but for « Add » and « Exclude », which add them to the filter
 already set or take them away from it. What the engines could read in another way, and what is too long to read, has no
 number: none is better than a wrong one.
@@ -19,7 +20,6 @@ MOST_READ = 60000  # features of one target read around the choice
 MOST_SECONDS = 6.0  # for all the targets
 
 REPLACE, REFINE, ADD, EXCLUDE = WAYS = "replace", "refine", "add", "exclude"
-METRIC = "EPSG:3857"
 
 
 @dataclass(frozen=True)
