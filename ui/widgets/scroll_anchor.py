@@ -143,9 +143,12 @@ class ScrollAnchor(QObject):
                     pass
 
     def eventFilter(self, watched, event):  # noqa: N802 - Qt override
+        page = getattr(self, "_page", None)
+        if page is None:  # Python ending: Qt still calls it once its attributes are gone (PyQt5)
+            return False
         kind = event.type()
         try:
-            if watched is self._page:
+            if watched is page:
                 if kind == QEvent.Type.ParentChange:
                     self._follow()
                 elif kind in (QEvent.Type.Resize, QEvent.Type.LayoutRequest, QEvent.Type.Show):
