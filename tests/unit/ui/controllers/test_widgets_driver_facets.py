@@ -110,6 +110,60 @@ def test_the_choices_select_what_they_leave_in_every_layer(env, read_together, m
     assert calls == [("L", [1, 3]), ("V", [7])]
 
 
+def test_what_the_panels_still_wait_for_is_selected_again_for_none_of_them(env, read_together, monkeypatch):
+    """After an operation, or a choice of a panel that filters by itself: a panel whose widgets read their layers by
+    themselves is passed, the first one read says what a layer keeps, and no panel follows a choice nobody made."""
+    import importlib
+    chart_selection = importlib.import_module(support.PKG + ".adapters.modules.chart_selection")
+    choices = importlib.import_module(support.PKG + ".adapters.modules.choice_selection")
+    monkeypatch.setattr(choices, "too_many", lambda layer: False)
+    driver, calls, selected, followed = read_together.driver, [], [], []
+
+    def select_ids(layer, _expression="", *, ids=()):
+        calls.append((layer.id(), sorted(ids)))
+        selected[:] = sorted(ids)
+        return True
+
+    monkeypatch.setattr(chart_selection, "select_ids", select_ids)
+    env.layer.selectedFeatureIds = lambda: list(selected)
+    env.layer.selectedFeatureCount = lambda: len(selected)
+    for name in ("module_m2", "module_m3"):
+        driver.add_host(Host(name, []))
+    driver.shares = lambda host_id: host_id.startswith("module_")
+    kept, other = Reading(chosen={"L": frozenset((3, 1))}), Reading(chosen={"L": frozenset((9,))})
+    kept.layers = other.layers = ("L",)
+    readings = {"module_m1": None, "module_m2": kept, "module_m3": other}
+    read_together.facets.of = lambda host_id: readings[host_id]
+    driver.chosen.connect(lambda *args: followed.append(args))
+    driver._others_timer.start.reset_mock()
+    driver.reselect()
+    driver._others_timer.start.assert_called_once_with()
+    driver._select_others()
+    assert calls == [("L", [1, 3])] and not followed and not driver._quiet
+    # The same reading for two panels that work together: read once
+    readings.update(module_m1=kept, module_m3=kept)
+    selected.clear()
+    driver._last_selected.clear()
+    driver._select_others()
+    assert calls == [("L", [1, 3])] * 2
+    # A choice made in a panel is still followed
+    selected.clear()
+    driver._last_selected.clear()
+    driver._select_choices("module_m2", env.layer, "L")
+    assert followed == [("module_m2", "L")]
+
+
+def test_nothing_is_selected_again_without_panels_that_share_their_choices(env, read_together):
+    driver = read_together.driver
+    driver._others_timer.start.reset_mock()
+    driver.reselect()  # the only host is not a panel
+    driver._others_timer.start.assert_not_called()
+    driver.shares = lambda host_id: True
+    driver.facets = None
+    driver.reselect()
+    driver._others_timer.start.assert_not_called()
+
+
 def test_two_states_of_the_data_of_a_layer_are_told_apart(env, read_together):
     driver = read_together.driver
     first = driver.stamp("L")
