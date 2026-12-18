@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- EXPLORING follows what is chosen in a widget of a panel, whether its own button links it to the map or not: a
+  place picked in a list, a bar of a chart, a row of the results, and the tab of EXPLORING shows that feature and
+  its layer. In a panel that filters at each choice, where nothing is selected, it takes the features the filter
+  left (up to 200).
 - The window of panels has two tabs. "Dashboard" is the window as it was. "Relations" draws what the panels of the
   project read: each pair of panels across the map, the upper one at the left and the lower one at the right, and
   between them the layers in a column, each under the one it is linked to, with its features, the fields read and the
