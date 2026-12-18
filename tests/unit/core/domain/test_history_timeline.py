@@ -8,7 +8,8 @@ import pytest
 from core.domain.compare_states import BeforeMap, BeforeState
 from core.domain.history_timeline import (
     KIND_AGENT, KIND_COVERAGE, KIND_STEP, KIND_VECTOR, UndoFocus, agent_item, can_go_back, card_target, changes_map, counts,
-    cross_items, label_of, latest, link, linked_pairs, map_before, mark, states_before, timeline, vector_items, walkable,
+    cross_items, label_of, latest, link, linked_pairs, lost_for_redo, made_at, map_before, mark, of_panels, of_unfilter,
+    redoable, states_before, step_key, timeline, UNFILTER_KEY, vector_items, walkable, walked_together,
 )
 
 pytestmark = pytest.mark.unit
@@ -33,6 +34,101 @@ def snap(layer_id, subset="", source="/d/a.tif", provider="gdal"):
 def operation(seconds, pairs, description="", steps=(), effects=()):
     return SimpleNamespace(timestamp=seconds, changes=tuple(pairs), description=description, steps=tuple(steps),
                            effects=tuple(effects))
+
+
+def step(seconds, key="filtermate_module:m1"):
+    return SimpleNamespace(timestamp=seconds, changes=(), description=str(seconds), source_layer_id=key)
+
+
+def test_two_histories_walked_as_one():
+    """Undo takes the newest change of the two, Redo the oldest one undone, whichever is the section open."""
+    dock, panel = entry(100, ["roads"], [], "dock"), step(200)
+    own = UndoFocus(KIND_VECTOR, (dock,), (), 1, 0, "Roads")
+    panels = UndoFocus(KIND_VECTOR, (panel,), (), 1, 0, "panels")
+    both = walked_together(own, panels)
+    assert both.undo == (panel,) and both.undo_left == 2 and both.source_of(True) == "panels" and of_panels(both.undo)
+    assert walked_together(panels, own).undo == (panel,)
+    undone = walked_together(own, UndoFocus(KIND_VECTOR, (), (panel,), 0, 1, "panels"))
+    assert undone.undo == (dock,) and undone.redo == (panel,) and undone.redo_left == 1
+    assert undone.source_of(True) == "Roads" and undone.source_of(False) == "panels"
+    all_undone = walked_together(UndoFocus(KIND_VECTOR, (), (dock,), 0, 1, "Roads"),
+                                 UndoFocus(KIND_VECTOR, (), (panel,), 0, 1, "panels"))
+    assert all_undone.redo == (dock,) and all_undone.redo_left == 2
+
+
+def test_the_walk_is_the_same_whichever_history_comes_first():
+    """2026-12-18 (review): Redo proposed one step from a panel and another from FILTERING; the three histories of
+    the bar (panels, dock, Unfilter) give the same steps in any order, but the kind of the section open."""
+    dock, panel, click = entry(300, ["roads"], [], "dock"), step(200), step(100, UNFILTER_KEY)
+    focuses = [UndoFocus(KIND_VECTOR, (), (dock,), 0, 1, "Roads"), UndoFocus(KIND_VECTOR, (panel,), (), 1, 0, "panels"),
+               UndoFocus(KIND_VECTOR, (), (click,), 0, 1)]
+    for order in ([0, 1, 2], [1, 0, 2], [2, 1, 0], [1, 2, 0]):
+        walked = walked_together(*(focuses[index] for index in order))
+        assert (walked.undo, walked.redo, walked.undo_left, walked.redo_left) == ((panel,), (click,), 1, 2)
+    assert walked_together(UndoFocus(), UndoFocus(KIND_VECTOR)).kind == ""  # nothing to take: the section's kind
+
+
+def _walk(events):
+    """Steps made, undone and redone in two histories walked as one (``lost_for_redo`` read after each change, as the
+    refreshes of the bar do): what Redo would take, oldest first, and how many."""
+    stacks = {"panels": ([], []), "dock": ([], [])}
+    seen, lost, clock = (0.0, 0), frozenset(), [0]
+    for history, what in events:
+        done, undone = stacks[history]
+        if what == "make":
+            clock[0] += 1
+            made = step(clock[0], "filtermate_module:m1") if history == "panels" else entry(clock[0], ["roads"], [])
+            done.append(made)
+            undone.clear()  # a history forgets what it would redo once it makes a step
+        elif what == "undo":
+            undone.append(done.pop())
+        else:
+            done.append(undone.pop())
+        seen, lost = lost_for_redo([ref for done, _ in stacks.values() for ref in done],
+                                   [ref for _, undone in stacks.values() for ref in undone], seen, lost)
+    focuses = [UndoFocus(KIND_VECTOR, tuple(done[-1:]), tuple(undone[-1:]) if redoable(undone, lost) else (),
+                         len(done), redoable(undone, lost), history) for history, (done, undone) in stacks.items()]
+    return walked_together(*focuses), walked_together(*focuses[::-1])
+
+
+def test_a_step_undone_before_another_one_was_made_is_not_redone_wherever_it_was_made():
+    """Case A: the filter of a panel undone, one of the dock made then undone: in one history, the first is lost, and
+    Redo takes the filter of the dock alone, from a panel as from FILTERING."""
+    for walked in _walk([("panels", "make"), ("panels", "undo"), ("dock", "make"), ("dock", "undo")]):
+        assert walked.source_of(False) == "dock" and walked.redo_left == 1
+
+
+def test_steps_undone_one_after_the_other_are_redone_in_the_order_they_were_made():
+    """Case B: a filter of a panel then one of the dock, both undone, the newest first: Redo takes the panel first,
+    then the dock (the order of Undo the other way round)."""
+    for walked in _walk([("panels", "make"), ("dock", "make"), ("dock", "undo"), ("panels", "undo")]):
+        assert walked.source_of(False) == "panels" and walked.redo_left == 2
+    walked, _ = _walk([("panels", "make"), ("dock", "make"), ("dock", "undo"), ("panels", "undo"), ("panels", "redo")])
+    assert walked.source_of(False) == "dock" and walked.redo_left == 1 and walked.source_of(True) == "panels"
+
+
+def test_a_step_made_anywhere_takes_redo_from_every_history():
+    """The review cases: a panel undone then a filter of the dock (Redo: nothing, from either side); a filter of the
+    dock undone then one of a panel (nothing either)."""
+    for events in ([("panels", "make"), ("panels", "undo"), ("dock", "make")],
+                   [("dock", "make"), ("dock", "undo"), ("panels", "make")]):
+        for walked in _walk(events):
+            assert walked.redo == () and walked.redo_left == 0 and walked.undo_left == 1
+
+
+def test_lost_for_redo_forgets_a_step_redone_since_and_orders_by_time_then_operation():
+    old, new = step(5), step(9)
+    seen, lost = lost_for_redo([new], [old], (0.0, 0), frozenset())
+    assert lost == {step_key(old)}  # undone before ``new`` was made
+    seen, lost = lost_for_redo([new, old], [], seen, lost)  # redone by its own panel: no longer kept
+    assert lost == frozenset() and seen == made_at((new,))
+    # A filter of the dock has no op_id: its time alone; ties go to the operation
+    assert made_at((entry(10, ["roads"], []),)) == (10.0, 0) and made_at(()) == (0.0, 0)
+
+
+def test_a_click_on_unfilter_is_told_from_the_panels():
+    assert of_unfilter((step(1, UNFILTER_KEY),)) and not of_panels((step(1, UNFILTER_KEY),))
+    assert not of_unfilter((step(1),)) and not of_unfilter(()) and not of_panels(())
 
 
 def test_the_vector_filters_of_the_dock_become_items_with_names_counts_and_states_before():

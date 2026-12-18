@@ -13968,6 +13968,14 @@ Fitur: {2:,}</translation>
         <source>enabled</source>
         <translation>didayakan</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Dibatalkan: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Dilakukan semula: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -16287,6 +16295,26 @@ Pastikan jadual PostgreSQL mempunyai PRIMARY KEY yang ditakrifkan.</translation>
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>Panel ini sedang disunting: klik “Selesai” dahulu.</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>Tambah panel</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>penapis panel</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>tiada pilihan</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Dibatalkan: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Dilakukan semula: {}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="288"/>
@@ -20634,6 +20662,165 @@ Ia datang daripada {1}, disemak dengan SHA-256 dan disimpan dalam profil QGIS an
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>Pilih</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>Dalam angka</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>Banding dengan keseluruhan</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Kad</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Hasil</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (purata)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} setiap {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>Kunci {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>Kunci {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>Tiada kunci: mengikut jarak</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>Pautan agakan: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>Pautan agakan: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>Tiada pautan dengan lapisan lain</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, dalam {} duo</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} di sekitar yang dikekalkan dalam {}</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: kad</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} berdekatan</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>pilihan</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>angka</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>perbandingan</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>kad</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>hasil</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>jarak</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>Panel ini tidak dapat ditambah: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Projek ini menggunakan format panel tersuai yang lebih baharu.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>Tunggu sehingga penapisan selesai.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>Panel sedang disusun semula.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>Cadangkan duo panel untuk projek ini: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>Tambah pautan ini ke projek</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>Jika tidak ditanda, duo kekal pada lapisan sendiri.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>Tambah duo</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>Kembali ke panel</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Tambah</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>Yang lain?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>Bina satu secara manual</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>Tanya ejen</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>Membaca lapisan projek…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>Dibaca daripada pautan projek. Di atas, apa yang anda pilih; di bawah, apa yang menapis.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>Tiada duo untuk dicadangkan: lapisan projek ini tiada medan untuk memilih atau menapis, atau duonya sudah ada.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -23109,6 +23296,10 @@ Folder: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Semua lapisan yang ditapis ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>Nyahtapis: {names}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="364"/>

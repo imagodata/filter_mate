@@ -1,0 +1,190 @@
+"""The duos « + » offers, read in the links of a project (core/modules/ready_duos.py): the project of the mockup of
+16/12/2026, districts, their places, the visits of each place, trees nothing links, stops that bear a district name."""
+import pytest
+
+from core.modules import model, profile as p, ready_duos as ready
+from core.modules.facets import Link
+
+pytestmark = pytest.mark.unit
+F, L = p.FieldProfile, p.LayerProfile
+BOX = (0, 0, 1, 1)
+NAMES = ("Bastide", "Centre", "Gare", "Jardins", "Lac", "Marché", "Port", "Remparts")
+
+
+def few(*values):
+    return dict(values=tuple(values), distinct=len(values))
+
+
+DISTRICTS = L("q", "Quartiers", p.POLYGON, 8, BOX, key="id", fields=(
+    F("id", p.INTEGER, technical=True, **few(*range(1, 9))), F("nom", p.TEXT, **few(*NAMES))))
+PLACES = L("l", "Lieux", p.POINT, 300, BOX, fields=(
+    F("id", p.INTEGER, technical=True, distinct=300, minimum=1, maximum=300),
+    F("quartier_id", p.INTEGER, minimum=1, maximum=8, **few(*range(1, 9))), F("nom", p.TEXT, "Nom", distinct=300),
+    F("type", p.TEXT, "Type", **few(*"abcdefgh")), F("note", p.REAL, "Note", distinct=15, minimum=0, maximum=5),
+    F("ouvert", p.BOOLEAN, "Ouvert", **few(False, True)), F("maj", p.DATE, "Mise à jour", distinct=250)))
+VISITS = L("v", "Visites", p.NONE, 1200, fields=(
+    F("id", p.INTEGER, technical=True, distinct=1200, minimum=1, maximum=1200),
+    F("lieu_id", p.INTEGER, distinct=290, minimum=1, maximum=300, technical=True),
+    F("statut", p.TEXT, "Statut", **few("À faire", "À refaire", "Faite", "Refusée")),
+    F("jour", p.DATE, "Jour", distinct=400)))
+TREES = L("t", "Arbres", p.POINT, 5000, BOX, fields=(
+    F("gid", p.INTEGER, technical=True, distinct=2000, capped=True), F("essence", p.TEXT, "Essence", **few(*"abcdefghijk")),
+    F("hauteur", p.REAL, "Hauteur", distinct=100, minimum=1, maximum=30)))
+STOPS = L("s", "Arrêts", p.POINT, 60, BOX, fields=(
+    F("id", p.INTEGER, technical=True, distinct=60), F("nom", p.TEXT, "Nom", distinct=60),
+    F("ligne", p.TEXT, "Ligne", **few("A", "B", "C", "D")), F("quartier", p.TEXT, "Quartier", **few("Centre", "Gare", "Port"))))
+EVERY = p.ProjectProfile((DISTRICTS, PLACES, VISITS, TREES, STOPS))
+LINKS = [Link("q", "id", "l", "quartier_id"), Link("l", "id", "v", "lieu_id")]
+KEYS = dict(q="id", l="id", v="id", t="gid", s="id")
+GUESS = Link("q", "nom", "s", "quartier")
+
+
+def told(offer):
+    return offer.kind, offer.named(), offer.reason(), [(duo.named(), *duo.said()) for duo in offer.duos]
+
+
+def kinds(widgets):
+    return [(widget["kind"], widget["layer"], widget.get("field", "")) for widget in widgets]
+
+
+def test_the_project_of_the_mockup_gets_its_three_offers():
+    family, near, guessed = ready.offers(EVERY, LINKS, keys=KEYS, current="l")
+    assert told(family) == (ready.KEYS, "Lieux, in 3 duos", "Keys quartier_id, lieu_id", [
+        ("Lieux", "Choice, figures", "Type, Ouvert"), ("Note", "Comparison", "Note, Mise à jour"),
+        ("Visites", "Card", "Statut, results")])
+    assert told(near) == (ready.NEAR, "Arbres around what is kept in Lieux", "No key: by the distance", [
+        ("Arbres", "Figures", "Distance, Essence, Hauteur")])
+    assert told(guessed)[:3] == (ready.GUESSED, "Arrêts", "Guessed link: quartier")
+    assert guessed.links == (GUESS,) and not family.links and not near.links
+
+
+def test_the_family_chooses_from_the_widest_layer_down_and_filters_below():
+    places, quality, visits = ready.offers(EVERY, LINKS, keys=KEYS)[0].duos
+    assert kinds(places.above) == [("pick", "q", "nom"), ("pick", "l", "nom"), ("stat", "l", ""), ("stat", "v", "")]
+    assert [widget.get("key") for widget in places.above[:2]] == ["id", "id"]  # the fields the links follow
+    assert kinds(places.below) == [("chart", "l", "type"), ("values", "l", "ouvert")]
+    assert [(widget["aggregate"], widget["look"]) for widget in quality.above] == [("mean", "compare"),
+                                                                                  ("per", "compare")]
+    assert kinds(quality.below) == [("range", "l", "note"), ("period", "l", "maj")]
+    assert kinds(visits.above) == [("record", "l", "nom")]
+    assert visits.above[0]["related"] == dict(layer="v", fields=["jour", "statut"], title="Visites")
+    assert kinds(visits.below) == [("chart", "v", "statut"), ("results", "l", "nom")]
+    for duo in (places, quality, visits):  # short ones
+        assert len(duo.above) <= 4 and len(duo.below) <= 2 and len(duo.named()) <= model.MAX_TITLE
+
+
+def test_a_key_or_a_measure_of_the_shape_is_never_a_widget():
+    shaped = L("l", "Lieux", p.POINT, 300, BOX, fields=PLACES.fields + (
+        F("code_insee", p.INTEGER, **few(1, 2, 3, 4)), F("shape_area", p.REAL, distinct=300, minimum=1, maximum=9),
+        F("x", p.REAL, distinct=300, minimum=1, maximum=9)))
+    offer = ready.offers(p.ProjectProfile((DISTRICTS, shaped, VISITS)), LINKS, keys=KEYS)[0]
+    fields = {widget.get("field") for duo in offer.duos for widget in duo.above + duo.below}
+    assert not fields & {"quartier_id", "lieu_id", "id", "code_insee", "shape_area", "x"}
+
+
+def test_the_field_the_map_is_coloured_by_comes_first_and_the_one_its_features_are_named_by():
+    hints = {"l": ready.Hints(style="ouvert", label="nom")}
+    places = ready.offers(EVERY, LINKS, hints, KEYS)[0].duos[0]
+    assert kinds(places.below)[0] == ("chart", "l", "ouvert")
+
+
+def test_by_the_distance_filters_from_every_feature_kept_and_leaves_them_as_they_are():
+    around = ready.offers(EVERY, LINKS, keys=KEYS)[1].duos[0].below[0]
+    assert (around["kind"], around["layer"], around["targets"], around["filter_source"]) == ("spatial", "l", ["t"], False)
+    assert around["mode"] == "custom_selection" and around["expression"] == '"id" IS NOT NULL'
+    assert around["settings"]["buffer_value"] == ready.NEAR_METRES
+    from core.modules.spatial import is_display_expression
+    assert not is_display_expression(around["expression"])  # « TRUE » chose nothing (QGIS 3.44, 18/12/2026)
+
+
+def test_a_guessed_link_is_followed_only_once_confirmed():
+    offer = ready.offers(EVERY, LINKS, keys=KEYS)[2]
+    with_link, without = offer.made(confirmed=True)[0], offer.made()[0]
+    assert kinds(with_link.above)[:2] == [("pick", "q", "nom"), ("pick", "s", "nom")]
+    assert ("pick", "q", "nom") not in kinds(without.above) and kinds(without.above)[0] == ("pick", "s", "nom")
+    assert kinds(with_link.below)[0] == ("chart", "s", "ligne")  # the district is chosen above
+
+
+def test_the_field_of_a_link_followed_is_not_charted_under_the_list_that_chooses_by_it():
+    more = L("s", "Arrêts", p.POINT, 60, BOX, fields=STOPS.fields[:3] + (F("quartier", p.TEXT, "Quartier", **few(*NAMES)),))
+    offer = next(offer for offer in ready.offers(p.ProjectProfile((DISTRICTS, more)), keys=KEYS) if offer.links)
+    assert kinds(offer.made(confirmed=True)[0].below)[0] == ("chart", "s", "ligne")
+    assert kinds(offer.made()[0].below)[0] == ("chart", "s", "quartier")  # a field like the others without the link
+
+
+def test_nor_under_the_card_of_the_layer_it_leads_to():
+    """Seen from the districts, the stops they hold are not sorted by district again under the card of one district."""
+    stops = L("s", "Arrêts", p.POINT, 60, BOX, fields=STOPS.fields[:2] + STOPS.fields[3:])  # no line: one category
+    offer = next(offer for offer in ready.offers(p.ProjectProfile((DISTRICTS, stops)), keys=KEYS, current="q")
+                 if offer.links)
+    followed = [widget for duo in offer.made(confirmed=True) for widget in duo.above + duo.below]
+    assert followed and ("chart", "s", "quartier") not in kinds(followed)
+    assert all(duo.above and duo.below for duo in offer.made(confirmed=True) + offer.made())
+
+
+def test_two_small_numbers_are_a_link_only_under_the_name_of_the_other_layer():
+    sure, named = ready.guessed(EVERY.layers, [], KEYS)
+    assert sure == [Link("q", "id", "l", "quartier_id"), GUESS]
+    assert named == [Link("l", "id", "v", "lieu_id")]  # its values were not read: the adapter compares them
+    assert ready.guessed(EVERY.layers, LINKS, KEYS)[0] == [GUESS]  # what the project declares is not guessed again
+    other = L("x", "Parcs", p.POINT, 40, BOX, fields=(F("etat", p.INTEGER, **few(1, 2, 3)),))
+    assert ready.guessed((DISTRICTS, other), [], KEYS) == ([], [])
+
+
+def test_without_any_relation_the_whole_family_is_guessed_and_stays_to_confirm():
+    sure, named = ready.guessed(EVERY.layers, [], KEYS)
+    family, near, stops = ready.offers(EVERY, [], keys=KEYS, guesses=sure + named)
+    assert told(family)[:3] == (ready.GUESSED, "Lieux, in 3 duos", "Guessed links: quartier_id, lieu_id")
+    assert family.links == (Link("q", "id", "l", "quartier_id"), Link("l", "id", "v", "lieu_id"))
+    assert [duo.named() for duo in family.made()] == ["Lieux", "Note", "Lieux: cards"]  # alone, unconfirmed
+    assert not any(widget["layer"] != "l" for duo in family.made() for widget in duo.above + duo.below)
+    assert near.kind == ready.NEAR and stops.links == (GUESS,)
+
+
+def test_one_layer_alone_gets_its_own_duos():
+    offer, = ready.offers(p.ProjectProfile((PLACES,)), keys=KEYS)
+    assert told(offer) == (ready.ALONE, "Lieux", "No link with another layer", [
+        ("Lieux", "Choice, figures", "Type, Ouvert"), ("Note", "Comparison", "Note, Mise à jour"),
+        ("Lieux: cards", "Card", "Results")])
+    assert ready.offers(p.ProjectProfile(())) == []
+    bare = L("b", "Bare", p.POINT, 10, BOX, fields=(F("id", p.INTEGER, technical=True, distinct=10),))
+    assert ready.offers(p.ProjectProfile((bare,)), keys=dict(b="id")) == []
+
+
+def test_a_layer_of_a_web_service_or_protected_from_the_agent_is_left_out():
+    from dataclasses import replace
+    project = p.ProjectProfile((DISTRICTS, replace(PLACES, remote=True), VISITS, replace(TREES, protected=True)))
+    assert not any(widget["layer"] in ("l", "t") for offer in ready.offers(project, LINKS, keys=KEYS)
+                   for duo in offer.duos for widget in duo.above + duo.below)
+
+
+def _made(duos):
+    """The rows these duos leave in the project, as the store keeps them."""
+    return [dict(rows=[dict(kind=widget["kind"], layer_id=widget["layer"], field=widget.get("field", ""))
+                       for widget in half]) for duo in duos for half in (duo.above, duo.below)]
+
+
+def test_a_duo_already_there_is_not_offered_again_nor_its_links_from_the_other_end():
+    family = ready.offers(EVERY, LINKS, keys=KEYS)[0]
+    after = ready.offers(EVERY, LINKS, keys=KEYS, modules=_made(family.duos))
+    assert [offer.kind for offer in after] == [ready.NEAR, ready.GUESSED]
+    part = ready.offers(EVERY, LINKS, keys=KEYS, modules=_made(family.duos[:1]))[0]
+    assert told(part)[1] == "Lieux, in 2 duos" and [duo.named() for duo in part.duos] == ["Note", "Visites"]
+    everything = _made([duo for offer in ready.offers(EVERY, LINKS, keys=KEYS) for duo in offer.made(True)])
+    assert ready.offers(EVERY, LINKS, keys=KEYS, modules=everything) == []  # nothing is made up for a layer in use
+
+
+def test_no_more_duos_than_the_project_has_room_for():
+    full = [dict(rows=[])] * (model.MAX_MODULES - 2)
+    assert [len(offer.duos) for offer in ready.offers(EVERY, LINKS, keys=KEYS, modules=full)] == [1, 1]
+    assert ready.offers(EVERY, LINKS, keys=KEYS, modules=[dict(rows=[])] * model.MAX_MODULES) == []
+
+
+def test_the_words_go_through_the_translation_of_the_caller():
+    french = {"{}, in {} duos": "{}, en {} duos", "Keys {}": "Clés {}", "choice": "choix", "figures": "chiffres",
+              "{} (average)": "{} (moyenne)"}
+    offer = ready.offers(EVERY, LINKS, keys=KEYS)[0]
+    assert (offer.named(lambda text: french.get(text, text)), offer.reason(lambda text: french.get(text, text))) == (
+        "Lieux, en 3 duos", "Clés quartier_id, lieu_id")
+    assert offer.duos[0].said(lambda text: french.get(text, text)) == ("Choix, chiffres", "Type, Ouvert")
+    assert ready.said(offer.duos[1].above[0]["title"], lambda text: french.get(text, text)) == "Note (moyenne)"

@@ -13968,6 +13968,14 @@ Features: {2:,}</translation>
         <source>enabled</source>
         <translation>aktiviert</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Rückgängig gemacht: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Wiederhergestellt: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -16287,6 +16295,26 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>Dieses Bedienfeld wird bearbeitet: Klicken Sie zuerst auf „Fertig“.</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>Panels hinzufügen</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>Filter der Panels</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>keine Auswahl</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Rückgängig gemacht: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Wiederhergestellt: {}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="288"/>
@@ -20634,6 +20662,165 @@ Es stammt von {1}, wird anhand seiner SHA-256-Prüfsumme geprüft und kommt in I
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>Wählen</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>In Zahlen</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>Im Vergleich zum Ganzen</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Steckbrief</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Ergebnisse</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (Durchschnitt)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} pro {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>Schlüssel {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>Schlüssel {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>Kein Schlüssel: nach Entfernung</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>Vermutete Verknüpfung: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>Vermutete Verknüpfungen: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>Keine Verknüpfung zu einem anderen Layer</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, in {} Duos</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} um das, was in {} behalten wird</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: Steckbriefe</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} in der Nähe</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>Auswahl</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>Zahlen</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>Vergleich</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>Steckbrief</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>Ergebnisse</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>Entfernung</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>Diese Panels konnten nicht hinzugefügt werden: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Dieses Projekt verwendet ein neueres Format für benutzerdefinierte Panels.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>Warten Sie, bis die Filterung abgeschlossen ist.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>Die Panels werden gerade neu angeordnet.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>Schlage mir Duos aus Panels für dieses Projekt vor: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>Diese Verknüpfung zum Projekt hinzufügen</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>Ohne Haken bleibt das Duo bei seinem eigenen Layer.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>Duos hinzufügen</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>Zurück zu den Panels</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Hinzufügen</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>Noch etwas?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>Eines von Hand bauen</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>Den Agenten fragen</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>Layer des Projekts werden gelesen…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>Aus den Verknüpfungen des Projekts gelesen. Oben wählen Sie aus, unten wird gefiltert.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>Kein Duo vorzuschlagen: Die Layer dieses Projekts haben kein Feld zum Auswählen oder Filtern, oder ihre Duos sind schon vorhanden.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -23109,6 +23296,10 @@ Ordner: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Alle gefilterten Layer ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>Filter aufheben: {names}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="364"/>

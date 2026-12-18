@@ -120,15 +120,17 @@ class PanelPass:
         links: What its choices ask of the layers linked to theirs (``ui/controllers/panel_facets.py``), as the
             conditions of its widgets: applied after them, and taken back with them.
         unlinked: ``{name: TOO_MANY_KEYS or LINKED_EDITED}`` of the linked layers left as they are.
+        said: What it filters by, for the history (``runner.record_pass``).
     """
 
     def __init__(self, module: dict, *, project, launch: Callable, environment: Callable[[], Mapping],
                  on_done: Callable, order: Optional[Sequence[str]] = None, rows_before: Optional[Sequence] = None,
-                 links: Sequence[FieldStep] = (), unlinked: Mapping[str, str] = MappingProxyType({})):
+                 links: Sequence[FieldStep] = (), unlinked: Mapping[str, str] = MappingProxyType({}),
+                 said: str = ""):
         self._module, self._project, self._launch = module, project, launch
         self._environment, self._on_done, self._order = environment, on_done, order
         self._rows_before = rows_before
-        self._links, self._unlinked = tuple(links), dict(unlinked)
+        self._links, self._unlinked, self._told = tuple(links), dict(unlinked), said
         self.stages = {}  # row id -> the subset its source had just before its step
         self.replaced = {}  # row id -> the names of the layers where a later spatial filter replaced its filter
         self._holders = {}  # layer id -> the rows whose filter the layer holds from this pass so far, in order
@@ -376,7 +378,7 @@ class PanelPass:
                 applied[key].update(spatial=True, left=[fingerprint(part) for part in conjuncts(held)])
         self._report.stages, self._report.replaced = self._said()  # kept with the step of Undo (Redo hands them)
         runner.record_pass(self._module, self._before, self._layers, applied, self._report,
-                           rows_before=self._rows_before)
+                           rows_before=self._rows_before, said=self._told)
         self._end()
 
     def _fail(self, error):

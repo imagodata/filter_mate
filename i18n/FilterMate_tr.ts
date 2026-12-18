@@ -13968,6 +13968,14 @@ Nesneler: {2:,}</translation>
         <source>enabled</source>
         <translation>etkin</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Geri alındı: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Yinelendi: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -16287,6 +16295,26 @@ PostgreSQL tablosunun tanımlı bir PRIMARY KEY içerdiğinden emin olun.</trans
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>Bu panel düzenleniyor: önce “Bitti” düğmesine tıklayın.</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>Panel ekle</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>panellerin filtreleri</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>seçim yok</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Geri alındı: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Yinelendi: {}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="288"/>
@@ -20634,6 +20662,165 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>Seç</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>Rakamlarla</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>Bütünle karşılaştır</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Kart</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Sonuçlar</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (ortalama)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{}, {} başına</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>Anahtarlar {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>Anahtar {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>Anahtar yok: mesafeye göre</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>Tahmin edilen bağlantı: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>Tahmin edilen bağlantılar: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>Başka bir katmanla bağlantı yok</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, {} duoda</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{}, {} içinde tutulanların çevresinde</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: kartlar</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>Yakındaki {}</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>seçim</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>rakamlar</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>karşılaştırma</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>kart</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>sonuçlar</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>mesafe</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>Bu paneller eklenemedi: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Bu proje daha yeni bir özel panel biçimi kullanıyor.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>Filtrelemenin bitmesini bekleyin.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>Paneller yeniden düzenleniyor.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>Bu proje için bana panel duoları öner: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>Bu bağlantıyı projeye ekle</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>İşareti kaldırılırsa duo kendi katmanında kalır.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>Duo ekle</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>Panellere dön</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Ekle</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>Başka bir şey?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>Elle bir tane oluştur</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>Ajana sor</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>Projenin katmanları okunuyor…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>Projenin bağlantılarından okundu. Üstte seçtiğiniz, altta filtreleyen.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>Önerilecek duo yok: bu projenin katmanlarında seçim veya filtreleme için alan yok ya da duoları zaten mevcut.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -23109,6 +23296,10 @@ Klasör: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Filtrelenmiş tüm katmanlar ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>Filtreyi kaldır: {names}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="364"/>

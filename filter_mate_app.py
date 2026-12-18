@@ -2919,6 +2919,10 @@ class FilterMateApp:
         show_turn = getattr(self.dockwidget, 'show_agent_turn_state', None)
         if callable(show_turn):
             show_turn(undo_btn, redo_btn)
+        # A filter of a custom panel is undone from here too, when it is the newest one (HistoryController.focus)
+        show_panels = getattr(self.dockwidget, 'show_panel_steps_state', None)
+        if callable(show_panels):
+            show_panels(undo_btn, redo_btn)
         # 2026-12-08 (H8): nothing to take while a filter runs (_handle_undo_redo refuses it)
         if self._filter_task_running():
             undo_btn.setEnabled(False)

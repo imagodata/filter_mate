@@ -13968,6 +13968,14 @@ Entidades: {2:,}</translation>
         <source>enabled</source>
         <translation>activado</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Deshecho: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Rehecho: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -16287,6 +16295,26 @@ Asegúrese de que la tabla PostgreSQL tenga un PRIMARY KEY definido.</translatio
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>Este panel se está editando: haga clic primero en «Terminar».</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>Añadir paneles</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>filtros de los paneles</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>ninguna elección</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Deshecho: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Rehecho: {}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="288"/>
@@ -20634,6 +20662,165 @@ Procede de {1}, se comprueba con su suma SHA-256 y va a su perfil de QGIS. Despu
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>Elegir</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>En cifras</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>Comparar con el conjunto</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Ficha</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Resultados</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (media)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} por {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>Claves {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>Clave {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>Sin clave: por la distancia</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>Vínculo supuesto: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>Vínculos supuestos: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>Ningún vínculo con otra capa</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, en {} dúos</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} alrededor de lo conservado en {}</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: fichas</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} en las cercanías</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>elección</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>cifras</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>comparación</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>ficha</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>resultados</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>distancia</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>No se pudieron añadir estos paneles: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Este proyecto usa un formato de panel personalizado más reciente.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>Espere a que termine el filtrado.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>Los paneles se están reorganizando.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>Propón dúos de paneles para este proyecto: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>Añadir este vínculo al proyecto</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>Sin marcar, el dúo se queda en su propia capa.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>Añadir dúos</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>Volver a los paneles</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Añadir</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>¿Algo más?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>Montar uno a mano</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>Preguntar al agente</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>Leyendo las capas del proyecto…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>Leído a partir de los vínculos del proyecto. Arriba, lo que eliges; abajo, lo que filtra.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>Ningún dúo que proponer: las capas de este proyecto no tienen ningún campo para elegir ni para filtrar, o sus dúos ya existen.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -23109,6 +23296,10 @@ Carpeta: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Todas las capas filtradas ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>Quitar filtro: {names}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="364"/>

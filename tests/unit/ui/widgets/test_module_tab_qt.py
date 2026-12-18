@@ -203,10 +203,10 @@ class _Pass:
     made = []
 
     def __init__(self, module, *, project, launch, environment, on_done, order=None, rows_before=None, links=(),
-                 unlinked=()):
+                 unlinked=(), said=""):
         self.module, self.project, self.launch, self.environment = module, project, launch, environment
         self.on_done, self.order, self.rows_before = on_done, order, rows_before
-        self.links, self.unlinked = links, unlinked
+        self.links, self.unlinked, self.said = links, unlinked, said
         self.running, self.canceled, self.aborted, self.closed = False, False, False, False
         self.refuse, self.fail = False, None
         _Pass.made.append(self)
@@ -2257,19 +2257,22 @@ def test_deleting_the_active_panel_gives_the_action_bar_back(host):
 
 def test_right_after_a_go_back_undo_and_redo_of_a_panel_are_on_for_it_whatever_the_panel_holds(host, monkeypatch):
     """H7 (rule of 2026-12-10): right after a go-back of the history panel, Undo and Redo of a panel take it, empty
-    panel or not (FilterMateDockWidget._agent_turn_walk: whether they have it to take); else the history of the
-    panel, a step a go-back set back included (the click refuses it, and says why)."""
+    panels or not (FilterMateDockWidget.undo_walks: the history each walks, and whether it has something to take
+    there). A newer step of the dock lights them too (one history, 2026-12-18); else the steps of the panels."""
     ctrl, state, project, dock, driver = host
     ctrl.create("Second", source_id="m1")
     assert ctrl.active_id() == "m2"
-    runner = importlib.import_module(PKG + ".adapters.modules.runner")
-    monkeypatch.setattr(runner, "can_undo", lambda module_id: False)  # an empty panel
-    monkeypatch.setattr(runner, "can_redo", lambda module_id: True)
-    for walk, expected in (((None, None), (False, True)), ((True, None), (True, True)), ((False, None), (False, True)),
-                           ((None, False), (False, False)), ((True, True), (True, True))):
-        dock._agent_turn_walk = lambda walk=walk: walk
+    monkeypatch.setattr(ctrl._duos, "steps", lambda names: ([], ["m2"]))  # nothing to undo in the panels, one to redo
+    for walks, expected in (
+            ((("", None), ("", None)), (False, True)),  # no history read: the panels
+            ((("panels", None), ("panels", None)), (False, True)),
+            ((("agent", True), ("panels", None)), (True, True)),  # a go-back to take
+            ((("agent", False), ("agent", False)), (False, False)),  # a go-back first, with nothing to take
+            ((("vector", True), ("vector", False)), (True, True)),  # a newer step of the dock, and the panels still
+            ((("vector", False), ("unfilter", True)), (False, True))):
+        dock.undo_walks = lambda walks=walks: walks
         states = ctrl.action_states()
-        assert (states["undo"], states["redo"]) == expected, walk
+        assert (states["undo"], states["redo"]) == expected, walks
 
 
 def dashboard_conversion(host, monkeypatch, kept=0):

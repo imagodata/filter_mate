@@ -13968,6 +13968,14 @@ Features: {2:,}</source>
         <source>enabled</source>
         <translation>활성화됨</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>실행 취소됨: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>다시 실행됨: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -16287,6 +16295,26 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>이 패널은 편집 중입니다. 먼저 '완료'을(를) 클릭하세요.</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>패널 추가</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>패널 필터</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>선택 없음</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>실행 취소됨: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>다시 실행됨: {}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="288"/>
@@ -20634,6 +20662,165 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>선택</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>수치로 보기</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>전체와 비교</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>카드</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>결과</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (평균)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} ({}당)</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>키 {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>키 {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>키 없음: 거리 기준</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>추정된 링크: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>추정된 링크: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>다른 레이어와의 링크 없음</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, 듀오 {}개에 포함</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} — {}에 남은 항목 주변</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: 카드</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} 근처</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>선택</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>수치</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>비교</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>카드</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>결과</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>거리</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>다음 패널을 추가할 수 없습니다: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>이 프로젝트는 더 최신 사용자 지정 패널 형식을 사용합니다.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>필터링이 끝날 때까지 기다리세요.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>패널을 재배열하고 있습니다.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>이 프로젝트에 맞는 패널 듀오를 제안해 주세요: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>이 링크를 프로젝트에 추가</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>체크하지 않으면 듀오는 자체 레이어에 머뭅니다.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>듀오 추가</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>패널로 돌아가기</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>추가</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>다른 것은요?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>직접 만들기</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>에이전트에게 요청</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>프로젝트의 레이어를 읽는 중…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>프로젝트의 링크에서 읽었습니다. 위는 선택하는 것, 아래는 필터링하는 것.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>제안할 듀오가 없습니다: 이 프로젝트의 레이어에는 선택하거나 필터링할 필드가 없거나, 듀오가 이미 있습니다.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -23109,6 +23296,10 @@ Folder: {6}</source>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>필터링된 모든 레이어 ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>필터 해제: {names}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="364"/>

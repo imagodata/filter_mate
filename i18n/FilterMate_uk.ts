@@ -13968,6 +13968,14 @@ Features: {2:,}</source>
         <source>enabled</source>
         <translation>увімкнено</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Скасовано: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Повторено: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -16287,6 +16295,26 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>Ця панель редагується: спочатку натисніть «Готово».</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>Додати панелі</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>фільтри панелей</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>без вибору</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Скасовано: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Повторено: {}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="288"/>
@@ -20634,6 +20662,165 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>Вибрати</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>У цифрах</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>Порівняти з цілим</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Картка</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Результати</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (середнє)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} на {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>Ключі {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>Ключ {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>Без ключа: за відстанню</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>Припущений зв'язок: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>Припущені зв'язки: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>Немає зв'язку з іншим шаром</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, у {} парах</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} навколо того, що залишено в {}</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: картки</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} поблизу</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>вибір</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>цифри</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>порівняння</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>картка</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>результати</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>відстань</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>Не вдалося додати ці панелі: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Цей проєкт використовує новіший формат власних панелей.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>Зачекайте, поки завершиться фільтрування.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>Панелі впорядковуються заново.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>Запропонуй мені пари панелей для цього проєкту: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>Додати цей зв'язок до проєкту</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>Якщо прапорець знято, пара залишається на власному шарі.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>Додати пари</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>Назад до панелей</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Додати</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>Щось інше?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>Зібрати вручну</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>Запитати агента</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>Читання шарів проєкту…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>Прочитано зі зв'язків проєкту. Угорі те, що ви обираєте; унизу те, що фільтрує.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>Немає пар для пропозиції: шари цього проєкту не мають поля, за яким можна обирати чи фільтрувати, або їхні пари вже існують.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -23109,6 +23296,10 @@ Folder: {6}</source>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Усі відфільтровані шари ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>Скинути фільтр: {names}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="364"/>

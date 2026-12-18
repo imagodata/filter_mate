@@ -13968,6 +13968,14 @@ Features: {2:,}</source>
         <source>enabled</source>
         <translation>已启用</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>已撤销：{}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>已重做：{}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -16287,6 +16295,26 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>此面板正在编辑：请先点击“完成”。</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>添加面板</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>面板的过滤器</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>无选择</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>已撤销：{}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>已重做：{}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="288"/>
@@ -20634,6 +20662,165 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>选择</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>以数字显示</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>与整体对比</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>卡片</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>结果</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{}（平均值）</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{}，按{}统计</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>键 {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>键 {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>无键：按距离</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>推测的关联：{}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>推测的关联：{}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>与其他图层没有关联</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}，在 {} 个组合中</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{}，位于{}中保留项的周围</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}：卡片</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{}附近</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>选择</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>数字</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>对比</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>卡片</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>结果</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>距离</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>无法添加这些面板：{}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>此项目使用了较新的自定义面板格式。</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>请等待过滤完成。</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>正在重新排列面板。</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>为此项目向我推荐面板组合： </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>将此关联添加到项目</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>取消勾选时，该组合只作用于自己的图层。</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>添加组合</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>返回面板</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>添加</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>还有别的吗？</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>手动创建</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>询问智能体</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>正在读取项目的图层…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>读取自项目的关联。上方是您选择的内容，下方是用于过滤的内容。</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>没有可推荐的组合：此项目的图层没有可用于选择或过滤的字段，或它们的组合已存在。</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -23109,6 +23296,10 @@ Folder: {6}</source>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>所有已过滤的图层 ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>取消过滤：{names}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="364"/>
