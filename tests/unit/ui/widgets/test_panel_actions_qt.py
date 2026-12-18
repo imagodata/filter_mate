@@ -78,6 +78,11 @@ def world(duo, monkeypatch):
                         lambda layers, selected, project, shown: said.zoomed.append((len(layers), selected)) or True)
     actions = ctrl._margin = module.PanelActions(ctrl)
     actions._hand_timer.setInterval(60000)  # a click on the map stays the last thing done
+    for name in ("m1", "m2"):  # the margins of the panels speak to this one alone, not to the one taken down
+        margin = ctrl.tab(name).actions
+        for signal in (margin.asked, margin.menu_asked, margin.shown):
+            signal.disconnect()
+        actions.watch(ctrl.tab(name))
     for name in ("m1", "m2"):
         ctrl.tab(name).in_view = lambda: True  # no window is shown here: what is done on the map is for a panel in view
     yield types.SimpleNamespace(ctrl=ctrl, actions=actions, tools=tools, said=said, layer=layer, key=key,
@@ -556,6 +561,10 @@ def clouded(zoned, monkeypatch):
     cut = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.zoned_selection")
     world.box = ("Polygon ((10 100, 60 100, 60 200, 10 200, 10 100))", 5000.0)
     monkeypatch.setattr(cut, "box_text", lambda geometry, crs, layer, context: world.box)
+    zones = importlib.import_module(PKG + ".core.modules.map_zone")
+    # The zones the card of a section crosses (WidgetsDriver.boxes): those of every panel, one choice for the project
+    world.driver.boxes = lambda host_id, layer: zones.zones_of(
+        [row for module in world.ctrl.modules() for row in module["rows"] if row.get("on", True)], layer.id())
     world.only = lambda *ids: monkeypatch.setattr(world.module.PanelActions, "shown", lambda actions, module_id: [
         layer for layer in (world.layer, world.raster, cloud) if layer.id() in ids])
     world.only("C")
@@ -572,7 +581,6 @@ def test_a_duo_of_features_shows_the_buttons_of_features(world):
 
 def test_the_buttons_are_those_of_the_layers_as_soon_as_the_margin_shows(clouded):
     tab = clouded.ctrl.tab("m1")
-    clouded.actions.watch(tab)  # the margin of the fixture, that has a map to draw a zone on
     tab.actions.set_shown(False)
     tab.actions.set_tools(FEATURES)
     tab.actions.set_shown(True)  # no turn of the status is waited for
@@ -818,14 +826,34 @@ def test_the_section_goes_across_the_zone_drawn_for_its_cloud(clouded):
     clouded.actions.act("m1", "zone", True)
     clouded.drawer.drawn.emit("polygon")  # from 100 to 200 north, of a cloud from 0 to 200
     clouded.actions.act("m1", "cut", True)
+    clouded.here = (50.0, 175.0)
     clouded.drawer.clicked.emit("point")
-    assert row_of(clouded, "m1.w12")["at"] == 0.5  # 150, half way down the zone
+    assert row_of(clouded, "m1.w12")["at"] == 0.25  # a quarter of the way down the zone; 0.125 of the cloud
     clouded.here = (80.0, 40.0)  # in the cloud, south of the zone: as near as the zone lets it
     clouded.drawer.clicked.emit("point")
     assert row_of(clouded, "m1.w12")["at"] == 1.0 and not clouded.ctrl.tab("m1")._status.property("error")
     clouded.actions.clear_zone("m1")
     clouded.drawer.clicked.emit("point")
     assert row_of(clouded, "m1.w12")["at"] == 0.8  # 40 of the whole cloud again
+
+
+def test_a_click_places_the_section_across_the_zones_its_card_crosses(clouded):
+    wkt, asked = "Polygon ((0 100, 100 100, 100 200, 0 200, 0 100))", []  # kept by a panel out of the duo
+    clouded.driver.boxes = lambda host_id, layer: asked.append((host_id, layer.id())) or [wkt]
+    clouded.actions.act("m1", "cut", True)
+    clouded.here = (50.0, 175.0)
+    clouded.drawer.clicked.emit("point")
+    assert asked == [("module_m1", "C")] and row_of(clouded, "m1.w12")["at"] == 0.25
+
+
+def test_a_zone_kept_as_one_of_a_raster_is_one_of_the_cloud_once_drawn_again(clouded):
+    ctrl = clouded.ctrl
+    clouded.actions.act("m1", "zone", True)
+    clouded.drawer.drawn.emit("polygon")
+    held = zone_rows(clouded)[0]
+    ctrl.save(model.with_row(ctrl.modules(), "m1", dict(held, field="@")))  # as a version without the zone of a cloud
+    clouded.drawer.drawn.emit("polygon")
+    assert [(row["field"], row["wkt"]) for row in zone_rows(clouded)] == [("XY", clouded.box[0])]
 
 
 def test_the_pipette_and_the_section_share_their_tool_and_each_keeps_its_button(clouded):

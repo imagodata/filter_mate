@@ -449,3 +449,21 @@ def test_the_dock_installs_the_driver_at_setup_and_the_agent_option_leaves_it(en
     assert not hasattr(dock, "_fm_widgets_driver")
     chat.AgentChatController.assert_not_called()
     dock.restore_section_panels.assert_called_once()
+
+
+def test_a_section_crosses_the_zones_the_panels_keep_for_its_cloud(env):
+    driver, cloud = env.driver, types.SimpleNamespace(id=lambda: "C")
+    wkt = "Polygon ((0 100, 100 100, 100 200, 0 200, 0 100))"
+    zone = dict(id="m1.w9", kind="map_zone", layer_id="C", layer_name="LiDAR", field="XY", title="Zone", wkt=wkt,
+                area=10000.0, on=True)
+    hosts = [Host("module_m1", []), Host("module_m2", []), Host("module_m3", [])]
+    hosts[0].choices = lambda: [zone, dict(zone, id="m1.w8", layer_id="R", field="@", wkt="Polygon ((0 0, 1 0, 1 1, 0 0))")]
+    hosts[1].choices = lambda: [dict(zone, id="m2.w9", wkt="", area=None)]  # cleared
+    hosts[2].choices = lambda: [dict(zone, id="m3.w9", wkt="Polygon ((5 5, 6 5, 6 6, 5 5))", on=False)]
+    for host in hosts:
+        driver.add_host(host)
+    driver.shares = lambda host_id: True  # one choice for all the panels
+    assert driver.boxes("module_m2", cloud) == [wkt]
+    driver.shares = lambda host_id: False
+    assert driver.boxes("module_m2", cloud) == [] and driver.boxes("module_m1", cloud) == [wkt]
+    driver.teardown()

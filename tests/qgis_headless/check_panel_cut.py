@@ -570,15 +570,23 @@ def main():
           control(upper, "cloud_cut")[1]["at"] == 1.0 and abs(northing() - kept[1]) < 0.01
           and not modules.tab(upper)._status.property("error"),
           (control(upper, "cloud_cut")[1]["at"], northing(), kept[1], modules.tab(upper)._status.text()))
-    click_map((kept[0] + kept[2]) / 2, (kept[1] + kept[3]) / 2)
-    check("a click in the zone: the section passes there", control(upper, "cloud_cut")[1]["at"] == 0.5,
-          control(upper, "cloud_cut")[1]["at"])
+    there = kept[1] + 0.7 * (kept[3] - kept[1])
+    click_map((kept[0] + kept[2]) / 2, there)
+    step = (kept[3] - kept[1]) / cloud_cut.STEPS  # a place of its handle
+    check("a click in the zone: the section passes there", control(upper, "cloud_cut")[1]["at"] == 0.3
+          and until(lambda: abs(northing() - there) <= step / 2 + 2 * canvas.mapUnitsPerPixel(), 10),
+          (control(upper, "cloud_cut")[1]["at"], northing(), there))
     QTest.mouseClick(tools.buttons["cut"], Qt.MouseButton.LeftButton)
     settle(300)
     press("filter")
     subset = cloud.subsetString()
+
+    def asks(part, text):
+        """Whether ``text`` holds the condition ``part`` whole: « X >= 1 » is not in « X >= 1.5 »."""
+        import re
+        return re.search(re.escape(part) + r"(?![\d.])", text) is not None
     check("Filter asks the cloud the box of the zone", subset and all(
-        part in subset for part in map_zone.box_condition(held["wkt"]).split(" AND ")), subset)
+        asks(part, subset) for part in map_zone.box_condition(held["wkt"]).split(" AND ")), subset)
     left = sample()
     check("the cloud shows the points of the box, and no other", 0 < len(left) < len(everywhere)
           and all(map(within, left)), (len(left), len(everywhere)))
@@ -603,7 +611,11 @@ def main():
     check("and the section goes across the whole cloud again", until(
         lambda: span() is not None and abs(span()[0] - box[0]) < 0.01 and abs(span()[1] - box[2]) < 0.01, 30),
         (span(), box))
-    check("nothing is left to apply", cloud.subsetString() == "", cloud.subsetString())
+    press("filter")
+    check("Filter then asks the cloud nothing of X and Y", "X >=" not in cloud.subsetString()
+          and len(sample()) == len(everywhere), cloud.subsetString())
+    press("unfilter")
+    settle(600)
     # a tool whose panel is out of view leaves the map at the first click, which does nothing
     QTest.mouseClick(tools.buttons["cut"], Qt.MouseButton.LeftButton)
     settle(300)

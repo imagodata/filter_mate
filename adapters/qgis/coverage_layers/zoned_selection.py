@@ -177,8 +177,9 @@ def box_text(geometry: QgsGeometry, crs: Any, layer: Any, context: Any = None) -
         context: The transform context of the project.
 
     Returns:
-        Its rectangle in the CRS of the cloud, no wider than the cloud, its sides moved outwards to a millimetre
-        (1e-9 degree), and its area in square metres (None when unknown); ``("", None)`` when it is beside the cloud.
+        Its rectangle in the CRS of the cloud, its sides moved outwards to a millimetre (1e-9 degree), and its area in
+        square metres (None when unknown); ``("", None)`` when it is beside the cloud. Not cut to the cloud, as the
+        zone of a raster is not: a cloud cut for a while by EXPLORING would keep a zone cut too.
     """
     from .segmentation import ground_area
     if crs != layer.crs():
@@ -187,8 +188,8 @@ def box_text(geometry: QgsGeometry, crs: Any, layer: Any, context: Any = None) -
     shape = _polygons(transform_geometry(geometry, crs, layer.crs(), context))
     if shape.isEmpty():
         return "", None
-    box = shape.boundingBox().intersect(layer.extent())
-    if box.isEmpty() or not (box.width() > 0 and box.height() > 0):
+    box, met = shape.boundingBox(), shape.boundingBox().intersect(layer.extent())
+    if met.isEmpty() or not (met.width() > 0 and met.height() > 0 and box.width() > 0 and box.height() > 0):
         return "", None
     places = 9 if layer.crs().isGeographic() else 3
     grain = 10.0 ** places

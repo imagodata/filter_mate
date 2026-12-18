@@ -167,7 +167,10 @@ def test_the_box_of_a_zone_is_around_all_its_points():
 
 
 @pytest.mark.parametrize("wkt", ["", "POINT(0 0)", "POLYGON((1 1, 1 1, 1 1, 1 1))", "POLYGON((0 0, 5 0, 9 0, 0 0))",
-                                 "POLYGON((0 0, 1 0, 1 1e999, 0 0))", "POLYGON((0 0, 1 0, 1))"])
+                                 "POLYGON((0 0, 1 0, 1 1e999, 0 0))", "POLYGON((0 0, 1 0, 1))",
+                                 "POLYGON((10 20 5, 30 20 5, 30 40 5, 10 20 5))",  # 3 numbers a point: not an X, a Y
+                                 "POLYGON((0 0, 1-2 0, 1 1, 0 0))", "POLYGON((0 0, 1e 0, 1 1, 0 0))",
+                                 "POLYGON((0 0, 1 0, 1 1, 0 0,))", "POLYGON((0 0, 1 0, 1 1e300, 0 0))"])
 def test_a_text_without_a_surface_has_no_box(wkt):
     assert map_zone.box_of(wkt) is None and map_zone.box_condition(wkt) == ""
 
@@ -201,3 +204,16 @@ def test_the_project_gives_the_zone_of_a_cloud_back_as_a_box():
 
 def test_a_zone_of_another_field_is_that_of_a_raster():
     assert kinds.get(MAP_ZONE).make(dict(BASE, field="Classification"), wkt=SQUARE)["field"] == map_zone.FIELD
+
+
+def test_a_bound_is_written_as_the_polygon_holds_it():
+    south = "POLYGON((300000.125 15591477.278, 300100 15591477.278, 300100 15591577.5, 300000.125 15591477.278))"
+    assert condition(box(south)) == "X >= 300000.125 AND X <= 300100 AND Y >= 15591477.278 AND Y <= 15591577.5"
+    mercator = "POLYGON((-20037508.343 -1.001, 20037508.343 -1.001, 0 9.999999999, -20037508.343 -1.001))"
+    assert map_zone.box_condition(mercator) == (
+        "X >= -20037508.343 AND X <= 20037508.343 AND Y >= -1.001 AND Y <= 9.999999999")
+
+
+def test_a_zone_says_which_sort_of_layer_it_was_drawn_for():
+    assert map_zone.reads(box(), cloud=True) and not map_zone.reads(box(), cloud=False)
+    assert map_zone.reads(zone(), cloud=False) and not map_zone.reads(zone(), cloud=True)

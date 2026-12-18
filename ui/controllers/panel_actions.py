@@ -646,15 +646,15 @@ class PanelActions(QObject):
 
     def _cut_through(self, module_id: str, point: Any) -> str:
         """Each section of the duo whose cloud holds ``point`` passes through it: as near as the zone drawn for the
-        cloud lets it, when the duo keeps one (``WidgetsDriver._cut_at``). What went wrong, "" else."""
+        cloud lets it, when the panels keep one (the zones its card reads, ``WidgetsDriver.boxes``). What went wrong,
+        "" else."""
         panels, beside, moved = self._panels, [], False
-        zones = [row for _owner, row in self._zone_rows(module_id) if row.get("on", True)]
         for layer, owner, row in self._cut_rows(module_id):
             here, box = self._in_layer(point, layer), cloud_cuts.box_of(layer)
             if here is None or not (box[0] <= here.x() <= box[2] and box[1] <= here.y() <= box[3]):
                 beside.append(layer)
                 continue
-            box = cloud_cuts.crossed(layer, map_zone.zones_of(zones, layer.id()))
+            box = cloud_cuts.crossed(layer, panels._driver.boxes(model.section_key(owner), layer))
             at, moved, tab = round(at_of(box, here.y()) * STEPS) / STEPS, True, panels.tab(owner)
             if at != row.get("at") and tab is not None:
                 panels._row_changed(panels._generation, tab, dict(row, at=at))
@@ -722,15 +722,18 @@ class PanelActions(QObject):
         panels = self._panels
         owner, row = next((held for held in self._zone_rows(module_id) if held[1].get("layer_id") == layer.id()),
                           (module_id, None))
+        field = map_zone.BOX if is_point_cloud_layer(layer) else map_zone.FIELD
         if row is None:
             if not wkt:
                 return
             module = next(module for module in panels.modules() if module["id"] == module_id)
             row = kinds.get(MAP_ZONE).make(dict(
                 id=model.new_row_id(module), kind=MAP_ZONE, layer_id=layer.id(), layer_name=layer.name(),
-                title=_tr("Zone"), field=map_zone.BOX if is_point_cloud_layer(layer) else map_zone.FIELD))
+                title=_tr("Zone"), field=field))
             panels.save(model.with_row(panels.modules(), owner, row))  # without a zone: nothing waits for Filter yet
-        panels._row_changed(panels._generation, panels.tab(owner), dict(row, wkt=wkt, area=area))
+        # Of the sort of its layer now: kept by a version that wrote every zone as one of a raster, or drawn for
+        # another layer of this name
+        panels._row_changed(panels._generation, panels.tab(owner), dict(row, wkt=wkt, area=area, field=field))
         panels.refresh_status()
 
     def _zone_rows(self, module_id: str) -> List[Tuple[str, Any]]:

@@ -894,14 +894,11 @@ class WidgetsDriver(QObject):
         chosen = self._asked(host_id, layer)
         return chosen.zones if chosen is not None else ()
 
-    def _boxes(self, host_id, layer):
-        """The zones drawn for a point cloud in the panels of a duo."""
-        found = []
-        for name in self._together(host_id):
-            rows = getattr(self._hosts[name], "choices", None)
-            found += map_zone.zones_of((row for row in (rows() if callable(rows) else ()) if row.get("on", True)),
-                                       layer.id())
-        return list(dict.fromkeys(found))
+    def boxes(self, host_id, layer, chosen=None):
+        """The zones drawn for a point cloud in the panels whose choices count with those of ``host_id``: what its
+        sections go across (``cloud_cuts.crossed``), whether their handle or a click on the map places them."""
+        return map_zone.zones_of([row for _kind, row in (self._chosen(host_id, layer) if chosen is None else chosen)],
+                                 layer.id())
 
     def _show_zone(self, host_id, host, row):
         """The figures of a raster where the choices of its duo keep it, and from then on its value under the pointer."""
@@ -921,16 +918,23 @@ class WidgetsDriver(QObject):
             self._cuts.ready.connect(self._cuts_read)
         return self._cuts
 
-    def _conditions(self, host_id, layer):
-        """What the panels of a duo choose of ``layer`` now, before Filter as after it: the text of each choice."""
-        parts = []
+    def _chosen(self, host_id, layer):
+        """The choices of ``layer`` in the panels whose choices count with those of ``host_id`` (``_together``):
+        ``(their kind, the row)``."""
+        found = []
         for name in self._together(host_id):
             rows = getattr(self._hosts[name], "choices", None)
             for row in rows() if callable(rows) else ():
                 kind = kinds.get(row.get("kind"))
                 if (kind is not None and kind.role in kinds.FILTERS and kind.condition is not None
                         and row.get("on", True) and row.get("layer_id") == layer.id()):
-                    parts.append(kind.condition(row, agent_widgets.quote_field, agent_widgets.quote_value))
+                    found.append((kind, row))
+        return found
+
+    def _conditions(self, host_id, layer, chosen=None):
+        """What the panels of a duo choose of ``layer`` now, before Filter as after it: the text of each choice."""
+        parts = [kind.condition(row, agent_widgets.quote_field, agent_widgets.quote_value)
+                 for kind, row in (self._chosen(host_id, layer) if chosen is None else chosen)]
         return [part for part in parts if part]
 
     def _show_cut(self, host_id, host, row):
@@ -962,13 +966,14 @@ class WidgetsDriver(QObject):
         refusal = cloud_cuts.refusal(layer)
         if refusal:
             return {"refusal": refusal}
-        # Across the zone drawn for the cloud, when its duo keeps one
-        where = cloud_cuts.CloudCuts.where(layer, at, cloud_cuts.crossed(layer, self._boxes(key[0], layer)))
+        chosen = self._chosen(key[0], layer)
+        # Across the zone drawn for the cloud, when the panels keep one
+        where = cloud_cuts.CloudCuts.where(layer, at, cloud_cuts.crossed(layer, self.boxes(key[0], layer, chosen)))
         if where is None:
             return {"cut": None}
         # Its filter too: the points the map hides are not those the panel keeps
         asked = " AND ".join(f"({part})" for part in dict.fromkeys(
-            [self._subset_of(layer)] + self._conditions(key[0], layer)) if part)
+            [self._subset_of(layer)] + self._conditions(key[0], layer, chosen)) if part)
         width, cuts = row.get("width") or WIDTH, self.cuts()
         self._cut_lines[key] = (where, layer.id(), width * cloud_cuts.units(layer) / 2)
         return {"cut": cuts.of(layer, where, width, asked, key), "width": width,

@@ -6,7 +6,8 @@ from typing import Any, Dict, List, Sequence
 
 from qgis.core import QgsProject, QgsVectorLayer
 
-from ...core.modules import model
+from ...core.modules import map_zone, model
+from ...core.modules.map_zone import MAP_ZONE
 from ...core.modules.widget_types import CLOUD_READ, NO_FEATURES, RASTER_KINDS
 from ..qgis.point_cloud_capability import is_point_cloud_layer, is_raster_layer
 from .layout_store import own_write
@@ -74,13 +75,16 @@ def add_module(module: Dict[str, Any], project=None) -> bool:
     return bool(written) and _read(project)[0] == wanted
 
 
-def _takes(kind, layer) -> bool:
+def _takes(kind, layer, row=None) -> bool:
     """Whether a row of this kind reads ``layer``: a vector layer; a point cloud or a raster for a range, a list and
-    a zone drawn on the map; a raster alone for the figures of a zone, a cloud alone for a section."""
+    a zone drawn on the map (the zone of the one it was drawn for: ``map_zone.reads``); a raster alone for the figures
+    of a zone, a cloud alone for a section."""
     if isinstance(layer, QgsVectorLayer):
         return layer.isValid() and kind not in NO_FEATURES
-    return (kind in CLOUD_READ and is_point_cloud_layer(layer)
-            or kind in RASTER_KINDS and is_raster_layer(layer)) and layer.isValid()
+    cloud = is_point_cloud_layer(layer)
+    if kind == MAP_ZONE and not map_zone.reads(row or {}, cloud):
+        return False
+    return (kind in CLOUD_READ and cloud or kind in RASTER_KINDS and is_raster_layer(layer)) and layer.isValid()
 
 
 def layer_of(row_or_target: Dict[str, Any], project=None):
@@ -93,9 +97,9 @@ def layer_of(row_or_target: Dict[str, Any], project=None):
     layer_id, name = row_or_target.get("layer_id"), row_or_target.get("layer_name")
     kind = row_or_target.get("kind")
     layer = project.mapLayer(layer_id) if isinstance(layer_id, str) and layer_id else None
-    if _takes(kind, layer):
+    if _takes(kind, layer, row_or_target):
         return layer
     if not isinstance(name, str) or not name:
         return None
     matches = project.mapLayersByName(name)
-    return matches[0] if len(matches) == 1 and _takes(kind, matches[0]) else None
+    return matches[0] if len(matches) == 1 and _takes(kind, matches[0], row_or_target) else None
