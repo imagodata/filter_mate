@@ -9,13 +9,17 @@ What it holds:
 
 - no field worth nothing in a widget: neither the identifiers, nor ``osm_type``, nor the photo almost empty, nor the
   tags; the address of Google Maps only in the card, as a short link with the address under the mouse;
-- no duo for the parking of one point, still filtered by the distance;
-- the amenities first: above the bars of their type, their names and the card of the one chosen, no « All (272) »;
-  below the other layers within 150 m (twice the distance between the amenities, rounded), and their counts;
+- no duo for the parking of one point;
+- the amenities, the active layer, offered alone: the layers they count are no source of another offer (the review of
+  18/12/2026); above the bars of their type, their names and the card of the one chosen, no « All (272) »; below the
+  three richest other layers within 150 m (twice the distance between the amenities, rounded), and their counts;
 - a bar clicked then Filter: the amenities of that type, and in the other layers exactly the features within 150 m of
-  them (counted here from the shapes, in metres); another bar, Filter again: around the new ones;
+  them (counted here from the shapes, in metres), the roads within the filter another panel set (AND); another bar,
+  Filter again: around the new ones; Unfilter of the duo gives the roads their filter back;
 - the same from the buildings, a layer in metres, around its churches;
-- the agent is refused a chart of the photo and reads the marks of describe_layer.
+- the extent of a layer in Web Mercator or in kilometres is measured in true metres;
+- the agent is refused a chart of osm_type, makes the one of the photo it asks for and is told it is empty, makes the
+  card of a filtered layer, and reads the marks of describe_layer.
 """
 import faulthandler
 import json
@@ -346,6 +350,29 @@ def main():
         QTest.mouseClick(chart, Qt.MouseButton.LeftButton, pos=chart.bar_rects()[index].center().toPoint())
         settle(900)
 
+    # --- the extent in true metres, whatever the units of the CRS
+    def copied(name, crs):
+        layer = QgsVectorLayer("Point", name, "memory")
+        layer.setCrs(crs)
+        to = QgsCoordinateTransform(LAMBERT, crs, project)
+        features = []
+        for row in DATA["amenities"]:
+            item, shape = QgsFeature(layer.fields()), QgsGeometry(row["geometry"])
+            shape.transform(to)
+            item.setGeometry(shape)
+            features.append(item)
+        layer.dataProvider().addFeatures(features)
+        layer.updateExtents()
+        return layer
+    metric = copied("Lambert", LAMBERT)
+    spans = {name: project_profile.layer_span(layer, project) for name, layer in (
+        ("lambert", metric), ("mercator", copied("Mercator", QgsCoordinateReferenceSystem("EPSG:3857"))),
+        ("km", copied("Kilometres", QgsCoordinateReferenceSystem.fromProj(
+            "+proj=utm +zone=31 +datum=WGS84 +units=km +no_defs"))))}
+    check("the extent in Web Mercator or in kilometres is told in true metres", all(
+        spans[name] and abs(spans[name][0] / spans["lambert"][0] - 1) < 0.01
+        and abs(spans[name][1] / spans["lambert"][1] - 1) < 0.01 for name in ("mercator", "km")), spans)
+
     # --- what a field is worth, read in QGIS
     flaws = project_profile.layer_flaws(amenities)
     check("the fields of the amenities worth nothing are told, as GDAL wrote them", flaws == {
@@ -357,14 +384,29 @@ def main():
         "photo": "empty", "other_tags": "technical", "google_search": "url"}, described)
     panel = [model.make_module([], "Agent")]
     try:
-        row_maker.create_row(panel, panel[0]["id"], "chart", layer=tourism.id(), field="photo", worth=True)
+        row_maker.create_row(panel, panel[0]["id"], "chart", layer=tourism.id(), field="osm_type", worth=True)
         refused = ""
     except WidgetError as exc:
         refused = str(exc)
-    check("the agent is refused a chart of the photo, and told the fields worth one",
-          "empty" in refused and "name, tourism" in refused, refused)
-    made_by_hand = row_maker.create_row(panel, panel[0]["id"], "chart", layer=tourism.id(), field="photo")
-    check("the user still charts the field they choose", made_by_hand["field"] == "photo", made_by_hand)
+    check("the agent is refused a chart of osm_type, and told the fields worth one",
+          "technical" in refused and "name, tourism" in refused, refused)
+    asked = row_maker.create_row(panel, panel[0]["id"], "chart", layer=tourism.id(), field="photo", worth=True)
+    told = project_profile.field_note(tourism, "chart", "photo")
+    check("the chart of the photo the agent asks for is made, and it is told the photo is empty",
+          asked["field"] == "photo" and "empty" in told, told)
+    tourism.setSubsetString("\"tourism\" = 'museum'")
+    try:
+        card = row_maker.create_row(panel, panel[0]["id"], "record", layer=tourism.id(), field="name",
+                                    key="fid", fields=["tourism"], worth=True)
+        refused = ""
+    except WidgetError as exc:
+        card, refused = None, str(exc)
+    filtered = project_profile.layer_flaws(tourism)
+    check("on a filtered layer, a field of one value is no flaw: the card of the museums is made",
+          card is not None and "tourism" not in filtered and "name" not in filtered, (refused, filtered))
+    tourism.setSubsetString("")
+    made_by_hand = row_maker.create_row(panel, panel[0]["id"], "chart", layer=tourism.id(), field="osm_type")
+    check("the user still charts the field they choose", made_by_hand["field"] == "osm_type", made_by_hand)
 
     # --- the offers
     every = left()
@@ -389,8 +431,8 @@ def main():
         note(f"offer: {said(card)}")
     shot("01_plus.png")
     names = [said(card)[:2] for card in page.cards]
-    require("three offers", len(page.cards) == 3, names)
-    check("the amenities and the layers around them first, at 150 m", names[0][0] == tr(
+    require("one offer: the layers the amenities count are no source of another one", len(page.cards) == 1, names)
+    check("the amenities and the layers around them, at 150 m", names[0][0] == tr(
         "ReadyDuos", "{} and the layers around").format("Aménités") and names[0][1] == tr(
         "ReadyDuos", "No key: the other layers within {} m").format(METRES), names[0])
     check("no offer for the parking", not any(name[0].startswith("Parkings") for name in names), names)
@@ -417,18 +459,25 @@ def main():
     check("below, the other layers within 150 m of the amenities kept", spatial["kind"] == "spatial"
           and spatial["layer_id"] == amenities.id() and spatial["settings"]["buffer_value"] == METRES
           and spatial["settings"]["geometric_predicates"] == ["Intersect"] and not spatial["filter_source"]
-          and {target["layer_id"] for target in spatial["targets"]} == {
-              tourism.id(), buildings.id(), roads.id(), parkings.id()}
+          and [target["layer_id"] for target in spatial["targets"]] == [tourism.id(), buildings.id(), roads.id()]
+          and spatial["settings"]["other_layers_combine_operator"] == "AND"
           and spatial["title"] == tr("ReadyDuos", "Within {} m").format(METRES), spatial)
-    check("and how many features of the first ones are left", [row["kind"] for row in below[1:]] == ["stat"] * 3,
-          [(row["kind"], row["title"]) for row in below])
+    counts = [(row["kind"], row["layer_id"]) for row in below[1:]]
+    check("and how many features of each are left", counts == [
+        ("stat", tourism.id()), ("stat", buildings.id()), ("stat", roads.id())], counts)
     check("the duo is open", view.row._current == "module_" + upper, view.row._current)
     shot("02_duo.png")
 
-    targets = dict(tourism=tourism, buildings=buildings, roads=roads, parkings=parkings)
+    # The roads have a filter another panel set: the duo filters within it (AND), and gives it back
+    REST = "\"highway\" <> 'path'"
+    roads.setSubsetString(REST)
+    settle(300)
+    every = left()
+    targets = dict(tourism=tourism, buildings=buildings, roads=roads)
+    rest = dict(DATA, roads=[row for row in DATA["roads"] if row["highway"] != "path"])
 
     def around(sources):
-        return {targets[name].name(): within(DATA[name], sources) for name in targets}
+        return {targets[name].name(): within(rest[name], sources) for name in targets}
 
     for kind, sources, shots in (("restaurant", DATA["restaurants"], "03"), ("cafe", DATA["cafes"], "04")):
         click_bar(upper, kind)
@@ -436,8 +485,9 @@ def main():
         wanted = around(sources)
         kept = {name: count for name, count in left().items() if name in wanted}
         check(f"{kind}: the amenities of that type only", amenities.featureCount() == len(sources), left())
-        check(f"{kind}: exactly the features of the other layers within 150 m of them", kept == wanted,
-              dict(kept=kept, wanted=wanted))
+        check(f"{kind}: exactly the features of the other layers within 150 m of them, the roads within their "
+              "filter", kept == wanted and roads.subsetString().count(REST) == 1,
+              dict(kept=kept, wanted=wanted, roads=roads.subsetString()))
         counted = {row["layer_name"]: modules.tab(lower).control(row["id"]).value.text() for row in below[1:]}
         check(f"{kind}: the counts below say them", all(
             counted[name].replace("\u202f", "").replace("\xa0", "").replace(" ", "") == str(kept[name])
@@ -470,9 +520,12 @@ def main():
     settle(200)
     until(lambda: idle() and not modules._duos.running, 60)
     settle(900)
-    check("Unfilter of the duo gives every layer back", left() == every, left())
+    check("Unfilter of the duo gives every layer back, the roads with the filter they had", left() == every
+          and roads.subsetString() == REST, dict(left=left(), every=every, roads=roads.subsetString()))
 
-    # --- around the churches, from a layer in metres
+    # --- around the churches, from a layer in metres: the layer the user works on is offered first
+    iface.setActiveLayer(buildings)
+    settle(600)
     page = plus()
     names = [said(card)[0] for card in page.cards]
     rank = next((index for index, name in enumerate(names) if name.startswith("Bâtiments")), -1)
@@ -488,7 +541,10 @@ def main():
     shot("07_buildings.png")
     click_bar(upper, "church")
     press("filter")
-    targets = dict(amenities=amenities, tourism=tourism, roads=roads, parkings=parkings)
+    targets = dict(amenities=amenities, tourism=tourism, roads=roads)
+    counted = [target["layer_id"] for target in below[0]["targets"]]
+    check("they count the amenities, the places of tourism and the roads",
+          counted == [amenities.id(), tourism.id(), roads.id()], counted)
     wanted = around(DATA["churches"])
     kept = {name: count for name, count in left().items() if name in wanted}
     check("church: the churches only", buildings.featureCount() == len(DATA["churches"]), left())

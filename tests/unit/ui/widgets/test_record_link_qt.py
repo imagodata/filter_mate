@@ -29,8 +29,9 @@ def test_a_web_address_is_a_short_link_to_click():
     assert maps.toolTip() == MAPS
     # The address is escaped in the link: the « & » and the « <b> » of the address are no markup
     assert 'href="https://www.google.com/maps/search/?api=1&amp;query=43.1366,5.9806&amp;a=&lt;b&gt;"' in maps.text()
-    assert 'href="https://www.cafe.fr"' in site.text() and site.toolTip() == "www.cafe.fr"
     assert maps.textInteractionFlags() & QtCore.Qt.TextInteractionFlag.LinksAccessibleByMouse
+    # Without http(s)://, an address stays the text QGIS shows: nothing guesses what it opens
+    assert site.text().strip() == "www.cafe.fr" and site.textFormat() == QtCore.Qt.TextFormat.PlainText
 
 
 def test_a_text_that_only_holds_an_address_among_words_stays_a_text():

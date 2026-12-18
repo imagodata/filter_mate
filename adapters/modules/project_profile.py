@@ -101,15 +101,16 @@ def _extent(layer, project):
 
 
 def layer_span(layer, project=None):
-    """The width and the height of the extent of ``layer`` in metres: in its CRS when it is metric, else in the metric
-    CRS of its place FILTERING buffers it in (a UTM zone: core/tasks/initialization_handler.configure_metric_crs);
-    None when it cannot be told. With its features, the distance of ``core/modules/ready_duos.near_metres``."""
+    """The width and the height of the extent of ``layer`` in metres: in its CRS when it is in true metres, else in
+    the UTM zone of its place (degrees, feet, kilometres, Web Mercator: ``measures.needs_metric_crs``); None when it
+    cannot be told. With its features, the distance of ``core/modules/ready_duos.near_metres``."""
     project = QgsProject.instance() if project is None else project
-    from ...core.geometry.crs_utils import get_optimal_metric_crs, is_geographic_crs, is_metric_crs
+    from ...core.geometry.crs_utils import get_optimal_metric_crs
+    from ..public_api.measures import needs_metric_crs
     rect, crs = layer.extent(), layer.crs()
     if not _rectangle(rect) or not crs.isValid():
         return None
-    if is_geographic_crs(crs) or not is_metric_crs(crs):
+    if needs_metric_crs(crs):
         try:
             metric = get_optimal_metric_crs(QgsGeometry.fromRect(rect), crs)
             rect = QgsCoordinateTransform(crs, metric, project).transformBoundingBox(rect)

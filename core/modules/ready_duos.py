@@ -409,7 +409,9 @@ def _around(layer: _Layer, others: Sequence[_Layer], key: str) -> Optional[Duo]:
     The filter of each of the others is kept, AND the distance: what another panel or FILTERING set there stays, and
     each pass starts again from it (``pass_state.starting_point`` takes back what the last one wrote). When the choice
     above keeps nothing, the pass below is refused and its panel says so (``panel_pass.KEEPS_NOTHING``): the layers
-    around keep what they held, as after any refused pass, and Undo or Unfilter take them back.
+    around keep what they held, as after any refused pass, and Undo or Unfilter take them back. Unfilter of the bar of
+    the dock takes back the active layer alone, as everywhere: the layers around keep the distance from the last
+    choice until the duo is unfiltered, or Undo.
     """
     above = _above(layer, key)
     if not above or not others:
