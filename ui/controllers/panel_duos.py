@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer
 
+from ...core.domain.history_timeline import UNFILTER_KEY
 from ...core.modules import duos, model
 from ...core.modules.apply_plan import settings
 from ...core.modules.spatial import chooses
@@ -28,9 +29,12 @@ class DuoActions(QObject):
     def __init__(self, panels):
         super().__init__(panels)
         self._panels = panels
-        self._groups = []  # the steps one click made in both panels: {panel id: operation id}
+        # The steps one click made: {panel id: operation id}, with what the Unfilter button did for the layers no panel
+        # held ({UNFILTER_KEY: operation id})
+        self._groups = []
+        self._lot = None  # the pass a panel asked by itself: (panel, its last step before, the steps of the gesture)
         self._newest = (0.0, 0)  # the newest operation of a panel seen so far (``history_timeline.made_at``)
-        self._lost = frozenset()  # the operations undone when a newer one was made: not for Redo of the bar
+        self._marks = {}  # for each operation undone, the newest one known when it was (``redo_marks``)
         self._series = None  # a Filter under way on both: the panels left to run, what is known of each
         self._acting = False  # an Unfilter, an Undo or a Redo under way on both
         self._timer = QTimer(self)
@@ -92,22 +96,19 @@ class DuoActions(QObject):
         banner of the panels window. Every panel is read, those being edited too: one of their operations undone stays
         lost while they are."""
         from ...adapters.modules import runner
-        from ...core.domain.history_timeline import lost_for_redo, step_key
+        from ...core.domain.history_timeline import lost_for_redo, redo_marks, step_key
         stacks = {name: runner.stacks(name) for name in {*names, *(module["id"] for module in self._panels.modules())}}
-        self._newest, self._lost = lost_for_redo([op for done, _following in stacks.values() for op in done],
-                                               [op for _done, following in stacks.values() for op in following],
-                                               self._newest, self._lost)
-        lost = self._lost | self._lost_elsewhere()
+        done = [op for applied, _following in stacks.values() for op in applied]
+        undone = [op for _applied, following in stacks.values() for op in following]
+        self._newest, self._marks = redo_marks(done, undone, self._newest, self._marks)
+        lost = lost_for_redo(done, undone, self._marks) | self._lost_elsewhere()
         return ({name: [op.op_id for op in stacks[name][0]] for name in names},
                 {name: [op.op_id for op in stacks[name][1] if step_key(op) not in lost] for name in names})
 
     def _lost_elsewhere(self):
         """What Redo lost in the one history of the panels, the dock and Unfilter (``HistoryController.redo_lost``):
         an operation of a panel undone before a filter of the dock or a click on Unfilter."""
-        dock = getattr(self._panels, "_dock", None)
-        history = getattr(dock, "_history_controller", None)
-        history = history() if callable(history) else None
-        lost = getattr(history, "redo_lost", None)
+        lost = getattr(self._history(), "redo_lost", None)
         try:
             return lost() if callable(lost) else frozenset()
         except Exception:  # whatever a history raises: the panels keep to their own steps, as before
@@ -129,6 +130,127 @@ class DuoActions(QObject):
         done, undone = self._stacks(self.walked(module_id))
         return (duos.clicks(done, self._groups, False),
                 duos.clicks(undone, self._groups, True, max((op for stack in done.values() for op in stack), default=0)))
+
+    # --- the steps of one click, in the panels and by the Unfilter button -----------------------------------------
+
+    def marks(self):
+        """The last step of each panel, now: what ``together_since`` reads the steps made since from."""
+        return {module["id"]: self._last(module["id"]) for module in self._panels.modules()}
+
+    def together_since(self, marks, also=None):
+        """The steps the panels made since ``marks``, one for each, are those of one click: Undo and Redo take them
+        together, whatever made them (« Clear » of the band: one « Reset all » for each duo).
+
+        Args:
+            also: What the same click did out of the panels: ``{UNFILTER_KEY: operation id}``.
+        """
+        made = {name: last for name, last in self.marks().items() if last not in (None, marks.get(name))}
+        self._together({**made, **(also or {})})
+
+    def made_with(self, key, op_id):
+        """``{panel: operation id}``: the steps the click that made the operation ``op_id`` of the history ``key``
+        (``UNFILTER_KEY``) made in the panels."""
+        group = next((group for group in self._groups if op_id is not None and group.get(key) == op_id), {})
+        return {name: step for name, step in group.items() if name != key}
+
+    def ready_with(self, key, op_id):
+        """Whether Undo or Redo of the operation ``op_id`` of the history ``key`` can go on to the steps of the panels
+        made with it (``take_with``): none, or no panel at work. Said when not: half a click would be taken."""
+        if not self.made_with(key, op_id) or not self._panels.working():
+            return True
+        from ...infrastructure.feedback import show_warning
+        show_warning(_tr("Wait for filtering to finish."))
+        return False
+
+    def take_with(self, key, op_id, undo):
+        """Undo (``undo``) or Redo of the steps of the panels made by the same click as the operation ``op_id`` of the
+        history ``key``, just undone (redone) by its own history (``HistoryController._take_unfilter``): those that are
+        the next one of their panel, and that Redo did not lose.
+
+        Returns:
+            ``[(operation id, its words)]`` of the steps taken.
+        """
+        group = self.made_with(key, op_id)
+        if not group or self.running or self._panels.working():
+            return []
+        walked = [name for name in self.walked() if name in group]
+        done, undone = self._stacks(walked)
+        tops = {name: stack[-1] for name, stack in (done if undo else undone).items() if stack}
+        names = sorted((name for name in walked if tops.get(name) == group[name]), key=group.__getitem__, reverse=undo)
+        for name in names:
+            self._panels.tab(name).flush()
+        said, _whole = self._walk(names, "undo" if undo else "redo")
+        self._panels.show_waiting(names)
+        self._panels.refresh_status()
+        return said
+
+    def joined(self, key):
+        """The operations of the history ``key`` that Undo, and Redo, of a step of the panels takes with it: counted
+        once, with that step (``HistoryController._unfilter_focus``)."""
+        found = []
+        for stacks in self._stacks(self.walked()):
+            held = {(name, step) for name, stack in stacks.items() for step in stack}
+            found.append({group[key] for group in self._groups
+                          if key in group and any(pair in held for pair in group.items())})
+        return tuple(found)
+
+    def said_with(self, key, op_id, undo):
+        """The words of the steps of the panels that Undo (``undo``) or Redo of the operation ``op_id`` of the history
+        ``key`` takes with it (``take_with``), as they were made: the tooltip of the button says the whole click."""
+        from ...adapters.modules import runner
+        group = self.made_with(key, op_id)
+        walked = [name for name in self.walked() if name in group]
+        tops = {name: stack[-1] for name, stack in self._stacks(walked)[not undo].items() if stack}
+        steps = [step for name in walked if tops.get(name) == group[name]
+                 for step in (runner.steps(name)[not undo],) if step is not None and step.op_id == group[name]]
+        return [step.description for step in sorted(steps, key=lambda step: step.op_id)]
+
+    def click_of(self, key, op_ids):
+        """The operation of the history ``key`` (its id) made by the click that made one of the steps ``op_ids`` of
+        the panels; None when no click made both."""
+        ids = set(op_ids)
+        return next((group[key] for group in self._groups
+                     if key in group and ids & {step for name, step in group.items() if name != key}), None)
+
+    def _walk(self, names, command):
+        """Undo or Redo (``command``) of one step in each of the panels ``names``, in that order.
+
+        Returns:
+            ``[(operation id, its words)]`` of the steps that changed a layer, and whether every panel took its own:
+            it stops at the first one that refuses, which says why, and the others stay as they are.
+        """
+        from ...adapters.modules import runner
+        said, whole, self._acting = [], True, True
+        try:
+            for name in names:
+                step = runner.steps(name)[command == "redo"]
+                result = self._panels.run(name, command)
+                if result is not None and getattr(result, "done", None) and step is not None:
+                    said.append((step.op_id, step.description))
+                if result is None or result.error:
+                    whole = False
+                    break
+        finally:
+            self._acting = False
+        return said, whole
+
+    def _history(self):
+        """The one history of the dock (``HistoryController``), None without it."""
+        history = getattr(getattr(self._panels, "_dock", None), "_history_controller", None)
+        return history() if callable(history) else None
+
+    def _unfilter_follows(self, steps, undo, said):
+        """The click on Unfilter that made ``steps`` (``{panel: operation id}``, just undone or redone) with an
+        operation of its own follows them (``HistoryController.take_unfilter_of``), and says them all. True when it
+        did."""
+        click = self.click_of(UNFILTER_KEY, steps.values())
+        take = getattr(self._history(), "take_unfilter_of", None)
+        if click is None or not callable(take):
+            return False
+        try:
+            return take(click, undo, tuple(text for _id, text in sorted(said))) is True
+        except Exception:  # whatever a history raises: the steps of the panels are taken, the click goes on next
+            return False
 
     # --- a button of the bar --------------------------------------------------------------------------------------
 
@@ -155,27 +277,32 @@ class DuoActions(QObject):
             panels.tab(name).flush()
         if command == "filter":
             return self._filter(names, module_id)
-        if not steps:
+        made, said, told = {}, [], False
+        if steps:
+            taken = {name: step.op_id for name in names
+                     for step in (runner.steps(name)[command == "redo"],) if step is not None}
+            said, whole = self._walk(names, command)
+            if whole:  # a panel that refused says why: the rest of the click stays for the next one
+                told = self._unfilter_follows(taken, command == "undo", said)
+        else:
             held = {module["id"]: module for module in panels.modules()}
             names = self._latest_first([name for name in names if held[name].get("applied") or command == "reset"])
-        made, said, self._acting = {}, [], True
-        try:
-            for name in names:
-                before, step = self._last(name), runner.steps(name)[command == "redo"]
-                result = panels.run(name, command)
-                if steps and result is not None and getattr(result, "done", None) and step is not None:
-                    said.append((step.op_id, step.description))
-                if not steps and self._last(name) not in (None, before):
-                    made[name] = self._last(name)
-                if result is None or result.error:
-                    break  # it says why: the other one stays as it is
-        finally:
-            self._acting = False
+            self._acting = True
+            try:
+                for name in names:
+                    before = self._last(name)
+                    result = panels.run(name, command)
+                    if self._last(name) not in (None, before):
+                        made[name] = self._last(name)
+                    if result is None or result.error:
+                        break  # it says why: the other one stays as it is
+            finally:
+                self._acting = False
         self._together(made)
         panels.show_waiting(names)
         panels.refresh_status()
         self._ask_bar()
-        if said and not any(self._seen(name) for name in names):
+        if said and not told and not any(self._seen(name) for name in names):
             from ...infrastructure.feedback import show_info
             from ...core.domain.compare_states import together
             show_info((_tr("Undone: {}") if command == "undo" else _tr("Done again: {}")).format(
@@ -206,7 +333,8 @@ class DuoActions(QObject):
             show_warning(_tr("Wait for filtering to finish."))  # nothing unfiltered: said, not silent
             return asked
         held = {module["id"]: asked & set(module.get("applied") or ()) for module in panels.modules()}
-        names = self._latest_first([name for name in names if held.get(name)])
+        # A panel without its page takes nothing back: its layers are left to the button
+        names = self._latest_first([name for name in names if held.get(name) and panels.tab(name) is not None])
         last = {layer_id: name for name in names for layer_id in held[name]}  # it clears what the others leave
         made, done, self._acting = {}, set(), True
         try:
@@ -216,9 +344,12 @@ class DuoActions(QObject):
                     layer_id for layer_id in held[name] if whole and last[layer_id] == name])
                 if self._last(name) not in (None, before):
                     made[name] = self._last(name)
+                if result is None:
+                    done |= held[name]  # being edited, and it said so: its layers stay as they are
+                    break
+                if result.error:
+                    break  # its layers are not given back: the button takes them, and says how that went
                 done |= held[name]
-                if result is None or result.error:
-                    break  # it says why
         finally:
             self._acting = False
         self._together(made)
@@ -245,8 +376,12 @@ class DuoActions(QObject):
         return sorted(names, key=lambda name: self._last(name) or 0, reverse=True)
 
     def _together(self, made):
+        """``made`` (``{panel: operation id}``) are the steps of one click. What it holds of a smaller group is in it
+        now: « Clear » resets several duos, each of which grouped its own two steps."""
         if len(made) > 1:
-            self._groups = (self._groups + [dict(made)])[-MOST_GROUPS:]
+            pairs = set(made.items())
+            kept = [group for group in self._groups if not pairs & set(group.items())]
+            self._groups = (kept + [dict(made)])[-MOST_GROUPS:]
 
     # --- Filter ---------------------------------------------------------------------------------------------------
 
@@ -279,6 +414,12 @@ class DuoActions(QObject):
         Args:
             canceled: Canceled, refused or failed: the other panel does not filter alone, the panel says why.
         """
+        lot, self._lot = self._lot, None
+        if lot is not None:
+            name, mark, made = lot
+            if self._last(name) not in (None, mark):
+                made[name] = self._last(name)
+                self._together(made)
         if self._series is None:
             return
         self._note()
@@ -287,11 +428,21 @@ class DuoActions(QObject):
         else:
             self._timer.start(0)
 
+    def asked(self, name, made):
+        """The panel ``name`` starts a pass it asked by itself. ``made``: the steps of the passes of the same gesture
+        (``{panel: operation id}``; a choice the card of the other panel follows asks for the pass of both), that
+        Undo takes back together; None for a pass alone, and when no pass started after all."""
+        self._lot = None if made is None else (name, self._last(name), made)
+
+    def lot(self, name):
+        """The steps of the gesture the pass of ``name`` under way belongs to (``asked``), None without one."""
+        return self._lot[2] if self._lot is not None and self._lot[0] == name else None
+
     def forget(self):
         """The panels are those of another project, or go with the dock."""
         self._timer.stop()
-        self._series, self._groups = None, []
-        self._newest, self._lost = (0.0, 0), frozenset()
+        self._series, self._groups, self._lot = None, [], None
+        self._newest, self._marks = (0.0, 0), {}
 
     def _note(self):
         """What the last pass of the series made: its step, undone with the others. Once for each pass: when it is

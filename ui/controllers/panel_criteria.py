@@ -40,8 +40,9 @@ class PanelCriteria:
                 for name, module in self._shown().items()}
 
     def is_busy(self) -> bool:
+        """An operation of a panel under way, or its question on large targets: a cross would be lost."""
         panels = self._panels
-        return panels._feedback is not None or panels._duos.running
+        return panels._feedback is not None or panels._duos.running or panels._confirming is not None
 
     def figures(self, keys: Sequence[str]) -> str:
         """What the criteria of the panels keep, those of ``keys`` first: the features they select while they wait for Filter, then
@@ -153,14 +154,20 @@ class PanelCriteria:
 
     def clear(self, key: str) -> None:
         """« Clear »: « Reset all » of the panel and of its mate, then of the others that choose something: the band
-        says their criteria too."""
+        says their criteria too. One click, one step of Undo, however many panels it reset (2026-12-18: one for each
+        duo)."""
         panels, choosing = self._panels, {name for name, found in self.every().items() if found}
         names = {model.section_key(module["id"]): module["id"] for module in panels.modules()}
         done: set = set()
-        for other in dict.fromkeys((key, *names)):
-            if other not in names or names[other] in done or other != key and other not in choosing:
-                continue
-            if panels._closed or self.is_busy():
-                return
-            done.update(panels._duos.acting(names[other]))
-            panels.act(names[other], "reset")
+        marks = panels._duos.marks()
+        try:
+            for other in dict.fromkeys((key, *names)):
+                if other not in names or names[other] in done or other != key and other not in choosing:
+                    continue
+                if panels._closed or self.is_busy():
+                    return
+                done.update(panels._duos.acting(names[other]))
+                panels.act(names[other], "reset")
+        finally:
+            if not panels._closed:
+                panels._duos.together_since(marks)

@@ -424,8 +424,8 @@ def main():
     settle(1500)
     margin, tools = modules._margin, modules.tab(upper).actions
     margin.refresh()
-    check("the margin of a cloud: zoom, follow, the pipette and the section", tools.tools() == (
-        "zoom", "follow", "drop", "cut"), tools.tools())
+    check("the margin of a cloud: zoom, follow, the pipette, the zone and the section", tools.tools() == (
+        "zoom", "follow", "drop", "zone", "cut"), tools.tools())
     check("each says the cloud", (tools.buttons["drop"].toolTip(), tools.buttons["cut"].toolTip()) == (
         "Pipette: LiDAR", "Move the section: LiDAR"), (tools.buttons["drop"].toolTip(), tools.buttons["cut"].toolTip()))
     read(upper)
@@ -484,6 +484,138 @@ def main():
     settle(300)
     check("put away, the map has another tool", not margin._zones().is_on(True)
           and not tools.buttons["drop"].isChecked(), canvas.mapTool())
+
+    # --- the zone of a duo that reads a cloud -----------------------------------------------------------------------
+    from filter_mate.core.modules import map_zone
+    from filter_mate.ui.controllers.panel_criteria import PanelCriteria
+
+    def spot(x, y):
+        place = canvas.getCoordinateTransform().transform(QgsPointXY(x, y))
+        return QPoint(round(place.x()), round(place.y()))
+
+    def drag(*corners):
+        """The mouse pressed on the map at the first corner, released at the last."""
+        view, none = canvas.viewport(), Qt.KeyboardModifier.NoModifier
+        QTest.mousePress(view, Qt.MouseButton.LeftButton, none, spot(*corners[0]))
+        for corner in corners[1:]:
+            QTest.mouseMove(view, spot(*corner))
+            QTest.qWait(30)
+        QTest.mouseRelease(view, Qt.MouseButton.LeftButton, none, spot(*corners[-1]))
+        settle(600)
+
+    def zones():
+        return [row for item in store.read_modules(project) if item["id"] in (upper, lower) for row in item["rows"]
+                if row["kind"] == "map_zone" and row["wkt"]]
+
+    def criteria():
+        return [item.text for found in PanelCriteria(modules).every().values() for item in found]
+
+    def span():
+        """From where to where the line of the section goes on the map, west and east."""
+        if not drawer._lines:
+            return None
+        ends = drawer._lines[-1].asGeometry().boundingBox()
+        return ends.xMinimum(), ends.xMaximum()
+
+    def sample():
+        """Points of the cloud as its filter leaves it, from all over it."""
+        return cloud.dataProvider().identify((box[2] - box[0]) / 100, QgsGeometry.fromRect(cloud.extent()),
+                                             QgsDoubleRange(), 200000)
+    button = tools.buttons["zone"]
+    check("the margin draws a zone on the cloud", button.isEnabled() and button.toolTip() == "Draw a zone: LiDAR",
+          button.toolTip())
+    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+    settle(300)
+    check("with the tool of FilterMate", margin._zones().is_on() and button.isChecked(), canvas.mapTool())
+    wide, high = box[2] - box[0], box[3] - box[1]
+    asked = (box[0] + 0.30 * wide, box[1] + 0.40 * high, box[0] + 0.65 * wide, box[1] + 0.75 * high)
+    drag((asked[0], asked[3]), ((asked[0] + asked[2]) / 2, (asked[1] + asked[3]) / 2), (asked[2], asked[1]))
+    require("the zone is a choice of the duo", len(zones()) == 1, zones())
+    held = zones()[0]
+    kept, grain = map_zone.box_of(held["wkt"]), 2 * canvas.mapUnitsPerPixel()
+    check("the cloud keeps the box drawn", held["field"] == "XY" and held["layer_id"] == cloud.id()
+          and all(abs(read - drawn) <= grain for read, drawn in zip(kept, asked)), (held, asked))
+    flat = (kept[2] - kept[0]) * (kept[3] - kept[1])
+    check("and its area", held["area"] is not None and abs(held["area"] - flat) < 0.02 * flat, (held["area"], flat))
+    check("the criterion says its area", [text for text in criteria() if text.startswith("Zone")
+                                          and ("m²" in text or " ha" in text)], criteria())
+    check("its outline is on the map", len(margin._zones()._bands) == 1, margin._zones()._bands)
+    check("the cloud is not filtered before Filter", cloud.subsetString() == "" and bar["filter"].isEnabled(),
+          (cloud.subsetString(), bar["filter"].isEnabled()))
+
+    def within(point):
+        return kept[0] <= point["X"] <= kept[2] and kept[1] <= point["Y"] <= kept[3]
+    everywhere = sample()
+    require("the cloud has points in the zone and beside it", any(map(within, everywhere))
+            and not all(map(within, everywhere)), len(everywhere))
+    require("the section is read again across the zone", until(
+        lambda: span() is not None and abs(span()[0] - kept[0]) < 0.01 and abs(span()[1] - kept[2]) < 0.01, 30),
+        (span(), kept))
+    placed = control(upper, "cloud_cut")[1]["at"]
+    where = cloud_cut.line(kept, placed)
+    given = cloud.dataProvider().identify(0.0, QgsGeometry.fromRect(QgsRectangle(
+        where.west, where.north - 1.0, where.east, where.north + 1.0)), QgsDoubleRange(), 1000000)
+    require("the section of the zone is read", until(
+        lambda: abs(read(upper)[1].length - (kept[2] - kept[0])) < 0.01, 30), read(upper)[1].length)
+    card, cut = read(upper)
+    check("the section goes across the zone, at the same place of it", abs(northing() - where.north) < 0.01
+          and 0 < len(cut.along) == len(given), (northing(), where.north, len(cut.along), len(given)))
+    check("none of its points is grey", bool(cut.kept.all()) and "" not in drawn(card), drawn(card))
+    shot("07_zone.png")
+    shot("07_zone_map.png", canvas)
+    QTest.mouseClick(tools.buttons["cut"], Qt.MouseButton.LeftButton)
+    settle(300)
+    click_map((kept[0] + kept[2]) / 2, (box[1] + kept[1]) / 2)  # in the cloud, south of the zone
+    check("a click beside the zone takes the section as near as the zone lets it",
+          control(upper, "cloud_cut")[1]["at"] == 1.0 and abs(northing() - kept[1]) < 0.01
+          and not modules.tab(upper)._status.property("error"),
+          (control(upper, "cloud_cut")[1]["at"], northing(), kept[1], modules.tab(upper)._status.text()))
+    there = kept[1] + 0.7 * (kept[3] - kept[1])
+    click_map((kept[0] + kept[2]) / 2, there)
+    step = (kept[3] - kept[1]) / cloud_cut.STEPS  # a place of its handle
+    check("a click in the zone: the section passes there", control(upper, "cloud_cut")[1]["at"] == 0.3
+          and until(lambda: abs(northing() - there) <= step / 2 + 2 * canvas.mapUnitsPerPixel(), 10),
+          (control(upper, "cloud_cut")[1]["at"], northing(), there))
+    QTest.mouseClick(tools.buttons["cut"], Qt.MouseButton.LeftButton)
+    settle(300)
+    press("filter")
+    subset = cloud.subsetString()
+
+    def asks(part, text):
+        """Whether ``text`` holds the condition ``part`` whole: « X >= 1 » is not in « X >= 1.5 »."""
+        import re
+        return re.search(re.escape(part) + r"(?![\d.])", text) is not None
+    check("Filter asks the cloud the box of the zone", subset and all(
+        asks(part, subset) for part in map_zone.box_condition(held["wkt"]).split(" AND ")), subset)
+    left = sample()
+    check("the cloud shows the points of the box, and no other", 0 < len(left) < len(everywhere)
+          and all(map(within, left)), (len(left), len(everywhere)))
+    canvas.refresh()
+    until(lambda: not canvas.isDrawing(), 30)
+    shot("08_zone_filtered.png")
+    shot("08_zone_filtered_map.png", canvas)
+    check("the zone is still the choice of the duo", [row["wkt"] for row in zones()] == [held["wkt"]]
+          and len(margin._zones()._bands) == 1, zones())
+    press("undo")
+    check("Undo gives the cloud back whole", cloud.subsetString() == "" and len(sample()) == len(everywhere),
+          (cloud.subsetString(), len(sample())))
+    press("redo")
+    check("Redo cuts it again", cloud.subsetString() == subset, cloud.subsetString())
+    press("unfilter")
+    settle(600)
+    check("Unfilter too gives it back whole", cloud.subsetString() == "", cloud.subsetString())
+    margin.clear_zone(upper)
+    settle(900)
+    check("cleared, the zone and its outline go", not zones() and not margin._zones()._bands
+          and not [text for text in criteria() if text.startswith("Zone")], (zones(), criteria()))
+    check("and the section goes across the whole cloud again", until(
+        lambda: span() is not None and abs(span()[0] - box[0]) < 0.01 and abs(span()[1] - box[2]) < 0.01, 30),
+        (span(), box))
+    press("filter")
+    check("Filter then asks the cloud nothing of X and Y", "X >=" not in cloud.subsetString()
+          and len(sample()) == len(everywhere), cloud.subsetString())
+    press("unfilter")
+    settle(600)
     # a tool whose panel is out of view leaves the map at the first click, which does nothing
     QTest.mouseClick(tools.buttons["cut"], Qt.MouseButton.LeftButton)
     settle(300)
