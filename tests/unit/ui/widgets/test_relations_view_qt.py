@@ -351,13 +351,193 @@ def test_the_map_is_read_again_only_while_it_shows(page):
     assert page._poll.isActive()
 
 
-def test_the_legend_names_the_three_lines(view):
+def test_the_legend_names_the_four_lines(view):
     legend = view.Legend()
     assert [(label.text(), kind) for label, kind in legend.samples] == [
-        ("chooses", "chooses"), ("shows", "shows"), ("link of the project", "link")]
+        ("chooses", "chooses"), ("shows", "shows"), ("link of the project", "link"), ("guessed link", "guess")]
+    assert legend.samples[3][0].objectName() == "label_relations_legend_guess"
+    assert legend.samples[3][0].contentsMargins().left() == 30  # the room of its dotted line
+    assert view._guessed_pen({"fm_text_muted": "#777777"}).style() == QtCore.Qt.PenStyle.DashLine
     legend.resize(legend.sizeHint())
     legend.grab()  # its lines are drawn without a fault
     legend.deleteLater()
+
+
+# --- a link only guessed: dotted, its key a button that adds it to the project --------------------------------------
+
+def _guessing(view, pure, declared):
+    """A source whose stops bear the name of their district: a link only guessed, until ``declared`` holds it."""
+    facets = importlib.import_module(PKG + ".core.modules.facets")
+    links = [facets.Link("D", "id", "P", "district"), facets.Link("P", "id", "V", "place")]
+    guess = facets.Link("D", "name", "S", "district")
+    names = dict(NAMES, S="Stops")
+    panels = [dict(id="m1", title="Places", place="top", rows=[_row(1, "values", "D", "name"), _row(2, "stat", "P")]),
+              dict(id="m2", title="Kinds", place="bottom", rows=[_row(1, "chart", "P", "type", "m2"),
+                                                                  _row(2, "values", "V", "status", "m2"),
+                                                                  _row(3, "values", "S", "line", "m2")])]
+
+    def source():
+        every = links + declared
+        return pure.build(panels, {"m1": "m2"}, names, lambda layers: [
+            link for link in every if link.parent in layers and link.child in layers], None, lambda layers: [guess]), \
+            names, dict(FIGURES, S="40")
+    return source, guess
+
+
+@pytest.fixture
+def written(monkeypatch, real_qt):  # noqa: F811 - fixture
+    """``add_links`` and ``drop_links`` of the adapter, on a project in memory: (its links, what was asked)."""
+    adapter = importlib.import_module(PKG + ".adapters.modules.ready_duos")
+    declared, asked = [], []
+
+    def name(link):
+        return f"filtermate_{link.parent}_{link.child}_{link.child_field}"
+
+    def add_links(found, project=None):
+        asked.append(("add", list(found), project))
+        declared.extend(found)
+        return [name(link) for link in found]
+
+    def drop_links(made, project=None):
+        asked.append(("drop", list(made), project))
+        declared[:] = [link for link in declared if name(link) not in made]
+    monkeypatch.setattr(adapter, "add_links", add_links)
+    monkeypatch.setattr(adapter, "drop_links", drop_links)
+    return declared, asked
+
+
+def _key_of(drawn, link):
+    return next(pill for pill, bond in zip(drawn.pills, drawn.plan.bonds) if bond.link == link)
+
+
+def test_a_guessed_link_is_dotted_and_its_key_adds_it_to_the_relations_of_the_project(page, view, pure, written):
+    declared, asked = written
+    page.source, guess = _guessing(view, pure, declared)
+    page.refresh()
+    _flush()
+    drawn = page.map
+    assert drawn.drawn.guessed == (guess,) and guess not in drawn.drawn.links
+    bond = drawn.plan.bonds[-1]
+    assert bond.link == guess and bond.guessed and len(drawn.plan.bonds) == 3
+    key = _key_of(drawn, guess)
+    assert isinstance(key, QtWidgets.QPushButton) and key.objectName() == "button_relations_guess"
+    assert key.text() == "district ?" and key.property("fm_relations") == "guess"
+    assert key.cursor().shape() == QtCore.Qt.CursorShape.PointingHandCursor
+    assert key.focusPolicy() == QtCore.Qt.FocusPolicy.TabFocus
+    assert key.toolTip() == ("Guessed link: every value of district in Stops is a value of name in Districts. Click to "
+                             "add it to the relations of the project.") and key.accessibleName() == key.toolTip()
+    assert tuple(key.geometry().getRect()) == bond.label and key.width() >= key.fontMetrics().horizontalAdvance(
+        key.text())
+    others = [pill for pill in drawn.pills if pill is not key]
+    assert [(type(pill).__name__, pill.objectName(), pill.text()) for pill in others] == [
+        ("QLabel", "label_relations_key", "key district"), ("QLabel", "label_relations_key", "key place")]
+    drawn.click(("m1", "m1.w1"))  # the districts chosen: the guess is not followed
+    assert "S" not in drawn.touched() and not drawn.follows(guess)
+    drawn.click(None)
+    drawn.grab()  # its dotted line is drawn without a fault
+    key.click()
+    assert asked == []  # once the click is over: the map drawn again replaces the key clicked
+    _flush()
+    assert asked == [("add", [guess], None)]  # the open project, that of the panels
+    assert guess in drawn.drawn.links and drawn.drawn.guessed == () and drawn.added == {
+        guess: ["filtermate_D_S_district"]}
+    added = _key_of(drawn, guess)
+    assert isinstance(added, QtWidgets.QPushButton) and added.objectName() == "button_relations_added"
+    assert added.text() == "key district" and not any(bond.guessed for bond in drawn.plan.bonds)
+    assert added.toolTip() == ("Stops.district holds Districts.name\n"
+                               "Added to the relations of the project. Click to take it back.")
+    assert all(isinstance(pill, QtWidgets.QLabel) for pill in drawn.pills if pill is not added)  # not those of before
+    drawn.click(("m1", "m1.w1"))
+    assert "S" in drawn.touched() and drawn.follows(guess)  # a link of the project: the choice goes through it
+    drawn.click(None)
+    drawn.grab()
+    added.click()
+    _flush()
+    assert asked[-1] == ("drop", ["filtermate_D_S_district"], None) and declared == [] and drawn.added == {}
+    assert drawn.drawn.guessed == (guess,) and _key_of(drawn, guess).objectName() == "button_relations_guess"
+
+
+def test_a_key_is_clicked_with_the_keyboard_too(page, view, pure, written):
+    declared, asked = written
+    page.source, guess = _guessing(view, pure, declared)
+    page.refresh()
+    _flush()
+    key = _key_of(page.map, guess)
+    key.setFocus(QtCore.Qt.FocusReason.TabFocusReason)
+    _flush()
+    held = key.hasFocus()  # not without an active window, off screen
+    QtTest = importlib.import_module(QtCore.__name__.replace("QtCore", "QtTest"))
+    QtTest.QTest.keyClick(key, QtCore.Qt.Key.Key_Space)
+    _flush()
+    assert asked == [("add", [guess], None)]
+    added = _key_of(page.map, guess)
+    assert added is not key and added.objectName() == "button_relations_added"
+    if held:  # the keyboard stays on the key of that link, now one of the project
+        assert added.hasFocus()
+
+
+def test_a_link_the_project_refuses_is_said_under_the_map_and_stays_guessed(page, view, pure, monkeypatch, caplog):
+    adapter = importlib.import_module(PKG + ".adapters.modules.ready_duos")
+    model = importlib.import_module(PKG + ".core.modules.model")
+    page.source, guess = _guessing(view, pure, [])
+
+    def refused(found, project=None):
+        raise model.ModuleError("A layer of this link is no longer in the project.")
+    monkeypatch.setattr(adapter, "add_links", refused)
+    page.refresh()
+    _flush()
+    _key_of(page.map, guess).click()
+    _flush()  # no error out of the slot
+    assert (page.title.text(), page.words.text()) == (
+        "This link was not added", "A layer of this link is no longer in the project.")
+    assert page.map.drawn.guessed == (guess,) and not page.map.added
+    assert "not added" not in caplog.text  # what the project refuses says itself: no trace in the log
+
+    def broken(found, project=None):
+        raise RuntimeError("wrapped C/C++ object of type QgsRelationManager has been deleted")
+    monkeypatch.setattr(adapter, "add_links", broken)
+    _key_of(page.map, guess).click()
+    _flush()
+    assert page.title.text() == "This link was not added" and "has been deleted" in page.words.text()
+    assert "This link was not added" in caplog.text
+    page.map.click(("m1", "m1.w1"))  # the next click says the map again
+    assert page.title.text() == "W1 chooses in Districts"
+
+
+def test_a_link_added_from_the_map_is_one_of_the_project_once_its_window_closes(view, pure, written):
+    declared, asked = written
+    window = QtWidgets.QWidget()
+    stack = QtWidgets.QStackedWidget(window)
+    column = QtWidgets.QVBoxLayout(window)
+    column.addWidget(stack)
+    page, dashboard = view.RelationsPage(stack), QtWidgets.QWidget(stack)
+    stack.addWidget(dashboard)
+    stack.addWidget(page)
+    stack.setCurrentWidget(page)
+    page.source, guess = _guessing(view, pure, declared)
+    window.resize(1100, 600)
+    window.show()
+    _flush()
+    try:
+        _key_of(page.map, guess).click()
+        _flush()
+        assert _key_of(page.map, guess).objectName() == "button_relations_added"
+        stack.setCurrentWidget(dashboard)  # the other tab of the window: it can still be taken back
+        _flush()
+        stack.setCurrentWidget(page)
+        _flush()
+        assert page.map.added and _key_of(page.map, guess).objectName() == "button_relations_added"
+        window.hide()  # the window closed
+        _flush()
+        window.show()
+        _flush()
+        key = _key_of(page.map, guess)
+        assert not page.map.added and isinstance(key, QtWidgets.QLabel) and key.text() == "key district"
+        assert declared == [guess] and [kind for kind, *_rest in asked] == ["add"]  # still in the project
+    finally:
+        window.hide()
+        window.deleteLater()
+        _flush()
 
 
 def test_without_the_panels_of_the_dock_nothing_is_read(view):

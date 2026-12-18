@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any, Callable, Dict, List, Sequence, Tuple
+from typing import Any, Callable, Collection, Dict, FrozenSet, List, Optional, Sequence, Tuple
 
 from qgis.core import QgsProject, QgsRelation
 
@@ -25,6 +25,8 @@ logger = logging.getLogger("FilterMate.Modules")
 
 BUDGET = 1.5  # seconds of the main thread for the keys and the values of the links guessed, after the profile
 MOST_VALUES = 100000  # the values of a key compared with those of a field that looks like it
+# {(the ids of the layers asked, the links between them): the links guessed between them}: their values are read once
+_GUESSED: Dict[Tuple[FrozenSet[str], FrozenSet[Link]], Tuple[Link, ...]] = {}
 
 
 def _style_field(layer: Any) -> str:
@@ -68,16 +70,11 @@ def _holds(link: Link, project: QgsProject) -> bool:
     return len(values[0]) > 1 and values[0] <= values[1]
 
 
-def offers(project: Any = None, current: str = "", limit: int = ready_duos.MOST_OFFERS, modules: Any = None,
-           clock: Callable[[], float] = time.monotonic) -> List[ready_duos.Offer]:
-    """The duos to offer for ``project`` (the open one by default), as « + » and the agent show them.
-
-    Args:
-        current: The id of the layer the user works on.
-        modules: The panels it has; None to read them.
-    """
-    project = QgsProject.instance() if project is None else project
-    read = read_project(project)
+def _guessing(project: QgsProject, clock: Callable[[], float],
+              only: Optional[Collection[str]] = None) -> Tuple[Any, List[Any], Dict[str, str], List[Link], List[Link]]:
+    """(the profile of ``project``, its layers, their keys, the links between them, the links guessed between them
+    and checked on their values); of the layers ``only`` names when given."""
+    read = read_project(project, only=only)
     layers = [layer for layer in (project.mapLayer(own.layer_id) for own in read.layers) if layer is not None]
     deadline = clock() + BUDGET
     local = {own.layer_id for own in read.layers if not own.remote}
@@ -97,6 +94,54 @@ def offers(project: Any = None, current: str = "", limit: int = ready_duos.MOST_
                 pairs.add(frozenset((link.parent, link.child)))
         except RuntimeError:
             continue
+    return read, layers, keys, known, sure
+
+
+def guesses(project: Any = None, layers: Optional[Collection[str]] = None,
+            clock: Callable[[], float] = time.monotonic) -> List[Link]:
+    """The links two layers of ``project`` (the open one by default) have by the names and the values of their fields,
+    that neither the project nor their database declares: never followed until the user confirms one (« + », the map
+    of the relations). One at most between two layers.
+
+    Args:
+        layers: The ids of the layers to guess between; None for those of the project (``project_profile``).
+    """
+    project = QgsProject.instance() if project is None else project
+    return _guessing(project, clock, layers)[4]
+
+
+def guessed_between(layers: Sequence[Any], project: Any = None) -> Tuple[Link, ...]:
+    """``guesses`` between ``layers``, read again only for other layers or other links between them: the map of the
+    relations asks at each of its turns (ui/layout/relations_view.py)."""
+    project = QgsProject.instance() if project is None else project
+    key = (frozenset(layer.id() for layer in layers), frozenset(links.between(layers, project)))
+    if key not in _GUESSED:
+        try:
+            found = tuple(guesses(project, key[0]))
+        except Exception:  # noqa: BLE001 - the map is drawn without them, and does not ask again at each turn
+            logger.warning("The links between these layers were not guessed", exc_info=True)
+            found = ()
+        while len(_GUESSED) >= links.MOST_SETS:
+            _GUESSED.pop(next(iter(_GUESSED)))
+        _GUESSED[key] = found
+    return _GUESSED[key]
+
+
+def forget() -> None:
+    """Another project is open: its layers may bear the ids of those of the last one (``links.forget``)."""
+    _GUESSED.clear()
+
+
+def offers(project: Any = None, current: str = "", limit: int = ready_duos.MOST_OFFERS, modules: Any = None,
+           clock: Callable[[], float] = time.monotonic) -> List[ready_duos.Offer]:
+    """The duos to offer for ``project`` (the open one by default), as « + » and the agent show them.
+
+    Args:
+        current: The id of the layer the user works on.
+        modules: The panels it has; None to read them.
+    """
+    project = QgsProject.instance() if project is None else project
+    read, layers, keys, known, sure = _guessing(project, clock)
     return ready_duos.offers(read, known, {layer.id(): _hints(layer) for layer in layers}, keys,
                              read_modules(project) if modules is None else modules, current, limit, guesses=sure)
 
@@ -132,7 +177,8 @@ def add_links(found: Sequence[Link], project: Any = None) -> List[str]:
 
 
 def drop_links(made: Sequence[str], project: Any = None) -> None:
-    """Take back the links ``add_links`` wrote, when their panels could not be made."""
+    """Take back the links ``add_links`` wrote, when their panels could not be made, or when the map of the relations
+    takes back the one it added."""
     project = QgsProject.instance() if project is None else project
     for name in made:
         project.relationManager().removeRelation(name)
@@ -200,5 +246,3 @@ def panels(modules: Sequence[Dict[str, Any]], duos: Sequence[ready_duos.Duo], wo
     if not uppers:
         raise model.ModuleError("None of these panels could be made from the layers as they are.")
     return candidates, uppers
-
-
