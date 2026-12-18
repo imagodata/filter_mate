@@ -551,6 +551,72 @@ def test_an_ampersand_of_a_criterion_is_shown(band):
     assert crosses(band)[0].text() == "R&&D  ×"
 
 
+def _words():
+    return importlib.import_module(PKG + ".core.modules.band_words")
+
+
+def test_the_band_says_what_is_chosen_then_what_is_kept_in_a_sentence(band):
+    """Chosen by the user on 18/12/2026: « N of M », a verb for each state."""
+    words, said = _words(), [("module_m1", "m1.w1", "cafe")]
+    band.say(said, words.told(words.CHOSEN, [words.Counted("L", "places", "24", "48")]))
+    assert band.figures.text() == "24 of 48 places chosen" and band.figures.toolTip() == band.figures.text()
+    band.say(said, words.told(words.KEPT, [words.Counted("L", "places", "57", "300"), words.Counted("T", "trees", "46")]))
+    assert band.figures.text() == "57 of 300 places kept · 46 trees"
+    band.say([], words.Said())
+    assert band.figures.text() == "Nothing chosen: everything is shown"
+
+
+def test_every_sentence_of_the_band_is_in_the_catalogues():
+    """The sentences are translated one by one in ui/widgets/criteria_band.py: none of band_words.py is left out."""
+    module, asked = importlib.import_module(PKG + ".ui.widgets.criteria_band"), []
+    words = list(_words().WORDS.values())  # « {count} {layer} » too: some languages name the layer first
+    kept = module._tr
+    try:
+        module._tr = lambda text: asked.append(text) or text
+        assert [module._words(text) for text in words] == words
+    finally:
+        module._tr = kept
+    assert set(words) <= set(asked)
+
+
+def test_the_link_of_the_band_clears_the_choices_then_removes_the_filter(band):
+    """« Clear » while the choices wait for Filter, « Unfilter » once the layers are filtered."""
+    words, said, asked = _words(), [("module_m1", "m1.w1", "cafe")], []
+    band.cleared.connect(lambda: asked.append("clear"))
+    band.set_unfilter(lambda: asked.append("unfilter"))
+    band.say(said, words.told(words.CHOSEN, [words.Counted("L", "places", "24", "48")]))
+    chip = crosses(band)[0]
+    assert band._clear.text() == "Clear" and not band.filtered
+    band._clear.click()
+    band.say(said, words.told(words.KEPT, [words.Counted("L", "places", "24", "48")], filtered=True))
+    assert band._clear.text() == "Unfilter" and band.filtered and "filter of the layers" in band._clear.toolTip()
+    assert crosses(band)[0] is chip, "the same criteria are not drawn again for another link"
+    band._clear.click()
+    assert asked == ["clear", "unfilter"]
+    band.say(said, words.told(words.CHOSEN, [words.Counted("L", "places", "24", "48")]))
+    assert band._clear.text() == "Clear"
+    band.say(said, words.told(words.CHOSEN, [words.Counted("L", "places", "12", "24")], filtered=True))
+    assert band._clear.text() == "Unfilter", "a choice that waits over a filter: the link removes the filter"
+
+
+def test_a_filter_with_no_choice_left_is_removed_from_the_band(band):
+    words, asked = _words(), []
+    band.set_unfilter(lambda: asked.append("unfilter"))
+    band.say([], words.told(words.KEPT, [words.Counted("L", "places", "57", "300")], filtered=True))
+    assert band._clear.isVisible() and band._clear.text() == "Unfilter" and not band._none.isVisible()
+    band._clear.click()
+    assert asked == ["unfilter"]
+    band.set_unfilter(None)
+    band._clear.click()  # no controller of panels: nothing is asked, nothing is cleared
+    assert asked == ["unfilter"]
+    band.say([], words.told(words.KEPT, [], filtered=True))
+    assert band._clear.isVisible() and band.figures.text() == "", \
+        "a point cloud filtered: no number, the link, and not « everything is shown »"
+    band.say([], words.Said())
+    assert not band._clear.isVisible() and band._none.isVisible()
+    assert band.figures.text() == "Nothing chosen: everything is shown"
+
+
 # --- the main button of the bar -----------------------------------------------------------------------------------
 
 @pytest.fixture

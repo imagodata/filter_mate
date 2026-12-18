@@ -317,42 +317,238 @@ def test_clear_resets_the_duo(duo, told, monkeypatch):
     assert asked == [("m2", "reset")]
 
 
-def test_the_figures_count_what_is_selected_then_what_is_shown(duo, told, monkeypatch):
-    layer = types.SimpleNamespace(id=lambda: "L", name=lambda: "places", isValid=lambda: True,
-                                  selectedFeatureCount=lambda: 36, featureCount=lambda: 1200)
+def _said(told, keys):
+    from core.modules.band_words import sentence
+    return sentence(told.figures(keys))
+
+
+class Layer:
+    """A vector layer as the band counts it: its filter, what it shows, and its file read without its filter."""
+
+    def __init__(self, name, every, provider="ogr", key="L", path="/no/file.gpkg"):
+        self.name_, self.every, self.subset, self.shown, self.chosen, self.provider, self.copies = (
+            name, every, "", every, 0, provider, 0)
+        self.key, self.path, self.edited = key, path, False
+
+    def id(self):
+        return self.key  # « L »: the layer of the rows of the panels
+
+    def name(self):
+        return self.name_
+
+    def isValid(self):  # noqa: N802 - Qt name
+        return True
+
+    def providerType(self):  # noqa: N802 - Qt name
+        return self.provider
+
+    def dataProvider(self):  # noqa: N802 - Qt name
+        return None
+
+    def source(self):
+        return f"{self.path}|layername={self.name_}" + (f"|subset={self.subset}" if self.subset else "")
+
+    def isModified(self):  # noqa: N802 - Qt name
+        return self.edited
+
+    def subsetString(self):  # noqa: N802 - Qt name
+        return self.subset
+
+    def setSubsetString(self, text):  # noqa: N802 - Qt name
+        self.subset = text
+
+    def featureCount(self):  # noqa: N802 - Qt name
+        return self.shown if self.subset else self.every
+
+    def selectedFeatureCount(self):  # noqa: N802 - Qt name
+        return self.chosen
+
+    def without_filter(self):
+        """What ``source_refusal.unfiltered_copy`` opens: the same file, a second time."""
+        self.copies += 1
+        return Layer(self.name_, self.every, self.provider, self.key, self.path)
+
+    def filter(self, text, shown):
+        self.subset, self.shown = text, shown
+
+
+@pytest.fixture
+def places(duo, monkeypatch, tmp_path):
+    """The layer « L » of the rows of the panels, a file of 300 places; its copies without a filter are counted."""
+    (tmp_path / "places.gpkg").write_bytes(b"")
+    layer = Layer("places", 300, path=str(tmp_path / "places.gpkg"))
     monkeypatch.setattr(duo.ctrl._project, "mapLayer", lambda key: layer if key == "L" else None, raising=False)
-    assert told.figures(["module_m1", "module_m2"]) == ""
-    choose(duo, "m1", 3)
-    assert told.figures(["module_m1", "module_m2"]) == "Selected: 36 places"
-    modules = duo.ctrl.modules()
+    monkeypatch.setattr(importlib.import_module(PKG + ".adapters.backends.source_refusal"), "unfiltered_copy",
+                        Layer.without_filter)
+    return layer
+
+
+KEYS = ["module_m1", "module_m2"]
+
+
+def _applied(duo, *layers):
     from core.modules.apply_plan import settings
-    applied = dict(modules[0], applied={"L": {"print": "p", "conditions": ["x"], "base": ""}})
+    modules = duo.ctrl.modules()
+    applied = dict(modules[0], applied={key: {"print": "p", "conditions": ["x"], "base": ""} for key in layers})
     applied["applied_settings"] = settings(applied)
     duo.ctrl.save([applied] + modules[1:])
-    said = told.figures(["module_m1", "module_m2"])
-    assert said.startswith("Shown: 1") and said.endswith("200 places")
-    layer.featureCount = lambda: -1  # a service that does not know
-    assert told.figures(["module_m1"]) == ""
+
+
+def test_the_figures_count_what_is_selected_then_what_is_shown(duo, told, places):
+    places.every, places.chosen = 1200, 36
+    assert _said(told, KEYS) == "" and not told.figures(KEYS).filtered
+    choose(duo, "m1", 3)
+    said = _said(told, KEYS)
+    assert said.startswith("36 of 1") and said.endswith("200 places chosen")
+    assert told.filtered(KEYS) == [] and not told.figures(KEYS).filtered, "a selection is not a filter to remove"
+    places.filter('"type" = 1', 36)
+    _applied(duo, "L")
+    said = _said(told, KEYS)
+    assert said.startswith("36 of 1") and said.endswith("200 places kept")
+    assert told.filtered(KEYS) == ["L"] and told.figures(KEYS).filtered
+    places.shown = -1  # a service that does not know
+    assert _said(told, ["module_m1"]) == "" and told.figures(KEYS).filtered, "not counted, and filtered all the same"
+
+
+def test_what_a_filter_keeps_is_said_of_what_the_layer_had_when_it_was_chosen(duo, told, places):
+    """Chosen by the user on 18/12/2026: « N of M ». M is what the layer showed while it held no filter."""
+    places.chosen = 57
+    choose(duo, "m1", 3)
+    assert _said(told, KEYS) == "57 of 300 places chosen"
+    places.filter('"type" = 1', 57)
+    _applied(duo, "L")
+    assert _said(told, KEYS) == "57 of 300 places kept" and places.copies == 0, "counted before the filter: no copy"
+
+
+def test_the_whole_of_a_layer_is_noted_while_it_holds_no_filter(duo, told, places):
+    """A table or a layer in memory is not read again once filtered: its features are noted at each reading before,
+    with nothing chosen in it too (a panel that filters at each choice leaves no time between the two)."""
+    places.provider = "postgres"
+    assert _said(told, KEYS) == ""
+    places.filter('"type" = 1', 57)
+    _applied(duo, "L")
+    assert _said(told, KEYS) == "57 of 300 places kept" and places.copies == 0
+
+
+def test_a_layer_met_filtered_is_counted_once_on_its_file_without_its_filter(duo, told, places):
+    places.filter('"type" = 1', 57)
+    _applied(duo, "L")
+    assert _said(told, KEYS) == "57 of 300 places kept" and _said(told, KEYS) == "57 of 300 places kept"
+    assert places.copies == 1, "one reading, not one each time the band is said"
+    places.filter('"type" = 2', 75)
+    assert _said(told, KEYS) == "75 of 300 places kept" and places.copies == 1, "nor one for each filter"
+    assert places.subset == '"type" = 2', "the layer of the project keeps its filter"
+    places.every = 400
+    places.filter('"type" = 3', 320)
+    assert _said(told, KEYS) == "320 of 400 places kept" and places.copies == 2, "more than was counted: read again"
+
+
+def test_a_layer_being_edited_is_not_read_again_at_each_reading(duo, told, places):
+    """Its count holds the features drawn since, its file not: the whole is left out, and the file left alone."""
+    places.filter('"type" = 1', 57)
+    _applied(duo, "L")
+    assert _said(told, KEYS) == "57 of 300 places kept" and places.copies == 1
+    places.edited, places.shown = True, 305
+    for _reading in range(5):
+        assert _said(told, KEYS) == "305 places kept"
+    assert places.copies == 1
+    places.edited, places.every = False, 310  # saved
+    for _reading in range(5):
+        assert _said(told, KEYS) == "305 of 310 places kept"
+    assert places.copies == 2, "read once more after the edits"
+    places.shown = 320  # more than its file says, and no edit: asked once for this filter, then left out
+    for _reading in range(5):
+        assert _said(told, KEYS) == "320 places kept"
+    assert places.copies == 2
+
+
+def test_a_total_that_cannot_be_counted_is_left_out(duo, told, places):
+    places.filter('"type" = 1', 57)
+    _applied(duo, "L")
+    for provider in ("memory", "postgres"):
+        told._wholes.clear()
+        places.provider = provider
+        assert _said(told, KEYS) == "57 places kept" and places.copies == 0, "only a local file is read again"
+    told._wholes.clear()
+    places.provider = "WFS"
+    assert _said(told, KEYS) == "" and places.copies == 0 and told.figures(KEYS).filtered, \
+        "a service is not asked what it shows either: no number, and its filter to remove"
+    places.provider = "ogr"
+    told._wholes.clear()
+    places.provider, places.path = "ogr", "PG:dbname=city"
+    assert _said(told, KEYS) == "57 places kept" and places.copies == 0, "a database read by OGR is a database"
+
+
+def test_another_project_forgets_what_was_counted(duo, told, places):
+    """The same layer id on a file that changed: « 57 of 300 » would be said of 100 places."""
+    places.filter('"type" = 1', 57)
+    _applied(duo, "L")
+    assert _said(told, KEYS) == "57 of 300 places kept"
+    places.every = 100
+    duo.ctrl._generation += 1  # what ``reload`` does when a project is read
+    assert _said(told, KEYS) == "57 of 100 places kept" and places.copies == 2
+
+
+def test_layers_no_longer_filtered_are_not_said_kept_nor_offered_to_unfilter(duo, told, places):
+    """The panel still holds them as filtered when their filter was removed elsewhere (the dialog of QGIS, the
+    agent): the band counts them, with no verb, and its link clears."""
+    places.filter('"type" = 1', 57)
+    _applied(duo, "L")
+    assert told.figures(KEYS).filtered
+    places.filter("", 300)
+    assert _said(told, KEYS) == "300 places" and not told.figures(KEYS).filtered and told.filtered(KEYS) == []
+
+
+def test_a_filtered_layer_that_is_not_counted_is_unfiltered_by_the_link_too(duo, told, monkeypatch):
+    """A point cloud has no features to count: the band says no number, and « Unfilter » all the same."""
+    cloud = types.SimpleNamespace(id=lambda: "L", name=lambda: "cloud", isValid=lambda: True,
+                                  subsetString=lambda: "Classification = 2", source=lambda: "/c.copc.laz")
+    monkeypatch.setattr(duo.ctrl._project, "mapLayer", lambda key: cloud if key == "L" else None, raising=False)
+    _applied(duo, "L")
+    said = told.figures(KEYS)
+    assert said.layers == () and said.filtered and told.filtered(KEYS) == ["L"]
+
+
+def test_a_choice_made_over_a_filter_keeps_the_link_that_removes_it(duo, told, places):
+    """« Clear » while nothing is filtered: with a filter in place the link unfilters, whatever waits over it."""
+    places.filter('"type" = 1', 57)
+    _applied(duo, "L")
+    places.chosen = 12
+    choose(duo, "m1", 3)
+    said = told.figures(KEYS)
+    assert _said(told, KEYS) == "12 of 57 places chosen" and said.filtered and told.filtered(KEYS) == ["L"]
 
 
 def test_the_figures_name_the_layer_the_duo_is_about_and_those_linked_under_it(duo, told, monkeypatch):
-    def layer(name, chosen, shown):
-        return types.SimpleNamespace(id=lambda: name[0].upper(), name=lambda: name, isValid=lambda: True,
-                                     selectedFeatureCount=lambda: chosen, featureCount=lambda: shown)
-    layers = {"L": layer("places", 12, 36), "V": layer("visits", 30, 90), "D": layer("districts", 1, 4)}
+    layers = {"L": Layer("places", 36, key="L"), "V": Layer("visits", 90, key="V"), "D": Layer("districts", 4, key="D")}
+    layers["L"].chosen, layers["V"].chosen, layers["D"].chosen = 12, 30, 1
     monkeypatch.setattr(duo.ctrl._project, "mapLayer", layers.get, raising=False)
     reading = types.SimpleNamespace(told=("L", "V"), layers=("D", "L", "V"))
     monkeypatch.setattr(duo.ctrl._facets, "known", lambda host_id: reading)
     choose(duo, "m1", 3)
-    assert told.figures(["module_m1", "module_m2"]) == "Selected: 12 places · 30 visits"
-    modules = duo.ctrl.modules()
-    from core.modules.apply_plan import settings
-    holds = {"print": "p", "conditions": ["x"], "base": ""}
-    applied = dict(modules[0], applied={"D": holds, "V": holds, "L": holds})
-    applied["applied_settings"] = settings(applied)
-    duo.ctrl.save([applied] + modules[1:])
+    assert _said(told, KEYS) == "12 of 36 places chosen · 30 of 90 visits"
+    layers["L"].filter("x", 12), layers["V"].filter("x", 30), layers["D"].filter("x", 1)
+    _applied(duo, "D", "V", "L")
     # The districts only lead to the places: what is chosen there is said by the band already
-    assert told.figures(["module_m1", "module_m2"]) == "Shown: 36 places · 90 visits"
+    assert _said(told, KEYS) == "12 of 36 places kept · 30 of 90 visits"
+    assert sorted(told.filtered(KEYS)) == ["D", "L", "V"], \
+        "what Unfilter is asked: the layers counted, and the one the choice is made on, filtered too"
+
+
+def test_unfilter_of_the_band_asks_the_button_for_the_layers_of_the_panels(duo, told, places, monkeypatch):
+    """The link « Unfilter »: the same way as the layers chosen in the menu of the button, one step of Undo."""
+    asked = []
+    monkeypatch.setattr(duo.ctrl._dock, "_unfilter_menu", types.SimpleNamespace(unfilter=asked.append), raising=False)
+    told.unfilter(KEYS)
+    assert asked == [], "nothing is filtered: nothing to remove"
+    places.filter('"type" = 1', 57)
+    _applied(duo, "L")
+    duo.ctrl._feedback = object()
+    told.unfilter(KEYS)
+    duo.ctrl._feedback = None
+    assert asked == [], "a panel at work is left alone"
+    told.unfilter(KEYS)
+    assert asked == [["L"]]
 
 
 def _filters(duo, **layers):

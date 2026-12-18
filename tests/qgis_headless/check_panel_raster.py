@@ -275,7 +275,8 @@ def main():
         return [item.text for found in PanelCriteria(modules).every().values() for item in found]
 
     def figures(key):
-        return PanelCriteria(modules).figures([key]).replace("\u202f", " ").replace("\u00a0", " ")
+        from filter_mate.core.modules.band_words import sentence
+        return sentence(PanelCriteria(modules).figures([key])).replace("\u202f", " ").replace("\u00a0", " ")
 
     qgis.utils.iface.mainWindow().resize(1580, 960)
     qgis.utils.iface.setActiveLayer(vector)
@@ -312,7 +313,7 @@ def main():
     check("the map draws nothing around them", drawn(height, 150, 180) == "#ff0000" != drawn(height, 40, 40),
           (drawn(height, 150, 180), drawn(height, 40, 40)))
     first = layer_filter.read(height)
-    check("the band says the area they cover", until(lambda: figures(key) == "Shown: 625 m² Hauteurs", 5),
+    check("the band says the area they cover", until(lambda: figures(key) == "625 m² Hauteurs kept", 5),
           (figures(key), len(expected) / 4))
     check("the bars stay those of the whole raster", bars().get("counts") == untouched, bars())
     shot("02_filtered.png")
@@ -586,7 +587,7 @@ def main():
     press("filter")
     check("Filter keeps the pixels of the zone and of the range", np.array_equal(pixels(height), np.sort(high)),
           (len(pixels(height)), len(high), layer_filter.read(height)))
-    check("the band says the area they cover", until(lambda: figures(key) == f"Shown: {metres(len(high))} Hauteurs", 5),
+    check("the band says the area they cover", until(lambda: figures(key) == f"{metres(len(high))} Hauteurs kept", 5),
           (figures(key), len(high) / 4))
     check("the figures are the same after it", zone()[:4] == ["6.0 m", "6.0 m", "6.0 m", metres(len(high))], zone())
     shot("09_zone_filtered.png")

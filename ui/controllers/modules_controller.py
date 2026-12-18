@@ -124,7 +124,11 @@ class ModulesController(QObject):
         self._view = getattr(dock._fm_sections, "view", None)
         if self._view is not None:
             from .panel_criteria import PanelCriteria
-            self._view.set_panels(PanelCriteria(self), self.create_button)
+            criteria = PanelCriteria(self)
+            self._view.set_panels(criteria, self.create_button)
+            band = getattr(self._view, "band", None)
+            if callable(getattr(band, "set_unfilter", None)):  # replaces the one of a controller gone: no signal left
+                band.set_unfilter(lambda: criteria.unfilter(self._view.said()))
         self.reload()
         self._status_timer = QTimer(self)
         self._status_timer.setInterval(500)

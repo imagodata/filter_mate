@@ -434,6 +434,11 @@ class UnfilterMenuController(QObject):
         except Exception:  # the layers are unfiltered: Undo takes them back in two steps
             logger.debug("Unfilter: steps not put together", exc_info=True)
 
+    def unfilter(self, layer_ids: Sequence[str]) -> None:
+        """These layers lose their whole filter, as when they are chosen in the menu: asked from elsewhere than the
+        button (the link of the band of the panels, ui/widgets/criteria_band.py)."""
+        self._unfilter(layer_ids, None, whole=True)
+
     def _unfilter(self, layer_ids: Sequence[str], panels=None, whole: bool = False) -> None:
         """Put these layers back on their source with no filter, and say which ones changed. A layer a custom panel
         served filters is given back by the panel, that says it: its own conditions, or with ``whole`` all of them.
