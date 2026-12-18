@@ -4,6 +4,13 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The chain of the splitter still links in one click, with no question; when the new duo takes a panel from the duo
+  it was in, the upper panel says so for a few seconds, « Duo undone: “Shops” and “Types”. », with « Undo », which
+  gives back the duos as they were (refused, with the reason, once the duos changed again or while a panel filters).
+  The Undo of the bar stays for filters.
+- The entry of the list of the row is « Choose the upper and the lower panels separately », checked while each half
+  has its own row of tabs. It only parts the halves or puts them together again: it no longer links the two panels
+  in view, which the chain does.
 - In a duo of panels, the band has the relation and the distance of the spatial filter of the panel below on a line
   of its own, set there as in its editor (only what is set is written: a distance changed keeps its relations);
   its box « Relation » turns it on or off, and the line stays. Without one, once something is chosen, the band

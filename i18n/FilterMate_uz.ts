@@ -11379,6 +11379,11 @@ MCP serveri yoqilsinmi?</translation>
         <source>Nothing of {layers} is within {0} m of the objects kept.</source>
         <translation>{layers} ichida saqlangan obyektlardan {0} m ichida hech narsa yo'q.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="563"/>
+        <source>Choose the upper and the lower panels separately</source>
+        <translation>Yuqori va pastki panellarni alohida tanlash</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -16810,6 +16815,16 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <location filename="../ui/dialogs/module_editor.py" line="244"/>
         <source>Similar objects</source>
         <translation>O'xshash obyektlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="31"/>
+        <source>Duo undone: “{upper}” and “{lower}”.</source>
+        <translation>Juftlik ajratildi: “{upper}” va “{lower}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="52"/>
+        <source>Nothing to undo: the duos changed since.</source>
+        <translation>Bekor qiladigan narsa yo‘q: juftliklar o‘shandan beri o‘zgargan.</translation>
     </message>
 </context>
 <context>
@@ -23710,6 +23725,24 @@ Papka: {6}</translation>
         <location filename="../adapters/task_builder.py" line="1075"/>
         <source>Layer &apos;{0}&apos; is not yet initialized. Try selecting another layer then switch back to this one.</source>
         <translation>Qatlam '{0}' hali ishga tushirilmagan. Boshqa qatlamni tanlashga urinib ko'ring, keyin bu qatlamga qayting.</translation>
+    </message>
+</context>
+<context>
+    <name>UndoLine</name>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="57"/>
+        <source>Undo</source>
+        <translation>Bekor qilish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="62"/>
+        <source>Close</source>
+        <translation>Yopish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="97"/>
+        <source>It could not be undone.</source>
+        <translation>Bekor qilib bo‘lmadi.</translation>
     </message>
 </context>
 <context>
