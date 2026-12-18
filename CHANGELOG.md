@@ -4,6 +4,13 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- "Filter directly" is one option for the whole dock, kept with the project: in the menu of each panel and in those
+  of EXPLORING (after "Follow the active layer") and FILTERING. Ticked, every panel filters at each choice, a panel
+  made later too, and with FILTERING beside it in the row of tabs a feature chosen in EXPLORING filters after a short
+  pause, by the path of Filter: one step of Undo each, the band goes blue, one filter at a time. Nothing filters by
+  itself when a project opens, after a filter, at a change of layer or of FILTERING, for a raster or a point cloud,
+  nor while a layout is edited. Filter is off while nothing waits; Undo, Redo, Compare and Unfilter stay. A project of
+  before says it off, and its panels keep what they did until it is clicked.
 - In a duo of panels, the band has the relation and the distance of the spatial filter of the panel below on a line
   of its own, set there as in its editor (only what is set is written: a distance changed keeps its relations);
   its box « Relation » turns it on or off, and the line stays. Without one, once something is chosen, the band

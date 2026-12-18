@@ -865,10 +865,12 @@ def host(monkeypatch):
             return self.file_name
 
     project = Project()
-    state = types.SimpleNamespace(data=[module()], writable=True, writes=0)
+    state = types.SimpleNamespace(data=[module()], writable=True, writes=0, direct=False)
     monkeypatch.setattr(controller_module, "QgsProject", types.SimpleNamespace(instance=lambda: project))
     monkeypatch.setattr(controller_module.store, "read_modules", lambda: json.loads(json.dumps(state.data)))
     monkeypatch.setattr(controller_module.store, "writable", lambda: state.writable)
+    monkeypatch.setattr(controller_module.store, "direct", lambda: state.direct)  # « Filter directly » of the dock
+    monkeypatch.setattr(controller_module.store, "set_direct", lambda on: setattr(state, "direct", on))
     monkeypatch.setattr(controller_module.store, "layer_of", lambda row, project=None: types.SimpleNamespace(id=lambda: "L"))
 
     def save(data):

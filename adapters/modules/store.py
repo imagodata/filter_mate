@@ -13,6 +13,9 @@ from ..qgis.point_cloud_capability import is_point_cloud_layer, is_raster_layer
 from .layout_store import own_write
 
 SCOPE, KEY = "FilterMate", "modules"
+# « Filter directly », one option for the whole dock (ui/controllers/native_direct.py): kept with the project, so that a
+# project shared is opened again as it was left
+DIRECT = "filter_directly"
 
 
 def _project(project):
@@ -44,6 +47,22 @@ def write_modules(modules: Sequence[Dict[str, Any]], project=None) -> bool:
         if modules:
             return bool(project.writeEntry(SCOPE, KEY, model.dumps(modules)))
         return bool(project.removeEntry(SCOPE, KEY))
+
+
+def direct(project=None) -> bool:
+    """Whether each choice filters at once in the dock (« Filter directly »). Not in a project of before: its panels
+    say what they do one by one (their ``auto``)."""
+    return bool(_project(project).readBoolEntry(SCOPE, DIRECT, False)[0])
+
+
+def set_direct(on: bool, project=None) -> None:
+    """« Filter directly » on or off for the dock of ``project``; off, the project has no entry for it."""
+    project = _project(project)
+    with own_write():
+        if on:
+            project.writeEntry(SCOPE, DIRECT, True)
+        else:
+            project.removeEntry(SCOPE, DIRECT)
 
 
 def add_module(module: Dict[str, Any], project=None) -> bool:

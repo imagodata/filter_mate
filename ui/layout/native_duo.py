@@ -599,6 +599,8 @@ class NativeDuo(QObject):
             self.filtering.on_change = self._settings_changed
             self.counts = TargetCounts(self._dock, self)
             self.counts.on_figures = self._say_figures
+            from ..controllers.native_direct import NativeDirect
+            self._dock._fm_direct = NativeDirect(self._dock, self)  # « Filter directly »: a choice here filters at once
         cards = self.filtering
         coverage = self._coverage()
         if self.cards and coverage is not None:

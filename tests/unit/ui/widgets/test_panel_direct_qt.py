@@ -1,5 +1,5 @@
-"""« Filter directly », in the options of a panel: it and the panel it opens with filter at each choice
-(ModulesController.set_direct), with the real controller and a fake pass."""
+"""« Filter directly », one option for the whole dock, in the options of each panel and of EXPLORING and FILTERING:
+every panel filters at each choice (ModulesController.set_direct), with the real controller and a fake pass."""
 import pytest
 
 from . import test_module_tab_qt as support
@@ -59,46 +59,69 @@ def layers_hold(monkeypatch):
     return runner
 
 
-def test_it_is_the_option_of_the_two_panels_of_a_duo(duo):
+def test_it_is_one_option_for_every_panel_of_the_dock(duo):
+    """Simon, 18/12/2026: « Une seule pour le dock », as the mockup has it; kept with the project."""
     ctrl = duo.ctrl
-    assert ctrl.direct("m1") == (["m1", "m2"], False) and ctrl.direct("m2") == (["m2", "m1"], False)
-    assert ctrl.can_set_direct("m1")
-    ctrl.set_direct("m1", True)
-    assert autos(ctrl) == {"m1": True, "m2": True}
-    assert ctrl.direct("m2") == (["m2", "m1"], True)
+    modules = model.with_module(ctrl.modules(), model.copy_module(ctrl.modules(), "m1", "Third", place="bottom"))
+    ctrl.save(model.with_duo(modules, "m1", "m2"))  # a panel of no duo too
+    assert ctrl.direct() == (["m1", "m2", "m3"], False) and ctrl.can_set_direct()
+    ctrl.set_direct(True)
+    assert autos(ctrl) == {"m1": True, "m2": True, "m3": True} and duo.state.direct is True
+    assert ctrl.direct() == (["m1", "m2", "m3"], True)
     assert not duo.made  # nothing waited: nothing to filter
-    ctrl.set_direct("m2", False)
-    assert autos(ctrl) == {"m1": False, "m2": False} and ctrl.direct("m1") == (["m1", "m2"], False)
+    ctrl.set_direct(False)
+    assert autos(ctrl) == {"m1": False, "m2": False, "m3": False} and duo.state.direct is False
 
 
-def test_on_in_one_panel_only_it_reads_off_and_ticking_sets_both(duo):
+def test_a_project_of_before_says_off_and_its_panels_keep_what_they_do_until_the_click(duo):
     ctrl = duo.ctrl
-    ctrl.save(model.changed_module(ctrl.modules(), "m2", auto=True))  # « Apply automatically » of a layout session
-    assert ctrl.direct("m1") == (["m1", "m2"], False)
-    ctrl.set_direct("m1", True)
+    ctrl.save(model.changed_module(ctrl.modules(), "m2", auto=True))  # set panel by panel, before 18/12/2026
+    assert ctrl.direct() == (["m1", "m2"], False)
+    menu = QtWidgets.QMenu()
+    assert not ctrl.fill_direct(menu, "m1").isChecked()
+    assert autos(ctrl) == {"m1": False, "m2": True}  # read, nothing changed
+    ctrl.set_direct(True)
     assert autos(ctrl) == {"m1": True, "m2": True}
+    ctrl.set_direct(False)
+    assert autos(ctrl) == {"m1": False, "m2": False}
+    menu.deleteLater()
 
 
-def test_a_panel_of_no_duo_sets_itself_alone(duo):
+def test_a_panel_made_while_it_is_on_filters_at_each_choice_too(duo):
     ctrl = duo.ctrl
-    ctrl.save(model.with_duo(ctrl.modules(), "m1", ""))
-    assert ctrl.direct("m1") == (["m1"], False)
-    ctrl.set_direct("m1", True)
-    assert autos(ctrl) == {"m1": True, "m2": False}
-    assert ctrl.direct("gone") == ([], False) and not ctrl.can_set_direct("gone")
-    ctrl.set_direct("gone", True)  # a panel removed meanwhile: nothing
-    assert autos(ctrl) == {"m1": True, "m2": False}
+    ctrl.set_direct(True)
+    made = ctrl.create("Third", allow_empty=True)
+    copied = ctrl.create("Fourth", source_id="m1")
+    assert autos(ctrl) == {"m1": True, "m2": True, made: True, copied: True}
+    ctrl.set_direct(False)
+    later = ctrl.create("Fifth", allow_empty=True)
+    assert autos(ctrl)[later] is False
+    ctrl.save(model.changed_module(ctrl.modules(), "m1", title="Renamed"))  # a panel there before: as it is
+    assert autos(ctrl)["m1"] is False
+
+
+def test_with_no_panel_it_is_kept_for_exploring_and_the_panels_to_come(duo):
+    ctrl = duo.ctrl
+    duo.state.data = []
+    ctrl.reload()
+    assert ctrl.direct() == ([], False)
+    writes = duo.state.writes
+    ctrl.set_direct(True)
+    assert duo.state.direct is True and duo.state.writes == writes  # no panel written
+    menu = QtWidgets.QMenu()
+    assert ctrl.fill_direct(menu).isChecked()
+    menu.deleteLater()
 
 
 def test_ticked_each_choice_filters_and_unticked_it_waits_for_filter_again(duo):
     ctrl = duo.ctrl
-    ctrl.set_direct("m1", True)
+    ctrl.set_direct(True)
     choose(ctrl, "m2", 5)
     (run,) = duo.made
     assert run.running and run.module["id"] == "m2" and run.module["rows"][1]["low"] == 5
     run.finish(applied=APPLIED)
     _APP.processEvents()
-    ctrl.set_direct("m1", False)
+    ctrl.set_direct(False)
     choose(ctrl, "m1", 3)
     choose(ctrl, "m2", 7)
     assert len(duo.made) == 1 and not ctrl._auto  # they wait for Filter, as before
@@ -110,7 +133,7 @@ def test_ticked_while_choices_wait_they_are_filtered_at_once_as_one_step(duo, mo
     choose(ctrl, "m2", 5)
     assert not duo.made
     calls = asked(ctrl, monkeypatch)
-    ctrl.set_direct("m2", True)
+    ctrl.set_direct(True)
     assert not duo.made  # after the click, not inside it
     _APP.processEvents()
     (first,) = duo.made
@@ -127,7 +150,7 @@ def test_ticked_while_one_panel_waits_it_is_filtered_alone(duo, monkeypatch):
     ctrl = duo.ctrl
     choose(ctrl, "m2", 5)
     calls = asked(ctrl, monkeypatch)
-    ctrl.set_direct("m1", True)
+    ctrl.set_direct(True)
     _APP.processEvents()
     assert calls == [("m2", "filter", True, None)] and len(duo.made) == 1
 
@@ -137,48 +160,48 @@ def test_ticked_while_one_panel_waits_it_is_filtered_alone(duo, monkeypatch):
     ("working", "Wait for filtering to finish."),
     ("readonly", "This project uses a newer custom panel format."),
 ])
-def test_it_cannot_change_while_a_panel_is_edited_or_works_nor_in_a_project_it_cannot_write(duo, monkeypatch, why,
-                                                                                            text):
+def test_it_cannot_change_while_a_layout_is_edited_or_a_panel_works_nor_in_a_project_it_cannot_write(
+        duo, monkeypatch, why, text):
     ctrl = duo.ctrl
-    if why == "edited":
-        monkeypatch.setattr(ctrl, "_panel_editing", lambda host: host == "module_m2")  # the mate, not the one asked
+    if why == "edited":  # any layout session: the option is the one of every panel, and Discard gives the panels back
+        monkeypatch.setattr(duo.dock, "_fm_layout_editor", support.types.SimpleNamespace(
+            editing=True, is_editing=lambda host: False), raising=False)
     elif why == "working":
         ctrl._feedback = object()
     else:
         duo.state.writable = False
     try:
-        assert not ctrl.can_set_direct("m1")
+        assert not ctrl.can_set_direct()
         with pytest.raises(model.ModuleError, match=text):
-            ctrl.set_direct("m1", True)
-        assert autos(ctrl) == {"m1": False, "m2": False}
+            ctrl.set_direct(True)
+        assert autos(ctrl) == {"m1": False, "m2": False} and duo.state.direct is False
         menu = QtWidgets.QMenu()
         action = ctrl.fill_direct(menu, "m1")
         assert not action.isEnabled() and action.toolTip() == text
+        assert not ctrl.fill_direct(menu).isEnabled()  # EXPLORING and FILTERING: the same
         menu.deleteLater()
     finally:
         ctrl._feedback = None
 
 
-def test_the_entry_of_the_menu_is_a_tick_that_names_both_panels(duo):
+def test_the_entry_of_the_menu_is_the_same_tick_in_every_menu(duo):
     ctrl = duo.ctrl
     menu = QtWidgets.QMenu()
     action = ctrl.fill_direct(menu, "m1")
     assert action.objectName() == "action_panel_direct" and action.text() == "Filter directly"
     assert action.isCheckable() and not action.isChecked() and action.isEnabled()
-    assert action.toolTip() == "Each choice in “Zones” and “Second” filters at once, without the Filter button."
+    assert action.toolTip() == ("Each choice filters at once, without the Filter button: in the panels, and in "
+                                "EXPLORING while FILTERING is beside it.")
     assert menu.toolTipsVisible()
     action.trigger()
-    assert autos(ctrl) == {"m1": True, "m2": True}
-    again = QtWidgets.QMenu()
-    ticked = ctrl.fill_direct(again, "m2")
-    assert ticked.isChecked()
+    assert autos(ctrl) == {"m1": True, "m2": True} and duo.state.direct is True
+    again, native = QtWidgets.QMenu(), QtWidgets.QMenu()
+    assert ctrl.fill_direct(again, "m2").isChecked()
+    ticked = ctrl.fill_direct(native)  # the menu of EXPLORING or FILTERING
+    assert ticked.isChecked() and ticked.toolTip() == action.toolTip()
     ticked.trigger()
-    assert autos(ctrl) == {"m1": False, "m2": False}
-    ctrl.save(model.with_duo(ctrl.modules(), "m1", ""))
-    alone = QtWidgets.QMenu()
-    assert ctrl.fill_direct(alone, "m1").toolTip() == "Each choice in “Zones” filters at once, without the Filter button."
-    assert ctrl.fill_direct(alone, "gone") is None
-    for held in (menu, again, alone):
+    assert autos(ctrl) == {"m1": False, "m2": False} and duo.state.direct is False
+    for held in (menu, again, native):
         held.deleteLater()
 
 
@@ -192,19 +215,50 @@ def test_a_refusal_met_at_the_click_is_said_by_the_panel(duo, monkeypatch):
         action.trigger()
     finally:
         ctrl._feedback = None
-    assert autos(ctrl) == {"m1": False, "m2": False}
+    assert autos(ctrl) == {"m1": False, "m2": False} and duo.state.direct is False
     assert ctrl.tab("m1")._status.text() == "Wait for filtering to finish."
     menu.deleteLater()
+
+
+def test_a_refusal_met_at_the_click_in_exploring_is_said_in_the_message_bar(duo, monkeypatch):
+    ctrl = duo.ctrl
+    said = []
+    feedback = support.importlib.import_module(support.PKG + ".infrastructure.feedback")
+    monkeypatch.setattr(feedback, "show_warning", lambda words, *_rest: said.append(words))
+    menu = QtWidgets.QMenu()
+    action = ctrl.fill_direct(menu)
+    ctrl._feedback = object()
+    try:
+        action.trigger()
+    finally:
+        ctrl._feedback = None
+    assert said == ["Wait for filtering to finish."] and duo.state.direct is False
+    menu.deleteLater()
+
+
+def test_exploring_and_filtering_say_and_set_filter_through_the_dock(duo, monkeypatch):
+    """With no panel of its own on the bar, the hub of Filter asks EXPLORING (ui/controllers/native_direct.py)."""
+    ctrl = duo.ctrl
+    ctrl.section_opened("filtering")
+    assert ctrl.active_id() is None and not ctrl.direct_idle()  # no native mode here: never idle
+    native = support.types.SimpleNamespace(idle=lambda: True, sync_filter=support.Mock())
+    monkeypatch.setattr(duo.dock, "_fm_direct", native, raising=False)
+    assert ctrl.direct_idle()
+    assert ctrl.update_actions() is False and native.sync_filter.call_count == 1
+    ctrl.section_opened("module_m1")
+    native.sync_filter.reset_mock()
+    ctrl.update_actions()
+    assert not native.sync_filter.called  # a panel of its own has the bar
 
 
 def test_ticked_the_selection_its_choices_made_is_dropped(duo):
     ctrl = duo.ctrl
     duo_driver = ctrl._driver
     duo_driver.drop_selection.reset_mock()
-    ctrl.set_direct("m1", True)
+    ctrl.set_direct(True)
     assert sorted(call.args[0] for call in duo_driver.drop_selection.call_args_list) == ["module_m1", "module_m2"]
     duo_driver.drop_selection.reset_mock()
-    ctrl.set_direct("m1", False)
+    ctrl.set_direct(False)
     assert not duo_driver.drop_selection.called
 
 
@@ -215,7 +269,7 @@ def test_filter_is_off_while_nothing_waits_in_panels_that_filter_directly(duo, m
     ctrl = duo.ctrl
     ctrl.section_opened("module_m1")
     assert ctrl.action_states()["filter"] is True and not ctrl.direct_idle()  # they wait for Filter: as before
-    ctrl.set_direct("m1", True)
+    ctrl.set_direct(True)
     _APP.processEvents()
     assert ctrl.action_states()["filter"] is False and ctrl.direct_idle()
     choose(ctrl, "m2", 5)
@@ -224,14 +278,14 @@ def test_filter_is_off_while_nothing_waits_in_panels_that_filter_directly(duo, m
     done(run)
     assert ctrl.action_states()["filter"] is False and ctrl.direct_idle()  # filtered: nothing waits
     assert ctrl.action_states()["unfilter"] is True  # what it filtered can be taken back
-    ctrl.set_direct("m1", False)
+    ctrl.set_direct(False)
     assert ctrl.action_states()["filter"] is True and not ctrl.direct_idle()
 
 
 def test_filter_is_on_in_panels_that_filter_directly_while_a_choice_waits(duo, monkeypatch):
     ctrl = duo.ctrl
     ctrl.section_opened("module_m1")
-    ctrl.set_direct("m1", True)
+    ctrl.set_direct(True)
     _APP.processEvents()
     monkeypatch.setattr(ctrl._auto_timer, "start", lambda *_args: None)  # the choice is kept waiting: a slow panel
     choose(ctrl, "m2", 5)
@@ -255,7 +309,7 @@ def test_ticked_while_both_wait_the_panel_of_a_spatial_filter_goes_first(duo, mo
     monkeypatch.setattr(support.controller_module, "takes_over",
                         lambda rows: any(row["id"].startswith("m2.") for row in rows))
     monkeypatch.setattr(ctrl._auto_timer, "start", lambda *_args: None)
-    ctrl.set_direct("m1", True)  # from the menu of the other panel: it would have gone first
+    ctrl.set_direct(True)
     assert list(ctrl._auto) == ["m2", "m1"]
 
 
@@ -267,19 +321,19 @@ def test_ticked_a_pass_that_already_waits_keeps_its_step_of_undo(duo, monkeypatc
     lot = {"mark": 1}
     ctrl._auto["m1"] = lot  # a pass of the panel that filtered by itself already, waiting its turn with its lot
     monkeypatch.setattr(ctrl._duos, "_waits", lambda module: True)
-    ctrl.set_direct("m2", True)
+    ctrl.set_direct(True)
     assert ctrl._auto["m1"] is lot and ctrl._auto["m2"] is lot  # one step for Undo, not two
 
 
 def test_unticked_a_pass_that_waited_its_turn_is_dropped_and_the_choice_waits_for_filter(duo, monkeypatch):
     ctrl = duo.ctrl
-    ctrl.set_direct("m1", True)
+    ctrl.set_direct(True)
     monkeypatch.setattr(ctrl._auto_timer, "start", lambda *_args: None)
     choose(ctrl, "m2", 5)
     assert "m2" in ctrl._auto and not duo.made
     asked = []
     monkeypatch.setattr(ctrl._driver, "reselect", lambda: asked.append(True))
-    ctrl.set_direct("m1", False)
+    ctrl.set_direct(False)
     assert not ctrl._auto and asked == [True]  # what waits again is selected on the map again
     _APP.processEvents()
     assert not duo.made
@@ -291,7 +345,7 @@ def test_filter_is_on_in_panels_that_filter_directly_whose_layers_lost_their_fil
     runner = layers_hold(monkeypatch)
     ctrl = duo.ctrl
     ctrl.section_opened("module_m1")
-    ctrl.set_direct("m1", True)
+    ctrl.set_direct(True)
     choose(ctrl, "m2", 5)
     (run,) = duo.made
     done(run)
@@ -304,7 +358,7 @@ def test_nothing_changes_while_the_panels_load(duo):
     ctrl = duo.ctrl
     ctrl._loading = True
     try:
-        ctrl.set_direct("m1", True)
+        ctrl.set_direct(True)
     finally:
         ctrl._loading = False
     assert autos(ctrl) == {"m1": False, "m2": False} and not ctrl._auto

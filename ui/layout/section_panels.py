@@ -3046,6 +3046,14 @@ class SectionPanels:
             native = getattr(self._dock, "_fm_native", None)
             if native is not None:
                 native.add_to_menu(menu)
+            direct = self._add_direct(menu, modules)
+            engine = next((action for action in menu.actions() if action.objectName() == "action_exploring_engine"),
+                          None)
+            if direct is not None and engine is not None:  # after « Follow the active layer », as in the mockup
+                menu.removeAction(direct)
+                menu.insertAction(engine, direct)
+            menu.addSeparator()
+        elif key == "filtering" and self._add_direct(menu, modules):
             menu.addSeparator()
         parts = {"detach": 0, "group": 0, "window": 0, "attach": 1, "detach_all": 2, "window_all": 2, "attach_all": 2,
                  "move": 3, "rename": 3, "duplicate": 3, "delete": 3, "split": 3}
@@ -3067,6 +3075,14 @@ class SectionPanels:
             modules.fill_direct(menu, key[len("module_"):])
         _add_jumps(self, menu, key)
         return menu
+
+    def _add_direct(self, menu: Any, modules: Any) -> Any:
+        """« Filter directly » in the menu of EXPLORING or of FILTERING, with the row of tabs (where it acts): the option
+        of the whole dock, the one of the panels too (``ModulesController.fill_direct``). The entry, or None."""
+        native = getattr(self._dock, "_fm_native", None)
+        if modules is None or native is None or not native.cards:
+            return None
+        return modules.fill_direct(menu)
 
     def _popup(self, key: str, parent: Any, place: Any) -> None:
         """The menu of ``key`` at ``place`` of the screen; never modal: the headless checks reach this path."""

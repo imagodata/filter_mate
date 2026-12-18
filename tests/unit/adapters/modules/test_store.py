@@ -42,6 +42,9 @@ class FakeProject:
     def readEntry(self, scope, key, default=""):
         return self.entries.get((scope, key), default), (scope, key) in self.entries
 
+    def readBoolEntry(self, scope, key, default=False):
+        return bool(self.entries.get((scope, key), default)), (scope, key) in self.entries
+
     def writeEntry(self, scope, key, value):
         self.entries[scope, key] = value
         self.writes += 1
@@ -206,6 +209,17 @@ def test_default_project_is_used_only_when_no_project_was_supplied(store, monkey
     monkeypatch.setattr(store.QgsProject, "instance", lambda: project)
     assert store.write_modules([model.make_module([], "Zones")]) is True
     assert store.read_modules()[0]["title"] == "Zones" and store.writable()
+
+
+def test_filter_directly_is_kept_with_the_project_and_off_in_a_project_of_before(store):
+    project, other = FakeProject(), FakeProject()
+    assert store.direct(project) is False
+    store.set_direct(True, project)
+    assert store.direct(project) is True and project.entries[store.SCOPE, store.DIRECT] is True
+    assert store.direct(other) is False  # the option of a project, not of QGIS
+    store.set_direct(False, project)
+    assert store.direct(project) is False and (store.SCOPE, store.DIRECT) not in project.entries
+    assert store.read_modules(project) == []  # beside the panels, not in their entry
 
 
 def test_failed_project_writes_are_reported(store):
