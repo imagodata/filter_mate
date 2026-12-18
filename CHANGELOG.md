@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The margin of a duo has Flash first, as Identify in EXPLORING: what is chosen in its layers, and the zone drawn for
+  it, flash on the map (500 features at most). A right click on any of its buttons chooses the buttons it shows: for
+  this panel, kept in the project, or for every panel of vector layers, rasters or point clouds, kept in the settings
+  of QGIS. The choice of the panel wins; one button always stays; « As for every panel of its layers » forgets it.
 - The band of EXPLORING + FILTERING takes the looks of the band of the panels: grey at rest, the selection colour of
   the project while a choice waits for Filter, the blue of Filter with its funnel once the layers are filtered by it,
   « 27 kept ». Its link says « Clear » (one feature or several taken back) or « Unfilter » (the source layer and the
