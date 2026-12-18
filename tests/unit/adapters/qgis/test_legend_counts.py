@@ -45,54 +45,106 @@ def made(monkeypatch):
     project.mapLayers.return_value = dict(layers)
     project.layerTreeRoot.return_value.findLayer.side_effect = nodes.get
     monkeypatch.setattr(lc, "QgsProject", MagicMock(instance=MagicMock(return_value=project)))
+    forgotten = MagicMock()
+    monkeypatch.setattr(lc, "forget_counts", forgotten)
     view = MagicMock()
     counts = lc.LegendCounts(lambda: view)
-    return counts, layers, view, project
+    return counts, layers, view, project, forgotten
 
 
-def filtered(counts, *changed):
-    for one in changed:
+def emitted(counts, slot, *senders):
+    for one in senders:
         counts.sender = MagicMock(return_value=one)
-        counts._filtered()
+        slot()
 
 
 def test_every_layer_of_the_project_is_watched_once(made):
-    counts, layers, _view, _project = made
+    counts, layers, _view, _project, _forgotten = made
     counts._watch(list(layers.values()))
     for one in layers.values():
         one.subsetStringChanged.connect.assert_called_once_with(counts._filtered)
+        one.symbolFeatureCountMapChanged.connect.assert_called_once_with(counts._counted)
 
 
 def test_only_the_layers_that_show_their_counts_are_counted_again(made):
-    counts, layers, view, _project = made
-    filtered(counts, layers["a"], layers["b"], layers["c"], layers["a"])
+    counts, layers, view, _project, forgotten = made
+    emitted(counts, counts._filtered, layers["a"], layers["b"], layers["c"], layers["a"])
     counts._refresh()
+    forgotten.assert_called_once_with(layers["a"])
     view.refreshLayerSymbology.assert_called_once_with("a")
     view.refreshLayerSymbology.reset_mock()
     counts._refresh()  # nothing changed since
     view.refreshLayerSymbology.assert_not_called()
 
 
-def test_a_layer_removed_is_not_counted(made):
-    counts, layers, view, _project = made
-    filtered(counts, layers["a"])
-    counts._forget(["a"])
+def test_a_count_that_may_have_read_the_filter_before_is_made_again(made):
+    counts, layers, view, _project, _forgotten = made
+    for _filter in range(2):  # a second filter while the first count runs: QGIS starts no other
+        emitted(counts, counts._filtered, layers["a"])
+        counts._refresh()
+    view.refreshLayerSymbology.reset_mock()
+    emitted(counts, counts._counted, layers["a"])  # the first count ends
+    counts._refresh()
+    view.refreshLayerSymbology.assert_called_once_with("a")
+    view.refreshLayerSymbology.reset_mock()
+    emitted(counts, counts._counted, layers["a"])  # the last one ends: nothing more
     counts._refresh()
     view.refreshLayerSymbology.assert_not_called()
 
 
-def test_without_an_interface_nothing_is_counted(monkeypatch, made):
-    counts, layers, view, _project = made
+def test_a_count_asked_once_is_not_made_again(made):
+    counts, layers, view, _project, _forgotten = made
+    emitted(counts, counts._filtered, layers["a"])
+    counts._refresh()
+    view.refreshLayerSymbology.reset_mock()
+    emitted(counts, counts._counted, layers["a"], layers["b"])  # « b »: counted by QGIS itself
+    counts._refresh()
+    view.refreshLayerSymbology.assert_not_called()
+
+
+def test_a_layer_removed_is_let_go(made):
+    counts, layers, view, _project, _forgotten = made
+    emitted(counts, counts._filtered, layers["a"])
+    counts._forget(["a"])
+    counts._refresh()
+    view.refreshLayerSymbology.assert_not_called()
+    layers["a"].subsetStringChanged.disconnect.assert_called_once_with(counts._filtered)
+    layers["a"].symbolFeatureCountMapChanged.disconnect.assert_called_once_with(counts._counted)
+
+
+def test_without_an_interface_nothing_is_counted(made):
+    counts, layers, view, _project, _forgotten = made
     counts._view = lambda: None
-    filtered(counts, layers["a"])
+    emitted(counts, counts._filtered, layers["a"])
     counts._refresh()
     view.refreshLayerSymbology.assert_not_called()
 
 
 def test_teardown_lets_go_of_its_own_slots_only(made):
-    counts, layers, _view, project = made
+    counts, layers, _view, project, _forgotten = made
     counts.teardown()
     project.layersAdded.disconnect.assert_called_once_with(counts._watch)
-    project.layersRemoved.disconnect.assert_called_once_with(counts._forget)
+    project.layersWillBeRemoved.disconnect.assert_called_once_with(counts._forget)
     for one in layers.values():
         one.subsetStringChanged.disconnect.assert_called_once_with(counts._filtered)
+
+
+def test_forget_counts_by_the_slot_of_the_layer(monkeypatch):
+    meta = MagicMock()
+    monkeypatch.setattr(lc, "QMetaObject", meta)
+    one = layer("a")
+    one.metaObject.return_value.indexOfMethod.return_value = 104
+    lc.forget_counts(one)
+    one.metaObject.return_value.indexOfMethod.assert_called_once_with("invalidateSymbolCountedFlag()")
+    meta.invokeMethod.assert_called_once_with(one, "invalidateSymbolCountedFlag")
+    one.setRenderer.assert_not_called()
+
+
+def test_forget_counts_without_the_slot_sets_its_renderer_again(monkeypatch):
+    meta = MagicMock()
+    monkeypatch.setattr(lc, "QMetaObject", meta)
+    one = layer("a")
+    one.metaObject.return_value.indexOfMethod.return_value = -1
+    lc.forget_counts(one)
+    meta.invokeMethod.assert_not_called()
+    one.setRenderer.assert_called_once_with(one.renderer.return_value.clone.return_value)

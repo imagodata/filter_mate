@@ -167,7 +167,25 @@ def metric_crs_for(crs: Optional[QgsCoordinateReferenceSystem], layer=None) -> O
     if not (is_geographic_crs(crs) or not is_metric_crs(crs)):
         return None
     extent = layer.extent() if layer else None
+    if extent and _wider_than_a_zone(extent, crs):
+        # A layer of a continent: a feature 90° away from the middle is out of reach of its UTM zone (the transform
+        # fails, or stretches the distance seven times); EPSG:3857 holds everywhere, short by cos(latitude).
+        return QgsCoordinateReferenceSystem(DEFAULT_METRIC_CRS)
     return get_optimal_metric_crs(geometry=QgsGeometry.fromRect(extent) if extent else None, source_crs=crs)
+
+
+WIDEST_ZONED = 12.0  # degrees of longitude a layer may span to be drawn in one UTM zone: the zone and its neighbours
+
+
+def _wider_than_a_zone(extent, crs) -> bool:
+    """Whether ``extent``, in ``crs``, spans more longitudes than one UTM zone holds well. False when unknown."""
+    try:
+        if not is_geographic_crs(crs) or crs.authid() != "EPSG:4326":
+            wgs84 = QgsCoordinateReferenceSystem("EPSG:4326")
+            extent = QgsCoordinateTransform(crs, wgs84, QgsProject.instance()).transformBoundingBox(extent)
+        return extent.width() > WIDEST_ZONED
+    except Exception:  # nosec B110 - an extent that cannot be read in degrees: the middle decides, as before
+        return False
 
 
 def get_layer_crs_info(layer) -> dict:

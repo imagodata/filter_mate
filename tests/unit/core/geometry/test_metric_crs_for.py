@@ -21,6 +21,7 @@ def world(monkeypatch):
     geometry = MagicMock(name="QgsGeometry")
     monkeypatch.setattr(crs_utils, "get_optimal_metric_crs", optimal)
     monkeypatch.setattr(crs_utils, "QgsGeometry", geometry)
+    monkeypatch.setattr(crs_utils, "_wider_than_a_zone", lambda _extent, _crs: False)
 
     def crs(geographic, metric):
         monkeypatch.setattr(crs_utils, "is_geographic_crs", lambda _crs: geographic)
@@ -49,3 +50,30 @@ def test_without_a_layer_the_default(world):
     source_crs = crs(True, False)
     assert crs_utils.metric_crs_for(source_crs) is found
     optimal.assert_called_once_with(geometry=None, source_crs=source_crs)
+
+
+def test_a_layer_of_a_continent_is_drawn_in_web_mercator(world, monkeypatch):
+    crs, optimal, _geometry, _found = world
+    made = MagicMock(name="QgsCoordinateReferenceSystem")
+    monkeypatch.setattr(crs_utils, "QgsCoordinateReferenceSystem", made)
+    monkeypatch.setattr(crs_utils, "_wider_than_a_zone", lambda _extent, _crs: True)
+    assert crs_utils.metric_crs_for(crs(True, False), MagicMock()) is made.return_value
+    made.assert_called_once_with(crs_utils.DEFAULT_METRIC_CRS)
+    optimal.assert_not_called()
+
+
+@pytest.mark.parametrize("width, wide", [(0.02, False), (11.9, False), (12.5, True), (360.0, True)])
+def test_wider_than_a_zone_in_degrees(monkeypatch, width, wide):
+    monkeypatch.setattr(crs_utils, "is_geographic_crs", lambda _crs: True)
+    crs, extent = MagicMock(), MagicMock()
+    crs.authid.return_value = "EPSG:4326"
+    extent.width.return_value = width
+    assert crs_utils._wider_than_a_zone(extent, crs) is wide
+
+
+def test_wider_than_a_zone_unknown_is_not(monkeypatch):
+    monkeypatch.setattr(crs_utils, "is_geographic_crs", lambda _crs: True)
+    crs, extent = MagicMock(), MagicMock()
+    crs.authid.return_value = "EPSG:4326"
+    extent.width.side_effect = RuntimeError("deleted")
+    assert crs_utils._wider_than_a_zone(extent, crs) is False

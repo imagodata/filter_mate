@@ -752,6 +752,28 @@ class TestInitializationHandler:
         from core.tasks.initialization_handler import InitializationHandler
         self.handler = InitializationHandler()
 
+    # --- configure_metric_crs: core/geometry/crs_utils.metric_crs_for decides (2026-12-18) ---
+
+    def _rule(self, monkeypatch, found):
+        import sys
+        rule = MagicMock(return_value=found)
+        monkeypatch.setattr(sys.modules[type(self.handler).__module__], "metric_crs_for", rule)
+        return rule
+
+    def test_metric_crs_where_the_rule_draws_the_distance(self, monkeypatch):
+        zone = MagicMock()
+        zone.authid.return_value = "EPSG:32633"
+        rule = self._rule(monkeypatch, zone)
+        crs, layer = MagicMock(), MagicMock()
+        result = self.handler.configure_metric_crs(crs, layer, MagicMock(), "EPSG:4326")
+        rule.assert_called_once_with(crs, layer)
+        assert result == {'has_to_reproject': True, 'crs_authid': "EPSG:32633"}
+
+    def test_metric_crs_kept_in_metres(self, monkeypatch):
+        self._rule(monkeypatch, None)
+        result = self.handler.configure_metric_crs(MagicMock(), MagicMock(), MagicMock(), "EPSG:2154")
+        assert result == {'has_to_reproject': False, 'crs_authid': "EPSG:2154"}
+
     # --- initialize_source_layer ---
 
     def test_init_source_layer_missing_infos(self):
