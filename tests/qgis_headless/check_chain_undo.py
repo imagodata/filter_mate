@@ -139,7 +139,7 @@ def main():
     from filter_mate.adapters.modules import store
     from filter_mate.core.modules import model
     from filter_mate.ui.widgets.panel_footer import FOOTER_NAME
-    from filter_mate.ui.widgets.undo_line import shown_line
+    from filter_mate.ui.widgets.undo_line import ACTIONS_NAME, shown_line
     from qgis.PyQt.QtWidgets import QWidget
     view, chain = sections.view, sections.view.chain
 
@@ -173,9 +173,11 @@ def main():
     def in_sight(line, tab):
         """The whole line shows: in the area its panel scrolls in, over the foot of the panel, never under it."""
         seen = line.visibleRegion().boundingRect()
-        footer = tab.findChild(QWidget, FOOTER_NAME, Qt.FindChildOption.FindDirectChildrenOnly)
+        footer, actions = (tab.findChild(QWidget, name, Qt.FindChildOption.FindDirectChildrenOnly)
+                           for name in (FOOTER_NAME, ACTIONS_NAME))
         clear = footer is None or not footer.isVisible() or line.geometry().bottom() < footer.y()
-        return seen.height() >= line.height() - 1 and seen.width() >= line.width() - 1 and clear
+        free = actions is None or not actions.isVisible() or not line.geometry().intersects(actions.geometry())
+        return seen.height() >= line.height() - 1 and seen.width() >= line.width() - 1 and clear and free
 
     def shot(name):
         settle(300)
@@ -245,8 +247,9 @@ def main():
           line.text() if line is not None else None)
     check("with « Undo »", line is not None and line.button.isVisible()
           and line.button.text() == tr("UndoLine", "Undo"))
-    check("at the foot of what shows of the panel, across it, in sight", line is not None and in_sight(line, tab)
-          and line.width() >= tab.width() - 14, (line.geometry() if line else None, tab.size()))
+    check("at the foot of what shows of the panel, right of its margin of actions, in sight", line is not None
+          and in_sight(line, tab) and line.geometry().right() >= tab.width() - 10,
+          (line.geometry() if line else None, tab.size()))
     shot("03_duo_undone.png")
     QTest.mouseClick(line.button, Qt.MouseButton.LeftButton)
     settle(700)

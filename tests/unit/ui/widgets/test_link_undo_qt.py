@@ -152,6 +152,21 @@ def test_the_line_stands_over_the_foot_of_the_panel_never_under_it(page):
     assert page.height() - line.geometry().bottom() <= 10
 
 
+def test_the_line_leaves_the_margin_of_actions_free(page):
+    """The buttons of the margin float over the panel (ActionMargin): the line starts right of them."""
+    actions = QtWidgets.QWidget(page)
+    actions.setObjectName(lines.ACTIONS_NAME)
+    actions.setGeometry(0, 0, 40, 400)
+    actions.show()
+    settle()
+    line = lines.offer_undo(page, "Duo undone.", lambda: "")
+    settle()
+    assert line.x() > actions.geometry().right() and line.geometry().right() >= page.width() - lines.MARGIN - 1
+    actions.hide()  # a lower panel, or a panel being edited: no margin, the whole width
+    settle()
+    assert line.x() == lines.MARGIN and line.width() == page.width() - 2 * lines.MARGIN
+
+
 # --- the chain --------------------------------------------------------------------------------------------------------
 
 def test_a_duo_the_chain_undoes_is_said_in_the_panel_above_and_undo_gives_it_back(three):  # noqa: F811 - fixtures
