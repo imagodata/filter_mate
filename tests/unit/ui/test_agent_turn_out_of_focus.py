@@ -1381,6 +1381,19 @@ def test_an_operation_on_a_raster_takes_nothing_from_redo_of_the_vector_filters(
     assert world.history.focus().redo == () and world.history._dock_redoes_lost() is True
 
 
+@pytest.mark.parametrize("panel", [True, False])
+def test_an_operation_on_a_raster_that_filters_the_vector_layer_takes_redo_of_its_filter(api, monkeypatch, panel):
+    """2026-12-18 (second review): an operation of a raster filters its vector targets too. Redo of the filter of
+    roads undone before it would write over what it left there: lost, though the raster is not walked from here."""
+    world = _one_history(api, monkeypatch, panel)
+    undone = filter_on(200, "D")
+    world.vector_redo.append(undone)
+    assert world.history.focus().redo == (undone,)
+    world.cross["dem"] = ([step_on(300, "R", "roads", key="dem")], [])
+    focus = world.history.focus()
+    assert focus.redo == () and focus.redo_left == 0 and world.history._dock_redoes_lost() is True
+
+
 def test_a_raster_as_the_current_source_walks_its_own_operations_with_the_panels(api, monkeypatch):
     """The other way round: with the raster current, its operations are what the vector filters are elsewhere. A
     step of a panel undone before one of them is lost there, and there only."""

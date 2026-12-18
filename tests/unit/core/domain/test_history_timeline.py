@@ -120,9 +120,12 @@ def test_a_step_made_anywhere_takes_redo_from_every_history():
 
 def test_a_step_is_marked_when_first_seen_undone_and_again_once_redone_and_undone():
     old, new = step(5), step(9)
-    seen, marks = redo_marks([new], [old], (0.0, 0), {})
+    seen, marks = redo_marks([old, new], [], (0.0, 0), {})
+    seen, marks = redo_marks([new], [old], seen, marks)
     # Seen undone with ``new`` there already: undone out of its order (the banner of its panel), nothing made since
     assert marks == {step_key(old): made_at((new,))} and lost_for_redo([new], [old], marks) == frozenset()
+    # A reader that starts there did not see it: ``new`` was made since, as far as it can tell
+    assert redo_marks([new], [old], (0.0, 0), {})[1] == {step_key(old): made_at((old,))}
     later = step(12)
     seen, marks = redo_marks([new, later], [old], seen, marks)
     assert lost_for_redo([new, later], [old], marks) == {step_key(old)}  # ``later`` was made since
@@ -144,7 +147,8 @@ class _Views:
         self.seen, self.marks, self.clock, self.made = (0.0, 0), {}, 0, {}
 
     def play(self, *events, read=True):
-        """``"dock make d1"``, ``"panels undo"``, ``"dock redo"``; ``read``: the bar reads the stacks after each."""
+        """``"dock make d1"``, ``"panels undo"``, ``"dock redo"``; ``"dem make r1 roads"``: an operation of the raster
+        that filters the vector layer roads too. ``read``: the bar reads the stacks after each."""
         for event in events:
             history, what, *name = event.split()
             done, undone = self.stacks[history]
@@ -152,6 +156,8 @@ class _Views:
                 self.clock += 1
                 made = (step(self.clock, "filtermate_module:m1") if history == "panels"
                         else entry(self.clock, ["roads"], []) if history == "dock" else step(self.clock, history))
+                if name[1:]:
+                    made.changes = tuple((SimpleNamespace(layer_id=layer), None) for layer in name[1:])
                 self.made[name[0]] = made
                 done.append(made)
                 undone.clear()
@@ -172,8 +178,10 @@ class _Views:
         """The names of the steps Redo lost, from the view ``view``."""
         self.read()
         walked = [self.stacks["panels"], self.stacks[view]]
+        beside = [ref for name, stacks in self.stacks.items() if name not in ("panels", view)
+                  for stack in stacks for ref in stack]
         lost = lost_for_redo([ref for done, _ in walked for ref in done],
-                             [ref for _, undone in walked for ref in undone], self.marks)
+                             [ref for _, undone in walked for ref in undone], self.marks, beside)
         return {name for name, made in self.made.items() if step_key(made) in lost}
 
 
@@ -183,6 +191,32 @@ def test_a_filter_of_a_raster_takes_nothing_from_redo_of_the_vector_filters():
     views = _Views().play("dock make d1", "dock undo", "dem make r1")
     assert views.lost("dock") == set() and views.lost("dem") == set()
     assert views.play("dem undo").lost("dock") == set()  # undone since, it still takes nothing
+
+
+def test_an_operation_of_a_raster_that_filters_a_vector_layer_takes_redo_of_its_filter():
+    """2026-12-18 (second review): the targets of an operation of a raster are vector layers too. A filter of roads
+    undone, then that operation: Redo of the filter was offered again, and a second click wrote over what the
+    operation left on roads."""
+    views = _Views().play("dock make d1", "dock undo", "dem make r1 roads")
+    assert views.lost("dock") == {"d1"} and views.lost("dem") == set()
+    assert views.play("dem undo").lost("dock") == {"d1"}  # undone since: lost all the same, as in one history
+    views = _Views().play("dock make d1", "dock undo", "dem make r1 towns")  # another layer: nothing taken
+    assert views.lost("dock") == set()
+    views = _Views().play("dem make r0 roads", "dock make d1", "dock undo")  # made before: nothing taken either
+    assert views.lost("dock") == set()
+    views = _Views().play("dem make r1 roads", "dem undo", "dock make d1")  # and the other way round
+    assert views.lost("dem") == {"r1"}
+
+
+def test_a_reader_that_starts_takes_a_newer_step_applied_for_one_made_since():
+    """A dock made again while the histories stay did not see the steps being undone: before 2026-12-18 a step undone
+    was lost for any newer step applied, and a reader that starts still tells it so."""
+    views = _Views().play("panels make p1", "panels undo", "dock make d1", read=False)
+    assert views.lost("dock") == {"p1"}
+    views = _Views().play("panels make p1", "dock make d1", "dock undo", "panels undo", read=False)
+    assert views.lost("dock") == set()  # both undone, newest first: Redo takes them back
+    views = _Views().play("panels make p1", "dock make d1").play("panels undo")  # seen undone, by its own banner
+    assert views.lost("dock") == set()
 
 
 def test_a_step_of_a_panel_made_from_another_view_takes_redo_of_the_vector_filters():

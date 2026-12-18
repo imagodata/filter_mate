@@ -645,7 +645,7 @@ class HistoryController(QObject):
         redo_left = redoable(redo, self.redo_lost())
         joined = getattr(getattr(self._dock, "_fm_modules", None), "joined", None)
         try:
-            with_undo, with_redo = joined(UNFILTER_KEY) if callable(joined) else ((), ())
+            with_undo, with_redo = joined(UNFILTER_KEY) if callable(joined) and (undo or redo) else ((), ())
         except Exception:  # the count of the tooltips is a help
             with_undo, with_redo = (), ()
         return UndoFocus(KIND_VECTOR, tuple(undo[-1:]), tuple(redo[-1:]) if redo_left else (),
@@ -661,8 +661,10 @@ class HistoryController(QObject):
         self._seen, self._marks = redo_marks([ref for done, _undone in parts for ref in done],
                                              [ref for _done, undone in parts for ref in undone],
                                              self._seen, self._marks)
-        done, undone = views.get(self._view(), ((), ()))
-        return lost_for_redo([*common[0], *done], [*common[1], *undone], self._marks)
+        view = self._view()
+        done, undone = views.get(view, ((), ()))
+        beside = [ref for key, part in views.items() if key != view for stack in part for ref in stack]
+        return lost_for_redo([*common[0], *done], [*common[1], *undone], self._marks, beside)
 
     def _note_steps(self, *_args) -> None:
         """The stacks are read (``redo_lost``) whatever asks: a step undone is marked when it is, and not at the next
