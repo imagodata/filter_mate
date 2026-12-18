@@ -4,6 +4,13 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The numbers « With the filter already set » says before Filter (« Aménités 105 → 73 ») draw a distance around
+  features in degrees where Filter draws it, in the UTM zone of the source layer: they drew 150 m in EPSG:3857, 121 m
+  at 36° N, and said 73 of a layer Filter left at 105. A Shapefile or a memory layer to filter gets the same buffer as
+  a GeoPackage one (it was drawn in EPSG:3857 too).
+- With « Show Feature Count », the counts of each class in the Layers panel are counted again once FilterMate sets or
+  takes off a filter, as after the query builder of QGIS: they kept the count before the filter.
+
 - The band of EXPLORING + FILTERING takes the looks of the band of the panels: grey at rest, the selection colour of
   the project while a choice waits for Filter, the blue of Filter with its funnel once the layers are filtered by it,
   « 27 kept ». Its link says « Clear » (one feature or several taken back) or « Unfilter » (the source layer and the
