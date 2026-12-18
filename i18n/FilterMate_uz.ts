@@ -11064,6 +11064,11 @@ MCP serveri yoqilsinmi?</translation>
         <source>Click a building: its points are chosen.</source>
         <translation>Binoni bosing: uning nuqtalari tanlanadi.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>Obyekt nuqtalarini tanlash: bu panellarda {layer} sinflari ro‘yxati yo‘q</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

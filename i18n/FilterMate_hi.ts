@@ -11064,6 +11064,11 @@ MCP सर्वर चालू करें?</translation>
         <source>Click a building: its points are chosen.</source>
         <translation>किसी इमारत पर क्लिक करें: उसके बिंदु चुन लिए जाते हैं।</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>किसी ऑब्जेक्ट के बिंदु चुनें: इन पैनलों में {layer} के वर्गों की सूची नहीं है</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

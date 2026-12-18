@@ -11064,6 +11064,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <source>Click a building: its points are chosen.</source>
         <translation>Kattintson egy épületre: a pontjai ki lesznek választva.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>Objektum pontjainak kiválasztása: ezeknek a paneleknek nincs osztálylistájuk a(z) {layer} réteghez</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

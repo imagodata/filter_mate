@@ -11064,6 +11064,11 @@ Zapnout server MCP?</translation>
         <source>Click a building: its points are chosen.</source>
         <translation>Klikněte na budovu: vyberou se její body.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>Vybrat body objektu: tyto panely nemají seznam tříd vrstvy {layer}</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

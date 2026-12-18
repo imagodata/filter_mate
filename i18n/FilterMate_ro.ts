@@ -11064,6 +11064,11 @@ Activați serverul MCP?</translation>
         <source>Click a building: its points are chosen.</source>
         <translation>Faceți clic pe o clădire: punctele sale sunt alese.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>Alege punctele unui obiect: aceste panouri nu au listă cu clasele din {layer}</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

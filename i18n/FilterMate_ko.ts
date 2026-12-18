@@ -11064,6 +11064,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <source>Click a building: its points are chosen.</source>
         <translation>건물을 클릭하세요: 해당 건물의 점이 선택됩니다.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>객체의 점 선택: 이 패널에는 {layer}의 클래스 목록이 없습니다</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
