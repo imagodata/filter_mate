@@ -1045,7 +1045,8 @@
     border-color: {fm_active_border};
 }
 #dockWidgetContents QPushButton#pushButton_duo_list,
-#dockWidgetContents QPushButton#pushButton_duo_create {
+#dockWidgetContents QPushButton#pushButton_duo_create,
+#dockWidgetContents QPushButton#pushButton_duo_window {
     background-color: {fm_field};
     color: {fm_text};
     border: 1px solid {fm_field_border};
@@ -1062,15 +1063,19 @@
     font-size: 16px;
 }
 #dockWidgetContents QPushButton#pushButton_duo_list:hover,
-#dockWidgetContents QPushButton#pushButton_duo_create:hover {
+#dockWidgetContents QPushButton#pushButton_duo_create:hover,
+#dockWidgetContents QPushButton#pushButton_duo_window:hover {
     border-color: {fm_field_hover};
 }
 #dockWidgetContents QPushButton#pushButton_duo_list:pressed,
-#dockWidgetContents QPushButton#pushButton_duo_create:pressed {
+#dockWidgetContents QPushButton#pushButton_duo_create:pressed,
+#dockWidgetContents QPushButton#pushButton_duo_window:pressed {
     background-color: {fm_active};
 }
-/* Its page stands over the panels (ui/widgets/ready_duos_page.py): the button pressed, as a tab. */
-#dockWidgetContents QPushButton#pushButton_duo_create:checked {
+/* Its page stands over the panels (ui/widgets/ready_duos_page.py): the button pressed, as a tab. So is the one
+   of the panels window while the panels are in it. */
+#dockWidgetContents QPushButton#pushButton_duo_create:checked,
+#dockWidgetContents QPushButton#pushButton_duo_window:checked {
     background-color: {fm_active};
     border-color: {fm_active_border};
 }

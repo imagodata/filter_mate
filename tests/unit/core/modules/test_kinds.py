@@ -127,7 +127,8 @@ def test_only_a_setting_is_stored_off():
 
 
 def test_only_a_count_and_statistics_show_without_filtering_or_picking():
-    assert [name for name in kinds.names() if kinds.shows_only(name)] == ["stat", "summary", "zone_values", "cloud_cut"]
+    assert [name for name in kinds.names() if kinds.shows_only(name)] == ["stat", "summary", "zone_values", "cloud_cut",
+                                                                                 "clicked_object"]
     assert not kinds.shows_only("unknown") and not kinds.shows_only(None) and not kinds.shows_only({})
 
 

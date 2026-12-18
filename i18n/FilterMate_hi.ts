@@ -91,6 +91,11 @@
         <source>Right-click to choose other layers</source>
         <translation>अन्य परतें चुनने के लिए राइट-क्लिक करें</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="56"/>
+        <source>These panels filter at each choice: nothing waits for Filter.</source>
+        <translation>ये पैनल हर चुनाव पर फ़िल्टर करते हैं: कुछ भी फ़िल्टर का इंतज़ार नहीं करता।</translation>
+    </message>
 </context>
 <context>
     <name>AgentAreaChip</name>
@@ -9206,6 +9211,36 @@ MCP सर्वर चालू करें?</translation>
         <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
         <translation>रास्टर में परास, वर्गों की सूची या किसी क्षेत्र के मान लिए जाते हैं: उसमें गिनने या बनाने के लिए फ़ीचर नहीं हैं।</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="154"/>
+        <source>Clicked object</source>
+        <translation>क्लिक किया गया ऑब्जेक्ट</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="67"/>
+        <source>SAM 2.1 outlines the next object clicked</source>
+        <translation>SAM 2.1 अगले क्लिक किए गए ऑब्जेक्ट की रूपरेखा बनाता है</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>Colour</source>
+        <translation>रंग</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>The colour outlines the next object clicked: the pixels like the one clicked, around it</source>
+        <translation>रंग अगले क्लिक किए गए ऑब्जेक्ट की रूपरेखा बनाता है: क्लिक किए गए पिक्सेल जैसे पिक्सेल, उसके आसपास</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="115"/>
+        <source>SAM 2.1 is not installed: install it in EXPLORING, the colour outlines the objects</source>
+        <translation>SAM 2.1 इंस्टॉल नहीं है: इसे EXPLORING में इंस्टॉल करें, रंग ऑब्जेक्ट की रूपरेखा बनाता है</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="120"/>
+        <source>Click an object on the map with “Outline an object”, in the margin.</source>
+        <translation>हाशिये में “ऑब्जेक्ट की रूपरेखा बनाएँ” से मानचित्र पर किसी ऑब्जेक्ट पर क्लिक करें।</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11108,6 +11143,41 @@ MCP सर्वर चालू करें?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="819"/>
         <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
         <translation>किसी ऑब्जेक्ट के बिंदु चुनें: इन पैनलों में {layer} के वर्गों की सूची नहीं है</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="364"/>
+        <source>Outline an object: {layer}</source>
+        <translation>ऑब्जेक्ट की रूपरेखा बनाएँ: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="641"/>
+        <source>Click an object: it is outlined in its card.</source>
+        <translation>किसी ऑब्जेक्ट पर क्लिक करें: उसकी रूपरेखा उसके कार्ड में बनती है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="941"/>
+        <source>The object clicked in {layers} is too large to be outlined.</source>
+        <translation>{layers} में क्लिक किया गया ऑब्जेक्ट रूपरेखा बनाने के लिए बहुत बड़ा है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1295"/>
+        <source>{layer}, objects outlined</source>
+        <translation>{layer}, रूपरेखा बने ऑब्जेक्ट</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="550"/>
+        <source>Project history…</source>
+        <translation>प्रोजेक्ट का इतिहास…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="187"/>
+        <source>Bring the panels back to the dock</source>
+        <translation>पैनलों को डॉक में वापस लाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="188"/>
+        <source>Open the panels in their window: the dashboard and the relations</source>
+        <translation>पैनलों को उनकी विंडो में खोलें: Dashboard और संबंध</translation>
     </message>
 </context>
 <context>
@@ -16470,6 +16540,71 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/dialogs/module_editor.py" line="241"/>
         <source>Section</source>
         <translation>अनुप्रस्थ काट</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="243"/>
+        <source>Clicked object</source>
+        <translation>क्लिक किया गया ऑब्जेक्ट</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1416"/>
+        <source>Filter directly</source>
+        <translation>सीधे फ़िल्टर करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1363"/>
+        <source>Finish editing the panel first.</source>
+        <translation>पहले पैनल का संपादन पूरा करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1425"/>
+        <source>Each choice in “{panel}” and “{mate}” filters at once, without the Filter button.</source>
+        <translation>“{panel}” और “{mate}” में हर चयन तुरंत फ़िल्टर करता है, फ़िल्टर बटन के बिना।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1427"/>
+        <source>Each choice in “{panel}” filters at once, without the Filter button.</source>
+        <translation>“{panel}” में हर चयन तुरंत फ़िल्टर करता है, फ़िल्टर बटन के बिना।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Intersect</source>
+        <translation>प्रतिच्छेद करती हैं</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Contain</source>
+        <translation>समाविष्ट करती हैं</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Disjoint</source>
+        <translation>असंयुक्त हैं</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Equal</source>
+        <translation>बराबर हैं</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Touch</source>
+        <translation>स्पर्श करती हैं</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Overlap</source>
+        <translation>ओवरलैप करती हैं</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Are within</source>
+        <translation>भीतर हैं</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Cross</source>
+        <translation>पार करती हैं</translation>
     </message>
 </context>
 <context>
@@ -23403,6 +23538,16 @@ Folder: {6}</source>
         <location filename="../adapters/undo_redo_handler.py" line="67"/>
         <source>Could not restore the filter: {0}</source>
         <translation>फ़िल्टर पुनर्स्थापित नहीं किया जा सका: {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="940"/>
+        <source>Filter: {0}</source>
+        <translation>फ़िल्टर: {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="975"/>
+        <source>Global filter: {0} layers</source>
+        <translation>वैश्विक फ़िल्टर: {0} परतें</translation>
     </message>
 </context>
 <context>
