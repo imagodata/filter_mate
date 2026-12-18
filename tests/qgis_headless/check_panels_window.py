@@ -1595,9 +1595,12 @@ def adjust_checks(scope):
     block = holder.block_of(m_key)
     automatic = block.width()
     wider = Qt.KeyboardModifier.AltModifier | Qt.KeyboardModifier.ShiftModifier
-    for _step in range(5):  # Alt+Shift+Right on the title of the block: 40 px wider each time
+    steps = 0  # Alt+Shift+Right on the title of the block: 40 px wider each time, until its tiles have two columns
+    while steps < 5 or zones._halves[m_key].columns[1] < 2 and steps < 12:
         QTest.keyClick(block.header, Qt.Key.Key_Right, wider)
         settle(100)
+        steps += 1
+    grown = automatic + steps * 40
     zones.key(zones._lent[bars].frame, "Alt+Right")  # the keys move the tile after the next one
     zones._set_sizes(spread, span=2, height=336)  # where an edge dragged lands (unit tests drag them)
     settle(1000)
@@ -1607,14 +1610,14 @@ def adjust_checks(scope):
     chart = zones._lent[spread].control.chart
     check("the keys moved the tile after the next one in its half", len(tiles) == 2
           and order.index(bars) == tiles.index(bars) + 1, (tiles, order))
-    check("the keys on its title made the block 200 px wider", abs(block.width() - (automatic + 200)) <= 2
-          and holder.adjustments.get("widths", {}).get(m_key) == automatic + 200,
+    check(f"the keys on its title made the block {steps * 40} px wider", abs(block.width() - grown) <= 2
+          and holder.adjustments.get("widths", {}).get(m_key) == grown,
           (automatic, block.width(), holder.adjustments.get("widths")))
     check("the tile spans two columns, as high as set, its chart larger",
           grid.getItemPosition(grid.indexOf(frame))[3] == 2 and frame.height() >= 336 and chart.offered > 0,
           (grid.getItemPosition(grid.indexOf(frame)), frame.height(), chart.offered, zones._halves[m_key].columns))
     kept = dict(holder.adjustments)
-    check("all three kept with the window", kept.get("widths", {}).get(m_key) == automatic + 200
+    check("all three kept with the window", kept.get("widths", {}).get(m_key) == grown
           and kept.get("tiles", {}).get(spread) == {"span": 2, "height": 336} and bars in kept.get("order", []), kept)
     check("a size set is not a change of the project to save", not project.isDirty())
     shot("12_zones_adjusted.png")
@@ -1625,7 +1628,7 @@ def adjust_checks(scope):
     holder.resize(1280, 720)
     settle(1000)
     check("wide again: what the user set is back", zones.active and holder.adjustments == kept
-          and arranged(zones, "tiles", m_key) == order and abs(block.width() - (automatic + 200)) <= 2
+          and arranged(zones, "tiles", m_key) == order and abs(block.width() - (grown)) <= 2
           and chart.offered > 0, (holder.adjustments, block.width()))
     require("the project is saved with what was set in zones", project.write(project_path))
     project.clear()
@@ -1642,7 +1645,7 @@ def adjust_checks(scope):
     block = holder.block_of(m_key)
     check("read again: the order, the span, the height, the width of the block", holder.adjustments == kept
           and zones.active and arranged(zones, "tiles", m_key) == order
-          and block is not None and abs(block.width() - (automatic + 200)) <= 2
+          and block is not None and abs(block.width() - (grown)) <= 2
           and frame is not None and grid.getItemPosition(grid.indexOf(frame))[3] == 2 and frame.height() >= 336,
           (holder.adjustments, block and block.width(), sorted(zones._lent)))
     holder.more_button.click()
