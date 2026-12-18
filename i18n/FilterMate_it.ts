@@ -11305,6 +11305,76 @@ Attivare il server MCP?</translation>
         <translation>Ricerca degli oggetti simili nella mappa…</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/panel_actions.py" line="415"/>
+        <source>Flash what is chosen</source>
+        <translation>Fai lampeggiare ciò che è scelto</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="415"/>
+        <source>Nothing is chosen to flash</source>
+        <translation>Niente di scelto da far lampeggiare</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="69"/>
+        <source>Flash</source>
+        <translation>Lampeggia</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="69"/>
+        <source>Zoom</source>
+        <translation>Zoom</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="69"/>
+        <source>Choose on the map</source>
+        <translation>Scegli sulla mappa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="70"/>
+        <source>Outline an object</source>
+        <translation>Delinea un oggetto</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="70"/>
+        <source>Draw a zone</source>
+        <translation>Disegna una zona</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="71"/>
+        <source>Move the section</source>
+        <translation>Sposta la sezione</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="71"/>
+        <source>Write to a layer</source>
+        <translation>Scrivi in un livello</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="77"/>
+        <source>Buttons of every panel of vector layers</source>
+        <translation>Pulsanti di tutti i pannelli dei livelli vettoriali</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="78"/>
+        <source>Buttons of every panel of rasters</source>
+        <translation>Pulsanti di tutti i pannelli dei raster</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="79"/>
+        <source>Buttons of every panel of point clouds</source>
+        <translation>Pulsanti di tutti i pannelli delle nuvole di punti</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="611"/>
+        <source>Buttons of this panel</source>
+        <translation>Pulsanti di questo pannello</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="617"/>
+        <source>As for every panel of its layers</source>
+        <translation>Come tutti i pannelli dei suoi livelli</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/panel_actions.py" line="1222"/>
         <source>Nothing of {layers} is within {0} m of the objects kept.</source>
         <translation>Nessun elemento di {layers} entro {0} m dagli oggetti conservati.</translation>

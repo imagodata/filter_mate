@@ -544,14 +544,23 @@ class FilteringCards(QObject):
         if self._made and spin is not None:
             self.lines["coverage"].setVisible(not spin.isHidden())
 
-    def set_joined(self, strip: Any) -> bool:
-        """The relation and the distance in ``strip`` (None: on their rows). True when they moved."""
-        joined = strip is not None and self.on
-        if joined == self.joined:
+    def holder(self) -> Any:
+        """The band that holds the relation and the distance, None while they are on their rows."""
+        return self._strip
+
+    def set_joined(self, strip: Any, panel: bool = False) -> bool:
+        """The relation and the distance in ``strip`` (None: on their rows): the band of EXPLORING, joined; or, with
+        ``panel``, the band of the panels while a panel of widgets stands above FILTERING in the place of EXPLORING
+        (asked by the user on 18/12/2026), ``joined`` staying False: what EXPLORING chooses is not their source then.
+        True when they moved."""
+        holder = strip if strip is not None and self.on else None
+        if holder is self._strip:
             return False
-        self.joined = joined
+        if self._strip is not None and holder is not None:  # from a band to another: back on their rows first
+            self.set_joined(None)
+        self.joined = holder is not None and not panel
         relation, distance = self._of(RELATION), self._of(DISTANCE)
-        if joined:
+        if holder is not None:
             self._strip = strip
             form = strip.form()
             for text, field, stretch in ((_tr("Relation"), relation, 1), (_tr("at"), distance, 0)):
@@ -610,12 +619,12 @@ class FilteringCards(QObject):
             relation.setCheckedItems([DEFAULT_RELATION])
 
     def _relation_closed(self) -> None:
-        if self.joined and self._of(RELATION_KEY).isChecked():
+        if self._strip is not None and self._of(RELATION_KEY).isChecked():
             self.ensure_relation()
 
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
         kind = event.type()
-        if kind == QEvent.Type.Hide and self.joined and watched is self._of(RELATION).view().window():
+        if kind == QEvent.Type.Hide and self._strip is not None and watched is self._of(RELATION).view().window():
             self._relation_timer.start()  # every box of the list unchecked: what is shown then is what is meant
         elif kind in (QEvent.Type.ShowToParent, QEvent.Type.HideToParent) and self._made:
             self.lines["coverage"].setVisible(not watched.isHidden())

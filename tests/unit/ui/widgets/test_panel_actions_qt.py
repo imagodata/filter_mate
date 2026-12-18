@@ -13,8 +13,8 @@ from .test_spatial_row_qt import QTest
 
 real_qt, host, passes, duo = support.real_qt, support.host, support.passes, duos_support.duo
 pytestmark = pytest.mark.unit
-BUTTONS = ["zoom", "follow", "pick", "drop", "object", "alike", "zone", "cut", "layer"]
-FEATURES = ("zoom", "follow", "pick", "zone", "layer")
+BUTTONS = ["flash", "zoom", "follow", "pick", "drop", "object", "alike", "zone", "cut", "layer"]
+FEATURES = ("flash", "zoom", "follow", "pick", "zone", "layer")
 
 
 class Tool(QtCore.QObject):
@@ -78,6 +78,10 @@ def world(duo, monkeypatch):
     zoom = importlib.import_module(PKG + ".adapters.modules.result_zoom")
     monkeypatch.setattr(zoom, "zoom_to_layers",
                         lambda layers, selected, project, shown: said.zoomed.append((len(layers), selected)) or True)
+    defaults = importlib.import_module(PKG + ".adapters.modules.margin_defaults")
+    said.kinds = {}
+    monkeypatch.setattr(defaults, "read_all", lambda: {kind: dict(choice) for kind, choice in said.kinds.items()})
+    monkeypatch.setattr(defaults, "write", lambda kind, choice: said.kinds.__setitem__(kind, dict(choice)))
     actions = ctrl._margin = module.PanelActions(ctrl)
     actions._hand_timer.setInterval(60000)  # a click on the map stays the last thing done
     for name in ("m1", "m2"):  # the margins of the panels speak to this one alone, not to the one taken down
@@ -138,7 +142,7 @@ def test_the_margin_shows_the_buttons_it_is_told_and_is_as_high_as_they_are(marg
     actions = margin.actions
     actions.set_shown(True)
     _APP.processEvents()
-    assert actions.tools() == FEATURES and actions.height() == actions.room.minimumHeight() == 5 * 32 + 4 * 2
+    assert actions.tools() == FEATURES and actions.height() == actions.room.minimumHeight() == 6 * 32 + 5 * 2
     assert [name for name, button in actions.buttons.items() if button.isVisible()] == list(FEATURES)
     actions.set_tools(name for name in ("cut", "zoom", "drop", "follow"))  # of a point cloud, in the order of the margin
     _APP.processEvents()
@@ -585,6 +589,123 @@ def test_a_duo_of_features_shows_the_buttons_of_features(world):
     assert tab.actions.tools() == FEATURES
 
 
+# --- flash, and the buttons the user shows ------------------------------------------------------------------------
+
+def flashing(world):
+    """The map flashes what it is given; the layer reads the shapes of its selected features."""
+    flashed = []
+    world.canvas.flashGeometries = lambda shapes, crs, *rest: flashed.append((len(shapes), crs, rest[2:]))
+    shape = types.SimpleNamespace(isEmpty=lambda: False)
+    feature = types.SimpleNamespace(hasGeometry=lambda: True, geometry=lambda: shape)
+    world.layer.selectedFeatureIds = lambda: set(world.said.selected)
+    world.layer.getFeatures = lambda request: [feature for _ in world.said.selected]
+    world.layer.crs = lambda: "EPSG:2154"
+    return flashed
+
+
+def test_flash_shows_what_is_chosen_as_identify_of_exploring(world):
+    flashed, tab = flashing(world), world.ctrl.tab("m1")
+    world.actions._say(tab, world.ctrl.modules()[0])
+    button = tab.actions.buttons["flash"]
+    assert tab.actions.tools()[0] == "flash" and button.isEnabled() and button.toolTip() == "Flash what is chosen"
+    assert not button.isCheckable()
+    world.actions.act("m1", "flash", False)
+    assert flashed == [(2, "EPSG:2154", (6, 400))]
+    assert world.said.zoomed == [] and not world.ctrl._panel_editing("module_m1")
+
+
+def test_flash_is_off_while_nothing_is_chosen_and_says_so(world):
+    flashed, tab = flashing(world), world.ctrl.tab("m1")
+    world.said.selected = []
+    world.actions._say(tab, world.ctrl.modules()[0])
+    button = tab.actions.buttons["flash"]
+    assert not button.isEnabled() and button.toolTip() == "Nothing is chosen to flash"
+    world.actions.act("m1", "flash", False)
+    assert flashed == [] and "Nothing is chosen to flash" in str(tab.status())
+
+
+def test_flash_reads_at_most_the_features_the_map_can_flash(world, monkeypatch):
+    flashed = flashing(world)
+    asked = []
+    world.said.selected = list(range(700))
+    world.layer.getFeatures = lambda request: asked.append(request) or []
+    monkeypatch.setattr(world.module, "MOST_FLASHED", 500)
+    read = []
+    monkeypatch.setattr(world.module, "QgsFeatureRequest", lambda: types.SimpleNamespace(
+        setFilterFids=lambda ids: read.append(list(ids)) or types.SimpleNamespace(setNoAttributes=lambda: None)))
+    assert world.actions.flash("m1") == 0 and flashed == []
+    assert read == [list(range(500))] and len(asked) == 1
+
+
+def entries(menu):
+    return {action.objectName(): action for action in menu.actions() if action.objectName()}
+
+
+def margin_menu(world, name="zoom"):
+    tab = world.ctrl.tab("m1")
+    tab.isVisible = lambda: True  # no window is shown here: the margins in view are said again after a choice
+    world.actions._say(tab, world.ctrl.modules()[0])
+    menu = world.actions._menu("m1", name, QtCore.QPoint(0, 0))
+    mine = menu.findChild(QtWidgets.QMenu, "menu_module_actions_panel")
+    kind = menu.findChild(QtWidgets.QMenu, "menu_module_actions_features")
+    return menu, mine, kind
+
+
+def test_a_right_click_on_a_button_chooses_the_buttons_of_the_panel(world):
+    menu, mine, kind = margin_menu(world)
+    shown = entries(mine)
+    assert [name for name in shown if shown[name].isChecked()] == ["action_margin_" + name for name in FEATURES]
+    assert mine.title() == "Buttons of this panel" and kind.title() == "Buttons of every panel of vector layers"
+    assert menu.findChild(QtWidgets.QMenu, "menu_module_actions_raster") is None
+    shown["action_margin_follow"].trigger()
+    menu.close()
+    tab = world.ctrl.tab("m1")
+    world.actions._say(tab, world.ctrl.modules()[0])
+    assert world.ctrl.modules()[0]["margin"] == {"follow": False}
+    assert tab.actions.tools() == ("flash", "zoom", "pick", "zone", "layer")
+    assert not world.ctrl._panel_editing("module_m1")
+
+
+def test_the_last_button_shown_cannot_be_hidden_and_the_panel_goes_back_to_its_kind(world):
+    world.ctrl.save(model.changed_module(world.ctrl.modules(), "m1", margin={
+        name: False for name in FEATURES if name != "zoom"}))
+    _menu, mine, _kind = margin_menu(world)
+    shown = entries(mine)
+    assert world.ctrl.tab("m1").actions.tools() == ("zoom",)
+    assert shown["action_margin_zoom"].isChecked() and not shown["action_margin_zoom"].isEnabled()
+    back = next(action for action in mine.actions() if action.text() == "As for every panel of its layers")
+    assert back.isEnabled()
+    back.trigger()
+    assert "margin" not in world.ctrl.modules()[0]
+    world.actions._say(world.ctrl.tab("m1"), world.ctrl.modules()[0])
+    assert world.ctrl.tab("m1").actions.tools() == FEATURES
+
+
+def test_a_button_hidden_for_a_kind_of_layer_goes_from_every_panel_of_that_kind_unless_one_shows_it(world):
+    _menu, mine, kind = margin_menu(world)
+    entries(kind)["action_margin_layer"].trigger()
+    assert world.said.kinds == {"features": {"layer": False}}
+    tab = world.ctrl.tab("m1")
+    world.actions._say(tab, world.ctrl.modules()[0])
+    assert tab.actions.tools() == ("flash", "zoom", "follow", "pick", "zone")
+    _menu, mine, kind = margin_menu(world)
+    assert not entries(kind)["action_margin_layer"].isChecked()
+    entries(mine)["action_margin_layer"].trigger()  # this panel shows it all the same
+    world.actions._say(tab, world.ctrl.modules()[0])
+    assert tab.actions.tools() == FEATURES and world.ctrl.modules()[0]["margin"] == {"layer": True}
+    _menu, _mine, kind = margin_menu(world)
+    entries(kind)["action_margin_layer"].trigger()  # shown again for the kind: no choice is kept
+    assert world.said.kinds == {"features": {}}
+
+
+def test_a_button_hidden_while_its_tool_is_held_puts_the_tool_away(world):
+    world.actions.act("m1", "pick", True)
+    assert world.tools["actionSelect"].isChecked() and world.actions._tool is not None
+    _menu, mine, _kind = margin_menu(world, "pick")
+    entries(mine)["action_margin_pick"].trigger()
+    assert world.actions._tool is None and "pick" not in world.ctrl.tab("m1").actions.tools()
+
+
 def test_the_buttons_are_those_of_the_layers_as_soon_as_the_margin_shows(clouded):
     tab = clouded.ctrl.tab("m1")
     tab.actions.set_shown(False)
@@ -603,7 +724,7 @@ def test_a_duo_of_a_raster_takes_the_pipette_and_the_zone_and_writes_the_pixels_
     assert drop.isEnabled() and drop.toolTip() == "Pipette: Height"
     zoned.vectors, read[:] = [zoned.layer], [zoned.layer, zoned.raster]  # features too
     zoned.actions.refresh()
-    assert tab.actions.tools() == ("zoom", "follow", "pick", "drop", "object", "zone", "layer")
+    assert tab.actions.tools() == ("flash", "zoom", "follow", "pick", "drop", "object", "zone", "layer")
 
 
 def test_a_duo_of_a_point_cloud_takes_the_pipette_the_zone_and_the_place_of_its_section(clouded):

@@ -11305,6 +11305,76 @@ MCP सर्वर चालू करें?</translation>
         <translation>नक्शे में समान ऑब्जेक्ट खोजे जा रहे हैं…</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/panel_actions.py" line="415"/>
+        <source>Flash what is chosen</source>
+        <translation>चुने हुए को चमकाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="415"/>
+        <source>Nothing is chosen to flash</source>
+        <translation>चमकाने के लिए कुछ चुना नहीं गया है</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="69"/>
+        <source>Flash</source>
+        <translation>चमकाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="69"/>
+        <source>Zoom</source>
+        <translation>ज़ूम</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="69"/>
+        <source>Choose on the map</source>
+        <translation>मानचित्र पर चुनें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="70"/>
+        <source>Outline an object</source>
+        <translation>ऑब्जेक्ट की रूपरेखा बनाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="70"/>
+        <source>Draw a zone</source>
+        <translation>क्षेत्र बनाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="71"/>
+        <source>Move the section</source>
+        <translation>अनुप्रस्थ काट स्थानांतरित करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="71"/>
+        <source>Write to a layer</source>
+        <translation>परत में लिखें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="77"/>
+        <source>Buttons of every panel of vector layers</source>
+        <translation>सभी वेक्टर परत पैनलों के बटन</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="78"/>
+        <source>Buttons of every panel of rasters</source>
+        <translation>सभी रास्टर पैनलों के बटन</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="79"/>
+        <source>Buttons of every panel of point clouds</source>
+        <translation>सभी पॉइंट क्लाउड पैनलों के बटन</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="611"/>
+        <source>Buttons of this panel</source>
+        <translation>इस पैनल के बटन</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="617"/>
+        <source>As for every panel of its layers</source>
+        <translation>अपनी परतों के सभी पैनलों की तरह</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/panel_actions.py" line="1222"/>
         <source>Nothing of {layers} is within {0} m of the objects kept.</source>
         <translation>{layers} में से कुछ भी रखे गए ऑब्जेक्ट से {0} m के भीतर नहीं है।</translation>

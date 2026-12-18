@@ -563,6 +563,12 @@ def steps(dock, layers, click, shot, view):
           and not dock.frame_exploring.isAncestorOf(source) and centroid.isHidden(),
           (source.isVisible(), centroid.isHidden()))
     source.window().grab().save(str(SHOTS / "10_filtering_alone.png"))
+    host = native.extras()._strip_host
+    check("the band alone at the foot of EXPLORING has the looks of the band of the panels, without the layers to "
+          "filter", not strip.is_joined() and host.isVisible() and strip.state() in ("chosen", "kept")
+          and "matching" not in strip.value() and "kept" not in strip.value(),
+          (strip.is_joined(), host.isVisible(), strip.state(), strip.value()))
+    shot("10b_exploring_alone.png")
     dock._fm_panels.attach("filtering")
     settle(900)
     check("back in the dock, the band too", cards.joined

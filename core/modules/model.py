@@ -9,7 +9,7 @@ import json
 import re
 from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Tuple
 
-from . import choosers, kinds
+from . import choosers, kinds, margin_tools
 from .cross import fingerprint
 from .duos import FILTERING
 from .map_choice import MAP_CHOICE
@@ -169,6 +169,17 @@ def _zoom(module, strict=False):
     return {"zoom": True} if value is True else {}
 
 
+def _margin(module, strict=False):
+    """``margin``: the buttons of the margin of the panel the user showed or hid (``core/modules/margin_tools.py``).
+    Kept only when the user chose: a panel that never did is written as before, and a version that does not know the
+    key reads the panel without it."""
+    try:
+        value = margin_tools.clean(module.get("margin"), strict=strict)
+    except margin_tools.MarginError as exc:
+        raise ModuleError(str(exc)) from None
+    return {"margin": value} if value else {}
+
+
 def _duo(module, strict=False):
     """``duo``: the panel of the upper stack this one, of the lower stack, opens with (``duos``). Written on the lower
     one alone, so that the two never disagree; a version that does not know the key reads both panels without it. A
@@ -277,7 +288,8 @@ def _read_module(value):
     return {"id": module_id, "title": title, "place": value.get("place") if value.get("place") in PLACES else "bottom",
             "icon": value.get("icon") if value.get("icon") in ICONS else DEFAULT_ICON,
             "rows": rows + hidden, "applied": _applied(value.get("applied")), **_applied_settings(value),
-            **_presentation(value), **_auto(value), **_zoom(value), **_duo(value), **_dashboard(value)}
+            **_presentation(value), **_auto(value), **_zoom(value), **_margin(value), **_duo(value),
+            **_dashboard(value)}
 
 
 def _applied_settings(module):
@@ -358,6 +370,7 @@ def copy_module(modules, module_id: str, title: str, place=None, icon=None, orde
     copied = make_module(modules, title, source["place"] if place is None else place,
                          source["icon"] if icon is None else icon, layout_of(source),
                          source.get("auto", False), source.get("zoom", False))
+    copied.update(_margin(source))
     rank = {row_id: index for index, row_id in enumerate(order)}
     for row in sorted(widget_rows(source["rows"]), key=lambda row: rank.get(row["id"], len(rank))):
         candidate = _copy(row)
@@ -390,7 +403,8 @@ def with_module(modules, module) -> List[Dict[str, Any]]:
                "place": _place(module.get("place", "bottom")), "icon": _icon(module.get("icon", DEFAULT_ICON)),
                "rows": [_row(row, module_id) for row in rows], "applied": _applied(module.get("applied")),
                **_applied_settings(module), **_presentation(module, strict=True), **_auto(module, strict=True),
-               **_zoom(module, strict=True), **_duo(module, strict=True), **_dashboard(module)}
+               **_zoom(module, strict=True), **_margin(module, strict=True), **_duo(module, strict=True),
+               **_dashboard(module)}
     if len({row["id"] for row in cleaned["rows"]}) != len(rows):
         raise ModuleError("Row ids must be unique within a panel.")
     result = _copy(list(modules))
@@ -490,7 +504,7 @@ def _without_lone_zones(modules: Sequence[Dict[str, Any]]) -> List[Dict[str, Any
 
 
 def changed_module(modules, module_id: str, title=None, place=None, icon=None, position=None, layout=None,
-                   auto=None, zoom=None) -> List[Dict[str, Any]]:
+                   auto=None, zoom=None, margin=None) -> List[Dict[str, Any]]:
     result = _copy(list(modules))
     index = _index(result, module_id)
     module = result[index]
@@ -506,6 +520,9 @@ def changed_module(modules, module_id: str, title=None, place=None, icon=None, p
     if zoom is not None:
         module.pop("zoom", None)
         module.update(_zoom({"zoom": zoom}, strict=True))
+    if margin is not None:
+        module.pop("margin", None)
+        module.update(_margin({"margin": margin}, strict=True))
     if position is not None:
         position = _position(position)
         result.insert(min(position, len(result) - 1), result.pop(index))

@@ -346,7 +346,7 @@ def test_a_word_says_what_it_does_to_the_filter_there_is():
     (False, False, False, False, "rest")])
 def test_the_band_of_the_duo_looks_as_the_band_of_the_panels(kept, pending, chosen, filtered, state):
     duo = types.SimpleNamespace(counts=types.SimpleNamespace(pending=lambda: pending), _settle=lambda: None,
-                                kept=lambda choice: kept and choice == "now")
+                                kept=lambda choice, alone=False: kept and choice == "now")
     assert native_duo.NativeDuo.state(duo, "now", chosen, filtered) == state
 
 
@@ -400,11 +400,52 @@ def test_clear_empties_the_list_of_several_features_or_the_one_feature_never_an_
 def test_unfilter_frees_the_layers_the_band_says_filtered_in_one_step():
     asked = []
     duo = types.SimpleNamespace(_dock=types.SimpleNamespace(_unfilter_menu=types.SimpleNamespace(unfilter=asked.append)),
-                                filtered_layers=lambda: ["quarters", "places"])
+                                filtered_layers=lambda alone=False: ["quarters"] if alone else ["quarters", "places"])
     native_duo.NativeDuo.unfilter(duo)
-    duo.filtered_layers = lambda: []
+    native_duo.NativeDuo.unfilter(duo, alone=True)
+    duo.filtered_layers = lambda alone=False: []
     native_duo.NativeDuo.unfilter(duo)
-    assert asked == [["quarters", "places"]]
+    assert asked == [["quarters", "places"], ["quarters"]]
+
+
+# --- alone at the foot of EXPLORING, FILTERING not beside it (« Mêmes règles », 18/12/2026) ---
+
+def test_alone_the_band_is_about_the_source_layer_only():
+    """Its layers to filter wait for nothing then: they neither make the choice wait nor are unfiltered by it."""
+    duo = types.SimpleNamespace(counts=types.SimpleNamespace(pending=lambda: True, total=lambda kept=None: "43 matching"),
+                                _settle=lambda: None, kept=lambda choice, alone=False: False)
+    assert native_duo.NativeDuo.state(duo, "now", False, False) == "chosen", "with FILTERING: the whole layer waits"
+    assert native_duo.NativeDuo.state(duo, "now", False, False, alone=True) == "rest"
+    assert native_duo.NativeDuo.state(duo, "now", True, False, alone=True) == "chosen"
+    assert native_duo.NativeDuo.state(duo, "now", False, True, alone=True) == "kept"
+    layer = types.SimpleNamespace(id=lambda: "Q")
+    duo = types.SimpleNamespace(_dock=types.SimpleNamespace(current_layer=layer), _target_ids=lambda: ["P"],
+                                _filters=lambda ids: {layer_id: '"id" = 1' for layer_id in ids})
+    assert native_duo.NativeDuo.filtered_layers(duo) == ["Q", "P"]
+    assert native_duo.NativeDuo.filtered_layers(duo, alone=True) == ["Q"]
+    duo = types.SimpleNamespace(counts=types.SimpleNamespace(total=lambda kept=None: "43 matching"), whole=lambda n: n)
+    band = native_duo.NativeDuo.band
+    assert band(duo, "multiple_selection", ["Centre", "Port"], 2, "", "Q") == ("Centre, Port", "2 features · 43 matching")
+    assert band(duo, "multiple_selection", ["Centre", "Port"], 2, "", "Q", alone=True) == ("Centre, Port", "2 features")
+
+
+def test_alone_kept_is_the_filter_of_the_source_layer_only():
+    """Review of 18/12/2026: blue without a filter on the source layer (Filter set the targets only), yellow while the
+    source layer holds the filter of the choice (a target unfiltered elsewhere, another relation)."""
+    filters = {"Q": '"id" IN (1,2)', "P": '"q" IN (1,2)'}
+    made = ("Q", "multiple_selection", ("Centre", "Port"), "", "way", "Intersect", ("P",))
+    duo = types.SimpleNamespace(_made={"Q": (made, dict(filters))},
+                                _filters=lambda ids: {layer_id: filters.get(layer_id) for layer_id in ids})
+    kept = native_duo.NativeDuo.kept
+    assert kept(duo, made) and kept(duo, made, alone=True)
+    filters["P"] = ""  # the target freed by the menu of Unfilter
+    assert not kept(duo, made) and kept(duo, made, alone=True), "alone: the source layer still holds it"
+    other = made[:5] + ("Touch", ())  # another relation, no target, in FILTERING out of the dock
+    assert not kept(duo, other) and kept(duo, other, alone=True)
+    duo._made = {"Q": (made, {"Q": "", "P": '"q" IN (1,2)'})}  # Filter left the source layer whole
+    filters.update(Q="", P='"q" IN (1,2)')
+    assert kept(duo, made) and not kept(duo, made, alone=True), "alone: no blue without a filter on the source"
+    assert not kept(duo, None, alone=True)
 
 
 def test_the_cross_of_a_label_takes_that_feature_back_alone():
@@ -432,3 +473,59 @@ def test_the_cross_of_a_label_takes_back_the_feature_it_showed_whatever_the_list
                                                             **{native_duo.SEVERAL: picker}), choice=choice)
     native_duo.NativeDuo.drop_feature(duo, "multiple_selection", 1)  # the label of « Centre », shown first
     assert calls == [1]
+
+
+# --- a panel of widgets above FILTERING: the relation and the distance in the band of the panels (18/12/2026) ---
+
+def test_the_relation_goes_to_the_band_of_the_panels_while_a_panel_stands_above_filtering():
+    view = types.SimpleNamespace(explorer=lambda: "module_m1", band=types.SimpleNamespace(form=lambda: None))
+    duo = types.SimpleNamespace(cards=True, joined=False, _sections=types.SimpleNamespace(view=view),
+                                _rows_edited=lambda: False, _moved=lambda name: False)
+    assert native_duo.NativeDuo._panel_band(duo) is view.band
+    duo.joined = True  # EXPLORING and FILTERING together: in the band of EXPLORING
+    assert native_duo.NativeDuo._panel_band(duo) is None
+    duo.joined, view.explorer = False, lambda: ""
+    assert native_duo.NativeDuo._panel_band(duo) is None
+    view.explorer, duo._moved = (lambda: "module_m1"), (lambda name: name == "filtering.buffer")
+    assert native_duo.NativeDuo._panel_band(duo) is None, "a row the project shows elsewhere stays there"
+    duo._moved, duo.cards = (lambda name: False), False
+    assert native_duo.NativeDuo._panel_band(duo) is None
+
+
+def test_the_relation_of_a_duo_is_the_one_of_the_spatial_filter_of_its_lower_panel():
+    from importlib import import_module
+    panel_criteria = import_module(native_duo.__name__.rsplit(".ui.", 1)[0] + ".ui.controllers.panel_criteria")
+    spatial = {"id": "m2.w1", "kind": "spatial", "on": True,
+               "settings": {"geometric_predicates": ["Intersect"], "buffer_value": 15.0}}
+    modules = [{"id": "m1", "rows": [{"id": "m1.w1", "kind": "spatial", "on": True, "settings": {}}]},
+               {"id": "m2", "rows": [{"id": "m2.w0", "kind": "chart"}, spatial,
+                                     {"id": "m2.w2", "kind": "spatial", "on": True, "settings": {}}]}]
+    written = []
+    tab = types.SimpleNamespace(flush=lambda: None)
+    panels = types.SimpleNamespace(modules=lambda: modules, tab=lambda name: tab, _closed=False, _generation=7,
+                                   _row_changed=lambda *told: written.append(told), refresh_status=lambda: None)
+    criteria = panel_criteria.PanelCriteria(panels)
+    criteria.is_busy = lambda: False
+    key = panel_criteria.model.section_key
+    assert criteria.relation([key("m1"), key("m2")]) == ("m2", spatial), "the lower one first"
+    assert criteria.relation([key("m1")])[0] == "m1"
+    assert criteria.set_relation("m2", "m2.w1", "Touch", 40) is True
+    assert written[0][:2] == (7, tab) and written[0][2]["settings"] == {"geometric_predicates": ["Touch"],
+                                                                         "buffer_value": 40.0}
+    assert criteria.set_relation("m2", "m2.w1", "Intersect", 15.0) is False  # what it holds: nothing written
+    assert len(written) == 1
+    spatial["settings"] = {"geometric_predicates": ["Intersect", "Touch"], "buffer_value": 15.0}
+    criteria.set_relation("m2", "m2.w1", None, 40.0)  # the distance alone
+    assert written[-1][2]["settings"] == {"geometric_predicates": ["Intersect", "Touch"], "buffer_value": 40.0}
+    criteria.set_relation("m2", "m2.w1", None, None, on=False)  # turned off in the band, nothing else
+    assert written[-1][2]["on"] is False and written[-1][2]["settings"] == spatial["settings"]
+    spatial["on"] = False
+    assert criteria.relation([key("m1"), key("m2")]) == ("m2", spatial), "off, the same one: not the next one on"
+    criteria.is_busy = lambda: True
+    assert criteria.set_relation("m2", "m2.w1", None, 70.0) is False, "a filter running: the band says it back"
+    criteria.is_busy = lambda: False
+    count = len(written)
+    spatial["settings"]["buffer_value_expression"] = '"width" * 2'
+    assert criteria.relation([key("m2")]) is None, "a distance by an expression is set in its editor"
+    assert criteria.set_relation("m2", "", "Intersect", 20.0) is False  # nothing proposed to it: nothing made
+    assert len(written) == count
