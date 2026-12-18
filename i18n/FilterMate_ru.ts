@@ -17022,6 +17022,104 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
 </context>
 <context>
+    <name>PanelTwins</name>
+    <message>
+        <location filename="../ui/widgets/twin_note.py" line="45"/>
+        <source>Keep both</source>
+        <translation>Оставить обе</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/twin_note.py" line="45"/>
+        <source>Merge</source>
+        <translation>Объединить</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="182"/>
+        <source>Two “{title}” duos. Merge them, top with top and bottom with bottom?</source>
+        <translation>Два дуэта «{title}». Объединить их: верхние с верхними, нижние с нижними?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="184"/>
+        <source>Two “{title}” panels at the top. Merge them?</source>
+        <translation>Две панели «{title}» вверху. Объединить их?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="186"/>
+        <source>Two “{title}” panels at the bottom. Merge them?</source>
+        <translation>Две панели «{title}» внизу. Объединить их?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="188"/>
+        <source>“{panel}” would then open alone.</source>
+        <translation>Тогда «{panel}» будет открываться отдельно.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="221"/>
+        <source>Finish editing the layout (Done), then merge these panels.</source>
+        <translation>Завершите изменение расположения (Готово), затем объедините эти панели.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="242"/>
+        <source>Not merged: “{title}” would hold {count} widgets, {most} at most.</source>
+        <translation>Не объединено: в «{title}» было бы {count} виджетов, максимум {most}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="245"/>
+        <source>These panels changed meanwhile: nothing was merged.</source>
+        <translation>Эти панели тем временем изменились: ничего не объединено.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="265"/>
+        <source>Merged: {added} widget(s) added, {same} already here.</source>
+        <translation>Объединено: добавлено виджетов — {added}, уже были — {same}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="267"/>
+        <source>Merged: {added} widget(s) added.</source>
+        <translation>Объединено: добавлено виджетов — {added}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="269"/>
+        <source>Not kept, the choice made for: {names}.</source>
+        <translation>Не сохранён выбор, сделанный для: {names}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="272"/>
+        <source>The filter of the other panel was taken off the layers: Filter applies it here.</source>
+        <translation>Фильтр другой панели снят со слоёв: «Фильтровать» применит его здесь.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="273"/>
+        <source>“{panel}” opens alone now.</source>
+        <translation>«{panel}» теперь открывается отдельно.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="350"/>
+        <source>Nothing to undo: these panels changed since.</source>
+        <translation>Нечего отменять: эти панели с тех пор изменились.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="357"/>
+        <source>Nothing to undo: a layer changed since.</source>
+        <translation>Нечего отменять: слой с тех пор изменился.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="392"/>
+        <source>Merge with “{title}” (duo with “{mate}”)</source>
+        <translation>Объединить с «{title}» (дуэт с «{mate}»)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="393"/>
+        <source>Merge with “{title}” (alone)</source>
+        <translation>Объединить с «{title}» (отдельно)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="398"/>
+        <source>Both duos become one: top with top, bottom with bottom.</source>
+        <translation>Два дуэта станут одним: верхние с верхними, нижние с нижними.</translation>
+    </message>
+</context>
+<context>
     <name>PipInstallTask</name>
     <message>
         <location filename="../adapters/qgis/python_dependencies.py" line="99"/>

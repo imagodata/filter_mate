@@ -17022,6 +17022,104 @@ Certifique-se de que a tabela PostgreSQL tem um PRIMARY KEY definido.</translati
     </message>
 </context>
 <context>
+    <name>PanelTwins</name>
+    <message>
+        <location filename="../ui/widgets/twin_note.py" line="45"/>
+        <source>Keep both</source>
+        <translation>Manter os dois</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/twin_note.py" line="45"/>
+        <source>Merge</source>
+        <translation>Fundir</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="182"/>
+        <source>Two “{title}” duos. Merge them, top with top and bottom with bottom?</source>
+        <translation>Dois duos «{title}». Fundi-los, o de cima com o de cima e o de baixo com o de baixo?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="184"/>
+        <source>Two “{title}” panels at the top. Merge them?</source>
+        <translation>Dois painéis «{title}» em cima. Fundi-los?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="186"/>
+        <source>Two “{title}” panels at the bottom. Merge them?</source>
+        <translation>Dois painéis «{title}» em baixo. Fundi-los?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="188"/>
+        <source>“{panel}” would then open alone.</source>
+        <translation>«{panel}» abrir-se-ia então sozinho.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="221"/>
+        <source>Finish editing the layout (Done), then merge these panels.</source>
+        <translation>Termine a edição da disposição (Concluir) e depois funda estes painéis.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="242"/>
+        <source>Not merged: “{title}” would hold {count} widgets, {most} at most.</source>
+        <translation>Não fundidos: «{title}» teria {count} widgets, no máximo {most}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="245"/>
+        <source>These panels changed meanwhile: nothing was merged.</source>
+        <translation>Estes painéis mudaram entretanto: nada foi fundido.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="265"/>
+        <source>Merged: {added} widget(s) added, {same} already here.</source>
+        <translation>Fundidos: {added} widgets adicionados, {same} já presentes.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="267"/>
+        <source>Merged: {added} widget(s) added.</source>
+        <translation>Fundidos: {added} widgets adicionados.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="269"/>
+        <source>Not kept, the choice made for: {names}.</source>
+        <translation>Não mantida, a escolha feita para: {names}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="272"/>
+        <source>The filter of the other panel was taken off the layers: Filter applies it here.</source>
+        <translation>O filtro do outro painel foi retirado das camadas: Filtrar aplica-o aqui.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="273"/>
+        <source>“{panel}” opens alone now.</source>
+        <translation>«{panel}» abre-se agora sozinho.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="350"/>
+        <source>Nothing to undo: these panels changed since.</source>
+        <translation>Nada a anular: estes painéis mudaram desde então.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="357"/>
+        <source>Nothing to undo: a layer changed since.</source>
+        <translation>Nada a anular: uma camada mudou desde então.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="392"/>
+        <source>Merge with “{title}” (duo with “{mate}”)</source>
+        <translation>Fundir com «{title}» (duo com «{mate}»)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="393"/>
+        <source>Merge with “{title}” (alone)</source>
+        <translation>Fundir com «{title}» (sozinho)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="398"/>
+        <source>Both duos become one: top with top, bottom with bottom.</source>
+        <translation>Os dois duos passam a um só: em cima com em cima, em baixo com em baixo.</translation>
+    </message>
+</context>
+<context>
     <name>PipInstallTask</name>
     <message>
         <location filename="../adapters/qgis/python_dependencies.py" line="99"/>

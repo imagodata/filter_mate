@@ -17022,6 +17022,104 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
     </message>
 </context>
 <context>
+    <name>PanelTwins</name>
+    <message>
+        <location filename="../ui/widgets/twin_note.py" line="45"/>
+        <source>Keep both</source>
+        <translation>ሁለቱንም አቆይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/twin_note.py" line="45"/>
+        <source>Merge</source>
+        <translation>አዋህድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="182"/>
+        <source>Two “{title}” duos. Merge them, top with top and bottom with bottom?</source>
+        <translation>ሁለት «{title}» ዱኦዎች። ይዋሃዱ፣ ላይኛው ከላይኛው እና ታችኛው ከታችኛው ጋር?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="184"/>
+        <source>Two “{title}” panels at the top. Merge them?</source>
+        <translation>ሁለት «{title}» ፓነሎች ከላይ። ይዋሃዱ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="186"/>
+        <source>Two “{title}” panels at the bottom. Merge them?</source>
+        <translation>ሁለት «{title}» ፓነሎች ከታች። ይዋሃዱ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="188"/>
+        <source>“{panel}” would then open alone.</source>
+        <translation>«{panel}» ያኔ ለብቻው ይከፈታል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="221"/>
+        <source>Finish editing the layout (Done), then merge these panels.</source>
+        <translation>የአቀማመጥ አርትዖቱን (ተጠናቋል) ይጨርሱ፣ ከዚያ እነዚህን ፓነሎች ያዋህዱ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="242"/>
+        <source>Not merged: “{title}” would hold {count} widgets, {most} at most.</source>
+        <translation>አልተዋሃደም፦ «{title}» {count} ዊጅቶች ይኖሩታል፣ ቢበዛ {most}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="245"/>
+        <source>These panels changed meanwhile: nothing was merged.</source>
+        <translation>እነዚህ ፓነሎች በዚህ መሀል ተቀይረዋል፦ ምንም አልተዋሃደም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="265"/>
+        <source>Merged: {added} widget(s) added, {same} already here.</source>
+        <translation>ተዋህዷል፦ {added} ዊጅት ተጨምሯል፣ {same} አስቀድሞ አለ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="267"/>
+        <source>Merged: {added} widget(s) added.</source>
+        <translation>ተዋህዷል፦ {added} ዊጅት ተጨምሯል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="269"/>
+        <source>Not kept, the choice made for: {names}.</source>
+        <translation>አልተያዘም፣ ምርጫው የተደረገው ለ፦ {names}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="272"/>
+        <source>The filter of the other panel was taken off the layers: Filter applies it here.</source>
+        <translation>የሌላው ፓነል ማጣሪያ ከንብርብሮቹ ተወግዷል፦ አጣራ እዚህ ይተገብረዋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="273"/>
+        <source>“{panel}” opens alone now.</source>
+        <translation>«{panel}» አሁን ለብቻው ይከፈታል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="350"/>
+        <source>Nothing to undo: these panels changed since.</source>
+        <translation>የሚቀለበስ ነገር የለም፦ እነዚህ ፓነሎች ከዚያ ወዲህ ተቀይረዋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="357"/>
+        <source>Nothing to undo: a layer changed since.</source>
+        <translation>የሚቀለበስ ነገር የለም፦ አንድ ንብርብር ከዚያ ወዲህ ተቀይሯል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="392"/>
+        <source>Merge with “{title}” (duo with “{mate}”)</source>
+        <translation>ከ«{title}» ጋር አዋህድ (ከ«{mate}» ጋር ዱኦ)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="393"/>
+        <source>Merge with “{title}” (alone)</source>
+        <translation>ከ«{title}» ጋር አዋህድ (ለብቻው)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="398"/>
+        <source>Both duos become one: top with top, bottom with bottom.</source>
+        <translation>ሁለቱ ዱኦዎች አንድ ይሆናሉ፦ ላይ ከላይ፣ ታች ከታች።</translation>
+    </message>
+</context>
+<context>
     <name>PipInstallTask</name>
     <message>
         <location filename="../adapters/qgis/python_dependencies.py" line="99"/>
