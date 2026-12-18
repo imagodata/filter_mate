@@ -336,12 +336,65 @@ def main():
     press("undo")
     check("and one Undo gives all back", (places.subsetString(), visits.subsetString()) == ("", ""),
           (places.subsetString(), visits.subsetString()))
+    relation_checks(modules, view, store, project, (districts, places), below, shot)
     relations_checks(dock, project, (districts, places, visits), above, below)
     for module in store.read_modules(project):
         modules.delete(module["id"])
     until(lambda: idle() and not store.read_modules(project), 30)
     settle(600)
     check("no exception", not ERRORS, ERRORS[:2])
+
+
+def relation_checks(modules, view, store, project, layers, below, shot):
+    """The relation and the distance of the spatial filter of the duo on a line of its band, set there as in its
+    editor; without one, proposed with a choice, made once checked (asked by the user on 18/12/2026: « la proposition
+    de filtre intersect par défaut et buffer »)."""
+    from filter_mate.core.modules import model
+    districts, places = layers
+    band = view.band
+
+    def spatial_row():
+        return next((row for module in store.read_modules(project) if module["id"] == below
+                     for row in module["rows"] if row.get("kind") == "spatial"), None)
+    check("no spatial filter in the duo, a choice: the band proposes Intersect, unchecked, at 50 m between points",
+          band.isVisible() and band._own.isVisible() and not band.holds_relation() and not band._use.isChecked()
+          and band._predicate.currentData() == "Intersect" and band._distance.value() == 50.0
+          and places.name() in band._use.toolTip() and districts.name() in band._use.toolTip(),
+          (band.isVisible(), band._own.isVisible(), band._use.isChecked(), band._predicate.currentData(),
+           band._distance.value(), band._use.toolTip()))
+    shot("06_proposed.png")
+    band._distance.setValue(15.0)
+    settle(900)
+    check("proposed, nothing written while unchecked", spatial_row() is None, spatial_row())
+    band._use.setChecked(True)
+    settle(1500)
+    row = spatial_row()
+    check("checked, the spatial filter is made in the panel below: around what is kept above, first", row is not None
+          and row["settings"]["geometric_predicates"] == ["Intersect"] and row["settings"]["buffer_value"] == 15.0
+          and row["layer_id"] == districts.id() and [t["layer_id"] for t in row["targets"]] == [places.id()]
+          and row["mode"] == "custom_selection" and row["filter_source"] is False and row.get("on", True)
+          and next(m for m in store.read_modules(project) if m["id"] == below)["rows"][0]["id"] == row["id"], row)
+    check("the band holds it, checked, seen at rest too", band.holds_relation() and band._use.isChecked()
+          and band._own.isVisible(), (band.holds_relation(), band._use.isChecked()))
+    shot("06_relation.png")
+    band._distance.setValue(40.0)
+    settle(1200)  # written once the arrows are let go
+    row = spatial_row()
+    check("set in the band, written in the spatial filter of the panel below", row is not None
+          and row["settings"]["buffer_value"] == 40.0 and row["settings"]["geometric_predicates"] == ["Intersect"],
+          row and row["settings"])
+    check("and the band shows what it holds", band._distance.value() == 40.0, band._distance.value())
+    band._use.setChecked(False)
+    settle(1200)
+    row = spatial_row()
+    check("unchecked, turned off, its relation and its distance kept, its line still there",
+          row is not None and row.get("on") is False and row["settings"]["buffer_value"] == 40.0
+          and not band._use.isChecked() and band.holds_relation() and band._own.isVisible(), row)
+    modules.save(model.without_row(modules.modules(), row["id"]))
+    settle(1200)
+    check("the spatial filter gone, proposed again", spatial_row() is None and not band.holds_relation()
+          and band._own.isVisible() and not band._use.isChecked() and band._distance.value() == 50.0,
+          (band.holds_relation(), band._distance.value()))
 
 
 def relations_checks(dock, project, layers, above, below):

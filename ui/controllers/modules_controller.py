@@ -213,6 +213,9 @@ class ModulesController(QObject):
     def act(self, module_id, command):
         """A button of the action bar: the panel it serves and the one it opens with act as one
         (``panel_duos.DuoActions``); ``run`` is one panel alone."""
+        band = getattr(self._view, "band", None)
+        if band is not None and hasattr(band, "flush"):
+            band.flush()  # the distance just set in the band is in this pass
         return self._duos.act(module_id, command)
 
     def release(self, layer_ids, whole=False, names=None):

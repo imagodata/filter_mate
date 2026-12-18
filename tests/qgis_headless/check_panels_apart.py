@@ -386,7 +386,23 @@ def main():
     check("the bar serves it still, EXPLORING opened last", shown() == ("exploring", species)
           and modules.active_id() == ids["Tree species"], (shown(), modules.active_id()))
     whole("EXPLORING above a panel")
+    strip = dock._fm_native.extras()._strip
+    check("the band at the foot of EXPLORING has the looks of the band of the panels: its choice waits, « Clear »",
+          not strip.is_joined() and strip.state() == "chosen" and strip.link_role() == "clear"
+          and [chip.property("fm_text") for chip in strip._chips][:1] == ["atm"],
+          (strip.is_joined(), strip.state(), strip.link_role(), [chip.property("fm_text") for chip in strip._chips]))
     shot("06_exploring_panel.png")
+    current = dock.current_layer
+    before = current.subsetString()
+    current.setSubsetString('"stars" > 4')  # filtered elsewhere (a panel, the agent): no count tells the band alone
+    settle(600)
+    check("alone, a filter set elsewhere on the source layer: « Unfilter » for it alone, said by its name",
+          strip.link_role() == "unfilter" and strip.link().toolTip().endswith(current.name()),
+          (strip.state(), strip.link_role(), strip.link().toolTip()))
+    current.setSubsetString(before)
+    settle(600)
+    check("taken back elsewhere: « Clear » again", strip.state() == "chosen" and strip.link_role() == "clear",
+          (strip.state(), strip.link_role()))
     click(the_shops)
     click("filtering")
     check("a panel of widgets above FILTERING", shown() == (the_shops, "filtering") and lines() == (None, "filtering"),
@@ -396,6 +412,12 @@ def main():
           and sections._pages["filtering"].isAncestorOf(source) and not view.slot.isVisible(),
           (source.isVisible(), view.slot.isVisible()))
     check("the bar serves FILTERING", modules.active_id() is None, modules.active_id())
+    relation, distance = dock.comboBox_filtering_geometric_predicates, dock.mQgsDoubleSpinBox_filtering_buffer_value
+    check("the relation and the distance of FILTERING in the band of the panels, as in the band of EXPLORING",
+          view.band.is_joined() and view.band.isVisible() and view.band.isAncestorOf(relation)
+          and view.band.isAncestorOf(distance) and relation.isVisible() and distance.isVisible()
+          and not sections._pages["filtering"].isAncestorOf(relation),
+          (view.band.is_joined(), view.band.isVisible(), view.band.isAncestorOf(relation), relation.isVisible()))
     whole("a panel above FILTERING")
     shot("07_panel_filtering.png")
     ranged.low.setValue(20)
@@ -412,6 +434,9 @@ def main():
     check("EXPLORING and FILTERING are together again", shown() == ("exploring", "filtering")
           and lines() == ("exploring", "filtering") and sections._pages["exploring"].isAncestorOf(source)
           and view.slot.isVisible(), (shown(), lines(), view.slot.isVisible()))
+    check("the relation and the distance back in the band of EXPLORING", not view.band.is_joined()
+          and dock._fm_native.extras()._strip.isAncestorOf(relation) and not view.band.isAncestorOf(distance),
+          (view.band.is_joined(), dock._fm_native.extras()._strip.isAncestorOf(relation)))
     whole("EXPLORING above FILTERING")
     shot("08_native.png")
 
