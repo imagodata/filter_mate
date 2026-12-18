@@ -8363,6 +8363,16 @@ Slå MCP-serveren til?</translation>
         <source>{} · {}</source>
         <translation>{} · {}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1774"/>
+        <source>Without the agent, FilterMate filters, explores and exports as before, and you build your panels by hand.</source>
+        <translation>Uden agenten filtrerer, udforsker og eksporterer FilterMate som før, og du bygger dine paneler i hånden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
+        <source>Build a duo by hand</source>
+        <translation>Byg en duo i hånden</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>

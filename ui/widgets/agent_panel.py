@@ -708,6 +708,7 @@ class AgentPanel(QFrame):
     processing_catalogue_requested = pyqtSignal()
     library_requested = pyqtSignal()
     setup_requested = pyqtSignal()
+    panels_requested = pyqtSignal()  # « + » of the dock, from the welcome: a duo built without the agent
     tour_requested = pyqtSignal()  # how FilterMate works, told in the thread (ui/controllers/welcome_tour.py)
     feedback_requested = pyqtSignal(str, str)  # a form of the feedback page of the site, and where it was clicked
     shown = pyqtSignal()  # the panel comes in view: its section opens, or the dock shows it
@@ -749,6 +750,7 @@ class AgentPanel(QFrame):
         self._can_compare = False  # the dock has Compare and the history of the project
         self._in_answer = False
         self._ready = False
+        self._by_hand = False  # the dock builds panels: the welcome says so while no model is set up
         # The state of QGIS and the project, read on the main thread by the controller (a ``Facts``); the requests of
         # the welcome follow it. None (a panel alone): unknown, and only requests that suppose nothing are offered.
         self.facts_provider: Optional[Callable[[], Facts]] = None
@@ -1767,6 +1769,15 @@ class AgentPanel(QFrame):
         self.setup_button = QPushButton(_tr("Set up FilterMate, no model needed"), page)
         self.setup_button.setObjectName("pushButton_agent_setup")
         self.setup_button.clicked.connect(self.setup_requested)
+        # Without a model the panels are still built by hand, on the page of « + » (mockup: « Sans l'agent »). What
+        # an account or a trial of the agent would give is not decided: nothing is said of it here.
+        self.hand_text = QLabel(_tr("Without the agent, FilterMate filters, explores and exports as before, and you "
+                                    "build your panels by hand."), page)
+        self.hand_text.setObjectName("label_agent_welcome_hand")
+        self.hand_text.setWordWrap(True)
+        self.hand_button = QPushButton(_tr("Build a duo by hand"), page)
+        self.hand_button.setObjectName("pushButton_agent_by_hand")
+        self.hand_button.clicked.connect(self.panels_requested)
         # What each section does, the panels, the buttons: told in the thread, with or without a model.
         self.tour_button = QPushButton(_tr("How FilterMate works"), page)
         self.tour_button.setObjectName("pushButton_agent_tour")
@@ -1800,6 +1811,8 @@ class AgentPanel(QFrame):
         layout.addWidget(self.welcome_note)
         layout.addWidget(self.configure_button, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addWidget(self.setup_button, 0, Qt.AlignmentFlag.AlignLeft)
+        layout.addWidget(self.hand_text)
+        layout.addWidget(self.hand_button, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addWidget(self.welcome_local)
         layout.addSpacing(4)
         layout.addWidget(self.try_label)
@@ -1918,7 +1931,7 @@ class AgentPanel(QFrame):
             f"QScrollArea#scrollArea_agent_welcome {{ background: {palette['fm_list']}; border: 1px solid"
             f" {palette['fm_group_border']}; border-radius: 6px; }}"
             f"QLabel#label_agent_welcome {{ font-size: 14px; font-weight: 600; color: {palette['fm_text']}; }}"
-            f"QLabel#label_agent_welcome_text {{ font-size: 12px; color: {muted}; }}"
+            f"QLabel#label_agent_welcome_text, QLabel#label_agent_welcome_hand {{ font-size: 12px; color: {muted}; }}"
             f"QLabel#label_agent_try {{ font-size: 11px; font-weight: 600; color: {muted}; letter-spacing: 1px; }}"
             f"QPushButton#pushButton_agent_example {{ text-align: left; padding: 8px 10px; font-size: 13px;"
             f" border: 1px solid {palette['fm_group_border']}; border-radius: 6px; background: {palette['fm_group']};"
@@ -1926,9 +1939,11 @@ class AgentPanel(QFrame):
             f"QPushButton#pushButton_agent_example:hover {{ border-color: {palette['fm_active_border']}; }}"
             f"QPushButton#pushButton_agent_configure {{ padding: 8px 16px; font-weight: 500; border: none;"
             f" border-radius: 6px; background: {palette['fm_accent']}; color: {palette['fm_accent_text']}; }}"
-            f"QPushButton#pushButton_agent_setup {{ padding: 8px 16px; border: 1px solid {palette['fm_group_border']};"
-            f" border-radius: 6px; background: {palette['fm_group']}; color: {palette['fm_text']}; }}"
-            f"QPushButton#pushButton_agent_setup:hover {{ border-color: {palette['fm_active_border']}; }}"
+            f"QPushButton#pushButton_agent_setup, QPushButton#pushButton_agent_by_hand {{ padding: 8px 16px;"
+            f" border: 1px solid {palette['fm_group_border']}; border-radius: 6px; background: {palette['fm_group']};"
+            f" color: {palette['fm_text']}; }}"
+            f"QPushButton#pushButton_agent_setup:hover, QPushButton#pushButton_agent_by_hand:hover"
+            f" {{ border-color: {palette['fm_active_border']}; }}"
             f"QFrame#{PANEL_NAME} QPushButton[fm_agent_action=\"true\"] {{ padding: 0; margin: 0; border: 1px solid transparent;"
             f" border-radius: 6px; background: transparent; min-width: {ACTION_BUTTON_SIZE}px;"
             f" max-width: {ACTION_BUTTON_SIZE}px; min-height: {ACTION_BUTTON_SIZE}px;"
@@ -2231,6 +2246,7 @@ class AgentPanel(QFrame):
         self.welcome_note.setVisible(not ready)
         self.configure_button.setVisible(not ready)
         self.setup_button.setVisible(not ready)
+        self._say_by_hand()
         self.reconfigure_button.setVisible(ready)  # without a model, the button above does the same
         # Nothing can be asked before a provider is set up (mockup: Welcome board); the menu still opens the settings.
         if hasattr(self, "send_button"):
@@ -2250,6 +2266,17 @@ class AgentPanel(QFrame):
             self.destination.set_full_text(text)
             self.destination.setAccessibleName(text)
             self.destination.setVisible(bool(ready and destination))
+
+    def set_by_hand(self, available: bool) -> None:
+        """Whether the dock builds panels without the agent (« + »): the welcome offers it while no model is set up."""
+        self._by_hand = bool(available)
+        self._say_by_hand()
+
+    def _say_by_hand(self) -> None:
+        shown = self._by_hand and not self._ready
+        for widget in (getattr(self, "hand_text", None), getattr(self, "hand_button", None)):
+            if widget is not None:
+                widget.setVisible(shown)
 
     def _read_facts(self) -> Facts:
         """The state of QGIS and the project now; unknown when there is no reader or it fails (a layer destroyed, a

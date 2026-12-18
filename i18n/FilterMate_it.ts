@@ -8363,6 +8363,16 @@ Attivare il server MCP?</translation>
         <source>{} · {}</source>
         <translation>{} · {}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1774"/>
+        <source>Without the agent, FilterMate filters, explores and exports as before, and you build your panels by hand.</source>
+        <translation>Senza l'agente, FilterMate filtra, esplora ed esporta come prima, e i pannelli li costruisci a mano.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
+        <source>Build a duo by hand</source>
+        <translation>Costruisci un duo a mano</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>

@@ -8363,6 +8363,16 @@ MCP serveri yoqilsinmi?</translation>
         <source>{} · {}</source>
         <translation>{} · {}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1774"/>
+        <source>Without the agent, FilterMate filters, explores and exports as before, and you build your panels by hand.</source>
+        <translation>Agentsiz ham FilterMate avvalgidek filtrlaydi, tadqiq qiladi va eksport qiladi, panellarni esa qo‘lda yig‘asiz.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
+        <source>Build a duo by hand</source>
+        <translation>Juftlikni qo‘lda yig‘ish</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>

@@ -9,6 +9,9 @@ All notable changes to FilterMate will be documented in this file.
   « 27 kept ». Its link says « Clear » (one feature or several taken back) or « Unfilter » (the source layer and the
   layers to filter freed in one step of Undo). « kept » only while the layers hold the filters Filter left for the
   choice: not after Unfilter, Undo or a filter set by a panel or the agent, again after Redo.
+- Without an AI model set up, the welcome of AGENT says that the panels are built by hand and has "Build a duo by
+  hand" under the setup: it opens the page of "+", the duos read in the project. Nothing is sent, no model is
+  needed. Under that page, a click on AGENT or EXPORTING in the row shows it again (it took the panels back).
 - The menu of a panel has "Filter directly": ticked, each choice in the panel and in the one it opens with filters
   at once, without the Filter button. Choices that were waiting when it is ticked are filtered then, in one step
   of Undo. It was only reachable from the bar of a layout session ("Apply automatically"), one panel at a time.

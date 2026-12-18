@@ -8363,6 +8363,16 @@ Bật máy chủ MCP?</translation>
         <source>{} · {}</source>
         <translation>{} · {}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1774"/>
+        <source>Without the agent, FilterMate filters, explores and exports as before, and you build your panels by hand.</source>
+        <translation>Không có tác tử, FilterMate vẫn lọc, khám phá và xuất như trước, và bạn tự dựng các bảng của mình bằng tay.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
+        <source>Build a duo by hand</source>
+        <translation>Tự dựng một cặp thủ công</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>

@@ -8363,6 +8363,16 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <source>{} · {}</source>
         <translation>{} · {}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1774"/>
+        <source>Without the agent, FilterMate filters, explores and exports as before, and you build your panels by hand.</source>
+        <translation>Ilman agenttia FilterMate suodattaa, tutkii ja vie kuten ennenkin, ja rakennat paneelisi käsin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
+        <source>Build a duo by hand</source>
+        <translation>Rakenna duo käsin</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
