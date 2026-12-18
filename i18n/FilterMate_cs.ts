@@ -81,6 +81,16 @@
         <source>Choose the filters to remove: {}</source>
         <translation>Vybrat filtry k odstranění: {}</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="42"/>
+        <source>Filter the panels {}</source>
+        <translation>Filtrovat panely {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="59"/>
+        <source>Right-click to choose other layers</source>
+        <translation>Pravým tlačítkem vyberete jiné vrstvy</translation>
+    </message>
 </context>
 <context>
     <name>AgentAreaChip</name>
@@ -8382,6 +8392,101 @@ Zapnout server MCP?</translation>
         <translation>Vše</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/period_control.py" line="32"/>
+        <source>30 days</source>
+        <translation>30 dní</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="32"/>
+        <source>12 months</source>
+        <translation>12 měsíců</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="32"/>
+        <source>This year</source>
+        <translation>Tento rok</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="145"/>
+        <source>{n} before {date}</source>
+        <translation>{n} před {date}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="208"/>
+        <source>First day</source>
+        <translation>První den</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="209"/>
+        <source>Last day</source>
+        <translation>Poslední den</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="210"/>
+        <source>until</source>
+        <translation>do</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="227"/>
+        <source>No date in this field.</source>
+        <translation>V tomto poli není žádné datum.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="28"/>
+        <source>Yes</source>
+        <translation>Ano</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="28"/>
+        <source>No</source>
+        <translation>Ne</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="49"/>
+        <source>Previous</source>
+        <translation>Předchozí</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="49"/>
+        <source>Next</source>
+        <translation>Další</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="114"/>
+        <source>All ({})</source>
+        <translation>Vše ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="140"/>
+        <source>Type a name</source>
+        <translation>Zadejte název</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="109"/>
+        <source>No feature is left.</source>
+        <translation>Nezůstal žádný prvek.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/results_control.py" line="207"/>
+        <source>and {} more</source>
+        <translation>a {} dalších</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1472"/>
+        <source>of {}</source>
+        <translation>z {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1472"/>
+        <source>all: {}</source>
+        <translation>vše: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="711"/>
+        <source>This layer has too many features to list them.</source>
+        <translation>Tato vrstva má příliš mnoho prvků na to, aby je šlo vypsat.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="33"/>
         <source>Count</source>
         <translation>Počet</translation>
@@ -10054,6 +10159,61 @@ Zapnout server MCP?</translation>
         <location filename="../ui/layout/main_action.py" line="2"/>
         <source>Filter</source>
         <translation>Filtrovat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="50"/>
+        <source>Take back every choice of the panels</source>
+        <translation>Vzít zpět všechny volby panelů</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="109"/>
+        <source>Take back: {criterion} (chosen in « {panel} »)</source>
+        <translation>Odebrat: {criterion} (vybráno v „{panel}“)</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="351"/>
+        <source>{layer}: {before} shown now, {after} after Filter</source>
+        <translation>{layer}: nyní zobrazeno {before}, po Filtrovat {after}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="356"/>
+        <source>and {n} more</source>
+        <translation>a {n} dalších</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="645"/>
+        <source>No filter is set yet: keeps everything but this choice.</source>
+        <translation>Zatím není nastaven žádný filtr: ponechá vše kromě této volby.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="646"/>
+        <source>No filter is set yet: keeps this choice.</source>
+        <translation>Zatím není nastaven žádný filtr: ponechá tuto volbu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="648"/>
+        <source>Keeps what passes one or the other. The lists of EXPLORING offer what the filter hides too.</source>
+        <translation>Ponechá to, co projde jedním nebo druhým. Seznamy EXPLORING nabízejí i to, co filtr skrývá.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="653"/>
+        <source>The source layer and the others are combined in two ways. Choose a word to combine them alike.</source>
+        <translation>Zdrojová vrstva a ostatní se kombinují dvěma způsoby. Vyberte slovo, kterým je zkombinujete stejně.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/chain_button.py" line="38"/>
+        <source>The upper and the lower panels open together. Click to choose each one separately.</source>
+        <translation>Horní a dolní panely se otevírají společně. Kliknutím vyberete každý zvlášť.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/chain_button.py" line="39"/>
+        <source>The upper and the lower panels are chosen separately. Click to open them together.</source>
+        <translation>Horní a dolní panely se vybírají zvlášť. Kliknutím je otevřete společně.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="353"/>
+        <source>Open the upper and the lower panels together</source>
+        <translation>Otevřít horní a dolní panely společně</translation>
     </message>
     <message>
         <location filename="../ui/layout/main_action.py" line="5"/>
@@ -15221,6 +15381,136 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/dialogs/module_editor.py" line="121"/>
         <source>Select a layer</source>
         <translation>Vybrat vrstvu</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Choice in a list</source>
+        <translation>Výběr ze seznamu</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Period</source>
+        <translation>Období</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Feature card</source>
+        <translation>Karta prvku</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Results</source>
+        <translation>Výsledky</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="28"/>
+        <source>Share of some values</source>
+        <translation>Podíl některých hodnot</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="28"/>
+        <source>Number for each feature of another layer</source>
+        <translation>Počet pro každý prvek jiné vrstvy</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="117"/>
+        <source>Values counted</source>
+        <translation>Započítané hodnoty</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="120"/>
+        <source>Fields shown</source>
+        <translation>Zobrazená pole</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="125"/>
+        <source>Fields of the linked layer</source>
+        <translation>Pole propojené vrstvy</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="129"/>
+        <source>The greatest first</source>
+        <translation>Největší první</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="138"/>
+        <source>Alone in its card</source>
+        <translation>Samostatně ve vlastním rámečku</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="139"/>
+        <source>Widgets that follow one another with the same card name stand in one card</source>
+        <translation>Widgety, které po sobě následují se stejným názvem rámečku, jsou v jednom rámečku</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="184"/>
+        <source>For each feature of</source>
+        <translation>Pro každý prvek vrstvy</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="185"/>
+        <source>Shown as</source>
+        <translation>Zobrazit jako</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="185"/>
+        <source>Subtitle</source>
+        <translation>Podnadpis</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="186"/>
+        <source>Linked layer</source>
+        <translation>Propojená vrstva</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="187"/>
+        <source>Sorted by</source>
+        <translation>Seřazeno podle</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="187"/>
+        <source>Lines</source>
+        <translation>Řádky</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="188"/>
+        <source>Card</source>
+        <translation>Rámeček</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
+        <source>A figure</source>
+        <translation>Číslo</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
+        <source>Compared with the whole layer</source>
+        <translation>Ve srovnání s celou vrstvou</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
+        <source>A list</source>
+        <translation>Seznam</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
+        <source>Side by side, for two or three values</source>
+        <translation>Vedle sebe, pro dvě nebo tři hodnoty</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="343"/>
+        <source>None</source>
+        <translation>Žádná</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1643"/>
+        <source>Too many linked features to filter these layers with the others: {names}</source>
+        <translation>Příliš mnoho propojených prvků pro filtrování těchto vrstev spolu s ostatními: {names}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1644"/>
+        <source>Not filtered with the others, being edited: {names}</source>
+        <translation>Nefiltrováno spolu s ostatními, protože se upravuje: {names}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
@@ -21819,6 +22109,11 @@ Složka: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Všechny filtrované vrstvy ({count})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="364"/>
+        <source>{layer} (active layer)</source>
+        <translation>{layer} (aktivní vrstva)</translation>
     </message>
 </context>
 <context>
