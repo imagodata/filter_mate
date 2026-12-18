@@ -11379,6 +11379,11 @@ MCP-Server einschalten?</translation>
         <source>Nothing of {layers} is within {0} m of the objects kept.</source>
         <translation>Nichts von {layers} liegt innerhalb von {0} m der behaltenen Objekte.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="563"/>
+        <source>Choose the upper and the lower panels separately</source>
+        <translation>Oberes und unteres Bedienfeld getrennt wählen</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -16810,6 +16815,16 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <location filename="../ui/dialogs/module_editor.py" line="244"/>
         <source>Similar objects</source>
         <translation>Ähnliche Objekte</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="31"/>
+        <source>Duo undone: “{upper}” and “{lower}”.</source>
+        <translation>Duo aufgelöst: „{upper}“ und „{lower}“.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="52"/>
+        <source>Nothing to undo: the duos changed since.</source>
+        <translation>Nichts rückgängig zu machen: Die Duos haben sich seitdem geändert.</translation>
     </message>
 </context>
 <context>
@@ -23750,6 +23765,24 @@ Ordner: {6}</translation>
         <location filename="../adapters/task_builder.py" line="1075"/>
         <source>Layer &apos;{0}&apos; is not yet initialized. Try selecting another layer then switch back to this one.</source>
         <translation>Layer '{0}' ist noch nicht initialisiert. Wählen Sie einen anderen Layer und wechseln Sie dann zurück.</translation>
+    </message>
+</context>
+<context>
+    <name>UndoLine</name>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="57"/>
+        <source>Undo</source>
+        <translation>Rückgängig</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="62"/>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="97"/>
+        <source>It could not be undone.</source>
+        <translation>Das konnte nicht rückgängig gemacht werden.</translation>
     </message>
 </context>
 <context>

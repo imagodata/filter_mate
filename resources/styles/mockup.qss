@@ -1210,7 +1210,8 @@
     color: {fm_text};
     padding: 0px;
 }
-#dockWidgetContents QFrame#frame_criteria_band QLabel#label_criteria_figures {
+#dockWidgetContents QFrame#frame_criteria_band QLabel#label_criteria_figures,
+#dockWidgetContents QFrame#frame_criteria_band QLabel#label_criteria_matching {
     font-weight: 600;
 }
 #dockWidgetContents QFrame#frame_criteria_band QLabel#label_criteria_none {

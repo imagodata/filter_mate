@@ -14,7 +14,7 @@ import time
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtGui import QColor
+from qgis.PyQt.QtGui import QColor, QPainter, QPalette
 from qgis.PyQt.QtWidgets import (
     QCheckBox, QComboBox, QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QSizePolicy, QToolButton, QVBoxLayout,
     QWidget, QWidgetAction,
@@ -118,6 +118,26 @@ def chosen_look(selection: QColor, ground: QColor, dark: bool, frame: str = "fra
     return sheet, sign
 
 
+class _Sentence(QLabel):
+    """The sentence of the figures: cut with « … » where the room ends, its text whole (its tooltip says it). « → 484
+    matching » after it keeps its room under a panel above FILTERING."""
+
+    def paintEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        rect = self.contentsRect()
+        text = self.text()
+        if not text or self.fontMetrics().horizontalAdvance(text) <= rect.width():
+            super().paintEvent(event)
+            return
+        painter = QPainter(self)
+        try:
+            cut = self.fontMetrics().elidedText(text, Qt.TextElideMode.ElideRight, rect.width())
+            flags = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+            self.style().drawItemText(painter, rect, int(getattr(flags, "value", flags)), self.palette(),
+                                      self.isEnabled(), cut, QPalette.ColorRole.WindowText)
+        finally:
+            painter.end()
+
+
 class CriteriaBand(QFrame):
     dropped = pyqtSignal(str, str)  # the cross of a criterion: (panel, widget)
     cleared = pyqtSignal()
@@ -168,7 +188,7 @@ class CriteriaBand(QFrame):
         self.sign.setFixedSize(SIGN, SIGN)
         self.sign.hide()
         said.addWidget(self.sign)
-        self.figures = QLabel(self)
+        self.figures = _Sentence(self)
         self.figures.setObjectName("label_criteria_figures")
         self.figures.setTextFormat(Qt.TextFormat.PlainText)
         self.figures.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
@@ -181,6 +201,17 @@ class CriteriaBand(QFrame):
         self.others.clicked.connect(lambda _checked=False: self._show_layers())
         self.others.hide()
         said.addWidget(self.others)
+        # « → 484 matching »: what the choice keeps in the layers to filter of FILTERING, while a panel stands above
+        # it (``set_matching``), as the band of EXPLORING says it. Never cut: the sentence before it is
+        self.arrow = QLabel("→", self)
+        self.arrow.setObjectName("label_criteria_arrow")
+        self.arrow.hide()
+        said.addWidget(self.arrow)
+        self.matching = QLabel(self)
+        self.matching.setObjectName("label_criteria_matching")
+        self.matching.setTextFormat(Qt.TextFormat.PlainText)
+        self.matching.hide()
+        said.addWidget(self.matching)
         column.addLayout(said)
         # The relation and the distance of FILTERING, while a panel stands above it in the place of EXPLORING
         # (ui/layout/native_duo.py, ``_panel_band``): as in the band of EXPLORING, lent and given back
@@ -419,6 +450,16 @@ class CriteriaBand(QFrame):
         self.others.setVisible(len(layers) > 1)
         self.others.setEnabled(not busy)
         return self._take_height() or before is None or grown
+
+    def set_matching(self, text: str, tip: str = "") -> None:
+        """``text``: « 484 matching », what the choice of the panel keeps in the layers to filter of FILTERING, then
+        « 484 kept » once filtered (``NativeDuo.matching``); "" for none. ``tip``: what each layer would show."""
+        if (text, tip) == (self.matching.text(), self.matching.toolTip()):
+            return
+        self.matching.setText(text)
+        for part in (self.arrow, self.matching):
+            part.setToolTip(tip)
+            part.setVisible(bool(text))
 
     def _show_layers(self) -> None:
         """The list of the layers counted under the link, each with its verb, a cross on each the band can unfilter."""

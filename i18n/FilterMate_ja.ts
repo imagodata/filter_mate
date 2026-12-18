@@ -11379,6 +11379,11 @@ MCP サーバーをオンにしますか?</translation>
         <source>Nothing of {layers} is within {0} m of the objects kept.</source>
         <translation>{layers} のうち、残したオブジェクトから {0} m 以内のものはありません。</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="563"/>
+        <source>Choose the upper and the lower panels separately</source>
+        <translation>上下のパネルを別々に選ぶ</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -16810,6 +16815,16 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <location filename="../ui/dialogs/module_editor.py" line="244"/>
         <source>Similar objects</source>
         <translation>類似オブジェクト</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="31"/>
+        <source>Duo undone: “{upper}” and “{lower}”.</source>
+        <translation>デュオを解除しました：「{upper}」と「{lower}」。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="52"/>
+        <source>Nothing to undo: the duos changed since.</source>
+        <translation>元に戻す操作はありません。その後デュオが変更されています。</translation>
     </message>
 </context>
 <context>
@@ -23750,6 +23765,24 @@ Folder: {6}</source>
         <location filename="../adapters/task_builder.py" line="1075"/>
         <source>Layer &apos;{0}&apos; is not yet initialized. Try selecting another layer then switch back to this one.</source>
         <translation>レイヤー'{0}'はまだ初期化されていません。別のレイヤーを選択してから、このレイヤーに切り替えてみてください。</translation>
+    </message>
+</context>
+<context>
+    <name>UndoLine</name>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="57"/>
+        <source>Undo</source>
+        <translation>元に戻す</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="62"/>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="97"/>
+        <source>It could not be undone.</source>
+        <translation>元に戻せませんでした。</translation>
     </message>
 </context>
 <context>

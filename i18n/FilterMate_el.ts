@@ -11379,6 +11379,11 @@ Turn the MCP server on?</source>
         <source>Nothing of {layers} is within {0} m of the objects kept.</source>
         <translation>Τίποτα από {layers} δεν απέχει έως {0} m από τα διατηρημένα αντικείμενα.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="563"/>
+        <source>Choose the upper and the lower panels separately</source>
+        <translation>Επιλογή των πάνω και κάτω πάνελ χωριστά</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -16810,6 +16815,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/dialogs/module_editor.py" line="244"/>
         <source>Similar objects</source>
         <translation>Παρόμοια αντικείμενα</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="31"/>
+        <source>Duo undone: “{upper}” and “{lower}”.</source>
+        <translation>Το ντουέτο διαλύθηκε: «{upper}» και «{lower}».</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="52"/>
+        <source>Nothing to undo: the duos changed since.</source>
+        <translation>Τίποτα για αναίρεση: τα ντουέτα άλλαξαν στο μεταξύ.</translation>
     </message>
 </context>
 <context>
@@ -23750,6 +23765,24 @@ Folder: {6}</source>
         <location filename="../adapters/task_builder.py" line="1075"/>
         <source>Layer &apos;{0}&apos; is not yet initialized. Try selecting another layer then switch back to this one.</source>
         <translation>Το επίπεδο '{0}' δεν έχει αρχικοποιηθεί ακόμη. Δοκιμάστε να επιλέξετε άλλο επίπεδο και μετά επιστρέψτε σε αυτό.</translation>
+    </message>
+</context>
+<context>
+    <name>UndoLine</name>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="57"/>
+        <source>Undo</source>
+        <translation>Αναίρεση</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="62"/>
+        <source>Close</source>
+        <translation>Κλείσιμο</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="97"/>
+        <source>It could not be undone.</source>
+        <translation>Δεν ήταν δυνατή η αναίρεση.</translation>
     </message>
 </context>
 <context>

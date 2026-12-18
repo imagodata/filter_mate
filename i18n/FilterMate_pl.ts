@@ -11379,6 +11379,11 @@ Włączyć serwer MCP?</translation>
         <source>Nothing of {layers} is within {0} m of the objects kept.</source>
         <translation>Nic z {layers} nie leży w promieniu {0} m od zachowanych obiektów.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="563"/>
+        <source>Choose the upper and the lower panels separately</source>
+        <translation>Wybieraj górne i dolne panele osobno</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -16810,6 +16815,16 @@ Upewnij się, że tabela PostgreSQL ma zdefiniowany PRIMARY KEY.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="244"/>
         <source>Similar objects</source>
         <translation>Podobne obiekty</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="31"/>
+        <source>Duo undone: “{upper}” and “{lower}”.</source>
+        <translation>Duet rozdzielony: „{upper}” i „{lower}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="52"/>
+        <source>Nothing to undo: the duos changed since.</source>
+        <translation>Nie ma czego cofnąć: duety zmieniły się w międzyczasie.</translation>
     </message>
 </context>
 <context>
@@ -23750,6 +23765,24 @@ Folder: {6}</translation>
         <location filename="../adapters/task_builder.py" line="1075"/>
         <source>Layer &apos;{0}&apos; is not yet initialized. Try selecting another layer then switch back to this one.</source>
         <translation>Warstwa '{0}' nie została jeszcze zainicjalizowana. Spróbuj wybrać inną warstwę, a następnie wróć do tej.</translation>
+    </message>
+</context>
+<context>
+    <name>UndoLine</name>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="57"/>
+        <source>Undo</source>
+        <translation>Cofnij</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="62"/>
+        <source>Close</source>
+        <translation>Zamknij</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="97"/>
+        <source>It could not be undone.</source>
+        <translation>Nie udało się cofnąć.</translation>
     </message>
 </context>
 <context>

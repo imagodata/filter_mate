@@ -87,6 +87,23 @@ def settle(wait=150):
     QCoreApplication.processEvents()
 
 
+def pick(field, *names):
+    """The rows of these names, in the list the field opens, by clicks; then Escape (as check_native_duo.py)."""
+    QTest.mouseClick(field, Qt.MouseButton.LeftButton)
+    settle(250)
+    opened = field.popup.isVisible() and field.list.isVisible()
+    model = field.list.model()
+    for name in names:
+        row = next(row for row in range(model.rowCount()) if str(model.index(row, 0).data()).startswith(name))
+        QTest.mouseClick(field.list.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                         field.list.visualRect(model.index(row, 0)).center())
+        settle(250)
+        opened = opened and field.popup.isVisible()
+    QTest.keyClick(field.list, Qt.Key.Key_Escape)
+    settle(200)
+    return opened and not field.popup.isVisible()
+
+
 def places(name, kinds):
     """A GeoPackage of 48 points: a type (the names of ``kinds``, 24, 12, 8 and 4 of each), stars 1 to 48."""
     memory = QgsVectorLayer("Point?crs=EPSG:2154&field=id:integer&field=type:string(20)&field=stars:integer", name,
@@ -393,13 +410,13 @@ def main():
           (strip.is_joined(), strip.state(), strip.link_role(), [chip.property("fm_text") for chip in strip._chips]))
     shot("06_exploring_panel.png")
     current = dock.current_layer
-    before = current.subsetString()
+    subset = current.subsetString()
     current.setSubsetString('"stars" > 4')  # filtered elsewhere (a panel, the agent): no count tells the band alone
     settle(600)
     check("alone, a filter set elsewhere on the source layer: « Unfilter » for it alone, said by its name",
           strip.link_role() == "unfilter" and strip.link().toolTip().endswith(current.name()),
           (strip.state(), strip.link_role(), strip.link().toolTip()))
-    current.setSubsetString(before)
+    current.setSubsetString(subset)
     settle(600)
     check("taken back elsewhere: « Clear » again", strip.state() == "chosen" and strip.link_role() == "clear",
           (strip.state(), strip.link_role()))
@@ -408,9 +425,11 @@ def main():
     check("a panel of widgets above FILTERING", shown() == (the_shops, "filtering") and lines() == (None, "filtering"),
           (shown(), lines()))
     source = dock.comboBox_filtering_current_layer
-    check("FILTERING has its layer, the band of the choice of EXPLORING is away", source.isVisible()
-          and sections._pages["filtering"].isAncestorOf(source) and not view.slot.isVisible(),
-          (source.isVisible(), view.slot.isVisible()))
+    # « utiliser version simplifiée » (18/12/2026): FILTERING as in the duo of the dock, its source chosen above it
+    check("FILTERING is the one of the duo of the dock: no row of its source layer, the band of EXPLORING is away",
+          not source.isVisible() and not sections._pages["filtering"].isAncestorOf(source)
+          and sections._pages["exploring"].isAncestorOf(source) and not view.slot.isVisible(),
+          (source.isVisible(), sections._pages["filtering"].isAncestorOf(source), view.slot.isVisible()))
     check("the bar serves FILTERING", modules.active_id() is None, modules.active_id())
     relation, distance = dock.comboBox_filtering_geometric_predicates, dock.mQgsDoubleSpinBox_filtering_buffer_value
     check("the relation and the distance of FILTERING in the band of the panels, as in the band of EXPLORING",
@@ -426,6 +445,18 @@ def main():
     check("above FILTERING, a choice in the panel selects, and the bar stays with FILTERING",
           modules.active_id() is None and shops.selectedFeatureCount() == 29 and dock.current_layer is shops,
           (modules.active_id(), shops.selectedFeatureCount(), dock.current_layer.name()))
+    cards = dock._fm_native.filtering
+    check("the trees to filter are picked", pick(cards.field, "trees"), cards.field.names())
+    check("the band of the panels says what FILTERING keeps of them, as the band of EXPLORING: « → N matching »",
+          until(lambda: view.band.matching.isVisible() and view.band.matching.text().endswith(" matching"), 20)
+          and view.band.arrow.isVisible() and "trees" in view.band.matching.toolTip(),
+          (view.band.matching.text(), view.band.matching.toolTip()))
+    check("and FILTERING what the word leaves in each layer, the source first",
+          until(lambda: [name for name, _figure in cards.outcomes.said()][:2] == ["shops", "trees"], 10),
+          cards.outcomes.said())
+    shot("07_panel_matching.png")
+    check("the trees taken off the layers to filter: nothing more to count", pick(cards.field, "trees")
+          and until(lambda: not view.band.matching.isVisible(), 20), view.band.matching.text())
     press("filter")
     check("Filter keeps what the panel chose", shops.featureCount() == 29 and trees.subsetString() == "",
           (shops.featureCount(), trees.subsetString()))

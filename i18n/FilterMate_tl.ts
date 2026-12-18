@@ -11379,6 +11379,11 @@ I-on ang MCP server?</translation>
         <source>Nothing of {layers} is within {0} m of the objects kept.</source>
         <translation>Walang feature ng {layers} na nasa loob ng {0} m mula sa mga itinagong object.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="563"/>
+        <source>Choose the upper and the lower panels separately</source>
+        <translation>Piliin nang hiwalay ang itaas at ibabang panel</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -16810,6 +16815,16 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <location filename="../ui/dialogs/module_editor.py" line="244"/>
         <source>Similar objects</source>
         <translation>Mga katulad na object</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="31"/>
+        <source>Duo undone: “{upper}” and “{lower}”.</source>
+        <translation>Naalis ang duo: “{upper}” at “{lower}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="52"/>
+        <source>Nothing to undo: the duos changed since.</source>
+        <translation>Walang ia-undo: nagbago na ang mga duo mula noon.</translation>
     </message>
 </context>
 <context>
@@ -23750,6 +23765,24 @@ Folder: {6}</translation>
         <location filename="../adapters/task_builder.py" line="1075"/>
         <source>Layer &apos;{0}&apos; is not yet initialized. Try selecting another layer then switch back to this one.</source>
         <translation>Hindi pa nai-initialize ang layer '{0}'. Subukang pumili ng ibang layer pagkatapos ay bumalik sa layer na ito.</translation>
+    </message>
+</context>
+<context>
+    <name>UndoLine</name>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="57"/>
+        <source>Undo</source>
+        <translation>I-undo</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="62"/>
+        <source>Close</source>
+        <translation>Isara</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="97"/>
+        <source>It could not be undone.</source>
+        <translation>Hindi ito ma-undo.</translation>
     </message>
 </context>
 <context>

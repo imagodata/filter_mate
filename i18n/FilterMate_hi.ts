@@ -11379,6 +11379,11 @@ MCP सर्वर चालू करें?</translation>
         <source>Nothing of {layers} is within {0} m of the objects kept.</source>
         <translation>{layers} में से कुछ भी रखे गए ऑब्जेक्ट से {0} m के भीतर नहीं है।</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="563"/>
+        <source>Choose the upper and the lower panels separately</source>
+        <translation>ऊपर और नीचे के पैनल अलग-अलग चुनें</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -16810,6 +16815,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/dialogs/module_editor.py" line="244"/>
         <source>Similar objects</source>
         <translation>समान ऑब्जेक्ट</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="31"/>
+        <source>Duo undone: “{upper}” and “{lower}”.</source>
+        <translation>जोड़ी हटाई गई: “{upper}” और “{lower}”।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="52"/>
+        <source>Nothing to undo: the duos changed since.</source>
+        <translation>पूर्ववत करने के लिए कुछ नहीं: तब से जोड़ियाँ बदल गई हैं।</translation>
     </message>
 </context>
 <context>
@@ -23750,6 +23765,24 @@ Folder: {6}</source>
         <location filename="../adapters/task_builder.py" line="1075"/>
         <source>Layer &apos;{0}&apos; is not yet initialized. Try selecting another layer then switch back to this one.</source>
         <translation>परत '{0}' अभी तक प्रारंभ नहीं हुई। कोई अन्य परत चुनने का प्रयास करें फिर इस पर वापस आएं।</translation>
+    </message>
+</context>
+<context>
+    <name>UndoLine</name>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="57"/>
+        <source>Undo</source>
+        <translation>पूर्ववत करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="62"/>
+        <source>Close</source>
+        <translation>बंद करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="97"/>
+        <source>It could not be undone.</source>
+        <translation>इसे पूर्ववत नहीं किया जा सका।</translation>
     </message>
 </context>
 <context>

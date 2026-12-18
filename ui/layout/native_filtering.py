@@ -354,7 +354,7 @@ class Outcomes(QWidget):
             figure.setVisible(used)
         rest = lines[len(shown):]
         self.more.setText(_tr("and {n} more").format(n=len(rest)) if rest else "")
-        self.more.setToolTip(_told(rest))
+        self.more.setToolTip(told(rest))
         self.more.setVisible(bool(rest))
         self.setVisible(bool(lines))
         self.updateGeometry()
@@ -371,7 +371,7 @@ def _figure(before: int, after: int) -> str:
     return f"{number(before)} → {number(after)}"
 
 
-def _told(lines: Sequence[Tuple[str, int, int]]) -> str:
+def told(lines: Sequence[Tuple[str, int, int]]) -> str:
     return "\n".join(f"{layer}: {_figure(before, after)}" for layer, before, after in lines)
 
 
@@ -696,6 +696,10 @@ class FilteringCards(QObject):
         self._outcomes = dict(outcomes)
         self._say_way()
 
+    def outcomes_of(self, way: str) -> List[Tuple[str, int, int]]:
+        """What ``way`` would leave in each layer, as last said (``say_outcomes``)."""
+        return list(self._outcomes.get(way, ()))
+
     def _say_way(self) -> None:
         from ..controllers.whole_choices import whole_choices
         way, filtered = self.way(), self.filtered()
@@ -705,8 +709,8 @@ class FilteringCards(QObject):
         self.said.setText(self.phrase(way, filtered, offers))
         self.outcomes.show_lines(self._outcomes.get(way, ()))
         for key, _index in WAYS:
-            told = _told(self._outcomes.get(key, ()))
-            self.ways.button(key).setToolTip(self.phrase(key, filtered) + ("\n\n" + told if told else ""))
+            lines = told(self._outcomes.get(key, ()))
+            self.ways.button(key).setToolTip(self.phrase(key, filtered) + ("\n\n" + lines if lines else ""))
 
     def _changed(self, *_args: Any) -> None:
         if not self.on:

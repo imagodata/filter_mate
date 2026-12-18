@@ -11379,6 +11379,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <source>Nothing of {layers} is within {0} m of the objects kept.</source>
         <translation>Mikään kohde tasosta {layers} ei ole alle {0} m:n päässä säilytetyistä objekteista.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="563"/>
+        <source>Choose the upper and the lower panels separately</source>
+        <translation>Valitse ylä- ja alapaneeli erikseen</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -16810,6 +16815,16 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="244"/>
         <source>Similar objects</source>
         <translation>Samankaltaiset objektit</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="31"/>
+        <source>Duo undone: “{upper}” and “{lower}”.</source>
+        <translation>Duo purettu: ”{upper}” ja ”{lower}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="52"/>
+        <source>Nothing to undo: the duos changed since.</source>
+        <translation>Ei kumottavaa: duot ovat muuttuneet sen jälkeen.</translation>
     </message>
 </context>
 <context>
@@ -23750,6 +23765,24 @@ Kansio: {6}</translation>
         <location filename="../adapters/task_builder.py" line="1075"/>
         <source>Layer &apos;{0}&apos; is not yet initialized. Try selecting another layer then switch back to this one.</source>
         <translation>Tasoa '{0}' ei ole viela alustettu. Kokeile valita toinen taso ja vaihda sitten takaisin.</translation>
+    </message>
+</context>
+<context>
+    <name>UndoLine</name>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="57"/>
+        <source>Undo</source>
+        <translation>Kumoa</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="62"/>
+        <source>Close</source>
+        <translation>Sulje</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="97"/>
+        <source>It could not be undone.</source>
+        <translation>Kumoaminen ei onnistunut.</translation>
     </message>
 </context>
 <context>

@@ -448,6 +448,99 @@ def test_alone_kept_is_the_filter_of_the_source_layer_only():
     assert not kept(duo, None, alone=True)
 
 
+def test_under_a_panel_filtering_is_the_one_of_the_duo_of_the_dock():
+    """« utiliser version simplifiée » (18/12/2026): a panel of widgets above FILTERING, its source layer is chosen
+    above it, as in the duo of the dock, unless the project shows that row elsewhere."""
+    view = types.SimpleNamespace(explorer=lambda: "module_m1", band=object())
+    duo = types.SimpleNamespace(cards=True, joined=False, _sections=types.SimpleNamespace(view=view),
+                                _rows_edited=lambda: False, _moved=lambda name: False)
+    under, holds = native_duo.NativeDuo.under_panel, native_duo.NativeDuo.holds_source
+    duo.under_panel = lambda: under(duo)
+    assert under(duo) and holds(duo)
+    duo._moved = lambda name: name == "filtering.source"
+    assert not holds(duo), "the project shows the row of the source layer in another panel"
+    duo._moved = lambda name: False
+    duo._rows_edited = lambda: True  # its rows edited: all of them where they are
+    assert not under(duo) and not holds(duo)
+    duo._rows_edited, view.explorer = (lambda: False), (lambda: "")
+    assert not under(duo) and not holds(duo), "a panel above another one, or nothing above FILTERING"
+    duo.joined = True
+    assert holds(duo) and not under(duo)
+    duo.joined, view.explorer, duo._sections.detached = False, (lambda: "module_m1"), {"exploring"}
+    assert under(duo) and not holds(duo), "EXPLORING in its own panel of QGIS: the chooser stays in FILTERING"
+
+
+def test_under_a_panel_the_layers_to_filter_are_counted_and_its_choice_is_not_the_one_of_exploring():
+    asked, chosen = [], []
+    cards = types.SimpleNamespace(holder=lambda: "band", joined=False, sync=lambda: None,
+                                  list=types.SimpleNamespace(set_figures=chosen.append),
+                                  say_outcomes=lambda outcomes: None)
+    counts = types.SimpleNamespace(figures=lambda: {}, outcomes=lambda: {}, follow_select=lambda: None,
+                                   schedule=lambda: asked.append("counted"))
+    duo = types.SimpleNamespace(choice=types.SimpleNamespace(sync=lambda: None), _dock=types.SimpleNamespace(),
+                                _sync_export=lambda: None, filtering=cards, counts=counts)
+    native_duo.NativeDuo.sync(duo)
+    assert asked == ["counted"], "the relation in the band of the panels: what the panel chose is counted"
+    cards.holder = lambda: None
+    native_duo.NativeDuo.sync(duo)
+    assert asked == ["counted"]
+    button = types.SimpleNamespace(isChecked=lambda: True)
+    duo = types.SimpleNamespace(_dock=types.SimpleNamespace(**{native_duo.SELECT: button}), _chosen_here=False,
+                                cards=True, choice=types.SimpleNamespace(_covered=lambda: False),
+                                under_panel=lambda: True)
+    native_duo.NativeDuo._filter_from_here(duo)
+    assert duo._chosen_here is False, "the layers to filter opened under a panel: EXPLORING did not choose"
+
+
+def test_a_refresh_says_the_band_of_the_panels_again_once_over():
+    said = []
+    sections = types.SimpleNamespace(_has_tabs=lambda: True, together=lambda: False,
+                                     view=types.SimpleNamespace(update_criteria=lambda: said.append("criteria")))
+    duo = types.SimpleNamespace(_busy=False, _criteria_wanted=False, _sections=sections, _rows_edited=lambda: False,
+                                choice=types.SimpleNamespace(set_on=lambda on: None, sync=lambda: None))
+
+    moved = [True]
+
+    def place_filtering():
+        assert duo._busy
+        duo._criteria_wanted = duo._criteria_wanted or moved.pop() if moved else duo._criteria_wanted
+    for name in ("place_coverage", "_place_source", "_tell_exploring", "_place_export"):
+        setattr(duo, name, lambda: None)
+    duo._place_filtering = place_filtering
+    native_duo.NativeDuo.refresh(duo)
+    assert said == ["criteria"] and not duo._criteria_wanted and not duo._busy
+    native_duo.NativeDuo.refresh(duo)
+    assert said == ["criteria"], "nothing moved: nothing said again"
+
+
+def test_the_band_of_the_panels_says_the_numbers_of_filtering_it_holds():
+    cards = types.SimpleNamespace(joined=False, holder=lambda: "band", way=lambda: "replace",
+                                  outcomes_of=lambda way: [("shops", 48, 29), ("trees", 48, 12)] if way == "replace"
+                                  else [])
+    shops = types.SimpleNamespace(id=lambda: "S")
+    duo = types.SimpleNamespace(filtering=cards, counts=types.SimpleNamespace(total=lambda: "12 matching"),
+                                _dock=types.SimpleNamespace(current_layer=shops))
+    duo.lends_to_panels = lambda: native_duo.NativeDuo.lends_to_panels(duo)
+    matching = native_duo.NativeDuo.matching
+    assert matching(duo, ["S", "T"]) == ("12 matching", "shops: 48 → 29\ntrees: 48 → 12")
+    assert matching(duo, ["T"]) == ("", ""), "the source made another layer since: not the numbers of the panel"
+    cards.joined = True  # in the band of EXPLORING, which says them
+    assert matching(duo, ["S"]) == ("", "")
+    cards.joined, cards.holder = False, (lambda: None)  # on their rows
+    assert matching(duo, ["S"]) == ("", "")
+
+
+def test_the_numbers_come_to_the_band_of_the_panels_once_a_refresh_is_over():
+    said = []
+    view = types.SimpleNamespace(update_criteria=lambda: said.append("criteria"))
+    duo = types.SimpleNamespace(_busy=True, _criteria_wanted=False, _sections=types.SimpleNamespace(view=view))
+    native_duo.NativeDuo._say_to_panels(duo)
+    assert said == [] and duo._criteria_wanted
+    duo._busy = False
+    native_duo.NativeDuo._say_to_panels(duo)
+    assert said == ["criteria"]
+
+
 def test_the_cross_of_a_label_takes_that_feature_back_alone():
     calls = []
     picker = types.SimpleNamespace(checkedItems=lambda: [["Centre", 1], ["Port", 2]], uncheck_feature=calls.append)
@@ -481,6 +574,7 @@ def test_the_relation_goes_to_the_band_of_the_panels_while_a_panel_stands_above_
     view = types.SimpleNamespace(explorer=lambda: "module_m1", band=types.SimpleNamespace(form=lambda: None))
     duo = types.SimpleNamespace(cards=True, joined=False, _sections=types.SimpleNamespace(view=view),
                                 _rows_edited=lambda: False, _moved=lambda name: False)
+    duo.under_panel = lambda: native_duo.NativeDuo.under_panel(duo)
     assert native_duo.NativeDuo._panel_band(duo) is view.band
     duo.joined = True  # EXPLORING and FILTERING together: in the band of EXPLORING
     assert native_duo.NativeDuo._panel_band(duo) is None
