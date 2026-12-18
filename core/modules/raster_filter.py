@@ -84,6 +84,11 @@ def selection(text: str) -> Optional[RasterSelection]:
     return RasterSelection(band=band, minimum=low, maximum=high, zones=tuple(zones))
 
 
+def keeps_none(chosen: RasterSelection) -> bool:
+    """A choice of none of the classes: no pixel to keep, in a zone or not."""
+    return chosen.mode is RasterSelectionMode.CLASSES and not chosen.classes
+
+
 def text(chosen: Optional[RasterSelection]) -> str:
     """What ``chosen`` asks, in the words of a widget; ``OTHER`` when they cannot say it, "" for no selection."""
     if chosen is None:

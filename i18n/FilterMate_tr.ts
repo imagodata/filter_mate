@@ -10979,6 +10979,16 @@ MCP sunucusu açılsın mı?</translation>
         <source>The click is beside {layers}.</source>
         <translation>Tıklama {layers} katmanlarının yanında.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="928"/>
+        <source>{layer}: the choice keeps no pixel.</source>
+        <translation>{layer}: seçim hiç piksel tutmuyor.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="932"/>
+        <source>New layer “{name}”: {area}.</source>
+        <translation>Yeni katman “{name}”: {area}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

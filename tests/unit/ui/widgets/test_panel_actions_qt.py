@@ -446,7 +446,8 @@ def zoned(world, monkeypatch):
         tab = world.ctrl.tab(name)
         tab.layer_resolver = lambda row: raster if row.get("layer_id") == "R" else world.layer
         tab.isVisible = lambda: True
-    world.raster, world.drawer = raster, drawer
+    world.raster, world.drawer, world.pixels = raster, drawer, None
+    world.driver.raster_choice = lambda host_id, layer: world.pixels  # what the panels choose of the raster
     return world
 
 
@@ -588,11 +589,11 @@ def test_the_buttons_are_those_of_the_layers_as_soon_as_the_margin_shows(clouded
     assert tab.actions.tools() == ("zoom", "follow", "drop", "zone", "cut")
 
 
-def test_a_duo_of_a_raster_takes_the_pipette_and_the_zone_and_neither_chooses_nor_writes_features(zoned, monkeypatch):
+def test_a_duo_of_a_raster_takes_the_pipette_and_the_zone_and_writes_the_pixels_it_keeps(zoned, monkeypatch):
     tab, read = zoned.ctrl.tab("m1"), [zoned.raster]
     monkeypatch.setattr(zoned.module.PanelActions, "shown", lambda actions, module_id: list(read))
     zoned.actions.refresh()
-    assert tab.actions.tools() == ("zoom", "follow", "drop", "zone")
+    assert tab.actions.tools() == ("zoom", "follow", "drop", "zone", "layer")
     drop = tab.actions.buttons["drop"]
     assert drop.isEnabled() and drop.toolTip() == "Pipette: Height"
     zoned.vectors, read[:] = [zoned.layer], [zoned.layer, zoned.raster]  # features too
@@ -863,3 +864,145 @@ def test_the_pipette_and_the_section_share_their_tool_and_each_keeps_its_button(
     assert buttons["cut"].isChecked() and not buttons["drop"].isChecked()
     clouded.drawer.clicked.emit("point")
     assert row_of(clouded, "m1.w12")["at"] == 0.25 and row_of(clouded, "m1.w11")["chosen"] == [2, 3, 5, 6]
+
+
+# --- the choice of a raster, written to a layer -------------------------------------------------------------------
+
+def pixels_of(minimum=10.0, **fields):
+    """What the panels choose of a raster: its pixels of ``minimum`` and over."""
+    return importlib.import_module(PKG + ".core.modules.raster_filter").RasterSelection(band=1, minimum=minimum,
+                                                                                         **fields)
+
+
+@pytest.fixture
+def writing(zoned, monkeypatch):
+    """The pixels of the raster are read in tasks that wait to be told they are done."""
+    world, started, said, asked = zoned, [], [], []
+
+    def start(layer, selection, name, done):
+        if world.refused:
+            raise RuntimeError("no provider")
+        task = types.SimpleNamespace(layer_id=layer.id(), selection=selection, name=name, done=done, failure="",
+                                     canceled=False)
+        task.isCanceled, task.cancel = lambda: task.canceled, lambda: setattr(task, "canceled", True)
+        started.append(task)
+        return task
+
+    def raster_choice(host_id, layer):
+        asked.append(host_id)
+        return world.pixels
+
+    world.refused, world.gone = False, False
+    monkeypatch.setattr(world.module.raster_choice, "start", start)
+    world.driver.raster_choice = raster_choice
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    monkeypatch.setattr(feedback, "show_info", lambda text, *_args: said.append(("info", text)))
+    monkeypatch.setattr(feedback, "show_warning", lambda text, *_args: said.append(("warning", text)))
+    monkeypatch.setattr(world.ctrl._project, "mapLayer",
+                        lambda layer_id: world.raster if layer_id == "R" and not world.gone else None, raising=False)
+    added = []
+    monkeypatch.setattr(world.module.PanelActions, "_add", lambda actions, made, source: added.append((made, source)))
+    world.made = (types.SimpleNamespace(name=lambda: "Height, choice"), 4200.0)
+    monkeypatch.setattr(world.module.raster_choice, "layer_of", lambda task: world.made)
+    world.started, world.said, world.added, world.asked = started, said, added, asked
+    return world
+
+
+def test_the_pixels_a_duo_chooses_of_a_raster_are_written_to_a_layer(writing):
+    tab, button = writing.ctrl.tab("m1"), writing.ctrl.tab("m1").actions.buttons["layer"]
+    writing.actions.refresh()
+    assert not button.isEnabled() and button.toolTip() == "Nothing is chosen to write to a layer"
+    writing.pixels = pixels_of()
+    writing.actions.refresh()
+    assert button.isEnabled() and button.toolTip() == "Write the choice to a new layer: Height"
+    assert set(writing.asked) == {model.section_key("m1")}  # the choice of the panels of the duo
+    writing.actions.act("m1", "layer", False)
+    writing.actions.act("m1", "layer", False)  # asked again while its pixels are read: one layer
+    (task,) = writing.started
+    assert (task.layer_id, task.selection, task.name) == ("R", writing.pixels, "Height, choice")
+    task.done(task, True)
+    assert writing.added == [(writing.made[0], writing.raster)]
+    assert writing.said == [("info", "New layer “Height, choice”: 4\u202f200 m².")]
+    writing.made = (writing.made[0], 55_000.0)
+    writing.actions.act("m1", "layer", False)
+    writing.started[-1].done(writing.started[-1], True)
+    assert len(writing.started) == 2 and "layer" in tab.actions.tools()
+    assert writing.said[-1] == ("info", "New layer “Height, choice”: 5.5 ha.")
+
+
+def test_a_choice_of_no_pixel_writes_nothing(writing):
+    button = writing.ctrl.tab("m1").actions.buttons["layer"]
+    for nothing in (pixels_of(None), pixels_of(None, mode=importlib.import_module(
+            PKG + ".core.modules.raster_filter").RasterSelectionMode.CLASSES, zones=("Polygon ((0 0, 1 0, 1 1, 0 0))",))):
+        writing.pixels = nothing  # no bound; none of the classes, in a zone
+        writing.actions.refresh()
+        assert not button.isEnabled()
+        writing.actions.act("m1", "layer", False)
+    assert writing.started == []
+
+
+def test_a_choice_that_keeps_no_pixel_or_cannot_be_read_makes_no_layer_and_says_so(writing):
+    writing.pixels = pixels_of()
+    writing.made = (None, None)
+    writing.actions.act("m1", "layer", False)
+    writing.started[-1].done(writing.started[-1], True)
+    writing.actions.act("m1", "layer", False)
+    writing.started[-1].done(writing.started[-1], False)
+    assert writing.added == [] and writing.said == [("warning", "Height: the choice keeps no pixel."),
+                                                   ("warning", "Height: the layer could not be written.")]
+    writing.actions.act("m1", "layer", False)
+    task = writing.started[-1]
+    task.canceled = True  # the task manager of QGIS stops it
+    task.done(task, False)
+    assert len(writing.said) == 2  # not a failure to tell
+
+
+def test_a_choice_changed_while_it_is_read_is_read_again(writing):
+    writing.pixels = pixels_of(10.0)
+    writing.actions.act("m1", "layer", False)
+    writing.pixels = pixels_of(12.0)
+    writing.actions.act("m1", "layer", False)
+    old, new = writing.started
+    assert old.canceled and not new.canceled and new.selection == pixels_of(12.0)
+    old.done(old, False)
+    old.done(old, True)  # finished before it heard it was stopped: not heard either
+    assert writing.added == [] and writing.said == []
+    new.done(new, True)
+    assert len(writing.added) == 1
+
+
+def test_a_choice_read_for_another_project_or_a_raster_gone_is_not_written(writing):
+    writing.pixels = pixels_of()
+    writing.actions.act("m1", "layer", False)
+    task = writing.started[-1]
+    writing.actions.forget()  # its project is closed, another opened
+    assert task.canceled
+    task.done(task, True)
+    writing.actions.act("m1", "layer", False)
+    task = writing.started[-1]
+    writing.gone = True  # the raster removed while its pixels are read
+    task.done(task, True)
+    assert writing.added == [] and writing.said == []
+
+
+def test_a_raster_that_cannot_be_read_says_so_and_the_click_goes_on(writing):
+    writing.pixels, writing.refused = pixels_of(), True
+    assert writing.actions.write("m1") == []
+    assert writing.said == [("warning", "Height: the layer could not be written.")] and writing.started == []
+    writing.refused = False
+    writing.actions.act("m1", "layer", False)
+    assert len(writing.started) == 1
+
+
+def test_a_choice_read_for_panels_gone_is_not_written(writing):
+    writing.pixels = pixels_of()
+    writing.actions.act("m1", "layer", False)
+    task = writing.started[-1]
+    writing.actions.teardown()
+    assert task.canceled
+    writing.ctrl._closed = True
+    try:
+        task.done(task, True)
+    finally:
+        writing.ctrl._closed = False  # its panels are still taken down by the fixture: none left for the next tests
+    assert writing.added == [] and writing.said == []

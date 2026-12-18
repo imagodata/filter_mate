@@ -889,6 +889,11 @@ class WidgetsDriver(QObject):
         no choice."""
         return raster_filter.selection(raster_filter.joined(self._conditions(host_id, layer)))
 
+    def raster_choice(self, host_id, layer):
+        """What the panels choose of the raster ``layer`` with ``host_id``: the pixels its card shows, and that a layer
+        of the choice is drawn from (``RasterSelection``); None for no choice."""
+        return self._asked(host_id, layer)
+
     def _zones(self, host_id, layer):
         """The zones drawn for a raster in the panels of a duo."""
         chosen = self._asked(host_id, layer)

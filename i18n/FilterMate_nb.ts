@@ -10979,6 +10979,16 @@ Slå på MCP-serveren?</translation>
         <source>The click is beside {layers}.</source>
         <translation>Klikket ligger ved siden av {layers}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="928"/>
+        <source>{layer}: the choice keeps no pixel.</source>
+        <translation>{layer}: valget beholder ingen piksler.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="932"/>
+        <source>New layer “{name}”: {area}.</source>
+        <translation>Nytt lag «{name}»: {area}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

@@ -10979,6 +10979,16 @@ Bật máy chủ MCP?</translation>
         <source>The click is beside {layers}.</source>
         <translation>Vị trí nhấp nằm cạnh {layers}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="928"/>
+        <source>{layer}: the choice keeps no pixel.</source>
+        <translation>{layer}: lựa chọn không giữ lại điểm ảnh nào.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="932"/>
+        <source>New layer “{name}”: {area}.</source>
+        <translation>Lớp mới “{name}”: {area}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

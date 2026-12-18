@@ -10979,6 +10979,16 @@ Turn the MCP server on?</source>
         <source>The click is beside {layers}.</source>
         <translation>Το κλικ βρίσκεται δίπλα στα {layers}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="928"/>
+        <source>{layer}: the choice keeps no pixel.</source>
+        <translation>{layer}: η επιλογή δεν κρατά κανένα εικονοστοιχείο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="932"/>
+        <source>New layer “{name}”: {area}.</source>
+        <translation>Νέο επίπεδο «{name}»: {area}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

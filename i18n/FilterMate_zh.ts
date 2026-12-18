@@ -10979,6 +10979,16 @@ Turn the MCP server on?</source>
         <source>The click is beside {layers}.</source>
         <translation>点击位置在 {layers} 旁边。</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="928"/>
+        <source>{layer}: the choice keeps no pixel.</source>
+        <translation>{layer}：所选内容不保留任何像元。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="932"/>
+        <source>New layer “{name}”: {area}.</source>
+        <translation>新图层“{name}”：{area}。</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
