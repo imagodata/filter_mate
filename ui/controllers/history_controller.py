@@ -27,7 +27,7 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import replace
-from typing import Any, Callable, Dict, FrozenSet, List, Optional, Tuple
+from typing import Any, Callable, Dict, FrozenSet, List, Optional, Sequence, Tuple
 
 from qgis.core import QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer
@@ -41,8 +41,8 @@ from ...core.domain.history_timeline import (KIND_AGENT, KIND_COVERAGE, KIND_STE
                                              effects_before, gone_back_over, holding, last_of_panel, states_before,
                                              step_key, UndoFocus, agent_item, agent_turns_next, counts, cross_items,
                                              label_of, link, linked_pairs, lost_for_redo, made_at, map_before,
-                                             mark, of_panels, of_unfilter, redoable, timeline, UNFILTER_KEY,
-                                             vector_items, walkable, walked_together, went_back)
+                                             mark, of_panels, of_unfilter, redo_marks, redoable, timeline,
+                                             UNFILTER_KEY, vector_items, walkable, walked_together, went_back)
 from ..styles.mockup_design import plugin_is_dark, tokens
 from .compare_controller import PIN_COLOUR, pin_label
 from .history_tips import button_tip, history_name
@@ -417,10 +417,11 @@ class HistoryController(QObject):
     and Redo."""
 
     _turns_cache: Optional[tuple] = None  # (stacks_revision, read, what was computed from it) of the last ask
-    # What Redo lost in the one history of the custom panels, the dock and Unfilter (``redo_lost``): the newest step
-    # seen, and the steps undone before a newer one was made
+    # What tells the steps Redo lost in the one history of the custom panels, the dock and Unfilter (``redo_lost``):
+    # the newest step seen, and for each step undone the newest one known when it was (``redo_marks``; never changed
+    # in place)
     _seen: Tuple[float, int] = (0.0, 0)
-    _lost: FrozenSet[Any] = frozenset()
+    _marks: Dict[Any, Tuple[float, int]] = {}
 
     def __init__(self, dockwidget, integration=None, compare=None) -> None:
         super().__init__(dockwidget)
@@ -460,6 +461,8 @@ class HistoryController(QObject):
             self._separator = menu.addSeparator()
             self.history_action = menu.addAction(_tr("History…"))
             self.history_action.triggered.connect(self._open_from_compare)
+        # At once, before the refresh: a step just undone is marked before another one is made (``redo_marks``)
+        self._connect(getattr(dock, "undoRedoStateRequested", None), self._note_steps)
         self._connect(getattr(dock, "undoRedoStateRequested", None), self.schedule_refresh)
         self._connect(getattr(dock, "currentLayerChanged", None), self.schedule_refresh)
         self._connect(getattr(self._compare, "pinChanged", None), self.schedule_refresh)  # the line of the pin
@@ -598,6 +601,7 @@ class HistoryController(QObject):
         (``_with_agent_turns``). A go-back of this panel first, whatever is open (``_with_go_back``). The rule of the
         buttons, of their tooltips, of a click and of Ctrl+Z / Ctrl+Y (``FilterMateDockWidget.undo_walks_agent``,
         ``take_first``)."""
+        self._note_steps()  # whatever section is open: AGENT and EXPORTING read none of the stacks below
         return self._with_go_back(*self._section_focus())
 
     def _section_focus(self) -> Tuple[UndoFocus, bool]:
@@ -633,34 +637,70 @@ class HistoryController(QObject):
         return UndoFocus(KIND_VECTOR, undo, redo, undo_left, redo_left, title)
 
     def _unfilter_focus(self) -> UndoFocus:
-        """The clicks on Unfilter that no custom panel took (``UnfilterMenuController``)."""
+        """The clicks on Unfilter that no custom panel took (``UnfilterMenuController``). One that panels took a part
+        of is one step with theirs (``DuoActions.together_since``): counted once, with them."""
         from ...adapters.public_api.operations import _api_service
         history = _api_service().history
         undo, redo = history.undo_stack(UNFILTER_KEY), history.redo_stack(UNFILTER_KEY)
         redo_left = redoable(redo, self.redo_lost())
-        return UndoFocus(KIND_VECTOR, tuple(undo[-1:]), tuple(redo[-1:]) if redo_left else (), len(undo), redo_left)
+        joined = getattr(getattr(self._dock, "_fm_modules", None), "joined", None)
+        try:
+            with_undo, with_redo = joined(UNFILTER_KEY) if callable(joined) else ((), ())
+        except Exception:  # the count of the tooltips is a help
+            with_undo, with_redo = (), ()
+        return UndoFocus(KIND_VECTOR, tuple(undo[-1:]), tuple(redo[-1:]) if redo_left else (),
+                         sum(operation.op_id not in with_undo for operation in undo),
+                         sum(operation.op_id not in with_redo for operation in redo[len(redo) - redo_left:]))
 
     def redo_lost(self) -> FrozenSet[Any]:
         """The steps undone that Redo no longer takes in the one history of the custom panels, the filters of the dock
-        and the clicks on Unfilter (``lost_for_redo``): undone before another step was made in any of them. Read at
-        each ask, from their stacks: ``DuoActions`` asks it too, for the panels."""
-        self._seen, self._lost = lost_for_redo(*self._one_history(), self._seen, self._lost)
-        return self._lost
+        and the clicks on Unfilter (``lost_for_redo``): undone before another step was made in any of those Undo and
+        Redo walk now (``_view``). Read at each ask, from their stacks: ``DuoActions`` asks it too, for the panels."""
+        common, views = self._one_history()
+        parts = (common, *views.values())
+        self._seen, self._marks = redo_marks([ref for done, _undone in parts for ref in done],
+                                             [ref for _done, undone in parts for ref in undone],
+                                             self._seen, self._marks)
+        done, undone = views.get(self._view(), ((), ()))
+        return lost_for_redo([*common[0], *done], [*common[1], *undone], self._marks)
 
-    def _one_history(self) -> Tuple[List[Any], List[Any]]:
-        """Every step applied, and every step undone, of the custom panels, of the filters of the dock (vector, raster /
-        point cloud) and of the Unfilter button: those Undo and Redo walk as one (``walked_together``). Not the turns
-        of the agent, which keep their own rules (``_with_agent_turns``)."""
+    def _note_steps(self, *_args) -> None:
+        """The stacks are read (``redo_lost``) whatever asks: a step undone is marked when it is, and not at the next
+        ask of a section that walks it."""
+        try:
+            self.redo_lost()
+        except Exception:  # whatever a history raises: Redo keeps what it had
+            logger.debug("History: steps undone not marked", exc_info=True)
+
+    def _view(self) -> Optional[str]:
+        """Which filters of the dock Undo and Redo walk with the custom panels and Unfilter (``_dock_focus``): the id
+        of the current raster / point cloud source, "" for the vector filters; None for a source that went."""
+        coverage = self._coverage()
+        layer = getattr(coverage, "active_layer", None) if coverage is not None else None
+        if layer is None:
+            return ""
+        try:
+            return layer.id()
+        except RuntimeError:
+            return None
+
+    def _one_history(self) -> Tuple[Tuple[List[Any], List[Any]], Dict[str, Tuple[List[Any], List[Any]]]]:
+        """Every step applied, and every step undone, that Undo and Redo walk as one (``walked_together``): those of
+        the custom panels and of the Unfilter button, walked whatever the layer; then, for each view (``_view``), the
+        filters of the dock walked with them there: the vector ones, or those of one raster / point cloud source. Not
+        the turns of the agent, which keep their own rules (``_with_agent_turns``)."""
         from ...core.services.cross_filter_service import get_cross_filter_service
         from ...adapters.public_api.operations import _api_service
         app = self._app()
         vector = getattr(app, "history_manager", None) if app is not None else None
-        done, undone = (list(vector.get_undo_stack()), list(vector.get_redo_stack())) if vector is not None else ([], [])
+        views = {"": (list(vector.get_undo_stack()), list(vector.get_redo_stack())) if vector is not None else ([], [])}
         cross, api = get_cross_filter_service().history, _api_service().history
-        for history, key in [*((cross, key) for key in cross.sources()), (api, UNFILTER_KEY)]:
-            done += history.undo_stack(key)
-            undone += history.redo_stack(key)
-        return done, undone
+        common = (list(api.undo_stack(UNFILTER_KEY)), list(api.redo_stack(UNFILTER_KEY)))
+        for key in cross.sources():
+            done, undone = common if key.startswith(PANEL_KEY_PREFIX) else views.setdefault(key, ([], []))
+            done += cross.undo_stack(key)
+            undone += cross.redo_stack(key)
+        return common, views
 
     def _with_agent_in_view(self, own: UndoFocus) -> UndoFocus:
         """``own``, the steps of the panels AGENT stands over, with those of the agent as one history: both are in
@@ -938,27 +978,90 @@ class HistoryController(QObject):
             following = history.peek_redo() if history is not None else None
         return following is not None and step_key(following) in self.redo_lost()
 
-    def _take_unfilter(self, undo: bool, operation) -> None:
-        """Undo (``undo``) or Redo of a click on Unfilter: its layers as they were, but those changed since."""
+    def _take_unfilter(self, undo: bool, operation, alone: bool = False, said: Sequence[str] = ()) -> bool:
+        """Undo (``undo``) or Redo of a click on Unfilter: its layers as they were, but those changed since. What the
+        same click took from custom panels follows, as one step (``DuoActions.take_with``).
+
+        Args:
+            alone: The steps of the panels are taken already (``take_unfilter_of``).
+            said: Their words, said with those of the click.
+
+        Returns:
+            False when nothing was tried: FilterMate is busy, or a panel of the click is.
+        """
         busy = self._busy()
         if busy:
             self._say(busy, warning=True)
-            return
+            return False
+        modules = None if alone else getattr(self._dock, "_fm_modules", None)
+        take_with, op_id = getattr(modules, "take_with", None), getattr(operation, "op_id", None)
+        if callable(take_with) and modules.ready_with(UNFILTER_KEY, op_id) is False:
+            return False  # said there
         from ...adapters.public_api.operations import _api_service
         service = _api_service()
         restored = (service.undo if undo else service.redo)(UNFILTER_KEY)
-        if not restored and not service.last_skipped:  # its layers all gone since: nothing changed, the step taken
-            label = label_of(operation)
+        skipped = list(service.last_skipped)
+        try:
+            taken = list(take_with(UNFILTER_KEY, op_id, undo) or ()) if callable(take_with) else []
+        except Exception:  # the click is taken: the steps of the panels stay next
+            logger.warning("History: steps of the panels not taken with Unfilter", exc_info=True)
+            taken = []
+        label = label_of(operation)
+        labels = [*said, *(text for _id, text in sorted(taken)), *([label] if label else [])]  # as they were made
+        if not restored and not skipped and not taken and not said:
+            # Its layers all gone since: nothing changed, the step taken
             text = _agent_tr("Nothing to restore.") if undo else _agent_tr("Nothing to redo.")
             self._say(f"{label}: {text}" if label else text)
             self._after_change()
-            return
-        text = (_tr("Undone: {}") if undo else _tr("Done again: {}")).format(label_of(operation))
-        if service.last_skipped:
-            text += " " + _agent_tr("Changed since, left as is: {}.").format(", ".join(service.last_skipped))
-        self._say(text, warning=bool(service.last_skipped))
+            return True
+        text = (_tr("Undone: {}") if undo else _tr("Done again: {}")).format(together(labels))
+        if skipped:
+            text += " " + _agent_tr("Changed since, left as is: {}.").format(", ".join(skipped))
+        self._say(text, warning=bool(skipped))
         self._reload_exploring(restored)
         self._after_change()
+        return True
+
+    def take_unfilter_of(self, op_id: int, undo: bool, said: Sequence[str] = ()) -> bool:
+        """The click on Unfilter that made the operation ``op_id`` follows the steps of the custom panels it was made
+        with, just undone (redone) from the bar (``DuoActions.act``): when it is the next one of its history, and
+        Redo did not lose it. ``said``: the words of those steps, for one message. True when it was taken."""
+        from ...adapters.public_api.operations import _api_service
+        history = _api_service().history
+        operation = history.peek_undo(UNFILTER_KEY) if undo else history.peek_redo(UNFILTER_KEY)
+        if operation is None or getattr(operation, "op_id", None) != op_id:
+            return False
+        if not undo and step_key(operation) in self.redo_lost():
+            return False
+        return self._take_unfilter(undo, operation, alone=True, said=said)
+
+    def _click_words(self, refs: Sequence[Any], undo: bool) -> List[str]:
+        """The words of what a click on Undo (``undo``) or Redo takes with the steps of the panels, or the click on
+        Unfilter, ``refs``: what the same click made in the other history goes with them (``DuoActions.take_with``,
+        ``take_unfilter_of``), and the tooltip says it all, in the order it was made."""
+        modules = getattr(self._dock, "_fm_modules", None)
+        if of_unfilter(refs):
+            words = [label_of(refs[0])]
+            said_with = getattr(modules, "said_with", None)
+            try:
+                return [*(said_with(UNFILTER_KEY, refs[0].op_id, undo) if callable(said_with) else ()), *words]
+            except Exception:  # the tooltip is a help: the click says its own words
+                logger.debug("History: words of the panels not read", exc_info=True)
+                return words
+        words = [label_of(ref) for ref in sorted(refs, key=lambda ref: ref.op_id)]
+        click_of = getattr(modules, "click_of", None)
+        try:
+            op_id = click_of(UNFILTER_KEY, [ref.op_id for ref in refs]) if callable(click_of) else None
+            if op_id is None:
+                return words
+            from ...adapters.public_api.operations import _api_service
+            history = _api_service().history
+            click = history.peek_undo(UNFILTER_KEY) if undo else history.peek_redo(UNFILTER_KEY)
+            if getattr(click, "op_id", None) == op_id and (undo or step_key(click) not in self.redo_lost()):
+                return [*words, label_of(click)]
+        except Exception:
+            logger.debug("History: words of the click on Unfilter not read", exc_info=True)
+        return words
 
     def _reload_exploring(self, restored) -> None:
         """The lists of EXPLORING follow the filter put back on the layer they read, as after Undo and Redo of
@@ -1052,8 +1155,8 @@ class HistoryController(QObject):
             back = (getattr(refs[0], "went_back_before", "") if refs and focus.history_of(undo) == KIND_AGENT
                     and went_back(refs[0]) else None)
             try:
-                label = (together(label_of(ref) for ref in sorted(refs, key=lambda ref: ref.op_id))
-                         if of_panels(refs) else label_of(refs[0]) if refs else "")
+                label = (together(self._click_words(refs, undo)) if of_panels(refs) or of_unfilter(refs)
+                         else label_of(refs[0]) if refs else "")
                 button.setToolTip(button_tip(undo, label, focus.history_of(undo),
                                              focus.undo_left if undo else focus.redo_left, focus.source_of(undo),
                                              available=bool(refs), went_back=back,

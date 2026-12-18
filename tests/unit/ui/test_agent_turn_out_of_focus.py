@@ -15,7 +15,7 @@ import sys
 import types
 from dataclasses import replace
 from datetime import datetime
-from typing import Any, FrozenSet, List, Optional, Tuple
+from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Tuple
 from unittest.mock import MagicMock
 
 import pytest
@@ -24,7 +24,8 @@ from core.domain.compare_states import together
 from core.domain.history_timeline import (KIND_AGENT, KIND_COVERAGE, KIND_VECTOR, PANEL_KEY_PREFIX, TimelineItem,
                                           UndoFocus, agent_turns_next, back_first, changed_layers, cross_items,
                                           gone_back_over, holding, label_of, lost_for_redo, made_at, of_panels,
-                                          of_unfilter, redoable, step_key, timeline, UNFILTER_KEY, vector_items,
+                                          of_unfilter, redo_marks, redoable, step_key, timeline, UNFILTER_KEY,
+                                          vector_items,
                                           walkable, walked_together, went_back)
 
 pytestmark = pytest.mark.unit
@@ -37,8 +38,9 @@ _DOCK = ("agent_has_focus", "agent_turn_may_follow", "undo_walks_agent", "_agent
          "show_panel_steps_state")
 _HISTORY = ("focus", "_section_focus", "_panels_focus", "_unfilter_focus", "walks", "agent_walk", "_with_agent_turns",
             "_agent_focus", "agent_turns_left", "_memo", "_with_go_back", "_backs_first", "_api_items", "_unfrozen",
-            "_refusal", "take_first", "_take_unfilter", "_reload_exploring", "redo_lost", "_one_history", "_dock_redoes_lost",
-            "_with_agent_in_view", "_coverage")
+            "_refusal", "take_first", "_take_unfilter", "take_unfilter_of", "_reload_exploring", "redo_lost",
+            "_note_steps", "_view", "_one_history", "_dock_redoes_lost", "_with_agent_in_view", "_coverage",
+            "_click_words")
 # The filters of the dock as the controller reads them, with ``World(read_dock=True)``: the vector history of the app
 _DOCK_FOCUS = ("_dock_focus", "_vector_focus")
 
@@ -77,7 +79,9 @@ def api(monkeypatch):
     stacks = {KEY: ("undo", "redo"), UNFILTER_KEY: ("unfiltered", "unfiltered_redo")}
     history = types.SimpleNamespace(
         undo_stack=lambda key: list(getattr(holder, stacks[key][0])) if key in stacks else [],
-        redo_stack=lambda key: list(getattr(holder, stacks[key][1])) if key in stacks else [])
+        redo_stack=lambda key: list(getattr(holder, stacks[key][1])) if key in stacks else [],
+        peek_undo=lambda key: (getattr(holder, stacks[key][0]) or [None])[-1],
+        peek_redo=lambda key: (getattr(holder, stacks[key][1]) or [None])[-1])
 
     def unfilter_step(source, target):
         def step(key):  # CrossFilterService.undo / redo: the layers restored, none when they all went since
@@ -154,6 +158,7 @@ class World:
                                 of_panels=of_panels, walked_together=walked_together, PANELS="panels",
                                 of_unfilter=of_unfilter, UNFILTER_KEY=UNFILTER_KEY, UNFILTER="unfilter",
                                 lost_for_redo=lost_for_redo, made_at=made_at, redoable=redoable, walkable=walkable,
+                                redo_marks=redo_marks, together=together, Dict=Dict, Sequence=Sequence,
                                 __package__=f"{_PKG}.ui.controllers")
         dock_focus_ns = _functions("ui/controllers/history_controller.py", "HistoryController", _DOCK_FOCUS,
                                    UndoFocus=UndoFocus, KIND_VECTOR=KIND_VECTOR, KIND_COVERAGE=KIND_COVERAGE,
@@ -169,7 +174,7 @@ class World:
         self.cross = api.cross  # the cross histories (a raster, a custom panel): key -> (undo stack, redo stack)
         self.elsewhere = []  # what the API recorded (an Unfilter of the bubble): not listed
         self.history = history = types.SimpleNamespace(_dock=dock, _chat=lambda: dock._agent_chat, _integration=None,
-                                                       _seen=(0.0, 0), _lost=frozenset())
+                                                       _seen=(0.0, 0), _marks={})
         # The vector history of the app (FilterMateApp.history_manager), the one the dock undoes
         self.app = types.SimpleNamespace(_undo_redo_handler=object(), history_manager=types.SimpleNamespace(
             get_undo_stack=lambda: list(self.vector), get_redo_stack=lambda: list(self.vector_redo),
@@ -820,7 +825,8 @@ def test_the_tooltips_say_what_the_click_does(api, monkeypatch, chat, case):
     namespace = _functions("ui/controllers/history_controller.py", "HistoryController", ("_show_tips",),
                            UndoFocus=UndoFocus, KIND_AGENT=KIND_AGENT, UNDO_BUTTON="pushButton_action_undo_filter",
                            REDO_BUTTON="pushButton_action_redo_filter", button_tip=tips.button_tip,
-                           label_of=label_of, went_back=went_back, of_panels=of_panels, together=together)
+                           label_of=label_of, went_back=went_back, of_panels=of_panels, together=together,
+                           of_unfilter=of_unfilter)
     focus = world.history.focus()
     namespace["_show_tips"](world.history, focus)
     tip = shown[0].split("\n")
@@ -1085,7 +1091,8 @@ def test_with_agent_open_the_tooltip_says_the_go_back_comes_first_only_when_it_d
     namespace = _functions("ui/controllers/history_controller.py", "HistoryController", ("_show_tips",),
                            UndoFocus=UndoFocus, KIND_AGENT=KIND_AGENT, UNDO_BUTTON="pushButton_action_undo_filter",
                            REDO_BUTTON="pushButton_action_redo_filter", button_tip=tips.button_tip,
-                           label_of=label_of, went_back=went_back, of_panels=of_panels, together=together)
+                           label_of=label_of, went_back=went_back, of_panels=of_panels, together=together,
+                           of_unfilter=of_unfilter)
     focus = world.history.focus()
     assert focus.undo == (api.undo[-1],)
     namespace["_show_tips"](world.history, focus)
@@ -1355,3 +1362,150 @@ def test_agent_open_over_a_panel_the_newest_of_a_filter_of_the_dock_and_a_turn_i
     api.undo = [turn(250, "turn")]
     focus = world.history.focus()
     assert focus.history_of(True) == KIND_AGENT and tuple(focus.undo) == (api.undo[-1],)
+
+
+# --- what each view walks; a click on Unfilter that panels took a part of ---------------------------------------
+
+@pytest.mark.parametrize("panel", [True, False])
+def test_an_operation_on_a_raster_takes_nothing_from_redo_of_the_vector_filters(api, monkeypatch, panel):
+    """2026-12-18 (review): every raster and point cloud source was read as one history with the vector filters, though
+    the buttons walk the current source only: a filter of a raster took Redo from a vector filter undone before it."""
+    world = _one_history(api, monkeypatch, panel)
+    undone = filter_on(200, "D")
+    world.vector_redo.append(undone)
+    assert world.history.focus().redo == (undone,)
+    world.cross["dem"] = ([step_on(300, "R", "dem", key="dem")], [])  # not walked from the vector layer
+    focus = world.history.focus()
+    assert focus.redo == (undone,) and focus.redo_left == 1 and world.history._dock_redoes_lost() is False
+    world.cross[PANEL][0].append(step_on(400, "P2", "roads"))  # a step of a panel is walked from everywhere
+    assert world.history.focus().redo == () and world.history._dock_redoes_lost() is True
+
+
+def test_a_raster_as_the_current_source_walks_its_own_operations_with_the_panels(api, monkeypatch):
+    """The other way round: with the raster current, its operations are what the vector filters are elsewhere. A
+    step of a panel undone before one of them is lost there, and there only."""
+    world = _one_history(api, monkeypatch, True)
+    lost = step_on(100, "P", "roads")
+    world.cross[PANEL][1].append(lost)
+    assert world.history.redo_lost() == frozenset()
+    world.cross["dem"] = ([step_on(300, "R", "dem", key="dem")], [])
+    assert world.history.redo_lost() == frozenset()  # the vector layer is current: the raster is not walked
+    world.history._view = lambda: "dem"
+    assert world.history.redo_lost() == {step_key(lost)}
+    world.history._view = lambda: None  # a source that went: what is walked from everywhere only
+    assert world.history.redo_lost() == frozenset()
+
+
+def _click_with_a_panel(world, api):
+    """A click on Unfilter in the menu, two layers: the panel gave back Roads, the button cleared Towns. The panels
+    know both as one click (``DuoActions.together_since``)."""
+    held, click = step_on(100, "Places: Unfilter Roads", "roads"), _unfilter_on(101, "Unfilter: Towns", "towns")
+    world.cross[PANEL][0].append(held)
+    api.unfiltered = [click]
+    modules, asked = world.dock._fm_modules, []
+
+    def take_with(key, op_id, undo):
+        asked.append((key, op_id, undo))
+        done, undone = world.cross[PANEL]
+        (undone if undo else done).append((done if undo else undone).pop())
+        return [(held.op_id, held.description)]
+    modules.take_with = take_with
+    modules.ready_with = lambda key, op_id: True
+    modules.joined = lambda key: tuple({click.op_id} if held in stack else set() for stack in world.cross[PANEL])
+    modules.said_with = lambda key, op_id, undo: (
+        [held.description] if op_id == click.op_id and held in world.cross[PANEL][not undo] else [])
+    modules.click_of = lambda key, op_ids: click.op_id if held.op_id in op_ids else None
+    return held, click, asked
+
+
+def test_a_click_on_unfilter_that_a_panel_took_a_part_of_is_one_step_of_undo(api, monkeypatch):
+    """2026-12-18 (review): several layers chosen in the menu of Unfilter, one of them held by a panel: two steps of
+    Undo. One click, one step: Undo takes the click first, the newest, and the step of the panel follows."""
+    world = _one_history(api, monkeypatch, True)
+    held, click, asked = _click_with_a_panel(world, api)
+    focus = world.history.focus()
+    assert focus.undo == (click,) and focus.undo_left == 1  # counted once, with the step of the panel
+    world.dock.launchTaskEvent(None, "undo")
+    assert asked == [(UNFILTER_KEY, click.op_id, True)]
+    assert api.unfiltered == [] and world.cross[PANEL] == ([], [held])
+    assert world.messages[-1] == ("info", "Undone: Places: Unfilter Roads · Unfilter: Towns")
+    focus = world.history.focus()
+    assert focus.redo == (held,) and focus.redo_left == 1 and world.history.walks()[1] == ("panels", True)
+
+
+def test_redo_of_the_step_of_the_panel_brings_the_click_on_unfilter_made_with_it(api, monkeypatch):
+    """Redo takes the oldest step undone, the one of the panel (``DuoActions.act``), which asks for the click that
+    was made with it: said together, and only when it is the next one of its history."""
+    world = _one_history(api, monkeypatch, True)
+    click = _unfilter_on(101, "Unfilter: Towns", "towns")
+    api.unfiltered_redo = [click]
+    assert world.history.take_unfilter_of(999, False) is False and api.unfiltered == []  # the click of other steps
+    assert world.history.take_unfilter_of(click.op_id, True) is False  # undone already: nothing to undo
+    assert world.history.take_unfilter_of(click.op_id, False, ("Places: Unfilter Roads",)) is True
+    assert api.unfiltered == [click]
+    assert world.messages[-1] == ("info", "Done again: Places: Unfilter Roads · Unfilter: Towns")
+
+
+def test_the_click_on_unfilter_lost_for_redo_does_not_follow_the_panels(api, monkeypatch):
+    world = _one_history(api, monkeypatch, True)
+    click = _unfilter_on(101, "Unfilter: Towns", "towns")
+    api.unfiltered_redo = [click]
+    world.history.redo_lost()  # seen undone
+    world.vector.append(filter_on(300, "D"))  # a filter made since
+    assert world.history.take_unfilter_of(click.op_id, False) is False and api.unfiltered == []
+
+
+def test_undo_of_the_click_waits_for_the_panel_that_took_a_part_of_it(api, monkeypatch):
+    """A panel of the click at work: nothing is undone, half a click would be (``DuoActions.ready_with`` says why)."""
+    world = _one_history(api, monkeypatch, True)
+    held, click, asked = _click_with_a_panel(world, api)
+    world.dock._fm_modules.ready_with = lambda key, op_id: False
+    world.dock.launchTaskEvent(None, "undo")
+    assert api.unfiltered == [click] and world.cross[PANEL] == ([held], []) and asked == []
+
+
+def test_a_step_undone_is_marked_whatever_section_is_open(api, monkeypatch):
+    """2026-12-18 (review): AGENT open, or EXPORTING, nothing read the stacks: a step undone then, and a filter made
+    before FILTERING showed again, left Redo with the step. Any ask of the bar marks it."""
+    world = _one_history(api, monkeypatch, False)
+    filtering, world.history._own_focus = world.history._own_focus, lambda: UndoFocus()  # EXPORTING: nothing walked
+    lost = step_on(100, "P", "roads")
+    world.cross[PANEL][1].append(lost)  # undone from the banner of the panels window
+    assert world.history.focus().redo == ()
+    world.vector.append(filter_on(300, "D"))
+    world.history._own_focus = filtering
+    focus = world.history.focus()
+    assert focus.redo == () and step_key(lost) in world.history.redo_lost()
+
+
+def test_the_tooltips_say_the_whole_click_on_unfilter_a_panel_took_a_part_of(api, monkeypatch):
+    """One click, one step, one tooltip: Undo enters by the click of the button and Redo by the step of the panel,
+    and each named its own half only."""
+    world = _one_history(api, monkeypatch, True)
+    held, click, _asked = _click_with_a_panel(world, api)
+    shown = []
+    button = types.SimpleNamespace(setToolTip=shown.append)
+    world.dock.pushButton_action_undo_filter, world.dock.pushButton_action_redo_filter = button, button
+    show = _functions("ui/controllers/history_controller.py", "HistoryController", ("_show_tips",),
+                      UndoFocus=UndoFocus, KIND_AGENT=KIND_AGENT, UNDO_BUTTON="pushButton_action_undo_filter",
+                      REDO_BUTTON="pushButton_action_redo_filter", button_tip=_tips().button_tip, label_of=label_of,
+                      went_back=went_back, of_panels=of_panels, together=together,
+                      of_unfilter=of_unfilter)["_show_tips"]
+    show(world.history, world.history.focus())
+    assert shown[0].split("\n")[0] == "Undo: Places: Unfilter Roads · Unfilter: Towns"
+    said_with, world.dock._fm_modules.said_with = world.dock._fm_modules.said_with, MagicMock(side_effect=RuntimeError)
+    del shown[:]
+    show(world.history, world.history.focus())
+    assert shown[0].split("\n")[0] == "Undo: Unfilter: Towns"  # a help: the click says its own words
+    world.dock._fm_modules.said_with = said_with
+    world.dock.launchTaskEvent(None, "undo")
+    api.unfiltered_redo = [click]
+    del shown[:]
+    focus = world.history.focus()
+    assert focus.redo == (held,)
+    show(world.history, focus)
+    assert shown[1].split("\n")[0] == "Redo: Places: Unfilter Roads · Unfilter: Towns"
+    world.vector.append(filter_on(300, "D"))  # a filter made since: Redo lost the step of the panel and the click
+    del shown[:]
+    show(world.history, world.history.focus())
+    assert shown[1].split("\n")[0] == "Nothing to redo."

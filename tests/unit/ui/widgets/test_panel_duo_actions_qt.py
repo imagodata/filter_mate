@@ -19,7 +19,7 @@ class Histories:
 
     def add(self, name):
         self.number += 1
-        self.done.setdefault(name, []).append(types.SimpleNamespace(op_id=self.number))
+        self.done.setdefault(name, []).append(types.SimpleNamespace(op_id=self.number, description=f"step of {name}"))
         self.undone[name] = []
 
     def steps(self, name):
@@ -392,6 +392,159 @@ def test_nothing_is_released_while_an_operation_is_under_way(duo):
         assert duo.ctrl.release(["L"], names=["m1"]) == {"L"} and duo.ran == []
     finally:
         duo.ctrl._feedback = None
+
+
+def test_a_panel_being_edited_keeps_its_layers_and_one_that_fails_leaves_them_to_the_button(duo, monkeypatch):
+    """2026-12-18 (review): a panel that could not take its conditions back counted its layers as given back all the
+    same, and the click did nothing more. Being edited, it says so and they stay; failed, or without its page, they
+    are the button's to clear."""
+    _filters(duo, m1="L", m2="V")
+    answers = {"m1": None, "m2": types.SimpleNamespace(error="refused")}
+    monkeypatch.setattr(duo.ctrl, "run", lambda module_id, command, **_more: answers[module_id])
+    assert duo.ctrl.release(["L"], names=["m1"]) == {"L"}
+    assert duo.ctrl.release(["V"], names=["m2"]) == set()
+    page, asked = duo.ctrl.tab, []
+    monkeypatch.setattr(duo.ctrl, "tab", lambda name: None if name == "m1" else page(name))
+    monkeypatch.setattr(duo.ctrl, "run", lambda module_id, command, **_more: asked.append(module_id))
+    assert duo.ctrl.release(["L"], names=["m1"]) == set() and asked == []
+
+
+# --- the steps of one click: several duos, the Unfilter button, the passes a panel asks by itself -----------------
+
+KEY = "filtermate_unfilter"
+
+
+def test_a_larger_group_takes_in_the_groups_it_holds(duo):
+    duos = duo.ctrl._duos
+    duos._together({"m1": 1, "m2": 2})
+    duos._together({"m1": 5, "m2": 6})
+    duos._together({"m1": 1, "m2": 2, "m3": 3})
+    assert duos._groups == [{"m1": 5, "m2": 6}, {"m1": 1, "m2": 2, "m3": 3}]
+    duos._together({"m3": 9})  # one step alone is no group
+    assert len(duos._groups) == 2
+
+
+def test_clear_of_the_band_is_one_step_of_undo_however_many_panels_it_resets(duo, told, monkeypatch):
+    """2026-12-18 (review): « Clear » reset each duo in its turn, one step of Undo for each."""
+    modules = duo.ctrl.modules()
+    duo.ctrl.save(model.changed_module(model.with_module(modules, model.copy_module(modules, "m1", "Third")), "m3",
+                                       place="top"))
+    choose(duo, "m2", 5)
+    choose(duo, "m3", 4)
+    plain = duo.ctrl.run
+    monkeypatch.setattr(duo.ctrl, "run", lambda module_id, command, confirmed=False: plain(
+        module_id, "unfilter" if command == "reset" else command))
+    told.clear("module_m2")
+    assert sorted(name for name, _command in duo.ran) == ["m1", "m2", "m3"]
+    assert [sorted(group) for group in duo.ctrl._duos._groups] == [["m1", "m2", "m3"]]
+    assert duo.ctrl._duos.clicks("m1") == (1, 0)
+    duo.ran.clear()
+    duo.ctrl.act("m1", "undo")
+    assert sorted(duo.ran) == [("m1", "undo"), ("m2", "undo"), ("m3", "undo")]
+    assert duo.ctrl._duos.clicks("m1") == (0, 1)
+
+
+def test_the_band_is_busy_while_a_panel_asks_about_its_large_targets(duo, told):
+    duo.ctrl._confirming = object()
+    try:
+        assert told.is_busy()
+    finally:
+        duo.ctrl._confirming = None
+
+
+def _click_of_the_menu(duo):
+    """The panel m1 gave back its layer (its step 1), the button cleared another one (its operation 7)."""
+    duos = duo.ctrl._duos
+    _filters(duo, m1="L")
+    marks = duos.marks()
+    duo.ctrl.release(["L"], names=["m1"])
+    duos.together_since(marks, {KEY: 7})
+    duo.ran.clear()
+    return duos
+
+
+def test_the_click_on_unfilter_and_the_step_of_the_panel_it_was_made_with_are_taken_together(duo):
+    """2026-12-18 (review): one click in the menu of Unfilter, two steps of Undo. Undo enters by the click, the
+    newest (``HistoryController._take_unfilter``): the step of the panel follows."""
+    duos = _click_of_the_menu(duo)
+    assert duos._groups == [{"m1": 1, KEY: 7}]
+    assert duos.made_with(KEY, 7) == {"m1": 1} and duos.made_with(KEY, 8) == {} and duos.made_with(KEY, None) == {}
+    assert duos.joined(KEY) == ({7}, set()) and duos.clicks("m1") == (1, 0)
+    assert duos.ready_with(KEY, 7) is True
+    duos.take_with(KEY, 7, True)
+    assert duo.ran == [("m1", "undo")] and duos.joined(KEY) == (set(), {7})
+    assert duos.take_with(KEY, 7, True) == [] and len(duo.ran) == 1  # no longer the next step of the panel
+    duos.take_with(KEY, 7, False)
+    assert duo.ran[-1] == ("m1", "redo")
+
+
+def test_the_tooltip_reads_the_words_of_the_whole_click(duo):
+    """``HistoryController._click_words``: from the click of the button, the words of the steps of the panels it
+    takes with it; from the steps of the panels, the click they were made with."""
+    duos = _click_of_the_menu(duo)
+    assert duos.click_of(KEY, [1]) == 7 and duos.click_of(KEY, [2, 9]) is None and duos.click_of(KEY, []) is None
+    said = duos.said_with(KEY, 7, True)
+    assert said == ["step of m1"] == duo.ctrl.said_with(KEY, 7, True)
+    assert duos.said_with(KEY, 7, False) == [] and duos.said_with(KEY, 8, True) == []  # nothing undone; another click
+    duos.take_with(KEY, 7, True)
+    assert duos.said_with(KEY, 7, True) == [] and duos.said_with(KEY, 7, False) == said
+    assert duo.ctrl.click_of(KEY, [1]) == 7
+
+
+def test_the_step_of_the_panel_undone_alone_leaves_the_click_alone(duo):
+    """The banner of the panels window took the step of the panel back: the click of the button, undone after it,
+    finds nothing to take with it."""
+    duos = _click_of_the_menu(duo)
+    duo.ctrl.run("m1", "undo")
+    duo.ran.clear()
+    assert duos.take_with(KEY, 7, True) == [] and duo.ran == []
+
+
+def test_a_panel_at_work_keeps_the_click_from_being_half_undone(duo):
+    duos = _click_of_the_menu(duo)
+    duo.ctrl._feedback = object()
+    try:
+        assert duos.ready_with(KEY, 7) is False and duos.ready_with(KEY, 8) is True
+        assert duos.take_with(KEY, 7, True) == [] and duo.ran == []
+    finally:
+        duo.ctrl._feedback = None
+
+
+def test_redo_of_the_step_of_the_panel_asks_for_the_click_made_with_it(duo, monkeypatch):
+    """Redo enters by the step of the panel, the oldest one undone (``act``): the click of the button follows, and
+    says them both (``HistoryController.take_unfilter_of``)."""
+    duos, asked = _click_of_the_menu(duo), []
+    history = types.SimpleNamespace(redo_lost=lambda: frozenset(), take_unfilter_of=lambda op_id, undo, said: (
+        asked.append((op_id, undo, said)) or True))
+    monkeypatch.setattr(duo.ctrl._dock, "_history_controller", lambda: history, raising=False)
+    duos.take_with(KEY, 7, True)
+    duo.ctrl.act("m1", "redo")
+    assert duo.ran[-1] == ("m1", "redo") and asked == [(7, False, ())]
+    duo.history.add("m2")  # a step of no click of the button
+    duo.ctrl.act("m1", "undo")
+    assert len(asked) == 1
+
+
+def test_the_passes_one_gesture_asks_of_two_panels_are_one_step_of_undo(duo):
+    """2026-12-18 (review): a choice the card of the other panel follows asked for the pass of both, and Undo took
+    them one by one."""
+    duos, lot = duo.ctrl._duos, {}
+    duos.asked("m1", lot)
+    assert duos.lot("m1") is lot and duos.lot("m2") is None
+    duo.history.add("m1")
+    duos.over()
+    assert lot == {"m1": 1} and duos._groups == [] and duos.lot("m1") is None
+    duos.asked("m2", lot)
+    duos.over(canceled=True)  # refused: no step, nothing put with the first
+    assert lot == {"m1": 1} and duos._groups == []
+    duos.asked("m2", lot)
+    duo.history.add("m2")
+    duos.over()
+    assert duos._groups == [{"m1": 1, "m2": 2}] and duos.clicks("m1") == (1, 0)
+    duos.asked("m1", None)  # a pass alone
+    duo.history.add("m1")
+    duos.over()
+    assert duos._groups == [{"m1": 1, "m2": 2}] and duos.clicks("m1") == (2, 0)
 
 
 def test_the_project_is_read_once_to_say_every_panel_and_again_after(duo, monkeypatch):

@@ -229,6 +229,51 @@ class _Panels:
         return self.held & set(layer_ids)
 
 
+class _PanelsWithSteps(_Panels):
+    """Those that say their steps, as ModulesController does (``marks``, ``together_since``)."""
+
+    def __init__(self, held):
+        super().__init__(held)
+        self.together = []
+
+    def marks(self):
+        return {"m1": 3}
+
+    def together_since(self, marks, also=None):
+        self.together.append((marks, also))
+
+
+def test_the_layers_a_panel_gave_back_and_those_the_button_cleared_are_one_step_of_undo(ctrl, ops, dock):
+    """2026-12-18 (review): several layers chosen in the menu, one of them held by a panel: Undo took two steps, the
+    one of the panel and the one of the button. The panels are told both were made by one click."""
+    dock._fm_modules = panels = _PanelsWithSteps({"id1"})
+    history = ops._api_service.return_value.history
+    history.peek_undo.side_effect = [None, SimpleNamespace(op_id=9)]  # before the click, then its operation
+    ops.clear_filters.return_value = SimpleNamespace(done={"id2": "L2"}, skipped={}, error="")
+    menu = ctrl._build_menu([ROW1, ROW2], [])
+    _action(menu, "All filtered layers").trigger()
+    assert _cleared(ops, ["id2"]) and panels.together == [({"m1": 3}, {module.UNFILTER_KEY: 9})]
+
+
+def test_a_click_no_panel_took_a_part_of_is_a_step_of_its_own(ctrl, ops, dock):
+    dock._fm_modules = panels = _PanelsWithSteps(set())
+    ops._api_service.return_value.history.peek_undo.side_effect = [None, SimpleNamespace(op_id=9)]
+    ops.clear_filters.return_value = SimpleNamespace(done={"id2": "L2"}, skipped={}, error="")
+    menu = ctrl._build_menu([ROW1, ROW2], [])
+    _action(menu, "All filtered layers").trigger()
+    assert panels.together == []
+
+
+def test_a_click_that_cleared_nothing_is_no_step_to_put_with_those_of_the_panels(ctrl, ops, dock):
+    dock._fm_modules = panels = _PanelsWithSteps({"id1"})
+    step = SimpleNamespace(op_id=4)  # the last click before this one: still the last
+    ops._api_service.return_value.history.peek_undo.side_effect = [step, step]
+    ops.clear_filters.return_value = SimpleNamespace(done={"id2": "L2"}, skipped={}, error="")
+    menu = ctrl._build_menu([ROW1, ROW2], [])
+    _action(menu, "All filtered layers").trigger()
+    assert panels.together == []
+
+
 def test_a_panel_shown_gives_back_the_layer_it_filters(ctrl, ops, dock):
     """Its own conditions, in a step of its Undo: what is left was there before it, and goes with another click."""
     dock._fm_modules = panels = _Panels({"id1"})
