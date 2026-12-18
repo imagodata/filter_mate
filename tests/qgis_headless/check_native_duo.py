@@ -212,6 +212,19 @@ def steps(dock, layers, click, shot, view):
           not any(field.isVisible() or cards.options.isAncestorOf(field) for field in operators))
     check("the list of the layers to filter stays", cards.field.isVisible() and cards.field.names() == ["Arbres", "Lieux"],
           cards.field.names())
+    # Asked on 18/12/2026: the icon beside the source layer said what a line of the options says in words
+    centroid = dock.checkBox_filtering_use_centroids_source_layer
+    check("the centroid of the source is a line of the options, no icon beside the source layer",
+          centroid.isHidden() and cards.source_centroid.isVisible()
+          and cards.source_centroid.isChecked() == centroid.isChecked(),
+          (centroid.isHidden(), cards.source_centroid.isVisible()))
+    press(cards.source_centroid)
+    turned_on = centroid.isChecked() and cards.source_centroid.isChecked()
+    press(cards.source_centroid)
+    check("and that line still turns it on and off", turned_on and not centroid.isChecked()
+          and not cards.source_centroid.isChecked(), (turned_on, centroid.isChecked()))
+    until(lambda: len(counts._found) == 2, 15)
+    settle(600)
     shot("03_options.png")
     press(cards.ways.button("add"))
     operators[0].setCurrentIndex(0)  # two sides set apart before, when the form showed them
@@ -474,15 +487,22 @@ def steps(dock, layers, click, shot, view):
         sections.set_headers(mode)
         settle(600)
         check(mode + ": the form of 5.1.1", at_home(), (cards.joined, cards.on, choice.on))
+        check(mode + ": with the icon of the centroid of the source", not centroid.isHidden())
         shot(f"10_{mode}.png")
     sections.set_headers("rail")
     settle(600)
     check("tabs: the cards again", cards.on and cards.joined and cards.field.isVisible()
           and choice.several.holds(picker))
+    check("and no icon of the centroid beside the source layer", centroid.isHidden())
     require("FILTERING taken out", dock._fm_panels.detach("filtering"))
     settle(900)
     check("alone, it has its relation back", not cards.joined and cards.on
           and not strip.isAncestorOf(dock.comboBox_filtering_geometric_predicates))
+    source = dock.comboBox_filtering_current_layer
+    check("alone, its source layer on its first row, without the icon of the centroid", source.isVisible()
+          and not dock.frame_exploring.isAncestorOf(source) and centroid.isHidden(),
+          (source.isVisible(), centroid.isHidden()))
+    source.window().grab().save(str(SHOTS / "10_filtering_alone.png"))
     dock._fm_panels.attach("filtering")
     settle(900)
     check("back in the dock, the band too", cards.joined
