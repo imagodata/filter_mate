@@ -83,7 +83,7 @@ def test_a_search_shows_those_as_alike_as_asked_best_first_and_their_pictures():
     control.take_row(similar.searched(dict(control.widget), ROOF, FOUND))
     _APP.processEvents()
     assert len(visible(control)) == 2 and all(tile.isChecked() for tile in visible(control))
-    assert "93" in control.tiles[0].toolTip() and control.counts.text() == "2 kept, 0 rejected"
+    assert "93" in control.tiles[0].toolTip() and control.counts.text() == "Kept: 2, rejected: 0"
     assert not control.note.isVisible() and emitted == []  # a search is shown, it is no choice
     image = QtGui.QImage(144, 144, QtGui.QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(QtGui.QColor("#4a7"))
@@ -97,12 +97,12 @@ def test_a_click_rejects_an_object_and_the_slider_shows_the_less_alike():
     control.changed.connect(emitted.append)
     control.tiles[1].click()
     assert emitted[-1]["rejected"] == [similar.print_of(square(20))] and not control.tiles[1].isChecked()
-    assert control.counts.text() == "1 kept, 1 rejected"
+    assert control.counts.text() == "Kept: 1, rejected: 1"
     control.likeness.setValue(61)  # comes back on a step
     assert control.likeness.value() == 60 and control.widget["likeness"] == 60 and len(visible(control)) == 3
     assert control.flush() and emitted[-1]["likeness"] == 60
     control.likeness.setValue(92)
-    assert len(visible(control)) == 1 and control.counts.text() == "1 kept, 0 rejected"  # 93 % alike
+    assert len(visible(control)) == 1 and control.counts.text() == "Kept: 1, rejected: 0"  # 93 % alike
     control.take_row(similar.searched(dict(control.widget), ROOF, FOUND[:1]))
     assert not visible(control) and "lower the likeness" in control.note.text()
 

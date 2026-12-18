@@ -184,9 +184,9 @@ class SimilarObjectsControl(RowControl):
             tile.set_image(self._pictures.get(self._prints[at]))
             tile.show()
         taken = sum(1 for _index, item in listed if not rejected(row, item))
-        self.counts.setText(_tr("{0} kept, {1} rejected").format(taken, len(listed) - taken) if listed else "")
+        self.counts.setText(_tr("Kept: {0}, rejected: {1}").format(taken, len(listed) - taken) if listed else "")
         if len(listed) > SHOWN_AT_MOST:
-            self.counts.setText(self.counts.text() + " · " + _tr("{0} not shown").format(len(listed) - SHOWN_AT_MOST))
+            self.counts.setText(self.counts.text() + " · " + _tr("Not shown: {0}").format(len(listed) - SHOWN_AT_MOST))
         self.counts.setVisible(bool(listed))
         if not row.get("searched_from"):
             note = _tr("Click an object with “Outline an object”, in the margin: the objects like it are looked for "
