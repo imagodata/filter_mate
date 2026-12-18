@@ -7,12 +7,16 @@ All notable changes to FilterMate will be documented in this file.
 - Two custom panels of one title in one stack (made by « + », by the agent or by hand, or read with the project) say
   it at their top, « Two “Aménités” panels at the top. Merge them? », with Keep both and Merge; the menu of each
   offers « Merge with “Aménités” » as long as the other stands. Merge keeps the older panel (or the one whose menu
-  asked), its title, icon, options and duo, and adds the widgets of the other after its own, those it has already
-  left out; the filter of the panel merged away is taken off its layers as its deletion would, its widgets keep
-  their choices, and Filter applies them. Two duos alike are merged whole, top with top; otherwise the mate of the
-  panel merged away opens alone, and the note says so. The panel kept says what was done with « Undo », which gives
-  back both panels and what their layers held. Keep both is kept in the project for the pair. The agent says when
-  it made a panel that has such a twin.
+  asked), its title, icon, options and duo, and adds the widgets of the other after its own, in the order shown, a
+  card whole (a list under the list it depends on), those it has already left out; the filter of the panel merged
+  away is taken off its layers as its deletion would, its widgets keep their choices (a bar a chart filtered by
+  too), and Filter applies them, by itself in a panel that applies automatically. A choice that cannot be kept (a
+  feature the results chose while the card of the duo shows another one) is said. Two duos alike are merged whole,
+  top with top; otherwise the mate of the panel merged away opens alone, and the note says so; a panel in the place
+  of EXPLORING hands it over. The panel kept says what was done with « Undo », which gives back both panels at
+  their places, what their layers held and the pairs kept apart; while a filtering runs or a layer is edited, Undo
+  says why and waits. Keep both is kept in the project for the pair. The agent says when it made a panel that has
+  such a twin.
 - The duos of "+" and of the agent leave out the fields worth nothing: identifiers (fid, osm_id and the osm_type
   beside it), fields empty for more than 80 % of the features (NULL, "" or blanks), fields of one value (a value and
   many without one is a yes or no), keys and values for software (the other tags of OpenStreetMap); empty and one

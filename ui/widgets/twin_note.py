@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 """What a custom panel says of its twin (ui/controllers/panel_twins.py): a sentence, then Keep both and Merge, at the
-top of the panel, where its widgets are looked at. In the colours of the dock (mockup.qss), in the dock as in the panels
-window. The Undo of a merge is the line of every gesture taken back (ui/widgets/undo_line.py), at the foot of the panel.
+top of the panel, where its widgets are looked at. In the colours of the dock (mockup.qss), wherever the panel shows: the
+dock, a panel of QGIS, the columns of the panels window. Not in its zones, which lend the widgets of the panels and hide
+the panels: the menu of a panel offers the merge there. The Undo of a merge is the line of every gesture taken back
+(ui/widgets/undo_line.py), at the foot of the panel, or of the zones.
 """
 from __future__ import annotations
 

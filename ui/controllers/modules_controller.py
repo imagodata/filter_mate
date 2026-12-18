@@ -731,7 +731,8 @@ class ModulesController(QObject):
             rail.set_sections(plugin + [model.section_key(m["id"]) for m in modules if m["place"] == stack])
         sections.refresh_rails()
 
-    def save(self, modules):
+    def save(self, modules, exact=False):
+        """``exact``: the panels as they are given, none stamped with what it applied (Undo of a merge of twins)."""
         if self._closed or self._loading:
             return
         self._read_once = None  # what is said from here on is what is saved
@@ -743,7 +744,8 @@ class ModulesController(QObject):
         checked = []
         for module in modules:
             before = previous.get(module["id"])
-            if before is not None and "applied_settings" not in module and settings(before) != settings(module):
+            if not exact and before is not None and "applied_settings" not in module \
+                    and settings(before) != settings(module):
                 module = dict(module, applied_settings=settings(before))
             checked = model.with_module(checked, module)
         checked = model.settled(checked)
