@@ -191,6 +191,20 @@ def plan_window(x: float, y: float, raster: Tuple[float, float, float, float], n
     return SegmentationWindow(x_min, y_min + side, cell, size)
 
 
+def part_at(mask: Any, column: float, row: float) -> Any:
+    """The part of ``mask`` under a point given in its cells (or in a cell beside it), None without one."""
+    from .raster_adapter import flood_fill
+    rows, cols = mask.shape
+    r, c = min(max(int(row), 0), rows - 1), min(max(int(column), 0), cols - 1)
+    if not mask[r, c]:
+        around = [(i, j) for i in range(max(0, r - 1), min(rows, r + 2)) for j in range(max(0, c - 1), min(cols, c + 2))
+                  if mask[i, j]]
+        if not around:
+            return None
+        r, c = min(around, key=lambda cell: (cell[0] + 0.5 - row) ** 2 + (cell[1] + 0.5 - column) ** 2)
+    return flood_fill(mask, [(r, c)])
+
+
 @dataclass
 class SegmentationSession:
     """Prompts of the object being drawn, on one encoded window. Main thread."""
@@ -205,6 +219,7 @@ class SegmentationSession:
     masks: List[Any] = field(default_factory=list)  # every mask of the last prediction (SAM: three granularities)
     scores: List[float] = field(default_factory=list)
     choice: int = 0  # the mask in use among ``masks``
+    confirm_click: bool = False  # a single click: show first the mask its own box confirms (``predict_click``)
 
     @property
     def has_prompts(self) -> bool:
@@ -238,7 +253,17 @@ class SegmentationSession:
         self.masks, self.scores, self.choice = [], [], 0
 
     def predict(self) -> Any:
-        """Ask the model for the mask of the current prompts: its best one; the others wait for :meth:`cycle`."""
+        """Ask the model for the mask of the current prompts: its best one; the others wait for :meth:`cycle`.
+
+        With ``confirm_click``, for a single click, the model chooses the mask itself (``predict_click``): its best
+        score is often a part of the object. Measured for an object clicked on the map only: the points of a layer
+        and the similar objects, compared with masks drawn at the best score, keep the best score.
+        """
+        at_click = getattr(self.provider, 'predict_click', None)
+        if self.confirm_click and at_click is not None and self.box is None and self.labels == [1]:
+            self.masks, self.scores, self.choice = at_click(self.embedding, self.points, self.labels, part_at)
+            self.mask = self.masks[self.choice]
+            return self.mask
         several = getattr(self.provider, 'predict_masks', None)
         if several is None:
             self.mask, _score = self.provider.predict(self.embedding, self.points, self.labels, self.box)
@@ -892,8 +917,10 @@ def open_drawing(source: str, provider_key: str, look: dict) -> Any:
     return _Drawing(pipe, provider)
 
 
-def render_drawing(pipe: Any, window: SegmentationWindow, is_canceled: Any) -> QImage:
+def render_drawing(pipe: Any, window: SegmentationWindow, is_canceled: Any, transparent: bool = False) -> QImage:
     """The window drawn by ``pipe`` (:func:`open_drawing`) over black, as :func:`render_window` draws a layer.
+
+    ``transparent``: over nothing instead, the alpha then tells where the raster has no data.
 
     The read of a service waits in its provider, which runs an event loop: the cancel reaches it
     through the feedback.
@@ -910,7 +937,7 @@ def render_drawing(pipe: Any, window: SegmentationWindow, is_canceled: Any) -> Q
     finally:
         timer.stop()
     image = QImage(window.size, window.size, QImage.Format.Format_ARGB32_Premultiplied)
-    image.fill(QColor(0, 0, 0, 255))
+    image.fill(QColor(0, 0, 0, 0 if transparent else 255))
     if is_canceled():
         return image
     if block is None or block.isEmpty() or feedback.errors():
@@ -923,13 +950,18 @@ def render_drawing(pipe: Any, window: SegmentationWindow, is_canceled: Any) -> Q
 
 def image_to_rgb(image: QImage) -> Any:
     """Copy of the RGB bytes of ``image`` as a height x width x 3 uint8 array."""
+    return image_to_rgba(image)[:, :, :3].copy()
+
+
+def image_to_rgba(image: QImage) -> Any:
+    """Copy of the bytes of ``image`` as a height x width x 4 uint8 array."""
     import numpy as np
     image = image.convertToFormat(QImage.Format.Format_RGBA8888)
     width, height = image.width(), image.height()
     pointer = image.constBits()
     pointer.setsize(image.bytesPerLine() * height)
     pixels = np.frombuffer(pointer, dtype=np.uint8).reshape(height, image.bytesPerLine())
-    return pixels[:, :width * 4].reshape(height, width, 4)[:, :, :3].copy()
+    return pixels[:, :width * 4].reshape(height, width, 4).copy()
 
 
 class SegmentationEmbedTask(QgsTask):
@@ -1125,16 +1157,27 @@ class ModelDownloadTask(QgsTask):
     """
 
     def __init__(self, directory: str, callback: Any) -> None:
-        super().__init__(QCoreApplication.translate('ModelDownloadTask', 'FilterMate: downloading the segmentation model'),
-                         QgsTask.Flag.CanCancel)
+        super().__init__(self._title(), QgsTask.Flag.CanCancel)
         self.directory, self.callback, self.error = directory, callback, ''
         self.proxy = qgis_proxy_url()  # read here, on the main thread
         self.stopped = False  # as SegmentationEmbedTask
 
+    def _title(self) -> str:
+        return QCoreApplication.translate('ModelDownloadTask', 'FilterMate: downloading the segmentation model')
+
+    def _model(self) -> Any:
+        """The module whose ``download`` fetches the files."""
+        from . import sam_model
+        return sam_model
+
+    def _forget(self) -> None:
+        """Drop the model loaded before: the new files are opened at the next use."""
+        forget_provider()
+
     def run(self) -> bool:
         from . import sam_model
         try:
-            sam_model.download(self.directory, lambda: self.stopped or self.isCanceled(), self.setProgress, self.proxy)
+            self._model().download(self.directory, lambda: self.stopped or self.isCanceled(), self.setProgress, self.proxy)
             return True
         except sam_model.Canceled:
             return False
@@ -1143,7 +1186,7 @@ class ModelDownloadTask(QgsTask):
             return False
 
     def finished(self, result: bool) -> None:
-        forget_provider()
+        self._forget()
         callback, self.callback = self.callback, None
         if callback is not None:
             callback(self, bool(result))

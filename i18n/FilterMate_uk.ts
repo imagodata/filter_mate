@@ -9011,6 +9011,196 @@ Turn the MCP server on?</source>
         <source>“{0}” is a measure: a range filters it, not a list of values.</source>
         <translation>«{0}» — це вимірювана величина: її фільтрує діапазон, а не список значень.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="195"/>
+        <source>1 point over {width} wide</source>
+        <translation>1 точка при ширині {width}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="141"/>
+        <source>A point cloud takes a range, a list of values or a section: it has no features to count nor to draw.</source>
+        <translation>Хмара точок приймає діапазон, список значень або розріз: об'єктів, які можна полічити чи намалювати, у ній немає.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="136"/>
+        <source>A raster takes a range or a list of classes: it has no features to count nor to draw.</source>
+        <translation>Растр приймає діапазон або список класів: об'єктів, які можна полічити чи намалювати, у ньому немає.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/raster_figures.py" line="56"/>
+        <source>Bar cut: {0}</source>
+        <translation>Стовпець обрізано: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/raster_figures.py" line="56"/>
+        <source>Bars cut: {0}</source>
+        <translation>Стовпці обрізано: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="87"/>
+        <source>Highest</source>
+        <translation>Найбільше</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>In degrees</source>
+        <translation>У градусах</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="87"/>
+        <source>Lowest</source>
+        <translation>Найменше</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="165"/>
+        <source>Move the pointer over the map</source>
+        <translation>Наведіть вказівник на мапу</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="157"/>
+        <source>No pixel is left.</source>
+        <translation>Не залишилося жодного пікселя.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="190"/>
+        <source>No point over {width} wide</source>
+        <translation>Немає точок при ширині {width}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="159"/>
+        <source>No value could be read in “{0}”.</source>
+        <translation>Не вдалося прочитати жодного значення з «{0}».</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="130"/>
+        <source>North</source>
+        <translation>Північ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="126"/>
+        <source>Position of the section</source>
+        <translation>Положення розрізу</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="47"/>
+        <source>QGIS is still indexing “{0}”: its section comes once it is read.</source>
+        <translation>QGIS ще індексує «{0}»: розріз з'явиться після читання хмари.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="188"/>
+        <source>Reading the points…</source>
+        <translation>Читання точок…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="77"/>
+        <source>Section</source>
+        <translation>Розріз</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="36"/>
+        <source>Section of the cloud, from west to east</source>
+        <translation>Розріз хмари, із заходу на схід</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>Slope</source>
+        <translation>Ухил</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="132"/>
+        <source>South</source>
+        <translation>Південь</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="89"/>
+        <source>The file of “{0}” cannot be read.</source>
+        <translation>Не вдається прочитати файл «{0}».</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="153"/>
+        <source>The legend of “{0}” has more than {1} classes: a range filters its values.</source>
+        <translation>У легенді «{0}» понад {1} класів: діапазон фільтрує її значення.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="150"/>
+        <source>The legend of “{0}” names no classes: a range filters its values.</source>
+        <translation>У легенді «{0}» не названо жодного класу: діапазон фільтрує її значення.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="202"/>
+        <source>The points of this cloud could not be read.</source>
+        <translation>Не вдалося прочитати точки цієї хмари.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="144"/>
+        <source>The values of “{0}” are codes: the list of its classes gives their areas.</source>
+        <translation>Значення «{0}» — це коди: список класів показує їхні площі.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="158"/>
+        <source>The whole raster: no zone is drawn.</source>
+        <translation>Увесь растр: зону не намальовано.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>Value</source>
+        <translation>Значення</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="126"/>
+        <source>Values</source>
+        <translation>Значення</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="126"/>
+        <source>Values of the zone</source>
+        <translation>Значення в зоні</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="192"/>
+        <source>{count} points drawn, not all, over {width} wide</source>
+        <translation>{count} точок показано (не всі) при ширині {width}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="197"/>
+        <source>{count} points over {width} wide</source>
+        <translation>{count} точок при ширині {width}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="152"/>
+        <source>{share} from {value} up</source>
+        <translation>{share} від {value} і вище</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="91"/>
+        <source>“{0}” has no coordinate system: give it one in QGIS to filter it.</source>
+        <translation>«{0}» не має системи координат: задайте її в QGIS, щоб фільтрувати шар.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="141"/>
+        <source>“{0}” has one band, “@1”.</source>
+        <translation>У «{0}» один канал, «@1».</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="93"/>
+        <source>“{0}” has {1} bands: a panel filters a raster of one band (heights, a land cover). EXPLORING filters this one.</source>
+        <translation>У «{0}» кілька каналів ({1}): панель фільтрує растр з одним каналом (висоти, земний покрив). Цей растр фільтрує EXPLORING.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="83"/>
+        <source>“{0}” is a picture drawn by a service: it has no value to filter.</source>
+        <translation>«{0}» — зображення, яке малює служба: у ньому немає значень для фільтрування.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="44"/>
+        <source>“{0}” is a virtual point cloud, read tile by tile: open one of its tiles for a section.</source>
+        <translation>«{0}» — віртуальна хмара точок, яку читають по тайлах: відкрийте один з її тайлів, щоб отримати розріз.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="85"/>
+        <source>“{0}” is read through the network: make a local copy of it to filter it in a panel.</source>
+        <translation>«{0}» читається через мережу: зробіть його локальну копію, щоб фільтрувати в панелі.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -9125,6 +9315,92 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/centroid_targets_sync.py" line="185"/>
         <source>Centroids apply to line and polygon targets: check one in the list of layers to filter</source>
         <translation>Центроїди застосовуються до лінійних і полігональних цілей: позначте одну в списку шарів для фільтрування</translation>
+    </message>
+</context>
+<context>
+    <name>ClassDetection</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="294"/>
+        <source>Building</source>
+        <translation>Будівля</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="295"/>
+        <source>Greenhouse</source>
+        <translation>Теплиця</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="296"/>
+        <source>Swimming pool</source>
+        <translation>Басейн</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="297"/>
+        <source>Impervious surface</source>
+        <translation>Водонепроникна поверхня</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="298"/>
+        <source>Pervious surface</source>
+        <translation>Водопроникна поверхня</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="299"/>
+        <source>Bare soil</source>
+        <translation>Оголений ґрунт</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="300"/>
+        <source>Water</source>
+        <translation>Вода</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="301"/>
+        <source>Snow</source>
+        <translation>Сніг</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="302"/>
+        <source>Herbaceous vegetation</source>
+        <translation>Трав'яниста рослинність</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="303"/>
+        <source>Agricultural land</source>
+        <translation>Сільськогосподарські угіддя</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="304"/>
+        <source>Plowed land</source>
+        <translation>Зорана земля</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="305"/>
+        <source>Vineyard</source>
+        <translation>Виноградник</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="306"/>
+        <source>Deciduous trees</source>
+        <translation>Листяні дерева</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="307"/>
+        <source>Coniferous trees</source>
+        <translation>Хвойні дерева</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="308"/>
+        <source>Brushwood</source>
+        <translation>Чагарники</translation>
+    </message>
+</context>
+<context>
+    <name>ClassDetectionTask</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection_task.py" line="47"/>
+        <source>FilterMate: finding the objects of a class</source>
+        <translation>FilterMate: пошук об'єктів класу</translation>
     </message>
 </context>
 <context>
@@ -10074,6 +10350,14 @@ Turn the MCP server on?</source>
     </message>
 </context>
 <context>
+    <name>DetectorDownloadTask</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection_task.py" line="19"/>
+        <source>FilterMate: downloading the FLAIR model</source>
+        <translation>FilterMate: завантаження моделі FLAIR</translation>
+    </message>
+</context>
+<context>
     <name>DockChrome</name>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="288"/>
@@ -10619,6 +10903,26 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
         <source>What looks like the pixel clicked, or the object under the click</source>
         <translation>Схоже на піксель, на який клацнули, або на об'єкт під клацанням</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="320"/>
+        <source>Clear the zone</source>
+        <translation>Очистити зону</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="204"/>
+        <source>The pixels of a raster are not chosen on the map: the widgets of the panel filter them</source>
+        <translation>Пікселі растра не вибирають на мапі: їх фільтрують віджети панелі</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="432"/>
+        <source>The zone is beside {layers}.</source>
+        <translation>Зона розташована осторонь від {layers}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="452"/>
+        <source>Zone</source>
+        <translation>Зона</translation>
     </message>
 </context>
 <context>
@@ -15957,6 +16261,26 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Done again: {}</source>
         <translation>Повторено: {}</translation>
     </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="288"/>
+        <source>Share of the zone above</source>
+        <translation>Частка зони вище</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="813"/>
+        <source>“{0}” is not a number.</source>
+        <translation>«{0}» — не число.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="241"/>
+        <source>Values of the zone</source>
+        <translation>Значення в зоні</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="241"/>
+        <source>Section</source>
+        <translation>Розріз</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>
@@ -17726,6 +18050,381 @@ The raster is drawn as in the map, with its style. SAM is installed once from th
         <location filename="../processing/algorithms/ndvi_algorithm.py" line="77"/>
         <source>The selected band is missing from one of the inputs.</source>
         <translation>В одному з вхідних растрів немає вибраного каналу.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="67"/>
+        <source>Orthophoto (about 20 cm a pixel)</source>
+        <translation>Ортофотоплан (близько 20 см на піксель)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="68"/>
+        <source>Classes to find</source>
+        <translation>Класи для пошуку</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="70"/>
+        <source>Area to read (the whole raster when empty)</source>
+        <translation>Область читання (увесь растр, якщо порожньо)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="72"/>
+        <source>Least area of an object, in m² (8 m² at most for the pools)</source>
+        <translation>Мінімальна площа об'єкта, у m² (не більше 8 m² для басейнів)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="75"/>
+        <source>Objects found</source>
+        <translation>Знайдені об'єкти</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="77"/>
+        <source>Number of objects</source>
+        <translation>Кількість об'єктів</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="78"/>
+        <source>Part of the area hidden under a mosaic (%)</source>
+        <translation>Частка зони, прихована мозаїкою (%)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="79"/>
+        <source>Tiles that could not be read</source>
+        <translation>Тайли, які не вдалося прочитати</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="80"/>
+        <source>Image of plain blocks (1) or not (0)</source>
+        <translation>Зображення з суцільних блоків (1) чи ні (0)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="91"/>
+        <source>onnxruntime is not installed: choose Clicked object in the PIPETTE group of a raster in the FilterMate dock, and accept the installation</source>
+        <translation>onnxruntime не встановлено: виберіть «Вибраний об'єкт» у групі PIPETTE растра на панелі FilterMate і погодьтеся на встановлення</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="95"/>
+        <source>The FLAIR model is missing: put the file {0} in filtermate/models/{1} of the folder of the QGIS profiles</source>
+        <translation>Модель FLAIR відсутня: покладіть файл {0} у filtermate/models/{1} у теці профілів QGIS</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="163"/>
+        <source>The FLAIR model cannot be read</source>
+        <translation>Не вдається прочитати модель FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="105"/>
+        <source>The area asked is off the raster</source>
+        <translation>Запитана область лежить за межами растра</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="121"/>
+        <source>(the reason is in the FilterMate log)</source>
+        <translation>(причина є в журналі FilterMate)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="125"/>
+        <source>The raster is in degrees: reproject it in metres first</source>
+        <translation>Растр у градусах: спершу перепроєктуйте його в метри</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="127"/>
+        <source>The area is too large for one run (16 km² at most): give a smaller extent</source>
+        <translation>Область завелика для одного запуску (не більше 16 km²): задайте менше охоплення</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="136"/>
+        <source>No class to find</source>
+        <translation>Немає класів для пошуку</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="145"/>
+        <source>This raster has pixels of {0:.1f} m: FLAIR was trained at 0.2 m, the objects will be poor</source>
+        <translation>Пікселі цього растра — {0:.1f} m: FLAIR навчали на 0,2 m, об'єкти вийдуть посередніми</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="147"/>
+        <source>{0} tile(s) to read</source>
+        <translation>Тайлів для читання: {0}</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="167"/>
+        <source>Canceled: no object was drawn</source>
+        <translation>Скасовано: жодного об'єкта не намальовано</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="170"/>
+        <source>No tile could be read</source>
+        <translation>Жодного тайла не вдалося прочитати</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="172"/>
+        <source>{0} of {1} tile(s) could not be read, nothing was looked for there</source>
+        <translation>Не вдалося прочитати тайлів: {0} із {1}, там нічого не шукали</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="175"/>
+        <source>{0:.0f} % of the area is hidden under a mosaic (a sensitive site): nothing was looked for there</source>
+        <translation>{0:.0f} % зони приховано мозаїкою (чутлива ділянка): там нічого не шукали</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="179"/>
+        <source>This image is drawn in plain blocks: its pixels are too large for FLAIR, or the site is hidden. Do not rely on the objects</source>
+        <translation>Зображення намальовано суцільними блоками: його пікселі завеликі для FLAIR, або ділянку приховано. Не покладайтеся на об'єкти</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="196"/>
+        <source>{0} object(s) found in {1:.0f} s</source>
+        <translation>Знайдено об'єктів: {0}, за {1:.0f} с</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="204"/>
+        <source>Find the buildings, pools or other classes of an orthophoto (FLAIR)</source>
+        <translation>Знайти будівлі, басейни та інші класи на ортофотоплані (FLAIR)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="207"/>
+        <source>FLAIR-HUB, a model of IGN (France), gives each pixel of an orthophoto one of 15 classes of land cover. The patches of the classes asked become polygons, with their class and their area.
+
+On three zones of 1 km² in France, two buildings found out of three were right, and six buildings out of ten were found. Trained on French orthophotos of 20 cm a pixel: elsewhere, or at another resolution, check the objects.
+
+The raster is drawn as in the map, in true colours. It runs on the CPU, 1 to 3 minutes a km², 16 km² at most. The sites IGN hides under a mosaic are left out.</source>
+        <translation>FLAIR-HUB, модель IGN (Франція), присвоює кожному пікселю ортофотоплану один із 15 класів земного покриву. Плями запитаних класів стають полігонами із зазначенням класу та площі.
+
+На трьох зонах по 1 km² у Франції дві знайдені будівлі з трьох були правильними, а шість будівель із десяти було знайдено. Модель навчено на французьких ортофотопланах з роздільною здатністю 20 см на піксель: в інших місцях або за іншої роздільної здатності перевіряйте об'єкти.
+
+Растр малюється як на мапі, у натуральних кольорах. Обчислення відбувається на процесорі, 1–3 хвилини на km², не більше 16 km². Ділянки, які IGN приховує мозаїкою, виключаються.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="90"/>
+        <source>Point cloud (a LAS, LAZ, COPC or EPT file)</source>
+        <translation>Хмара точок (файл LAS, LAZ, COPC або EPT)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Classes of the points</source>
+        <translation>Класи точок</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Used when the file has them</source>
+        <translation>Використовуються, якщо є у файлі</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Those of the file only</source>
+        <translation>Лише з файлу</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Not used: found again by their shape</source>
+        <translation>Не використовуються: визначаються за формою</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="95"/>
+        <source>Area to read (the whole cloud when empty, 4 km² at most)</source>
+        <translation>Область читання (уся хмара, якщо порожньо; не більше 4 km²)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="97"/>
+        <source>Least area of a building, in m²</source>
+        <translation>Мінімальна площа будівлі, у m²</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="100"/>
+        <source>Least height of a tree, in metres</source>
+        <translation>Мінімальна висота дерева, у метрах</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="103"/>
+        <source>Terrain (altitude)</source>
+        <translation>Рельєф (абсолютна висота)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="104"/>
+        <source>Height above the terrain</source>
+        <translation>Висота над рельєфом</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="106"/>
+        <source>Buildings</source>
+        <translation>Будівлі</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="106"/>
+        <source>Trees</source>
+        <translation>Дерева</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="109"/>
+        <source>Number of buildings</source>
+        <translation>Кількість будівель</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="110"/>
+        <source>Number of trees</source>
+        <translation>Кількість дерев</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="111"/>
+        <source>Ground read from the classes of the file (1) or not (0)</source>
+        <translation>Землю зчитано з класів файлу (1) чи ні (0)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="119"/>
+        <source>The point cloud cannot be read</source>
+        <translation>Не вдається прочитати хмару точок</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="123"/>
+        <source>PDAL 2.4 or later is needed: it comes with QGIS on Windows and macOS, and is a package on Linux</source>
+        <translation>Потрібен PDAL 2.4 або новіший: він постачається з QGIS для Windows і macOS, а в Linux це окремий пакет</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="126"/>
+        <source>The point cloud has no coordinate system: set the one of the layer first</source>
+        <translation>Хмара точок не має системи координат: спершу задайте систему координат шару</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="136"/>
+        <source>The coordinates of the point cloud must be in metres: reproject it first</source>
+        <translation>Координати хмари точок мають бути в метрах: спершу перепроєктуйте її</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="138"/>
+        <source>A metre of this projection is not one on the ground (Web Mercator is so): reproject the point cloud first</source>
+        <translation>Метр у цій проєкції не дорівнює метру на місцевості (так, наприклад, у Web Mercator): спершу перепроєктуйте хмару точок</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="144"/>
+        <source>The area asked is off the point cloud</source>
+        <translation>Запитана область лежить за межами хмари точок</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="156"/>
+        <source>The area to read is empty</source>
+        <translation>Область читання порожня</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="157"/>
+        <source>The area is too large for one run (4 km² at most): give a smaller extent</source>
+        <translation>Область завелика для одного оброблення (не більше 4 km²): задайте менше охоплення</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="158"/>
+        <source>Too many points to find the ground without classes (60 million at most): give a smaller extent</source>
+        <translation>Забагато точок, щоб знайти землю без класів (не більше 60 мільйонів): задайте менше охоплення</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="159"/>
+        <source>This point cloud cannot be read by PDAL: choose a LAS, LAZ, COPC or EPT file (COPC or EPT on a server), not a virtual point cloud</source>
+        <translation>PDAL не може прочитати цю хмару точок: виберіть файл LAS, LAZ, COPC або EPT (COPC або EPT на сервері), а не віртуальну хмару точок</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="161"/>
+        <source>No point of a laser pulse in this area: it is empty, or the cloud was made from photographs</source>
+        <translation>У цій області немає точок лазерних імпульсів: вона порожня, або хмару створено за фотографіями</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="162"/>
+        <source>No ground in this area: no point there has the ground class, or nothing low enough was found</source>
+        <translation>У цій області немає землі: жодна точка не має класу землі або не знайдено нічого достатньо низького</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="163"/>
+        <source>The point cloud could not be read</source>
+        <translation>Не вдалося прочитати хмару точок</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="170"/>
+        <source>Nothing to write: choose at least one output</source>
+        <translation>Нічого записувати: виберіть принаймні один вихід</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="172"/>
+        <source>The filter of the layer is not used: every point of the file is read</source>
+        <translation>Фільтр шару не використовується: читаються всі точки файлу</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="174"/>
+        <source>Reading the points…</source>
+        <translation>Читання точок…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="174"/>
+        <source>Finding the ground without classes…</source>
+        <translation>Пошук землі без класів…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="175"/>
+        <source>Looking for the buildings…</source>
+        <translation>Пошук будівель…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="175"/>
+        <source>Looking for the trees…</source>
+        <translation>Пошук дерев…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="190"/>
+        <source>Canceled: nothing was written</source>
+        <translation>Скасовано: нічого не записано</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="201"/>
+        <source>A raster could not be written</source>
+        <translation>Не вдалося записати растр</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="246"/>
+        <source>ground</source>
+        <translation>земля</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="248"/>
+        <source>buildings</source>
+        <translation>будівлі</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="250"/>
+        <source>trees</source>
+        <translation>дерева</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="252"/>
+        <source>Found by their shape, without the classes of the file: {0}. Check them</source>
+        <translation>Знайдено за формою, без класів файлу: {0}. Перевірте їх</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="255"/>
+        <source>No pulse came back twice in this area: its trees cannot be told from the rest</source>
+        <translation>Жоден імпульс не повернувся двічі в цій області: її дерева не можна відрізнити від решти</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="256"/>
+        <source>{0} points read, {1} building(s), {2} tree(s), in {3:.0f} s</source>
+        <translation>Прочитано точок: {0}, будівель: {1}, дерев: {2}, за {3:.0f} с</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="263"/>
+        <source>Terrain, buildings and trees of a point cloud</source>
+        <translation>Рельєф, будівлі та дерева з хмари точок</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="269"/>
+        <source>From a LiDAR file: the altitude of the terrain and the height above it (rasters of 0.5 m), the outline of the buildings and the crown of each tree, with their height.
+
+The classes of the file are used when the area read has them. Without classes the ground, the roofs and the crowns are found by their shape, without a model.
+
+Checked on five tiles of 1 km² of LiDAR HD (IGN, France), against the terrain of IGN, the buildings of BD TOPO and the trees of Lyon. Without classes: terrain within 5 cm for half of the cells, but several metres off under some very large halls; six buildings found out of ten, eight out of ten of those found were right; nine trees out of ten in the streets of Lyon. Woods were not checked: crowns there merge more.
+
+PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5.5 GB of memory. QGIS then takes 1 GB for 1 km², 3 GB for 4 km². A cloud made from photographs has no pulse to tell a tree from a roof.</source>
+        <translation>За файлом LiDAR: абсолютна висота рельєфу та висота над ним (растри по 0,5 m), контур будівель і крона кожного дерева з їхньою висотою.
+
+Класи файлу використовуються, якщо вони є в прочитаній області. Без класів земля, дахи й крони визначаються за формою, без моделі.
+
+Перевірено на п'яти тайлах по 1 km² LiDAR HD (IGN, Франція) за рельєфом IGN, будівлями BD TOPO та деревами Ліона. Без класів: рельєф із точністю до 5 см для половини комірок, але з помилкою в кілька метрів під деякими дуже великими ангарами; шість будівель із десяти знайдено, вісім із десяти знайдених були правильними; дев'ять дерев із десяти на вулицях Ліона. Ліси не перевіряли: там крони зливаються сильніше.
+
+PDAL читає файл поза QGIS: 10–30 с на km², а без класів — до 5,5 ГБ пам'яті. Потім QGIS займає 1 ГБ на 1 km², 3 ГБ на 4 km². У хмарі, створеній за фотографіями, немає імпульсів, за якими можна відрізнити дерево від даху.</translation>
     </message>
 </context>
 <context>
@@ -19703,6 +20402,50 @@ onnxruntime завантажується з PyPI за допомогою pip, м
         <source>{0} sampled pixels</source>
         <translation>Пікселів у вибірці: {0}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1432"/>
+        <source>Class to find</source>
+        <translation>Клас для пошуку</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1438"/>
+        <source>Kind of object FLAIR looks for, a model of IGN trained on French orthophotos of 20 cm a pixel</source>
+        <translation>Вид об'єктів, які шукає FLAIR, — модель IGN, навчена на французьких ортофотопланах з роздільною здатністю 20 см на піксель</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1441"/>
+        <source>Find in the view</source>
+        <translation>Знайти у видимій області</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1443"/>
+        <source>Propose every object of this class in the visible map (3 km² at most, 1 to 3 minutes a km²); touching buildings come out as one object</source>
+        <translation>Запропонувати всі об'єкти цього класу на видимій мапі (не більше 3 km², 1–3 хвилини на km²); будівлі, що торкаються одна одної, дають один об'єкт</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1454"/>
+        <source>Find every building, pool or other class of the visible map without a click, with a model of IGN downloaded once into your QGIS profile; it then runs locally, on the CPU</source>
+        <translation>Знайти без клацань усі будівлі, басейни й інші класи на видимій мапі за допомогою моделі IGN, одного разу завантаженої у ваш профіль QGIS; потім вона працює локально, на процесорі</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="3162"/>
+        <source>Install FLAIR ({0} MB)…</source>
+        <translation>Встановити FLAIR ({0} MB)…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="3171"/>
+        <source>Find by class</source>
+        <translation>Пошук за класом</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="3171"/>
+        <source>Download the FLAIR-HUB model now (about {0} MB)?
+
+It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile. It then runs locally: nothing leaves your computer. Model of IGN (Etalab 2.0), trained on French orthophotos of 20 cm a pixel.</source>
+        <translation>Завантажити модель FLAIR-HUB зараз (близько {0} MB)?
+
+Вона завантажується з {1}, перевіряється за SHA-256 і потрапляє у ваш профіль QGIS. Потім вона працює локально: ніщо не залишає ваш комп'ютер. Модель IGN (Etalab 2.0), навчена на французьких ортофотопланах з роздільною здатністю 20 см на піксель.</translation>
+    </message>
 </context>
 <context>
     <name>RasterMaterialization</name>
@@ -19815,6 +20558,11 @@ onnxruntime завантажується з PyPI за допомогою pip, м
         <location filename="../adapters/qgis/coverage_layers/raster_statistics_task.py" line="83"/>
         <source>Raster sample failed; retry with a smaller visible extent.</source>
         <translation>Не вдалося виконати вибірку растра; повторіть із меншим видимим охопленням.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="133"/>
+        <source>FilterMate: section of a point cloud</source>
+        <translation>FilterMate: розріз хмари точок</translation>
     </message>
 </context>
 <context>
@@ -20666,6 +21414,86 @@ onnxruntime завантажується з PyPI за допомогою pip, м
         <location filename="../ui/controllers/segmentation_controller.py" line="737"/>
         <source>Granularity {0} of {1}: G for the next one</source>
         <translation>Рівень деталізації {0} із {1}: G для наступного</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="488"/>
+        <source>Downloading the FLAIR model… {0} %</source>
+        <translation>Завантаження моделі FLAIR… {0} %</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="496"/>
+        <source>FLAIR model installed: choose a class, then Find in the view</source>
+        <translation>Модель FLAIR встановлено: виберіть клас, потім «Знайти у видимій області»</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="727"/>
+        <source>The FLAIR model is missing: put the file {0} in the folder {1}</source>
+        <translation>Модель FLAIR відсутня: покладіть файл {0} у теку {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="732"/>
+        <source>This raster is in degrees: reproject it in metres first</source>
+        <translation>Цей растр у градусах: спершу перепроєктуйте його в метри</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="737"/>
+        <source>The visible map does not cross this raster</source>
+        <translation>Видима мапа не перетинає цей растр</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="743"/>
+        <source>The view shows {0:.1f} km² of this raster, {1:.0f} km² at most are read: zoom in</source>
+        <translation>У видимій області {0:.1f} km² цього растра, читається не більше {1:.0f} km²: наблизьте</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="752"/>
+        <source>This raster cannot be read</source>
+        <translation>Не вдається прочитати цей растр</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="770"/>
+        <source>Looking in the view for: {0}… {1} % (Escape stops it)</source>
+        <translation>Пошук у видимій області: {0}… {1} % (Esc зупиняє)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="784"/>
+        <source>The objects could not be looked for: {0}</source>
+        <translation>Не вдалося виконати пошук об'єктів: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="791"/>
+        <source>{0}: {1} objects proposed: click one to keep it, right click to reject it, Enter keeps them all, Escape rejects them all</source>
+        <translation>{0}: запропоновано об'єктів: {1}. Клацання залишає об'єкт, клацання правою кнопкою відхиляє його, Enter залишає всі, Esc відхиляє всі</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="791"/>
+        <source>{0}: no new object found in the view</source>
+        <translation>{0}: нових об'єктів у видимій області не знайдено</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="795"/>
+        <source>{0} smaller ones are left out: zoom in, or use the Processing algorithm</source>
+        <translation>{0} менших пропущено: наблизьте або скористайтеся алгоритмом Оброблення</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="797"/>
+        <source>This image is drawn in plain blocks: its pixels are too large for FLAIR, or the site is hidden. Do not rely on the objects</source>
+        <translation>Зображення намальовано суцільними блоками: його пікселі завеликі для FLAIR, або ділянку приховано. Не покладайтеся на об'єкти</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="800"/>
+        <source>{0:.0f} % of the view is hidden under a mosaic (a sensitive site): nothing was looked for there</source>
+        <translation>{0:.0f} % видимої області приховано мозаїкою (чутлива ділянка): там нічого не шукали</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="803"/>
+        <source>{0} of {1} tiles could not be read</source>
+        <translation>Не вдалося прочитати тайлів: {0} із {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="928"/>
+        <source>{0} objects kept</source>
+        <translation>Залишено об'єктів: {0}</translation>
     </message>
 </context>
 <context>

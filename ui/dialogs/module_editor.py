@@ -14,12 +14,14 @@ from ...core.domain.api_requests import PREDICATES
 from ...core.modules import kinds, model
 from ...core.modules.choosers import PERIOD
 from ...core.modules.spatial import CUSTOM, DEFAULT_SETTINGS, MAX_EXPRESSION, MAX_SEGMENTS, MULTIPLE, SINGLE
+from ...core.modules.cloud_cut import CLOUD_CUT
 from ...core.modules.widget_types import (
-    CLOUD_KINDS, COUNTS, HISTOGRAM, MAX_WIDGET_EXPRESSION, NUMBER, PER, SELECTION, SUMMARY, SUMMARY_DEFAULTS,
-    SUMMARY_STATISTICS, VALUES, chart_format,
+    COUNTS, HISTOGRAM, MAX_WIDGET_EXPRESSION, NO_FEATURES, NUMBER, PER, SELECTION, SUMMARY, SUMMARY_DEFAULTS,
+    SUMMARY_STATISTICS, chart_format,
 )
+from ...core.modules.zone_values import ZONE_VALUES
 from ...adapters.agent.agent_widgets import field_value_type
-from ...adapters.modules import chooser_rows, cloud_rows, store
+from ...adapters.modules import chooser_rows, coverage_rows, store
 from ..widgets.checkable_menu import CheckableMenu
 from ..widgets.row_controls import chart_formats, statistic_names, summary_scopes
 from .chooser_fields import AGGREGATES, KINDS, ChooserFields
@@ -235,7 +237,8 @@ class WidgetEditor(_Editor):
         self._layers = self._offered()
         self.kind = QComboBox(self)
         for name, title in (("range", "Numeric range"), ("values", "Values"), *KINDS, ("spatial", "Spatial filter"),
-                            ("stat", "Statistic"), (SUMMARY, "Statistics"), ("chart", "Chart")):
+                            ("stat", "Statistic"), (SUMMARY, "Statistics"), ("chart", "Chart"),
+                            (ZONE_VALUES, "Values of the zone"), (CLOUD_CUT, "Section")):
             descriptor = kinds.get(name)
             if descriptor is not None:
                 self.kind.addItem(_tr(title), name)
@@ -276,8 +279,13 @@ class WidgetEditor(_Editor):
         self._statistic_boxes = {}
         self._statistics_type = ""
         self._stored_statistics = list(self._row.get("statistics") or []) if self._row.get("kind") == SUMMARY else []
+        # The values of a zone also say the part of it from a value up: left empty, they do not.
+        self.above = QLineEdit("" if self._row.get("above") is None else f"{self._row['above']:g}", self)
+        self.above.setObjectName("lineEdit_module_share_above")
+        self.above.setPlaceholderText(_tr("None"))
         self.choosers = ChooserFields(self)
         for label, control in ((_tr("Layer"), self.layer), (_tr("Field"), self.field), (_tr("Widget"), self.kind),
+                               (_tr("Share of the zone above"), self.above),
                                (_tr("Aggregate"), self.aggregate), (_word("AgentWidgets", "Chart format"), self.chart_format),
                                (_tr("Chart label"), self.label_expression), (_tr("Statistics"), self.statistics),
                                (_word("AgentWidgets", "Data scope"), self.summary_scope), *self.choosers.rows(),
@@ -431,8 +439,9 @@ class WidgetEditor(_Editor):
         elif row and row.get("layer_id") in self._layers:
             _select(self.layer, row["layer_id"])
         elif row is None and default_layer and not (
-                cloud_rows.is_cloud(self._layers.get(default_layer)) and kind and kind not in CLOUD_KINDS):
-            _select(self.layer, default_layer)  # not a cloud for a widget asked that it does not take
+                coverage_rows.is_coverage(self._layers.get(default_layer)) and kind
+                and kind not in coverage_rows.kinds(self._layers[default_layer])):
+            _select(self.layer, default_layer)  # not a cloud or a raster for a widget asked that it does not take
         self._layer_changed()
         self._loading = False
         self.choosers.connect(self._validate, self._edited)
@@ -443,6 +452,8 @@ class WidgetEditor(_Editor):
                         self.mode, self.source_operator, self.other_operator, self.buffer_type):
             control.currentIndexChanged.connect(self._edited)
         self.title.textChanged.connect(self._edited)
+        self.above.textChanged.connect(self._edited)
+        self.above.textChanged.connect(self._validate)
         for control in (self.show_title, self.centroids, self.filter_source):
             control.toggled.connect(self._edited)
         for control in (self.buffer, self.segments, self.simplify):
@@ -467,26 +478,35 @@ class WidgetEditor(_Editor):
     def _offered(self):
         """The layers of the project a widget can read, by id."""
         return {layer.id(): layer for layer in self._project.mapLayers().values()
-                if (isinstance(layer, QgsVectorLayer) or cloud_rows.is_cloud(layer)) and layer.isValid()}
+                if layer.isValid() and (isinstance(layer, QgsVectorLayer) or coverage_rows.offered(layer))}
 
     def _fields(self, layer):
-        """The fields of the layer chosen; of a point cloud, its attributes that the widget chosen can filter."""
+        """The fields of the layer chosen; of a point cloud, its attributes that the widget chosen can filter; of a
+        raster, its band."""
         if layer is None:
             return []
-        if cloud_rows.is_cloud(layer):
-            return list(cloud_rows.fields(layer, self.kind.currentData() if self._kind_chosen else ""))
+        if coverage_rows.is_coverage(layer):
+            return list(coverage_rows.fields(layer, self.kind.currentData() if self._kind_chosen else ""))
         return list(layer.fields())
 
+    @staticmethod
+    def _taken(layer):
+        return coverage_rows.kinds(layer) if layer is not None and coverage_rows.is_coverage(layer) else ()
+
     def _offer_kinds(self, layer):
-        """A point cloud takes a range or a list of values: the other widgets are greyed while it is the layer. One of
-        them chosen before gives way to the widget that suits the attribute."""
-        cloud = cloud_rows.is_cloud(layer)
+        """A point cloud or a raster takes a range or a list of values, and the widgets made for it alone (the values
+        of a zone, a section): the others are greyed while it is the layer, as those are for a layer of features. One
+        of them chosen before gives way to the widget that suits the attribute."""
+        taken = coverage_rows.kinds(layer) if coverage_rows.is_coverage(layer) else None
+
+        def offered(name):
+            return name in taken if taken is not None else name not in NO_FEATURES
         for index in range(self.kind.count()):
-            self.kind.model().item(index).setEnabled(not cloud or self.kind.itemData(index) in CLOUD_KINDS)
-        if cloud and self.kind.currentData() not in CLOUD_KINDS:
+            self.kind.model().item(index).setEnabled(offered(self.kind.itemData(index)))
+        if not offered(self.kind.currentData()):
             self._kind_chosen, self._proposing = False, True
             try:
-                _select(self.kind, VALUES)
+                _select(self.kind, taken[-1] if taken is not None else "values")
             finally:
                 self._proposing = False
 
@@ -599,7 +619,7 @@ class WidgetEditor(_Editor):
         if self._kind_chosen or layer is None or not name or is_expression:
             return
         field = next((item for item in self._fields(layer) if item.name() == name), None)
-        wanted = (cloud_rows.kind_for(name) if cloud_rows.is_cloud(layer)
+        wanted = (coverage_rows.kind_for(layer, name) if coverage_rows.is_coverage(layer)
                   else "range" if field is not None and field.isNumeric()
                   else PERIOD if field is not None and chooser_rows.holds_days(field) else "values")
         if kinds.get(wanted) is not None and self.kind.currentData() != wanted:
@@ -649,6 +669,7 @@ class WidgetEditor(_Editor):
         self._visible(self.chart_format, kind == "chart")
         self._visible(self.label_expression, kind == "chart")
         self._visible(self.statistics, kind == SUMMARY)
+        self._visible(self.above, kind == ZONE_VALUES)
         self._visible(self.summary_scope, kind in ("stat", "chart", SUMMARY))
         # A count, statistics: always in a titled group, so no name to show or hide above it.
         self.show_title.setVisible(self._named and not kinds.shows_only(kind))
@@ -674,9 +695,9 @@ class WidgetEditor(_Editor):
         self.field.blockSignals(True)
         self.field.setFilters(QgsFieldProxyModel.Numeric if numeric else QgsFieldProxyModel.Date if days
                               else QgsFieldProxyModel.AllTypes)
-        if cloud_rows.is_cloud(layer):
+        if coverage_rows.is_coverage(layer):
             self.field.setLayer(None)
-            self.field.setFields(cloud_rows.fields(layer, kind if self._kind_chosen else ""))
+            self.field.setFields(coverage_rows.fields(layer, kind if self._kind_chosen else ""))
         else:
             self.field.setLayer(layer)
         available = [field.name() for field in self._fields(layer)
@@ -742,7 +763,7 @@ class WidgetEditor(_Editor):
     def _layer_changed(self):
         layer = self._layers.get(self.layer.currentData())
         self._offer_kinds(layer)
-        if cloud_rows.is_cloud(layer):
+        if coverage_rows.is_coverage(layer):
             layer = None  # the pickers of the widgets it does not take
         for picker, saved in ((self.display, self._row.get("expression", "")),
                               (self.buffer_expression, self._initial_buffer_expression),
@@ -761,7 +782,7 @@ class WidgetEditor(_Editor):
         self.targets.blockSignals(True)
         self.targets.clear()
         for layer in sorted(self._layers.values(), key=lambda layer: layer.name().casefold()):
-            if layer.id() == self.layer.currentData() or cloud_rows.is_cloud(layer):
+            if layer.id() == self.layer.currentData() or coverage_rows.is_coverage(layer):
                 continue
             item = QTreeWidgetItem(self.targets, [layer.name(), ""])
             item.setData(0, Qt.ItemDataRole.UserRole, layer.id())
@@ -788,6 +809,8 @@ class WidgetEditor(_Editor):
         kind = self.kind.currentData()
         valid = bool(self.layer.currentData())
         refusal = self._refusal() if kind == "spatial" else ""
+        if kind == ZONE_VALUES and self.above.text().strip() and self._above() is None:
+            refusal, valid = _tr("“{0}” is not a number.").format(self.above.text().strip()), False
         if refusal or self._refusal_shown:  # the error of a save that failed is not ours to clear
             self.show_error(refusal)
             self._refusal_shown = bool(refusal)
@@ -798,6 +821,8 @@ class WidgetEditor(_Editor):
                 for n in range(self.targets.topLevelItemCount()))
             valid = valid and all(self._valid_optional_expression(picker, MAX_EXPRESSION)
                                   for picker in (self.display, self.buffer_expression))
+        elif kind == CLOUD_CUT:
+            valid = valid and CLOUD_CUT in self._taken(self._layers.get(self.layer.currentData()))
         elif self._uses_field():
             text, is_expression, field_valid = self.field.currentField()
             layer = self._layers.get(self.layer.currentData())
@@ -808,8 +833,8 @@ class WidgetEditor(_Editor):
             elif (kind == "range" or kind == "stat" and self.aggregate.currentData() not in COUNTS
                   or kind == "chart" and self.chart_format.currentData() == HISTOGRAM):
                 valid = valid and any(field.name() == text and field.isNumeric() for field in self._fields(layer))
-            if valid and cloud_rows.is_cloud(layer):
-                valid = text in cloud_rows.names(layer, kind)
+            if valid and coverage_rows.is_coverage(layer):
+                valid = text in coverage_rows.names(layer, kind)
         if kind == "chart":
             valid = valid and self._valid_optional_expression(self.label_expression, MAX_WIDGET_EXPRESSION)
         if kind == SUMMARY:
@@ -824,7 +849,7 @@ class WidgetEditor(_Editor):
         if layer is None or layer.id() != self._row.get("layer_id") or field != self._row.get("field"):
             return False
         # Of a cloud, every attribute: one the widget chosen does not take is not a missing one
-        names = (cloud_rows.names(layer) if cloud_rows.is_cloud(layer)
+        names = (coverage_rows.names(layer) if coverage_rows.is_coverage(layer)
                  else [definition.name() for definition in layer.fields()])
         return field not in names
 
@@ -834,8 +859,10 @@ class WidgetEditor(_Editor):
         return not text.strip() or valid and len(picker.asExpression()) <= maximum
 
     def _uses_field(self):
-        """Whether the widget reads a field: a number of features needs none."""
-        return self.kind.currentData() != "stat" or self.aggregate.currentData() not in ("count", PER)
+        """Whether the widget reads a field: a number of features needs none, nor the section of a cloud, that draws
+        its elevations."""
+        kind = self.kind.currentData()
+        return kind != CLOUD_CUT and (kind != "stat" or self.aggregate.currentData() not in ("count", PER))
 
     @staticmethod
     def remote(layer):
@@ -871,6 +898,13 @@ class WidgetEditor(_Editor):
             parts.append(self.field.currentField()[0])
         return " · ".join(part.strip() for part in parts if part and part.strip())
 
+    def _above(self):
+        """The value typed, with a comma or a point; None for none, and for what is no number (``_refusal``)."""
+        try:
+            return float("".join(self.above.text().split()).replace(",", "."))
+        except ValueError:
+            return None
+
     def description(self):
         kind = self.kind.currentData()
         result = dict(kind=kind, layer=self.layer.currentData(), title=self.title.text().strip(),
@@ -881,6 +915,8 @@ class WidgetEditor(_Editor):
             result["field"] = text if uses_field and not is_expression else ""
             if uses_field and is_expression and text.strip():
                 result["data_expression"] = text.strip()
+        if kind == ZONE_VALUES:
+            result["above"] = self._above()
         if kind == "stat":
             result["aggregate"] = self.aggregate.currentData()
         if kind == SUMMARY:

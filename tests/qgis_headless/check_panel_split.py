@@ -162,6 +162,11 @@ def main():
         row = next(row for row in tab.widgets() if (row["title"] or row["kind"]) == title)
         return tab.control(row["id"])
 
+    def figure(module_id):
+        """The number of its count: what the choices of the panels leave, said before the features of the whole layer
+        (« 36 of 48 »)."""
+        return control(module_id, "Count").value.text().split(" ")[0]
+
     def row_id(module_id, title):
         return next(row["id"] for row in stored(module_id)["rows"] if (row["title"] or row["kind"]) == title)
 
@@ -286,7 +291,7 @@ def main():
     modules.section_opened(model.section_key(other))
     settle(1500)
     check("the count that moved still reads the filtered layer",
-          until(lambda: control(other, "Count").value.text() == "36", 15), control(other, "Count").value.text())
+          until(lambda: figure(other) == "36", 15), control(other, "Count").value.text())
     check("the panel left with a dock's worth of widgets proposes nothing more",
           modules.split_proposal(pid) is None and modules.split_proposal(other) is None)
     shot(modules.tab(other), "03_figures_panel.png")
@@ -302,7 +307,7 @@ def main():
     sections.open_section(model.section_key(other))
     modules.section_opened(model.section_key(other))
     check("closed in the dock, the other panel catches up as soon as it is shown",
-          until(lambda: control(other, "Count").value.text() == "24", 15), control(other, "Count").value.text())
+          until(lambda: figure(other) == "24", 15), control(other, "Count").value.text())
     tick_all = control(pid, "Types")
     for index in range(tick_all.values.count()):
         if tick_all.values.item(index).data(Qt.ItemDataRole.UserRole) == "bar":
@@ -317,23 +322,23 @@ def main():
     settle(1500)
     check("both panels are in view", modules.tab(pid).in_view() and modules.tab(other).in_view(),
           (modules.tab(pid).in_view(), modules.tab(other).in_view()))
-    check("side by side, the count shows the filter", until(lambda: control(other, "Count").value.text() == "36", 15),
+    check("side by side, the count shows the filter", until(lambda: figure(other) == "36", 15),
           control(other, "Count").value.text())
     untick(control(pid, "Types"), ("bar",))
     check("a value unticked in one panel filters the layer again",
           until(lambda: "bar" not in layer.subsetString() and "cafe" in layer.subsetString() and done(), 30),
           layer.subsetString())
     check("the count of the other panel follows without Filter",
-          until(lambda: control(other, "Count").value.text() == "24", 15), control(other, "Count").value.text())
+          until(lambda: figure(other) == "24", 15), control(other, "Count").value.text())
     check("its pie follows too",
-          until(lambda: [bar["value"] for bar in control(other, "Pie").chart.bars] == ["cafe"], 15),
+          until(lambda: [bar["value"] for bar in control(other, "Pie").chart.bars if bar["count"]] == ["cafe"], 15),
           control(other, "Pie").chart.bars)
 
     # --- a filter moved to a panel of its own takes its condition with it ---------------------------------------------
     untick(control(pid, "Old"), (1,))
     check("a second filter of the panel narrows the layer",
           until(lambda: "old" in layer.subsetString() and done(), 30)
-          and until(lambda: control(other, "Count").value.text() == "12", 15),
+          and until(lambda: figure(other) == "12", 15),
           (layer.subsetString(), control(other, "Count").value.text()))
     both = layer.subsetString()
     created = modules.split(pid, parts=[{"title": "Age", "widgets": [row_id(pid, "Old")]}])
@@ -359,7 +364,7 @@ def main():
           and any("old" in condition for condition in stored(age)["applied"][layer.id()].get("conditions", ()))
           and not any("old" in condition for condition in stored(pid)["applied"][layer.id()].get("conditions", ())),
           (stored(age).get("applied"), stored(pid).get("applied")))
-    check("the count still reads both", until(lambda: control(other, "Count").value.text() == "12", 15),
+    check("the count still reads both", until(lambda: figure(other) == "12", 15),
           control(other, "Count").value.text())
     check("both panels apply by themselves again, nothing waits for Filter",
           not modules._deferred and not modules._auto
@@ -374,8 +379,11 @@ def main():
     check("Unfilter of one panel leaves the part of the other",
           until(lambda: done() and "old" in layer.subsetString() and "type" not in layer.subsetString(), 30),
           layer.subsetString())
-    check("and the count says so", until(lambda: control(other, "Count").value.text() == "24", 15),
-          control(other, "Count").value.text())
+    # The panel unfiltered keeps its ticks (« cafe » alone), and the figures of every panel count what the panels
+    # choose: 12 of the 48, where the layer shows 24 again. It read the layer before one choice was shared by all the
+    # panels (b81809c48); what Unfilter leaves chosen in a panel that filters by itself is still to be settled.
+    check("the count says what the panels still choose", until(lambda: figure(other) == "12", 15),
+          (control(other, "Count").value.text(), layer.featureCount()))
     modules.run(age, "unfilter")
     check("Unfilter of the other clears the layer", until(lambda: done() and layer.subsetString() == "", 30),
           layer.subsetString())

@@ -13,12 +13,14 @@ from qgis.core import QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer, pyqtSignal
 
 from ...adapters.agent import agent_widgets
-from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer
+from ...adapters.modules import layer_filter
+from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer, is_raster_layer
 from ...core.agent.widgets import (
     CHART, RANGE, STAT, VALUES, range_counts, range_edges, range_reading_holds, unknown_bins, wide_open,
 )
-from ...core.modules import choosers
-from ...core.modules.widget_types import COMPARE, EXTENT, PER, SELECTION, SHARE, SUMMARY
+from ...core.modules import choosers, kinds, raster_filter
+from ...core.modules.cloud_cut import CLOUD_CUT, WIDTH
+from ...core.modules.widget_types import COMPARE, EXTENT, PER, SELECTION, SHARE, SUMMARY, ZONE_VALUES
 from ..widgets.row_controls import number_text
 
 logger = logging.getLogger("FilterMate.widgets")
@@ -38,6 +40,7 @@ class WidgetsDriver(QObject):
     user_selected = pyqtSignal(str)  # the id of a layer whose selection no choice of a host made
     worked = pyqtSignal(str, str)  # (host id, layer id): the user clicked in a chart of a host
     chosen = pyqtSignal(str, str)  # (host id, layer id): the choices of a host select features there
+    cut_moved = pyqtSignal()  # the section of a cloud is read at another place: its line on the map follows
     # dataChanged also fires on subset changes: it must not invalidate wide-open range readings.
     CHANGES = ("featureAdded", "featuresDeleted", "attributeValueChanged", "afterRollBack", "afterCommitChanges",
                "dataSourceChanged")
@@ -86,6 +89,8 @@ class WidgetsDriver(QObject):
         self._selection_timer.setSingleShot(True)
         self._selection_timer.setInterval(150)
         self._selection_timer.timeout.connect(self.refresh_stats)
+        self._rasters = self._pointer = self._cuts = None
+        self._cut_lines = {}  # (host id, row id) -> (the line of its section, the id of its cloud, half its width)
         self._others_timer = QTimer(self)
         self._others_timer.setSingleShot(True)
         self._others_timer.setInterval(0)
@@ -178,12 +183,21 @@ class WidgetsDriver(QObject):
             self._select_choices(host_id, agent_widgets.widget_layer(row), row.get("layer_id"))
             self.worked.emit(host_id, row.get("layer_id") or "")
 
-    def select_waiting(self, host_id, layer):
+    def select_waiting(self, host_id, layer, quiet=False):
         """A list, a range or a zone of a host changed, and waits for its Filter: what it asks of ``layer`` selects
         there. With nothing asked, only a selection made by the panels is taken back, never that of the user. The
-        points of a cloud are not selected: its choices wait for Filter without a word on the map."""
-        if not self._closed and layer is not None and host_id in self._hosts and not is_point_cloud_layer(layer):
-            self._select_choices(host_id, layer, layer.id(), own=True)
+        points of a cloud, the pixels of a raster are not selected: their choices wait for Filter without a word on
+        the map.
+
+        Args:
+            quiet: Nobody chose just now (the choices wait again after an operation): no panel follows the choice.
+        """
+        if not self._closed and layer is not None and host_id in self._hosts and layer_filter.has_features(layer):
+            was, self._quiet = self._quiet, self._quiet or quiet
+            try:
+                self._select_choices(host_id, layer, layer.id(), own=True)
+            finally:
+                self._quiet = was
 
     def _select_choices(self, host_id, layer, layer_id, own=False):
         """Cross what a host and its mate choose on a layer, and write only the QGIS selection of that layer: the bars
@@ -203,7 +217,8 @@ class WidgetsDriver(QObject):
                 self._selection_timer.start(150)
                 if reading.covers(layer_id):
                     self._select_left(host_id, reading, layer_id, own)
-                    if not too_many(layer):
+                    # A panel that is not counted there waits on this layer: its expressions are crossed below
+                    if not too_many(layer) and layer_id not in getattr(reading, "apart", ()):
                         return
         try:
             chosen, charts, asked, pointed = [], [], [], []
@@ -254,9 +269,10 @@ class WidgetsDriver(QObject):
         """
         from ...adapters.modules import chart_selection
         from ...adapters.modules.choice_selection import too_many
+        apart = getattr(reading, "apart", ())  # what is selected there belongs to a panel this reading does not count
         for layer_id in reading.layers:
             layer = self._layers.get(layer_id)
-            if layer is None or layer_id in skip or too_many(layer):
+            if layer is None or layer_id in skip or layer_id in apart or too_many(layer):
                 continue
             try:
                 ids = reading.chosen(layer_id)
@@ -293,8 +309,9 @@ class WidgetsDriver(QObject):
 
     def _select_others(self):
         """Select again what the panels still choose, for none of them in particular: each reading once (two panels
-        that work together have one), the first one that reads a layer says what is kept there, and no panel follows
-        the choice, which nobody made just now. A panel whose widgets read their layers by themselves is passed."""
+        that work together have one), the first one that speaks for a layer says what is kept there, and no panel
+        follows the choice, which nobody made just now. A panel whose widgets read their layers by themselves is
+        passed, and so is a layer a reading leaves to a panel it does not count."""
         if self._closed or self.facets is None:
             return
         self.facets.turn()
@@ -307,7 +324,7 @@ class WidgetsDriver(QObject):
                     continue
                 seen.append(reading)
                 self._select_left(host_id, reading, None, skip=done)
-                done.update(reading.layers)
+                done.update(layer_id for layer_id in reading.layers if layer_id not in getattr(reading, "apart", ()))
         finally:
             self._quiet = quiet
 
@@ -512,6 +529,8 @@ class WidgetsDriver(QObject):
             self._others_timer.stop()
 
     def _layers_changed(self, *_args):
+        if self._pointer is not None:
+            self._pointer.forget()
         self.refresh()
 
     def _on_extent_changed(self, *_args):
@@ -538,6 +557,13 @@ class WidgetsDriver(QObject):
         self._style_changes.clear()
         self._data_changes.clear()
         self._data_subsets.clear()
+        if self._rasters is not None:
+            self._rasters.forget()
+        if self._cuts is not None:
+            self._cuts.forget()
+        self._cut_lines.clear()
+        if self._pointer is not None:
+            self._pointer.forget()
         if self.facets is not None:
             self.facets.forget()
         self.refresh()
@@ -642,12 +668,16 @@ class WidgetsDriver(QObject):
                         set_colors(row["id"], colors)
                 elif row["kind"] == VALUES:
                     if row.get("coding"):
-                        host.set_bars(row["id"], self._class_points(row))
+                        host.set_bars(row["id"], self._class_points(host_id, row))
                     if callable(set_colors):
                         known = self._value_colors(row, row.get("values") or [])
                         if self._hosts.get(host_id) is not host:
                             break
                         set_colors(row["id"], [known.get(value) for value in row.get("values") or []])
+                elif row["kind"] == ZONE_VALUES:
+                    self._show_zone(host_id, host, row)
+                elif row["kind"] == CLOUD_CUT:
+                    self._show_cut(host_id, host, row)
                 elif row["kind"] == SUMMARY:
                     shown = self._statistics_shown(row, summaries, selections)
                     if self._hosts.get(host_id) is not host:
@@ -807,6 +837,9 @@ class WidgetsDriver(QObject):
         if is_point_cloud_layer(layer):
             from ...adapters.modules import cloud_rows
             return cloud_rows.value_colors(layer, row.get("field") or "", values)  # a reading of its legend: not kept
+        if is_raster_layer(layer):
+            from ...adapters.modules import raster_rows
+            return raster_rows.value_colors(layer, values)
         try:
             layer_id, subset = layer.id(), layer.subsetString() or ""
         except RuntimeError:
@@ -844,11 +877,122 @@ class WidgetsDriver(QObject):
             self._colors[key] = (stamp, known)
         return {value: known[value][0] for value in values if value in known}
 
-    @staticmethod
-    def _class_points(row):
-        """The points of each class of the list of a cloud (``cloud_rows.points``), the length of its bars."""
+    def rasters(self):
+        """The figures of the rasters, made for the first widget that shows one (``raster_figures``)."""
+        if self._rasters is None:
+            from .raster_figures import RasterFigures
+            self._rasters = RasterFigures(self._stat_timer.start, self)
+        return self._rasters
+
+    def _asked(self, host_id, layer):
+        """What the panels of a duo choose of a raster now, before Filter as after it (a ``RasterSelection``); None for
+        no choice."""
+        return raster_filter.selection(raster_filter.joined(self._conditions(host_id, layer)))
+
+    def _zones(self, host_id, layer):
+        """The zones drawn for a raster in the panels of a duo."""
+        chosen = self._asked(host_id, layer)
+        return chosen.zones if chosen is not None else ()
+
+    def _show_zone(self, host_id, host, row):
+        """The figures of a raster where the choices of its duo keep it, and from then on its value under the pointer."""
+        layer, show = agent_widgets.widget_layer(row), getattr(host, "show_read", None)
+        if layer is None or not callable(show):
+            return
+        show(row["id"], "set_zone", self.rasters().zone(row, layer, self._asked(host_id, layer)))
+        if self._pointer is None and self._canvas is not None:
+            from .zone_pointer import ZonePointer
+            self._pointer = ZonePointer(lambda: list(self._hosts.values()), agent_widgets.widget_layer, self._canvas, self)
+
+    def cuts(self):
+        """The sections of the clouds, made for the first widget that shows one (``cloud_cuts``)."""
+        if self._cuts is None:
+            from ...adapters.modules.cloud_cuts import CloudCuts
+            self._cuts = CloudCuts(self)
+            self._cuts.ready.connect(self._cuts_read)
+        return self._cuts
+
+    def _conditions(self, host_id, layer):
+        """What the panels of a duo choose of ``layer`` now, before Filter as after it: the text of each choice."""
+        parts = []
+        for name in self._together(host_id):
+            rows = getattr(self._hosts[name], "choices", None)
+            for row in rows() if callable(rows) else ():
+                kind = kinds.get(row.get("kind"))
+                if (kind is not None and kind.role in kinds.FILTERS and kind.condition is not None
+                        and row.get("on", True) and row.get("layer_id") == layer.id()):
+                    parts.append(kind.condition(row, agent_widgets.quote_field, agent_widgets.quote_value))
+        return [part for part in parts if part]
+
+    def _show_cut(self, host_id, host, row):
+        """The section of a cloud: its card reads it where its handle is, as it moves."""
+        show = getattr(host, "show_read", None)
+        if callable(show):
+            show(row["id"], "set_reader", partial(self._cut, host_id, row["id"]))
+
+    def _cut(self, host_id, row_id, at):
+        """What the card of a section shows at ``at`` (``CutControl.set_reader``); None once its cloud is gone."""
+        key = (host_id, row_id)
+        before = self._cut_lines.pop(key, None)
+        try:
+            return self._cut_at(key, at)
+        except RuntimeError:  # its layer leaves the project
+            self._cut_lines.pop(key, None)
+            return None
+        finally:
+            if self._cut_lines.get(key) != before:
+                self.cut_moved.emit()
+
+    def _cut_at(self, key, at):
+        from ...adapters.modules import cloud_cuts
+        host = None if self._closed else self._hosts.get(key[0])
+        row = next((row for row in self._rows(host) if row.get("id") == key[1]), None) if host is not None else None
+        layer = agent_widgets.widget_layer(row) if row is not None and row.get("kind") == CLOUD_CUT else None
+        if layer is None or not is_point_cloud_layer(layer):
+            return None
+        refusal = cloud_cuts.refusal(layer)
+        if refusal:
+            return {"refusal": refusal}
+        where = cloud_cuts.CloudCuts.where(layer, at)
+        if where is None:
+            return {"cut": None}
+        # Its filter too: the points the map hides are not those the panel keeps
+        asked = " AND ".join(f"({part})" for part in dict.fromkeys(
+            [self._subset_of(layer)] + self._conditions(key[0], layer)) if part)
+        width, cuts = row.get("width") or WIDTH, self.cuts()
+        self._cut_lines[key] = (where, layer.id(), width * cloud_cuts.units(layer) / 2)
+        return {"cut": cuts.of(layer, where, width, asked, key), "width": width,
+                "reading": cuts.reading(layer, where, width, asked), "colors": cloud_cuts.colors(layer)}
+
+    def cut_lines(self):
+        """``[(line, its cloud, half the width of its strip)]`` of the sections the panels in view show."""
+        found = []
+        for (host_id, row_id), (where, layer_id, half) in list(self._cut_lines.items()):
+            host, layer = self._hosts.get(host_id), QgsProject.instance().mapLayer(layer_id)
+            if host is None or layer is None or not any(
+                    row.get("id") == row_id and row.get("kind") == CLOUD_CUT for row in self._rows(host)):
+                del self._cut_lines[(host_id, row_id)]  # its panel, its cloud or its widget is gone
+            elif host.in_view():
+                found.append((where, layer, half))
+        return found
+
+    def _cuts_read(self):
+        """A section was read: the cards that wait for one ask again."""
+        for host_id, host in list(self._hosts.items()):
+            show = getattr(host, "show_read", None)
+            if not callable(show) or not host.in_view():
+                continue
+            for row in self._rows(host):
+                if row.get("kind") == CLOUD_CUT and self._hosts.get(host_id) is host:
+                    show(row["id"], "read")
+
+    def _class_points(self, host_id, row):
+        """The points of each class of the list of a cloud (``cloud_rows.points``), or the area of each class of a
+        raster: the length of its bars."""
         from ...adapters.modules import cloud_rows
         layer = agent_widgets.widget_layer(row)
+        if layer is not None and is_raster_layer(layer):
+            return self.rasters().class_areas(row, layer, self._zones(host_id, layer))
         return cloud_rows.points(layer, row.get("field") or "") if layer is not None else None
 
     def _bar_colors(self, row, bars):
@@ -866,8 +1010,7 @@ class WidgetsDriver(QObject):
         known = self._value_colors(row, [bar.get("value") for bar in bars if not bar.get("others")])
         return [None if bar.get("others") else known.get(bar.get("value")) for bar in bars]
 
-    @staticmethod
-    def _range_colors(row):
+    def _range_colors(self, row):
         """The colours of the bins of the histogram of a range, as those of a chart histogram (``_bar_colors``):
         the class of a graduated style on its field, the colour of a single symbol; None without a colour."""
         if not row.get("maximum", 0) > row.get("minimum", 0):
@@ -875,6 +1018,8 @@ class WidgetsDriver(QObject):
         layer = agent_widgets.widget_layer(row)
         if layer is None or is_point_cloud_layer(layer):  # a cloud shows no histogram: its points are not read
             return None
+        if is_raster_layer(layer):
+            return self.rasters().range_colors(row, layer)
         from ...adapters.modules import symbology
         edges = range_edges(row["minimum"], row["maximum"])
         return symbology.bin_colors(layer, row.get("field") or "", list(zip(edges, edges[1:])),
@@ -1010,6 +1155,8 @@ class WidgetsDriver(QObject):
         layer = agent_widgets.widget_layer(widget)
         if layer is None or is_point_cloud_layer(layer):
             return None
+        if is_raster_layer(layer):
+            return self.rasters().range_bars(widget, layer, self._zones(host_id, layer))
         changes = self._layer_changes.get(widget["layer_id"], 0)
         subset = layer.subsetString() or ""
         read_key = (widget["layer_id"], widget["field"], widget["minimum"], widget["maximum"], subset, changes)
@@ -1093,6 +1240,13 @@ class WidgetsDriver(QObject):
         self._dock_connections.clear()
         self._disconnect(self._canvas_slots)
         self._canvas_slots.clear()
+        if self._pointer is not None:
+            self._pointer.teardown()
+        if self._rasters is not None:
+            self._rasters.forget()  # a reading that ends later finds nobody
+        if self._cuts is not None:
+            self._cuts.forget()
+        self._cut_lines.clear()
         self._stat_timer.stop()
         self._color_timer.stop()
         self._selection_timer.stop()

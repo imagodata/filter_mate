@@ -167,6 +167,7 @@ class CoverageModeController(BaseController):
         self._swapping_pick_tool = False
         self._pc_pick_mode = 'class'  # what a click of the point cloud picker does: one of PC_PICK_MODES
         self._detected: Any = None  # (key, SelectionGeometryResult) of the last object detection
+        self._held_filter: Any = None  # shows the filter a panel wrote on the raster (raster_held_filter.HeldFilter)
         # (layer id, source, filter, class) -> footprint of the class, for the similar point cloud objects
         self._pc_footprints: 'OrderedDict[tuple, Any]' = OrderedDict()
         self._pc_outline_wkt = ''  # the point cloud objects drawn by the outline ('' when it shows none)
@@ -275,6 +276,8 @@ class CoverageModeController(BaseController):
         self._linked_runs.clear()
         self._linked_redo.clear()
         self._panel_states.clear()
+        if self._held_filter is not None:
+            self._held_filter.forget()
         self._histogram_cache.clear()
         self._raster_display_ranges.clear()
         self._surfaces.clear()
@@ -583,6 +586,8 @@ class CoverageModeController(BaseController):
             self._populate_point_cloud(layer)
         if not again:
             self._restore_panel_state(layer)
+            if kind is LayerKind.RASTER:
+                self._watch_held_filter(layer)
         self._sync_layer_combo(layer)
         self._sync_legend_tree(layer)
         self._populate_filtering_targets(layer)
@@ -606,8 +611,24 @@ class CoverageModeController(BaseController):
             sync()  # the group of EXPLORING in use now, which may not be the one left for the raster
         logger.debug("[FM5] coverage mode deactivated")
 
+    def _watch_held_filter(self, layer: Any) -> None:
+        """A range or classes a custom panel (or the agent) filters the raster with are shown in EXPLORING."""
+        try:
+            if self._held_filter is None:
+                from .raster_held_filter import HeldFilter
+
+                def shown(raster: Any) -> None:
+                    self._refresh_histogram(raster, self._raster_panel.current_band())
+                    self._extras_call('schedule_strip')
+                self._held_filter = HeldFilter(lambda: self._raster_panel, shown)
+            self._held_filter.watch(layer)
+        except Exception as exc:
+            logger.debug(f"[FM5] filter of the raster not shown: {exc}")
+
     def _leave_layer(self) -> None:
         """Save the panel input of the outgoing layer and drop its live previews."""
+        if self._held_filter is not None:
+            self._held_filter.leave()
         self._cancel_raster_statistics()
         self._cancel_rendered_capture()
         self._cancel_raster_surface()
@@ -1164,6 +1185,10 @@ class CoverageModeController(BaseController):
             if hasattr(raster, 'proposalsAcceptRequested'):
                 raster.proposalsAcceptRequested.connect(lambda: self._segmentation_controller().accept_proposals())
                 raster.proposalsRejectRequested.connect(lambda: self._segmentation_controller().reject_proposals())
+            if hasattr(raster, 'detectorInstallRequested'):
+                raster.detectorInstallRequested.connect(lambda: self._segmentation_controller().install_detector())
+            if hasattr(raster, 'classDetectionRequested'):
+                raster.classDetectionRequested.connect(lambda code: self._segmentation_controller().detect_class(code))
             raster.segmentRuntimeInstallRequested.connect(self._on_segment_runtime_install_requested)
             if hasattr(raster, 'segmentsLayerRequested'):
                 raster.segmentsLayerRequested.connect(self._on_segments_layer_requested)
@@ -1202,6 +1227,9 @@ class CoverageModeController(BaseController):
             state = model_state()
             downloading = self._segmentation is not None and bool(self._segmentation.downloading())
             self._call(self._raster_panel, 'set_segmentation_readiness', state.runtime, state.installed, downloading, state.installing_runtime, state.runtime_failed)
+            from ...adapters.qgis.coverage_layers.class_detection import panel_readiness
+            downloading = self._segmentation is not None and bool(self._segmentation.downloading_detector())
+            self._call(self._raster_panel, 'set_detection_readiness', *panel_readiness(), downloading)
             if state.installing_runtime and not self._watching_runtime_install:
                 from ...adapters.qgis import python_dependencies
                 self._watching_runtime_install = True
@@ -2041,13 +2069,20 @@ class CoverageModeController(BaseController):
             self._pc_panel.set_class_colors(value_colors(layer, 'Classification'))  # those of the panels too
 
     def leave_preview(self, layer_ids) -> None:
-        """Take back the live preview of a point cloud before another part of FilterMate filters it."""
+        """Take back the live preview of a point cloud, or of a raster, before another part of FilterMate filters it:
+        the transparency of a raster would outlive the source it was made for."""
         layer = self._active_layer
         try:
-            if layer is not None and self._preview_base_subset is not None and layer.id() in layer_ids:
+            if (layer is not None and layer.id() in layer_ids
+                    and (self._preview_base_subset is not None or self._raster_preview_on())):
                 self._stop_preview(layer)
         except RuntimeError:  # layer deleted
             pass
+
+    def _raster_preview_on(self) -> bool:
+        from ...adapters.qgis.point_cloud_capability import is_raster_layer
+        asked = getattr(self._raster_panel, 'preview_enabled', None)
+        return is_raster_layer(self._active_layer) and callable(asked) and bool(asked())
 
     def _disconnect_point_cloud_statistics(self) -> None:
         """Teardown: the point cloud layers outlive the controller; their statistics signal must not call it."""
@@ -2748,11 +2783,11 @@ class CoverageModeController(BaseController):
         """``(message, added)`` of a click of the detector: the object under it handed to the panel.
 
         The class is the one the class pipette reads (the points drawn there), the object the cluster
-        of points of that class around the click (``point_cloud_objects.object_footprint``). While a
+        of points of that class around the click (``point_cloud_objects.clicked_object``). While a
         preview is applied to the layer, both are read on a copy of the layer filtered on its own
         filter (:meth:`_object_reader`): the preview hides the other buildings.
         """
-        from ...adapters.qgis.coverage_layers.point_cloud_objects import class_under, object_footprint
+        from ...adapters.qgis.coverage_layers.point_cloud_objects import class_under, clicked_object
         from ...adapters.qgis.point_cloud_layer_adapter import class_at
         x, y, radius = self._layer_click(layer, canvas, point)
         try:
@@ -2767,7 +2802,7 @@ class CoverageModeController(BaseController):
             return '', False  # a second click on the same building
         try:
             with _wait_cursor(self._dockwidget):
-                found = object_footprint(reader, x, y, code, seed_radius=radius)
+                found = clicked_object(reader, x, y, code, seed_radius=radius)
         except RuntimeError as exc:
             logger.debug(f"[FM5] point cloud object not read, layer deleted: {exc}")
             return '', False
@@ -2785,7 +2820,8 @@ class CoverageModeController(BaseController):
         # A cell more around: the box filters the points at full density, the object holds the cells of those read.
         rim = float(getattr(found, 'cell_size', 0.0) or 0.0)
         item = {"x": x, "y": y, "code": code, "wkt": geometry.asWkt(WKT_PRECISION), "truncated": found.truncated,
-                "box": [box.xMinimum() - rim, box.yMinimum() - rim, box.xMaximum() + rim, box.yMaximum() + rim]}
+                "box": [box.xMinimum() - rim, box.yMinimum() - rim, box.xMaximum() + rim, box.yMaximum() + rim],
+                "cells": float(getattr(found, 'resolution', 0.0) or 0.0)}
         if panel.add_object(item, extend):
             return '', True
         return self.tr("Class {0} is not in the class list of the layer").format(code), False
@@ -2941,8 +2977,9 @@ class CoverageModeController(BaseController):
     def _reference_objects(self, layer: Any, code: int, clicked: List[Tuple[dict, Any]], footprint: Any) -> List[Any]:
         """The clicked objects of class ``code`` measured in the cells of its footprint.
 
-        As clicked, unless the class was too dense to be read in their cells (``footprint.resolution``,
-        see ``point_cloud_objects.class_footprint``): then read again in the coarser cells, so that the
+        As clicked when they were read in those cells (``cells`` of the item, 1 m when it does not say:
+        a favourite of an earlier version), else read again in the cells of the footprint
+        (``footprint.resolution``, see ``point_cloud_objects.class_footprint``), so that the
         areas and shapes compared are measured alike, once per footprint (kept in ``footprint.objects``:
         a ratio edited reads nothing). Read from a point inside the clicked object (the click may have
         been beside it, within the search radius of the map). One that cannot be read again stays as
@@ -2954,10 +2991,13 @@ class CoverageModeController(BaseController):
         from ...adapters.qgis.coverage_layers.point_cloud_objects import OBJECT_RESOLUTION, object_footprint
         resolution = float(getattr(footprint, 'resolution', 0.0) or 0.0)
         measured = getattr(footprint, 'objects', None)
-        if not resolution or resolution == float(OBJECT_RESOLUTION) or measured is None:
+        if not resolution or measured is None:
             return [shape for _item, shape in clicked]
         shapes = []
         for item, shape in clicked:
+            if float(item.get('cells') or OBJECT_RESOLUTION) == resolution:
+                shapes.append(shape)
+                continue
             key = item.get('wkt') or (float(item['x']), float(item['y']))
             if key not in measured:
                 x, y = self._point_inside(shape, item)

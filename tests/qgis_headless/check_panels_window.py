@@ -141,6 +141,12 @@ def close(first, second, slack=0.04):
     return len(first) == len(second) and all(abs(a - b) <= slack for a, b in zip(first, second))
 
 
+def left(text):
+    """The number a count says first: what the choices of the panels leave, before the features of the whole layer
+    (« 24 of 48 »)."""
+    return text.split(" ")[0]
+
+
 def main():
     require("disposable QGIS profile", Path(QgsApplication.qgisSettingsDirPath()).is_relative_to(WORK))
     SHOTS.mkdir(parents=True, exist_ok=True)
@@ -287,11 +293,11 @@ def main():
     sections.open_section(c_key)
     modules.section_opened(c_key)
     settle(1500)
-    check("the count reads the whole layer", until(lambda: count(counter) == "48", 15), count(counter))
+    check("the count reads the whole layer", until(lambda: left(count(counter)) == "48", 15), count(counter))
     tick(filters, "Types", ("museum", "atm"), False)
     check("two values unticked in the window filter the layer without Filter",
           until(lambda: "cafe" in layer.subsetString() and done(), 30), layer.subsetString())
-    check("the count in the dock follows", until(lambda: count(counter) == "36", 15), count(counter))
+    check("the count in the dock follows", until(lambda: left(count(counter)) == "36", 15), count(counter))
 
     require("every panel opens in the window from the menu", run_menu(c_key, "action_section_window_all"))
     check("all three in the window, in the order of the project", panels.windowed() == tuple(keys), panels.windowed())
@@ -306,16 +312,16 @@ def main():
     check("a value unticked in one panel of the window filters the layer",
           until(lambda: "bar" not in layer.subsetString() and "cafe" in layer.subsetString() and done(), 30),
           layer.subsetString())
-    check("the count of another panel of the window follows", until(lambda: count(counter) == "24", 15),
+    check("the count of another panel of the window follows", until(lambda: left(count(counter)) == "24", 15),
           count(counter))
-    check("the pie too", until(lambda: [bar["value"] for bar in control(pie, "Pie").chart.bars] == ["cafe"], 15),
+    check("the pie too", until(lambda: [bar["value"] for bar in control(pie, "Pie").chart.bars if bar["count"]] == ["cafe"], 15),
           control(pie, "Pie").chart.bars)
     shot("01_three_panels.png")
     layer.selectByIds([feature.id() for feature in layer.getFeatures()][:3])
     check("the selection shows on the count of the window",
           until(lambda: "/" in count(counter) and count(counter).startswith("3"), 15), count(counter))
     layer.removeSelection()
-    check("and leaves it", until(lambda: count(counter) == "24", 15), count(counter))
+    check("and leaves it", until(lambda: left(count(counter)) == "24", 15), count(counter))
 
     # --- edited, renamed, split, deleted in the window ----------------------------------------------------------
     require("the session of a panel of the window opens", editor.begin_panel(f_key))
@@ -408,7 +414,7 @@ def main():
     check("at their widths", close(ratios(window().sizes()), kept[1]), (window().sizes(), kept[1]))
     check("where the window stood", window().geometry() == kept[2], (window().geometry(), kept[2]))
     check("a panel read again still filters, the count in the window follows",
-          until(lambda: count(counter) == "24", 15), count(counter))
+          until(lambda: left(count(counter)) == "24", 15), count(counter))
 
     # Moved with no step of the layout: written with the project all the same.
     window().setGeometry(QRect(200, 120, 1100, 620))
@@ -435,7 +441,7 @@ def main():
           and window().geometry() == kept[2], (window().sizes(), window().geometry(), kept))
     layer = project.mapLayersByName("places")[0]
     check("opened again, a choice still filters and the count follows", until(lambda: done(), 20) and (
-        tick(filters, "Types", ("bar",), True) or until(lambda: count(counter) == "36", 30)), count(counter))
+        tick(filters, "Types", ("bar",), True) or until(lambda: left(count(counter)) == "36", 30)), count(counter))
 
     # Saved on another set of screens: the screen it stood on is gone.
     layout = json.loads(project.readEntry("FilterMate", "ui_layout")[0])
@@ -569,8 +575,8 @@ def zones_checks(scope):
     tick(filters, "Types", ("bar",), False)
     check("a value unticked in the rail filters the layer",
           until(lambda: "bar" not in layer.subsetString() and done(), 30), (before, layer.subsetString()))
-    check("the figure follows", until(lambda: count(counter) == "24", 15), (before, count(counter)))
-    check("the tile of the pie follows", until(lambda: [bar["value"] for bar in control(pie, "Pie").chart.bars]
+    check("the figure follows", until(lambda: left(count(counter)) == "24", 15), (before, count(counter)))
+    check("the tile of the pie follows", until(lambda: [bar["value"] for bar in control(pie, "Pie").chart.bars if bar["count"]]
                                                == ["cafe"], 15), control(pie, "Pie").chart.bars)
 
     # The Filter of the banner names its panel.
@@ -602,7 +608,7 @@ def zones_checks(scope):
           stored(mixed))
     check("and no other", {module_id: (stored(module_id) or {}).get("applied") for module_id in
                            (filters, counter, pie)} == applied, applied)
-    check("the figure follows the panel applied", until(lambda: count(counter) == "12", 15),
+    check("the figure follows the panel applied", until(lambda: left(count(counter)) == "12", 15),
           (count(counter), layer.subsetString()))
     zones.refresh_banner()
     check("nothing waits any more", not filter_button.isEnabled(), filter_button.toolTip())
@@ -726,6 +732,13 @@ def review_checks(scope):
      row_id) = (scope[name] for name in ("holder", "zones", "mixed", "m_key", "panels", "sections", "dock", "stored",
                                          "count", "counter", "filters", "pie", "done", "row_id"))
     others = {module_id: (stored(module_id) or {}).get("applied") for module_id in (filters, counter, pie)}
+    layer = scope["layer"]
+
+    def written():
+        """Whether the layer holds the condition of the panel. Its count does not tell: undone, the choice waits
+        again and the figures still say what Filter would give (« 12 of 48 »)."""
+        return '"old"' in layer.subsetString()
+
     lent = zones._lent[row_id(mixed, "Old ones")].control
     sections.open_section("filtering")
     settle(600)
@@ -752,30 +765,31 @@ def review_checks(scope):
               [(button.objectName(), button.window() is holder, button.isVisible()) for button in buttons])
         dock._on_undo_shortcut()
         check("Ctrl+Z there undoes the filter of that panel", until(
-            lambda: done() and not (stored(mixed) or {}).get("applied") and count(counter) == "24", 30),
-            (stored(mixed), count(counter)))
+            lambda: done() and not (stored(mixed) or {}).get("applied") and not written()
+            and left(count(counter)) == "12", 30), (stored(mixed), count(counter), layer.subsetString()))
         check("and of no other", {module_id: (stored(module_id) or {}).get("applied") for module_id in
                                   (filters, counter, pie)} == others)
         dock._on_redo_shortcut()
         check("Ctrl+Y there redoes it", until(
-            lambda: done() and bool((stored(mixed) or {}).get("applied")) and count(counter) == "12", 30),
-            (stored(mixed), count(counter)))
+            lambda: done() and bool((stored(mixed) or {}).get("applied")) and written()
+            and left(count(counter)) == "12", 30), (stored(mixed), count(counter), layer.subsetString()))
         if real:  # the same from the frame of the filter: Qt hands its focus on when it is disabled
             frame = zones._lent[row_id(mixed, "Old ones")].frame
             frame.setFocus()
             settle(300)
-            for shortcut, kept, total in ((dock._on_undo_shortcut, False, "24"), (dock._on_redo_shortcut, True, "12")):
+            for shortcut, kept in ((dock._on_undo_shortcut, False), (dock._on_redo_shortcut, True)):
                 shortcut()
                 check("from the frame of a filter too, " + ("Ctrl+Y" if kept else "Ctrl+Z"), until(
-                    lambda: done() and bool((stored(mixed) or {}).get("applied")) is kept and count(counter) == total,
-                    30) and panels.zones_focus() == m_key, (QApplication.focusWidget(), count(counter)))
+                    lambda: done() and bool((stored(mixed) or {}).get("applied")) is kept and written() is kept
+                    and left(count(counter)) == "12", 30) and panels.zones_focus() == m_key,
+                    (QApplication.focusWidget(), count(counter), layer.subsetString()))
                 settle(300)
         QApplication.focusWidget = staticmethod(lambda: holder.more_button)  # the banner: in no control
         check("in the banner, no panel is named", panels.zones_focus() is None, panels.zones_focus())
         dock._on_undo_shortcut()
         settle(600)
         check("and Ctrl+Z there undoes nothing", bool((stored(mixed) or {}).get("applied"))
-              and count(counter) == "12" and {module_id: (stored(module_id) or {}).get("applied")
+              and left(count(counter)) == "12" and {module_id: (stored(module_id) or {}).get("applied")
                                                for module_id in (filters, counter, pie)} == others)
     finally:
         QApplication.focusWidget = focus

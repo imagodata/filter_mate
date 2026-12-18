@@ -79,6 +79,7 @@ from .results import (
     SegmentResult,
     SelectionResult,
     SimilarResult,
+    DetectResult,
     StyleResult,
     ViewState,
 )
@@ -534,6 +535,12 @@ class QGISFilterMateAccessor:
             except ValueError as exc:
                 raise FilterRejected(str(exc)) from None
         return SimilarResult(**run_on_main_thread(call))
+
+    def detect_objects(self, raster: str, classes: List[str], extent_wkt: str = "", extent_crs: str = "",
+                       min_area: float = 20.0, name: str = "") -> DetectResult:
+        return DetectResult(**self._control(
+            "detect_objects", raster, list(classes), extent_wkt=extent_wkt, extent_crs=extent_crs, min_area=float(min_area),
+            name=name, module="adapters.public_api.detected_objects"))
 
     # ------------------------------------------------------------------
     # Driving QGIS (agent mode)

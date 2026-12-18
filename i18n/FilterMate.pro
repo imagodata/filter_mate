@@ -31,6 +31,8 @@ SOURCES = \
     ../adapters/qgis/coverage_layers/raster_surface_task.py \
     ../adapters/qgis/coverage_layers/rendered_raster.py \
     ../adapters/qgis/coverage_layers/snapshots.py \
+    ../adapters/qgis/coverage_layers/class_detection.py \
+    ../adapters/qgis/coverage_layers/class_detection_task.py \
     ../adapters/qgis/coverage_layers/segmentation.py \
     ../adapters/qgis/coverage_layers/source_jobs.py \
     ../adapters/qgis/coverage_layers/target_appliers.py \
@@ -64,6 +66,8 @@ SOURCES = \
     ../processing/algorithms/cross_filter_algorithm.py \
     ../processing/algorithms/layer_operations_algorithms.py \
     ../processing/algorithms/ndvi_algorithm.py \
+    ../processing/algorithms/class_detection_algorithm.py \
+    ../processing/algorithms/point_cloud_terrain_algorithm.py \
     ../processing/algorithms/segmentation_algorithm.py \
     ../ui/controllers/favorites_extension_bridge.py \
     ../ui/controllers/favorites_menu_builder.py \
@@ -115,8 +119,12 @@ SOURCES = \
     ../ui/controllers/panel_duos.py \
     ../ui/controllers/ready_duos.py \
     ../ui/widgets/ready_duos_page.py \
+    ../ui/controllers/raster_figures.py \
     ../ui/controllers/target_counts.py \
     ../ui/controllers/panel_actions.py \
+    ../ui/controllers/panel_zone.py \
+    ../ui/widgets/zone_values_control.py \
+    ../ui/widgets/cloud_cut_control.py \
     ../ui/widgets/action_margin.py \
     ../ui/widgets/duo_tabs.py \
     ../ui/widgets/chain_button.py \
@@ -131,6 +139,8 @@ SOURCES = \
     ../adapters/agent/cloud_account.py \
     ../adapters/modules/dashboard.py \
     ../adapters/modules/cloud_rows.py \
+    ../adapters/modules/cloud_cuts.py \
+    ../adapters/modules/raster_rows.py \
     ../ui/dialogs/cloud_library.py \
     ../ui/widgets/agent_activity.py \
     ../ui/widgets/agent_area_menu.py \

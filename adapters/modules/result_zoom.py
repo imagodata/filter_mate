@@ -131,6 +131,29 @@ def zoom_to_layers(layers, selected, project=None, iface_obj=None):
     return _go_to(canvas, whole)
 
 
+def zoom_to_zones(zones, project=None, iface_obj=None):
+    """Move the map to the zones drawn for rasters together: ``(polygon in WKT, its CRS)`` each.
+
+    Returns:
+        True when the map moved.
+    """
+    iface_obj = iface_obj or default_iface
+    canvas = iface_obj.mapCanvas() if iface_obj is not None and hasattr(iface_obj, "mapCanvas") else None
+    if canvas is None:
+        return False
+    project = project if project is not None else QgsProject.instance()
+    whole = None
+    for wkt, crs in zones:
+        placed = _placed(QgsGeometry.fromWkt(wkt).boundingBox(), crs, canvas.mapSettings().destinationCrs(), project)
+        if placed is None or placed.isNull():
+            continue
+        if whole is None:
+            whole = QgsRectangle(placed)
+        else:
+            whole.combineExtentWith(placed)
+    return _go_to(canvas, whole)
+
+
 def _go_to(canvas, placed):
     if placed is None or placed.isNull():
         return False

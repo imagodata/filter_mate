@@ -25,7 +25,7 @@ from ..native_filter.parameters import (
 )
 from ..public_api import operations
 from ..qgis.coverage_layers.snapshots import restore_snapshot
-from . import runner
+from . import layer_filter, runner
 from .rows import WEB_SERVICE_SOURCE
 from .store import layer_of
 
@@ -221,7 +221,7 @@ class PanelPass:
         """Write into each layer the filter the pass starts from: the state before the panel."""
         applied = self._module.get("applied", {})
         for key, layer in self._layers.items():
-            text, own, left = starting_point(layer.subsetString() or "", applied.get(key),
+            text, own, left = starting_point(layer_filter.read(layer), applied.get(key),
                                              agent_widgets.filter_of(layer))
             if left:
                 self._report.skipped[layer.name()] = CHANGED
@@ -368,7 +368,7 @@ class PanelPass:
             layer = self._layer(key)
             if agent_widgets.filter_of(layer) == self._bases[key]:
                 continue  # the pass left the layer as it was before the panel: the panel holds nothing there
-            held = layer.subsetString() or ""
+            held = layer_filter.read(layer)
             applied[key] = dict(print=fingerprint(held), conditions=list(self._conditions.get(key, ())),
                                 base=self._bases[key])
             if key in self._spatial:

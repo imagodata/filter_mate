@@ -13,6 +13,7 @@ from . import choosers, kinds
 from .cross import fingerprint
 from .duos import FILTERING
 from .map_choice import MAP_CHOICE
+from .map_zone import MAP_ZONE
 from .spatial import CUSTOM
 from .widget_types import MAX_TITLE as MAX_ROW_TITLE, chart_format, pick_criterion
 
@@ -516,8 +517,8 @@ def find_row(modules, row_id: str) -> Tuple[Dict[str, Any], Dict[str, Any]]:
 
 
 # What the control of a row changes outside an editing session (its choice), and what only shows the row.
-_CHOICE_KEYS = ("on", "low", "high", "chosen", "name", "preset")
-_SHOWN_KEYS = ("title", "show_title", "collapsed", "icon", "card", "sort", "descending", "lines")
+_CHOICE_KEYS = ("on", "low", "high", "chosen", "name", "preset", "wkt", "area")
+_SHOWN_KEYS = ("title", "show_title", "collapsed", "icon", "card", "sort", "descending", "lines", "quantity", "at")
 
 
 def with_choices(module: Dict[str, Any], rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
@@ -561,6 +562,8 @@ def _choose_nothing(row: Dict[str, Any]) -> None:
         row["chosen"] = list(row["values"])
     elif name == MAP_CHOICE or name == "spatial" and row.get("mode") != CUSTOM:
         row["chosen"] = []
+    elif name == MAP_ZONE:
+        row.update(wkt="", area=None)
     elif name == "chart":
         row.pop("applied_pick", None)
     elif name in choosers.CHOOSE_ONE:

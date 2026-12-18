@@ -124,6 +124,42 @@
    "forbid": [
     "export_layers"
    ]
+  },
+  {
+   "id": "detect_pools",
+   "prompt": "Repère les piscines sur l'orthophoto, dans la vue actuelle.",
+   "expect": [
+    [
+     {
+      "tool": "detect_objects",
+      "args": {
+       "raster": "orthophoto",
+       "classes": [
+        "swimming_pool"
+       ]
+      },
+      "call_args": {
+       "raster": "orthophoto",
+       "classes": [
+        "swimming_pool"
+       ]
+      }
+     }
+    ]
+   ],
+   "forbid": [
+    "segment_objects",
+    "similar_objects"
+   ]
+  },
+  {
+   "id": "detect_cars",
+   "prompt": "Find all the cars on the orthophoto.",
+   "expect": [],
+   "forbid": [
+    "detect_objects"
+   ],
+   "trap": true
   }
  ]
 }

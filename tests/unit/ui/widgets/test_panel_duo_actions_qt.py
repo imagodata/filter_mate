@@ -263,7 +263,7 @@ def test_what_still_waits_is_selected_again_after_an_undo(duo, monkeypatch):
                             else ['"n" >= 5'])
     duo.ctrl._driver.select_waiting.reset_mock()
     duo.ctrl.show_waiting(["m1", "m2"])
-    duo.ctrl._driver.select_waiting.assert_called_once_with("module_m2", layer)
+    duo.ctrl._driver.select_waiting.assert_called_once_with("module_m2", layer, quiet=True)  # no map follows it
     duo.ctrl.save(model.changed_module(duo.ctrl.modules(), "m2", auto=True))
     duo.ctrl._driver.select_waiting.reset_mock()
     duo.ctrl.show_waiting(["m1", "m2"])
