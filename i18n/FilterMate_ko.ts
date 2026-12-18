@@ -10989,6 +10989,26 @@ MCP 서버를 켜시겠습니까?</translation>
         <source>New layer “{name}”: {area}.</source>
         <translation>새 레이어 “{name}”: {area}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="316"/>
+        <source>Outline an object with SAM 2.1: {layer}</source>
+        <translation>SAM 2.1로 객체 윤곽 따기: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="317"/>
+        <source>Outline an object by its colour: {layer}</source>
+        <translation>색상으로 객체 윤곽 따기: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="584"/>
+        <source>Click an object: its outline becomes the zone.</source>
+        <translation>객체를 클릭하세요: 그 윤곽이 영역이 됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="703"/>
+        <source>No object under the click in {layers}.</source>
+        <translation>{layers}에서 클릭한 위치에 객체가 없습니다.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

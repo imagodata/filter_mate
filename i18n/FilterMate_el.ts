@@ -10989,6 +10989,26 @@ Turn the MCP server on?</source>
         <source>New layer “{name}”: {area}.</source>
         <translation>Νέο επίπεδο «{name}»: {area}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="316"/>
+        <source>Outline an object with SAM 2.1: {layer}</source>
+        <translation>Σχεδίαση περιγράμματος αντικειμένου με SAM 2.1: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="317"/>
+        <source>Outline an object by its colour: {layer}</source>
+        <translation>Σχεδίαση περιγράμματος αντικειμένου με βάση το χρώμα: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="584"/>
+        <source>Click an object: its outline becomes the zone.</source>
+        <translation>Κάντε κλικ σε ένα αντικείμενο: το περίγραμμά του γίνεται η ζώνη.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="703"/>
+        <source>No object under the click in {layers}.</source>
+        <translation>Κανένα αντικείμενο κάτω από το κλικ στα {layers}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
