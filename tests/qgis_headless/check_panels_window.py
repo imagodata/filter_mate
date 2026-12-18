@@ -1243,6 +1243,10 @@ def blocks_checks(scope):
     check("its band between the halves, grey at rest", all(
         block.band.isVisible() and block.band.state == band_words.REST for block in blocks),
         [block.band.state for block in blocks])
+    tops = [block.upper for block in blocks]
+    check("the half above of each duo shows what chooses whole, nothing under its edge", all(
+        top.zone_area.verticalScrollBar().maximum() == 0 and top.height() >= top.need() for top in tops),
+        [(top.height(), top.need(), top.zone_area.verticalScrollBar().maximum()) for top in tops])
     shot("30_blocks_1600.png")
     holder.resize(900, 800)
     settle(1000)
