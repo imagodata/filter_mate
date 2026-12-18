@@ -1547,6 +1547,14 @@
     border: 1px solid {fm_group_border};
     border-radius: 6px;
 }
+/* The canvas of the map of the window, flush in its frame: not the padding every QFrame of the dock has. */
+#dockWidgetContents QFrame#mapCanvas_panels_window {
+    background-color: transparent;
+    border: none;
+    border-radius: 0px;
+    padding: 0px;
+    margin: 0px;
+}
 #dockWidgetContents QWidget#widget_panels_window_filter {
     background: transparent;
     border: none;
