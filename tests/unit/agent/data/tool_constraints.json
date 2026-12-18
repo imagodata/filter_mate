@@ -1057,7 +1057,6 @@
   "additionalProperties": false,
   "properties": {
    "auto": {
-    "default": false,
     "type": "boolean"
    },
    "duo": {

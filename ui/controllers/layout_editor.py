@@ -1438,11 +1438,8 @@ class LayoutEditor(QObject):
                                lambda mode=value: modules.menu_command(module_id, "layout_" + mode))
                 action.setCheckable(True)
                 action.setChecked(value == shown)
-            # A panel replayed again and again: a changed choice filters without a click on Filter.
-            automatic = entry(menu, "auto", QCoreApplication.translate("Modules", "Apply automatically"),
-                              lambda: modules.menu_command(module_id, "auto_on" if automatic.isChecked() else "auto_off"))
-            automatic.setCheckable(True)
-            automatic.setChecked(any(module["id"] == module_id and module.get("auto") for module in modules.modules()))
+            # « Apply automatically » of one panel is « Filter directly » of the dock now (18/12/2026): in the menu of
+            # each panel, out of a session
             # The map goes to the choice each time it changes, and to what a pass kept (the button of the margin too).
             zoom = entry(menu, "zoom", QCoreApplication.translate("DockChrome", "Follow the choice"),
                          lambda: modules.menu_command(module_id, "zoom_on" if zoom.isChecked() else "zoom_off"))

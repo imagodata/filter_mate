@@ -112,7 +112,7 @@ def test_the_bar_of_a_custom_panel_holds_its_commands(layout_editor):
         "action_panel_mate_none", "action_panel_mate_new",  # « Opens with »
         "action_layout_panel_add_widget", "action_layout_panel_rename", "action_layout_panel_duplicate",
         "action_layout_panel_move", "action_layout_panel_layout_rows", "action_layout_panel_layout_groups",
-        "action_layout_panel_auto", "action_layout_panel_zoom", "action_layout_panel_delete", "action_layout_every_panel"}
+        "action_layout_panel_zoom", "action_layout_panel_delete", "action_layout_every_panel"}
     assert found["action_layout_panel_layout_groups"].isChecked()
     found["action_layout_panel_layout_rows"].trigger()
     assert ctrl.modules()[0].get("layout") == "rows" and editor.is_editing("module_m1")

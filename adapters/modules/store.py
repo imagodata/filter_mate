@@ -49,20 +49,31 @@ def write_modules(modules: Sequence[Dict[str, Any]], project=None) -> bool:
         return bool(project.removeEntry(SCOPE, KEY))
 
 
-def direct(project=None) -> bool:
-    """Whether each choice filters at once in the dock (« Filter directly »). Not in a project of before: its panels
-    say what they do one by one (their ``auto``)."""
-    return bool(_project(project).readBoolEntry(SCOPE, DIRECT, False)[0])
+def direct(project=None, modules=None) -> bool:
+    """Whether each choice filters at once in the dock (« Filter directly »): what every panel does (``auto``), and
+    EXPLORING beside FILTERING. A project of before, which has no entry for it: on when one of its panels filtered by
+    itself (``modules``, those of the project when not given), read only."""
+    project = _project(project)
+    on, found = project.readBoolEntry(SCOPE, DIRECT, False)
+    if found:
+        return bool(on)
+    return any(module.get("auto") for module in (_read(project)[0] if modules is None else modules))
 
 
-def set_direct(on: bool, project=None) -> None:
-    """« Filter directly » on or off for the dock of ``project``; off, the project has no entry for it."""
+def set_direct(on: bool, project=None) -> bool:
+    """« Filter directly » on or off for the dock of ``project``, written either way: what a panel says of itself no
+    longer counts then. Whether the project took it."""
     project = _project(project)
     with own_write():
-        if on:
-            project.writeEntry(SCOPE, DIRECT, True)
-        else:
-            project.removeEntry(SCOPE, DIRECT)
+        return bool(project.writeEntry(SCOPE, DIRECT, bool(on)))
+
+
+def with_direct(modules: Sequence[Dict[str, Any]], on: bool) -> List[Dict[str, Any]]:
+    """``modules``, each one filtering by itself (``auto``) as « Filter directly » of the dock says (``direct``): one
+    truth for the dock, whatever a panel was given (an agent, a session undone, a version of before)."""
+    return [module if bool(module.get("auto")) == bool(on) else
+            dict(module, auto=True) if on else {key: value for key, value in module.items() if key != "auto"}
+            for module in modules]
 
 
 def add_module(module: Dict[str, Any], project=None) -> bool:

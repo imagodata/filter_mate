@@ -211,15 +211,46 @@ def test_default_project_is_used_only_when_no_project_was_supplied(store, monkey
     assert store.read_modules()[0]["title"] == "Zones" and store.writable()
 
 
-def test_filter_directly_is_kept_with_the_project_and_off_in_a_project_of_before(store):
+def test_filter_directly_is_kept_with_the_project(store):
     project, other = FakeProject(), FakeProject()
     assert store.direct(project) is False
-    store.set_direct(True, project)
+    assert store.set_direct(True, project) is True
     assert store.direct(project) is True and project.entries[store.SCOPE, store.DIRECT] is True
     assert store.direct(other) is False  # the option of a project, not of QGIS
-    store.set_direct(False, project)
-    assert store.direct(project) is False and (store.SCOPE, store.DIRECT) not in project.entries
+    assert store.set_direct(False, project) is True
+    # Written off too: what a panel says of itself no longer counts
+    assert store.direct(project) is False and project.entries[store.SCOPE, store.DIRECT] is False
     assert store.read_modules(project) == []  # beside the panels, not in their entry
+
+
+def test_a_project_of_before_is_on_when_one_of_its_panels_filtered_by_itself_read_only(store):
+    """No entry: the panels set it one by one before 18/12/2026. One that applied by itself is the option on for the
+    whole dock (one truth); nothing is written for it."""
+    zones = model.make_module([], "Zones")
+    roads = model.make_module([zones], "Roads", auto=True)
+    project = FakeProject()
+    store.write_modules([zones, roads], project)
+    writes = project.writes
+    assert store.direct(project) is True and project.writes == writes
+    assert (store.SCOPE, store.DIRECT) not in project.entries
+    assert store.direct(project, modules=[zones]) is False  # those given, not those of the project
+    assert store.direct(FakeProject(), modules=[roads]) is True
+    store.set_direct(False, project)
+    assert store.direct(project) is False  # the entry says it from then on
+
+
+def test_filter_directly_the_project_did_not_take_is_said(store):
+    project = FakeProject()
+    project.writeEntry = lambda *_args: False
+    assert store.set_direct(True, project) is False and store.direct(project) is False
+
+
+def test_each_panel_does_what_filter_directly_says(store):
+    zones = model.make_module([], "Zones")
+    roads = model.make_module([zones], "Roads", auto=True)
+    assert store.with_direct([zones, roads], True) == [dict(zones, auto=True), roads]
+    assert store.with_direct([zones, roads], False) == [zones, {k: v for k, v in roads.items() if k != "auto"}]
+    assert store.with_direct([zones], False)[0] is zones  # as it was, not copied
 
 
 def test_failed_project_writes_are_reported(store):

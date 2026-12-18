@@ -13,8 +13,9 @@ session. The creation dialog asks a title, a model and an icon picked in a grid 
 widget asks the layer, its field, then proposes the widget that suits the field; the icon of a panel changes
 from the bar of its session.
 
-A panel made in the dock applies by itself (2026-12-14); « Apply automatically », in the bar of its session, turns
-it off and on. While it does: a range changed filters the
+A panel made in the dock waits for Filter (2026-12-16); « Filter directly », one option for the whole dock out of a
+session (18/12/2026), makes it apply by itself: the bar of its session has no option of its own any more. While it
+does: a range changed filters the
 layer without a click, two changes close together make one pass with the last value, each pass is one step of its
 history, and neither Undo, Unfilter nor a value changed during the session starts one; Undo puts the choice of the
 pass it goes back to on the panel.
@@ -349,7 +350,7 @@ def main():
     wanted = {"action_panel_mate_none", "action_panel_mate_new",  # « Opens with »
               "action_layout_panel_add_widget", "action_layout_panel_rename", "action_layout_panel_duplicate",
               "action_layout_panel_move", "action_layout_panel_layout_rows", "action_layout_panel_layout_groups",
-              "action_layout_panel_auto", "action_layout_panel_zoom", "action_layout_panel_delete", "action_layout_every_panel"}
+              "action_layout_panel_zoom", "action_layout_panel_delete", "action_layout_every_panel"}
     pictures = menu.findChild(QMenu, "menu_layout_panel_icon")
     icons_grid = pictures.findChild(QListWidget, "listWidget_module_icons") if pictures is not None else None
     require("the menu has the icons of the panel as pictures", icons_grid is not None and icons_grid.count() > 20
@@ -371,28 +372,23 @@ def main():
     check("the layout of the panel changes from the bar, in the session", modules.modules()[0].get("layout") == "groups"
           and editor.is_editing("module_m1"))
 
-    # --- a panel that applies by itself
+    # --- a panel that applies by itself: « Filter directly » of the dock (one option, 18/12/2026), out of a session
     menu = editor.show_panel_menu()
     settle()
-    automatic = menu_actions(menu)["action_layout_panel_auto"]
-    check("a panel made in the dock waits for Filter, and the bar says so (2026-12-16)", automatic.isCheckable()
-          and not automatic.isChecked() and "auto" not in modules.modules()[0], modules.modules()[0].get("auto"))
-    automatic.trigger()
+    check("a panel made in the dock waits for Filter, and the bar of its session has no option of its own",
+          "action_layout_panel_auto" not in menu_actions(menu) and "auto" not in modules.modules()[0],
+          modules.modules()[0].get("auto"))
     close_menus()
-    check("the option is set from the bar, in the session", modules.modules()[0].get("auto") is True
-          and editor.is_editing("module_m1"), modules.modules()[0].get("auto"))
-    menu = editor.show_panel_menu()
+    check("« Filter directly » cannot change during the session (Discard would not give it back)",
+          not modules.can_set_direct())
+    require("the session ends", editor.finish())
+    settle(600)
+    modules.set_direct(True)
     settle()
-    automatic = menu_actions(menu)["action_layout_panel_auto"]
-    check("the bar offers to apply the panel automatically, on", automatic.isCheckable() and automatic.isChecked())
-    automatic.trigger()
-    close_menus()
-    check("the option is turned off from the bar, in the session", "auto" not in modules.modules()[0]
-          and editor.is_editing("module_m1"))
-    menu = editor.show_panel_menu()
+    check("« Filter directly » on: the panel applies by itself", modules.direct()[1] is True
+          and modules.modules()[0].get("auto") is True, modules.direct())
+    require("the session of the panel opens again", editor.begin_panel("module_m1"))
     settle()
-    menu_actions(menu)["action_layout_panel_auto"].trigger()  # on for what follows
-    close_menus()
     from filter_mate.adapters.modules import runner
     starts = []
     start_pass = modules._start_pass
@@ -522,6 +518,7 @@ def operator(plugin, modules, sections):
     require("the layers of the operator are read by the app", until(
         lambda: zones.id() in plugin.app.PROJECT_LAYERS and poles.id() in plugin.app.PROJECT_LAYERS and idle(), 30))
     listed = modules.modules()
+    modules.set_direct(True)  # « Filter directly » of the dock: the panel of the operator applies by itself
     made = model.make_module(listed, "Operator", auto=True, zoom=True)
     listed = model.with_module(listed, made)
     row = row_kinds.create_row(listed, made["id"], "spatial", layer=zones.id(), mode="single_selection",
