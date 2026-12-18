@@ -44,6 +44,18 @@ def told(state: str, layers, filtered: bool = False) -> Said:
     return Said(state if layers else "", layers, bool(filtered))
 
 
+REST = "rest"
+
+
+def aspect(said: Said, criteria: bool) -> str:
+    """How the band looks (chosen by the user on 18/12/2026, three aspects): ``CHOSEN`` in the selection colour of the
+    project while a choice waits for Filter, over a filter too; ``KEPT`` in blue once a layer of the panels is
+    filtered; ``REST`` in grey otherwise. A choice that selects nothing countable (a raster) waits all the same."""
+    if said.state == CHOSEN or criteria and not said.filtered and said.state != KEPT:
+        return CHOSEN
+    return KEPT if said.filtered else REST
+
+
 # In the order of an English sentence; a translation puts the words in its own. The verb is said once, on the first
 # layer: « 57 of 300 places kept · 46 of 800 trees ».
 WORDS = {

@@ -6,7 +6,7 @@ import types
 import pytest
 
 from . import test_module_tab_qt as support
-from .test_module_tab_qt import _APP, PKG, QtCore, QtWidgets, registry
+from .test_module_tab_qt import _APP, PKG, QtCore, QtGui, QtWidgets, registry
 
 real_qt = support.real_qt
 pytestmark = pytest.mark.unit
@@ -615,6 +615,43 @@ def test_a_filter_with_no_choice_left_is_removed_from_the_band(band):
     band.say([], words.Said())
     assert not band._clear.isVisible() and band._none.isVisible()
     assert band.figures.text() == "Nothing chosen: everything is shown"
+
+
+def test_the_band_takes_three_aspects_and_a_sign_beside_the_colour(band, monkeypatch):
+    """Chosen by the user on 18/12/2026: the selection colour of the project while a choice waits, the blue of Filter
+    once filtered, grey at rest; the sign of the selection, then the funnel: the colour is never alone."""
+    drawn = []
+
+    def icon(key, dark, color=None):  # QtSvg is not among the bindings of these tests
+        drawn.append((key, color))
+        pixmap = QtGui.QPixmap(16, 16)
+        pixmap.fill(QtGui.QColor(color))
+        return QtGui.QIcon(pixmap)
+    monkeypatch.setattr(importlib.import_module(PKG + ".ui.styles.mockup_design"), "render_icon", icon)
+    words, said = _words(), [("module_m1", "m1.w1", "cafe")]
+    places = [words.Counted("L", "places", "24", "48")]
+    assert band.state == "rest" and band.sign.isHidden()
+    band.selection = lambda: QtGui.QColor("#ff00ff")
+    band.say(said, words.told(words.CHOSEN, places))
+    assert band.state == "chosen" and not band.sign.isHidden() and not band.sign.pixmap().isNull()
+    assert "#ff00ff" in band.styleSheet(), "the edge in the selection colour of the project"
+    band.selection = lambda: QtGui.QColor("#00c0ff")
+    band.say(said, words.told(words.CHOSEN, places))
+    assert "#00c0ff" in band.styleSheet(), "a colour changed in the project is read again, the rest unchanged"
+    band.say(said, words.told(words.KEPT, places, filtered=True))
+    assert band.state == "kept" and band.styleSheet() == "" and not band.sign.isHidden()
+    band.say([], words.Said())
+    assert band.state == "rest" and band.sign.isHidden()
+    assert [key for key, _color in drawn] == ["select", "select", "filter"], drawn
+
+
+def test_the_sign_stands_out_on_a_light_panel_and_on_a_dark_one():
+    module = importlib.import_module(PKG + ".ui.widgets.criteria_band")
+    yellow, white, black = QtGui.QColor("#ffff00"), QtGui.QColor("#f3f3f3"), QtGui.QColor("#2b2b2b")
+    sheet, sign = module.chosen_look(yellow, white, dark=False)
+    assert module._light(sign) < 0.45 and "border-left: 4px solid #ffff00" in sheet
+    _sheet, sign = module.chosen_look(QtGui.QColor("#202080"), black, dark=True)
+    assert module._light(sign) >= 0.4
 
 
 # --- the main button of the bar -----------------------------------------------------------------------------------
