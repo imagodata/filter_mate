@@ -9236,6 +9236,71 @@ De MCP-server inschakelen?</translation>
         <source>Click an object on the map with “Outline an object”, in the margin.</source>
         <translation>Klik op een object op de kaart met “Een object omlijnen”, in de marge.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="157"/>
+        <source>Similar objects</source>
+        <translation>Vergelijkbare objecten</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="88"/>
+        <source>Likeness</source>
+        <translation>Overeenkomst</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="96"/>
+        <source>Least likeness</source>
+        <translation>Minimale overeenkomst</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="170"/>
+        <source>≥ {0} %</source>
+        <translation>≥ {0} %</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="169"/>
+        <source>The colour does not score the likeness: all it found is shown</source>
+        <translation>De kleur meet de overeenkomst niet: alles wat is gevonden wordt getoond</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="179"/>
+        <source>Kept</source>
+        <translation>Behouden</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="179"/>
+        <source>Rejected</source>
+        <translation>Afgewezen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="181"/>
+        <source>{0} % alike</source>
+        <translation>{0} % vergelijkbaar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="187"/>
+        <source>Kept: {0}, rejected: {1}</source>
+        <translation>Behouden: {0}, afgewezen: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="189"/>
+        <source>Not shown: {0}</source>
+        <translation>Niet getoond: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="192"/>
+        <source>Click an object with “Outline an object”, in the margin: the objects like it are looked for in the map.</source>
+        <translation>Klik op een object met “Een object omlijnen”, in de marge: de vergelijkbare objecten worden op de kaart gezocht.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="195"/>
+        <source>No object like it in the map.</source>
+        <translation>Geen vergelijkbaar object op de kaart.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="197"/>
+        <source>None is this alike: lower the likeness.</source>
+        <translation>Geen enkel object is zo vergelijkbaar: verlaag de overeenkomst.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11143,6 +11208,21 @@ De MCP-server inschakelen?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="1295"/>
         <source>{layer}, objects outlined</source>
         <translation>{layer}, omlijnde objecten</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="404"/>
+        <source>Look for similar objects in the map: {layer}</source>
+        <translation>Vergelijkbare objecten op de kaart zoeken: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="405"/>
+        <source>Look for similar objects: outline an object first, with the button above</source>
+        <translation>Vergelijkbare objecten zoeken: omlijn eerst een object met de knop erboven</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1102"/>
+        <source>Looking for similar objects in the map…</source>
+        <translation>Vergelijkbare objecten op de kaart zoeken…</translation>
     </message>
 </context>
 <context>
@@ -16510,6 +16590,11 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="243"/>
         <source>Clicked object</source>
         <translation>Aangeklikt object</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="244"/>
+        <source>Similar objects</source>
+        <translation>Vergelijkbare objecten</translation>
     </message>
 </context>
 <context>
