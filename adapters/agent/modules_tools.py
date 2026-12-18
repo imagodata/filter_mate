@@ -4,11 +4,11 @@ import logging
 from ...core.agent.tool_executor import ToolFailure
 from ...core.modules.clicked_object import ENGINES
 from ...core.modules.similar_objects import LEAST, MOST, NEAR
-from ...core.modules import duos, kinds, model, profile, split
+from ...core.modules import duos, kinds, model, profile, split, twins
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
 from ...core.modules.ready_duos import DUO, FORMS, SINGLE, there
-from ..modules import rows, runner, store
+from ..modules import rows, runner, store, twins_store
 
 logger = logging.getLogger("FilterMate.agent")
 EDITING_REFUSAL = ("The user is rearranging the panels of FilterMate: the custom tabs cannot change until they finish "
@@ -395,6 +395,16 @@ class ModuleTools:
             answer["widget"] = next(row for row in answer["module"]["rows"] if row["id"] == made)
         if created is not None:
             answer.update(created=list(created), how=found.how)
+        # A panel made or renamed where one of its title stands: the user is offered to merge them (core/modules/twins)
+        if name in ("create_module", "split_module") or new_panel or (
+                name == "set_module" and ("title" in arguments or "place" in arguments)):
+            try:  # a word more for the model: the panels are saved, it never fails the tool
+                said = twins.agent_notes(modules, [module_id, *(created or ())], twins_store.read_apart())
+            except Exception:  # noqa: BLE001
+                logger.warning("The twins of a panel made by the agent were not looked for", exc_info=True)
+                said = ""
+            if said:
+                answer["twins"] = said
         if place:
             answer["note"] = WIDGET_PLACE[place].format(**answer["module"])
             self.turn["panel"] = module_id  # the next widgets of the request without a panel go there too
