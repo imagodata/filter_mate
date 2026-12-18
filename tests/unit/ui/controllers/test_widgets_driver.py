@@ -526,3 +526,49 @@ def test_the_picture_of_a_clicked_object_is_drawn_once_in_the_background(env, mo
     driver._forget_pictures()  # another project
     late(image)
     assert driver._pictures == {} and all(job.cancelWithoutBlocking.called for job in jobs)
+    driver.refresh_stats()  # the same project read again: its picture is asked again at once
+    assert len(asked) == 3 and asked[2][0] == "Polygon ((5 5, 6 5, 6 6, 5 5))"
+
+
+def picture_env(env, monkeypatch, cards):
+    """The driver with ``cards`` clicked objects in view; the fake drawing; a style that can change."""
+    package = types.ModuleType(PKG + ".adapters.modules")
+    package.__path__ = [str(ROOT / "adapters" / "modules")]
+    drawing = types.ModuleType(PKG + ".adapters.modules.raster_object")
+    asked, style = [], [1]
+    drawing.ready = lambda: False
+    drawing.picture_key = lambda layer, wkt, side: (layer.id(), wkt, style[0])
+    drawing.draw_picture = lambda layer, wkt, side, done: asked.append((wkt, done)) or Mock()
+    package.raster_object = drawing
+    monkeypatch.setitem(sys.modules, package.__name__, package)
+    monkeypatch.setitem(sys.modules, drawing.__name__, drawing)
+    from core.modules import kinds
+    rows = [kinds.get("clicked_object").make(dict(id=f"m1.w{index}", kind="clicked_object", layer_id="L",
+                                                  layer_name="Photo", title="", field=""))
+            for index in range(cards)]
+    host, shown = Host("module", [dict(row, object_wkt=f"Point ({index} 0)") for index, row in enumerate(rows)]), []
+    host.show_read = lambda row_id, method, value: shown.append((row_id, method, value))
+    env.driver.add_host(host)
+    return asked, style, shown
+
+
+def test_a_picture_drawn_again_for_another_style_keeps_the_one_before_until_then(env, monkeypatch):
+    asked, style, shown = picture_env(env, monkeypatch, 1)
+    env.driver.refresh_stats()
+    image = object()
+    asked[0][1](image)
+    style[0] = 2  # the stretch of the photo, written again by the map
+    shown.clear()
+    env.driver.refresh_stats()
+    assert len(asked) == 2 and ("m1.w0", "set_picture", image) in shown  # no blank while it is drawn
+
+
+def test_the_pictures_in_view_all_stay_beyond_those_kept(env, monkeypatch):
+    env.driver.PICTURES = 2
+    asked, _style, _shown = picture_env(env, monkeypatch, 3)
+    env.driver.refresh_stats()
+    for _wkt, done in list(asked):
+        done(object())
+    env.driver.refresh_stats()
+    env.driver.refresh_stats()
+    assert len(asked) == 3 and len(env.driver._pictures) == 3  # not drawn again and again

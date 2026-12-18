@@ -1001,6 +1001,11 @@ def main():
     check("the card shows its area and its picture", until(lambda: card.picture.image() is not None, 10)
           and plain(card.area) == "500 m²" and card.picture.image().width() == 192 and not card.note.isVisible(),
           (plain(card.area), card.picture.image()))
+    pictured_image = card.picture.image()
+    opaque = [pictured_image.pixelColor(x, y).alpha() > 0
+              for x in range(0, pictured_image.width(), 4) for y in range(0, pictured_image.height(), 4)]
+    check("its picture is of the photo, not of its outline alone", sum(opaque) > 0.9 * len(opaque),
+          (sum(opaque), len(opaque)))
     shot("11_clicked_object.png")
     click_at(650025.25, 6860004.75)  # the water, 20 rows along the south side
     check("another click, another object", abs(held()["object_area"] - 1000) < 30, held()["object_area"])

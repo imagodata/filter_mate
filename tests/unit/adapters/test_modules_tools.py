@@ -312,7 +312,8 @@ def test_the_clicked_object_of_a_photo_takes_what_outlines_it():
     ("results", {"fields": "a"}, "fields is a list"),
     ("record", {"related": {"layer": "v", "among": "x"}}, "among is a list"),
     ("pick", {"key": 3}, "key is a text"),
-    ("clicked_object", {"width": 2}, "clicked_object takes these options: engine, card; not width")])
+    ("clicked_object", {"width": 2}, "clicked_object takes these options: engine, card; not width"),
+    ("clicked_object", {"engine": "color"}, "engine is one of sam, colour")])
 def test_an_option_a_widget_does_not_take_is_refused_with_those_it_takes(dock, kind, options, said):  # noqa: F811
     with pytest.raises(ToolFailure, match=said):
         run(dock, "create_widget", module="m1", kind=kind, layer="places", field="name", options=options)

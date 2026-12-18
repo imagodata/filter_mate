@@ -351,7 +351,14 @@ def draw_picture(layer: Any, wkt: str, side: int, done: Callable[[Optional[Any]]
                 image = _outline_on(drawn, settings, shape, side)
         except Exception:  # noqa: BLE001 - a provider that cannot draw here: no picture, the card stays
             logger.debug("The picture of an object was not drawn", exc_info=True)
-        done(image)
+        try:
+            job.finished.disconnect(finished)  # no cycle left between the job and this function
+        except (RuntimeError, TypeError):
+            pass
+        try:
+            done(image)
+        except Exception:  # noqa: BLE001 - within a signal of Qt: a failure would stop QGIS with a dialog
+            logger.warning("The picture of an object was not shown", exc_info=True)
     job.finished.connect(finished)
     job.start()
     return job

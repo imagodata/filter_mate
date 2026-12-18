@@ -97,6 +97,9 @@ class WidgetsDriver(QObject):
         self._cut_lines = {}  # (host id, row id) -> (the line of its section, the id of its cloud, half its width)
         self._pictures = {}  # what makes the picture of a clicked object (``raster_object.picture_key``) -> the picture
         self._drawing = {}  # the same, for a picture being drawn -> its job (kept until it is done)
+        self._cancelled = []  # the jobs of another project, kept until they end
+        self._last_pictures = {}  # (layer id, object) -> its last picture, shown while it is drawn again
+        self._pictures_seen = set()  # the keys of the pictures the last turn showed: not let go
         self._picture_round = 0  # pictures asked for another project are not kept
         self._others_timer = QTimer(self)
         self._others_timer.setSingleShot(True)
@@ -660,7 +663,7 @@ class WidgetsDriver(QObject):
         if self._closed:
             return
         started, used, summaries, selections = time.monotonic(), set(), set(), set()
-        sam = None
+        sam, self._pictures_seen = None, set()
         if self.facets is not None:
             self.facets.turn()
         for host_id, host in list(self._hosts.items()):
@@ -989,29 +992,51 @@ class WidgetsDriver(QObject):
         if layer is not None and wkt:
             try:
                 key = raster_object.picture_key(layer, wkt, self.PICTURE)
-                held = self._pictures.get(key)
-                if held is None and key not in self._drawing:
+                self._pictures_seen.add(key)
+                held = self._pictures.pop(key, None)
+                if held is not None:
+                    self._pictures[key] = held  # the last shown are the last to go
+                elif key not in self._drawing:
                     self._draw_picture(raster_object, key, layer, wkt)
-                image = held or None  # False: it could not be drawn
+                # False: it could not be drawn. None: being drawn again (its style changed), the one before stays
+                image = held or (self._last_pictures.get((layer.id(), wkt)) if held is None else None)
             except Exception:  # noqa: BLE001 - its layer leaves the project, its provider fails: no picture
                 logger.debug("The picture of a clicked object was not asked", exc_info=True)
         show(row["id"], "set_picture", image)
 
+    PICTURES = 16  # pictures kept beside those in view: a picture is 150 kB
+
     def _draw_picture(self, raster_object, key, layer, wkt):
         """The picture of ``key`` drawn in the background, kept (False when it cannot be), then shown."""
-        round_ = self._picture_round
+        round_, held, shown = self._picture_round, [], (layer.id(), wkt)
 
         def done(image):
-            QTimer.singleShot(0, lambda: self._drawing.pop(key, None))  # not within the signal of the job itself
+            job = held[0] if held else None  # None: done within ``start``
+            QTimer.singleShot(0, lambda: self._let_go(key, job))  # not within the signal of the job itself
             if self._closed or round_ != self._picture_round:
                 return
-            while len(self._pictures) >= 16:  # the last ones: a picture is 150 kB
-                self._pictures.pop(next(iter(self._pictures)))
+            while len(self._pictures) >= self.PICTURES:  # the oldest not in view go; those in view all stay
+                old = next((name for name in self._pictures if name not in self._pictures_seen), None)
+                if old is None:
+                    break
+                self._pictures.pop(old)
             self._pictures[key] = image if image is not None else False
+            if image is not None:
+                self._last_pictures.pop(shown, None)
+                self._last_pictures[shown] = image
+                while len(self._last_pictures) > self.PICTURES:
+                    self._last_pictures.pop(next(iter(self._last_pictures)))
             self._stat_timer.start(0)
         job = raster_object.draw_picture(layer, wkt, self.PICTURE, done)
         if job is not None:
+            held.append(job)
             self._drawing[key] = job
+
+    def _let_go(self, key, job):
+        """A job of a picture, ended: no longer kept."""
+        if job is None or self._drawing.get(key) is job:
+            self._drawing.pop(key, None)
+        self._cancelled = [other for other in self._cancelled if other is not job]
 
     def figures_soon(self):
         """The figures of the panels in view are read again at once (a clicked object: its picture is asked)."""
@@ -1022,11 +1047,14 @@ class WidgetsDriver(QObject):
         """The pictures of the objects of another project go; those being drawn are not awaited."""
         self._picture_round += 1
         self._pictures.clear()
+        self._last_pictures.clear()
         for job in list(self._drawing.values()):
+            self._cancelled.append(job)  # until it ends: a picture of the same key is asked again at once
             try:
                 job.cancelWithoutBlocking()
             except RuntimeError:  # done already
                 pass
+        self._drawing.clear()
 
     def cuts(self):
         """The sections of the clouds, made for the first widget that shows one (``cloud_cuts``)."""

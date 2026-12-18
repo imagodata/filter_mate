@@ -2,6 +2,7 @@
 import logging
 
 from ...core.agent.tool_executor import ToolFailure
+from ...core.modules.clicked_object import ENGINES
 from ...core.modules import duos, kinds, model, profile, split
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
@@ -76,6 +77,8 @@ def widget_options(kind, given):
     for name in ("key", "subtitle", "sort", "look", "card"):
         if name in given and not isinstance(given[name], str):
             raise ToolFailure(f"{name} is a text.")
+    if "engine" in given and given["engine"] not in ENGINES:
+        raise ToolFailure(f"engine is one of {', '.join(ENGINES)}.")
     for name in ("fields", "among"):
         for holder in (given, related or {}):
             if name in holder and not isinstance(holder[name], list):
