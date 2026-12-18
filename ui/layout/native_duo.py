@@ -863,18 +863,31 @@ class NativeDuo(QObject):
 
     # --- what Filter left: the choice it filtered by and the filters it set ---------------------------------------
 
-    def choice_key(self, group: str, names: List[str], expression: str) -> Any:
+    def choice_key(self, group: str, names: List[str], expression: str, ids: Any = ()) -> Any:
         """The choice of now and what Filter does with it: the source layer, the features or the expression, the word,
-        the relation and the layers to filter. None without a vector source layer."""
+        the relation, what else FILTERING filters with, and the layers to filter (last). None without a vector source
+        layer. ``ids``: those of the features of ``names`` (``CoverageDockExtras._chosen_keys``)."""
         from qgis.core import QgsVectorLayer
         layer = getattr(self._dock, "current_layer", None)
         if not isinstance(layer, QgsVectorLayer) or self.filtering is None:
             return None
         try:
-            return (layer.id(), group, tuple(names), expression, self.filtering.way(), self.filtering.relation(),
-                    tuple(self._target_ids()))
+            return (layer.id(), group, self._chosen(names, ids), expression, self.filtering.way(),
+                    self.filtering.relation(), self.filtering.unsaid(), tuple(self._target_ids()))
         except RuntimeError:  # a layer or a field went away
             return None
+
+    def _chosen(self, names: List[str], ids: Any) -> tuple:
+        """The features chosen by their ids, in one order: two features of the same name are two choices, and several
+        are the same whatever the order they were checked in. The one of the list of one feature (its id None) is
+        read from it. Their names when the ids are not known."""
+        ids = tuple(ids or ())
+        if ids == (None,) and len(names) == 1:
+            picker = getattr(self._dock, PICKER, None)
+            feature = picker.feature() if picker is not None else None
+            ids = (feature.id(),) if feature is not None and feature.isValid() else ()
+        known = bool(names) and len(ids) == len(names) and None not in ids
+        return tuple(sorted(ids if known else names, key=str))
 
     def _target_ids(self) -> List[str]:
         from .native_filtering import TARGETS_KEY
@@ -904,7 +917,7 @@ class NativeDuo(QObject):
             group, names, _count, expression, _name = extras._vector_choice()
         except (AttributeError, KeyError, RuntimeError, TypeError):  # no vector layer, a list that went away
             return
-        choice = self.choice_key(group, names, expression)
+        choice = self.choice_key(group, names, expression, getattr(extras, "_chosen_keys", ()))
         if choice is not None:
             self._launched = (choice, self._filters((choice[0], *choice[-1])),
                               getattr(self._dock, "_filtering_in_progress", False) is True)

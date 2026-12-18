@@ -989,7 +989,8 @@ class CoverageDockExtras(QObject):
         self._watch_source(getattr(self.dockwidget, 'current_layer', None))
         group, names, _count, expression, layer_name = choice[:5]
         chosen, filtered = bool(names or expression), bool(native.filtered_layers(alone))
-        state = native.state(native.choice_key(group, names, expression), chosen, filtered, alone)
+        state = native.state(native.choice_key(group, names, expression, getattr(self, '_chosen_keys', ())), chosen,
+                             filtered, alone)
         strip.set_state(state)
         from ..layout.native_duo import TAKEN_BACK
         strip.set_link('unfilter' if filtered else 'clear' if chosen and group in TAKEN_BACK else '',
