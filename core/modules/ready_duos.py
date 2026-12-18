@@ -393,18 +393,36 @@ def _around(layer: _Layer, others: Sequence[_Layer], key: str) -> Optional[Duo]:
 
     Above, its best category to click and its names, a click on one shows its card; no list « All (272) ‹ › » beside
     the names, it would say them twice. Below, a spatial filter from every feature it shows once the choice above is
-    applied (an expression each feature passes: one that compares nothing is not read as a choice), Intersect within
-    ``near_metres``, the layer itself left as it is; then how many features the first others keep.
+    applied (``_every``), Intersect within ``near_metres``, the layer itself left as it is; then how many features the
+    first others keep.
     """
-    every = key or (layer.label.name if layer.label is not None else "")
     above = _kept(*_chart(layer), _one(layer, "results", key, None, LIST), _one(layer, "record", key, None, CARD))
-    if not above or not others or not every:
+    if not above or not others:
         return None
     metres = _metres(layer)
     around = dict(kind="spatial", layer=layer.id, title=(WITHIN, metres), mode="custom_selection",
-                  expression=profile.quote_identifier(every) + " IS NOT NULL", targets=[other.id for other in others],
+                  expression=_every(layer, key), targets=[other.id for other in others],
                   filter_source=False, settings=dict(geometric_predicates=["Intersect"], buffer_value=float(metres)))
     return Duo((layer.name,), above, _kept(around, *(_count(other) for other in others[:COUNTED])))
+
+
+def _every(layer: _Layer, key: str) -> str:
+    """An expression each feature of ``layer`` passes, and that compares something: one that compares nothing is not
+    read as a choice (``spatial.chooses``). Its key is never NULL; without one, its name or its first field, NULL or
+    not (a layer of memory, of a CSV)."""
+    if key:
+        return profile.quote_identifier(key) + " IS NOT NULL"
+    field = profile.quote_identifier(layer.label.name if layer.label is not None else layer.own.fields[0].name)
+    return f"{field} IS NOT NULL OR {field} IS NULL"
+
+
+def _offered(layers: Sequence[_Layer], current: str, room: int) -> List[_Layer]:
+    """The layers ``room`` offers are made of, the most useful first (``_Layer.useful``); the one the user works on, or
+    asks about, among them even when richer ones would fill them, last."""
+    ordered = sorted(layers, key=lambda item: item.useful(current))
+    kept = ordered[:max(room, 0)]
+    mine = next((item for item in ordered[len(kept):] if item.id == current), None)
+    return kept[:-1] + [mine] if kept and mine is not None else kept
 
 
 # --- the links nobody wrote ---------------------------------------------------------------------------------------
@@ -618,20 +636,17 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
     # nothing to choose (a feature, or no field worth a widget) is never offered, and is still filtered by the distance.
     spatial = sorted((layer for layer in read.layers.values() if layer.spatial and layer.count),
                      key=lambda layer: (-layer.weight, -layer.count, layer.name.casefold(), layer.id))
-    for layer in sorted((item for item in spatial if item.id not in told | used and item.choosable),
-                        key=lambda item: item.useful(current)):
-        if len(found) >= limit:
-            break
-        others = [other for other in spatial if other is not layer][:profile.MAX_TARGETS]
-        duo = _around(layer, others, read.keys.get(layer.id, ""))
-        if duo is not None:
-            add(AROUND, [duo], (NAME_AROUND, layer.name), (WHY_AROUND, _metres(layer)), [layer.id])
+    around = {}
+    for layer in spatial:
+        if layer.id not in told | used and layer.choosable:
+            others = [other for other in spatial if other is not layer][:profile.MAX_TARGETS]
+            around[layer.id] = _around(layer, others, read.keys.get(layer.id, ""))
+    for layer in _offered([item for item in spatial if around.get(item.id)], current, limit - len(found)):
+        add(AROUND, [around[layer.id]], (NAME_AROUND, layer.name), (WHY_AROUND, _metres(layer)), [layer.id])
     if not found:
-        for layer in sorted((item for item in read.layers.values() if item.id not in used and item.choosable),
-                            key=lambda item: item.useful(current)):
+        for layer in _offered([item for item in read.layers.values() if item.id not in used and item.choosable],
+                              current, limit):
             add(ALONE, _alone(read, layer), (NAME_ONE, layer.name), (WHY_ALONE,), [layer.id])
-            if len(found) >= limit:
-                break
     order = {KEYS: 0, NEAR: 1, AROUND: 1, GUESSED: 2, ALONE: 3}
     best = lead[0] if lead else None  # the family the one by distance turns around, guessed or not
 

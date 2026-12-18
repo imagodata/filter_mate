@@ -171,6 +171,33 @@ def test_a_layer_with_nothing_to_choose_gets_no_duo():
                                                 if "field" in widget)
 
 
+def test_the_layer_asked_about_is_offered_even_when_richer_ones_fill_the_offers():
+    """propose_panels for the roads, two offers at most: the amenities, the richest, then the roads."""
+    found = ready.offers(LA_VALETTE, hints=NAMED, keys=KEYS, current="r", limit=2)
+    assert [offer.named() for offer in found] == ["Aménités and the layers around", "Routes and the layers around"]
+
+
+def test_a_layer_without_key_nor_name_filters_the_others_around_too():
+    """Layers of memory, as the agent's bench makes them: no key, no name. Every feature they show still filters the
+    others: an expression each one passes, that compares something (``spatial.chooses``)."""
+    from core.modules.spatial import chooses
+
+    def zoned(layer_id, name):
+        return L(layer_id, name, p.POINT, 30, span=(29.0, 29.0), fields=(
+            F("zone", p.TEXT, distinct=3, values=("east", "north", "south"), null_share=0.0),
+            F("height", p.REAL, distinct=30, minimum=2.5, maximum=31.5, null_share=0.0)))
+    towns = L("m", "communes", p.POLYGON, 50, span=(20000.0, 20000.0), fields=(
+        F("name", p.TEXT, distinct=50, null_share=0.0), F("pop", p.INTEGER, distinct=48, minimum=10, maximum=9000)))
+    found = ready.offers(p.ProjectProfile((towns, zoned("pa", "parcels"), zoned("b", "buildings"))), current="b")
+    assert [offer.named() for offer in found] == ["communes and the layers around", "buildings and the layers around",
+                                                  "parcels and the layers around"]
+    rows = [offer.duos[0].below[0] for offer in found]
+    assert [row["expression"] for row in rows] == ['"name" IS NOT NULL OR "name" IS NULL',
+                                                   '"zone" IS NOT NULL OR "zone" IS NULL',
+                                                   '"zone" IS NOT NULL OR "zone" IS NULL']
+    assert all(chooses(row) for row in rows)
+
+
 def test_no_more_than_three_offers_and_none_already_there():
     assert len(offers(limit=2)) == 2
     first = offers()[0].duos[0]
