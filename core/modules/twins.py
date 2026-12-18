@@ -20,6 +20,7 @@ from typing import Any, Dict, FrozenSet, Iterable, List, Optional, Sequence, Tup
 
 from . import kinds, model
 from .duos import FILTERING
+from .map_zone import MAP_ZONE
 
 # What says how a widget looks or what its layer held when it was made, beside the choice and what only shows it
 # (``model._CHOICE_KEYS``, ``model._SHOWN_KEYS``): a chart in bars or in a pie of one field is one widget.
@@ -206,12 +207,20 @@ def row_name(row: Dict[str, Any]) -> str:
     return str(row.get("title") or row.get("field") or row.get("layer_name") or row.get("kind") or "")
 
 
+def _zones(modules: Sequence[Dict[str, Any]], ids: Iterable[str]) -> List[Tuple[str, str, str]]:
+    """(layer, polygon, name) of each zone drawn in the panels ``ids``."""
+    ids = set(ids)
+    return [(_layer_of(row), row["wkt"], row_name(row)) for module in modules if module["id"] in ids
+            for row in module["rows"] if row.get("kind") == MAP_ZONE and row.get("wkt")]
+
+
 def merged(modules: Sequence[Dict[str, Any]], offer: Proposal) -> Tuple[List[Dict[str, Any]], Merged]:
     """The panels once ``offer`` is made: each panel gone handed its widgets to the one kept, which gets them after its
     own, under ids of its own. A widget the panel kept has already is left out; its choice goes to the one kept when
     that one chooses nothing and is the same widget to the letter, else it is said lost (``Merged.lost``). A chart
     moved forgets the choice it applied: the filter of the panel gone goes with it (the caller takes it off the
-    layers, as a deletion does). The duos of the panels kept stay; a mate of a panel gone opens alone.
+    layers, as a deletion does). The duos of the panels kept stay; a mate of a panel gone opens alone. A zone drawn
+    for a raster that no widget of its duo reads after it goes (``model.settled``), said lost too.
 
     Raises:
         TooMany: A panel kept would hold more than ``model.MAX_ROWS`` widgets: nothing is merged.
@@ -253,7 +262,12 @@ def merged(modules: Sequence[Dict[str, Any]], offer: Proposal) -> Tuple[List[Dic
     result = [module for module in result if module["id"] not in gone_ids]
     for kept_id, _gone in offer.merges:
         result = model.with_module(result, held[kept_id])
-    return model.settled(result), Merged(added, tuple(left_out), tuple(lost))
+    result = model.settled(result)
+    # A zone no widget of its duo reads any more goes (``model.settled``): the mate left alone held it for the panel
+    # merged away, or it came into a duo that reads no such raster. Said, as a choice not kept.
+    drawn = {(layer, wkt) for layer, wkt, _name in _zones(result, [module["id"] for module in result])}
+    lost += [name for layer, wkt, name in _zones(modules, offer.ids()) if (layer, wkt) not in drawn]
+    return result, Merged(added, tuple(left_out), tuple(dict.fromkeys(lost)))
 
 
 def unmerged(current: Sequence[Dict[str, Any]], before: Sequence[Dict[str, Any]], after: Sequence[Dict[str, Any]],
@@ -264,13 +278,19 @@ def unmerged(current: Sequence[Dict[str, Any]], before: Sequence[Dict[str, Any]]
     ``after``: the panels as the merge saved them. What the merge took off the layers is the caller's to put back.
 
     Raises:
-        model.ModuleError: One of the panels it changed changed since, or a panel took the id of one gone.
+        model.ModuleError: One of the panels it changed changed since, or a duo of one of them (its link is written on
+            the lower panel), or a panel took the id of one gone.
     """
     was, made, now = _held(before), _held(after), _held(current)
-    if any(made.get(name) != now.get(name) for name in offer.ids()) or any(name not in was for name in offer.ids()):
+    ids = offer.ids()
+
+    def touching(modules):
+        return {pair for pair in model.duos(modules).items() if ids & set(pair)}
+    if any(made.get(name) != now.get(name) for name in ids) or any(name not in was for name in ids) \
+            or touching(current) != touching(after):
         raise model.ModuleError("These panels changed since they were merged.")
-    result = [model._copy(was[module["id"]]) if module["id"] in offer.ids() else now[module["id"]]
-              for module in before if module["id"] in offer.ids() or module["id"] in now]
+    result = [model._copy(was[module["id"]]) if module["id"] in ids else now[module["id"]]
+              for module in before if module["id"] in ids or module["id"] in now]
     result += [module for module in current if module["id"] not in was]
     return model.settled(model._copy(result))
 

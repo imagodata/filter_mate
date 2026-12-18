@@ -5,6 +5,7 @@ import pytest
 from core.modules import kinds, model, twins
 from core.modules.duos import FILTERING
 from core.modules.map_choice import MAP_CHOICE
+from core.modules.map_zone import MAP_ZONE
 from core.modules.spatial import make_spatial
 
 pytestmark = pytest.mark.unit
@@ -154,6 +155,26 @@ def test_a_chart_that_comes_forgets_the_choice_its_panel_applied_and_choices_on_
     assert "applied_pick" not in rows[1] and rows[2]["chosen"] == [1, 2]
 
 
+def test_a_zone_no_widget_reads_after_the_merge_is_said_lost():
+    """The mate left alone held the zone of the raster its panel merged away read: the zone goes with the merge."""
+    modules = panels(("Places", "top", [STARS]), ("Places", "top", [("range", "height", {})]),
+                     ("Quality", "bottom", [("stat", "type", {})]))
+    lower = held(modules, "m3")
+    lower["rows"].append(kinds.get(MAP_ZONE).make(dict(id="m3.w2", kind=MAP_ZONE, layer_id="places",
+                                                       layer_name="Ortho", title="", field=""),
+                                                  wkt="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))", area=1.0))
+    held(modules, "m2")["rows"][0].update(layer_id="ortho", layer_name="Ortho")  # the raster the zone cuts
+    lower["rows"][1]["layer_id"] = "ortho"
+    modules = model.with_duo(modules, "m2", "m3")
+    after, report = twins.merged(modules, twins.proposals(modules)[0])
+    assert [item["kind"] for item in held(after, "m3")["rows"]] == ["stat"] and report.lost == ("Ortho",)
+    # The raster read in the panel kept after the merge: its zone stays where it was, nothing is lost
+    modules = model.with_duo(modules, "m1", "m3")
+    modules = model.with_duo(modules, "m2", "")
+    after, report = twins.merged(modules, twins.proposal(modules, "m1", "m2"))
+    assert [item["kind"] for item in held(after, "m3")["rows"]] == ["stat", MAP_ZONE] and report.lost == ()
+
+
 def test_a_panel_that_would_hold_too_many_widgets_is_not_merged():
     many = [("range", f"f{number}", {}) for number in range(8)]
     modules = panels(("Places", "top", many), ("Places", "top", [("range", f"g{number}", {}) for number in range(5)]))
@@ -211,7 +232,8 @@ def test_undo_gives_back_the_two_panels_as_they_were_whatever_changed_elsewhere(
     # The panel kept changed since, or a new panel took the id of the one gone (``make_module`` takes the first one
     # free): nothing is taken back
     for changed in (model.changed_module(after, "m1", title="Renamed"),
-                    model.with_module(after, model.make_module(after, "New", "bottom"))):
+                    model.with_module(after, model.make_module(after, "New", "bottom")),
+                    model.with_duo(after, "m1", "m4")):  # the panel kept in a duo since: written on m4
         with pytest.raises(model.ModuleError):
             twins.unmerged(changed, modules, after, offer)
 

@@ -266,7 +266,7 @@ class PanelTwins(QObject):
             added=report.added, same=len(report.left_out)) if report.left_out else
             _tr("Merged: {added} widget(s) added.").format(added=report.added)]
         if report.lost:
-            said.append(_tr("Not kept, the choice made in the other panel for: {names}.").format(
+            said.append(_tr("Not kept, the choice made for: {names}.").format(
                 names=", ".join(dict.fromkeys(report.lost))))
         if unfiltered:
             said.append(_tr("The filter of the other panel was taken off the layers: Filter applies it here."))
