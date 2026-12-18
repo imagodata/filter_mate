@@ -14,7 +14,8 @@ merged into one): one line for each place, the last offer taking the place of th
   « It could not be undone. » (``not_undone()``).
 
 The line stands at the bottom of what shows of the host: a page that scrolls in an area keeps it at the foot of the
-area, and over the foot of a panel (``PanelFooter``) when that one shows. It goes after ``seconds`` (the time stops
+area, over the foot of a panel (``PanelFooter``) when that one shows, and right of its margin of actions
+(``ActionMargin``), whose buttons float over the panel and stay in sight. It goes after ``seconds`` (the time stops
 while the mouse is over it), by its cross, once used, and when its host closes, or stays hidden (a dock laid out again
 hides and shows its pages: that keeps the line). ``dismiss_undo(host)`` takes it away earlier.
 """
@@ -36,6 +37,7 @@ SAID_SECONDS = 5.0  # a refusal, in its place
 BACK_SECONDS = 3.0  # left once the mouse leaves it
 MARGIN = 6
 HIDDEN_MS = 250  # a host hidden longer than this takes the line with it
+ACTIONS_NAME = "widget_module_actions"  # ui/widgets/action_margin.py: the margin of actions of a panel
 
 
 def _tr(text: str) -> str:
@@ -64,8 +66,10 @@ class UndoLine(QFrame):
         self.setStyleSheet(
             f"QFrame#{LINE_NAME} {{ background: palette(window); border: 1px solid palette(mid); border-radius: 4px; }}")
         self._host, self._undo, self._used = host, undo, False
-        self._viewport: Any = None  # the area the host scrolls in, and the foot of its panel, followed (``_watch``)
+        # The area the host scrolls in, the foot of its panel and its margin of actions, followed (``_watch``)
+        self._viewport: Any = None
         self._footer: Any = None
+        self._actions: Any = None
         self.label = QLabel(text, self)
         self.label.setObjectName("label_undo_line")
         self.label.setTextFormat(Qt.TextFormat.PlainText)
@@ -134,13 +138,13 @@ class UndoLine(QFrame):
             self._hidden.stop()
         except RuntimeError:  # deleted with its host
             return
-        for watched in (host, self._viewport, self._footer):
+        for watched in (host, self._viewport, self._footer, self._actions):
             if watched is not None:
                 try:
                     watched.removeEventFilter(self)
                 except RuntimeError:  # it went first
                     pass
-        self._viewport = self._footer = None
+        self._viewport = self._footer = self._actions = None
         try:
             self.hide()
             self.deleteLater()
@@ -148,13 +152,17 @@ class UndoLine(QFrame):
             pass
 
     def place(self) -> None:
-        """Across the bottom of what shows of the host, over the foot of its panel, as tall as its words need."""
+        """Across the bottom of what shows of the host, over the foot of its panel and right of its margin of
+        actions, as tall as its words need."""
         host = self._host
         if host is None:
             return
         try:
-            viewport, footer = self._watch()
-            width = max(1, host.width() - 2 * MARGIN)
+            viewport, footer, actions = self._watch()
+            left = MARGIN
+            if actions is not None and actions.isVisible():  # its buttons stay over the panel: never under the line
+                left = max(left, actions.geometry().right() + 1 + MARGIN)
+            width = max(1, host.width() - left - MARGIN)
             layout = self.layout()
             height = layout.totalHeightForWidth(width) if layout.hasHeightForWidth() else layout.totalSizeHint().height()
             height = max(height, self.button.sizeHint().height() + 8)
@@ -163,17 +171,19 @@ class UndoLine(QFrame):
                 bottom = min(bottom, viewport.height() - host.y())
             if footer is not None and footer.isVisible():
                 bottom = min(bottom, footer.y())
-            self.setGeometry(MARGIN, max(0, bottom - height - MARGIN), width, height)
+            self.setGeometry(left, max(0, bottom - height - MARGIN), width, height)
             self.raise_()
         except RuntimeError:  # the host or its area goes away
             pass
 
     def _watch(self) -> Any:
-        """The viewport the host scrolls in and the foot of its panel, each followed by this line while they last."""
+        """The viewport the host scrolls in, the foot of its panel and its margin of actions, each followed by this
+        line while they last."""
         host = self._host
         viewport = _viewport_of(host)
-        footer = host.findChild(QWidget, FOOTER_NAME, Qt.FindChildOption.FindDirectChildrenOnly)
-        for name, now in (("_viewport", viewport), ("_footer", footer)):
+        footer, actions = (host.findChild(QWidget, name, Qt.FindChildOption.FindDirectChildrenOnly)
+                           for name in (FOOTER_NAME, ACTIONS_NAME))
+        for name, now in (("_viewport", viewport), ("_footer", footer), ("_actions", actions)):
             was = getattr(self, name)
             if now is not was:
                 if was is not None:
@@ -184,7 +194,7 @@ class UndoLine(QFrame):
                 if now is not None:
                     now.installEventFilter(self)
                 setattr(self, name, now)
-        return viewport, footer
+        return viewport, footer, actions
 
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
         kind = event.type()
@@ -199,9 +209,9 @@ class UndoLine(QFrame):
         elif watched is self._viewport:
             if kind == QEvent.Type.Resize:
                 self.place()
-        elif watched is self._footer:
+        elif watched is self._footer or watched is self._actions:
             if kind in (QEvent.Type.Move, QEvent.Type.Resize, QEvent.Type.Show, QEvent.Type.Hide):
-                self.place()  # the foot comes, goes or grows: the line stays over it, never under
+                self.place()  # the foot or the margin comes, goes or grows: the line stays clear of it
         return False
 
     def _gone_if_hidden(self) -> None:
