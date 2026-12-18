@@ -10979,6 +10979,16 @@ MCP 서버를 켜시겠습니까?</translation>
         <source>The click is beside {layers}.</source>
         <translation>클릭한 위치가 {layers} 옆입니다.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="928"/>
+        <source>{layer}: the choice keeps no pixel.</source>
+        <translation>{layer}: 선택에 남는 픽셀이 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="932"/>
+        <source>New layer “{name}”: {area}.</source>
+        <translation>새 레이어 “{name}”: {area}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

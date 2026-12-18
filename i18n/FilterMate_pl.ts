@@ -10979,6 +10979,16 @@ Włączyć serwer MCP?</translation>
         <source>The click is beside {layers}.</source>
         <translation>Kliknięcie nie dotyka {layers}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="928"/>
+        <source>{layer}: the choice keeps no pixel.</source>
+        <translation>{layer}: wybór nie zachowuje żadnego piksela.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="932"/>
+        <source>New layer “{name}”: {area}.</source>
+        <translation>Nowa warstwa „{name}”: powierzchnia {area}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

@@ -10780,6 +10780,16 @@ Activer le serveur MCP ?</translation>
         <source>The click is beside {layers}.</source>
         <translation>Le clic est à côté de {layers}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="928"/>
+        <source>{layer}: the choice keeps no pixel.</source>
+        <translation>{layer} : le choix ne garde aucun pixel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="932"/>
+        <source>New layer “{name}”: {area}.</source>
+        <translation>Nouvelle couche « {name} » : {area}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

@@ -10979,6 +10979,16 @@ De MCP-server inschakelen?</translation>
         <source>The click is beside {layers}.</source>
         <translation>De klik ligt naast {layers}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="928"/>
+        <source>{layer}: the choice keeps no pixel.</source>
+        <translation>{layer}: de keuze behoudt geen enkele pixel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="932"/>
+        <source>New layer “{name}”: {area}.</source>
+        <translation>Nieuwe laag ‘{name}’: {area}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
