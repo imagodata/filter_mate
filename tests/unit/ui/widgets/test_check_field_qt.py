@@ -400,11 +400,33 @@ def test_clear_empties_the_list_of_several_features_or_the_one_feature_never_an_
 def test_unfilter_frees_the_layers_the_band_says_filtered_in_one_step():
     asked = []
     duo = types.SimpleNamespace(_dock=types.SimpleNamespace(_unfilter_menu=types.SimpleNamespace(unfilter=asked.append)),
-                                filtered_layers=lambda: ["quarters", "places"])
+                                filtered_layers=lambda alone=False: ["quarters"] if alone else ["quarters", "places"])
     native_duo.NativeDuo.unfilter(duo)
-    duo.filtered_layers = lambda: []
+    native_duo.NativeDuo.unfilter(duo, alone=True)
+    duo.filtered_layers = lambda alone=False: []
     native_duo.NativeDuo.unfilter(duo)
-    assert asked == [["quarters", "places"]]
+    assert asked == [["quarters", "places"], ["quarters"]]
+
+
+# --- alone at the foot of EXPLORING, FILTERING not beside it (« Mêmes règles », 18/12/2026) ---
+
+def test_alone_the_band_is_about_the_source_layer_only():
+    """Its layers to filter wait for nothing then: they neither make the choice wait nor are unfiltered by it."""
+    duo = types.SimpleNamespace(counts=types.SimpleNamespace(pending=lambda: True, total=lambda kept=None: "43 matching"),
+                                _settle=lambda: None, kept=lambda choice: False)
+    assert native_duo.NativeDuo.state(duo, "now", False, False) == "chosen", "with FILTERING: the whole layer waits"
+    assert native_duo.NativeDuo.state(duo, "now", False, False, alone=True) == "rest"
+    assert native_duo.NativeDuo.state(duo, "now", True, False, alone=True) == "chosen"
+    assert native_duo.NativeDuo.state(duo, "now", False, True, alone=True) == "kept"
+    layer = types.SimpleNamespace(id=lambda: "Q")
+    duo = types.SimpleNamespace(_dock=types.SimpleNamespace(current_layer=layer), _target_ids=lambda: ["P"],
+                                _filters=lambda ids: {layer_id: '"id" = 1' for layer_id in ids})
+    assert native_duo.NativeDuo.filtered_layers(duo) == ["Q", "P"]
+    assert native_duo.NativeDuo.filtered_layers(duo, alone=True) == ["Q"]
+    duo = types.SimpleNamespace(counts=types.SimpleNamespace(total=lambda kept=None: "43 matching"), whole=lambda n: n)
+    band = native_duo.NativeDuo.band
+    assert band(duo, "multiple_selection", ["Centre", "Port"], 2, "", "Q") == ("Centre, Port", "2 features · 43 matching")
+    assert band(duo, "multiple_selection", ["Centre", "Port"], 2, "", "Q", alone=True) == ("Centre, Port", "2 features")
 
 
 def test_the_cross_of_a_label_takes_that_feature_back_alone():

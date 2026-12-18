@@ -508,7 +508,7 @@ if QT_AVAILABLE:
         def set_chips(self, names: Sequence[str], keys: Sequence = ()) -> None:
             """A label with a cross for each feature of ``names``, in place of their names; none: the names said.
             ``keys``: what each one is (a feature id), given back by :meth:`chip_key` when its cross is clicked."""
-            names = tuple(str(name) for name in names) if self._joined else ()
+            names = tuple(str(name) for name in names) if self._joined or self.state() else ()  # not the look of before
             keys = tuple(keys) if len(tuple(keys)) == len(names) else ()
             if (names, keys) == (self._chip_names, self._chip_keys):
                 return
@@ -633,14 +633,15 @@ if QT_AVAILABLE:
             """The choice named gives its room to what it keeps, when the two are too long for the line."""
             caption = self._full_caption
             self._arrow.setVisible(self._joined and bool(self._value.full_text()))
-            if self._joined:
+            if self._joined or self.state():  # alone at the foot of EXPLORING too, with the looks of the band
                 layout = self._line.layout()
                 kept = self._value.fontMetrics().horizontalAdvance(self._value.full_text()) + 4
                 margins = layout.contentsMargins()
                 beside = sum(part.sizeHint().width() + layout.spacing() for part in (self._sign, self._link)
                              if not part.isHidden())
                 arrow = 0 if self._arrow.isHidden() else self._arrow.sizeHint().width() + layout.spacing()
-                room = self.width() - margins.left() - margins.right() - 24 - 2 * layout.spacing() - arrow - kept - beside
+                fold = 0 if self._fold.isHidden() else self._fold.width() + layout.spacing()
+                room = self.width() - margins.left() - margins.right() - layout.spacing() - fold - arrow - kept - beside
                 if self._chips:  # labels while a name begun holds; else the names in words, what is kept readable
                     labelled = self._chips_fit(room)
                     self._chips_box.setVisible(labelled)
@@ -652,12 +653,13 @@ if QT_AVAILABLE:
 
         def resizeEvent(self, event) -> None:  # noqa: N802 - Qt override
             super().resizeEvent(event)
-            if self._joined:
+            if self._joined or self.state():
                 self._say()
 
         def changeEvent(self, event) -> None:  # noqa: N802 - Qt override
             super().changeEvent(event)
-            if event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange) and getattr(self, '_joined', False):
+            if event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange) and hasattr(self, '_form') \
+                    and (self._joined or self.state()):
                 self._say()  # the labels measured again in their new font
 
         def caption(self) -> str:

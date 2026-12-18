@@ -730,15 +730,16 @@ class NativeDuo(QObject):
             extras.say_joined()
 
     def band(self, group: str, names: List[str], count: Optional[int], has_expression: str, layer: str,
-             kept: Optional[bool] = None, labelled: bool = False) -> tuple:
+             kept: Optional[bool] = None, labelled: bool = False, alone: bool = False) -> tuple:
         """``(what is chosen, what it keeps)`` for a vector layer. ``names``: those of the features chosen, when they
         have one; ``count``: how many there are, None when unknown; ``kept``: the layers hold the filter of the choice
         (``state``), « 33 kept », not « 33 matching »; ``labelled``: the band shows the features as labels, that
         count them: « 33 matching » alone, room for the labels.
 
         The features chosen are counted whatever the layers to filter say: « 3 features · 162 matching », not the
-        162 of the layers to filter alone, which read as the choice (Simon, 2026-12-17)."""
-        kept = self.counts.total(kept) if self.counts is not None else ""
+        162 of the layers to filter alone, which read as the choice (Simon, 2026-12-17). ``alone``: the band at the foot
+        of EXPLORING, FILTERING not beside it: nothing said of its layers to filter, that Filter does not use then."""
+        kept = self.counts.total(kept) if self.counts is not None and not alone else ""
 
         def both(own: str) -> str:
             return " · ".join(part for part in (own, kept) if part)
@@ -757,7 +758,7 @@ class NativeDuo(QObject):
 
     # --- its look and its link: those of the band of the panels (chosen by the user on 18/12/2026) ---------------
 
-    def state(self, choice: Any, chosen: bool, filtered: bool) -> str:
+    def state(self, choice: Any, chosen: bool, filtered: bool, alone: bool = False) -> str:
         """The look of the band for a vector layer (core/modules/band_words.py). ``KEPT`` while the layers hold the
         filters Filter left for the choice of now; ``CHOSEN`` while something chosen, or the whole layer with layers to
         filter, waits for Filter; ``KEPT`` too with nothing chosen and a layer filtered by something else, that the band
@@ -767,13 +768,14 @@ class NativeDuo(QObject):
             choice: What tells the choice of now from another one (``choice_key``).
             chosen: Features or an expression are chosen in EXPLORING.
             filtered: The source layer or a layer to filter holds a filter (``filtered_layers``).
+            alone: The band at the foot of EXPLORING, FILTERING not beside it: its layers to filter wait for nothing.
         """
         from ...core.modules.band_words import CHOSEN, KEPT, REST
         self._settle()
         if self.kept(choice):
             return KEPT
         counts = self.counts
-        if chosen or (counts is not None and counts.pending()):
+        if chosen or (not alone and counts is not None and counts.pending()):
             return CHOSEN
         return KEPT if filtered else REST
 
@@ -856,11 +858,11 @@ class NativeDuo(QObject):
         made = self._made.get(choice[0]) if choice is not None else None
         return made is not None and made[0] == choice and self._filters(made[1]) == made[1]
 
-    def filtered_layers(self) -> List[str]:
+    def filtered_layers(self, alone: bool = False) -> List[str]:
         """The source layer and the layers to filter (vector, point cloud) that hold a filter: those « Unfilter »
-        frees."""
+        frees. ``alone``: the band at the foot of EXPLORING, FILTERING not beside it: the source layer only."""
         layer = getattr(self._dock, "current_layer", None)
-        ids = ([layer.id()] if layer is not None and hasattr(layer, "id") else []) + self._target_ids()
+        ids = ([layer.id()] if layer is not None and hasattr(layer, "id") else []) + ([] if alone else self._target_ids())
         try:
             return [layer_id for layer_id, subset in self._filters(dict.fromkeys(ids)).items() if subset]
         except RuntimeError:  # removed meanwhile
@@ -899,9 +901,10 @@ class NativeDuo(QObject):
         except (AttributeError, IndexError, RuntimeError, TypeError):  # the list went away or was read again
             logger.debug("A feature of EXPLORING was not taken back", exc_info=True)
 
-    def unfilter(self) -> None:
-        """« Unfilter »: the source layer and the layers to filter lose their filter, in one step of Undo."""
-        menu, layers = getattr(self._dock, "_unfilter_menu", None), self.filtered_layers()
+    def unfilter(self, alone: bool = False) -> None:
+        """« Unfilter »: the source layer and the layers to filter lose their filter, in one step of Undo; ``alone``
+        (the band at the foot of EXPLORING): the source layer only."""
+        menu, layers = getattr(self._dock, "_unfilter_menu", None), self.filtered_layers(alone)
         if menu is not None and layers:
             menu.unfilter(layers)
 

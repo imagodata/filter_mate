@@ -946,8 +946,12 @@ class CoverageDockExtras(QObject):
                     tooltip = chosen + "\n" + tooltip  # whole: the band cuts a long one
             else:
                 choice = self._vector_choice()
-                caption, value = native.band(*choice, kept=self._say_look(choice) == 'kept',
-                                             labelled=bool(getattr(strip, '_chips', None)))
+                look = self._say_look(choice)
+                if look == 'rest' and not joined:  # alone at the foot of EXPLORING: hidden at rest, as the band
+                    host.setVisible(False)          # of the panels (chosen by the user on 18/12/2026)
+                    return
+                caption, value = native.band(*choice, kept=look == 'kept', labelled=bool(getattr(strip, '_chips', None)),
+                                             alone=not joined)
         if choice is None:
             self._say_look(None)
         strip.set_content(self._strip_kind if self._strip_kind in builders and not one_colour else 'vector',
@@ -955,20 +959,21 @@ class CoverageDockExtras(QObject):
         host.setVisible(True)
 
     def _say_look(self, choice: Optional[tuple]) -> str:
-        """The look of the band and its link, for a vector layer with FILTERING (``choice``, of ``_vector_choice``),
-        those of the band of the panels; the look of before otherwise (a raster, a cloud, the band alone). Returns
-        the look given."""
+        """The look of the band and its link, for a vector layer (``choice``, of ``_vector_choice``), those of the band
+        of the panels, with FILTERING or alone at the foot of EXPLORING (« Mêmes règles », chosen by the user on
+        18/12/2026); the look of before otherwise (a raster, a cloud). Returns the look given."""
         strip, native = self._strip, self._native()
         if strip is None or not hasattr(strip, 'set_state'):
             return ''
-        if choice is None or native is None or not strip.is_joined():
+        if choice is None or native is None:
             strip.set_state('')
             strip.set_link('')
             strip.set_chips(())
             return ''
+        alone = not strip.is_joined()  # FILTERING is not beside it: its layers to filter are none of its business
         group, names, _count, expression = choice[:4]
-        chosen, filtered = bool(names or expression), bool(native.filtered_layers())
-        state = native.state(native.choice_key(group, names, expression), chosen, filtered)
+        chosen, filtered = bool(names or expression), bool(native.filtered_layers(alone))
+        state = native.state(native.choice_key(group, names, expression), chosen, filtered, alone)
         strip.set_state(state)
         from ..layout.native_duo import TAKEN_BACK
         strip.set_link('unfilter' if filtered else 'clear' if chosen and group in TAKEN_BACK else '')
@@ -992,7 +997,7 @@ class CoverageDockExtras(QObject):
         if native is None:
             return
         if role == 'unfilter':
-            native.unfilter()
+            native.unfilter(alone=self._strip is not None and not self._strip.is_joined())
         elif role == 'clear':
             native.take_back()
         self.schedule_strip()

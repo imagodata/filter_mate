@@ -386,6 +386,11 @@ def main():
     check("the bar serves it still, EXPLORING opened last", shown() == ("exploring", species)
           and modules.active_id() == ids["Tree species"], (shown(), modules.active_id()))
     whole("EXPLORING above a panel")
+    strip = dock._fm_native.extras()._strip
+    check("the band at the foot of EXPLORING has the looks of the band of the panels: its choice waits, « Clear »",
+          not strip.is_joined() and strip.state() == "chosen" and strip.link_role() == "clear"
+          and [chip.property("fm_text") for chip in strip._chips][:1] == ["atm"],
+          (strip.is_joined(), strip.state(), strip.link_role(), [chip.property("fm_text") for chip in strip._chips]))
     shot("06_exploring_panel.png")
     click(the_shops)
     click("filtering")

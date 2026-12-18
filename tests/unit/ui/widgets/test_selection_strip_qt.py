@@ -190,9 +190,19 @@ def test_the_keyboard_goes_through_the_labels_then_the_link(strip):
     assert first.nextInFocusChain() is second and second.nextInFocusChain() is strip.link()
 
 
-def test_alone_at_the_foot_of_exploring_no_label(strip):
+def test_alone_at_the_foot_of_exploring_labels_with_the_looks_only(strip):
+    """With the looks of the band (« Mêmes règles »), alone too; with its look of before (a raster, a cloud, the dock
+    without its panels), none."""
     strip.set_chips(["Centre"])
     strip.set_joined(False)
     assert not strip._chips and not strip._caption.isHidden()
-    strip.set_chips(["Centre"])  # asked while alone: still none
+    strip.set_chips(["Centre"])  # asked with the look of before: none
     assert not strip._chips and not strip._caption.isHidden()
+    strip.resize(320, 40)
+    strip.set_state("chosen")
+    strip.set_link("clear")
+    strip.set_content("vector", "Centre", "")
+    strip.set_chips(["Centre"])
+    settled()
+    assert [chip.text() for chip in strip.chips()] == ["Centre  ×"] and strip._caption.isHidden()
+    assert strip._fold.isHidden() and not strip.link().isHidden()
