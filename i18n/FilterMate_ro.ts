@@ -10465,16 +10465,6 @@ Activați serverul MCP?</translation>
         <translation>Nimic ales: se afișează tot</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/panel_criteria.py" line="62"/>
-        <source>Selected: {layers}</source>
-        <translation>Selectate: {layers}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/panel_criteria.py" line="64"/>
-        <source>Shown: {layers}</source>
-        <translation>Afișate: {layers}</translation>
-    </message>
-    <message>
         <location filename="../ui/layout/main_action.py" line="2"/>
         <source>Filter</source>
         <translation>Filtrează</translation>
@@ -10483,6 +10473,46 @@ Activați serverul MCP?</translation>
         <location filename="../ui/widgets/criteria_band.py" line="50"/>
         <source>Take back every choice of the panels</source>
         <translation>Anulează toate alegerile acestor panouri</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="32"/>
+        <source>{count} of {total} {layer} chosen</source>
+        <translation>{count} din {total} {layer} alese</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="33"/>
+        <source>{count} {layer} chosen</source>
+        <translation>{count} {layer} alese</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="34"/>
+        <source>{count} of {total} {layer} kept</source>
+        <translation>{count} din {total} {layer} păstrate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="35"/>
+        <source>{count} {layer} kept</source>
+        <translation>{count} {layer} păstrate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="36"/>
+        <source>{count} of {total} {layer}</source>
+        <translation>{count} din {total} {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="37"/>
+        <source>{count} {layer}</source>
+        <translation>{count} {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="109"/>
+        <source>Unfilter</source>
+        <translation>Elimină filtrul</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="110"/>
+        <source>Remove the filter of the layers of the panels</source>
+        <translation>Elimină filtrul straturilor panourilor</translation>
     </message>
     <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>

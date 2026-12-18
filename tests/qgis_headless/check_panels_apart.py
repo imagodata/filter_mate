@@ -284,8 +284,10 @@ def main():
     tick(ids["Tree species"], "oak")
     check("each chooses on its own layer", shops.selectedFeatureCount() == 9 and trees.selectedFeatureCount() == 24,
           (shops.selectedFeatureCount(), trees.selectedFeatureCount()))
-    check("the band says both", len(view.band.criteria()) == 2 and "9 shops" in view.band.figures.text()
-          and "24 trees" in view.band.figures.text(), (view.band.criteria(), view.band.figures.text()))
+    check("the band says both, each of how many", len(view.band.criteria()) == 2
+          and f"9 of {shops.featureCount()} shops" in view.band.figures.text()
+          and f"24 of {trees.featureCount()} trees" in view.band.figures.text(),
+          (view.band.criteria(), view.band.figures.text()))
     check("each tab has its number", view.row.chip(the_shops).count() == 1
           and view.lower_row.chip(species).count() == 1)
     margin = modules.tab(ids["Shops"]).actions.buttons

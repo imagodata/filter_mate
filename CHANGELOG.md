@@ -4,6 +4,14 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The band over the panels counts "N of M", with a verb for each state: "24 of 48 places chosen" while the choices
+  wait for Filter, "57 of 300 places kept" once the layers are filtered ("Selected: 24 places" did not say of how
+  many). The total of a filtered layer is the one seen before its filter, or read once from its file without it (a
+  database or a web service is not asked again), and is left out when it is not known or while the layer is being
+  edited; what a filtered GeoPackage shows is counted exactly. Its link follows the state too: "Clear" takes the
+  choices back while nothing is filtered; as soon as a layer of the panels holds a filter, a point cloud or a
+  layer filtered by someone else too, it reads "Unfilter" and removes the filter of those layers, in one step of
+  Undo: what a list or a range chose stays, selected on the map again.
 - "+" and the card of the agent ask what a duo is made as: a duo (an upper and a lower panel that open and filter
   together, as before), a panel above and one below (the same two, each chosen on its own: the chain of the dock
   opens and each half has its tabs), or a single panel (the widgets of both in one, what is chosen first). A duo
