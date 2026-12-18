@@ -9,6 +9,10 @@ All notable changes to FilterMate will be documented in this file.
   to the relations of the project, after the values are read again; a second click, while the window stays open,
   takes it back. A filtered layer has no guessed link (its values are those its filter leaves), neither in the tab
   nor in the duos « + » offers. Guessed links change nothing the panels follow.
+- In the band of EXPLORING + FILTERING the features chosen one by one are labels with a cross, as the criteria of
+  the band of the panels: the cross takes that feature back, the others stay checked. Those without room are
+  counted (« +3 »), named in the tooltip; their number is no longer repeated after them. In a dock too narrow for
+  one label, the names are said in words, and what the choice keeps stays readable.
 - The band of EXPLORING + FILTERING takes the looks of the band of the panels: grey at rest, the selection colour of
   the project while a choice waits for Filter, the blue of Filter with its funnel once the layers are filtered by it,
   « 27 kept ». Its link says « Clear » (one feature or several taken back) or « Unfilter » (the source layer and the
