@@ -644,3 +644,29 @@ def test_one_question_on_large_targets_at_a_time_and_it_is_known_while_it_is_ope
     ctrl._menus[0].close()  # answered: Cancel, or Escape
     _APP.processEvents()
     assert ctrl._confirming is None and not passes.made
+
+
+def test_the_passes_one_choice_asks_of_two_panels_run_one_after_the_other_as_one_step(passes, monkeypatch):
+    """2026-12-18 (review): a choice the card of the other panel follows asks for the pass of both panels; each made
+    its own step of Undo. The two passes share what they made (``DuoActions.asked``), read when each is over."""
+    import types
+    ctrl, tab = automatic(passes)
+    modules = model.with_module(ctrl.modules(), model.copy_module(ctrl.modules(), "m1", "Second"))
+    ctrl.save(model.changed_module(modules, "m2", auto=True))
+    runner = importlib.import_module(PKG + ".adapters.modules.runner")
+    made = {}
+    monkeypatch.setattr(runner, "steps", lambda name: (made.get(name), None))
+    monkeypatch.setattr(runner, "state_of", lambda module, _project: "changed")
+    lot = {}
+    ctrl._auto = {"m1": lot, "m2": lot}
+    ctrl._auto_apply()
+    assert len(passes.made) == 1 and ctrl._duos.lot("m1") is lot and list(ctrl._auto) == ["m2"]
+    made["m1"] = types.SimpleNamespace(op_id=1)
+    passes.made[-1].finish(applied=APPLIED, settings="0123456789abcdef")
+    _APP.processEvents()
+    assert len(passes.made) == 2 and ctrl._duos.lot("m2") is lot and ctrl._duos._groups == []
+    made["m2"] = types.SimpleNamespace(op_id=2)
+    passes.made[-1].finish(applied=APPLIED, settings="0123456789abcdef")
+    _APP.processEvents()
+    assert ctrl._duos._groups == [{"m1": 1, "m2": 2}] and ctrl._duos.lot("m2") is None and not ctrl._auto
+

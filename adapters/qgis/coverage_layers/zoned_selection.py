@@ -166,3 +166,34 @@ def zone_text(geometry: QgsGeometry, crs: Any, layer: Any, context: Any = None) 
             break
         tolerance *= 2
     return text, ground_area(drawn, layer.crs())
+
+
+def box_text(geometry: QgsGeometry, crs: Any, layer: Any, context: Any = None) -> Tuple[str, Optional[float]]:
+    """A zone drawn on the map as a panel keeps it for the point cloud ``layer``: the box around it, which is all the
+    filter of a cloud can ask of the place of its points (``core/modules/map_zone.py``).
+
+    Args:
+        geometry: The polygon drawn, in ``crs``.
+        context: The transform context of the project.
+
+    Returns:
+        Its rectangle in the CRS of the cloud, its sides moved outwards to a millimetre (1e-9 degree), and its area in
+        square metres (None when unknown); ``("", None)`` when it is beside the cloud. Not cut to the cloud, as the
+        zone of a raster is not: a cloud cut for a while by EXPLORING would keep a zone cut too.
+    """
+    from .segmentation import ground_area
+    if crs != layer.crs():
+        # A straight side on the map is not one in another CRS
+        geometry = geometry.densifyByCount(max(1, min(20, 400 // max(1, sum(1 for _ in geometry.vertices())))))
+    shape = _polygons(transform_geometry(geometry, crs, layer.crs(), context))
+    if shape.isEmpty():
+        return "", None
+    box, met = shape.boundingBox(), shape.boundingBox().intersect(layer.extent())
+    if met.isEmpty() or not (met.width() > 0 and met.height() > 0 and box.width() > 0 and box.height() > 0):
+        return "", None
+    places = 9 if layer.crs().isGeographic() else 3
+    grain = 10.0 ** places
+    drawn = QgsGeometry.fromRect(QgsRectangle(
+        math.floor(box.xMinimum() * grain) / grain, math.floor(box.yMinimum() * grain) / grain,
+        math.ceil(box.xMaximum() * grain) / grain, math.ceil(box.yMaximum() * grain) / grain))
+    return drawn.asWkt(places), ground_area(drawn, layer.crs())

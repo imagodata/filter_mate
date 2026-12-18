@@ -27,6 +27,13 @@ class FakeLayer:
         return self._valid
 
 
+class FakeCoverage:
+    """A point cloud or a raster: not a vector layer."""
+
+    def __init__(self, layer_id, name):
+        self.id, self.name, self.isValid = (lambda: layer_id), (lambda: name), (lambda: True)
+
+
 class FakeProject:
     def __init__(self, entries=None, layers=()):
         self.entries, self.layers = dict(entries or {}), {layer.id(): layer for layer in layers}
@@ -223,3 +230,19 @@ def test_a_converted_row_is_written_as_spatial(store):
     written = json.loads(project.entries[store.SCOPE, store.KEY])
     assert [row["kind"] for row in written["modules"][0]["rows"]] == ["spatial"]
     assert "cross" not in project.entries[store.SCOPE, store.KEY]
+
+
+def test_a_zone_is_found_again_for_a_layer_of_the_sort_it_was_drawn_for(store, monkeypatch):
+    cloud, raster = FakeCoverage("C", "LiDAR"), FakeCoverage("R", "Heights")
+    monkeypatch.setattr(store, "is_point_cloud_layer", lambda layer: layer is cloud)
+    monkeypatch.setattr(store, "is_raster_layer", lambda layer: layer is raster)
+    project = FakeProject(layers=[cloud, raster])
+    of_cloud = {"kind": "map_zone", "layer_id": "C", "layer_name": "LiDAR", "field": "XY"}
+    of_raster = {"kind": "map_zone", "layer_id": "R", "layer_name": "Heights", "field": "@"}
+    assert store.layer_of(of_cloud, project) is cloud and store.layer_of(of_raster, project) is raster
+    # A raster gone, a cloud of its name in its place: the polygon would be asked of the cloud as of a raster
+    assert store.layer_of(dict(of_raster, layer_id="gone", layer_name="LiDAR"), project) is None
+    assert store.layer_of(dict(of_cloud, layer_id="R", layer_name="Heights"), project) is None
+    assert store.layer_of(dict(of_cloud, layer_id="R"), project) is cloud  # its name finds the cloud again
+    assert store.layer_of({"kind": "range", "layer_id": "C"}, project) is cloud
+    assert store.layer_of({"kind": "cloud_cut", "layer_id": "R"}, project) is None

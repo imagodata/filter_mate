@@ -438,6 +438,60 @@ def main():
           and not any(word in tip("redo")[0] for word in ("Défiltrer", "Unfilter")), (lit(), tip("redo")))
     press("redo")
     check("and it is", left() == made, (left(), made))
+
+    # --- one click, one step of Undo, whatever it did (2026-12-18) -------------------------------------------------
+    def wait():
+        settle(200)
+        until(lambda: idle() and not modules._duos.running, 30)
+        settle(900)
+
+    click_tab(C)
+    check("the band offers Clear", not view.band.isHidden() and view.band._clear.isVisible()
+          and view.band._clear.isEnabled(), band())
+    QTest.mouseClick(view.band._clear, Qt.MouseButton.LeftButton)
+    wait(); state("Clear clicked"); shot("20_cleared.png")
+    check("Clear takes back the choices of every duo", left() == every, (left(), band()))
+    press("undo"); state("Clear undone")
+    check("one Undo gives them all back", left() == made, (left(), made, tip("undo")))
+    press("redo")
+    check("one Redo clears them all again", left() == every, (left(), tip("redo")))
+    press("undo")
+    check("and Undo once more", left() == made, (left(), made))
+
+    # The menu of Unfilter, every layer: two the panels hold, one that no panel filters
+    held = '"id" < 4'
+    extra = stored("Autres", ("id:integer", "nom:string(30)"), DISTRICTS)
+    project.addMapLayer(extra)
+    until(idle, 30)
+    settle(1500)
+    extra.setSubsetString(held)
+    wait()
+    check("the panels kept their filters when a layer came", left() == made, (left(), made))
+    chooser = dock._unfilter_menu
+    rows = chooser._rows()
+    check("the layers of the panels and the other one are filtered", {"Lieux", "Visites", "Autres"}
+          <= {found.name for found in rows}, [found.name for found in rows])
+    menu = chooser._build_menu(rows, [], parent=bar["unfilter"])
+    whole = next(action for action in menu.actions() if not action.isSeparator())
+    note("entry of the menu", whole.text())
+    whole.trigger()
+    wait(); state("every filtered layer unfiltered from the menu"); shot("21_unfilter_menu.png")
+    menu.deleteLater()
+    check("the menu of Unfilter leaves no layer filtered", left() == every and not extra.subsetString(),
+          (left(), extra.subsetString()))
+    whole_click = ("Lieux", "Visites", "Autres")
+    check("the tooltip of Undo says the whole click", all(word in tip("undo")[0] for word in whole_click), tip("undo"))
+    press("undo"); state("the click of the menu undone")
+    check("one Undo gives back what the panels held and what the button cleared",
+          left() == made and extra.subsetString() == held, (left(), made, extra.subsetString(), tip("undo")))
+    check("and the one of Redo too", all(word in tip("redo")[0] for word in whole_click), tip("redo"))
+    press("redo"); state("the click of the menu done again")
+    check("one Redo takes them all again", left() == every and not extra.subsetString(),
+          (left(), extra.subsetString(), tip("redo")))
+    click_tab("exploring")
+    press("undo")
+    check("and from EXPLORING, one Undo", left() == made and extra.subsetString() == held,
+          (left(), made, extra.subsetString(), tip("undo")))
     click_tab(B)
     times = []
     for _ in range(4):

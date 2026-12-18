@@ -9,7 +9,7 @@ from core.domain.compare_states import BeforeMap, BeforeState
 from core.domain.history_timeline import (
     KIND_AGENT, KIND_COVERAGE, KIND_STEP, KIND_VECTOR, UndoFocus, agent_item, can_go_back, card_target, changes_map, counts,
     cross_items, label_of, latest, link, linked_pairs, lost_for_redo, made_at, map_before, mark, of_panels, of_unfilter,
-    redoable, states_before, step_key, timeline, UNFILTER_KEY, vector_items, walkable, walked_together,
+    redo_marks, redoable, states_before, step_key, timeline, UNFILTER_KEY, vector_items, walkable, walked_together,
 )
 
 pytestmark = pytest.mark.unit
@@ -69,10 +69,10 @@ def test_the_walk_is_the_same_whichever_history_comes_first():
 
 
 def _walk(events):
-    """Steps made, undone and redone in two histories walked as one (``lost_for_redo`` read after each change, as the
+    """Steps made, undone and redone in two histories walked as one (``redo_marks`` read after each change, as the
     refreshes of the bar do): what Redo would take, oldest first, and how many."""
     stacks = {"panels": ([], []), "dock": ([], [])}
-    seen, lost, clock = (0.0, 0), frozenset(), [0]
+    seen, marks, clock = (0.0, 0), {}, [0]
     for history, what in events:
         done, undone = stacks[history]
         if what == "make":
@@ -84,8 +84,10 @@ def _walk(events):
             undone.append(done.pop())
         else:
             done.append(undone.pop())
-        seen, lost = lost_for_redo([ref for done, _ in stacks.values() for ref in done],
-                                   [ref for _, undone in stacks.values() for ref in undone], seen, lost)
+        seen, marks = redo_marks([ref for done, _ in stacks.values() for ref in done],
+                                 [ref for _, undone in stacks.values() for ref in undone], seen, marks)
+    lost = lost_for_redo([ref for done, _ in stacks.values() for ref in done],
+                         [ref for _, undone in stacks.values() for ref in undone], marks)
     focuses = [UndoFocus(KIND_VECTOR, tuple(done[-1:]), tuple(undone[-1:]) if redoable(undone, lost) else (),
                          len(done), redoable(undone, lost), history) for history, (done, undone) in stacks.items()]
     return walked_together(*focuses), walked_together(*focuses[::-1])
@@ -116,14 +118,95 @@ def test_a_step_made_anywhere_takes_redo_from_every_history():
             assert walked.redo == () and walked.redo_left == 0 and walked.undo_left == 1
 
 
-def test_lost_for_redo_forgets_a_step_redone_since_and_orders_by_time_then_operation():
+def test_a_step_is_marked_when_first_seen_undone_and_again_once_redone_and_undone():
     old, new = step(5), step(9)
-    seen, lost = lost_for_redo([new], [old], (0.0, 0), frozenset())
-    assert lost == {step_key(old)}  # undone before ``new`` was made
-    seen, lost = lost_for_redo([new, old], [], seen, lost)  # redone by its own panel: no longer kept
-    assert lost == frozenset() and seen == made_at((new,))
+    seen, marks = redo_marks([new], [old], (0.0, 0), {})
+    # Seen undone with ``new`` there already: undone out of its order (the banner of its panel), nothing made since
+    assert marks == {step_key(old): made_at((new,))} and lost_for_redo([new], [old], marks) == frozenset()
+    later = step(12)
+    seen, marks = redo_marks([new, later], [old], seen, marks)
+    assert lost_for_redo([new, later], [old], marks) == {step_key(old)}  # ``later`` was made since
+    seen, marks = redo_marks([new, later, old], [], seen, marks)  # redone by its own panel: no longer kept
+    assert marks == {} and seen == made_at((later,))
+    seen, marks = redo_marks([new, later], [old], seen, marks)  # undone again: it is to redo
+    assert lost_for_redo([new, later], [old], marks) == frozenset()
     # A filter of the dock has no op_id: its time alone; ties go to the operation
     assert made_at((entry(10, ["roads"], []),)) == (10.0, 0) and made_at(()) == (0.0, 0)
+
+
+class _Views:
+    """The custom panels, walked from everywhere, and the filters of the dock walked with them from one view only:
+    the vector ones (``dock``), or those of one raster (``dem``, ``ortho``). ``redo_marks`` reads them all, as
+    ``HistoryController.redo_lost`` does."""
+
+    def __init__(self):
+        self.stacks = {name: ([], []) for name in ("panels", "dock", "dem", "ortho")}
+        self.seen, self.marks, self.clock, self.made = (0.0, 0), {}, 0, {}
+
+    def play(self, *events, read=True):
+        """``"dock make d1"``, ``"panels undo"``, ``"dock redo"``; ``read``: the bar reads the stacks after each."""
+        for event in events:
+            history, what, *name = event.split()
+            done, undone = self.stacks[history]
+            if what == "make":
+                self.clock += 1
+                made = (step(self.clock, "filtermate_module:m1") if history == "panels"
+                        else entry(self.clock, ["roads"], []) if history == "dock" else step(self.clock, history))
+                self.made[name[0]] = made
+                done.append(made)
+                undone.clear()
+            elif what == "undo":
+                undone.append(done.pop())
+            else:
+                done.append(undone.pop())
+            if read:
+                self.read()
+        return self
+
+    def read(self):
+        self.seen, self.marks = redo_marks([ref for done, _ in self.stacks.values() for ref in done],
+                                           [ref for _, undone in self.stacks.values() for ref in undone],
+                                           self.seen, self.marks)
+
+    def lost(self, view):
+        """The names of the steps Redo lost, from the view ``view``."""
+        self.read()
+        walked = [self.stacks["panels"], self.stacks[view]]
+        lost = lost_for_redo([ref for done, _ in walked for ref in done],
+                             [ref for _, undone in walked for ref in undone], self.marks)
+        return {name for name, made in self.made.items() if step_key(made) in lost}
+
+
+def test_a_filter_of_a_raster_takes_nothing_from_redo_of_the_vector_filters():
+    """2026-12-18 (review): a filter of the dock undone, then an operation on a raster: back on the vector layer,
+    Redo is still offered. The buttons never walked the raster from there."""
+    views = _Views().play("dock make d1", "dock undo", "dem make r1")
+    assert views.lost("dock") == set() and views.lost("dem") == set()
+    assert views.play("dem undo").lost("dock") == set()  # undone since, it still takes nothing
+
+
+def test_a_step_of_a_panel_made_from_another_view_takes_redo_of_the_vector_filters():
+    """A filter of the dock undone, then a step of a panel made while a raster is the current source: the panels are
+    walked from every view, the filter of the dock is lost."""
+    views = _Views().play("dock make dx", "dock undo", "panels make p2")
+    assert views.lost("dock") == {"dx"}
+
+
+def test_a_step_undone_from_one_view_is_not_lost_for_a_newer_step_of_another_view():
+    """A step of a panel, then one on a raster; the first is undone from the vector layer, where it is the newest.
+    The raster shown for the first time, nothing was made since: Redo takes the step of the panel there too."""
+    views = _Views().play("panels make p1", "ortho make r9", "panels undo")
+    assert views.lost("ortho") == set() and views.lost("dock") == set()
+    views = _Views().play("panels make p1", "dock make d5", "panels undo")  # undone with a raster current
+    assert views.lost("dock") == set() and views.lost("dem") == set()
+
+
+def test_a_step_made_and_undone_between_two_readings_still_takes_redo():
+    """2026-12-18 (review): the loss was noted only when the stacks were read while the newer step was applied. A
+    filter made then undone before the bar read anything is newer all the same than what was undone before it."""
+    views = _Views().play("panels make p1", "panels undo")
+    views.play("dock make d1", "dock undo", read=False)
+    assert views.lost("dock") == {"p1"}
 
 
 def test_a_click_on_unfilter_is_told_from_the_panels():
