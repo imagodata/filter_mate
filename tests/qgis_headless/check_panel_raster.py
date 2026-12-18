@@ -412,7 +412,10 @@ def main():
     # --- refused ----------------------------------------------------------------------------------------------------
     for label, description, word in (
             ("a raster of three bands is refused", dict(kind="range", layer=photo.id()), "bands"),
-            ("a chart of a raster too", dict(kind="chart", layer=height.id(), field="@1"), "raster"),
+            ("a chart of a raster too, that says what a raster takes", dict(kind="chart", layer=height.id(), field="@1"),
+             "a list of classes or the values of a zone"),
+            ("a section of a raster too, in the words of a raster", dict(kind="cloud_cut", layer=height.id()),
+             "A raster takes a range"),
             ("a list without classes", dict(kind="values", layer=height.id()), "legend"),
             ("a band it has not", dict(kind="range", layer=height.id(), field="@4"), "one band")):
         try:

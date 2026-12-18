@@ -29,6 +29,7 @@ def _tr(text: str) -> str:
 
 class ActionMargin(QWidget):
     asked = pyqtSignal(str, bool)  # the action, and whether its button is pressed now
+    shown = pyqtSignal()  # it comes into the panel: its buttons are to be said
     menu_asked = pyqtSignal(str, QPoint)
 
     def __init__(self, page: Any) -> None:
@@ -68,6 +69,8 @@ class ActionMargin(QWidget):
         if shown == self.isHidden():
             self.setVisible(shown)
             self.room.setVisible(shown)
+            if shown:
+                self.shown.emit()
         self.place()
 
     def tools(self) -> Tuple[str, ...]:
@@ -75,7 +78,8 @@ class ActionMargin(QWidget):
 
     def set_tools(self, names: Iterable[str]) -> None:
         """The buttons this panel shows, in the order of the margin; the others take no place."""
-        names = tuple(name for name in ICONS if name in tuple(names))
+        wanted = tuple(names)
+        names = tuple(name for name in ICONS if name in wanted)
         if names == self._names:
             return
         self._names = names

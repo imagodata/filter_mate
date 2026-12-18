@@ -337,6 +337,12 @@ def main():
         check("a section of a vector layer is refused", False, "accepted")
     except WidgetError as exc:
         check("a section of a vector layer is refused", "point cloud" in str(exc) and "Traceback" not in str(exc), exc)
+    try:
+        modules.save_widget(panel, dict(kind="zone_values", layer=cloud.id()))
+        check("the values of a zone of a cloud are refused", False, "accepted")
+    except WidgetError as exc:
+        check("the values of a zone of a cloud are refused, in the words of a cloud",
+              "A point cloud takes a range, a list of values or a section" in str(exc), exc)
 
     # --- the form ---------------------------------------------------------------------------------------------------
     from filter_mate.ui.dialogs.module_editor import WidgetEditor
@@ -478,7 +484,28 @@ def main():
     settle(300)
     check("put away, the map has another tool", not margin._zones().is_on(True)
           and not tools.buttons["drop"].isChecked(), canvas.mapTool())
+    # a tool whose panel is out of view leaves the map at the first click, which does nothing
+    QTest.mouseClick(tools.buttons["cut"], Qt.MouseButton.LeftButton)
+    settle(300)
+    click(key)  # the first panel of the bench takes the place of the duo
+    settle(800)
+    here = control(upper, "cloud_cut")[1]["at"]
+    far = cloud_cut.line(box, 0.7)
+    click_map((far.west + far.east) / 2, far.north)
+    check("a click for a panel out of view moves nothing", control(upper, "cloud_cut")[1]["at"] == here,
+          control(upper, "cloud_cut")[1]["at"])
+    check("and its tool leaves the map", until(lambda: not margin._zones().holds_map(), 5) and margin._tool is None,
+          (canvas.mapTool(), margin._tool))
+    click(model.section_key(upper))
+    settle(800)
+    QTest.mouseClick(tools.buttons["cut"], Qt.MouseButton.LeftButton)
+    settle(300)
+    require("in view again, the tool is taken again", margin._zones().is_on(True) and margin._tool is not None,
+            (canvas.mapTool(), margin._tool))
     modules.delete(upper)
+    settle(500)
+    check("a panel deleted leaves no tool of its own on the map", not margin._zones().holds_map()
+          and margin._tool is None, (canvas.mapTool(), margin._tool))
     modules.delete(lower)
     settle(800)
     click(key)

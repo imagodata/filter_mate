@@ -61,6 +61,7 @@ class PanelActions(QObject):
         self._zone = ZONE_TOOLS[0]
         self._drawer: Any = None  # the zones of the rasters, made when a panel reads one (``PanelZone``)
         self._hand = False  # the user just clicked on the map
+        self._hinted = False  # the status bar of QGIS says what a click will do
         self._hand_timer, self._follow_timer = QTimer(self), QTimer(self)
         for timer, delay, run in ((self._hand_timer, HAND_MS, self._hand_over), (self._follow_timer, FOLLOW_MS,
                                                                                   self._go)):
@@ -84,7 +85,7 @@ class PanelActions(QObject):
         """The panel ``module_id`` is gone, or (None) all of them, with their project. A panel made later may take its
         id: what is selected then, with the tool still in hand, is not its choice."""
         if module_id is None or (self._tool is not None and self._tool[0] == module_id):
-            self._tool = None
+            self.release()
         if module_id in (None, self._followed):
             self._follow_timer.stop()
             self._followed = ""
@@ -110,6 +111,50 @@ class PanelActions(QObject):
         """The margin of a panel just made."""
         tab.actions.asked.connect(lambda name, on, page=tab: self.act(page.module_id(), name, on))
         tab.actions.menu_asked.connect(lambda name, place: self._zone_menu(tab.module_id(), name, place))
+        # Its buttons are those of its layers as soon as it shows, not at the next turn of the status
+        tab.actions.shown.connect(lambda page=tab: QTimer.singleShot(0, lambda: self._say_one(page)))
+
+    def _say_one(self, tab: Any) -> None:
+        panels = self._panels
+        try:
+            module = next((item for item in panels.modules() if item["id"] == tab.module_id()), None)
+            if module is not None and not panels._closed and panels.tab(module["id"]) is tab:
+                self._say(tab, module)
+        except Exception:  # noqa: BLE001 - a slot run later: the panel or a layer may be on its way out
+            logger.debug("The margin of a panel was not said", exc_info=True)
+
+    def release(self) -> None:
+        """No panel holds a tool any more: one of FilterMate does not stay on the map, where its clicks would do
+        nothing. A selection tool of QGIS stays: it is the user's as any other."""
+        self._tool = None
+        try:
+            if self._drawer is not None and self._drawer.holds_map():
+                pan = self._action("actionPan")
+                if pan is not None:
+                    pan.trigger()
+                else:
+                    self._drawer.put_away()
+            self._hint_over()
+        except (AttributeError, RuntimeError):  # the map or the window of QGIS is going
+            logger.debug("A tool of a panel was not put away", exc_info=True)
+
+    def _status_bar(self) -> Any:
+        bar = getattr(self._iface, "statusBarIface", None)
+        return bar() if callable(bar) else None
+
+    def _hint_over(self) -> None:
+        """The hint of a tool put away goes with it; what another tool of QGIS says there is left alone."""
+        if self._hinted:
+            self._hinted = False
+            bar = self._status_bar()
+            if bar is not None:
+                bar.clearMessage()
+
+    def _seen(self, module_id: str) -> bool:
+        """Whether the panel a tool is held for is in view: closed with the dock, or behind another, what is clicked
+        on the map is not for it."""
+        tab = self._panels.tab(module_id)
+        return tab is not None and tab.in_view()
 
     # --- the layers of a duo ------------------------------------------------------------
 
@@ -202,19 +247,24 @@ class PanelActions(QObject):
         return self._drawer
 
     @staticmethod
-    def _tools(shown: List[Any], layers: List[QgsVectorLayer]) -> Tuple[str, ...]:
+    def _tools(shown: List[Any], layers: List[QgsVectorLayer], cut: List[Any]) -> Tuple[str, ...]:
         """The buttons of a duo, by what its layers are (the mockup of 16/12/2026): features are chosen on the map and
         written to a layer, a raster and a point cloud take the pipette, a cloud the place of its section. A duo that
-        reads no layer yet shows those of features."""
+        reads no layer yet shows those of features.
+
+        Args:
+            cut: Its rasters a zone cuts (``rasters``).
+        """
         clouds, rasters = any(map(is_point_cloud_layer, shown)), any(map(raster_rows.is_raster, shown))
         features = bool(layers) or not (clouds or rasters)
         return tuple(name for name, wanted in (
-            (ZOOM, True), (FOLLOW, True), (PICK, features), (DROP, clouds or rasters), (ZONE, features or rasters),
+            (ZOOM, True), (FOLLOW, True), (PICK, features), (DROP, clouds or rasters), (ZONE, features or bool(cut)),
             (CUT, clouds), (LAYER, features)) if wanted)
 
     def _say(self, tab: Any, module: Any) -> None:
         margin, shown, layers = tab.actions, self.shown(module["id"]), self.layers(module["id"])
-        margin.set_tools(self._tools(shown, layers))
+        cut = self.rasters(module["id"])
+        margin.set_tools(self._tools(shown, layers, cut))
         layer, picked = self._layer(layers), self._picked(layers)
         held = self._tool is not None and self._tool[0] == module["id"] and self._is_on()
         name = layer.name() if layer is not None else ""
@@ -230,7 +280,6 @@ class PanelActions(QObject):
         margin.say(DROP, _tr("Pipette: {layer}").format(layer=self._names(target[0] for target in drops)) if drops
                    else _tr("Pipette: these panels have no range of a raster nor list of classes to set"), bool(drops),
                    held and self._tool[1] == DROP)
-        cut = self.rasters(module["id"])
         zoned = " · ".join(item.name() for item in cut + layers) if cut else name
         margin.say(ZONE, _tr("Draw a zone: {layer}").format(layer=zoned) if zoned else none, bool(zoned),
                    held and self._tool[1] == ZONE)
@@ -241,6 +290,12 @@ class PanelActions(QObject):
         written = self._written(module["id"], layers)
         margin.say(LAYER, _tr("Write the choice to a new layer: {layer}").format(layer=written[0].name())
                    if written else _tr("Nothing is chosen to write to a layer"), bool(written))
+        if held:
+            name = self._tool[1]
+            if name not in margin.tools() or not margin.buttons[name].isEnabled():
+                # Its layers changed under the tool: a button that is gone, or greyed, could not put it away
+                self.release()
+                margin.buttons[name].setChecked(False)
 
     @staticmethod
     def _names(layers: Any) -> str:
@@ -299,10 +354,13 @@ class PanelActions(QObject):
         return zoom_to_layers(picked or filtered or layers, bool(picked), self._panels._project, self._iface)
 
     def _use(self, module_id: str, name: str, on: bool) -> None:
+        if not on and self._tool is not None and self._tool[:2] != (module_id, name):
+            return  # a button left pressed by a panel out of view: the tool in hand is another's
         layer, own = self._layer(self.layers(module_id)), name == ZONE and bool(self.rasters(module_id))
         if on and name in POINTED:
             self._tool = (module_id, name, OWN)
             self._zones().point()
+            self._zones().unmark()  # the point clicked for the other button
             self._hint(module_id, name)
             return
         if on and own:
@@ -314,6 +372,7 @@ class PanelActions(QObject):
             pan = self._action("actionPan")
             if pan is not None:
                 pan.trigger()
+            self._hint_over()
             return
         wanted = "actionSelect" if name == PICK else self._zone
         action = self._action(wanted)
@@ -372,6 +431,9 @@ class PanelActions(QObject):
             return
         if self._tool is not None and not self._is_on():
             self._tool = None
+        if self._tool is None:
+            # A tool of FilterMate back on the map with no panel to hold it: another tool gave the map back to it
+            self.release()
         self.refresh()
 
     # --- what is chosen on the map ------------------------------------------------------
@@ -391,6 +453,8 @@ class PanelActions(QObject):
         if self._tool is None or not self._hand or panels._closed or panels._loading or panels._feedback is not None:
             return ""
         if self._tool[1] in POINTED:  # a point was asked, not features: what is selected then is no choice of the duo
+            return ""
+        if not self._seen(self._tool[0]):
             return ""
         module_id = self._tool[0]
         # Either panel may hold what is chosen (``_start_of``): edited, it would take it as a part of its session
@@ -439,9 +503,9 @@ class PanelActions(QObject):
 
     # --- the pipette, and the place of a section ----------------------------------------
 
-    def _drops(self, module_id: str) -> List[Tuple[Any, str, Any]]:
-        """What the pipette sets, ``(layer, its panel, its row)``, one for each layer and that of the active layer of
-        QGIS first: the list of the classes of a point cloud or of a raster, else the range of a raster."""
+    def _drops(self, module_id: str) -> List[Tuple[Any, List[Tuple[str, Any]]]]:
+        """What the pipette sets, ``(layer, [(its panel, its row)])``, that of the active layer of QGIS first: the
+        lists of the classes of a point cloud or of a raster, else the ranges of a raster."""
         found, project = {}, self._panels._project
         for tab in self._tabs(module_id):
             for row in tab.widgets():
@@ -455,8 +519,13 @@ class PanelActions(QObject):
                     rank = 0 if kind == VALUES and row.get("coding") == PIXELS else 1 if kind == RANGE else None
                 else:
                     rank = None
-                if rank is not None and (layer.id() not in found or rank < found[layer.id()][0]):
-                    found[layer.id()] = (rank, layer, tab.module_id(), row)
+                if rank is None:
+                    continue
+                held = found.setdefault(layer.id(), (rank, layer, []))
+                if rank < held[0]:
+                    held = found[layer.id()] = (rank, layer, [])
+                if rank == held[0]:
+                    held[2].append((tab.module_id(), row))
         targets = [held[1:] for held in found.values()]
         first = self._layer([target[0] for target in targets])
         return sorted(targets, key=lambda target: target[0].id() != first.id())
@@ -475,20 +544,23 @@ class PanelActions(QObject):
         """What a click on the map will do, said under it."""
         if name == CUT:
             text = _tr("Click on the map: the section passes through this point.")
-        elif any(row["kind"] == RANGE for _layer, _owner, row in self._drops(module_id)[:1]):
+        elif any(row["kind"] == RANGE for _layer, rows in self._drops(module_id)[:1] for _owner, row in rows):
             text = _tr("Click a point: the range is set around its value.")
         else:
             text = _tr("Click a point: its class is chosen.")
-        bar = getattr(self._iface, "statusBarIface", None)
-        bar = bar() if callable(bar) else None
+        bar = self._status_bar()
         if bar is not None:
             bar.showMessage(text, HINT_MS)
+            self._hinted = True
 
     def _clicked(self, point: Any) -> None:
         """A point of the map, for the button held: a choice of the duo, or the place of its section."""
         panels, tool = self._panels, self._tool
         module_id = tool[0] if tool is not None and tool[1] in POINTED else ""
         if not module_id or panels._closed or panels._loading or panels.tab(module_id) is None or self._edited(module_id):
+            return
+        if not self._seen(module_id):
+            self.release()
             return
         if panels._feedback is not None:
             panels.tab(module_id).set_status(QCoreApplication.translate("Modules", "Wait for filtering to finish."), True)
@@ -506,10 +578,10 @@ class PanelActions(QObject):
         self.refresh()
 
     def _drop(self, module_id: str, point: Any) -> str:
-        """The pipette at ``point``: the first layer of the duo read there sets its widget. What went wrong, "" else."""
-        panels, targets = self._panels, self._drops(module_id)
+        """The pipette at ``point``: the first layer of the duo read there sets its widgets. What went wrong, "" else."""
+        panels, targets, missed = self._panels, self._drops(module_id), ""
         crs, context = self._canvas.mapSettings().destinationCrs(), panels._project.transformContext()
-        for layer, owner, row in targets:
+        for layer, rows in targets:
             if is_point_cloud_layer(layer):
                 read = self._class_under(layer, point)
             else:
@@ -517,15 +589,22 @@ class PanelActions(QObject):
                 read = found[0] if found is not None else None
             if read is None:
                 continue
-            changed = map_drop.toggled(row, read) if row["kind"] == VALUES else map_drop.around(row, read)
-            if changed is None:
-                return _tr("{value} is not in the list “{title}”.").format(value=f"{read:g}", title=row.get("title", ""))
-            if changed != row:
-                panels._row_changed(panels._generation, panels.tab(owner), changed)
+            taken = False
+            for owner, row in rows:
+                changed = map_drop.toggled(row, read) if row["kind"] == VALUES else map_drop.around(row, read)
+                tab = panels.tab(owner)
+                if changed is None:
+                    missed = missed or _tr("{value} is not in the list “{title}”.").format(
+                        value=f"{read:g}", title=row.get("title", ""))
+                    continue
+                taken = True
+                if changed != row and tab is not None:
+                    panels._row_changed(panels._generation, tab, changed)
+            if taken:
                 panels.refresh_status()
-            return ""
-        return _tr("Nothing to read under the click in {layers}.").format(
-            layers=self._names(target[0] for target in targets)) if targets else ""
+                return ""
+        return missed or (_tr("Nothing to read under the click in {layers}.").format(
+            layers=self._names(target[0] for target in targets)) if targets else "")
 
     def _class_under(self, layer: Any, point: Any) -> Optional[int]:
         """The class of the points of a cloud drawn under ``point``, as the class pipette of EXPLORING reads it; else
@@ -565,9 +644,9 @@ class PanelActions(QObject):
             if here is None or not (box[0] <= here.x() <= box[2] and box[1] <= here.y() <= box[3]):
                 beside.append(layer)
                 continue
-            at, moved = round(at_of(box, here.y()) * STEPS) / STEPS, True
-            if at != row.get("at"):
-                panels._row_changed(panels._generation, panels.tab(owner), dict(row, at=at))
+            at, moved, tab = round(at_of(box, here.y()) * STEPS) / STEPS, True, panels.tab(owner)
+            if at != row.get("at") and tab is not None:
+                panels._row_changed(panels._generation, tab, dict(row, at=at))
         if self._drawer is not None:
             self._drawer.unmark()
         return "" if moved or not beside else _tr("The click is beside {layers}.").format(layers=self._names(beside))
@@ -578,6 +657,9 @@ class PanelActions(QObject):
         """The zone is a choice of the duo: of the pixels of its rasters, of the features it touches elsewhere."""
         panels, module_id = self._panels, self._tool[0] if self._tool is not None else ""
         if not module_id or panels._closed or panels._loading or panels.tab(module_id) is None or self._edited(module_id):
+            return
+        if not self._seen(module_id):
+            self.release()
             return
         if panels._feedback is not None:
             panels.tab(module_id).set_status(QCoreApplication.translate("Modules", "Wait for filtering to finish."), True)

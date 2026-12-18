@@ -78,6 +78,8 @@ def world(duo, monkeypatch):
                         lambda layers, selected, project, shown: said.zoomed.append((len(layers), selected)) or True)
     actions = ctrl._margin = module.PanelActions(ctrl)
     actions._hand_timer.setInterval(60000)  # a click on the map stays the last thing done
+    for name in ("m1", "m2"):
+        ctrl.tab(name).in_view = lambda: True  # no window is shown here: what is done on the map is for a panel in view
     yield types.SimpleNamespace(ctrl=ctrl, actions=actions, tools=tools, said=said, layer=layer, key=key,
                                 driver=driver, canvas=canvas, module=module, ran=duo.ran)
     actions.teardown()
@@ -131,7 +133,7 @@ def test_the_margin_shows_the_buttons_it_is_told_and_is_as_high_as_they_are(marg
     _APP.processEvents()
     assert actions.tools() == FEATURES and actions.height() == actions.room.minimumHeight() == 5 * 32 + 4 * 2
     assert [name for name, button in actions.buttons.items() if button.isVisible()] == list(FEATURES)
-    actions.set_tools(("cut", "zoom", "drop", "follow"))  # of a point cloud, in the order of the margin
+    actions.set_tools(name for name in ("cut", "zoom", "drop", "follow"))  # of a point cloud, in the order of the margin
     _APP.processEvents()
     assert actions.tools() == ("zoom", "follow", "drop", "cut")
     assert [name for name, button in actions.buttons.items() if button.isVisible()] == ["zoom", "follow", "drop", "cut"]
@@ -398,6 +400,12 @@ def zoned(world, monkeypatch):
         def is_on(self, pointing=False):
             return self.pointing if pointing else self.on
 
+        def holds_map(self):
+            return self.on or self.pointing
+
+        def put_away(self):
+            self.on = self.pointing = False
+
         def start(self, shape=""):
             self.on, self.pointing = True, False
 
@@ -553,8 +561,19 @@ def clouded(zoned, monkeypatch):
 
 def test_a_duo_of_features_shows_the_buttons_of_features(world):
     tab = world.ctrl.tab("m1")
+    tab.isVisible = lambda: True
+    tab.actions.set_tools(("zoom", "cut"))  # as another duo left it
     world.actions.refresh()
     assert tab.actions.tools() == FEATURES
+
+
+def test_the_buttons_are_those_of_the_layers_as_soon_as_the_margin_shows(clouded):
+    tab = clouded.ctrl.tab("m1")
+    tab.actions.set_shown(False)
+    tab.actions.set_tools(FEATURES)
+    tab.actions.set_shown(True)  # no turn of the status is waited for
+    QTest.qWait(20)
+    assert tab.actions.tools() == ("zoom", "follow", "drop", "cut")
 
 
 def test_a_duo_of_a_raster_takes_the_pipette_and_the_zone_and_neither_chooses_nor_writes_features(zoned, monkeypatch):
@@ -645,15 +664,85 @@ def test_what_is_selected_while_the_pipette_is_held_is_no_choice_of_the_duo(zone
     assert kept(zoned) == []
 
 
-def test_no_point_is_taken_while_the_panel_is_edited_or_once_the_tool_is_left(clouded):
+def test_no_point_is_taken_while_the_panel_is_edited_or_once_the_tool_is_left(clouded, monkeypatch):
     clouded.actions.act("m1", "drop", True)
+    edited = [True]
+    monkeypatch.setattr(clouded.module.PanelActions, "_edited", lambda actions, module_id: edited[0])
+    clouded.drawer.clicked.emit("point")
+    assert row_of(clouded, "m1.w11")["chosen"] == [2, 3, 5, 6]
+    edited[0] = False
     clouded.actions.act("m1", "drop", False)
+    assert clouded.tools["actionPan"].isChecked() and clouded.actions._tool is None
+    clouded.drawer.clicked.emit("point")
+    assert row_of(clouded, "m1.w11")["chosen"] == [2, 3, 5, 6]
+    clouded.actions.act("m1", "drop", True)
+    clouded.drawer.clicked.emit("point")
+    assert row_of(clouded, "m1.w11")["chosen"] == [6]  # in hand again, and the panel no longer edited
+
+
+def test_a_click_for_a_panel_out_of_view_is_not_taken_and_its_tool_leaves_the_map(clouded):
+    clouded.actions.act("m1", "drop", True)
+    clouded.ctrl.tab("m1").in_view = lambda: False  # the dock closed, or another panel over it
+    clouded.tools["actionPan"].checked = False
+    clouded.drawer.clicked.emit("point")
+    assert row_of(clouded, "m1.w11")["chosen"] == [2, 3, 5, 6]
+    assert clouded.actions._tool is None and clouded.tools["actionPan"].isChecked()
+
+
+def test_a_panel_gone_takes_its_tool_off_the_map(clouded):
+    clouded.actions.act("m1", "cut", True)
+    clouded.tools["actionPan"].checked = False
+    clouded.actions.forget("m2")  # another one: the tool stays
+    assert clouded.actions._tool is not None and not clouded.tools["actionPan"].isChecked()
+    clouded.actions.forget("m1")
+    assert clouded.actions._tool is None and clouded.tools["actionPan"].isChecked()
+
+
+def test_a_tool_of_filtermate_back_on_the_map_with_no_panel_is_put_away(clouded):
+    clouded.actions.act("m1", "drop", True)
+    clouded.drawer.pointing = False  # another tool of QGIS took the map
+    clouded.actions._tool_checked()
+    assert clouded.actions._tool is None
+    clouded.tools["actionPan"].checked = False
+    clouded.drawer.pointing = True  # and gave it back to the one it found there
+    clouded.actions._tool_checked()
     assert clouded.tools["actionPan"].isChecked()
     clouded.drawer.clicked.emit("point")
     assert row_of(clouded, "m1.w11")["chosen"] == [2, 3, 5, 6]
-    clouded.actions.act("m1", "zone", True)  # the zone of another duo would be: its tool gives no point
+
+
+def test_a_tool_whose_button_goes_with_the_layers_of_the_duo_is_put_away(clouded):
+    tab = clouded.ctrl.tab("m1")
+    tab.isVisible = lambda: True
+    clouded.actions.act("m1", "cut", True)
+    assert tab.actions.buttons["cut"].isChecked()
+    clouded.tools["actionPan"].checked = False
+    clouded.only("L")  # the duo reads its layer of features alone now
+    clouded.actions.refresh()
+    assert "cut" not in tab.actions.tools() and clouded.actions._tool is None
+    assert clouded.tools["actionPan"].isChecked() and not tab.actions.buttons["cut"].isChecked()
+
+
+def test_a_button_left_pressed_by_a_panel_out_of_view_does_not_put_away_the_tool_of_another(clouded):
+    clouded.actions.act("m1", "drop", True)
+    clouded.tools["actionPan"].checked = False
+    clouded.actions.act("m2", "drop", False)
+    assert clouded.actions._tool == ("m1", "drop", "") and not clouded.tools["actionPan"].isChecked()
+
+
+def test_the_pipette_sets_every_list_of_the_classes_of_the_cloud(clouded):
+    ctrl = clouded.ctrl
+    ctrl.save(model.with_row(ctrl.modules(), "m2", dict(
+        id="m2.w31", kind="values", layer_id="C", layer_name="LiDAR", field="Classification", title="Classes below",
+        values=[2, 6], chosen=[2, 6], coding="las", on=True)))
+    ctrl.tab("m2").layer_resolver = ctrl.tab("m1").layer_resolver
+    clouded.actions.act("m1", "drop", True)
     clouded.drawer.clicked.emit("point")
-    assert row_of(clouded, "m1.w11")["chosen"] == [2, 3, 5, 6]
+    assert row_of(clouded, "m1.w11")["chosen"] == [6] and row_of(clouded, "m2.w31")["chosen"] == [6]
+    clouded.code = 3  # a class the second list does not have: the first one takes it, and nothing is said
+    clouded.drawer.clicked.emit("point")
+    assert row_of(clouded, "m1.w11")["chosen"] == [3, 6] and row_of(clouded, "m2.w31")["chosen"] == [6]
+    assert not ctrl.tab("m1")._status.property("error")
 
 
 # --- the place of a section ---------------------------------------------------------------------------------------
