@@ -961,7 +961,7 @@ def main():
           (layer_filter.read(height), pixels(height)[:1]))
 
     # --- the object clicked in a photo, in its card -----------------------------------------------------------------
-    pictured = modules.create("Objets", widget=dict(kind="clicked_object", layer=photo.id()))
+    pictured = modules.create("Objets", place="top", widget=dict(kind="clicked_object", layer=photo.id()))
     click(model.section_key(pictured))
     settle(1200)
     card, card_row = control(pictured, "clicked_object", photo)
@@ -982,7 +982,8 @@ def main():
     shape = QgsGeometry.fromWkt(held()["object_wkt"] or "")
     check("the roof clicked is the object of the card, by its colour", not shape.isEmpty()
           and np.count_nonzero(inside(held()["object_wkt"])) == 2000 and abs(held()["object_area"] - 500) < 15
-          and held()["object_at"] == [650022.75, 6860079.75], (held()["object_area"], held()["object_at"]))
+          and np.hypot(held()["object_at"][0] - 650022.75, held()["object_at"][1] - 6860079.75) < 0.5,  # a pixel
+          (held()["object_area"], held()["object_at"]))
     check("it is no zone, and nothing waits for Filter", not zones(pictured) and not layer_filter.read(photo),
           (zones(pictured), layer_filter.read(photo)))
     check("its outline is on the map, in yellow", margin._zones().object_count() == 1, margin._zones().object_count())
