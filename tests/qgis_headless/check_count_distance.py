@@ -40,6 +40,7 @@ WORK = Path(os.environ["FM_LAYOUT_GUI_WORK"])
 SOURCE = Path(os.environ["FM_LAYOUT_GUI_SOURCE"])
 SHOTS = WORK / "shots"
 RESULTS, ERRORS = [], []
+WHOLE = {}  # {layer name: the layer read without its filter}
 START = time.monotonic()
 DISTANCE = 150.0
 UTM = "EPSG:32631"
@@ -139,7 +140,8 @@ def city():
 
 
 def within(source_names, layer):
-    """The ids of the features of ``layer`` within DISTANCE metres of the places named, measured in UTM 31N."""
+    """The ids of the features of ``layer`` within DISTANCE metres of the places named, measured in UTM 31N, read in
+    the whole layer: what Filter with « Replace » leaves."""
     context = QgsProject.instance().transformContext()
     metric = QgsCoordinateReferenceSystem(UTM)
     shapes = []
@@ -148,9 +150,10 @@ def within(source_names, layer):
         point.transform(QgsCoordinateTransform(QgsCoordinateReferenceSystem("EPSG:4326"), metric, context))
         shapes.append(point)
     zone = QgsGeometry.unaryUnion(shapes).buffer(DISTANCE, 5)
-    to_metric = QgsCoordinateTransform(layer.crs(), metric, context)
+    whole = WHOLE[layer.name()]
+    to_metric = QgsCoordinateTransform(whole.crs(), metric, context)
     found = set()
-    for feature in layer.getFeatures(QgsFeatureRequest().setNoAttributes()):
+    for feature in whole.getFeatures(QgsFeatureRequest().setNoAttributes()):
         geometry = QgsGeometry(feature.geometry())
         geometry.transform(to_metric)
         if geometry.intersects(zone):
@@ -260,6 +263,10 @@ def steps(dock, layers):
     until(lambda: classes(targets[0])[0] == classes(targets[0])[1], 10)
     shown, real = classes(targets[0])
     check("the Layers panel counts the classes of the layer filtered again", shown == real, (shown, real))
+    dock._unfilter_menu._unfilter([layer.id() for layer in layers], None, whole=True)
+    until(lambda: not any(layer.subsetString() for layer in layers) and idle(), 60)
+    settle(1200)
+    check("everything is shown again", now()["Places"] == len(CENTRES), now())
     tick("Invalides")
     filtered("another place", ("Invalides",))
     until(lambda: classes(targets[1])[0] == classes(targets[1])[1], 10)
@@ -288,6 +295,8 @@ def main():
     layers = city()
     for layer in reversed(layers):
         project.addMapLayer(layer)
+    for layer in layers:
+        WHOLE[layer.name()] = layer.materialize(QgsFeatureRequest())
     for layer in layers[1:]:
         symbols = [QgsRendererCategory(kind, QgsSymbol.defaultSymbol(layer.geometryType()), kind)
                    for kind in ("bakery", "cafe")]
