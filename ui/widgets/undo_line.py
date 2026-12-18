@@ -1,0 +1,180 @@
+# -*- coding: utf-8 -*-
+"""A line that offers to take back what was just done, for a few seconds, over the foot of a panel.
+
+Simon, 18/12/2026, on the chain of the splitter: a gesture that undoes something without asking says so where it was
+made, « Duo undone: Undo », and goes. ``offer_undo`` serves every such gesture (a duo the chain undid, two panels
+merged into one): one line for each place, the last offer taking the place of the one before.
+
+    line = offer_undo(host, text, undo, seconds=SECONDS)
+
+* ``host``: the widget the line stands over, at its bottom edge (a panel, a page), across its width.
+* ``text``: what was done, one short sentence, already translated.
+* ``undo``: called once, by « Undo ». It returns "" (or None) when it took the gesture back: the line goes. Any other
+  text is why it did not, said in the line for a few seconds, « Undo » gone. An exception is logged and said as
+  « It could not be undone. ».
+
+The line goes after ``seconds`` (the time stops while the mouse is over it), by its cross, once used, and when its host
+closes, or stays hidden (a dock laid out again hides and shows its pages: that keeps the line). ``dismiss_undo(host)`` takes it away earlier.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any, Callable, Optional
+
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt, QTimer
+from qgis.PyQt.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QToolButton
+
+logger = logging.getLogger("FilterMate")
+
+LINE_NAME = "frame_undo_line"
+SECONDS = 8.0  # to read a line and reach its button
+SAID_SECONDS = 5.0  # a refusal, in its place
+BACK_SECONDS = 3.0  # left once the mouse leaves it
+MARGIN = 6
+HIDDEN_MS = 250  # a host hidden longer than this takes the line with it
+
+
+def _tr(text: str) -> str:
+    return QCoreApplication.translate("UndoLine", text)
+
+
+class UndoLine(QFrame):
+    """What was done, « Undo » and a cross, over the bottom of ``host``."""
+
+    def __init__(self, host: Any, text: str, undo: Callable[[], Optional[str]], seconds: float = SECONDS) -> None:
+        super().__init__(host)
+        self.setObjectName(LINE_NAME)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setStyleSheet(
+            f"QFrame#{LINE_NAME} {{ background: palette(window); border: 1px solid palette(mid); border-radius: 4px; }}")
+        self._host, self._undo, self._used = host, undo, False
+        self.label = QLabel(text, self)
+        self.label.setObjectName("label_undo_line")
+        self.label.setTextFormat(Qt.TextFormat.PlainText)
+        self.label.setWordWrap(True)
+        self.label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.button = QToolButton(self)
+        self.button.setObjectName("button_undo_line")
+        self.button.setText(_tr("Undo"))
+        self.close_button = QToolButton(self)
+        self.close_button.setObjectName("button_undo_line_close")
+        self.close_button.setAutoRaise(True)
+        self.close_button.setText("\u2715")
+        self.close_button.setToolTip(_tr("Close"))
+        self.close_button.setAccessibleName(_tr("Close"))
+        row = QHBoxLayout(self)
+        row.setContentsMargins(8, 4, 4, 4)
+        row.setSpacing(6)
+        row.addWidget(self.label, 1)
+        row.addWidget(self.button, 0, Qt.AlignmentFlag.AlignVCenter)
+        row.addWidget(self.close_button, 0, Qt.AlignmentFlag.AlignVCenter)
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.timeout.connect(self.dismiss)
+        self._time = int(max(0.0, seconds) * 1000)
+        self.button.clicked.connect(lambda _checked=False: self._on_undo())
+        self.close_button.clicked.connect(lambda _checked=False: self.dismiss())
+        host.installEventFilter(self)
+        self.place()
+        self.show()
+        self.raise_()
+        self._timer.start(self._time)
+
+    def text(self) -> str:
+        return self.label.text()
+
+    def offers(self) -> bool:
+        """« Undo » can still be clicked."""
+        return not self._used and self._host is not None
+
+    def _on_undo(self) -> None:
+        if not self.offers():
+            return
+        self._used = True
+        try:
+            refusal = self._undo()
+        except Exception:  # what took it back failed: said, never raised into the event loop
+            logger.warning("Undo from the line of a panel failed", exc_info=True)
+            refusal = _tr("It could not be undone.")
+        if not refusal:
+            self.dismiss()
+            return
+        self.label.setText(str(refusal))
+        self.button.hide()
+        self.place()
+        self._time = int(SAID_SECONDS * 1000)
+        self._timer.start(self._time)
+
+    def dismiss(self) -> None:
+        self._timer.stop()
+        host, self._host = self._host, None
+        if host is not None:
+            try:
+                host.removeEventFilter(self)
+            except RuntimeError:  # the host went first
+                pass
+        try:
+            self.hide()
+            self.deleteLater()
+        except RuntimeError:  # deleted with its host
+            pass
+
+    def place(self) -> None:
+        """Across the bottom of the host, as tall as its words need."""
+        host = self._host
+        if host is None:
+            return
+        width = max(1, host.width() - 2 * MARGIN)
+        layout = self.layout()
+        height = layout.totalHeightForWidth(width) if layout.hasHeightForWidth() else layout.totalSizeHint().height()
+        height = max(height, self.button.sizeHint().height() + 8)
+        self.setGeometry(MARGIN, max(0, host.height() - height - MARGIN), width, height)
+        self.raise_()
+
+    def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
+        if watched is self._host:
+            kind = event.type()
+            if kind == QEvent.Type.Resize:
+                self.place()
+            elif kind == QEvent.Type.Close:
+                self.dismiss()
+            elif kind == QEvent.Type.Hide:
+                # A host hidden for good takes the line with it; one the dock lays out again shows it again at once
+                QTimer.singleShot(HIDDEN_MS, self._gone_if_hidden)
+        return False
+
+    def _gone_if_hidden(self) -> None:
+        host = self._host
+        try:
+            if host is not None and not host.isVisible():
+                self.dismiss()
+        except RuntimeError:  # the host went
+            self.dismiss()
+
+    def enterEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        self._timer.stop()  # read, or about to be clicked: it waits
+        super().enterEvent(event)
+
+    def leaveEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        if self._host is not None:
+            self._timer.start(int(BACK_SECONDS * 1000))
+        super().leaveEvent(event)
+
+
+def shown_line(host: Any) -> Optional[UndoLine]:
+    """The line over ``host``, None when it has none."""
+    for child in host.findChildren(UndoLine, LINE_NAME, Qt.FindChildOption.FindDirectChildrenOnly):
+        if child.offers() or child.isVisible():
+            return child
+    return None
+
+
+def dismiss_undo(host: Any) -> None:
+    for child in host.findChildren(UndoLine, LINE_NAME, Qt.FindChildOption.FindDirectChildrenOnly):
+        child.dismiss()
+
+
+def offer_undo(host: Any, text: str, undo: Callable[[], Optional[str]], seconds: float = SECONDS) -> UndoLine:
+    """Say ``text`` over the foot of ``host`` with « Undo », which calls ``undo`` (see the head of this file)."""
+    dismiss_undo(host)
+    return UndoLine(host, text, undo, seconds)
