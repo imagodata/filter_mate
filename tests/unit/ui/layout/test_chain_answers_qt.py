@@ -13,7 +13,7 @@ def entry(view):
     return menu, found
 
 
-def test_the_entry_is_checked_with_the_two_rows_and_puts_them_together_without_linking(dock, linking):
+def test_the_entry_is_checked_with_the_two_rows_and_puts_them_together_without_linking(dock, linking):  # noqa: F811 - fixtures
     dock.sections.set_duos({A: B, C: D})
     dock.open(A, D)  # two panels in view, of two duos: the chain would link them
     assert dock.view.apart and dock.view.to_link() == (A, D)
@@ -26,7 +26,7 @@ def test_the_entry_is_checked_with_the_two_rows_and_puts_them_together_without_l
     assert dock.sections._mates == {A: B, B: A, C: D, D: C}
 
 
-def test_the_entry_parts_the_halves_and_links_nothing(dock, linking):
+def test_the_entry_parts_the_halves_and_links_nothing(dock, linking):  # noqa: F811 - fixtures
     dock.sections.set_duos({A: B})
     dock.open(A, B)
     dock.view.set_apart(False)
@@ -39,7 +39,7 @@ def test_the_entry_parts_the_halves_and_links_nothing(dock, linking):
     assert dock.view.apart and linking.asked == [] and dock.shown() == (A, B)
 
 
-def test_the_chain_still_links_what_shows(dock, linking):
+def test_the_chain_still_links_what_shows(dock, linking):  # noqa: F811 - fixtures
     dock.sections.set_duos({A: B, C: D})
     dock.open(A, D)
     dock.view.chain.click()

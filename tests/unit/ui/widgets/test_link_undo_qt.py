@@ -154,7 +154,7 @@ def test_the_line_stands_over_the_foot_of_the_panel_never_under_it(page):
 
 # --- the chain --------------------------------------------------------------------------------------------------------
 
-def test_a_duo_the_chain_undoes_is_said_in_the_panel_above_and_undo_gives_it_back(three):
+def test_a_duo_the_chain_undoes_is_said_in_the_panel_above_and_undo_gives_it_back(three):  # noqa: F811 - fixtures
     ctrl, state, dock = three
     ctrl.set_mate("m3", "m1")
     titles = {module["id"]: module["title"] for module in state.data}
@@ -167,7 +167,7 @@ def test_a_duo_the_chain_undoes_is_said_in_the_panel_above_and_undo_gives_it_bac
     assert model.duos(state.data) == {"m3": "m1"} and not line.offers()
 
 
-def test_undo_is_refused_once_the_duos_changed(three):
+def test_undo_is_refused_once_the_duos_changed(three):  # noqa: F811 - fixtures
     ctrl, state, dock = three
     ctrl.set_mate("m3", "m1")
     ctrl.link("module_m3", "module_m2")
@@ -178,7 +178,7 @@ def test_undo_is_refused_once_the_duos_changed(three):
     assert line.text() == "Nothing to undo: the duos changed since." and model.duos(state.data) == {}
 
 
-def test_undo_is_refused_once_a_panel_of_the_duo_is_gone(three):
+def test_undo_is_refused_once_a_panel_of_the_duo_is_gone(three):  # noqa: F811 - fixtures
     """A panel removed and another one made in its place, under the id it freed: the duo of then is not given to it."""
     ctrl, state, dock = three
     ctrl.set_mate("m3", "m1")
@@ -192,7 +192,7 @@ def test_undo_is_refused_once_a_panel_of_the_duo_is_gone(three):
     assert line.text() == "Nothing to undo: the duos changed since." and model.duos(state.data) == {"m3": "m2"}
 
 
-def test_undo_keeps_a_zone_that_only_the_duo_of_now_reads(three, monkeypatch):
+def test_undo_keeps_a_zone_that_only_the_duo_of_now_reads(three, monkeypatch):  # noqa: F811 - fixtures
     ctrl, state, dock = three
     ctrl.set_mate("m3", "m1")
     ctrl.link("module_m3", "module_m2")
@@ -204,7 +204,7 @@ def test_undo_keeps_a_zone_that_only_the_duo_of_now_reads(three, monkeypatch):
     assert model.duos(state.data) == {"m3": "m2"}
 
 
-def test_undo_says_so_when_nothing_could_be_written(three, monkeypatch):
+def test_undo_says_so_when_nothing_could_be_written(three, monkeypatch):  # noqa: F811 - fixtures
     ctrl, state, dock = three
     ctrl.set_mate("m3", "m1")
     ctrl.link("module_m3", "module_m2")
@@ -215,7 +215,7 @@ def test_undo_says_so_when_nothing_could_be_written(three, monkeypatch):
     assert line.text() == "It could not be undone." and line.button.isHidden() and model.duos(state.data) == {"m3": "m2"}
 
 
-def test_a_line_that_cannot_show_leaves_the_link_made(three, monkeypatch):
+def test_a_line_that_cannot_show_leaves_the_link_made(three, monkeypatch):  # noqa: F811 - fixtures
     ctrl, state, dock = three
     ctrl.set_mate("m3", "m1")
     controller = importlib.import_module(PKG + ".ui.controllers.modules_controller")
@@ -223,7 +223,7 @@ def test_a_line_that_cannot_show_leaves_the_link_made(three, monkeypatch):
     assert ctrl.link("module_m3", "module_m2") is True and model.duos(state.data) == {"m3": "m2"}
 
 
-def test_undo_waits_for_a_panel_at_work(three, monkeypatch):
+def test_undo_waits_for_a_panel_at_work(three, monkeypatch):  # noqa: F811 - fixtures
     ctrl, state, dock = three
     ctrl.set_mate("m3", "m1")
     ctrl.link("module_m3", "module_m2")
@@ -233,13 +233,13 @@ def test_undo_waits_for_a_panel_at_work(three, monkeypatch):
     assert line.text() == "Wait for filtering to finish." and model.duos(state.data) == {"m3": "m2"}
 
 
-def test_a_link_that_undoes_nothing_says_nothing(three):
+def test_a_link_that_undoes_nothing_says_nothing(three):  # noqa: F811 - fixtures
     ctrl, state, dock = three
     assert ctrl.link("module_m3", "module_m1") is True
     assert lines.shown_line(ctrl.tab("m3")) is None
 
 
-def test_a_link_refused_offers_nothing(three, monkeypatch):
+def test_a_link_refused_offers_nothing(three, monkeypatch):  # noqa: F811 - fixtures
     ctrl, state, dock = three
     ctrl.set_mate("m3", "m1")
     monkeypatch.setattr(ctrl, "save", Mock(side_effect=model.ModuleError("Wait for the panel.")))
