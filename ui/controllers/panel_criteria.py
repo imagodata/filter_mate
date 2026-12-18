@@ -10,7 +10,9 @@ from qgis.PyQt.QtCore import QCoreApplication
 from ...core.modules import model
 from ...core.modules.apply_plan import settings
 from ...core.modules.criteria import Criterion, criteria, without_choice
+from ...core.modules.map_zone import MAP_ZONE
 from ...core.modules.spatial import CUSTOM, SPATIAL
+from ...adapters.qgis.point_cloud_capability import is_raster_layer
 
 logger = logging.getLogger("FilterMate.Modules")
 
@@ -82,16 +84,28 @@ class PanelCriteria:
     @staticmethod
     def _filtered(layers: Any) -> List[Any]:
         """Those that hold a filter: FILTERING under the panel, or another one, wrote it."""
-        return [layer for layer in layers if layer is not None and hasattr(layer, "subsetString")
-                and layer.subsetString()]
+        from ...adapters.modules import layer_filter
+        return [layer for layer in layers if layer is not None and (hasattr(layer, "subsetString")
+                                                                    or is_raster_layer(layer))
+                and layer_filter.read(layer)]
 
-    @staticmethod
-    def _counted(layers: Any, how: str, least: int = 0) -> List[str]:
+    def _area(self, layer: Any) -> str:
+        """The area the filter of a raster keeps; "" while its pixels are not read."""
+        from ...adapters.modules import layer_filter
+        held = layer_filter.read(layer)
+        return self._panels._driver.rasters().kept(layer, held) if held else ""
+
+    def _counted(self, layers: Any, how: str, least: int = 0) -> List[str]:
         from ...adapters.qgis.source_capability_probe import counts_cheaply
         from ..widgets.row_controls import number_text
         said: Dict[str, str] = {}
         for layer in layers:
             try:
+                if how == "featureCount" and is_raster_layer(layer):
+                    area = self._area(layer)
+                    if area:
+                        said[layer.id()] = f"{area} {layer.name()}"
+                    continue
                 count = -1
                 if (layer is not None and layer.isValid() and hasattr(layer, how)  # not a cloud: it has no features
                         and (how != "featureCount" or counts_cheaply(layer))):
@@ -122,6 +136,9 @@ class PanelCriteria:
         module = next((item for item in panels.modules() if item["id"] == name), None)
         row = without_choice(module, row_id) if module is not None else None
         if row is None:
+            return
+        if row.get("kind") == MAP_ZONE:
+            panels._margin.clear_zone(name)  # one zone, kept for each raster
             return
         if row.get("kind") == SPATIAL and row.get("mode") == CUSTOM:
             row["on"] = False  # its expression is kept, as what defines it: its button turns it on again

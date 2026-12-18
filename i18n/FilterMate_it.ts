@@ -9011,6 +9011,196 @@ Attivare il server MCP?</translation>
         <source>“{0}” is a measure: a range filters it, not a list of values.</source>
         <translation>«{0}» è una misura: si filtra con un intervallo, non con un elenco di valori.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="195"/>
+        <source>1 point over {width} wide</source>
+        <translation>1 punto su {width} di larghezza</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="141"/>
+        <source>A point cloud takes a range, a list of values or a section: it has no features to count nor to draw.</source>
+        <translation>Una nuvola di punti accetta un intervallo, un elenco di valori o una sezione: non ha elementi da contare né da disegnare.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="136"/>
+        <source>A raster takes a range or a list of classes: it has no features to count nor to draw.</source>
+        <translation>Un raster accetta un intervallo o un elenco di classi: non ha elementi da contare né da disegnare.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/raster_figures.py" line="56"/>
+        <source>Bar cut: {0}</source>
+        <translation>Barra tagliata: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/raster_figures.py" line="56"/>
+        <source>Bars cut: {0}</source>
+        <translation>Barre tagliate: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="87"/>
+        <source>Highest</source>
+        <translation>Più alto</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>In degrees</source>
+        <translation>In gradi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="87"/>
+        <source>Lowest</source>
+        <translation>Più basso</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="165"/>
+        <source>Move the pointer over the map</source>
+        <translation>Muovi il puntatore sulla mappa</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="157"/>
+        <source>No pixel is left.</source>
+        <translation>Non resta nessun pixel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="190"/>
+        <source>No point over {width} wide</source>
+        <translation>Nessun punto su {width} di larghezza</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="159"/>
+        <source>No value could be read in “{0}”.</source>
+        <translation>Non è stato possibile leggere alcun valore in «{0}».</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="130"/>
+        <source>North</source>
+        <translation>Nord</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="126"/>
+        <source>Position of the section</source>
+        <translation>Posizione della sezione</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="47"/>
+        <source>QGIS is still indexing “{0}”: its section comes once it is read.</source>
+        <translation>QGIS sta ancora indicizzando «{0}»: la sua sezione arriverà dopo la lettura.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="188"/>
+        <source>Reading the points…</source>
+        <translation>Lettura dei punti…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="77"/>
+        <source>Section</source>
+        <translation>Sezione</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="36"/>
+        <source>Section of the cloud, from west to east</source>
+        <translation>Sezione della nuvola, da ovest a est</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>Slope</source>
+        <translation>Pendenza</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="132"/>
+        <source>South</source>
+        <translation>Sud</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="89"/>
+        <source>The file of “{0}” cannot be read.</source>
+        <translation>Impossibile leggere il file di «{0}».</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="153"/>
+        <source>The legend of “{0}” has more than {1} classes: a range filters its values.</source>
+        <translation>La legenda di «{0}» ha più di {1} classi: un intervallo ne filtra i valori.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="150"/>
+        <source>The legend of “{0}” names no classes: a range filters its values.</source>
+        <translation>La legenda di «{0}» non indica classi: un intervallo ne filtra i valori.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="202"/>
+        <source>The points of this cloud could not be read.</source>
+        <translation>Impossibile leggere i punti di questa nuvola.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="144"/>
+        <source>The values of “{0}” are codes: the list of its classes gives their areas.</source>
+        <translation>I valori di «{0}» sono codici: l'elenco delle sue classi ne indica le superfici.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="158"/>
+        <source>The whole raster: no zone is drawn.</source>
+        <translation>Tutto il raster: nessuna zona disegnata.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>Value</source>
+        <translation>Valore</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="126"/>
+        <source>Values</source>
+        <translation>Valori</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="126"/>
+        <source>Values of the zone</source>
+        <translation>Valori della zona</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="192"/>
+        <source>{count} points drawn, not all, over {width} wide</source>
+        <translation>{count} punti disegnati, non tutti, su {width} di larghezza</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="197"/>
+        <source>{count} points over {width} wide</source>
+        <translation>{count} punti su {width} di larghezza</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="152"/>
+        <source>{share} from {value} up</source>
+        <translation>{share} da {value} in su</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="91"/>
+        <source>“{0}” has no coordinate system: give it one in QGIS to filter it.</source>
+        <translation>«{0}» non ha un sistema di coordinate: assegnane uno in QGIS per filtrarlo.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="141"/>
+        <source>“{0}” has one band, “@1”.</source>
+        <translation>«{0}» ha una sola banda, «@1».</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="93"/>
+        <source>“{0}” has {1} bands: a panel filters a raster of one band (heights, a land cover). EXPLORING filters this one.</source>
+        <translation>«{0}» ha {1} bande: un pannello filtra un raster a una sola banda (altezze, copertura del suolo). EXPLORING filtra questo.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="83"/>
+        <source>“{0}” is a picture drawn by a service: it has no value to filter.</source>
+        <translation>«{0}» è un'immagine disegnata da un servizio: non ha valori da filtrare.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="44"/>
+        <source>“{0}” is a virtual point cloud, read tile by tile: open one of its tiles for a section.</source>
+        <translation>«{0}» è una nuvola di punti virtuale, letta tessera per tessera: apri una delle sue tessere per ottenere una sezione.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="85"/>
+        <source>“{0}” is read through the network: make a local copy of it to filter it in a panel.</source>
+        <translation>«{0}» è letto tramite la rete: creane una copia locale per filtrarlo in un pannello.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -9125,6 +9315,92 @@ Attivare il server MCP?</translation>
         <location filename="../ui/controllers/centroid_targets_sync.py" line="185"/>
         <source>Centroids apply to line and polygon targets: check one in the list of layers to filter</source>
         <translation>I centroidi si applicano alle destinazioni linea e poligono: seleziona un layer nell'elenco dei layer da filtrare</translation>
+    </message>
+</context>
+<context>
+    <name>ClassDetection</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="294"/>
+        <source>Building</source>
+        <translation>Edificio</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="295"/>
+        <source>Greenhouse</source>
+        <translation>Serra</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="296"/>
+        <source>Swimming pool</source>
+        <translation>Piscina</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="297"/>
+        <source>Impervious surface</source>
+        <translation>Superficie impermeabile</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="298"/>
+        <source>Pervious surface</source>
+        <translation>Superficie permeabile</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="299"/>
+        <source>Bare soil</source>
+        <translation>Suolo nudo</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="300"/>
+        <source>Water</source>
+        <translation>Acqua</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="301"/>
+        <source>Snow</source>
+        <translation>Neve</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="302"/>
+        <source>Herbaceous vegetation</source>
+        <translation>Vegetazione erbacea</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="303"/>
+        <source>Agricultural land</source>
+        <translation>Terreno agricolo</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="304"/>
+        <source>Plowed land</source>
+        <translation>Terreno arato</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="305"/>
+        <source>Vineyard</source>
+        <translation>Vigneto</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="306"/>
+        <source>Deciduous trees</source>
+        <translation>Alberi decidui</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="307"/>
+        <source>Coniferous trees</source>
+        <translation>Conifere</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="308"/>
+        <source>Brushwood</source>
+        <translation>Arbusti</translation>
+    </message>
+</context>
+<context>
+    <name>ClassDetectionTask</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection_task.py" line="47"/>
+        <source>FilterMate: finding the objects of a class</source>
+        <translation>FilterMate: ricerca degli oggetti di una classe</translation>
     </message>
 </context>
 <context>
@@ -10074,6 +10350,14 @@ Attivare il server MCP?</translation>
     </message>
 </context>
 <context>
+    <name>DetectorDownloadTask</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection_task.py" line="19"/>
+        <source>FilterMate: downloading the FLAIR model</source>
+        <translation>FilterMate: download del modello FLAIR</translation>
+    </message>
+</context>
+<context>
     <name>DockChrome</name>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="288"/>
@@ -10619,6 +10903,26 @@ Attivare il server MCP?</translation>
         <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
         <source>What looks like the pixel clicked, or the object under the click</source>
         <translation>Ciò che somiglia al pixel cliccato, o l’oggetto sotto il clic</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="320"/>
+        <source>Clear the zone</source>
+        <translation>Cancella la zona</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="204"/>
+        <source>The pixels of a raster are not chosen on the map: the widgets of the panel filter them</source>
+        <translation>I pixel di un raster non si scelgono sulla mappa: li filtrano i widget del pannello</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="432"/>
+        <source>The zone is beside {layers}.</source>
+        <translation>La zona non tocca {layers}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="452"/>
+        <source>Zone</source>
+        <translation>Zona</translation>
     </message>
 </context>
 <context>
@@ -15929,6 +16233,26 @@ Assicurarsi che la tabella PostgreSQL abbia un PRIMARY KEY definito.</translatio
         <source>This panel is being edited: click Done first.</source>
         <translation>Questo pannello è in modifica: fare prima clic su «Fine».</translation>
     </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="288"/>
+        <source>Share of the zone above</source>
+        <translation>Quota della zona sopra</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="813"/>
+        <source>“{0}” is not a number.</source>
+        <translation>«{0}» non è un numero.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="241"/>
+        <source>Values of the zone</source>
+        <translation>Valori della zona</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="241"/>
+        <source>Section</source>
+        <translation>Sezione</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>
@@ -17698,6 +18022,381 @@ Il raster viene disegnato come nella mappa, con il suo stile. SAM si installa un
         <location filename="../processing/algorithms/ndvi_algorithm.py" line="77"/>
         <source>The selected band is missing from one of the inputs.</source>
         <translation>La banda selezionata manca in uno degli input.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="67"/>
+        <source>Orthophoto (about 20 cm a pixel)</source>
+        <translation>Ortofoto (circa 20 cm a pixel)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="68"/>
+        <source>Classes to find</source>
+        <translation>Classi da trovare</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="70"/>
+        <source>Area to read (the whole raster when empty)</source>
+        <translation>Area da leggere (tutto il raster se vuota)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="72"/>
+        <source>Least area of an object, in m² (8 m² at most for the pools)</source>
+        <translation>Area minima di un oggetto, in m² (al massimo 8 m² per le piscine)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="75"/>
+        <source>Objects found</source>
+        <translation>Oggetti trovati</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="77"/>
+        <source>Number of objects</source>
+        <translation>Numero di oggetti</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="78"/>
+        <source>Part of the area hidden under a mosaic (%)</source>
+        <translation>Parte dell'area nascosta sotto un mosaico (%)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="79"/>
+        <source>Tiles that could not be read</source>
+        <translation>Tessere non leggibili</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="80"/>
+        <source>Image of plain blocks (1) or not (0)</source>
+        <translation>Immagine a blocchi uniformi (1) o no (0)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="91"/>
+        <source>onnxruntime is not installed: choose Clicked object in the PIPETTE group of a raster in the FilterMate dock, and accept the installation</source>
+        <translation>onnxruntime non è installato: scegli Oggetto cliccato nel gruppo PIPETTE di un raster nel dock di FilterMate e accetta l'installazione</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="95"/>
+        <source>The FLAIR model is missing: put the file {0} in filtermate/models/{1} of the folder of the QGIS profiles</source>
+        <translation>Il modello FLAIR manca: metti il file {0} in filtermate/models/{1} della cartella dei profili QGIS</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="163"/>
+        <source>The FLAIR model cannot be read</source>
+        <translation>Impossibile leggere il modello FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="105"/>
+        <source>The area asked is off the raster</source>
+        <translation>L'area richiesta è fuori dal raster</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="121"/>
+        <source>(the reason is in the FilterMate log)</source>
+        <translation>(il motivo è nel log di FilterMate)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="125"/>
+        <source>The raster is in degrees: reproject it in metres first</source>
+        <translation>Il raster è in gradi: riproiettalo prima in metri</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="127"/>
+        <source>The area is too large for one run (16 km² at most): give a smaller extent</source>
+        <translation>L'area è troppo grande per un'unica esecuzione (al massimo 16 km²): indica un'estensione più piccola</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="136"/>
+        <source>No class to find</source>
+        <translation>Nessuna classe da trovare</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="145"/>
+        <source>This raster has pixels of {0:.1f} m: FLAIR was trained at 0.2 m, the objects will be poor</source>
+        <translation>Questo raster ha pixel di {0:.1f} m: FLAIR è stato addestrato a 0,2 m, gli oggetti saranno scadenti</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="147"/>
+        <source>{0} tile(s) to read</source>
+        <translation>{0} tessera/e da leggere</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="167"/>
+        <source>Canceled: no object was drawn</source>
+        <translation>Annullato: nessun oggetto disegnato</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="170"/>
+        <source>No tile could be read</source>
+        <translation>Nessuna tessera leggibile</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="172"/>
+        <source>{0} of {1} tile(s) could not be read, nothing was looked for there</source>
+        <translation>{0} tessere su {1} non leggibili, lì non è stato cercato nulla</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="175"/>
+        <source>{0:.0f} % of the area is hidden under a mosaic (a sensitive site): nothing was looked for there</source>
+        <translation>{0:.0f} % dell'area è nascosto sotto un mosaico (un sito sensibile): lì non è stato cercato nulla</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="179"/>
+        <source>This image is drawn in plain blocks: its pixels are too large for FLAIR, or the site is hidden. Do not rely on the objects</source>
+        <translation>Questa immagine è disegnata a blocchi uniformi: i suoi pixel sono troppo grandi per FLAIR, oppure il sito è nascosto. Non fidarti degli oggetti</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="196"/>
+        <source>{0} object(s) found in {1:.0f} s</source>
+        <translation>{0} oggetti trovati in {1:.0f} s</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="204"/>
+        <source>Find the buildings, pools or other classes of an orthophoto (FLAIR)</source>
+        <translation>Trova edifici, piscine o altre classi di un'ortofoto (FLAIR)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="207"/>
+        <source>FLAIR-HUB, a model of IGN (France), gives each pixel of an orthophoto one of 15 classes of land cover. The patches of the classes asked become polygons, with their class and their area.
+
+On three zones of 1 km² in France, two buildings found out of three were right, and six buildings out of ten were found. Trained on French orthophotos of 20 cm a pixel: elsewhere, or at another resolution, check the objects.
+
+The raster is drawn as in the map, in true colours. It runs on the CPU, 1 to 3 minutes a km², 16 km² at most. The sites IGN hides under a mosaic are left out.</source>
+        <translation>FLAIR-HUB, un modello dell'IGN (Francia), assegna a ogni pixel di un'ortofoto una delle 15 classi di copertura del suolo. Le macchie delle classi richieste diventano poligoni, con la loro classe e la loro superficie.
+
+Su tre zone di 1 km² in Francia, due edifici trovati su tre erano corretti e sei edifici su dieci sono stati trovati. Addestrato su ortofoto francesi di 20 cm a pixel: altrove, o a un'altra risoluzione, verifica gli oggetti.
+
+Il raster è disegnato come nella mappa, a colori reali. Funziona sulla CPU, da 1 a 3 minuti a km², al massimo 16 km². I siti che l'IGN nasconde sotto un mosaico sono esclusi.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="90"/>
+        <source>Point cloud (a LAS, LAZ, COPC or EPT file)</source>
+        <translation>Nuvola di punti (un file LAS, LAZ, COPC o EPT)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Classes of the points</source>
+        <translation>Classi dei punti</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Used when the file has them</source>
+        <translation>Usate se il file le contiene</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Those of the file only</source>
+        <translation>Solo quelle del file</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Not used: found again by their shape</source>
+        <translation>Non usate: ritrovate dalla loro forma</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="95"/>
+        <source>Area to read (the whole cloud when empty, 4 km² at most)</source>
+        <translation>Area da leggere (tutta la nuvola se vuota, al massimo 4 km²)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="97"/>
+        <source>Least area of a building, in m²</source>
+        <translation>Area minima di un edificio, in m²</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="100"/>
+        <source>Least height of a tree, in metres</source>
+        <translation>Altezza minima di un albero, in metri</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="103"/>
+        <source>Terrain (altitude)</source>
+        <translation>Terreno (altitudine)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="104"/>
+        <source>Height above the terrain</source>
+        <translation>Altezza sopra il terreno</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="106"/>
+        <source>Buildings</source>
+        <translation>Edifici</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="106"/>
+        <source>Trees</source>
+        <translation>Alberi</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="109"/>
+        <source>Number of buildings</source>
+        <translation>Numero di edifici</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="110"/>
+        <source>Number of trees</source>
+        <translation>Numero di alberi</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="111"/>
+        <source>Ground read from the classes of the file (1) or not (0)</source>
+        <translation>Suolo letto dalle classi del file (1) o no (0)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="119"/>
+        <source>The point cloud cannot be read</source>
+        <translation>Impossibile leggere la nuvola di punti</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="123"/>
+        <source>PDAL 2.4 or later is needed: it comes with QGIS on Windows and macOS, and is a package on Linux</source>
+        <translation>È richiesto PDAL 2.4 o successivo: è incluso in QGIS su Windows e macOS ed è un pacchetto su Linux</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="126"/>
+        <source>The point cloud has no coordinate system: set the one of the layer first</source>
+        <translation>La nuvola di punti non ha un sistema di coordinate: imposta prima quello del layer</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="136"/>
+        <source>The coordinates of the point cloud must be in metres: reproject it first</source>
+        <translation>Le coordinate della nuvola di punti devono essere in metri: riproiettala prima</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="138"/>
+        <source>A metre of this projection is not one on the ground (Web Mercator is so): reproject the point cloud first</source>
+        <translation>Un metro di questa proiezione non corrisponde a un metro sul terreno (Web Mercator è così): riproietta prima la nuvola di punti</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="144"/>
+        <source>The area asked is off the point cloud</source>
+        <translation>L'area richiesta è fuori dalla nuvola di punti</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="156"/>
+        <source>The area to read is empty</source>
+        <translation>L'area da leggere è vuota</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="157"/>
+        <source>The area is too large for one run (4 km² at most): give a smaller extent</source>
+        <translation>L'area è troppo grande per un'unica esecuzione (al massimo 4 km²): indica un'estensione più piccola</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="158"/>
+        <source>Too many points to find the ground without classes (60 million at most): give a smaller extent</source>
+        <translation>Troppi punti per trovare il suolo senza classi (al massimo 60 milioni): indica un'estensione più piccola</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="159"/>
+        <source>This point cloud cannot be read by PDAL: choose a LAS, LAZ, COPC or EPT file (COPC or EPT on a server), not a virtual point cloud</source>
+        <translation>Questa nuvola di punti non può essere letta da PDAL: scegli un file LAS, LAZ, COPC o EPT (COPC o EPT su un server), non una nuvola di punti virtuale</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="161"/>
+        <source>No point of a laser pulse in this area: it is empty, or the cloud was made from photographs</source>
+        <translation>Nessun punto di impulso laser in quest'area: è vuota, oppure la nuvola è stata ricavata da fotografie</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="162"/>
+        <source>No ground in this area: no point there has the ground class, or nothing low enough was found</source>
+        <translation>Nessun suolo in quest'area: nessun punto ha la classe suolo, oppure non è stato trovato nulla di abbastanza basso</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="163"/>
+        <source>The point cloud could not be read</source>
+        <translation>Impossibile leggere la nuvola di punti</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="170"/>
+        <source>Nothing to write: choose at least one output</source>
+        <translation>Niente da scrivere: scegli almeno un'uscita</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="172"/>
+        <source>The filter of the layer is not used: every point of the file is read</source>
+        <translation>Il filtro del layer non viene usato: vengono letti tutti i punti del file</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="174"/>
+        <source>Reading the points…</source>
+        <translation>Lettura dei punti…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="174"/>
+        <source>Finding the ground without classes…</source>
+        <translation>Ricerca del suolo senza classi…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="175"/>
+        <source>Looking for the buildings…</source>
+        <translation>Ricerca degli edifici…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="175"/>
+        <source>Looking for the trees…</source>
+        <translation>Ricerca degli alberi…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="190"/>
+        <source>Canceled: nothing was written</source>
+        <translation>Annullato: non è stato scritto nulla</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="201"/>
+        <source>A raster could not be written</source>
+        <translation>Impossibile scrivere un raster</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="246"/>
+        <source>ground</source>
+        <translation>suolo</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="248"/>
+        <source>buildings</source>
+        <translation>edifici</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="250"/>
+        <source>trees</source>
+        <translation>alberi</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="252"/>
+        <source>Found by their shape, without the classes of the file: {0}. Check them</source>
+        <translation>Trovati dalla loro forma, senza le classi del file: {0}. Verificali</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="255"/>
+        <source>No pulse came back twice in this area: its trees cannot be told from the rest</source>
+        <translation>Nessun impulso è tornato due volte in quest'area: gli alberi non si distinguono dal resto</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="256"/>
+        <source>{0} points read, {1} building(s), {2} tree(s), in {3:.0f} s</source>
+        <translation>{0} punti letti, {1} edifici, {2} alberi, in {3:.0f} s</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="263"/>
+        <source>Terrain, buildings and trees of a point cloud</source>
+        <translation>Terreno, edifici e alberi di una nuvola di punti</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="269"/>
+        <source>From a LiDAR file: the altitude of the terrain and the height above it (rasters of 0.5 m), the outline of the buildings and the crown of each tree, with their height.
+
+The classes of the file are used when the area read has them. Without classes the ground, the roofs and the crowns are found by their shape, without a model.
+
+Checked on five tiles of 1 km² of LiDAR HD (IGN, France), against the terrain of IGN, the buildings of BD TOPO and the trees of Lyon. Without classes: terrain within 5 cm for half of the cells, but several metres off under some very large halls; six buildings found out of ten, eight out of ten of those found were right; nine trees out of ten in the streets of Lyon. Woods were not checked: crowns there merge more.
+
+PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5.5 GB of memory. QGIS then takes 1 GB for 1 km², 3 GB for 4 km². A cloud made from photographs has no pulse to tell a tree from a roof.</source>
+        <translation>A partire da un file LiDAR: l'altitudine del terreno e l'altezza sopra di esso (raster da 0,5 m), il contorno degli edifici e la chioma di ogni albero, con la loro altezza.
+
+Le classi del file sono usate quando l'area letta le contiene. Senza classi, il suolo, i tetti e le chiome sono trovati dalla loro forma, senza modello.
+
+Verificato su cinque tessere di 1 km² di LiDAR HD (IGN, Francia), rispetto al terreno dell'IGN, agli edifici della BD TOPO e agli alberi di Lione. Senza classi: terreno entro 5 cm per metà delle celle, ma con scarti di diversi metri sotto alcuni capannoni molto grandi; sei edifici su dieci trovati, otto su dieci di quelli trovati erano corretti; nove alberi su dieci nelle strade di Lione. I boschi non sono stati verificati: lì le chiome si fondono di più.
+
+PDAL legge il file fuori da QGIS: da 10 a 30 s a km², e senza classi fino a 5,5 GB di memoria. QGIS poi ne usa 1 GB per 1 km², 3 GB per 4 km². Una nuvola ricavata da fotografie non ha impulsi per distinguere un albero da un tetto.</translation>
     </message>
 </context>
 <context>
@@ -19675,6 +20374,50 @@ onnxruntime proviene da PyPI con pip, il modello da huggingface.co/{1}, ogni fil
         <source>{0} sampled pixels</source>
         <translation>{0} pixel campionati</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1432"/>
+        <source>Class to find</source>
+        <translation>Classe da trovare</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1438"/>
+        <source>Kind of object FLAIR looks for, a model of IGN trained on French orthophotos of 20 cm a pixel</source>
+        <translation>Tipo di oggetto cercato da FLAIR, un modello dell'IGN addestrato su ortofoto francesi di 20 cm a pixel</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1441"/>
+        <source>Find in the view</source>
+        <translation>Trova nella vista</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1443"/>
+        <source>Propose every object of this class in the visible map (3 km² at most, 1 to 3 minutes a km²); touching buildings come out as one object</source>
+        <translation>Propone ogni oggetto di questa classe nella mappa visibile (al massimo 3 km², da 1 a 3 minuti a km²); gli edifici adiacenti formano un solo oggetto</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1454"/>
+        <source>Find every building, pool or other class of the visible map without a click, with a model of IGN downloaded once into your QGIS profile; it then runs locally, on the CPU</source>
+        <translation>Trova ogni edificio, piscina o altra classe della mappa visibile senza fare clic, con un modello dell'IGN scaricato una sola volta nel tuo profilo QGIS; poi funziona in locale, sulla CPU</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="3162"/>
+        <source>Install FLAIR ({0} MB)…</source>
+        <translation>Installa FLAIR ({0} MB)…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="3171"/>
+        <source>Find by class</source>
+        <translation>Trova per classe</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="3171"/>
+        <source>Download the FLAIR-HUB model now (about {0} MB)?
+
+It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile. It then runs locally: nothing leaves your computer. Model of IGN (Etalab 2.0), trained on French orthophotos of 20 cm a pixel.</source>
+        <translation>Scaricare ora il modello FLAIR-HUB (circa {0} MB)?
+
+Proviene da {1}, viene verificato con il suo SHA-256 e va nel tuo profilo QGIS. Poi funziona in locale: nulla lascia il tuo computer. Modello dell'IGN (Etalab 2.0), addestrato su ortofoto francesi di 20 cm a pixel.</translation>
+    </message>
 </context>
 <context>
     <name>RasterMaterialization</name>
@@ -19787,6 +20530,11 @@ onnxruntime proviene da PyPI con pip, il modello da huggingface.co/{1}, ogni fil
         <location filename="../adapters/qgis/coverage_layers/raster_statistics_task.py" line="83"/>
         <source>Raster sample failed; retry with a smaller visible extent.</source>
         <translation>Campione raster non riuscito; riprovare con un'estensione visibile più piccola.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="133"/>
+        <source>FilterMate: section of a point cloud</source>
+        <translation>FilterMate: sezione di una nuvola di punti</translation>
     </message>
 </context>
 <context>
@@ -20479,6 +21227,86 @@ onnxruntime proviene da PyPI con pip, il modello da huggingface.co/{1}, ogni fil
         <location filename="../ui/controllers/segmentation_controller.py" line="737"/>
         <source>Granularity {0} of {1}: G for the next one</source>
         <translation>Granularità {0} di {1}: G per la successiva</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="488"/>
+        <source>Downloading the FLAIR model… {0} %</source>
+        <translation>Download del modello FLAIR… {0} %</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="496"/>
+        <source>FLAIR model installed: choose a class, then Find in the view</source>
+        <translation>Modello FLAIR installato: scegli una classe, poi Trova nella vista</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="727"/>
+        <source>The FLAIR model is missing: put the file {0} in the folder {1}</source>
+        <translation>Il modello FLAIR manca: metti il file {0} nella cartella {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="732"/>
+        <source>This raster is in degrees: reproject it in metres first</source>
+        <translation>Questo raster è in gradi: riproiettalo prima in metri</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="737"/>
+        <source>The visible map does not cross this raster</source>
+        <translation>La mappa visibile non attraversa questo raster</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="743"/>
+        <source>The view shows {0:.1f} km² of this raster, {1:.0f} km² at most are read: zoom in</source>
+        <translation>La vista mostra {0:.1f} km² di questo raster, se ne leggono al massimo {1:.0f} km²: ingrandisci</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="752"/>
+        <source>This raster cannot be read</source>
+        <translation>Impossibile leggere questo raster</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="770"/>
+        <source>Looking in the view for: {0}… {1} % (Escape stops it)</source>
+        <translation>Ricerca nella vista di: {0}… {1} % (Esc la interrompe)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="784"/>
+        <source>The objects could not be looked for: {0}</source>
+        <translation>Impossibile cercare gli oggetti: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="791"/>
+        <source>{0}: {1} objects proposed: click one to keep it, right click to reject it, Enter keeps them all, Escape rejects them all</source>
+        <translation>{0}: {1} oggetti proposti: clicca su uno per tenerlo, clic destro per scartarlo, Invio li tiene tutti, Esc li scarta tutti</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="791"/>
+        <source>{0}: no new object found in the view</source>
+        <translation>{0}: nessun nuovo oggetto trovato nella vista</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="795"/>
+        <source>{0} smaller ones are left out: zoom in, or use the Processing algorithm</source>
+        <translation>{0} oggetti più piccoli sono esclusi: ingrandisci, oppure usa l'algoritmo di elaborazione</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="797"/>
+        <source>This image is drawn in plain blocks: its pixels are too large for FLAIR, or the site is hidden. Do not rely on the objects</source>
+        <translation>Questa immagine è disegnata a blocchi uniformi: i suoi pixel sono troppo grandi per FLAIR, oppure il sito è nascosto. Non fidarti degli oggetti</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="800"/>
+        <source>{0:.0f} % of the view is hidden under a mosaic (a sensitive site): nothing was looked for there</source>
+        <translation>{0:.0f} % della vista è nascosto sotto un mosaico (un sito sensibile): lì non è stato cercato nulla</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="803"/>
+        <source>{0} of {1} tiles could not be read</source>
+        <translation>{0} tessere su {1} non leggibili</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="928"/>
+        <source>{0} objects kept</source>
+        <translation>{0} oggetti conservati</translation>
     </message>
 </context>
 <context>

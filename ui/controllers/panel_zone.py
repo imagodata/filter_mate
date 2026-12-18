@@ -1,0 +1,126 @@
+# -*- coding: utf-8 -*-
+"""The zone of a duo that reads a raster: drawn with the tool of FilterMate (those of QGIS select features), and its
+outline on the map as long as a panel in view keeps it; the line of the section of a point cloud a panel in view
+shows (the mockup of 16/12/2026)."""
+from __future__ import annotations
+
+from typing import Any, List, Optional, Sequence, Tuple
+
+from qgis.core import QgsGeometry, QgsWkbTypes
+from qgis.gui import QgsRubberBand
+from qgis.PyQt.QtCore import QCoreApplication, QObject, Qt, pyqtSignal
+from qgis.PyQt.QtGui import QColor
+
+from ..tools.zone_tools import SHAPE_FREEHAND, SHAPE_POLYGON, SHAPE_RADIUS, SHAPE_RECTANGLE, ShapeZoneTool
+
+COLOR = "#c2185b"
+HALO = "#ffffff"
+TICK = 0.012  # of the length of a section: the stops at its ends, as wide as its strip at least
+
+
+def cut_shape(where: Any, half: float) -> str:
+    """The line of a section and the stops at its ends, in the coordinates of its cloud.
+
+    Args:
+        where: ``core.modules.cloud_cut.Line``.
+        half: Half the width of its strip.
+    """
+    stop = max(half, where.length * TICK)
+    return ("MULTILINESTRING(({w} {n}, {e} {n}), ({w} {s}, {w} {t}), ({e} {s}, {e} {t}))").format(
+        w=repr(where.west), e=repr(where.east), n=repr(where.north), s=repr(where.north - stop),
+        t=repr(where.north + stop))
+
+
+def shape_names() -> Tuple[Tuple[str, str], ...]:
+    """The shapes of the Zone button of EXPLORING, in its words."""
+    def said(text: str) -> str:
+        return QCoreApplication.translate("CoverageDockExtras", text)
+    return ((SHAPE_RECTANGLE, said("Rectangle")), (SHAPE_POLYGON, said("Polygon")), (SHAPE_FREEHAND, said("Freehand")),
+            (SHAPE_RADIUS, said("Radius")))
+
+
+class PanelZone(QObject):
+    drawn = pyqtSignal(object)  # its polygon, in the CRS of the map
+
+    def __init__(self, canvas: Any, parent: Optional[QObject] = None) -> None:
+        super().__init__(parent)
+        self._canvas = canvas
+        self._tool: Optional[ShapeZoneTool] = None
+        self._bands: List[Any] = []
+        self._shown: Any = ()
+        self._lines: List[Any] = []
+        self._cuts: Any = ()
+        self.shape = SHAPE_RECTANGLE
+
+    def is_on(self) -> bool:
+        return self._tool is not None and self._canvas.mapTool() is self._tool
+
+    def start(self, shape: str = "") -> None:
+        """Take the tool, drawing ``shape`` (the last one by default)."""
+        self.shape = shape or self.shape
+        if self._tool is None:
+            self._tool = ShapeZoneTool(self._canvas, self.shape, COLOR)
+            self._tool.zoneDrawn.connect(self.drawn)
+        else:
+            self._tool.set_shape(self.shape)
+        if not self.is_on():
+            self._canvas.setMapTool(self._tool)
+
+    def show(self, zones: Sequence[Tuple[str, Any]]) -> None:
+        """The outlines of ``zones``, ``(polygon, its CRS)``, and no other."""
+        # The map CRS too: a band keeps the points it was given
+        wanted = (self._canvas.mapSettings().destinationCrs().authid(),
+                  tuple((wkt, crs.authid() or crs.toWkt()) for wkt, crs in zones)) if zones else ()
+        if wanted == self._shown:
+            return
+        self._clear()
+        for wkt, crs in zones:
+            band = QgsRubberBand(self._canvas, QgsWkbTypes.GeometryType.PolygonGeometry)
+            band.setStrokeColor(QColor(COLOR))
+            band.setFillColor(QColor(0, 0, 0, 0))
+            band.setWidth(2)
+            band.setLineStyle(Qt.PenStyle.DashLine)
+            band.setToGeometry(QgsGeometry.fromWkt(wkt), crs)
+            self._bands.append(band)
+        self._shown = wanted
+
+    def show_cuts(self, cuts: Sequence[Tuple[str, Any]]) -> None:
+        """The lines of the sections ``cuts``, ``(``cut_shape``, its CRS)``, and no other."""
+        wanted = (self._canvas.mapSettings().destinationCrs().authid(),
+                  tuple((wkt, crs.authid() or crs.toWkt()) for wkt, crs in cuts)) if cuts else ()
+        if wanted == self._cuts:
+            return
+        self._clear_cuts()
+        for wkt, crs in cuts:
+            for color, width in ((HALO, 4), (COLOR, 2)):  # read on a dark ground as on a light one
+                band = QgsRubberBand(self._canvas, QgsWkbTypes.GeometryType.LineGeometry)
+                band.setStrokeColor(QColor(color))
+                band.setWidth(width)
+                band.setToGeometry(QgsGeometry.fromWkt(wkt), crs)
+                self._lines.append(band)
+        self._cuts = wanted
+
+    def cut_count(self) -> int:
+        return len(self._lines) // 2
+
+    def _clear(self) -> None:
+        bands, self._bands, self._shown = self._bands, [], ()
+        for band in bands:
+            self._canvas.scene().removeItem(band)
+
+    def _clear_cuts(self) -> None:
+        bands, self._lines, self._cuts = self._lines, [], ()
+        for band in bands:
+            self._canvas.scene().removeItem(band)
+
+    def teardown(self) -> None:
+        try:
+            self._clear()
+            self._clear_cuts()
+            if self.is_on():
+                self._canvas.unsetMapTool(self._tool)
+            if self._tool is not None:
+                self._tool.zoneDrawn.disconnect(self.drawn)
+        except (RuntimeError, TypeError):  # the map is gone with QGIS
+            pass
+        self._tool = None

@@ -7,6 +7,8 @@
   choice of the duo, that its Filter applies: it goes to the spatial filter that starts from this layer when the duo
   has one, else it is kept as a choice of the panel (``core/modules/map_choice.py``). A selection made any other way
   stays what it was, a selection.
+* The zone of a duo that reads a raster is drawn with the tool of FilterMate (``panel_zone.py``): it cuts the pixels of
+  each raster (``core/modules/map_zone.py``) and chooses the features it touches in the other layers.
 * Write to a layer: what is chosen becomes a layer of its own, in memory.
 """
 from __future__ import annotations
@@ -14,15 +16,16 @@ from __future__ import annotations
 import logging
 from typing import Any, List, Optional, Tuple
 
-from qgis.core import QgsFeatureRequest, QgsVectorLayer
+from qgis.core import QgsFeatureRequest, QgsGeometry, QgsVectorLayer
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, Qt, QTimer
 from qgis.PyQt.QtWidgets import QMenu
 
-from ...adapters.modules import store
+from ...adapters.modules import layer_filter, raster_rows, store
 from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer
 from ...core.modules import model
 from ...core.modules.cross import MAX_CHOSEN
 from ...core.modules.map_choice import MAP_CHOICE, MAX_KEYS
+from ...core.modules.map_zone import MAP_ZONE
 from ...core.modules.spatial import CUSTOM, MULTIPLE, SINGLE, SPATIAL
 from ..widgets.action_margin import FOLLOW, LAYER, PICK, ZONE, ZOOM
 
@@ -32,6 +35,7 @@ HAND_MS = 200  # after a click on the map, the time a tool of QGIS takes to sele
 FOLLOW_MS = 250  # a list ticked twice moves the map once
 MOST_WRITTEN = 100000  # features written to a layer in memory at once: more would hold QGIS for long
 ZONE_TOOLS = ("actionSelectPolygon", "actionSelectFreehand", "actionSelectRadius")
+OWN = ""  # no action of QGIS: the zone tool of FilterMate
 
 
 def _tr(text: str) -> str:
@@ -46,6 +50,7 @@ class PanelActions(QObject):
         self._canvas = self._iface.mapCanvas() if hasattr(self._iface, "mapCanvas") else None
         self._tool: Optional[Tuple[str, str, str]] = None  # (panel id, PICK or ZONE, name of the action of QGIS)
         self._zone = ZONE_TOOLS[0]
+        self._drawer: Any = None  # the zones of the rasters, made when a panel reads one (``PanelZone``)
         self._hand = False  # the user just clicked on the map
         self._hand_timer, self._follow_timer = QTimer(self), QTimer(self)
         for timer, delay, run in ((self._hand_timer, HAND_MS, self._hand_over), (self._follow_timer, FOLLOW_MS,
@@ -64,6 +69,7 @@ class PanelActions(QObject):
         driver.claims = self._claims
         driver.user_selected.connect(self._selected)
         driver.chosen.connect(self._chosen)
+        driver.cut_moved.connect(self._show_cuts)
 
     def forget(self, module_id: Optional[str] = None) -> None:
         """The panel ``module_id`` is gone, or (None) all of them, with their project. A panel made later may take its
@@ -79,9 +85,12 @@ class PanelActions(QObject):
         self._hand_timer.stop()
         driver = self._panels._driver
         driver.claims = None
+        if self._drawer is not None:
+            self._drawer.teardown()
         for run in (lambda: self._canvas.mapToolSet.disconnect(self._tool_set),
                     lambda: driver.user_selected.disconnect(self._selected),
                     lambda: driver.chosen.disconnect(self._chosen),
+                    lambda: driver.cut_moved.disconnect(self._show_cuts),
                     lambda: self._viewport.removeEventFilter(self)):
             try:
                 run()
@@ -113,8 +122,13 @@ class PanelActions(QObject):
 
     def layers(self, module_id: str) -> List[QgsVectorLayer]:
         """Those with features: the only ones something is chosen in on the map, followed, or written to a layer. A
-        point cloud has none."""
-        return [layer for layer in self.shown(module_id) if not is_point_cloud_layer(layer)]
+        point cloud and a raster have none."""
+        return [layer for layer in self.shown(module_id) if layer_filter.has_features(layer)]
+
+    def rasters(self, module_id: str) -> List[Any]:
+        """Those a zone cuts."""
+        return [layer for layer in self.shown(module_id) if raster_rows.is_raster(layer)
+                and not raster_rows.refusal(layer)] if self._viewport is not None else []
 
     def _layer(self, layers: List[QgsVectorLayer]) -> Optional[QgsVectorLayer]:
         """The one the tools work on: the active layer of QGIS when the duo reads it, else the first."""
@@ -131,36 +145,81 @@ class PanelActions(QObject):
 
     def refresh(self) -> None:
         """The margins in view say what they would do now."""
-        panels = self._panels
+        panels, zones = self._panels, []
         for module in panels.modules():
             tab = panels.tab(module["id"])
-            if tab is None or tab.actions.isHidden() or not tab.isVisible():
+            if tab is None or not tab.isVisible():
                 continue
             try:
-                self._say(tab, module)
+                zones += self._drawn(tab)
+                if not tab.actions.isHidden():
+                    self._say(tab, module)
             except RuntimeError:  # a layer on its way out of the project: said again at the next turn
                 logger.debug("The margin of a panel was not said", exc_info=True)
+        if zones or self._drawer is not None:
+            self._zones().show(zones)
+        self._show_cuts()
+
+    def _show_cuts(self) -> None:
+        """The line of each section a panel in view shows, on the map."""
+        from .panel_zone import cut_shape
+        if self._viewport is None:
+            return
+        try:
+            cuts = [(cut_shape(where, half), layer.crs()) for where, layer, half in self._panels._driver.cut_lines()]
+        except RuntimeError:  # a cloud on its way out of the project
+            cuts = []
+        if cuts or self._drawer is not None:
+            self._zones().show_cuts(cuts)
+
+    def _drawn(self, tab: Any) -> List[Tuple[str, Any]]:
+        """The zones a panel keeps, each with the CRS of its raster."""
+        found = []
+        for row in tab.choices() if self._viewport is not None else ():
+            layer = store.layer_of(row, self._panels._project) if row.get("kind") == MAP_ZONE and row["wkt"] else None
+            if layer is not None:
+                found.append((row["wkt"], layer.crs()))
+        return found
+
+    def _drawn_for(self, module_id: str) -> List[Tuple[str, Any]]:
+        return [zone for tab in self._tabs(module_id) for zone in self._drawn(tab)]
+
+    def _zones(self) -> Any:
+        if self._drawer is None:
+            from .panel_zone import PanelZone
+            self._drawer = PanelZone(self._canvas, self)
+            self._drawer.drawn.connect(self._zone_drawn)
+        return self._drawer
 
     def _say(self, tab: Any, module: Any) -> None:
         margin, shown, layers = tab.actions, self.shown(module["id"]), self.layers(module["id"])
         layer, picked = self._layer(layers), self._picked(layers)
         held = self._tool is not None and self._tool[0] == module["id"] and self._is_on()
         name = layer.name() if layer is not None else ""
-        none = (_tr("The points of a cloud are not chosen on the map: the widgets of the panel filter them") if shown
-                else _tr("No widget of these panels reads a layer drawn on the map"))
-        margin.say(ZOOM, _tr("Zoom to what is chosen") if picked else _tr("Zoom to what is shown") if shown else none,
+        if not shown:
+            none = _tr("No widget of these panels reads a layer drawn on the map")
+        elif any(map(is_point_cloud_layer, shown)):
+            none = _tr("The points of a cloud are not chosen on the map: the widgets of the panel filter them")
+        else:
+            none = _tr("The pixels of a raster are not chosen on the map: the widgets of the panel filter them")
+        chosen = picked or self._drawn_for(module["id"])
+        margin.say(ZOOM, _tr("Zoom to what is chosen") if chosen else _tr("Zoom to what is shown") if shown else none,
                    bool(shown))
         margin.say(FOLLOW, _tr("Follow the choice: the map goes to it each time it changes"), bool(layers),
                    self.follows(module["id"]))
         margin.say(PICK, _tr("Choose on the map: {layer}").format(layer=name) if layers else none, bool(layers),
                    held and self._tool[1] == PICK)
-        margin.say(ZONE, _tr("Draw a zone: {layer}").format(layer=name) if layers else none, bool(layers),
+        cut = self.rasters(module["id"])
+        zoned = " · ".join(item.name() for item in cut + layers) if cut else name
+        margin.say(ZONE, _tr("Draw a zone: {layer}").format(layer=zoned) if zoned else none, bool(zoned),
                    held and self._tool[1] == ZONE)
         written = self._written(module["id"], layers)
         margin.say(LAYER, _tr("Write the choice to a new layer: {layer}").format(layer=written[0].name())
                    if written else _tr("Nothing is chosen to write to a layer"), bool(written))
 
     def _is_on(self) -> bool:
+        if self._tool is not None and self._tool[2] == OWN:
+            return self._drawer is not None and self._drawer.is_on()
         action = self._action(self._tool[2]) if self._tool is not None else None
         return action is not None and action.isChecked()
 
@@ -195,21 +254,27 @@ class PanelActions(QObject):
         self.refresh()
 
     def zoom(self, module_id: str, chosen: bool = False, clouds: bool = False) -> bool:
-        """To what is selected in the layers of the duo, else to what they show (not when ``chosen``). Its ``clouds``
-        count when the user asks for it only: a cloud does not say where the points its filter keeps are, and a map
-        that follows the choice must not go back to the whole of it."""
-        from ...adapters.modules.result_zoom import zoom_to_layers
+        """To what is selected in the layers of the duo, else to the zone drawn, else to what they show (not when
+        ``chosen``). Its ``clouds`` and its rasters count when the user asks for it only: neither says where the points
+        or the pixels its filter keeps are, and a map that follows the choice must not go back to the whole of it."""
+        from ...adapters.modules.result_zoom import zoom_to_layers, zoom_to_zones
         layers = self.layers(module_id)
         picked = self._picked(layers)
         if clouds and not picked:
-            layers = self.shown(module_id)
+            layers, zones = self.shown(module_id), self._drawn_for(module_id)
+            if zones:
+                return zoom_to_zones(zones, self._panels._project, self._iface)
         if not picked and chosen:
             return False
-        filtered = [layer for layer in layers if layer.subsetString()]
+        filtered = [layer for layer in layers if layer_filter.read(layer)]
         return zoom_to_layers(picked or filtered or layers, bool(picked), self._panels._project, self._iface)
 
     def _use(self, module_id: str, name: str, on: bool) -> None:
-        layer = self._layer(self.layers(module_id))
+        layer, own = self._layer(self.layers(module_id)), name == ZONE and bool(self.rasters(module_id))
+        if on and own:
+            self._tool = (module_id, name, OWN)
+            self._zones().start()
+            return
         if not on or layer is None:
             self._tool = None
             pan = self._action("actionPan")
@@ -231,7 +296,9 @@ class PanelActions(QObject):
         if name != ZONE or tab is None or not tab.actions.buttons[ZONE].isEnabled():
             return
         menu = QMenu(self._panels._dock)
-        for tool in ZONE_TOOLS:
+        if self.rasters(module_id):
+            self._shape_menu(module_id, menu)
+        for tool in ZONE_TOOLS if menu.isEmpty() else ():
             found = self._action(tool)
             if found is None:
                 continue
@@ -241,6 +308,22 @@ class PanelActions(QObject):
             entry.triggered.connect(lambda _checked=False, wanted=tool: self._draw_with(module_id, wanted))
         menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         menu.popup(place)
+
+    def _shape_menu(self, module_id: str, menu: QMenu) -> None:
+        from .panel_zone import shape_names
+        for shape, words in shape_names():
+            entry = menu.addAction(words)
+            entry.setCheckable(True)
+            entry.setChecked(shape == self._zones().shape)
+            entry.triggered.connect(lambda _checked=False, wanted=shape: self._draw_shape(module_id, wanted))
+        menu.addSeparator()
+        entry = menu.addAction(_tr("Clear the zone"))
+        entry.setEnabled(bool(self._drawn_for(module_id)))
+        entry.triggered.connect(lambda _checked=False: self.clear_zone(module_id))
+
+    def _draw_shape(self, module_id: str, shape: str) -> None:
+        self._zones().shape = shape
+        self.act(module_id, ZONE, True)
 
     def _draw_with(self, module_id: str, tool: str) -> None:
         self._zone = tool
@@ -275,8 +358,7 @@ class PanelActions(QObject):
             return ""
         module_id = self._tool[0]
         # Either panel may hold what is chosen (``_start_of``): edited, it would take it as a part of its session
-        if panels.tab(module_id) is None or not self._is_on() or any(
-                panels._panel_editing(model.section_key(name)) for name in panels._duos.duo(module_id)):
+        if panels.tab(module_id) is None or not self._is_on() or self._edited(module_id):
             return ""
         return module_id if any(layer.id() == layer_id for layer in self.layers(module_id)) else ""
 
@@ -318,6 +400,91 @@ class PanelActions(QObject):
             panels.save(model.with_row(panels.modules(), owner, row))  # without a choice: nothing waits for Filter yet
         panels._row_changed(panels._generation, panels.tab(owner), changed)
         panels.refresh_status()
+
+    # --- the zone of a duo that reads a raster ------------------------------------------
+
+    def _zone_drawn(self, geometry: Any) -> None:
+        """The zone is a choice of the duo: of the pixels of its rasters, of the features it touches elsewhere."""
+        panels, module_id = self._panels, self._tool[0] if self._tool is not None else ""
+        if not module_id or panels._closed or panels._loading or panels.tab(module_id) is None or self._edited(module_id):
+            return
+        if panels._feedback is not None:
+            panels.tab(module_id).set_status(QCoreApplication.translate("Modules", "Wait for filtering to finish."), True)
+            return
+        self._hand = True  # the features selected below are the choice of the duo, as those of a tool of QGIS
+        self._hand_timer.start()
+        panels.tab(module_id).set_status("")
+        from ...adapters.qgis.coverage_layers.zoned_selection import zone_text
+        crs, context, beside = self._canvas.mapSettings().destinationCrs(), panels._project.transformContext(), []
+        try:
+            cut = self.rasters(module_id)
+            self._forget_zones(module_id, {layer.id() for layer in cut})
+            for layer in cut:
+                wkt, area = zone_text(geometry, crs, layer, context)
+                if not wkt:
+                    beside.append(layer.name())
+                self._keep_zone(module_id, layer, wkt, area)
+            for layer in self.layers(module_id):
+                self._touch(layer, geometry, crs, context)
+                self.choose(module_id, layer)
+            if beside:
+                panels.tab(module_id).set_status(
+                    _tr("The zone is beside {layers}.").format(layers=", ".join(beside)), True)
+        except (model.ModuleError, ValueError) as exc:
+            panels.tab(module_id).set_status(str(exc), True)
+        self.refresh()
+
+    def _edited(self, module_id: str) -> bool:
+        panels = self._panels
+        return any(panels._panel_editing(model.section_key(name)) for name in panels._duos.duo(module_id))
+
+    def _keep_zone(self, module_id: str, layer: Any, wkt: str, area: Optional[float]) -> None:
+        """``wkt`` is the zone the duo of ``module_id`` keeps for ``layer``, "" for none."""
+        from ...core.modules import kinds
+        panels = self._panels
+        owner, row = next((held for held in self._zone_rows(module_id) if held[1].get("layer_id") == layer.id()),
+                          (module_id, None))
+        if row is None:
+            if not wkt:
+                return
+            module = next(module for module in panels.modules() if module["id"] == module_id)
+            row = kinds.get(MAP_ZONE).make(dict(id=model.new_row_id(module), kind=MAP_ZONE, layer_id=layer.id(),
+                                                layer_name=layer.name(), title=_tr("Zone")))
+            panels.save(model.with_row(panels.modules(), owner, row))  # without a zone: nothing waits for Filter yet
+        panels._row_changed(panels._generation, panels.tab(owner), dict(row, wkt=wkt, area=area))
+        panels.refresh_status()
+
+    def _zone_rows(self, module_id: str) -> List[Tuple[str, Any]]:
+        """The zones the duo keeps, one for each raster, with their panel."""
+        return [(tab.module_id(), row) for tab in self._tabs(module_id) for row in tab.choices()
+                if row.get("kind") == MAP_ZONE]
+
+    def _forget_zones(self, module_id: str, kept: Any = ()) -> None:
+        """Not those of the layers ``kept``: a raster no widget reads any more has no part in a zone drawn now."""
+        panels = self._panels
+        for owner, row in self._zone_rows(module_id):
+            if row["wkt"] and row.get("layer_id") not in kept:
+                panels._row_changed(panels._generation, panels.tab(owner), dict(row, wkt="", area=None))
+
+    def clear_zone(self, module_id: str) -> None:
+        self._forget_zones(module_id)
+        self._panels.refresh_status()
+        self.refresh()
+
+    @staticmethod
+    def _touch(layer: QgsVectorLayer, geometry: Any, crs: Any, context: Any) -> None:
+        """Select the features of ``layer`` that ``geometry`` touches, as the tools of QGIS do."""
+        from ...adapters.qgis.coverage_layers.geometry_tools import transform_geometry
+        zone = transform_geometry(geometry, crs, layer.crs(), context)
+        engine = QgsGeometry.createGeometryEngine(zone.constGet())
+        engine.prepareGeometry()
+        request = QgsFeatureRequest().setFilterRect(zone.boundingBox()).setNoAttributes()
+        touched = []
+        for feature in layer.getFeatures(request):
+            shape = feature.geometry()  # held: the engine reads what ``constGet`` points at
+            if not shape.isNull() and engine.intersects(shape.constGet()):
+                touched.append(feature.id())
+        layer.selectByIds(touched)
 
     def _start_of(self, module_id: str, layer: QgsVectorLayer) -> Tuple[str, Any]:
         """The spatial filter of the duo that starts from ``layer``, with its panel."""

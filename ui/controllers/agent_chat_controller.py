@@ -4537,7 +4537,7 @@ class AgentChatController(QObject):
                          'search_imagery', 'find_place', 'find_algorithms', 'list_database_tables'):
             return 'searching'
         if call.name in ('run_algorithm', 'contour_lines', 'make_cartogram', 'cross_filter', 'geometry_filter',
-                         'point_cloud_filter', 'apply_filter', 'segment_objects'):
+                         'point_cloud_filter', 'apply_filter', 'segment_objects', 'detect_objects'):
             return 'processing'
         if call.name in ('update_features', 'delete_features', 'add_features', 'add_field', 'set_form', 'relations'):
             return 'editing'
@@ -4736,6 +4736,9 @@ class AgentChatController(QObject):
                 args.get("name") or "{} (SAM)".format(args.get("guide_layer", ""))),
             "similar_objects": lambda: _tr("Layer added: {}").format(
                 args.get("name") or "{} (similar objects)".format(args.get("raster", ""))),
+            "detect_objects": lambda: _tr("Layer added: {}").format(
+                args.get("name") or "{} ({})".format(args.get("raster", ""), ", ".join(
+                    str(item).replace("_", " ") for item in args.get("classes") or ()))),
             "remove_layers": lambda: _tr("Layers removed: {}").format(self._names(args.get("layers"))),
             "search_open_data": lambda: _tr("Searching {} for {}").format(args.get("platform", ""), args.get("query", "")),
             SEARCH_DATASETS: lambda: _tr("Searching {} for {}").format(args.get("platform", ""), args.get("query", "")),

@@ -156,6 +156,18 @@ def test_statistics_not_read_yet_are_said(rows):
         rows.options(cloud, "range", "Z")
 
 
+def test_a_section_asks_no_attribute_and_draws_the_elevations(rows, monkeypatch):
+    cuts = types.SimpleNamespace(refusal=lambda layer: "")
+    monkeypatch.setitem(sys.modules, _PKG + ".adapters.modules.cloud_cuts", cuts)
+    cloud = Cloud(stats=Stats(sampled=0))  # its statistics not read yet: a section reads none
+    assert rows.names(cloud, "cloud_cut") == ["Z"]
+    assert rows.options(cloud, "cloud_cut", "") == {}
+    assert rows.title("", "cloud_cut") == "Section" and rows.title("Z") != "Section"
+    cuts.refusal = lambda layer: "QGIS is still indexing it."
+    with pytest.raises(rows.WidgetError, match="still indexing"):
+        rows.options(cloud, "cloud_cut", "")
+
+
 def test_the_elevations_of_an_ept_cloud_are_refused(rows):
     with pytest.raises(rows.WidgetError, match="EPT"):
         rows.options(Cloud(stats=WHOLE, provider="ept"), "range", "Z")

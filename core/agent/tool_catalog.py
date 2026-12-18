@@ -651,8 +651,8 @@ CHAT_ONLY = (
             "buffer": {"type": "number", "minimum": 0, "maximum": 1000000, "description": "cross: metres"},
             "position": {"type": "integer", "minimum": 0, "maximum": 11,
                          "description": "0 the top; default last"},
-            "layer": {"type": "string", "minLength": 1, "maxLength": 1000,
-                      "description": "Vector or point cloud"},
+            # No words on the layer: a vector, a raster or a point cloud, and a refusal says what a kind takes.
+            "layer": {"type": "string", "minLength": 1, "maxLength": 1000},
             "field": {"type": "string", "maxLength": 200, "description": "Numeric for range, histogram, stat but count"},
             "data_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "chart, stat: QGIS value"},
             "label_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "chart"},
@@ -1204,7 +1204,8 @@ for _name in ("set_layer_style", "set_labels", "apply_style_preset", "design_sty
     _FAMILY_OF[_name] = FAMILY_STYLE
 for _name in ("update_features", "delete_features", "add_features", "add_field", "join_layers", "set_form",
               "relations", "group_layers", "rename_layer", "duplicate_layer", "local_copy", "remove_layers",
-              "run_algorithm", "open_model", "contour_lines", "segment_objects", "similar_objects", "add_layer",
+              "run_algorithm", "open_model", "contour_lines", "segment_objects", "similar_objects",
+              "detect_objects", "add_layer",
               "add_service_layer", "add_basemap", "add_elevation", "add_population", "add_osm_features",
               "add_database_table", "export_layers", FILTER_AND_EXPORT_ZIP, "add_project_note", "remove_project_note", "save_recipe",
               "remove_recipe", "run_recipe", "bookmark", "map_theme", "set_project_crs", "flash_features", "set_active_layer",
@@ -1242,6 +1243,7 @@ TOOL_DISPLAY_NAMES = {
     "local_copy": "Local copy (detaches from the service)",
     "segment_objects": "AI object selection",
     "similar_objects": "Similar objects (AI)",
+    "detect_objects": "Objects by class (AI)",
     "set_layer_options": "Layer panel options",
 }
 

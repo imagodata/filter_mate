@@ -239,6 +239,10 @@ class RasterSourceJob(SourceJob):
         super().__init__(layer)
         from .raster_adapter import source_max_pixels
         self._zone = zone if zone is not None and not zone.isEmpty() else None
+        if selection.zones:
+            from .zoned_selection import crossed
+            held = crossed(selection.zones)
+            self._zone = held if self._zone is None else held.intersection(self._zone)
         self.selection = selection
         self._max_pixels = source_max_pixels(max_pixels)
         self._filter_source = filter_source
@@ -654,19 +658,21 @@ class FixedGeometrySourceJob(SourceJob):
 def apply_stored_selection(layer, snapshot: LayerSnapshot) -> Optional[LayerSnapshot]:
     """Rebuild the virtual raster of a stored raster source selection (main thread)."""
     import json
-    from .raster_adapter import selection_virtual_uri
+    from .raster_adapter import selection_virtual_uri, set_user_nodata
     try:
         selection = RasterSelection.from_dict(json.loads(snapshot.selection))
     except (TypeError, ValueError, KeyError):
         return None
     if selection.seeds or selection.segments:
         return None  # a detected object is a clip of the source, not a formula (never stored as one)
-    uri, _ = selection_virtual_uri(snapshot.base_source, snapshot.base_provider, layer, selection)
+    uri, nodata = selection_virtual_uri(snapshot.base_source, snapshot.base_provider, layer, selection)
     if not swap_source(layer, uri, 'virtualraster'):
         return None
+    if nodata is not None:
+        set_user_nodata(layer, nodata)
     after = LayerSnapshot(layer.id(), LayerKind.RASTER.value, source=layer.source(), provider='virtualraster',
                           derived=True, original_source=snapshot.base_source, original_provider=snapshot.base_provider,
-                          selection=snapshot.selection)
+                          nodata=nodata, selection=snapshot.selection)
     registry().record(after, layer)
     layer.triggerRepaint()
     return after

@@ -341,7 +341,7 @@ def main():
     form.layer.setCurrentIndex(index)
     settle(200)
     enabled = [form.kind.itemData(n) for n in range(form.kind.count()) if form.kind.model().item(n).isEnabled()]
-    check("and the two widgets it takes", enabled == ["range", "values"], enabled)
+    check("and the three widgets it takes", enabled == ["range", "values", "cloud_cut"], enabled)
     combo = form.field.findChild(QComboBox)
     offered = [combo.itemText(n) for n in range(combo.count())]
     check("with its attributes", "Classification" in offered and "Z" in offered and "X" not in offered, offered)
@@ -354,7 +354,9 @@ def main():
     form.layer.setCurrentIndex(form.layer.findData(vector.id()))
     settle(100)
     enabled = [form.kind.itemData(n) for n in range(form.kind.count()) if form.kind.model().item(n).isEnabled()]
-    check("back on a vector layer, every widget is offered", len(enabled) == form.kind.count(), enabled)
+    check("back on a vector layer, every widget of features is offered",
+          enabled == ["range", "values", "pick", "period", "record", "results", "spatial", "stat", "summary",
+                      "chart"], enabled)
     form.close()
     form.deleteLater()
 
