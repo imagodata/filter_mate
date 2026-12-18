@@ -377,11 +377,13 @@ class WidgetsDriver(QObject):
         ids = self._selected_ids(layer)
         origin = token["host"] if token["ids"] is None or token["ids"] == ids else None
         if origin is not None and ids is not None:
+            before = self._last_selected.get(layer_id)
             self._last_selected[layer_id] = (origin, ids)
-            self._under[layer_id] = self._subset_of(layer)
+            if before is None or before[1] != ids:  # another choice, made under the filter of now: it waits
+                self._under[layer_id] = self._subset_of(layer)
+                self._through.discard(layer_id)
         else:
             self._forget_selected(layer_id)
-        self._through.discard(layer_id)
         self._clear_picks(layer_id, origin)
         if origin is not None and ids and not self._quiet:
             self.chosen.emit(host_id, layer_id)
@@ -406,13 +408,14 @@ class WidgetsDriver(QObject):
         elif previous is not None:
             if self._same_selection(layer, previous[1]):
                 origin = previous[0]
-                self._under[layer_id] = self._subset_of(layer)  # given back after a new filter: still its own
-            elif self._emptied_by_filter(layer_id, layer):
+                if self._filter_moved(layer_id, layer):  # given back by Filter: the filter was made from it
+                    self._through.add(layer_id)
+                else:
+                    self._through.discard(layer_id)
+            elif self._emptied_now(layer) and self._filter_moved(layer_id, layer):
                 # QGIS empties the selection with each new filter, before it says the filter changed: nobody chose
                 # there, the choices that made it stay (chosen by the user on 18/12/2026: they stay after Filter)
                 origin = previous[0]
-                self._under[layer_id] = self._subset_of(layer)
-                self._through.add(layer_id)
             else:
                 self._forget_selected(layer_id)
         by_hand = token is None and origin is None
@@ -425,12 +428,16 @@ class WidgetsDriver(QObject):
         if by_hand:
             self.user_selected.emit(layer_id)
 
-    def _emptied_by_filter(self, layer_id, layer):
-        """The selection of ``layer`` is empty, and the layer holds a filter it did not hold when it was made. Not
-        when it loses its filter: a bar clicked in a chart goes with it, as with Unfilter."""
+    def _filter_moved(self, layer_id, layer):
+        """``layer`` holds a filter it did not hold when its selection was chosen. Not once it lost its filter, nor back
+        to the one it was chosen under: a bar clicked in a chart goes with its filter, as with Unfilter."""
+        return (layer is not None and layer_id in self._under
+                and self._subset_of(layer) not in (None, "", self._under[layer_id]))
+
+    @staticmethod
+    def _emptied_now(layer):
         try:
-            return (layer is not None and layer.selectedFeatureCount() == 0 and layer_id in self._under
-                    and self._subset_of(layer) not in (None, "", self._under[layer_id]))
+            return layer is not None and layer.selectedFeatureCount() == 0
         except (RuntimeError, AttributeError, TypeError):
             return False
 
@@ -440,8 +447,8 @@ class WidgetsDriver(QObject):
         self._through.discard(layer_id)
 
     def went_through(self, layer_id):
-        """The choices of a panel selected ``layer_id``, then it was filtered, by them or from them (FILTERING under
-        the panel): they wait for nothing more there."""
+        """The choices of a panel selected ``layer_id``, then it was filtered and Filter gave their selection back: the
+        filter was made from them (FILTERING under the panel), they wait for nothing more there."""
         return layer_id in self._through and layer_id in self._last_selected
 
     def remove_host(self, host_id, host=None):
@@ -623,6 +630,14 @@ class WidgetsDriver(QObject):
         layer = self._layers.get(layer_id)
         if layer is not None:
             self._data_subsets[layer_id] = self._subset_of(layer)
+        previous = self._last_selected.get(layer_id)
+        if layer is not None and previous is not None and not self._closed and not self._filter_moved(layer_id, layer):
+            self._through.discard(layer_id)
+            if previous[1] and self._emptied_now(layer):
+                # Unfiltered, or back to the filter it was chosen under, its selection not given back (QGIS says
+                # nothing when it empties an empty selection): a bar goes with its filter, as with Unfilter
+                self._forget_selected(layer_id)
+                self._clear_picks(layer_id, self.claims(layer_id) if callable(self.claims) else None)
         self.layer_changed.emit(layer_id)
         self._stat_timer.start()
 

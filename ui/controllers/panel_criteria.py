@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from ...core.modules import model
 from ...core.modules.apply_plan import settings
@@ -69,7 +69,7 @@ class PanelCriteria:
             state = ""  # their filter was removed elsewhere: they are counted, and kept from nothing
         if state == KEPT:
             counted = self._by(keys, counted, held)
-        return told(state, counted, bool(held), self._waiting(modules) and not spent), held
+        return told(state, counted, bool(held), self._waiting(modules) and not self._all_spent(modules, spent)), held
 
     def _by(self, keys: Sequence[str], counted: List[Counted], held: Sequence[str]) -> List[Counted]:
         """Each layer other panels filtered, with their names: the band is about those of ``keys`` and their mates,
@@ -141,9 +141,9 @@ class PanelCriteria:
                     found[layer_id] = layer
         return found
 
-    def _count(self, keys: Sequence[str], modules: Sequence[Dict[str, Any]]) -> Tuple[str, List[Counted], bool]:
-        """``(CHOSEN or KEPT, the layers counted, whether the choices went into a filter)``: a layer a choice selected
-        before a new filter (FILTERING under the panel filtered from it) is kept, its choice waits no more."""
+    def _count(self, keys: Sequence[str], modules: Sequence[Dict[str, Any]]) -> Tuple[str, List[Counted], Set[str]]:
+        """``(CHOSEN or KEPT, the layers counted, the ids of those a filter was made from)``: a layer a choice
+        selected before FILTERING under the panel filtered from it is kept, its choice waits no more."""
         panels = self._panels
         waiting = self._waiting(modules)
         layers = {}
@@ -156,10 +156,10 @@ class PanelCriteria:
             spent = self._spent(about) if waiting else []
             said = self._counted(about, "selectedFeatureCount", least=1) if waiting else []
             if self._waits(said, spent):
-                return CHOSEN, said, False
+                return CHOSEN, said, set()
             above = set(reading.layers) - set(reading.told)
             layers = {key: layers.get(key) for key in (*reading.told, *layers) if key in layers and key not in above}
-            return KEPT, self._counted(layers.values() or self._filtered(about), "featureCount"), bool(spent)
+            return KEPT, self._counted(layers.values() or self._filtered(about), "featureCount"), self._ids(spent)
         spent = []
         if waiting:
             for module in modules:
@@ -171,15 +171,29 @@ class PanelCriteria:
             spent = self._spent(layers.values())
             said = self._counted(layers.values(), "selectedFeatureCount", least=1)
             if self._waits(said, spent):
-                return CHOSEN, said, False
+                return CHOSEN, said, set()
         held = [layers[key] for module in modules for key in module.get("applied") or ()]
         return KEPT, self._counted(held or self._filtered(
             panels._project.mapLayer(row.get("layer_id", "")) for module in modules for row in module["rows"]),
-            "featureCount"), bool(spent)
+            "featureCount"), self._ids(spent)
+
+    @staticmethod
+    def _ids(layers: Sequence[Any]) -> Set[str]:
+        return {layer.id() for layer in layers}
+
+    @staticmethod
+    def _all_spent(modules: Sequence[Dict[str, Any]], spent: Set[str]) -> bool:
+        """Every choice of the panels is on a layer a filter was made from: none waits for Filter."""
+        if not spent:
+            return False
+        chosen = []
+        for module in modules:
+            rows = {criterion.row_id for criterion in criteria(module)}
+            chosen += [row.get("layer_id", "") for row in module["rows"] if row["id"] in rows]
+        return bool(chosen) and all(layer_id in spent for layer_id in chosen)
 
     def _spent(self, layers: Any) -> List[Any]:
-        """Those that hold a filter made after a choice of the panels selected there (``WidgetsDriver.went_through``):
-        by the choice, or from it."""
+        """Those that hold a filter made from a choice of the panels (``WidgetsDriver.went_through``)."""
         went = getattr(getattr(self._panels, "_driver", None), "went_through", None)
         if not callable(went):
             return []

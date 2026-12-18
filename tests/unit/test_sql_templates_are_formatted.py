@@ -35,6 +35,8 @@ SKIP_PREFIXES = ("ui/styles/", "ui/layout/", "core/agent/basemaps.py")
 # The tokens of a tile address alone, wherever they are written (2026-11-27: core/agent/sources.py tells an XYZ
 # source by them): nothing formats them, and no SQL template holds only these.
 TILE_TOKENS = frozenset({"{z}", "{x}", "{y}"})
+# A table of sentences, each translated there (``_tr``) for the catalogues and filled where it is said.
+TRANSLATED_TABLE = "ui/widgets/criteria_band.py"
 
 
 def _python_files() -> Iterator[str]:
@@ -82,8 +84,8 @@ def _unformatted_templates(path: str) -> Iterator[Tuple[int, str]]:
                 "log_debug", "log_info", "log_warning", "log_error", "translate", "tr",
             }:
                 continue
-            # a module's own translate (``_tr``): the sentence is filled once in the language of the user
-            if isinstance(func, ast.Name) and func.id in {"_tr", "tr"}:
+            # the sentences of the band, translated one by one and filled by core/modules/band_words.py
+            if isinstance(func, ast.Name) and func.id == "_tr" and path.replace(os.sep, "/").endswith(TRANSLATED_TABLE):
                 continue
         stmt = parent
         while stmt is not None and not isinstance(stmt, ast.stmt):

@@ -111,60 +111,85 @@ def test_own_selection_and_same_id_echo_keep_origin_choices_but_clear_another_ho
     assert selected.writer.call_count == 1
 
 
-def test_a_selection_a_new_filter_empties_keeps_the_choice_given_back_or_not(env, selected):
-    """QGIS empties the selection with each new filter, and Filter may give it back: nobody chose, the choice that made
-    it stays, its label too (chosen by the user on 18/12/2026)."""
-    chosen = {selected.chart['id']: picks_support.picked('a')}
-    selected.host.choices = dict(chosen)
+def _filtered(env, subset, given_back=None):
+    """The layer takes ``subset``, as QGIS does it: the selection emptied, then the new filter said; Filter may give
+    the selection back after."""
+    env.layer.subsetString = lambda: subset
+    if env.layer.selectedFeatureCount():
+        env._ids.clear()
+        env.layer.selectionChanged.emit([], [], True)
+    env.layer.subsetStringChanged.emit()
+    if given_back is not None:
+        env._ids.update(given_back)
+        env.layer.selectionChanged.emit([], [], True)
+
+
+@pytest.fixture
+def chosen(env, selected):
+    """A bar chosen in the chart of the panel: it selected {1, 2} on the layer, unfiltered."""
+    picks = {selected.chart['id']: picks_support.picked('a')}
+    selected.host.choices = dict(picks)
     selected.host.picks_changed.emit(selected.chart['id'])
-    assert not env.driver.went_through('L')
+    env._ids = selected.state['ids']
     heard = []
     env.driver.user_selected.connect(heard.append)
-    env.layer.subsetString = lambda: '"type" = 1'
-    selected.state['ids'] = set()
-    env.layer.selectionChanged.emit([], [], True)
-    assert selected.host.picks() == chosen and heard == [] and env.driver.went_through('L')
-    selected.state['ids'] = {1, 2}  # given back
-    env.layer.selectionChanged.emit([], [], True)
-    assert selected.host.picks() == chosen and env.driver.went_through('L')
-    env.layer.subsetString = lambda: '"type" = 2'  # another filter, the selection not given back
-    selected.state['ids'] = set()
-    env.layer.selectionChanged.emit([], [], True)
-    assert selected.host.picks() == chosen and heard == []
-    selected.state['ids'] = {99}  # then a selection made elsewhere
-    env.layer.selectionChanged.emit([], [], True)
-    assert selected.host.picks() == {} and not env.driver.went_through('L') and heard == ['L']
+    return types.SimpleNamespace(picks=picks, heard=heard)
 
 
-def test_a_bar_goes_with_its_filter_when_the_layer_is_unfiltered(env, selected):
-    """Unfilter empties the selection too: a bar clicked in a chart goes with the filter, as before."""
-    selected.host.choices = {selected.chart['id']: picks_support.picked('a')}
-    env.layer.subsetString = lambda: '"type" = 1'
-    selected.host.picks_changed.emit(selected.chart['id'])
-    env.layer.subsetString = lambda: ''
-    selected.state['ids'] = set()
+def test_a_choice_stays_when_filter_is_made_from_it(env, selected, chosen):
+    """QGIS empties the selection with each new filter, and Filter gives it back: nobody chose, the choice that made
+    it stays, its label too (chosen by the user on 18/12/2026); the filter was made from it."""
+    _filtered(env, '"type" = 1')
+    assert selected.host.picks() == chosen.picks and chosen.heard == [] and not env.driver.went_through('L')
+    env._ids.update({1, 2})  # given back
     env.layer.selectionChanged.emit([], [], True)
-    assert selected.host.picks() == {} and not env.driver.went_through('L')
-
-
-def test_a_selection_emptied_by_hand_takes_the_choice_back_at_once(env, selected):
-    """No new filter: the user deselected, the choice goes, as before."""
-    selected.host.choices = {selected.chart['id']: picks_support.picked('a')}
-    selected.host.picks_changed.emit(selected.chart['id'])
-    selected.state['ids'] = set()
-    env.layer.selectionChanged.emit([], [], True)
-    assert selected.host.picks() == {} and not env.driver.went_through('L')
-
-
-def test_a_new_choice_after_a_filter_waits_again(env, selected):
-    chosen = {selected.chart['id']: picks_support.picked('a')}
-    selected.host.choices = dict(chosen)
-    selected.host.picks_changed.emit(selected.chart['id'])
-    env.layer.subsetString = lambda: '"type" = 1'
-    selected.state['ids'] = set()
-    env.layer.selectionChanged.emit([], [], True)
+    assert selected.host.picks() == chosen.picks and env.driver.went_through('L')
+    selected.host.picks_changed.emit(selected.chart['id'])  # the same bars written again, quietly
     assert env.driver.went_through('L')
-    selected.host.picks_changed.emit(selected.chart['id'])  # written again by the chart
+
+
+def test_a_choice_stays_under_a_filter_that_does_not_give_its_selection_back_and_waits(env, selected, chosen):
+    _filtered(env, '"type" = 1')
+    assert selected.host.picks() == chosen.picks and not env.driver.went_through('L')
+    env._ids.add(99)  # then a selection made elsewhere
+    env.layer.selectionChanged.emit([], [], True)
+    assert selected.host.picks() == {} and chosen.heard == ['L']
+
+
+def test_a_selection_emptied_by_hand_takes_the_choice_back_at_once(env, selected, chosen):
+    """No new filter: the user deselected, the choice goes, as before."""
+    env._ids.clear()
+    env.layer.selectionChanged.emit([], [], True)
+    assert selected.host.picks() == {} and chosen.heard == ['L']
+
+
+@pytest.mark.parametrize("given_back", [True, False])
+def test_a_bar_goes_with_its_filter_when_the_layer_is_unfiltered(env, selected, chosen, given_back):
+    """Unfilter empties the selection too, given back by Filter or not: a bar clicked in a chart goes with the filter,
+    as before; QGIS says nothing when it empties an empty selection."""
+    _filtered(env, '"type" = 1', {1, 2} if given_back else None)
+    assert selected.host.picks() == chosen.picks
+    _filtered(env, '')
+    assert selected.host.picks() == {} and not env.driver.went_through('L')
+
+
+def test_back_to_the_filter_it_was_chosen_under_the_bar_goes_as_with_unfilter(env, selected):
+    """Undo takes the layer back to the filter the bar was chosen under: the bar goes with the filter made from it."""
+    selected.host.choices = {selected.chart['id']: picks_support.picked('a')}
+    env.layer.subsetString = lambda: '"size" > 2'
+    selected.host.picks_changed.emit(selected.chart['id'])
+    env._ids = selected.state['ids']
+    _filtered(env, '"size" > 2 AND "type" = 1', {1, 2})
+    assert env.driver.went_through('L')
+    _filtered(env, '"size" > 2', {1, 2})  # Undo, the selection given back
+    assert selected.host.picks() == {} and not env.driver.went_through('L')
+
+
+def test_a_new_choice_after_a_filter_waits_again(env, selected, chosen):
+    _filtered(env, '"type" = 1', {1, 2})
+    assert env.driver.went_through('L')
+    selected.host.choices = {}
+    selected.host.picks_changed.emit(selected.chart['id'])  # the bar taken back: another selection
     assert not env.driver.went_through('L')
 
 
