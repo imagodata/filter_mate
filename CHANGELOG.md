@@ -4,6 +4,16 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- "+" and the card of the agent ask what a duo is made as: a duo (an upper and a lower panel that open and filter
+  together, as before), a panel above and one below (the same two, each chosen on its own: the chain of the dock
+  opens and each half has its tabs), or a single panel (the widgets of both in one, what is chosen first). A duo
+  made after panels made apart closes the chain again: its two panels open and filter together.
+- Asked for a dashboard, the agent no longer builds one long panel unasked. It shows a card of the dashboards "+"
+  offers for the project, the same list, and asks which one: Create makes those ticked, in the form chosen on the
+  card, as a step that Undo takes back, and never twice what the project has already (two cards in the thread, or
+  "+" then a card). A link only guessed stays to be confirmed in "+": the card makes the duos without it. What the agent builds by hand has one of the three forms, the user's choice; a choice in its
+  panels selects on the map and Filter filters, unless each choice was asked to filter at once; a duo bears one
+  title, and a card of figures a title that says what they are.
 - The names of the panels move along the row of tabs. With more panels than the dock has room for, "‹" and "›"
   stand at the right of the tabs, and the wheel over the row does the same: one name at a time, without opening
   anything, the button of the duo of FilterMate staying where it is. The row shows the open tab each time another

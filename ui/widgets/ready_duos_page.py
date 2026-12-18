@@ -163,6 +163,13 @@ class ReadyDuosPage(QFrame):
         self._offers.setContentsMargins(0, 0, 0, 0)
         self._offers.setSpacing(8)
         column.addLayout(self._offers)
+        # What the panels of the duo chosen are made as (``set_forms``): together, each on its own, or one panel
+        self.forms: List[QRadioButton] = []
+        self._forms = QButtonGroup(self)
+        self._form_lines = QVBoxLayout()
+        self._form_lines.setContentsMargins(0, 0, 0, 0)
+        self._form_lines.setSpacing(4)
+        column.addLayout(self._form_lines)
         self.add = QPushButton(_tr("Add"), self._body)
         self.add.setObjectName("pushButton_ready_duos_add")
         self.add.setProperty("fm_main", "true")
@@ -203,6 +210,27 @@ class ReadyDuosPage(QFrame):
         self.raise_()
         self.cross.setFocus(Qt.FocusReason.OtherFocusReason)
 
+    def set_forms(self, forms: Sequence[Sequence[str]]) -> None:
+        """``forms``: ``(key, words)`` of what « Add » makes of a duo, the first one chosen. Said once."""
+        if self.forms:
+            return
+        for key, text in forms:
+            radio = QRadioButton(text.replace("&", "&&"), self._body)
+            radio.setObjectName("radioButton_ready_duos_form")
+            radio.setProperty("fm_form", key)
+            radio.setCursor(Qt.CursorShape.PointingHandCursor)
+            # A long sentence of another language is cut, it does not widen the dock
+            radio.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+            self._forms.addButton(radio)
+            self._form_lines.addWidget(radio)
+            self.forms.append(radio)
+        if self.forms:
+            self.forms[0].setChecked(True)
+
+    def form(self) -> str:
+        """The key of the form chosen; "" when none was offered."""
+        return next((str(radio.property("fm_form")) for radio in self.forms if radio.isChecked()), "")
+
     def set_offers(self, offers: Sequence[Sequence[Any]], reading: bool = False) -> None:
         """``offers``: ``(name, why, [(duo, above, below)], link to confirm, the duos without it)``, the first one
         chosen."""
@@ -223,6 +251,8 @@ class ReadyDuosPage(QFrame):
             card.show()  # added to a page already shown
             self.cards.append(card)
         self.add.setVisible(bool(self.cards))
+        for radio in self.forms:
+            radio.setVisible(bool(self.cards))
         self.intro.setText(
             _tr("Reading the layers of the project…") if reading else
             _tr("Read in the links of the project. Above, what you choose; below, what filters.") if self.cards else

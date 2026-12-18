@@ -121,6 +121,32 @@ def test_once_finished_nothing_can_be_clicked_again(card):
     assert heard == {"create": [], "dismiss": []}
 
 
+def test_the_card_asks_what_create_makes_of_a_pair_the_duo_first():
+    """2026-12-18: panels above and below, a duo, or a single one: the choice of the user, on the card."""
+    forms = [("duo", "Duo: opens && filters"), ("apart", "Top and bottom"), ("single", "Single panel")]
+    shown = thread_module.PanelsCard(dict(TEXTS, forms=forms), PROPOSALS)
+    shown.restyle(design.tokens(True), True)
+    shown.resize(380, 400)
+    shown.show()
+    _APP.processEvents()
+    try:
+        assert [radio.text() for radio in shown.forms] == ["Duo: opens &&&& filters", "Top and bottom", "Single panel"]
+        assert shown.form() == "duo" and all(radio.isVisible() for radio in shown.forms)
+        assert shown.forms[-1].geometry().bottom() < shown.create_button.geometry().top()
+        shown.forms[2].click()
+        assert shown.form() == "single" and not shown.forms[0].isChecked()
+        assert shown.chosen() == [0, 1, 2]  # the boxes of the panels are not those of the form
+        shown.finish("Created.")
+        assert not any(radio.isEnabled() for radio in shown.forms) and shown.form() == "single"
+    finally:
+        shown.close()
+        shown.deleteLater()
+
+
+def test_a_card_without_forms_makes_what_it_always_made(card):
+    assert card.forms == [] and card.form() == ""
+
+
 def test_dismiss_says_no(card):
     heard = _signals(card)
     card.dismiss_button.click()

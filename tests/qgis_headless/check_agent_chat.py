@@ -2632,9 +2632,12 @@ def _zoned_layer(name, zone_values):
 
 
 def check_propose_panels(chat, provider, settings, ask, layer):
-    """The agent proposes panels for the project (propose_panels): a card, nothing made before Create, Create makes
-    those ticked as a step of the history of its own, its undo takes them back, a card used or stale makes nothing."""
+    """The agent proposes dashboards for the project (propose_panels), the duos « + » offers: a card, nothing made
+    before Create, Create makes the duos of those ticked (an upper and a lower panel that open together, a choice
+    selecting and Filter filtering) as a step of the history of its own, its undo takes them back, a card used or
+    stale makes nothing."""
     from filter_mate.adapters.modules import store
+    from filter_mate.core.modules import model as panels_model
     from filter_mate.ui.widgets.agent_thread import PanelsCard
     import types
     host = chat._parent_widget
@@ -2661,15 +2664,21 @@ def check_propose_panels(chat, provider, settings, ask, layer):
         result = provider.requests[1]["body"]["messages"][-1]["content"][0]
         answer = json.loads(result["content"]) if not result.get("is_error") else {}
         titles = [panel["title"] for panel in answer.get("proposed", ())]
-        check("panels proposed: the model reads them in a few words", len(titles) >= 2 and "By zone" in titles
-              and "Explore buildings" in titles and all(panel.get("widgets") for panel in answer["proposed"])
-              and "Do not repeat" in answer.get("note", ""), result)
+        duos = [duo for panel in answer.get("proposed", ()) for duo in panel.get("duos", ())]
+        check("panels proposed: the model reads the dashboards of « + » in a few words", titles
+              and any("buildings" in title for title in titles) and duos
+              and all(duo.get("title") and duo.get("above") and duo.get("below") for duo in duos)
+              and "Do not repeat" in answer.get("note", "") and "which one" in answer.get("note", ""), result)
         card = last_card()
         check("panels proposed: a card, one box ticked per panel", card is not None and not card.done
               and [box.text() for box in card.choices] == titles and all(box.isChecked() for box in card.choices),
               None if card is None else [box.text() for box in card.choices])
         check("panels proposed: nothing made, the project not modified", store.read_modules() == []
               and not project.isDirty() and layer.subsetString() == "", (store.read_modules(), project.isDirty()))
+        check("panels proposed: the card asks what Create makes of a pair, the duo first",
+              [str(radio.property("fm_form")) for radio in card.forms] == ["duo", "apart", "single"]
+              and card.form() == "duo" and all(word in answer.get("note", "") for word in ("a duo", "single panel")),
+              ([radio.text() for radio in card.forms], answer.get("note")))
         chat.panel.set_mode("respond")
         chat._on_posture_changed("respond")
         card.create_button.click()
@@ -2679,8 +2688,14 @@ def check_propose_panels(chat, provider, settings, ask, layer):
         chat._on_posture_changed("act")
         card.create_button.click()
         made = store.read_modules()
-        check("panels proposed: Create makes the panels ticked", [tab["title"] for tab in made] == titles
-              and card.done and "Created" in card.result.text(), ([tab["title"] for tab in made], card.result.text()))
+        pairs = panels_model.duos(made)
+        check("panels proposed: Create makes the duos ticked, an upper and a lower panel each",
+              len(made) == 2 * len(duos) and len(pairs) == len(duos)
+              and sorted(tab["title"] for tab in made if tab["place"] == "top") == sorted(duo["title"] for duo in duos)
+              and all(tab["rows"] for tab in made) and card.done and "Created" in card.result.text(),
+              ([(tab["title"], tab["place"]) for tab in made], pairs, card.result.text()))
+        check("panels proposed: a choice selects, Filter filters", not any(tab.get("auto") for tab in made),
+              [(tab["title"], tab.get("auto")) for tab in made])
         check("panels proposed: the model is told with its next request",
               any("panels created by the user from the card" in told for told in chat._settings_outcomes),
               chat._settings_outcomes)
@@ -2691,7 +2706,44 @@ def check_propose_panels(chat, provider, settings, ask, layer):
         chat._on_redo()
         check("panels proposed: the redo brings them back", store.read_modules() == made, store.read_modules())
         chat._on_undo()
-        provider.reset((200, {}, tool_turn("propose_panels", {})), (200, {}, text_turn("Here they are.")))
+        for form, each, said in (("single", 1, "each a single panel"), ("apart", 2, "each chosen on its own")):
+            provider.reset((200, {}, tool_turn("propose_panels", {"layer": "buildings"})),
+                           (200, {}, text_turn("Here they are.")))
+            ask("Quels panneaux pour ce projet ?")
+            card = last_card()
+            next(radio for radio in card.forms if radio.property("fm_form") == form).setChecked(True)
+            card.create_button.click()
+            made = store.read_modules()
+            check(f"panels proposed: {form}, {each} panel for a pair, none linked", len(made) == each * len(duos)
+                  and not panels_model.duos(made) and all(tab["rows"] for tab in made)
+                  and {tab["place"] for tab in made} == ({"bottom"} if each == 1 else {"top", "bottom"})
+                  and any(said in told for told in chat._settings_outcomes),
+                  ([(tab["title"], tab["place"], len(tab["rows"])) for tab in made], chat._settings_outcomes[-1:]))
+            chat._on_undo()
+            check(f"panels proposed: {form}, the undo takes them back", store.read_modules() == [], store.read_modules())
+        # Two cards in the thread (reviewed on 2026-12-18): what the first one made, the second one does not make again.
+        # A duo made after panels made apart closes the chain of the dock they left open.
+        view = getattr(getattr(chat._parent_widget, "_fm_modules", None), "_view", None)
+        cards = []
+        for _card in range(2):
+            provider.reset((200, {}, tool_turn("propose_panels", {"layer": "buildings"})),
+                           (200, {}, text_turn("Here they are.")))
+            ask("Quels panneaux pour ce projet ?")
+            cards.append(last_card())
+        cards[0].create_button.click()
+        made = store.read_modules()
+        check("panels proposed: a duo after panels made apart, the chain is closed again", len(made) == 2 * len(duos)
+              and len(panels_model.duos(made)) == len(duos) and (view is None or not view.unchained),
+              ([(tab["title"], tab["place"]) for tab in made], view is not None and view.unchained))
+        cards[1].create_button.click()
+        check("panels proposed: a second card makes nothing twice", store.read_modules() == made and cards[1].done
+              and "already" in cards[1].result.text(), (len(store.read_modules()), cards[1].result.text()))
+        for _step in range(2):
+            if store.read_modules():
+                chat._on_undo()
+        check("panels proposed: and the undo takes the first ones back", store.read_modules() == [], store.read_modules())
+        provider.reset((200, {}, tool_turn("propose_panels", {"layer": "parcels"})),
+                       (200, {}, text_turn("Here they are.")))
         ask("Quels panneaux pour ce projet ?")
         card = last_card()
         project.removeMapLayer(parcels.id())

@@ -1,0 +1,210 @@
+# -*- coding: utf-8 -*-
+"""The dashboards the agent proposes are the duos « + » offers (2026-12-18).
+
+Asked by Simon: « + » and the agent offer the same list; the agent asks which dashboard before it builds one; what it
+makes has its upper panel. propose_panels changes nothing: the model reads each offer in a few words. Create goes
+through the checks of the tools of the custom panels (ModuleTools) and makes the duos of ``ready_duos.panels``, all
+or none, in the form chosen on the card: a duo, a panel above and one below, a single panel. The real tools, loaded
+as in test_layout_edit_guards; the store of the tabs and the making of a row (which reads the layers of QGIS:
+tests/qgis_headless/check_ready_duos.py) are stand-ins.
+"""
+import importlib
+from unittest.mock import MagicMock
+
+import pytest
+
+from .test_layout_edit_guards import _PKG, TAB, ToolFailure, dock, model, modules_tools  # noqa: F401 - dock: fixture
+
+pytestmark = pytest.mark.unit
+
+ready_duos = importlib.import_module(_PKG + ".core.modules.ready_duos")
+adapter = importlib.import_module(_PKG + ".adapters.modules.ready_duos")
+kinds = importlib.import_module(_PKG + ".core.modules.kinds")
+WidgetError = importlib.import_module(_PKG + ".core.modules.errors").WidgetError
+Link = importlib.import_module(_PKG + ".core.modules.facets").Link
+
+
+def duo(title, layer="places"):
+    return ready_duos.Duo((title,), (dict(kind="pick", layer=layer, field="name", title="Places"),),
+                          (dict(kind="values", layer=layer, field="type", title="type"),
+                           dict(kind="stat", layer=layer, aggregate="count", title="Places")))
+
+
+@pytest.fixture
+def offers():
+    guessed = ready_duos.Offer(ready_duos.GUESSED, ("Stops",), (ready_duos.WHY_GUESSED, "district"),
+                               (duo("Stops by district", "stops"),), (Link("districts", "name", "stops", "district"),),
+                               (duo("Stops", "stops"),))
+    return [ready_duos.Offer(ready_duos.KEYS, ("Places",), (ready_duos.WHY_KEY, "district_id"),
+                             (duo("Places"), duo("Visits", "visits"))), guessed]
+
+
+@pytest.fixture
+def made(monkeypatch):
+    """``ready_duos.panels`` as it is, a row made without QGIS: a figure that bears the title asked for."""
+    def row(modules, module_id, kind, layer="", title="", project=None, **_args):
+        if layer == "gone":
+            raise WidgetError("Its layer is gone.")
+        tab = next(item for item in modules if item["id"] == module_id)
+        base = dict(id=f"{module_id}.w{len(tab['rows']) + 1}", kind="stat", layer_id=layer, layer_name=layer,
+                    title=str(title), field="", show_title=True)
+        return kinds.get("stat").make(base, aggregate="count")
+    monkeypatch.setattr(adapter, "create_row", row)
+    monkeypatch.setattr(adapter, "QgsProject", MagicMock())
+
+
+def tools(dock):  # noqa: F811 - the fixture
+    return modules_tools.ModuleTools(dock, MagicMock())
+
+
+def test_the_model_reads_each_dashboard_in_a_few_words(offers):
+    answer = modules_tools.offers_answer(offers)
+    assert [offer["title"] for offer in answer["proposed"]] == ["Places", "Stops"]
+    assert answer["proposed"][0] == {"title": "Places", "reason": "Key district_id", "duos": [
+        {"title": "Places", "above": "Choice", "below": "type, figures"},
+        {"title": "Visits", "above": "Choice", "below": "type, figures"}]}
+    # A link only guessed is confirmed in « + »: the card makes the duos without it, and the model is told
+    assert answer["proposed"][1]["duos"] == [{"title": "Stops", "above": "Choice", "below": "type, figures"}]
+    assert "+ button" in answer["proposed"][1]["guessed_link"]
+    assert "which one" in answer["note"] and "Do not repeat" in answer["note"]
+    assert all(word in answer["note"] for word in ("a duo", "above and one below", "single panel"))
+    assert len(str(answer)) < 1100
+
+
+def test_no_dashboard_to_offer_is_said_with_what_to_do_next():
+    answer = modules_tools.offers_answer([])
+    assert answer["proposed"] == [] and "create_module" in answer["reason"] and "note" not in answer
+    assert "Do not build again" in answer["reason"]  # none left to offer is also: the project has them already
+
+
+def test_create_makes_an_upper_and_a_lower_panel_for_each_duo(dock, offers, made):  # noqa: F811
+    panels, uppers = tools(dock).create_offered(offers, ("places", "visits", "stops"))
+    assert [(panel["title"], panel["place"]) for panel in panels] == [
+        ("Places", "bottom"), ("Places", "top"), ("Visits", "bottom"), ("Visits", "top"),
+        ("Stops", "bottom"), ("Stops", "top")]
+    assert uppers == [panel["id"] for panel in panels if panel["place"] == "top"]
+    assert model.duos(dock.saved["modules"]) == {upper: lower["id"] for upper, lower in zip(uppers, panels[::2])}
+    assert not any(panel.get("auto") for panel in panels), "a choice selects, Filter filters"
+    dock._fm_modules.save.assert_called_once()
+    assert dock.saved["modules"][0] == TAB  # the panel that was there
+    assert [[row["title"] for row in panel["rows"]] for panel in panels[:2]] == [["type", "Places"], ["Places"]]
+
+
+def test_a_panel_above_and_one_below_are_the_same_two_without_the_duo(dock, offers, made):  # noqa: F811
+    """2026-12-18: « je veux qu'on puisse avoir des panneaux en haut et en bas ou duo ou simple »."""
+    panels, uppers = tools(dock).create_offered(offers[:1], ("places", "visits"), form=ready_duos.APART)
+    assert [(panel["title"], panel["place"]) for panel in panels] == [
+        ("Places", "bottom"), ("Places", "top"), ("Visits", "bottom"), ("Visits", "top")]
+    assert uppers == [panels[1]["id"], panels[3]["id"]] and model.duos(dock.saved["modules"]) == {}
+
+
+def test_a_single_panel_holds_the_widgets_of_both_what_is_chosen_first(dock, offers, made):  # noqa: F811
+    panels, firsts = tools(dock).create_offered(offers, ("places", "visits", "stops"), form=ready_duos.SINGLE)
+    assert [(panel["title"], panel["place"]) for panel in panels] == [
+        ("Places", "bottom"), ("Visits", "bottom"), ("Stops", "bottom")]
+    assert firsts == [panel["id"] for panel in panels] and model.duos(dock.saved["modules"]) == {}
+    assert [row["title"] for row in panels[0]["rows"]] == ["Places", "type", "Places"]
+
+
+def test_a_single_panel_holds_no_more_than_a_panel_does(dock, made):  # noqa: F811
+    many = tuple(dict(kind="stat", layer="places", aggregate="count", title=f"n{number}") for number in range(9))
+    long = ready_duos.Offer(ready_duos.KEYS, ("Places",), (ready_duos.WHY_KEY, "id"),
+                            (ready_duos.Duo(("Places",), many, many),))
+    panels, _firsts = tools(dock).create_offered([long], ("places",), form=ready_duos.SINGLE)
+    assert [len(panel["rows"]) for panel in panels] == [model.MAX_ROWS]
+    dock.saved["modules"] = [dict(TAB)]  # else these figures are there already
+    assert [len(panel["rows"]) for panel in tools(dock).create_offered([long], ("places",))[0]] == [9, 9]
+
+
+def test_half_a_pair_is_none_whatever_the_form(dock, made):  # noqa: F811
+    lame = ready_duos.Duo(("Trees",), (dict(kind="pick", layer="gone", field="name", title="Trees"),),
+                          (dict(kind="stat", layer="places", aggregate="count", title="Places"),))
+    offer = ready_duos.Offer(ready_duos.KEYS, ("Places",), (ready_duos.WHY_KEY, "id"), (lame, duo("Places")))
+    for form in (ready_duos.DUO, ready_duos.APART):
+        panels, _firsts = tools(dock).create_offered([offer], ("places", "gone"), form=form)
+        assert [panel["title"] for panel in panels] == ["Places", "Places"], form
+    single, _firsts = tools(dock).create_offered([offer], ("places", "gone"), form=ready_duos.SINGLE)
+    assert [(panel["title"], len(panel["rows"])) for panel in single] == [("Places", 3)]  # no « Trees » of a count
+
+
+def figures(title, layer="places"):
+    """A duo of figures: what the stand-in rows of ``made`` are, so that the project is seen to show it."""
+    count = dict(kind="stat", layer=layer, aggregate="count", title=title)
+    return ready_duos.Duo((title,), (count,), (count,))
+
+
+def test_what_was_made_since_is_not_made_again(dock, made):  # noqa: F811
+    """Reviewed on 2026-12-18: two cards in the thread, or « + » then a card, and Create on the second one made the
+    same panels twice. A duo two offers share is made once."""
+    one = ready_duos.Offer(ready_duos.KEYS, ("Places",), (ready_duos.WHY_KEY, "id"), (figures("Places"),))
+    both = ready_duos.Offer(ready_duos.KEYS, ("All",), (ready_duos.WHY_KEY, "id"),
+                            (figures("Places"), figures("Visits", "visits")))
+    panels, _firsts = tools(dock).create_offered([one, both], ("places", "visits"))
+    assert [panel["title"] for panel in panels] == ["Places", "Places", "Visits", "Visits"]
+    with pytest.raises(ToolFailure, match="has these panels already"):
+        tools(dock).create_offered([both], ("places", "visits"), form=ready_duos.SINGLE)
+    assert len(dock.saved["modules"]) == 5
+    more = ready_duos.Offer(ready_duos.KEYS, ("More",), (ready_duos.WHY_KEY, "id"),
+                            (figures("Places"), figures("Stops", "stops")))
+    panels, _firsts = tools(dock).create_offered([more], ("places", "stops"))  # what is not there yet
+    assert [panel["title"] for panel in panels] == ["Stops", "Stops"]
+
+
+@pytest.mark.parametrize("form", [None, "", "DUO", "bogus"])
+def test_a_form_that_is_none_of_the_three_makes_duos(dock, offers, made, form):  # noqa: F811
+    panels, uppers = tools(dock).create_offered(offers[:1], ("places", "visits"), form=form)
+    assert model.duos(dock.saved["modules"]) == {upper: lower["id"] for upper, lower in zip(uppers, panels[::2])}
+    assert len(uppers) == 2
+
+
+def test_made_apart_a_link_left_by_a_panel_gone_makes_no_duo(dock, offers, made):  # noqa: F811
+    """A lower panel whose upper one went keeps its link: the panel made above with the same id is not its duo."""
+    dock.saved["modules"] = [dict(TAB, id="m1", place="bottom", duo="m3")]
+    panels, uppers = tools(dock).create_offered(offers[:1], ("places", "visits"), form=ready_duos.APART)
+    assert "m3" in [panel["id"] for panel in panels] and model.duos(dock.saved["modules"]) == {}
+    assert all("duo" not in panel for panel in dock.saved["modules"])
+
+
+def test_an_offer_on_a_layer_gone_is_refused(dock, offers, made):  # noqa: F811
+    with pytest.raises(ToolFailure, match="changed since"):
+        tools(dock).create_offered(offers, ("places", "stops"))
+    dock._fm_modules.save.assert_not_called()
+
+
+def test_a_layer_counted_beside_another_is_one_of_those_an_offer_reads(dock, made):  # noqa: F811
+    """The visits of a place, the places per district, the layers a spatial filter reaches: one of them gone, the
+    offer is no longer the one the card shows."""
+    widgets = (dict(kind="record", layer="places", title="Card", related=dict(layer="visits", fields=["day"])),
+               dict(kind="stat", layer="places", aggregate="per", per="districts", title="Per district"),
+               dict(kind="spatial", layer="places", targets=["trees"], title="Around"))
+    offer = ready_duos.Offer(ready_duos.KEYS, ("Places",), (ready_duos.WHY_KEY, "id"),
+                             (ready_duos.Duo(("Places",), widgets[:1], widgets[1:]),))
+    assert modules_tools.offer_layers(offer) == {"places", "visits", "districts", "trees"}
+    with pytest.raises(ToolFailure, match="changed since"):
+        tools(dock).create_offered([offer], ("places", "visits", "districts"))
+
+
+def test_the_ceiling_counts_two_panels_for_a_duo(dock, offers, made):  # noqa: F811
+    dock.saved["modules"] = [dict(TAB, id=f"m{n}") for n in range(1, model.MAX_MODULES - 2)]
+    with pytest.raises(ToolFailure, match="at most"):
+        tools(dock).create_offered(offers[:1], ("places", "visits"))  # two duos: four panels, three places left
+    dock._fm_modules.save.assert_not_called()
+    assert len(tools(dock).create_offered(offers[:1], ("places", "visits"), form=ready_duos.SINGLE)[0]) == 2
+    dock.saved["modules"] = [dict(TAB, id=f"m{n}") for n in range(1, model.MAX_MODULES - 2)]
+    assert len(tools(dock).create_offered(offers[1:], ("stops",))[0]) == 2
+
+
+def test_create_is_refused_while_the_layout_is_edited(dock, offers, made):  # noqa: F811
+    dock._fm_layout_editor.editing = True
+    with pytest.raises(ToolFailure, match="rearranging the panels"):
+        tools(dock).create_offered(offers, ("places", "visits", "stops"))
+    dock._fm_modules.save.assert_not_called()
+
+
+def test_panels_that_cannot_be_made_are_said_and_nothing_is_saved(dock, offers, monkeypatch):  # noqa: F811
+    def none(modules, duos, words=str, project=None, form=ready_duos.DUO):
+        raise model.ModuleError("None of these panels could be made from the layers as they are.")
+    monkeypatch.setattr(adapter, "panels", none)
+    with pytest.raises(ToolFailure, match="None of these panels"):
+        tools(dock).create_offered(offers, ("places", "visits", "stops"))
+    dock._fm_modules.save.assert_not_called()
