@@ -229,6 +229,49 @@ def test_a_choice_made_during_the_pass_is_saved_with_its_result_and_stays_on_scr
     assert len(passes.made) == 2
 
 
+def with_cards(passes):
+    """The results and the card of one layer in the panel, a line chosen in the results."""
+    choosers = importlib.import_module(PKG + ".core.modules.choosers")
+    ctrl, made = passes.ctrl, []
+    modules = ctrl.modules()
+    for kind in ("results", "record"):
+        entry = dict(id=model.new_row_id(modules[0]), kind=kind, layer_id="L", layer_name="Layer", title=kind,
+                     field="name")
+        made.append(support.kinds.get(kind).make(entry, key="id"))
+        modules = model.with_row(modules, "m1", made[-1])
+    made[0] = choosers.choose(made[0], "k1", "Café")
+    ctrl.save(model.replaced_row(modules, made[0]))
+    return choosers, made[0], made[1]
+
+
+def test_a_feature_chosen_during_the_pass_is_the_only_one_asked(passes):
+    """The results hold a line, the pass runs, and the card goes to another feature: saved with the result, the results
+    follow it as for a choice saved at once. The filter would keep what both chose, nothing."""
+    ctrl, tab = automatic(passes)
+    choosers, results, card = with_cards(passes)
+    tab = ctrl.tab("m1")
+
+    def chosen():
+        rows = {row["id"]: row.get("chosen") for row in passes.state.data[0]["rows"]}
+        return rows[results["id"]], rows[card["id"]]
+
+    choose(tab, 5)
+    _APP.processEvents()
+    (first,) = passes.made
+    tab.changed.emit(choosers.choose(card, "k2", "Port"))
+    assert chosen() == (["k1"], [])  # held
+    first.finish(applied=APPLIED)
+    assert chosen() == ([], ["k2"]) and not ctrl._held
+    _APP.processEvents()
+    assert len(passes.made) == 2
+    # Both clicked meanwhile: the last gesture is the one asked, whatever row was held first
+    tab.changed.emit(choosers.choose(results, "k3"))
+    tab.changed.emit(choosers.choose(card, "k4"))
+    tab.changed.emit(choosers.choose(results, "k5"))
+    passes.made[1].finish(applied=APPLIED)
+    assert chosen() == (["k5"], [])
+
+
 def test_a_newer_choice_is_never_overwritten_by_one_made_during_the_pass(passes):
     ctrl, tab = automatic(passes)
     choose(tab, 5)

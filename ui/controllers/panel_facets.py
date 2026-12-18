@@ -56,7 +56,11 @@ class PanelFacets:
     def turn(self) -> None:
         """Another refresh, or another choice: what was worked out for the last one is done again, the layers read
         stay."""
-        self._last.update(self._held)
+        for names, reading in self._held.items():
+            # A panel read with another mate since: its older reading is no longer what it shows
+            for stale in [other for other in self._last if set(other) & set(names)]:
+                del self._last[stale]
+            self._last[names] = reading
         self._held.clear()
         self._tables.turn()
 
@@ -100,8 +104,11 @@ class PanelFacets:
                      if any(model.section_key(name) == host_id for name in names)), None)
 
     def _shown(self, modules: List[dict]) -> List[Panel]:
-        tabs = [(module, self._panels.tab(module["id"])) for module in modules]
-        return [Panel(module["id"], tab.choices(), tab.picks(), module.get("applied") or {}, bool(module.get("auto")))
+        panels = self._panels
+        every = panels.modules()
+        tabs = [(module, panels.tab(module["id"])) for module in modules]
+        return [Panel(module["id"], tab.choices(), tab.picks(), module.get("applied") or {}, bool(module.get("auto")),
+                      tuple(panels._duos.of(module["id"], every)))
                 for module, tab in tabs if tab is not None]
 
     def _read(self, modules: List[dict], beside: List[dict]) -> Optional[Reading]:

@@ -902,7 +902,9 @@ class ModulesController(QObject):
         if self._feedback is not None and not result and before is not None and before.get("auto"):
             # A panel that applies by itself loses no choice to an operation under way: the row is saved when it is
             # over (with its result, ``_apply_report``), the last value of each row only, and its pass follows.
-            self._held.setdefault(module_id, {})[row["id"]] = model._copy(row)
+            held = self._held.setdefault(module_id, {})
+            held.pop(row["id"], None)  # in the order of the last gesture on each row (``_apply_report``)
+            held[row["id"]] = model._copy(row)
             return
         if not result:
             self._held.get(module_id, {}).pop(row["id"], None)  # the last gesture on a row wins
@@ -946,6 +948,8 @@ class ModulesController(QObject):
             self._auto_timer.start(0)
         if not before.get("auto"):  # it waits for Filter: the map shows what it would keep
             self._driver.select_waiting(tab.host_id(), store.layer_of(row))
+        else:  # it filters by itself: what the other panels wait for is selected with its new choice
+            self._driver.reselect()
 
     def _one_choice(self, modules, module_id, before, row):
         """The results and the cards of the duo that show the choice of ``row``, without the one they held: a feature
@@ -1533,6 +1537,8 @@ class ModulesController(QObject):
                     hosts.setdefault(layer.id(), (tab.host_id(), layer))
         for host_id, layer in hosts.values():  # once for a layer: the choices of both panels are crossed
             self._driver.select_waiting(host_id, layer)
+        # What the other panels wait for too: their choices count in these, and the operation emptied their selection
+        self._driver.reselect()
 
     def _release(self, canceled=False, failed=False):
         """The operation of the panel is over: the panel is free again.
@@ -1585,7 +1591,7 @@ class ModulesController(QObject):
             current = next((item for item in self.modules() if item["id"] == module_id), None)
             if current is None:
                 return
-            held, merged = self._held.get(module_id), False
+            held, merged, followed = self._held.get(module_id), False, set()
             # The charts clicked during the operation keep the choice they show: the result draws its own
             clicked = {row_id: tab.picks().get(row_id) for row_id in self._held_picks.pop(module_id, ())}
             self._saving_result = True
@@ -1613,10 +1619,17 @@ class ModulesController(QObject):
                     # The choices made during the operation, in the same save: no row is drawn back meanwhile.
                     try:
                         for row in held.values():
+                            before = next((item for item in modules if item["id"] == module_id), None)
                             modules = model.replaced_row(modules, row)
+                            # One feature asked by the results and the cards, as for a choice saved at once
+                            # (``_row_changed``): the last one clicked meanwhile
+                            for other in self._one_choice(modules, module_id, before, row):
+                                modules = model.replaced_row(modules, other)
+                                followed.add(other["id"])
                         merged = True
                     except model.ModuleError:
                         modules = model.with_module(self.modules(), updated)  # said when saved alone (``_release``)
+                        followed = set()
                 self.save(modules)
             finally:
                 self._saving_result = False
@@ -1629,6 +1642,11 @@ class ModulesController(QObject):
                 if current.get("auto") and saved is not None and settings(saved) != settings(updated):
                     self._tries.pop(module_id, None)
                     self._auto[module_id] = None  # its pass follows (``_release``)
+                for module in modules:  # so does that of the panel it works with, whose card follows the choice
+                    if (module.get("auto") and module["id"] != module_id
+                            and any(item["id"] in followed for item in module["rows"])):
+                        self._tries.pop(module["id"], None)
+                        self._auto[module["id"]] = None
         from ...adapters.modules.panel_pass import CANCELED, LINKED_EDITED, REFUSED, TOO_MANY_KEYS
         left = [name for name, reason in report.skipped.items() if reason not in built_on]
         linked = {reason: [name for name, why in report.skipped.items() if why == reason]
