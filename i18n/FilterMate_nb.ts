@@ -20980,6 +20980,116 @@ Den kommer fra {1}, kontrolleres mot SHA-256 og legges i QGIS-profilen din. Den 
         <source>Reset the layout of the window</source>
         <translation>Tilbakestill vinduets oppsett</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="320"/>
+        <source>Dashboard</source>
+        <translation>Dashbord</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="320"/>
+        <source>The panels of the window, to work with</source>
+        <translation>Panelene i vinduet, til arbeid</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="321"/>
+        <source>Relations</source>
+        <translation>Relasjoner</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="321"/>
+        <source>The layers the panels of the project read, their links, and what each widget chooses or shows</source>
+        <translation>Lagene panelene i prosjektet leser, koblingene deres, og hva hver widget velger eller viser</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="54"/>
+        <source>No panel yet</source>
+        <translation>Ingen paneler ennå</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="54"/>
+        <source>The panels of the project and the layers they read are drawn here.</source>
+        <translation>Panelene i prosjektet og lagene de leser tegnes her.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="56"/>
+        <source>What the panels read</source>
+        <translation>Hva panelene leser</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="57"/>
+        <source>Click a widget to see the layers it reads and those that follow its choice.</source>
+        <translation>Klikk på en widget for å se lagene den leser og de som følger valget.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="62"/>
+        <source>{widget} shows</source>
+        <translation>{widget} viser</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="63"/>
+        <source>It reads {layers} and changes nothing.</source>
+        <translation>Den leser {layers} og endrer ingenting.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="65"/>
+        <source>{widget} chooses in {layer}</source>
+        <translation>{widget} velger i {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="66"/>
+        <source>Follow: {layers}.</source>
+        <translation>Følger: {layers}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="66"/>
+        <source>No other layer follows.</source>
+        <translation>Ingen andre lag følger.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="113"/>
+        <source>chooses</source>
+        <translation>velger</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="113"/>
+        <source>shows</source>
+        <translation>viser</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="113"/>
+        <source>link of the project</source>
+        <translation>lenke i prosjektet</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="222"/>
+        <source>key</source>
+        <translation>nøkkel</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="271"/>
+        <source>{panel}, bottom</source>
+        <translation>{panel}, nederst</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="271"/>
+        <source>{panel}, top</source>
+        <translation>{panel}, øverst</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="180"/>
+        <source>{widget}: {kind} on {layer}</source>
+        <translation>{widget}: {kind} på {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="288"/>
+        <source>key {field}</source>
+        <translation>nøkkel {field}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="292"/>
+        <source>{child}.{child_field} holds {parent}.{parent_field}</source>
+        <translation>{child}.{child_field} inneholder {parent}.{parent_field}</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

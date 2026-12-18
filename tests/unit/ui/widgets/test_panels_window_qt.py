@@ -151,6 +151,70 @@ def test_a_column_holds_the_page_itself_under_its_title_and_gives_it_back(lone_w
     assert window.members == ["module_m3", "module_m2"] and window.take("module_m1") is None
 
 
+def test_the_two_tabs_show_the_dashboard_or_the_map_of_the_relations(lone_window):
+    window, pages = lone_window
+    window.add("module_m1", pages["module_m1"])
+    window.resize(1200, 600)
+    window.show()
+    _flush()
+    assert window.tab() == "dashboard" and window.tab_buttons["dashboard"].isChecked()
+    assert window.pages.currentWidget() is window.stack and window.legend.isHidden()
+    assert all(not button.isHidden() for button in window.layout_buttons.values())
+    window.tab_buttons["relations"].click()
+    _flush()
+    assert window.tab() == "relations" and window.tab_buttons["relations"].isChecked()
+    assert not window.tab_buttons["dashboard"].isChecked()
+    assert window.pages.currentWidget() is window.relations and window.relations.isVisible()
+    assert window.legend.isVisible() and window.more_button.isHidden()
+    assert all(button.isHidden() for button in window.layout_buttons.values())
+    # The map changes nothing: the actions on the panels and what waits for Filter are those of the dashboard
+    assert all(button.isHidden() for button in window.action_buttons.values()) and window.notes.isHidden()
+    assert window.legend.geometry().right() > window.bar.width() - 60  # its legend at the right of the banner
+    assert window.page("module_m1") is pages["module_m1"]  # its panels stay where they are under the map
+    window.set_layout("columns")  # columns or zones decided under the map: its menu stays out of the banner
+    window.set_layout("zones")
+    _flush()
+    assert window.more_button.isHidden() and window.tab() == "relations"
+    window.show_tab("dashboard")
+    _flush()
+    assert window.tab() == "dashboard" and window.legend.isHidden() and not window.relations.isVisible()
+    assert all(button.isVisible() for button in window.layout_buttons.values())
+    assert all(button.isVisible() for button in window.action_buttons.values()) and window.notes.isVisible()
+    assert window.more_button.isVisible() == window.shows_zones() and window.tab_gap.isHidden()
+
+
+def test_the_name_of_the_window_leaves_the_banner_to_its_tabs_when_it_is_narrow(lone_window, window_module):
+    window, pages = lone_window
+    window.add("module_m1", pages["module_m1"])
+    window.resize(window_module.HEADING_FROM, 500)
+    window.show()
+    _flush()
+    assert window.heading.isVisible() and window.windowTitle() == window.heading.text()
+    window.resize(window_module.HEADING_FROM - 1, 500)
+    _flush()
+    assert window.heading.isHidden() and all(tab.isVisible() for tab in window.tab_buttons.values())
+    window.resize(window_module.HEADING_FROM + 200, 500)
+    _flush()
+    assert window.heading.isVisible()
+
+
+def test_a_tab_is_cut_rather_than_widen_the_banner(lone_window):
+    window, pages = lone_window
+    window.add("module_m1", pages["module_m1"])
+    tabs = window.tab_buttons
+    least = window.bar.minimumSizeHint().width()
+    assert all(tab.minimumSizeHint().width() <= tab.LEAST < tab.sizeHint().width() for tab in tabs.values())
+    window.resize(least + 400, 400)
+    window.show()
+    _flush()
+    assert [tab.shown_text() for tab in tabs.values()] == ["Dashboard", "Relations"]
+    window.resize(least, 400)  # as narrow as its banner lets it be
+    _flush()
+    assert all(tab.shown_text().endswith("\u2026") and tab.shown_text() != tab.text() for tab in tabs.values())
+    assert all(tab.toolTip() for tab in tabs.values())
+    tabs["relations"].grab()  # drawn cut without a fault
+
+
 def test_a_long_title_is_cut_rather_than_widen_its_column(lone_window):
     window, pages = lone_window
     for key in ("module_m3", "module_m1", "module_m2"):
@@ -421,6 +485,55 @@ def test_closed_by_the_application_its_panels_stay_and_it_comes_back(setup):
     assert not window.isVisible() and panels.windowed() == KEYS
     _flush()
     assert panels.windowed() == KEYS and window.isVisible() and main.isVisible()
+
+
+def test_a_panel_asked_for_brings_the_dashboard_back_over_the_map_of_the_relations(setup):
+    panels, dock, _main, _remembered = setup
+    assert panels.to_window("module_m1")
+    window = panels._panels_window
+    window.show_tab("relations")
+    panels.raise_panel("module_m1")  # opened by the agent, a session, a project: the user keeps the map
+    assert window.tab() == "relations"
+    panels.raise_panel("module_m1", by_user=True)  # its chip clicked
+    assert window.tab() == "dashboard"
+    window.show_tab("relations")
+    assert panels.to_window("module_m2")  # another panel sent to the window, from its menu
+    assert window.tab() == "dashboard"
+    window.show_tab("relations")
+    panels.show_dashboard("module_m3")  # a layout session on a panel of the dock: the window keeps its map
+    assert window.tab() == "relations"
+    panels.show_dashboard("module_m2")  # on one of its panels: its rows in view
+    assert window.tab() == "dashboard"
+    window.show_tab("relations")
+    dock.close()  # the window goes with the dock
+    _flush()
+    assert not window.isVisible() and window.tab() == "relations"
+    panels.raise_panel("module_m1", by_user=True)  # asked for meanwhile: on its panels when the dock is back
+    assert window.tab() == "dashboard"
+    dock.show()
+    _flush()
+    assert window.isVisible() and window.tab() == "dashboard"
+    window.show_tab("relations")
+    for key in ("module_m1", "module_m2"):
+        panels.attach(key)
+    assert not window.isVisible() and window.tab() == "dashboard"  # emptied: on its panels the next time
+
+
+def test_over_the_map_of_the_relations_the_keys_of_the_panels_act_on_none(setup, monkeypatch):
+    panels, dock, _main, _remembered = setup
+    assert panels.to_window("module_m1")
+    window = panels._panels_window
+    window.set_layout("columns")
+    inside = [window.tab_buttons["relations"]]
+    monkeypatch.setattr(QtWidgets.QApplication, "focusWidget", staticmethod(lambda: inside[0]))
+    assert panels.zones_focus() is False  # its columns: Ctrl+Z, Ctrl+Y and Ctrl+Shift+E as in the dock
+    window.show_tab("relations")
+    assert panels.zones_focus() is None  # over the map, which changes nothing: on no panel
+    inside[0] = dock
+    assert panels.zones_focus() is False  # the keyboard elsewhere: as in the dock
+    window.show_tab("dashboard")
+    inside[0] = window.tab_buttons["relations"]
+    assert panels.zones_focus() is False
 
 
 def test_activated_the_window_decides_nothing_and_it_shows_without_the_focus(setup):

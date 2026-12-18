@@ -4,6 +4,13 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The window of panels has two tabs. "Dashboard" is the window as it was. "Relations" draws what the panels of the
+  project read: each pair of panels across the map, the upper one at the left and the lower one at the right, and
+  between them the layers in a column, each under the one it is linked to, with its features, the fields read and the
+  key of each link. A line in the accent colour, its tip at the layer, goes from a widget that chooses there, and
+  from a spatial filter to each layer it filters; a grey one, its tip at the widget, from one that only shows. A
+  widget clicked says which layers follow its choice, as the panels work it out, and the rest fades. The map changes
+  nothing: the actions of the banner give way to its legend.
 - Custom panels filter rasters. A raster of one band (heights, a land cover) takes a range of its values, over the bars
   of its pixels, or the classes of its legend with their names, their colours and the area of each. Filter, Unfilter,
   Undo and Redo serve it with the other layers of the panel, the project keeps its filter, and the band says the area

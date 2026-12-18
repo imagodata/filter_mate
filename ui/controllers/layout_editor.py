@@ -1317,7 +1317,10 @@ class LayoutEditor(QObject):
     def begin_panel(self, host):
         if host not in self.hosts and host != "exploring":
             return False
+        shown = getattr(getattr(self.dock, "_fm_panels", None), "show_dashboard", None)
         if self.editing and self.editing_host == host:
+            if callable(shown):
+                shown(host)
             return True
         if not self._may_edit():  # before the session that is open is closed and the section opened
             return False
@@ -1331,6 +1334,8 @@ class LayoutEditor(QObject):
         if not self.begin():
             self.editing_host = None
             return False
+        if callable(shown):
+            shown(host)  # in the panels window, its rows in view: not under the map of the relations
         self._update_inspector()
         self._place_edit_ui()
         return True

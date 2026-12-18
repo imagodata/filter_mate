@@ -700,6 +700,7 @@ def zones_checks(scope):
     # What the user sets over the automatic arrangement: kept with the project, through the columns and back,
     # automatic again from the banner.
     zones, holder = adjust_checks(dict(scope, project=project, holder=holder, zones=zones, mixed=mixed))
+    relations_checks(dict(scope, project=project, holder=holder, zones=zones, mixed=mixed))
 
     # Back to the dock: every row in its place, with its margin button.
     m_tab = modules.tab(mixed)
@@ -723,6 +724,100 @@ def zones_checks(scope):
         (view[0].objectName(), view[0].isHidden()) for view in m_tab._views.values()])
     modules.delete(mixed)
     settle(1000)
+
+
+def relations_checks(scope):
+    """The second tab of the window: the map of what the panels of the project read, which changes nothing."""
+    from filter_mate.ui.widgets.row_controls import number_text
+    names = ("project", "modules", "holder", "zones", "shot", "filters", "counter", "pie", "mixed", "row_id")
+    project, modules, holder, zones, shot, filters, counter, pie, mixed, row_id = (scope[name] for name in names)
+    layer = project.mapLayersByName("places")[0]  # the one of the project opened last
+    tiles = [row for _panel, row in zones._arranged["tiles"]]
+    subset = layer.subsetString()
+    panels, lender = scope["dock"]._fm_panels, zones.lenders()[0]
+    check("what holds the two tabs takes no room from the dashboard", holder.stack.geometry() == holder.pages.rect(),
+          (holder.stack.geometry(), holder.pages.rect()))
+    check("the zones show their panels", zones.in_view(lender) is True)
+    QTest.mouseClick(holder.tab_buttons["relations"], Qt.MouseButton.LeftButton)
+    settle(800)
+    least = holder.minimumSizeHint().width()  # over the map, no widget clicked
+    page, banner = holder.relations, holder.action_buttons
+    drawn = page.map
+    check("the tab « Relations » shows the map in the place of the panels", holder.tab() == "relations"
+          and page.isVisible() and not holder.stack.isVisible(), holder.tab())
+    check("the banner shows its legend, not the actions on the panels nor their layout", holder.legend.isVisible()
+          and not any(button.isVisible() for button in banner.values()) and not holder.notes.isVisible()
+          and not any(button.isVisible() for button in holder.layout_buttons.values())
+          and not holder.more_button.isVisible())
+    check("a band for each panel of the project", sorted(drawn.band_labels) == sorted(
+        module["id"] for module in modules.modules()), sorted(drawn.band_labels))
+    wanted = {(filters, row_id(filters, "Types")), (counter, row_id(counter, "Count")), (pie, row_id(pie, "Pie")),
+              (mixed, row_id(mixed, "Bars")), (mixed, row_id(mixed, "Old ones"))}
+    check("a row for each of their widgets", wanted <= set(drawn.node_buttons), sorted(drawn.node_buttons))
+    card = drawn.cards.get(layer.id())
+    check("the layer they read is one card, with its features and the fields read", card is not None
+          and list(drawn.cards) == [layer.id()] and card.name.text() == layer.name()
+          and card.figure.text() == number_text(layer.featureCount()) and {"type", "old"} <= set(card.fields),
+          (list(drawn.cards), card and (card.figure.text(), sorted(card.fields))))
+    check("one layer: no link", not drawn.pills and not drawn.plan.bonds)
+    check("the padding of the frames of the dock does not reach the map", page.geometry() == holder.pages.rect()
+          and page.area.contentsRect() == page.area.rect() and card.contentsRect().adjusted(-1, -1, 1, 1) == card.rect()
+          and card.name.contentsRect() == card.name.rect() and page.title.contentsRect() == page.title.rect(),
+          (page.geometry(), holder.pages.rect(), page.area.contentsRect(), card.contentsRect(), card.rect()))
+    check("under the map, the zones show no panel: nothing is read for them", zones.active
+          and zones.in_view(lender) is False)
+    check("the map holds in the window without a scroll bar across", drawn.width() <= page.area.viewport().width()
+          and not page.area.horizontalScrollBar().isVisible(), (drawn.width(), page.area.viewport().width()))
+    check("everything is in the map: no row over another, none outside", all(
+        drawn.rect().contains(button.geometry()) for button in drawn.node_buttons.values())
+        and not [(one.objectName(), other.objectName()) for one in drawn.node_buttons.values()
+                 for other in drawn.node_buttons.values() if one is not other
+                 and one.geometry().intersects(other.geometry())])
+    shot("relations.png")
+    chosen = (filters, row_id(filters, "Types"))
+    QTest.mouseClick(drawn.node_buttons[chosen], Qt.MouseButton.LeftButton)
+    settle(300)
+    check("a widget clicked says where it chooses", (page.title.text(), page.words.text()) == (
+        "Types chooses in places", "No other layer follows."), (page.title.text(), page.words.text()))
+    check("the other widgets fade, its layer stays", drawn.node_buttons[chosen].isChecked()
+          and all(button.graphicsEffect() is not None for key, button in drawn.node_buttons.items() if key != chosen)
+          and card.graphicsEffect() is None and card.property("fm_touched") is True)
+    shot("relations_widget.png")
+    shown = (counter, row_id(counter, "Count"))
+    QTest.mouseClick(drawn.node_buttons[shown], Qt.MouseButton.LeftButton)
+    settle(300)
+    check("a count only shows", (page.title.text(), page.words.text()) == (
+        "Count shows", "It reads places and changes nothing."), (page.title.text(), page.words.text()))
+    QTest.mouseClick(drawn.node_buttons[shown], Qt.MouseButton.LeftButton)
+    settle(300)
+    check("clicked again, the whole map is back", drawn.focus() is None and page.title.text() == "What the panels read"
+          and all(button.graphicsEffect() is None for button in drawn.node_buttons.values()))
+    check("the map changed nothing", layer.subsetString() == subset, (layer.subsetString(), subset))
+    QTest.mouseClick(drawn.node_buttons[chosen], Qt.MouseButton.LeftButton)
+    settle(300)
+    check("the window is no wider for what a widget clicked says", holder.minimumSizeHint().width() == least,
+          (holder.minimumSizeHint().width(), least))
+    key = list(holder.members)[0]
+    panels.raise_panel(key)  # a section opened by the agent, a session, a project
+    settle(300)
+    check("a panel opened by something else than the user leaves the map in view", holder.tab() == "relations")
+    panels.raise_panel(key, by_user=True)  # its chip clicked in the dock
+    settle(500)
+    check("a panel asked for by the user brings the dashboard back", holder.tab() == "dashboard"
+          and holder.stack.isVisible() and zones.in_view(lender) is True, holder.tab())
+    QTest.mouseClick(holder.tab_buttons["relations"], Qt.MouseButton.LeftButton)
+    settle(500)
+    check("the map comes back with the widget that was clicked", holder.tab() == "relations"
+          and drawn.focus() is not None and drawn.focus().row == chosen[1], drawn.focus())
+    drawn.click(None)
+    QTest.mouseClick(holder.tab_buttons["dashboard"], Qt.MouseButton.LeftButton)
+    settle(800)
+    check("back on the dashboard, the zones are as they were", holder.tab() == "dashboard" and zones.active
+          and holder.shows_zones() and holder.stack.isVisible() and not page.isVisible()
+          and [row for _panel, row in zones._arranged["tiles"]] == tiles, holder.tab())
+    check("with the actions of the banner and the layout of the zones", not holder.legend.isVisible()
+          and all(button.isVisible() for button in banner.values()) and holder.notes.isVisible()
+          and all(button.isVisible() for button in holder.layout_buttons.values()) and holder.more_button.isVisible())
 
 
 def review_checks(scope):

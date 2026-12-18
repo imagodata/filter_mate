@@ -1,0 +1,504 @@
+"""The map of the relations: the layers the panels read, their links, each widget wired to what it reads."""
+import itertools
+import random
+
+import pytest
+
+from core.modules import relations_map
+from core.modules.facets import Criterion, Facets, Link, ancestors
+from core.modules.relations_map import BOTTOM, TOP, build, carried, followed, least_width, place, reach, touched
+
+pytestmark = pytest.mark.unit
+
+NAMES = {"D": "Districts", "P": "Places", "V": "Visits", "T": "Trees"}
+LINKS = [Link("D", "id", "P", "district"), Link("P", "id", "V", "place")]
+
+
+def links_of(layers):
+    return [link for link in LINKS if link.parent in layers and link.child in layers]
+
+
+def row(number, kind, layer, field="", module="m1", **more):
+    return dict(id=f"{module}.w{number}", kind=kind, layer_id=layer, layer_name=NAMES.get(layer, layer), title=f"W{number}",
+                field=field, **more)
+
+
+def panels():
+    return [
+        dict(id="m1", title="Places", place=TOP, rows=[row(1, "values", "D", "name"), row(2, "stat", "P")]),
+        dict(id="m2", title="Kinds", place=BOTTOM, duo="m1",
+             rows=[row(1, "chart", "P", "type", "m2"), row(2, "range", "P", "stars", "m2")]),
+        dict(id="m3", title="Visits", place=BOTTOM,
+             rows=[row(1, "values", "V", "status", "m3"), row(2, "stat", "V", module="m3"),
+                   row(3, "stat", "V", module="m3")]),
+        dict(id="m4", title="Gone", place=TOP, rows=[row(1, "stat", "X", module="m4"),
+                                                      dict(id="m4.w2", kind="unknown", layer_id="P")]),
+    ]
+
+
+def drawn():
+    return build(panels(), {"m1": "m2"}, NAMES, links_of)
+
+
+def test_a_duo_is_a_band_its_upper_panel_first_and_a_panel_alone_keeps_its_side():
+    found = drawn()
+    assert [(top and top.panel, low and low.panel) for top, low in found.duos] == [
+        ("m1", "m2"), (None, "m3"), ("m4", None)]
+    assert [band.title for band in found.bands()] == ["Places", "Kinds", "Visits", "Gone"]
+    assert found.node("m4", "m4.w1") is None and not found.duos[2][0].nodes  # a layer gone, a kind unknown: not drawn
+
+
+def test_what_is_chosen_on_the_map_has_no_widget_and_no_row():
+    found = build([dict(id="m1", title="A", place=TOP, rows=[
+        row(1, "values", "P", "type"), dict(id="m1.w2", kind="map_choice", layer_id="P", field="id", chosen=[1, 2]),
+        dict(id="m1.w3", kind="map_zone", layer_id="P", wkt="", area=0)])], {}, NAMES, links_of)
+    assert [node.row for node in found.bands()[0].nodes] == ["m1.w1"]
+
+
+def test_a_widget_says_what_it_reads_and_whether_it_chooses():
+    found = drawn()
+    chosen, shown = found.node("m1", "m1.w1"), found.node("m1", "m1.w2")
+    assert (chosen.layer, chosen.field, chosen.acts) == ("D", "name", True)
+    assert (shown.layer, shown.field, shown.acts) == ("P", "", False)
+    card = build([dict(id="m1", title="A", place=TOP, rows=[
+        row(1, "record", "P", key="id", related=dict(layer_id="V", layer_name="Visits", fields=["day"]))])],
+        {}, NAMES, links_of).node("m1", "m1.w1")
+    assert card.field == "id" and card.also == ("V",)
+    count = build([dict(id="m1", title="A", place=TOP, rows=[row(1, "stat", "P", "stars", aggregate="count"),
+                                                               row(2, "stat", "P", "stars", aggregate="mean"),
+                                                               row(3, "stat", "P", data_expression='"stars" * 2')])],
+                  {}, NAMES, links_of)
+    assert [node.field for node in count.bands()[0].nodes] == ["", "stars", '"stars" * 2']  # a count reads no field
+    gone = build([dict(id="m1", title="A", place=TOP, rows=[
+        row(1, "record", "P", key="id", related=dict(layer_id="X", layer_name="Gone", fields=["day"]))])],
+        {}, NAMES, links_of).node("m1", "m1.w1")
+    assert gone.also == ()  # the other layer is gone: the card still reads its own
+
+
+def test_the_layers_come_each_after_those_above_it_with_the_fields_read():
+    found = drawn()
+    assert [card.layer for card in found.cards] == ["D", "P", "V"]  # no tree is read: not drawn
+    places = found.cards[1]
+    assert places.name == "Places"
+    assert [(field.name, field.kinds, field.key) for field in places.fields] == [
+        ("district", (), True), ("id", (), True), ("type", ("chart",), False), ("stars", ("range",), False)]
+    assert [(field.name, field.key) for field in found.cards[0].fields] == [("id", True), ("name", False)]
+    assert set(found.links) == set(LINKS)
+
+
+def test_each_duo_is_about_the_layer_most_of_its_widgets_read():
+    assert drawn().subjects == {"m1": "P", "m2": "P", "m3": "V", "m4": ""}
+
+
+def test_a_choice_leads_to_the_layers_under_it_and_up_to_the_subject_of_its_duo():
+    assert reach("D", "P", LINKS) == ["P", "V"]
+    assert reach("P", "P", LINKS) == ["V"]  # a place chosen hides no district
+    assert reach("V", "P", LINKS) == ["P"]  # the places that have a visit chosen
+    assert reach("V", "V", LINKS) == [] and reach("V", "D", LINKS) == ["D", "P"]
+    assert reach("T", "P", LINKS) == []
+    found = drawn()
+    assert touched(found, found.node("m1", "m1.w1")) == ["D", "P", "V"]  # those that follow, as the map shows them
+    assert touched(found, found.node("m1", "m1.w2")) == ["P"]  # it only shows
+    assert touched(found, found.node("m3", "m3.w1")) == ["V"]
+
+
+def test_a_layer_a_widget_only_tells_of_does_not_follow_its_choice():
+    found = build([dict(id="m1", title="A", place=TOP, rows=[
+        row(1, "record", "P", key="id", related=dict(layer_id="T", layer_name="Trees", fields=["kind"])),
+        row(2, "stat", "V")])], {}, NAMES, links_of)
+    card = found.node("m1", "m1.w1")
+    assert touched(found, card) == ["P", "T", "V"]  # it reads the places and their trees, the visits follow
+    assert followed(found, card) == ["V"]  # the trees are shown, whatever is chosen
+    assert followed(found, found.node("m1", "m1.w2")) == []  # it only shows
+
+
+def test_a_choice_rises_to_every_layer_above_its_own_but_those_above_the_subject():
+    # The visits hold the key of a place and that of a guide; the guides have their languages
+    links = LINKS + [Link("G", "id", "V", "guide"), Link("G", "id", "Q", "guide")]
+    assert reach("V", "P", links) == ["P", "G", "Q"]  # the places and the guides of the visits chosen, their languages
+    assert reach("P", "P", links) == ["V"]  # the visits of the places chosen; a guide keeps all of them
+    assert reach("G", "P", links) == ["V", "Q"]
+    assert reach("V", "X", [Link("G", "id", "V", "guide")]) == ["G"]  # a subject no link reaches: it rises all the same
+    names = dict(NAMES, G="Guides", Q="Languages")
+    found = build([dict(id="m1", title="A", place=TOP, rows=[row(1, "stat", "P"), row(2, "stat", "G"), row(3, "stat", "Q"),
+                                                              row(4, "values", "V", "status")])], {}, names,
+                  lambda layers: [link for link in links if link.parent in layers and link.child in layers])
+    status = found.node("m1", "m1.w4")
+    assert found.subjects == {"m1": "P"} and followed(found, status) == ["P", "G", "Q"]
+    assert carried(found, status) == {links[1], links[2], links[3]}  # not the link of the districts
+
+
+def engine_follows(layer, subject, links, layers, picker):
+    """The layers the panels restrict for a choice made in ``layer``, by the features themselves."""
+    ids = {name: frozenset(range(6)) for name in layers}
+    data = {name: {"id": {feature: feature for feature in range(6)}} for name in layers}
+    for link in links:
+        data[link.child].setdefault(link.child_field, {feature: picker.randrange(6) for feature in range(6)})
+    facets = Facets(ids, links, lambda name, field: data[name][field], [Criterion("w", layer, frozenset({0}))], subject)
+    return {name for name in layers if name != layer and facets.kept(name) is not None}
+
+
+def test_the_layers_that_follow_a_choice_are_those_the_panels_restrict():
+    picker = random.Random(5)
+    seen = 0
+    for _run in range(600):
+        layers = list("ABCDE"[:picker.randint(2, 5)])
+        links = []
+        for _link in range(picker.randint(1, 5)):
+            parent, child = picker.sample(layers, 2)
+            links.append(Link(parent, "id", child, "k" + parent))
+        links = list(dict.fromkeys(links))
+        for layer, subject in itertools.product(layers, layers):
+            assert set(reach(layer, subject, links, layers)) == engine_follows(layer, subject, links, layers, picker), (
+                links, layer, subject)
+            seen += 1
+    assert seen > 5000
+
+
+def test_a_spatial_filter_filters_its_targets_by_where_they_stand_and_its_duo_follows_no_link():
+    names = dict(NAMES, B="Buildings", R="Roads")
+    spatial = dict(id="m1.w1", kind="spatial", layer_id="D", title="Zone", mode="multiple_selection", key="id",
+                   chosen=[1], targets=[dict(layer_id="B", layer_name="Buildings"), dict(layer_id="R", layer_name="Roads"),
+                                        dict(layer_id="X", layer_name="Gone")])
+    panels_of = lambda *rows: [dict(id="m1", title="A", place=TOP, rows=list(rows)),  # noqa: E731
+                               dict(id="m2", title="B", place=BOTTOM, rows=[row(1, "values", "P", "type", "m2")])]
+    found = build(panels_of(spatial, row(2, "stat", "V")), {"m1": "m2"}, names, links_of)
+    zone = found.node("m1", "m1.w1")
+    assert (zone.acts, zone.also, zone.targets) == (True, (), ("B", "R"))  # a layer gone is not drawn
+    assert followed(found, zone) == ["B", "R"] and touched(found, zone) == ["D", "B", "R"]
+    assert carried(found, zone) == set()  # by where they stand: no link is followed
+    assert found.apart == {"m1", "m2"}  # QGIS alone reads the duo: what its other widgets choose follows no link
+    assert followed(found, found.node("m2", "m2.w1")) == [] and carried(found, found.node("m2", "m2.w1")) == set()
+    wires = {wire.layer: wire for wire in place(found, 1200).wires if wire.row == "m1.w1"}
+    assert sorted(wires) == ["B", "D", "R"] and all(wire.acts for wire in wires.values())
+    # Switched off, it filters nothing: it says what it would read, and the duo follows its links again
+    off = build(panels_of(dict(spatial, on=False), row(2, "stat", "V")), {"m1": "m2"}, names, links_of)
+    zone = off.node("m1", "m1.w1")
+    assert (zone.acts, zone.also, zone.targets) == (False, ("B", "R"), ()) and followed(off, zone) == []
+    assert off.apart == frozenset() and followed(off, off.node("m2", "m2.w1")) == ["V"]
+    assert not any(wire.acts for wire in place(off, 1200).wires if wire.row == "m1.w1")
+    # One that chooses nothing yet leaves the duo to the links
+    idle = build(panels_of(dict(spatial, chosen=[]), row(2, "stat", "V")), {"m1": "m2"}, names, links_of)
+    assert idle.apart == frozenset() and followed(idle, idle.node("m2", "m2.w1")) == ["V"]
+
+
+def test_a_duo_is_about_what_the_panels_find_with_the_widgets_the_map_does_not_draw():
+    # Only widgets that lead to others: the lowest of the layers chosen in, the one chosen on the map too
+    rows = [row(1, "values", "D", "name"), dict(id="m1.w2", kind="map_choice", layer_id="P", field="id", chosen=[1])]
+    found = build([dict(id="m1", title="A", place=TOP, rows=rows)], {}, NAMES, links_of)
+    assert [node.row for node in found.bands()[0].nodes] == ["m1.w1"] and found.subjects == {"m1": "P"}
+    # A raster is read, and no duo is about it: the panels filter the layers of features
+    names = dict(NAMES, X="Relief")
+    rows = [row(1, "stat", "X"), row(2, "stat", "X"), row(3, "stat", "P")]
+    panel = [dict(id="m1", title="A", place=TOP, rows=rows)]
+    assert build(panel, {}, names, links_of).subjects == {"m1": "X"}
+    assert build(panel, {}, names, links_of, filtered=["D", "P", "V", "T"]).subjects == {"m1": "P"}
+
+
+def overlap(one, other):
+    return (one[0] < other[0] + other[2] and other[0] < one[0] + one[2]
+            and one[1] < other[1] + other[3] and other[1] < one[1] + one[3])
+
+
+@pytest.mark.parametrize("width", [0, relations_map.LEAST_WIDTH, 1100, 1900])
+def test_nothing_of_the_map_stands_on_anything_else(width):
+    found = drawn()
+    plan = place(found, width)
+    wide, tall = plan.size
+    assert wide == max(width, relations_map.LEAST_WIDTH)
+    boxes = [*plan.bands.values(), *plan.cards.values()]
+    assert all(x >= 0 and y >= 0 and x + w <= wide and y + h <= tall for x, y, w, h in boxes), (plan.size, boxes)
+    assert not [(one, other) for index, one in enumerate(boxes) for other in boxes[index + 1:] if overlap(one, other)]
+    assert plan.bands["m1"][0] < plan.cards["P"][0] < plan.bands["m2"][0]  # upper panel, layers, lower panel
+    assert plan.bands["m1"][1] == plan.bands["m2"][1] and plan.bands["m1"][3] == plan.bands["m2"][3]  # one band
+    assert plan.bands["m3"][0] == plan.bands["m2"][0] and plan.bands["m4"][0] == plan.bands["m1"][0]  # alone: its side
+    assert plan.cards["D"][1] < plan.cards["P"][1] < plan.cards["V"][1]
+    assert len({card[0] for card in plan.cards.values()}) == 1  # one column
+    for (panel, _row), (x, y, w, h) in plan.nodes.items():
+        band = plan.bands[panel]
+        assert band[0] < x and x + w < band[0] + band[2] and band[1] < y and y + h <= band[1] + band[3]
+
+
+def test_a_wire_goes_from_the_side_of_its_widget_to_the_field_it_reads():
+    found = drawn()
+    plan = place(found, 1200)
+    wires = {(wire.panel, wire.row): wire for wire in plan.wires}
+    assert set(wires) == {("m1", "m1.w1"), ("m1", "m1.w2"), ("m2", "m2.w1"), ("m2", "m2.w2"), ("m3", "m3.w1"),
+                          ("m3", "m3.w2"), ("m3", "m3.w3")}
+    left, right = wires["m1", "m1.w1"], wires["m2", "m2.w1"]
+    node, field = plan.nodes["m1", "m1.w1"], plan.fields["D", "name"]
+    assert left.start == (node[0] + node[2], node[1] + node[3] // 2)
+    assert left.end == (field[0], field[1] + field[3] // 2) and left.acts
+    card, field = plan.cards["P"], plan.fields["P", "type"]
+    assert right.start[0] == plan.nodes["m2", "m2.w1"][0] and right.end == (card[0] + card[2], field[1] + field[3] // 2)
+    count = wires["m1", "m1.w2"]  # the features of the layer: to its head
+    assert plan.cards["P"][1] < count.end[1] < plan.cards["P"][1] + relations_map.CARD_HEAD and not count.acts
+
+
+def test_a_widget_that_tells_of_another_layer_has_a_wire_to_it_too_which_only_shows_it():
+    found = build([dict(id="m1", title="A", place=TOP, rows=[
+        row(1, "record", "P", key="id", related=dict(layer_id="V", layer_name="Visits", fields=["day"]))])],
+        {}, NAMES, links_of)
+    plan = place(found, 1200)
+    assert [(wire.layer, wire.acts) for wire in plan.wires] == [("P", True), ("V", False)]  # a feature picked chooses
+    own, other = plan.wires
+    assert own.start == other.start and other.end[0] == plan.cards["V"][0]
+    assert plan.cards["V"][1] < other.end[1] < plan.cards["V"][1] + relations_map.CARD_HEAD
+
+
+def test_a_link_goes_straight_down_from_a_layer_to_the_one_under_it():
+    plan = place(drawn(), 1200)
+    bonds = {(bond.link.parent, bond.link.child): bond for bond in plan.bonds}
+    assert set(bonds) == {("D", "P"), ("P", "V")}
+    bond = bonds["D", "P"]
+    upper, under = plan.cards["D"], plan.cards["P"]
+    (x1, y1), (x2, y2) = bond.path
+    assert x1 == x2 and upper[0] < x1 < upper[0] + upper[2] and (y1, y2) == (upper[1] + upper[3], under[1])
+    x, y, wide, tall = place(drawn(), 1200, lambda link: 90).bonds[0].label  # its key on its line, at its middle
+    assert (x + wide // 2, wide, tall) == (x1, 90, relations_map.PILL) and y1 < y and y + tall < y2
+    assert y + tall // 2 == (y1 + y2) // 2
+    assert bond.label[2] == relations_map.LABEL  # the widest, when nothing says how wide its key is
+
+
+def tree():
+    """Districts over places and trees, visits and reviews under the places, stops under the visits."""
+    names = dict(NAMES, R="Reviews", S="Stops")
+    links = [Link("D", "id", "P", "district"), Link("D", "id", "T", "district"), Link("P", "id", "V", "place"),
+             Link("P", "id", "R", "place"), Link("V", "id", "S", "visit")]
+    rows = [row(index, "stat", layer) for index, layer in enumerate("TRSVPD")]
+    return build([dict(id="m1", title="All", place=TOP, rows=rows)], {}, names,
+                 lambda layers: [link for link in links if link.parent in layers and link.child in layers])
+
+
+def test_the_layers_are_read_as_a_tree_each_one_followed_by_those_under_it():
+    assert [card.layer for card in tree().cards] == ["D", "P", "V", "S", "R", "T"]
+
+
+@pytest.mark.parametrize("width", [relations_map.LEAST_WIDTH, 1400])
+def test_a_link_over_other_layers_passes_at_their_right_and_crosses_nothing(width):
+    plan = place(tree(), width)
+    bonds = {(bond.link.parent, bond.link.child): bond for bond in plan.bonds}
+    for (parent, child), bond in bonds.items():
+        (x, top), (same, bottom) = bond.path
+        assert x == same and top == plan.cards[parent][1] + plan.cards[parent][3] and bottom == plan.cards[child][1]
+        for end in (parent, child):  # it leaves one layer and reaches the other
+            assert plan.cards[end][0] < x < plan.cards[end][0] + plan.cards[end][2], (parent, child, end)
+        for layer, card in plan.cards.items():  # and no layer stands on its way
+            if top < card[1] < bottom and layer != child:
+                assert x > card[0] + card[2], (parent, child, layer)
+    lines = sorted({bonds[pair].path[0][0] for pair in (("D", "T"), ("P", "R"))})
+    assert len(lines) == 2 and bonds["D", "T"].path[0][0] == lines[1]  # the longer one further right
+    assert plan.cards["V"][2] < plan.cards["R"][2] < plan.cards["D"][2]  # narrower under two links than under one
+    assert all(card[2] >= relations_map.CARD_LEAST for card in plan.cards.values())
+    aside = bonds["P", "R"]  # its key ends on its line, just above the layer it reaches
+    x, y, wide, tall = aside.label
+    assert x + wide == aside.path[0][0] + 10 and y + tall // 2 == plan.cards["R"][1] - relations_map.LEVEL_GAP // 2
+
+
+def test_a_second_link_to_a_layer_goes_around_the_layers_and_a_layer_linked_to_itself_has_no_line():
+    links = [Link("D", "id", "P", "district"), Link("P", "id", "V", "place"), Link("D", "id", "V", "district"),
+             Link("P", "id", "P", "parent")]
+    found = build([dict(id="m1", title="All", place=TOP, rows=[row(1, "stat", "D"), row(2, "stat", "P"),
+                                                                 row(3, "stat", "V")])], {}, NAMES,
+                  lambda layers: [link for link in links if link.parent in layers and link.child in layers])
+    assert [field.name for field in found.cards[1].fields if field.key] == ["district", "id", "parent"]
+    plan = place(found, 1200)
+    assert [(bond.link.parent, bond.link.child, len(bond.path)) for bond in plan.bonds] == [
+        ("D", "P", 2), ("P", "V", 2), ("D", "V", 4)]
+    around = plan.bonds[2]
+    right = max(card[0] + card[2] for card in plan.cards.values())
+    assert around.path[1][0] == around.path[2][0] > right and around.path[0][0] == plan.cards["D"][0] + plan.cards["D"][2]
+    assert around.path[1][0] < 1200 - relations_map.EDGE - relations_map.SIDE  # before the panels of the right
+    assert around.label[0] + around.label[2] == around.path[1][0] + 10  # its key ends on its line
+    assert not overlap(around.label, plan.bonds[0].label) and not overlap(around.label, plan.bonds[1].label)
+
+
+def graph(links, layers=None):
+    """A panel that counts each layer of ``links``."""
+    layers = layers or list(dict.fromkeys(name for link in links for name in (link.parent, link.child)))
+    rows = [row(index, "stat", layer) for index, layer in enumerate(layers)]
+    return build([dict(id="m1", title="All", place=TOP, rows=rows),
+                  dict(id="m2", title="Low", place=BOTTOM, rows=[row(1, "values", layers[-1], "name", "m2")])],
+                 {"m1": "m2"}, {layer: layer for layer in layers},
+                 lambda asked: [link for link in links if link.parent in asked and link.child in asked])
+
+
+def star(children):
+    return [Link("A", "id", f"C{number:02d}", "a") for number in range(children)]
+
+
+CHAIN = [Link(one, "id", other, "up") for one, other in zip("ABCDEFG", "BCDEFGH")]
+SHAPES = {
+    "one child": star(1), "two children": star(2), "four children": star(4), "eight children": star(8),
+    "eleven children": star(11), "fourteen children": star(14),
+    "two parents, the far one first": [Link("D", "id", "V", "district"), Link("D", "id", "P", "district"),
+                                       Link("P", "id", "V", "place")],
+    "a diamond": [Link("A", "id", "B", "a"), Link("A", "id", "C", "a"), Link("B", "id", "D", "b"),
+                  Link("C", "id", "D", "c")],
+    "a loop": [Link("A", "id", "B", "a"), Link("B", "id", "C", "b"), Link("C", "id", "A", "c")],
+    "seven links around": CHAIN + [Link("A", "id", other, "top") for other in "CDEFGH"] + [Link("B", "id", "H", "b")],
+    "stars under a star": star(3) + [Link("C00", "id", f"E{number}", "c") for number in range(4)]
+    + [Link("C01", "id", f"F{number}", "c") for number in range(3)],
+    "three links between two layers": [Link("P", "id", "T", "origin"), Link("P", "id", "T", "destination"),
+                                       Link("T", "id", "P", "last_trip")],
+    "five links between two layers": [Link("P", "id", "T", f"key_{number}") for number in range(5)],
+    "a layer under a loop, read first": [Link("B", "id", "C", "b"), Link("A", "id", "B", "a"), Link("B", "id", "A", "b")],
+    "reviews of a place and of its district": [
+        Link("D", "id", "P", "district"), Link("P", "id", "V", "place"), Link("V", "id", "S", "visit"),
+        Link("P", "id", "R", "place"), Link("D", "id", "R", "district")],
+    "links both ways": [Link("D", "id", "C", "a"), Link("B", "id", "A", "b"), Link("A", "id", "D", "c"),
+                        Link("D", "id", "A", "c")],
+}
+ORDERS = {"a layer under a loop, read first": ["C", "A", "B"], "links both ways": ["B", "C", "A", "D"]}
+
+
+@pytest.mark.parametrize("label_wide", [60, 120, relations_map.LABEL])
+@pytest.mark.parametrize("width", [0, relations_map.LEAST_WIDTH, 972, 1400, 1900])
+@pytest.mark.parametrize("shape", sorted(SHAPES))
+def test_whatever_the_links_no_link_crosses_a_layer_and_each_one_reaches_its_two(shape, width, label_wide):
+    found = graph(SHAPES[shape], ORDERS.get(shape))
+    plan = place(found, width, lambda link: label_wide)
+    wide, tall = plan.size
+    assert wide == max(width, least_width(found)) and least_width(found) >= relations_map.LEAST_WIDTH
+    cards = plan.cards
+    inner, outer = relations_map.EDGE + relations_map.SIDE, wide - relations_map.EDGE - relations_map.SIDE
+    assert all(card[2] >= relations_map.CARD_LEAST and inner < card[0] and card[0] + card[2] < outer
+               for card in cards.values()), cards
+    boxes = [*plan.bands.values(), *cards.values()]
+    assert all(x >= 0 and y >= 0 and x + w <= wide and y + h <= tall for x, y, w, h in boxes)
+    assert not [(one, other) for index, one in enumerate(boxes) for other in boxes[index + 1:] if overlap(one, other)]
+    rightmost = max(card[0] + card[2] for card in cards.values())
+    for bond in plan.bonds:
+        parent, child = cards[bond.link.parent], cards[bond.link.child]
+        if len(bond.path) == 2:  # straight down
+            (x, top), (same, bottom) = bond.path
+            assert x == same and (top, bottom) == (parent[1] + parent[3], child[1]), bond.link
+            for end in (parent, child):
+                assert end[0] < x < end[0] + end[2], (bond.link, end)
+            for layer, card in cards.items():
+                if top < card[1] < bottom and layer != bond.link.child:
+                    assert x > card[0] + card[2], (bond.link, layer)
+        else:  # around the layers
+            first, turn, back, last = bond.path
+            assert turn[0] == back[0] and first[1] == turn[1] and back[1] == last[1]
+            assert rightmost < turn[0] < outer, bond.link
+            assert first[0] == parent[0] + parent[2] and parent[1] < first[1] < parent[1] + relations_map.CARD_HEAD // 2
+            assert last[0] == child[0] + child[2] and child[1] < last[1] < child[1] + relations_map.CARD_HEAD // 2
+            assert not any(wire.end in (first, last) for wire in plan.wires)  # not where a wire of a panel ends
+    around = [bond for bond in plan.bonds if len(bond.path) == 4]
+    assert len({bond.path[1][0] for bond in around}) == len(around)  # each one on its own line
+    for layer in cards:  # and up to three of them leave a layer each at its own height
+        arms = [point[1] for bond in around for name, point in ((bond.link.parent, bond.path[0]),
+                                                                 (bond.link.child, bond.path[3])) if name == layer]
+        assert len(set(arms)) == min(len(arms), 3), (layer, arms)
+    labels = [bond.label for bond in plan.bonds]
+    assert all(label[2:] == (label_wide, relations_map.PILL) for label in labels)
+    assert not [(one, other) for index, one in enumerate(labels) for other in labels[index + 1:] if overlap(one, other)]
+    assert not [(one, card) for one in labels for card in cards.values() if overlap(one, card)]
+    for bond in plan.bonds:  # the key of a link is said on its own line, or ends on it
+        x, _y, wide, _tall = bond.label
+        line = bond.path[0][0] if len(bond.path) == 2 else bond.path[1][0]
+        assert x <= line <= x + wide + 10 or shape in ("three links between two layers", "five links between two layers")
+    # No layer above one of those it depends on, but in a loop of links
+    assert all(cards[link.parent][1] < cards[link.child][1] for link in found.links
+               if link.child not in ancestors(found.links, link.parent)), found.cards
+
+
+def test_a_layer_under_two_others_stands_under_both_and_hangs_by_the_nearest():
+    found = graph(SHAPES["two parents, the far one first"])
+    assert [card.layer for card in found.cards] == ["D", "P", "V"]
+    plan = place(found, 1200)
+    assert {(bond.link.parent, bond.link.child): len(bond.path) for bond in plan.bonds} == {
+        ("D", "P"): 2, ("P", "V"): 2, ("D", "V"): 4}
+    diamond = graph(SHAPES["a diamond"])
+    assert [card.layer for card in diamond.cards] == ["A", "B", "C", "D"]
+    assert [bond.link.parent for bond in place(diamond, 1200).bonds if bond.link.child == "D"
+            and len(bond.path) == 2] == ["C"]
+
+
+def test_a_loop_of_links_is_drawn_from_the_first_layer_given_and_closed_around():
+    found = graph(SHAPES["a loop"])
+    assert [card.layer for card in found.cards] == ["A", "B", "C"]
+    closing = next(bond for bond in place(found, 1200).bonds if bond.link.child == "A")
+    assert len(closing.path) == 4 and closing.path[0][1] > closing.path[3][1]  # it goes back up
+    # A layer under the loop does not start, whatever the panels read first: it stands under the one it depends on
+    under = graph(SHAPES["a layer under a loop, read first"], ["C", "A", "B"])
+    assert [card.layer for card in under.cards] == ["A", "B", "C"]
+    assert {(bond.link.parent, bond.link.child): len(bond.path) for bond in place(under, 1200).bonds} == {
+        ("A", "B"): 2, ("B", "C"): 2, ("B", "A"): 4}
+
+
+def hidden(plan, bond):
+    """The other links whose line goes down behind the label of ``bond``."""
+    x, y, wide, tall = bond.label
+    found = []
+    for other in plan.bonds:
+        line = other.path[0][0] if len(other.path) == 2 else other.path[1][0]
+        low, high = sorted((other.path[0][1], other.path[-1][1]))
+        if other is not bond and x <= line <= x + wide and low < y + tall and y < high:
+            found.append((other.link.parent, other.link.child))
+    return found
+
+
+def test_the_key_of_a_link_around_the_layers_stands_where_it_hides_no_other_link():
+    found = graph(SHAPES["reviews of a place and of its district"])
+    assert [card.layer for card in found.cards] == ["D", "P", "V", "S", "R"]
+    for label_wide in (90, 120, relations_map.LABEL):
+        plan = place(found, 1300, lambda link, wide=label_wide: wide)
+        bonds = {(bond.link.parent, bond.link.child): bond for bond in plan.bonds}
+        around = bonds["D", "R"]
+        assert len(around.path) == 4 and hidden(plan, around) == [], label_wide
+        # Between the districts and the places, beside the key of the places: not on the line of the reviews
+        assert plan.cards["D"][1] < around.label[1] < plan.cards["P"][1]
+        assert around.label[1] > bonds["D", "P"].label[1]
+        assert all(hidden(plan, bond) == [] for bond in plan.bonds)
+
+
+def test_several_links_between_two_layers_say_each_its_key():
+    found = graph(SHAPES["three links between two layers"])
+    plan = place(found, 1300, lambda link: 120)
+    labels = {bond.link.child_field: bond.label for bond in plan.bonds}
+    assert sorted(labels) == ["destination", "last_trip", "origin"]
+    assert labels["origin"][1] < labels["destination"][1] == labels["last_trip"][1]  # one above, two side by side
+    assert not overlap(labels["destination"], labels["last_trip"])
+    both = graph(SHAPES["links both ways"], ORDERS["links both ways"])
+    plan = place(both, 1300, lambda link: 120)
+    tops = sorted(bond.label[1] for bond in plan.bonds if len(bond.path) == 4)
+    assert len(set(tops)) == len(tops) == 2  # each one in a room of its own, while one is free
+
+
+def test_many_layers_under_one_make_the_map_wider_than_cut_a_layer_under_its_least():
+    assert least_width(graph(star(2))) == least_width(drawn()) == relations_map.LEAST_WIDTH
+    assert least_width(graph(star(4))) == relations_map.LEAST_WIDTH + relations_map.LANE
+    many = graph(star(11))
+    assert least_width(many) == relations_map.LEAST_WIDTH + 8 * relations_map.LANE
+    plan = place(many, relations_map.LEAST_WIDTH)
+    assert plan.size[0] == least_width(many)
+    assert plan.cards["C00"][2] == relations_map.CARD_LEAST < plan.cards["C10"][2] == plan.cards["A"][2]
+    lines = sorted(bond.path[0][0] for bond in plan.bonds if bond.link.child != "C00")  # those in a lane
+    assert len(lines) == 10 and len(set(lines)) == 10
+    # More links around the layers than the room beside them holds: that room grows, each link on its own line
+    names = "ABCDEFGHIJKL"
+    links = [Link(one, "id", other, "up") for one, other in zip(names, names[1:])]
+    links += [Link("A", "id", other, "top") for other in names[2:]]
+    around = graph(links)
+    assert least_width(around) == 2 * (relations_map.EDGE + relations_map.SIDE + 11 * relations_map.AROUND) \
+        + relations_map.CARD_LEAST > relations_map.LEAST_WIDTH
+    plan = place(around, 0)
+    lines = [bond.path[1][0] for bond in plan.bonds if len(bond.path) == 4]
+    assert len(set(lines)) == 10 and max(lines) < plan.size[0] - relations_map.EDGE - relations_map.SIDE
+
+
+def test_a_long_chain_of_links_is_hung_without_a_call_into_itself():
+    names = [f"L{number}" for number in range(3000)]
+    links = [Link(one, "id", other, "up") for one, other in zip(names, names[1:])]
+    placed, hangs = relations_map._hang(names, links)
+    assert placed == names and len(hangs) == 2999 and hangs["L1"] == links[0]
+
+
+def test_a_project_without_a_panel_or_without_a_layer_draws_nothing():
+    empty = build([], {}, NAMES, links_of)
+    assert empty.duos == () and empty.cards == () and place(empty, 900).bonds == []
+    assert place(empty, 900).size == (900, relations_map.EDGE)
+    alone = build([dict(id="m1", title="A", place=TOP, rows=[])], {}, {}, links_of)
+    assert alone.cards == () and place(alone, 900).bands["m1"][3] == relations_map.HEAD + relations_map.FOOT

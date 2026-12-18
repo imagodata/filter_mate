@@ -1350,6 +1350,8 @@ class SectionPanels:
         window = self._panels_window
         if window is None or not window.members or self._hidden_with_dock:
             return
+        if front:  # a panel was asked for: not left under the map of the relations
+            window.show_tab("dashboard")
         if window.isVisible():
             if refit:
                 self._fit_columns()
@@ -1413,6 +1415,7 @@ class SectionPanels:
             return
         self._keep_window_place()
         window.hide()
+        window.show_tab("dashboard")  # it opens on its panels the next time, those of another project maybe
 
     def _on_window_closed(self) -> None:
         """The user closed the panels window: its panels come back to the dock, at their places, once the close event
@@ -2616,21 +2619,35 @@ class SectionPanels:
 
     def zones_focus(self) -> Any:
         """The keyboard in the panels window showing zones: the panel (``module_…``) of the control lent to them it
-        is in, None in none of them (its banner, an empty place); False when the keyboard is elsewhere. Ctrl+Z,
-        Ctrl+Y and Ctrl+Shift+E there act on that panel, or on none: never on the panel open in the dock."""
+        is in, None in none of them (its banner, an empty place, the map of the relations whatever the window shows
+        under it); False when the keyboard is elsewhere. Ctrl+Z, Ctrl+Y and Ctrl+Shift+E there act on that panel,
+        or on none: never on the panel open in the dock."""
         from qgis.PyQt.QtWidgets import QApplication
         window, focus = self._panels_window, QApplication.focusWidget()
         try:
-            if window is None or not window.zones.active:
+            on_map = window is not None and window.tab() == "relations"
+            if window is None or not (window.zones.active or on_map):
                 return False
             if focus is None:  # the control lost it with the operation under way: for no other panel meanwhile
                 return None if QApplication.activeWindow() is window else False
             if not (focus is window or window.isAncestorOf(focus)):
                 return False
+            if on_map:  # over the map of the relations, which changes nothing: no panel takes these keys
+                return None
             tab = window.zones.owner_of(focus)
             return tab.host_id() if tab is not None and hasattr(tab, "host_id") else None
         except RuntimeError:
             return False
+
+    def show_dashboard(self, key: str) -> None:
+        """The panels window on its dashboard when it holds the panel of ``key``: a layout session begins on it,
+        and its rows are not under the map of the relations."""
+        window = self._panels_window
+        try:
+            if window is not None and self._home.get(key) is window:
+                window.show_tab("dashboard")
+        except RuntimeError:
+            pass
 
     def raise_panel(self, key: str, by_user: bool = False) -> None:
         """The panel of ``key`` in view, with ``key`` open in it; a panel of QGIS in front of the others, the panels
@@ -2641,6 +2658,8 @@ class SectionPanels:
             return
         try:
             panel.open(key)
+            if by_user and panel is self._panels_window:
+                panel.show_tab("dashboard")  # asked for: not left under the map of the relations
             if self._hidden_with_dock:
                 return  # the dock is closed: its panels come back with it, this one with ``key`` open
             if panel is self._panels_window:
