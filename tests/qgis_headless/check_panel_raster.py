@@ -951,7 +951,7 @@ def main():
     require("and opened again with the two", project.read(path))
     settle(3500)
     found = {layer.name(): layer for layer in project.mapLayers().values()}
-    height, cover, vector = found["Hauteurs"], found["Occupation"], found["places"]
+    height, cover, vector, photo = found["Hauteurs"], found["Occupation"], found["places"], found["Photo"]
     check("each still knows its filter", states() == ["applied", "applied"], (states(), layer_filter.read(height)))
     modules.run(below, "unfilter")
     until(lambda: idle() and not modules._duos.running, 30)
