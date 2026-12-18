@@ -91,6 +91,11 @@
         <source>Right-click to choose other layers</source>
         <translation>Desni klik za izbiro drugih slojev</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="56"/>
+        <source>These panels filter at each choice: nothing waits for Filter.</source>
+        <translation>Te plošče filtrirajo ob vsaki izbiri: nič ne čaka na Filtriraj.</translation>
+    </message>
 </context>
 <context>
     <name>AgentAreaChip</name>
@@ -8358,6 +8363,16 @@ Vklopiti strežnik MCP?</translation>
         <source>{} · {}</source>
         <translation>{} · {}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1774"/>
+        <source>Without the agent, FilterMate filters, explores and exports as before, and you build your panels by hand.</source>
+        <translation>Brez agenta FilterMate filtrira, raziskuje in izvaža kot prej, plošče pa sestavite ročno.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
+        <source>Build a duo by hand</source>
+        <translation>Sestavi dvojico ročno</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
@@ -10595,6 +10610,21 @@ Vklopiti strežnik MCP?</translation>
         <translation>Odstrani filter tega sloja</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/target_counts.py" line="492"/>
+        <source>{count} kept</source>
+        <translation>Ohranjeno {count}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="478"/>
+        <source>Take back the features chosen in EXPLORING</source>
+        <translation>Razveljavi izbiro elementov v EXPLORING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="475"/>
+        <source>Remove the filter of the source layer and of the layers to filter</source>
+        <translation>Odstrani filter izvornega sloja in slojev za filtriranje</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Unfilter</source>
         <translation>Odstrani filter</translation>
@@ -11208,6 +11238,21 @@ Vklopiti strežnik MCP?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="1295"/>
         <source>{layer}, objects outlined</source>
         <translation>{layer}, obrisani objekti</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="550"/>
+        <source>Project history…</source>
+        <translation>Zgodovina projekta…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="187"/>
+        <source>Bring the panels back to the dock</source>
+        <translation>Vrni plošče v sidrišče</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="188"/>
+        <source>Open the panels in their window: the dashboard and the relations</source>
+        <translation>Odpri plošče v njihovem oknu: nadzorna plošča in relacije</translation>
     </message>
     <message>
         <location filename="../ui/controllers/panel_actions.py" line="404"/>
@@ -16590,6 +16635,66 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="243"/>
         <source>Clicked object</source>
         <translation>Objekt pod klikom</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1416"/>
+        <source>Filter directly</source>
+        <translation>Filtriraj neposredno</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1363"/>
+        <source>Finish editing the panel first.</source>
+        <translation>Najprej dokončajte urejanje plošče.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1425"/>
+        <source>Each choice in “{panel}” and “{mate}” filters at once, without the Filter button.</source>
+        <translation>Vsaka izbira v „{panel}“ in „{mate}“ filtrira takoj, brez gumba Filtriraj.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1427"/>
+        <source>Each choice in “{panel}” filters at once, without the Filter button.</source>
+        <translation>Vsaka izbira v „{panel}“ filtrira takoj, brez gumba Filtriraj.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Intersect</source>
+        <translation>Sekajo</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Contain</source>
+        <translation>Vsebujejo</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Disjoint</source>
+        <translation>So ločeni</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Equal</source>
+        <translation>So enaki</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Touch</source>
+        <translation>Se dotikajo</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Overlap</source>
+        <translation>Se prekrivajo</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Are within</source>
+        <translation>So znotraj</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Cross</source>
+        <translation>Se križajo</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="244"/>
@@ -23528,6 +23633,16 @@ Mapa: {6}</translation>
         <location filename="../adapters/undo_redo_handler.py" line="67"/>
         <source>Could not restore the filter: {0}</source>
         <translation>Filtra ni bilo mogoče obnoviti: {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="940"/>
+        <source>Filter: {0}</source>
+        <translation>Filter: {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="975"/>
+        <source>Global filter: {0} layers</source>
+        <translation>Globalni filter: {0} plasti</translation>
     </message>
 </context>
 <context>

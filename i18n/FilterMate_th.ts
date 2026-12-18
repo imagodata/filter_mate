@@ -91,6 +91,11 @@
         <source>Right-click to choose other layers</source>
         <translation>คลิกขวาเพื่อเลือกชั้นข้อมูลอื่น</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="56"/>
+        <source>These panels filter at each choice: nothing waits for Filter.</source>
+        <translation>แผงเหล่านี้กรองทุกครั้งที่เลือก: ไม่มีอะไรรอ กรอง</translation>
+    </message>
 </context>
 <context>
     <name>AgentAreaChip</name>
@@ -8358,6 +8363,16 @@ Turn the MCP server on?</source>
         <source>{} · {}</source>
         <translation>{} · {}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1774"/>
+        <source>Without the agent, FilterMate filters, explores and exports as before, and you build your panels by hand.</source>
+        <translation>หากไม่มีเอเจนต์ FilterMate ก็ยังกรอง สำรวจ และส่งออกได้เหมือนเดิม และคุณสร้างแผงของคุณเองด้วยมือ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
+        <source>Build a duo by hand</source>
+        <translation>สร้างดูโอเองด้วยมือ</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
@@ -10595,6 +10610,21 @@ Turn the MCP server on?</source>
         <translation>ลบตัวกรองของชั้นข้อมูลนี้</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/target_counts.py" line="492"/>
+        <source>{count} kept</source>
+        <translation>คงไว้ {count}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="478"/>
+        <source>Take back the features chosen in EXPLORING</source>
+        <translation>ยกเลิกฟีเจอร์ที่เลือกใน EXPLORING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="475"/>
+        <source>Remove the filter of the source layer and of the layers to filter</source>
+        <translation>ยกเลิกตัวกรองของชั้นข้อมูลต้นทางและชั้นข้อมูลที่จะกรอง</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Unfilter</source>
         <translation>ยกเลิกตัวกรอง</translation>
@@ -11208,6 +11238,21 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/panel_actions.py" line="1295"/>
         <source>{layer}, objects outlined</source>
         <translation>{layer} วัตถุที่ระบุเส้นขอบแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="550"/>
+        <source>Project history…</source>
+        <translation>ประวัติของโปรเจกต์…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="187"/>
+        <source>Bring the panels back to the dock</source>
+        <translation>นำแผงกลับไปที่ด็อก</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="188"/>
+        <source>Open the panels in their window: the dashboard and the relations</source>
+        <translation>เปิดแผงในหน้าต่างของแผง: Dashboard และความสัมพันธ์</translation>
     </message>
     <message>
         <location filename="../ui/controllers/panel_actions.py" line="404"/>
@@ -16590,6 +16635,66 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/dialogs/module_editor.py" line="243"/>
         <source>Clicked object</source>
         <translation>วัตถุที่คลิก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1416"/>
+        <source>Filter directly</source>
+        <translation>กรองทันที</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1363"/>
+        <source>Finish editing the panel first.</source>
+        <translation>แก้ไขแผงให้เสร็จก่อน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1425"/>
+        <source>Each choice in “{panel}” and “{mate}” filters at once, without the Filter button.</source>
+        <translation>ทุกตัวเลือกใน “{panel}” และ “{mate}” จะกรองทันที โดยไม่ต้องกดปุ่ม กรอง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1427"/>
+        <source>Each choice in “{panel}” filters at once, without the Filter button.</source>
+        <translation>ทุกตัวเลือกใน “{panel}” จะกรองทันที โดยไม่ต้องกดปุ่ม กรอง</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Intersect</source>
+        <translation>ตัดกับ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Contain</source>
+        <translation>บรรจุ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Disjoint</source>
+        <translation>แยกจากกัน</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Equal</source>
+        <translation>เท่ากับ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Touch</source>
+        <translation>สัมผัส</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Overlap</source>
+        <translation>ซ้อนทับ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Are within</source>
+        <translation>อยู่ภายใน</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Cross</source>
+        <translation>ตัดผ่าน</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="244"/>
@@ -23528,6 +23633,16 @@ Folder: {6}</source>
         <location filename="../adapters/undo_redo_handler.py" line="67"/>
         <source>Could not restore the filter: {0}</source>
         <translation>ไม่สามารถคืนค่าตัวกรอง: {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="940"/>
+        <source>Filter: {0}</source>
+        <translation>ตัวกรอง: {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="975"/>
+        <source>Global filter: {0} layers</source>
+        <translation>ตัวกรองส่วนกลาง: {0} เลเยอร์</translation>
     </message>
 </context>
 <context>

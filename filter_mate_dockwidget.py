@@ -8368,7 +8368,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 self.retranslate_all_ui()
 
     def _setup_keyboard_shortcuts(self):
-        """Setup keyboard shortcuts: F5=reload layers, Ctrl+Z=undo, Ctrl+Y=redo."""
+        """Setup keyboard shortcuts: F5=reload layers, Ctrl+Z=undo, Ctrl+Y=redo, Ctrl+PgDown / Ctrl+PgUp=next and
+        previous tab."""
         self._reload_shortcut, self._undo_shortcut, self._redo_shortcut = self.keyboard_shortcuts_for(self)
         logger.debug("Keyboard shortcuts initialized: F5 = Reload layers, Ctrl+Z = Undo, Ctrl+Y = Redo")
 
@@ -8399,7 +8400,27 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         widget._fm_layout_edit_shortcut = QShortcut(QKeySequence("Ctrl+Shift+E"), widget)
         widget._fm_layout_edit_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         widget._fm_layout_edit_shortcut.activated.connect(self._toggle_layout_editing)
+        if widget is self:
+            # The next tab of the row and the one before, as in a browser: changing tab took the mouse (18/12/2026).
+            # Of the dock alone: the row is its own, the window of panels and a section in its QGIS panel have none.
+            widget._fm_tab_shortcuts = []
+            for keys, forth in (("Ctrl+PgDown", True), ("Ctrl+PgUp", False)):
+                shortcut = QShortcut(QKeySequence(keys), widget)
+                shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+                shortcut.activated.connect(lambda forth=forth: self._on_step_tab(forth))
+                widget._fm_tab_shortcuts.append(shortcut)
         return shortcuts
+
+    def _on_step_tab(self, forth):
+        """Ctrl+PgDown and Ctrl+PgUp: the next tab of the row of the dock, the one before (``DuoView.step``). Nothing
+        with the sections listed another way (rails, headers): there is no row to walk."""
+        view = getattr(getattr(self, "_fm_sections", None), "view", None)
+        step = getattr(view, "step", None)
+        if callable(step):
+            try:
+                step(forth)
+            except RuntimeError:  # the row went with the dock
+                pass
 
     def _on_ctrl_y(self):
         """Ctrl+Y where the standard Redo is another key (H16): Redo, unless the focus is in a field the user types

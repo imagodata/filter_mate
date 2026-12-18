@@ -547,3 +547,35 @@ def test_activated_the_window_decides_nothing_and_it_shows_without_the_focus(set
     _app().sendEvent(window, QtCore.QEvent(QtCore.QEvent.Type.WindowActivate))
     assert opened == [] and not hasattr(window, "focused")
     assert window.testAttribute(QtCore.Qt.WidgetAttribute.WA_ShowWithoutActivating)
+
+
+# --- the button of the row of tabs ---------------------------------------------------------------------------------
+def test_the_button_of_the_row_sends_every_panel_then_brings_them_back(setup):
+    panels, dock, _main, _remembered = setup
+    assert panels.window_holds_all() is False  # they are in the dock, and can go
+    assert panels.to_window("module_m1")
+    assert panels.window_holds_all() is False  # two more can
+    panels.toggle_window()
+    assert panels.windowed() == KEYS and panels.window_holds_all() is True
+    panels.toggle_window()
+    _flush()
+    assert panels.windowed() == () and panels.window_holds_all() is False
+    assert [dock._fm_sections._top_layout.itemAt(index).widget().objectName() for index in range(4)] == [
+        "page_exploring", "page_module_m1", "page_module_m2", "page_module_m3"]
+    assert panels.all_from_window() == []  # nothing there: nothing to bring back
+
+
+def test_the_button_says_nothing_when_the_project_has_no_panel_of_widgets(setup):
+    panels, dock, _main, _remembered = setup
+    dock._fm_sections.section_shown = lambda key: key == "exploring"
+    assert panels.window_holds_all() is None
+
+
+def test_the_button_says_nothing_when_no_panel_can_leave_the_dock(setup):
+    """The only section of the dock stays in it (the dock is never left empty): a button that did nothing."""
+    panels, dock, _main, _remembered = setup
+    dock._fm_sections.section_shown = lambda key: key == "module_m1"
+    assert panels.in_dock() == ("module_m1",)
+    assert panels.window_holds_all() is None
+    panels.toggle_window()
+    assert panels.windowed() == ()

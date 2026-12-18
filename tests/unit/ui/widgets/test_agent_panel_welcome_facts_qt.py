@@ -337,3 +337,35 @@ def test_layer_and_field_names_follow_the_active_layer_even_when_the_type_stays_
     project.state = facts(vectors=2, active='vector', active_id='b', active_name='Roads', active_fields=())
     panel.refresh_examples()
     assert not {'numeric_summary', 'labels', 'color_by'} & set(panel.example_keys)
+
+
+def test_without_a_model_the_welcome_offers_to_build_a_duo_by_hand_when_the_dock_builds_panels():
+    panel = _panel(Project(), ready=False)
+    # A panel alone (no dock that builds panels): nothing is offered that would open nothing.
+    assert panel.hand_button.isHidden() and panel.hand_text.isHidden()
+    panel.set_by_hand(True)
+    assert not panel.hand_button.isHidden() and not panel.hand_text.isHidden()
+    assert panel.hand_button.text() == panel_module._tr("Build a duo by hand")
+    asked = []
+    panel.panels_requested.connect(lambda: asked.append(True))
+    panel.hand_button.click()
+    assert asked == [True]
+    # Under the setup, above the tour: the order of the welcome without a model.
+    assert panel.setup_button.geometry().bottom() <= panel.hand_text.geometry().top()
+    assert panel.hand_text.geometry().bottom() <= panel.hand_button.geometry().top()
+    assert panel.hand_button.geometry().bottom() <= panel.tour_button.geometry().top()
+    # Nothing is promised of an account or a trial: those are not decided.
+    said = " ".join((panel.hand_text.text(), panel.hand_button.text())).lower()
+    assert not any(word in said for word in ("free", "account", "trial", "offer"))
+
+
+def test_with_a_model_the_welcome_keeps_to_the_requests_and_a_dock_without_panels_offers_nothing():
+    panel = _panel(Project(), ready=True)
+    panel.set_by_hand(True)
+    assert panel.hand_button.isHidden() and panel.hand_text.isHidden()
+    panel.set_ready(False)
+    assert not panel.hand_button.isHidden()
+    panel.set_by_hand(False)
+    assert panel.hand_button.isHidden() and panel.hand_text.isHidden()
+    panel.set_ready(True, "Test")
+    assert panel.hand_button.isHidden()

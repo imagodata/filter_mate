@@ -510,6 +510,18 @@
     font-weight: 600;
     color: {fm_text};
 }
+/* Its three looks for a vector layer, as the band of the panels (18/12/2026): grey at rest, the selection colour of
+   the project while a choice waits (set by the strip itself), the blue of Filter once the filter is set. */
+#dockWidgetContents QFrame#frame_selection_strip[fm_joined="true"][fm_state="rest"] {
+    background-color: {fm_section};
+    border: 1px solid {fm_section_border};
+    border-left: 4px solid {fm_section_border};
+}
+#dockWidgetContents QFrame#frame_selection_strip[fm_joined="true"][fm_state="kept"] {
+    background-color: {fm_strip_vector_bg};
+    border: 1px solid {fm_strip_vector_border};
+    border-left: 4px solid {fm_accent};
+}
 #dockWidgetContents QWidget#widget_selection_strip_line,
 #dockWidgetContents QWidget#widget_selection_strip_form,
 #dockWidgetContents QWidget#widget_duo_band,
@@ -1033,7 +1045,8 @@
     border-color: {fm_active_border};
 }
 #dockWidgetContents QPushButton#pushButton_duo_list,
-#dockWidgetContents QPushButton#pushButton_duo_create {
+#dockWidgetContents QPushButton#pushButton_duo_create,
+#dockWidgetContents QPushButton#pushButton_duo_window {
     background-color: {fm_field};
     color: {fm_text};
     border: 1px solid {fm_field_border};
@@ -1050,15 +1063,19 @@
     font-size: 16px;
 }
 #dockWidgetContents QPushButton#pushButton_duo_list:hover,
-#dockWidgetContents QPushButton#pushButton_duo_create:hover {
+#dockWidgetContents QPushButton#pushButton_duo_create:hover,
+#dockWidgetContents QPushButton#pushButton_duo_window:hover {
     border-color: {fm_field_hover};
 }
 #dockWidgetContents QPushButton#pushButton_duo_list:pressed,
-#dockWidgetContents QPushButton#pushButton_duo_create:pressed {
+#dockWidgetContents QPushButton#pushButton_duo_create:pressed,
+#dockWidgetContents QPushButton#pushButton_duo_window:pressed {
     background-color: {fm_active};
 }
-/* Its page stands over the panels (ui/widgets/ready_duos_page.py): the button pressed, as a tab. */
-#dockWidgetContents QPushButton#pushButton_duo_create:checked {
+/* Its page stands over the panels (ui/widgets/ready_duos_page.py): the button pressed, as a tab. So is the one
+   of the panels window while the panels are in it. */
+#dockWidgetContents QPushButton#pushButton_duo_create:checked,
+#dockWidgetContents QPushButton#pushButton_duo_window:checked {
     background-color: {fm_active};
     border-color: {fm_active_border};
 }
@@ -1215,14 +1232,16 @@
     color: {fm_text_disabled};
 }
 #dockWidgetContents QPushButton#pushButton_criteria_clear,
-#dockWidgetContents QPushButton#pushButton_criteria_layers {
+#dockWidgetContents QPushButton#pushButton_criteria_layers,
+#dockWidgetContents QPushButton#pushButton_selection_strip_link {
     background-color: transparent;
     border-color: transparent;
     color: {fm_strip_vector_text};
     padding: 0px 4px 0px 4px;
 }
 #dockWidgetContents QPushButton#pushButton_criteria_clear:hover,
-#dockWidgetContents QPushButton#pushButton_criteria_layers:hover {
+#dockWidgetContents QPushButton#pushButton_criteria_layers:hover,
+#dockWidgetContents QPushButton#pushButton_selection_strip_link:hover {
     text-decoration: underline;
 }
 /* The section headers are QToolBox buttons (not QToolButton), styled by ::tab above.

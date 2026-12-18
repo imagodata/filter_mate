@@ -929,12 +929,16 @@ class UndoRedoHandler:
         # 2026-12-08 (H6): an unfilter is recorded as a step of its own ("history_label", set with its parameters)
         label = task.get("history_label") if isinstance(task, dict) else None
         operation = "unfilter" if label == "Unfilter" else "filter"
-        if label:
+        # What the history and the tooltip of Undo say of the step, in the language of the user: « Filter: » was read
+        # in English before a filter of FILTERING (2026-12-18)
+        if label == "Unfilter":
+            description = QCoreApplication.translate("Modules", "Unfilter")  # the word of the button, already there
+        elif label:
             description = label
-        elif len(filter_expression) > 60:
-            description = f"Filter: {filter_expression[:60]}..."
         else:
-            description = f"Filter: {filter_expression}"
+            shown = filter_expression[:60] + "..." if len(filter_expression) > 60 else filter_expression
+            description = QCoreApplication.translate("UndoRedoHandler", "Filter: {0}").format(shown)
+            label = ""  # read below: a filter of several layers has words of its own
 
         # Collect remote layers state FIRST to determine if we have multi-layer filtering
         remote_layers_info = self._collect_remote_layers_history(task_parameters, provider_type)
@@ -967,7 +971,8 @@ class UndoRedoHandler:
                 source_feature_count=feature_count,
                 remote_layers=remote_layers_info,
                 previous_expressions=previous_expressions,  # Pass previous state!
-                description=label or f"Global filter: {len(remote_layers_info) + 1} layers",
+                description=(description if label else QCoreApplication.translate(
+                    "UndoRedoHandler", "Global filter: {0} layers").format(len(remote_layers_info) + 1)),
                 metadata={"backend": provider_type, "operation": operation}
             )
             logger.info(f"Pushed global filter state ({len(remote_layers_info) + 1} layers)")

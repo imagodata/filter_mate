@@ -136,6 +136,7 @@ ICON_BODIES: Dict[str, str] = {
              '5.7 5.7l1-1"/>',
     'unchain': '<path d="M12 17.7l-1 1a4 4 0 0 1-5.7-5.7l3-3"/><path d="M12 6.3l1-1a4 4 0 0 1 5.7 5.7l-3 3"/>',
     'list': '<path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/>',
+    'window': '<path d="M3 5h18v14H3zM3 9h18M9 9v10"/>',  # the panels window, at the end of the row of tabs
     # What a layer holds, beside its name in the card of a widget
     'layer_polygon': '<path d="M5 6l12-2 3 12-11 4z"/>',
     'layer_line': '<path d="M3 18l6-9 6 5 6-9"/>',
