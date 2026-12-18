@@ -81,6 +81,16 @@
         <source>Choose the filters to remove: {}</source>
         <translation>Välj filtren som ska tas bort: {}</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="42"/>
+        <source>Filter the panels {}</source>
+        <translation>Filtrera panelerna {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="59"/>
+        <source>Right-click to choose other layers</source>
+        <translation>Högerklicka för att välja andra lager</translation>
+    </message>
 </context>
 <context>
     <name>AgentAreaChip</name>
@@ -8382,6 +8392,101 @@ Slå på MCP-servern?</translation>
         <translation>Alla</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/period_control.py" line="32"/>
+        <source>30 days</source>
+        <translation>30 dagar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="32"/>
+        <source>12 months</source>
+        <translation>12 månader</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="32"/>
+        <source>This year</source>
+        <translation>I år</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="145"/>
+        <source>{n} before {date}</source>
+        <translation>{n} före {date}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="208"/>
+        <source>First day</source>
+        <translation>Första dagen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="209"/>
+        <source>Last day</source>
+        <translation>Sista dagen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="210"/>
+        <source>until</source>
+        <translation>till</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="227"/>
+        <source>No date in this field.</source>
+        <translation>Inget datum i det här fältet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="28"/>
+        <source>Yes</source>
+        <translation>Ja</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="28"/>
+        <source>No</source>
+        <translation>Nej</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="49"/>
+        <source>Previous</source>
+        <translation>Föregående</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="49"/>
+        <source>Next</source>
+        <translation>Nästa</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="114"/>
+        <source>All ({})</source>
+        <translation>Alla ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="140"/>
+        <source>Type a name</source>
+        <translation>Skriv ett namn</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="109"/>
+        <source>No feature is left.</source>
+        <translation>Inget objekt återstår.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/results_control.py" line="207"/>
+        <source>and {} more</source>
+        <translation>och {} till</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1472"/>
+        <source>of {}</source>
+        <translation>av {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1472"/>
+        <source>all: {}</source>
+        <translation>alla: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="711"/>
+        <source>This layer has too many features to list them.</source>
+        <translation>Det här lagret har för många objekt för att listas.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="33"/>
         <source>Count</source>
         <translation>Antal</translation>
@@ -10054,6 +10159,61 @@ Slå på MCP-servern?</translation>
         <location filename="../ui/layout/main_action.py" line="2"/>
         <source>Filter</source>
         <translation>Filtrera</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="50"/>
+        <source>Take back every choice of the panels</source>
+        <translation>Ångra alla val i panelerna</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="109"/>
+        <source>Take back: {criterion} (chosen in « {panel} »)</source>
+        <translation>Ta bort: {criterion} (valt i ”{panel}”)</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="351"/>
+        <source>{layer}: {before} shown now, {after} after Filter</source>
+        <translation>{layer}: {before} visas nu, {after} efter Filtrera</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="356"/>
+        <source>and {n} more</source>
+        <translation>och {n} till</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="645"/>
+        <source>No filter is set yet: keeps everything but this choice.</source>
+        <translation>Inget filter är satt än: behåller allt utom det här valet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="646"/>
+        <source>No filter is set yet: keeps this choice.</source>
+        <translation>Inget filter är satt än: behåller det här valet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="648"/>
+        <source>Keeps what passes one or the other. The lists of EXPLORING offer what the filter hides too.</source>
+        <translation>Behåller det som passerar det ena eller det andra. Listorna i EXPLORING erbjuder också det som filtret döljer.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="653"/>
+        <source>The source layer and the others are combined in two ways. Choose a word to combine them alike.</source>
+        <translation>Källlagret och de andra kombineras på två sätt. Välj ett ord för att kombinera dem på samma sätt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/chain_button.py" line="38"/>
+        <source>The upper and the lower panels open together. Click to choose each one separately.</source>
+        <translation>Den övre och den nedre panelen öppnas tillsammans. Klicka för att välja var och en för sig.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/chain_button.py" line="39"/>
+        <source>The upper and the lower panels are chosen separately. Click to open them together.</source>
+        <translation>Den övre och den nedre panelen väljs var för sig. Klicka för att öppna dem tillsammans.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="353"/>
+        <source>Open the upper and the lower panels together</source>
+        <translation>Öppna den övre och den nedre panelen tillsammans</translation>
     </message>
     <message>
         <location filename="../ui/layout/main_action.py" line="5"/>
@@ -15228,6 +15388,136 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="121"/>
         <source>Select a layer</source>
         <translation>Välj ett lager</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Choice in a list</source>
+        <translation>Val i en lista</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Period</source>
+        <translation>Period</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Feature card</source>
+        <translation>Objektkort</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Results</source>
+        <translation>Resultat</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="28"/>
+        <source>Share of some values</source>
+        <translation>Andel av vissa värden</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="28"/>
+        <source>Number for each feature of another layer</source>
+        <translation>Antal för varje objekt i ett annat lager</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="117"/>
+        <source>Values counted</source>
+        <translation>Värden som räknas</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="120"/>
+        <source>Fields shown</source>
+        <translation>Fält som visas</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="125"/>
+        <source>Fields of the linked layer</source>
+        <translation>Fält i det länkade lagret</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="129"/>
+        <source>The greatest first</source>
+        <translation>Största först</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="138"/>
+        <source>Alone in its card</source>
+        <translation>Ensam i sitt kort</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="139"/>
+        <source>Widgets that follow one another with the same card name stand in one card</source>
+        <translation>Widgetar som följer på varandra med samma kortnamn hamnar i ett kort</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="184"/>
+        <source>For each feature of</source>
+        <translation>För varje objekt i</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="185"/>
+        <source>Shown as</source>
+        <translation>Visas som</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="185"/>
+        <source>Subtitle</source>
+        <translation>Underrubrik</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="186"/>
+        <source>Linked layer</source>
+        <translation>Länkat lager</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="187"/>
+        <source>Sorted by</source>
+        <translation>Sorterat efter</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="187"/>
+        <source>Lines</source>
+        <translation>Rader</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="188"/>
+        <source>Card</source>
+        <translation>Kort</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
+        <source>A figure</source>
+        <translation>Ett tal</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
+        <source>Compared with the whole layer</source>
+        <translation>Jämfört med hela lagret</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
+        <source>A list</source>
+        <translation>En lista</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
+        <source>Side by side, for two or three values</source>
+        <translation>Bredvid varandra, för två eller tre värden</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="343"/>
+        <source>None</source>
+        <translation>Inget</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1643"/>
+        <source>Too many linked features to filter these layers with the others: {names}</source>
+        <translation>För många länkade objekt för att filtrera dessa lager tillsammans med de andra: {names}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1644"/>
+        <source>Not filtered with the others, being edited: {names}</source>
+        <translation>Inte filtrerade med de andra, redigeras: {names}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
@@ -21826,6 +22116,11 @@ Mapp: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Alla filtrerade lager ({count})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="364"/>
+        <source>{layer} (active layer)</source>
+        <translation>{layer} (aktivt lager)</translation>
     </message>
 </context>
 <context>

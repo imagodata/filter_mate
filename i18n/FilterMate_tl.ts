@@ -81,6 +81,16 @@
         <source>Choose the filters to remove: {}</source>
         <translation>Piliin ang mga filter na aalisin: {}</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="42"/>
+        <source>Filter the panels {}</source>
+        <translation>I-filter ang mga panel na {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="59"/>
+        <source>Right-click to choose other layers</source>
+        <translation>I-right-click para pumili ng iba pang layer</translation>
+    </message>
 </context>
 <context>
     <name>AgentAreaChip</name>
@@ -8382,6 +8392,101 @@ I-on ang MCP server?</translation>
         <translation>Lahat</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/period_control.py" line="32"/>
+        <source>30 days</source>
+        <translation>30 araw</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="32"/>
+        <source>12 months</source>
+        <translation>12 buwan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="32"/>
+        <source>This year</source>
+        <translation>Ngayong taon</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="145"/>
+        <source>{n} before {date}</source>
+        <translation>{n} bago ang {date}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="208"/>
+        <source>First day</source>
+        <translation>Unang araw</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="209"/>
+        <source>Last day</source>
+        <translation>Huling araw</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="210"/>
+        <source>until</source>
+        <translation>hanggang</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="227"/>
+        <source>No date in this field.</source>
+        <translation>Walang petsa sa field na ito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="28"/>
+        <source>Yes</source>
+        <translation>Oo</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="28"/>
+        <source>No</source>
+        <translation>Hindi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="49"/>
+        <source>Previous</source>
+        <translation>Nakaraan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="49"/>
+        <source>Next</source>
+        <translation>Susunod</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="114"/>
+        <source>All ({})</source>
+        <translation>Lahat ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="140"/>
+        <source>Type a name</source>
+        <translation>Mag-type ng pangalan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="109"/>
+        <source>No feature is left.</source>
+        <translation>Walang natirang feature.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/results_control.py" line="207"/>
+        <source>and {} more</source>
+        <translation>at {} pa</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1472"/>
+        <source>of {}</source>
+        <translation>sa {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1472"/>
+        <source>all: {}</source>
+        <translation>lahat: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="711"/>
+        <source>This layer has too many features to list them.</source>
+        <translation>Masyadong marami ang feature ng layer na ito para ilista.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="33"/>
         <source>Count</source>
         <translation>Bilang</translation>
@@ -10054,6 +10159,61 @@ I-on ang MCP server?</translation>
         <location filename="../ui/layout/main_action.py" line="2"/>
         <source>Filter</source>
         <translation>I-filter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="50"/>
+        <source>Take back every choice of the panels</source>
+        <translation>Bawiin ang lahat ng pinili sa mga panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="109"/>
+        <source>Take back: {criterion} (chosen in « {panel} »)</source>
+        <translation>Alisin: {criterion} (pinili sa “{panel}”)</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="351"/>
+        <source>{layer}: {before} shown now, {after} after Filter</source>
+        <translation>{layer}: {before} ang ipinapakita ngayon, {after} pagkatapos I-filter</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="356"/>
+        <source>and {n} more</source>
+        <translation>at {n} pa</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="645"/>
+        <source>No filter is set yet: keeps everything but this choice.</source>
+        <translation>Wala pang filter na nakatakda: pinapanatili ang lahat maliban sa pinili.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="646"/>
+        <source>No filter is set yet: keeps this choice.</source>
+        <translation>Wala pang filter na nakatakda: pinapanatili ang pinili.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="648"/>
+        <source>Keeps what passes one or the other. The lists of EXPLORING offer what the filter hides too.</source>
+        <translation>Pinapanatili ang pumapasa sa isa man sa dalawa. Iniaalok din ng mga listahan ng EXPLORING ang itinatago ng filter.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="653"/>
+        <source>The source layer and the others are combined in two ways. Choose a word to combine them alike.</source>
+        <translation>Dalawang paraan ang pagsasama ng source layer at ng iba pa. Pumili ng isang salita para pagsamahin sila sa iisang paraan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/chain_button.py" line="38"/>
+        <source>The upper and the lower panels open together. Click to choose each one separately.</source>
+        <translation>Sabay na bumubukas ang itaas at ibabang panel. I-click para piliin ang bawat isa nang hiwalay.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/chain_button.py" line="39"/>
+        <source>The upper and the lower panels are chosen separately. Click to open them together.</source>
+        <translation>Hiwalay na pinipili ang itaas at ibabang panel. I-click para buksan silang magkasama.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="353"/>
+        <source>Open the upper and the lower panels together</source>
+        <translation>Buksan nang sabay ang itaas at ibabang panel</translation>
     </message>
     <message>
         <location filename="../ui/layout/main_action.py" line="5"/>
@@ -15228,6 +15388,136 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <location filename="../ui/dialogs/module_editor.py" line="121"/>
         <source>Select a layer</source>
         <translation>Pumili ng layer</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Choice in a list</source>
+        <translation>Pagpili sa listahan</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Period</source>
+        <translation>Panahon</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Feature card</source>
+        <translation>Card ng feature</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Results</source>
+        <translation>Mga resulta</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="28"/>
+        <source>Share of some values</source>
+        <translation>Bahagi ng ilang halaga</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="28"/>
+        <source>Number for each feature of another layer</source>
+        <translation>Bilang para sa bawat feature ng ibang layer</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="117"/>
+        <source>Values counted</source>
+        <translation>Mga halagang binibilang</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="120"/>
+        <source>Fields shown</source>
+        <translation>Mga field na ipinapakita</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="125"/>
+        <source>Fields of the linked layer</source>
+        <translation>Mga field ng naka-link na layer</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="129"/>
+        <source>The greatest first</source>
+        <translation>Pinakamalaki muna</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="138"/>
+        <source>Alone in its card</source>
+        <translation>Mag-isa sa sarili nitong card</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="139"/>
+        <source>Widgets that follow one another with the same card name stand in one card</source>
+        <translation>Ang mga widget na magkakasunod na may parehong pangalan ng card ay mapupunta sa iisang card</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="184"/>
+        <source>For each feature of</source>
+        <translation>Para sa bawat feature ng</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="185"/>
+        <source>Shown as</source>
+        <translation>Ipinapakita bilang</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="185"/>
+        <source>Subtitle</source>
+        <translation>Subtitle</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="186"/>
+        <source>Linked layer</source>
+        <translation>Naka-link na layer</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="187"/>
+        <source>Sorted by</source>
+        <translation>Isinaayos ayon sa</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="187"/>
+        <source>Lines</source>
+        <translation>Mga hilera</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="188"/>
+        <source>Card</source>
+        <translation>Card</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
+        <source>A figure</source>
+        <translation>Isang bilang</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
+        <source>Compared with the whole layer</source>
+        <translation>Kumpara sa buong layer</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
+        <source>A list</source>
+        <translation>Isang listahan</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
+        <source>Side by side, for two or three values</source>
+        <translation>Magkatabi, para sa dalawa o tatlong halaga</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="343"/>
+        <source>None</source>
+        <translation>Wala</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1643"/>
+        <source>Too many linked features to filter these layers with the others: {names}</source>
+        <translation>Masyadong maraming naka-link na feature para i-filter ang mga layer na ito kasama ng iba: {names}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1644"/>
+        <source>Not filtered with the others, being edited: {names}</source>
+        <translation>Hindi na-filter kasama ng iba, dahil ine-edit: {names}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
@@ -21826,6 +22116,11 @@ Folder: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Lahat ng na-filter na layer ({count})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="364"/>
+        <source>{layer} (active layer)</source>
+        <translation>{layer} (aktibong layer)</translation>
     </message>
 </context>
 <context>
