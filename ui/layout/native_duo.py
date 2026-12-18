@@ -730,10 +730,11 @@ class NativeDuo(QObject):
             extras.say_joined()
 
     def band(self, group: str, names: List[str], count: Optional[int], has_expression: str, layer: str,
-             kept: Optional[bool] = None) -> tuple:
+             kept: Optional[bool] = None, labelled: bool = False) -> tuple:
         """``(what is chosen, what it keeps)`` for a vector layer. ``names``: those of the features chosen, when they
         have one; ``count``: how many there are, None when unknown; ``kept``: the layers hold the filter of the choice
-        (``state``), « 33 kept », not « 33 matching ».
+        (``state``), « 33 kept », not « 33 matching »; ``labelled``: the band shows the features as labels, that
+        count them: « 33 matching » alone, room for the labels.
 
         The features chosen are counted whatever the layers to filter say: « 3 features · 162 matching », not the
         162 of the layers to filter alone, which read as the choice (Simon, 2026-12-17)."""
@@ -743,7 +744,7 @@ class NativeDuo(QObject):
             return " · ".join(part for part in (own, kept) if part)
         if names:
             said = ", ".join(names[:3]) + (f" + {len(names) - 3}" if len(names) > 3 else "")
-            return said, both(said_count(count) if count and count > 1 else "")
+            return said, both(said_count(count) if count and count > 1 and not labelled else "")
         if group == "single_selection":
             return _tr("Nothing chosen"), ""
         if has_expression:
@@ -878,6 +879,25 @@ class NativeDuo(QObject):
                     picker.setFeature(FID_NULL)  # with its signals: the empty row chosen empties the choice
         except (RuntimeError, TypeError, OverflowError):  # the list went away meanwhile
             logger.debug("The choice of EXPLORING was not taken back", exc_info=True)
+
+    def drop_feature(self, group: str, fid) -> None:
+        """The cross of the label of a feature in the band: that one is not chosen any more, the others stay.
+        ``group`` and ``fid``: those of the label when it was shown; nothing when EXPLORING chooses otherwise now."""
+        if group != (getattr(self._dock, "current_exploring_groupbox", "") or ""):
+            return
+        if group == "single_selection":
+            self.take_back()
+            return
+        picker = getattr(self._dock, SEVERAL, None)
+        if group != "multiple_selection" or picker is None or fid is None:
+            return
+        try:
+            checked = {row[1] for row in picker.checkedItems() or []}
+            if fid in checked:
+                self.choice.used.emit()
+                picker.uncheck_feature(fid)
+        except (AttributeError, IndexError, RuntimeError, TypeError):  # the list went away or was read again
+            logger.debug("A feature of EXPLORING was not taken back", exc_info=True)
 
     def unfilter(self) -> None:
         """« Unfilter »: the source layer and the layers to filter lose their filter, in one step of Undo."""

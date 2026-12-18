@@ -21752,6 +21752,41 @@ Vem de {1}, é verificado pela sua soma SHA-256 e vai para o seu perfil do QGIS.
         <source>{child}.{child_field} holds {parent}.{parent_field}</source>
         <translation>{child}.{child_field} contém {parent}.{parent_field}</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="164"/>
+        <source>guessed link</source>
+        <translation>ligação presumida</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="393"/>
+        <source>{field} ?</source>
+        <translation>{field}?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="394"/>
+        <source>Guessed link: every value of {child_field} in {child} is a value of {parent_field} in {parent}. Click to add it to the relations of the project.</source>
+        <translation>Ligação presumida: cada valor de {child_field} em {child} é um valor de {parent_field} em {parent}. Clique para a adicionar às relações do projeto.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="401"/>
+        <source>Added to the relations of the project. Click to take it back.</source>
+        <translation>Adicionada às relações do projeto. Clique para a retirar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="686"/>
+        <source>This link was not added</source>
+        <translation>Esta ligação não foi adicionada</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="710"/>
+        <source>This link was not taken back</source>
+        <translation>Esta ligação não foi retirada</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="693"/>
+        <source>The values of its two layers no longer tell it.</source>
+        <translation>Os valores das duas camadas já não indicam esta ligação.</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

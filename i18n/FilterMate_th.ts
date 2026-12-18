@@ -21752,6 +21752,41 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>{child}.{child_field} holds {parent}.{parent_field}</source>
         <translation>{child}.{child_field} อ้างอิงถึง {parent}.{parent_field}</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="164"/>
+        <source>guessed link</source>
+        <translation>ลิงก์ที่คาดเดา</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="393"/>
+        <source>{field} ?</source>
+        <translation>{field}?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="394"/>
+        <source>Guessed link: every value of {child_field} in {child} is a value of {parent_field} in {parent}. Click to add it to the relations of the project.</source>
+        <translation>ลิงก์ที่คาดเดา: ทุกค่าของ {child_field} ใน {child} เป็นค่าของ {parent_field} ใน {parent} คลิกเพื่อเพิ่มลงในความสัมพันธ์ของโปรเจกต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="401"/>
+        <source>Added to the relations of the project. Click to take it back.</source>
+        <translation>เพิ่มลงในความสัมพันธ์ของโปรเจกต์แล้ว คลิกเพื่อนำออก</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="686"/>
+        <source>This link was not added</source>
+        <translation>ไม่ได้เพิ่มลิงก์นี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="710"/>
+        <source>This link was not taken back</source>
+        <translation>ไม่ได้นำลิงก์นี้ออก</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="693"/>
+        <source>The values of its two layers no longer tell it.</source>
+        <translation>ค่าของทั้งสองชั้นข้อมูลไม่ได้บ่งบอกลิงก์นี้อีกต่อไป</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

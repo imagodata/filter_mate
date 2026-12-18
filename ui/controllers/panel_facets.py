@@ -66,10 +66,12 @@ class PanelFacets:
 
     def forget(self) -> None:
         """Another project."""
+        from ...adapters.modules import ready_duos
         self._held.clear()
         self._last.clear()
         self._tables.forget()
         links.forget()
+        ready_duos.forget()  # the links guessed between its layers, for the map of the relations
 
     def of(self, host_id: str) -> Optional[Reading]:
         """What the choices of the panel shown as ``host_id``, and of the one it works with, leave; None when its
