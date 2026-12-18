@@ -10530,6 +10530,16 @@ Activați serverul MCP?</translation>
         <translation>Panourile de sus și de jos se aleg separat. Dă clic pentru a le deschide împreună.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Dă clic pentru a lega „{above}” și „{below}”: se vor deschide împreună.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>„{title}” se deschide singur. Dă clic pentru a alege panoul celeilalte jumătăți.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Deschide împreună panourile de sus și de jos</translation>
@@ -16240,6 +16250,11 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Niciun alt panou</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Nelegat: „{panel}” și-ar pierde zona, pe care o citește „{mate}”.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>

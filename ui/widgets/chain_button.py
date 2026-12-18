@@ -33,10 +33,13 @@ class ChainButton(QPushButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.hide()
 
-    def say(self, linked: bool) -> None:
+    def say(self, linked: bool, text: str = "") -> None:
+        """``linked``: drawn closed. ``text``: what a click does, when it is not one of the two it always says (a duo
+        made of the two panels that show, a panel that opens alone)."""
         self.setChecked(linked)
-        text = (_tr("The upper and the lower panels open together. Click to choose each one separately.") if linked
-                else _tr("The upper and the lower panels are chosen separately. Click to open them together."))
+        text = text or (
+            _tr("The upper and the lower panels open together. Click to choose each one separately.") if linked
+            else _tr("The upper and the lower panels are chosen separately. Click to open them together."))
         if text != self.toolTip():
             self.setToolTip(text)
             self.setAccessibleName(text)

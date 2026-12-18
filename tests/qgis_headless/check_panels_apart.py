@@ -12,7 +12,8 @@ What it holds:
   other one;
 - EXPLORING stands above a panel of widgets, and a panel of widgets above FILTERING, which then has its own layer;
 - AGENT, EXPORTING and back; a half folds and opens; a tab goes from one half to the other;
-- closed again, the panel above brings the one it goes with; what was chosen is kept for the next session.
+- closed again on two panels that show, they stay and make a duo from then on, FILTERING under a panel included: the
+  chain links what is seen, and is drawn closed over a duo only; what was chosen is kept for the next session.
 """
 import faulthandler
 import json
@@ -476,14 +477,67 @@ def main():
         click(species)
     check("ready to close", shown() == (the_shops, species), shown())
     check("the settings keep it", str(QSettings().value("FilterMate/panels_apart")).lower() == "true")
-    pull()
-    check("closed, the panel above brings the one it goes with", shown() == (the_shops, shop_types)
-          and chain.isChecked() and not view.lower_row.isVisible(), (shown(), chain.isChecked()))
-    check("the duos of the project work together again", driver._mates.get(the_shops) == shop_types, driver._mates)
+    # Asked on 18/12/2026: until then the panel above brought the one the project gave it, or none, and the click on
+    # the link sent away the panel it was meant to hold
+    def duos_said():
+        read = store.read_modules(project)
+        return model.duos(read), model.explorers(read)
 
-    click("exploring")
-    check("and EXPLORING opens with FILTERING", shown() == ("exploring", "filtering"), shown())
+    check("open on two panels, the chain says what a click links", not chain.isChecked()
+          and "Shops" in chain.toolTip() and "Tree species" in chain.toolTip(), chain.toolTip())
+    pull()
+    check("closed on two panels that show, both stay", shown() == (the_shops, species)
+          and chain.isChecked() and not view.lower_row.isVisible(), (shown(), chain.isChecked()))
+    check("they are a duo from now on, in the project too", duos_said()[0] == {ids["Shops"]: ids["Tree species"]}
+          and driver._mates.get(the_shops) == species, (duos_said(), driver._mates))
+    check("one tab for both, one for each panel they left", species not in tabs(view.row)
+          and {the_shops, the_trees, shop_types} <= set(tabs(view.row)), tabs(view.row))
     shot("13_closed_again.png")
+    click(shop_types)
+    check("the panel they left opens alone, the chain not drawn closed beside it", shown() == (None, shop_types)
+          and chain.isVisible() and not chain.isChecked() and "Shop types" in chain.toolTip(),
+          (shown(), chain.isChecked(), chain.toolTip()))
+    shot("13b_alone.png")
+    click(the_shops)
+    check("their tab opens both, the chain closed", shown() == (the_shops, species) and chain.isChecked(),
+          (shown(), chain.isChecked()))
+    pull()
+    click("filtering")
+    check("open again, FILTERING under the panel: the chain names both", view.apart
+          and shown() == (the_shops, "filtering") and "Shops" in chain.toolTip() and "FILTERING" in chain.toolTip(),
+          (shown(), chain.toolTip()))
+    pull()
+    check("closed on a panel above FILTERING, it stays in the place of EXPLORING", shown() == (the_shops, "filtering")
+          and chain.isChecked() and duos_said() == ({}, [ids["Shops"]]), (shown(), duos_said()))
+    shot("13c_above_filtering.png")
+    click("exploring")
+    check("and EXPLORING opens with FILTERING", shown() == ("exploring", "filtering") and chain.isChecked(), shown())
+    click(the_shops)
+    check("the panel comes back above FILTERING", shown() == (the_shops, "filtering"), shown())
+    # The half above folded by the user: what shows below stays (the panel the half would come back to brought its
+    # own, and sent away the only one in view)
+    pull()
+    click(species)
+    click(the_shops)
+    check("open, the half above folded over another panel", view.apart and shown() == (None, species), shown())
+    pull()
+    check("closed under a folded half, the panel below stays, alone", not view.apart and shown() == (None, species)
+          and not chain.isChecked() and duos_said() == ({}, [ids["Shops"]]), (shown(), duos_said()))
+    # One row of tabs, and two panels in view that make no duo: one opened beside the other, as the agent does
+    click(the_trees)
+    check("a panel alone above, the chain open", shown() == (the_trees, None) and not chain.isChecked(), shown())
+    sections.open_section(shop_types)
+    settle(500)
+    check("another one opened under it: no duo, and the chain says it can make one",
+          shown() == (the_trees, shop_types) and not view.apart and not chain.isChecked()
+          and "Trees" in chain.toolTip() and "Shop types" in chain.toolTip(), (shown(), chain.toolTip()))
+    pull()
+    check("a click links them, with one row of tabs as before", shown() == (the_trees, shop_types) and not view.apart
+          and chain.isChecked() and duos_said() == ({ids["Trees"]: ids["Shop types"]}, [ids["Shops"]]),
+          (shown(), view.apart, duos_said()))
+    whole("linked")
+    shot("13d_linked_closed.png")
+    click("exploring")
 
     # --- a panel that opens without another one: the chain keeps its line ------------------------------------------
     # 2026-12-18: the handle is off with one half open and drew nothing, the chain floated alone over the panel
