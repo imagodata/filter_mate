@@ -223,7 +223,12 @@ def main():
           list(editor.positions()[host]))
     QTest.mouseClick(editor.toggle, Qt.MouseButton.LeftButton)
     settle()
-    check("the pencil ends the session", not editor.editing and not editor.toggle.isChecked())
+    # It ended the session in silence, as Done: it shows the way out now (``LayoutEditor.pencil_clicked``)
+    check("the pencil shows the way out, it does not end the session", editor.editing and editor.toggle.isChecked()
+          and editor.finish_button.isVisible())
+    editor.finish()
+    settle()
+    check("Done ends the session", not editor.editing and not editor.toggle.isChecked())
     check("Filter is back after the session", dock.pushButton_action_filter.isEnabled())
 
     # --- the creation dialog holds nothing back
