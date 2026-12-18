@@ -58,19 +58,28 @@ class ZonePointer(QObject):
         if not self._timer.isActive():
             self._timer.start()
 
-    def _controls(self) -> List[Tuple[Any, Any]]:
-        return [(row, host.control(row["id"])) for host in self._hosts() if hasattr(host, "control") and host.in_view()
-                for row in host.widgets() if row.get("kind") == ZONE_VALUES]
+    def _cards(self) -> List[Tuple[Any, Any]]:
+        """The cards in view, each with its panel: one that is going says nothing of the others."""
+        found = []
+        for host in self._hosts():
+            try:
+                if hasattr(host, "control") and host.in_view():
+                    found += [(host, row) for row in host.widgets() if row.get("kind") == ZONE_VALUES]
+            except (AttributeError, RuntimeError):  # a panel on its way out
+                logger.debug("The cards of a panel were not read", exc_info=True)
+        return found
 
     def _say(self) -> None:
-        try:
-            for row, control in self._controls():
+        for host, row in self._cards():
+            try:
                 layer = self._layer_of(row) if self._point is not None else None
-                control.set_under(self._read(layer) if layer is not None else None)
-        except (AttributeError, KeyError, RuntimeError):  # a panel or a layer is going
-            logger.debug("The value under the pointer was not read", exc_info=True)
+                slope = (row.get("quantity") or VALUE) == SLOPE
+                host.control(row["id"]).set_under(self._read(layer, slope) if layer is not None else None)
+            except (AttributeError, KeyError, RuntimeError):  # a card or a layer is going
+                logger.debug("The value under the pointer was not read", exc_info=True)
 
-    def _read(self, layer: Any) -> Optional[Dict[str, Optional[float]]]:
+    def _read(self, layer: Any, slope: bool = True) -> Optional[Dict[str, Optional[float]]]:
+        """The value under the pointer, and its ``slope`` for a card that shows it (nine pixels read)."""
         from ...adapters.qgis.coverage_layers.raster_adapter import RasterDerivative, terrain_values_at
         point, crs = self._point, self._canvas.mapSettings().destinationCrs()
         if crs != layer.crs():
@@ -84,7 +93,8 @@ class ZonePointer(QObject):
         value, known = base.dataProvider().sample(point, 1)
         if not known:
             return None
-        return {VALUE: value, SLOPE: terrain_values_at(base, point, 1).get(RasterDerivative.SLOPE_DEGREES)}
+        return {VALUE: value, SLOPE: terrain_values_at(base, point, 1).get(RasterDerivative.SLOPE_DEGREES)
+                if slope else None}
 
     def _base(self, layer: Any) -> Any:
         key = raster_rows.base_of(layer)

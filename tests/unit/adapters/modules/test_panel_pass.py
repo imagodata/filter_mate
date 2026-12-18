@@ -747,6 +747,19 @@ def test_a_layer_gone_is_named_and_its_step_left_out(env):
     assert [parameters["filtering"]["layers_to_filter"] for parameters in done.engine.launched] == [["B"]]
 
 
+def test_a_zone_whose_raster_is_gone_is_named_and_left_out(env):
+    places = Layer("L")
+    zone = env.kinds.get("map_zone").make(dict(id="w", kind="map_zone", layer_id="heights", layer_name="Heights",
+                                               field="@", title="Zone"), wkt="POLYGON((0 0, 1 0, 1 1, 0 0))", area=1.0)
+    tab = _panel(env, _range(env, 1, 2), zone)
+
+    done = _run(env, tab, Project(places))
+
+    assert not done.reports[0].error
+    assert done.reports[0].skipped == {"Heights": "Its layer is no longer in the project."}
+    assert places.subset == '("pop" >= 1.0) AND ("pop" <= 2.0)'
+
+
 def test_a_launch_refused_puts_every_layer_back(env):
     zones, buildings = Layer("Z"), Layer("B", subset=USER)
     project = Project(zones, buildings)

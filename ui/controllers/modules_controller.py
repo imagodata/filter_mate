@@ -901,7 +901,10 @@ class ModulesController(QObject):
         module_id = tab.module_id()
         before = next((module for module in self.modules() if module["id"] == module_id), None)
         result = getattr(self, "_saving_result", False) or self._drawing
-        if not result:
+        saved = next((item for item in before["rows"] if item.get("id") == row.get("id")), None) if before else None
+        # The handle of a section, a segment of the values of a zone: saved, but no choice made in this panel. The
+        # selection of EXPLORING and the shared bar stay where they are.
+        if not result and not (saved is not None and model.shows_only(saved, row)):
             self._take_map()
             self._take_bar(tab)
         if self._feedback is not None and not result and before is not None and before.get("auto"):

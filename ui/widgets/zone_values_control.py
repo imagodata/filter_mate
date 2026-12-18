@@ -19,9 +19,10 @@ ENDS = ("low", "middle", "high")
 def fixed_text(value: Optional[float], places: int, unit: str = "") -> str:
     """« 3,0 m »: as many decimals for the figures read together; "—" for none."""
     from .row_controls import GROUP, _decimals
-    if value is None:
+    if value is None or value != value:  # a pixel that holds no number
         return "—"
-    number = _decimals(f"{value:,.{places}f}".replace(",", GROUP))
+    # + 0.0: a value rounded to nothing is « 0.0 », never « -0.0 »
+    number = _decimals(f"{round(value, places) + 0.0:,.{places}f}".replace(",", GROUP))
     return number + (unit if unit == "°" else f" {unit}" if unit else "")
 
 
@@ -154,7 +155,9 @@ class ZoneValuesControl(RowControl):
                                               value=number_text(above) + (f" {shown['unit']}" if shown.get("unit") else "")))
         for label in (self.area, self.share):
             label.setVisible(bool(self.area.text() or self.share.text()))
-        self.note.setText(_tr("No pixel is left.") if shown and not found.count else
+        # The pixels left are those with a value: a slope is read from its neighbours, and an edge has none
+        left = shown[VALUE].count if VALUE in shown else found.count
+        self.note.setText(_tr("No pixel is left.") if shown and not left else
                           _tr("The whole raster: no zone is drawn.") if shown and not shown.get("zone") else "")
         self.note.setVisible(bool(self.note.text()))
         self._point()

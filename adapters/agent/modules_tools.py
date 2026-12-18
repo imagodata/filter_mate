@@ -42,7 +42,8 @@ PROPOSALS_NOTE = ("The user sees these panels on a card and creates the ones the
 WIDGET_OPTIONS = {
     "pick": ("key",), "record": ("key", "fields", "subtitle", "related"),
     "results": ("key", "fields", "related", "sort", "descending", "lines"),
-    "stat": ("among", "per", "look"), "values": ("look",)}
+    "stat": ("among", "per", "look"), "values": ("look",),
+    "zone_values": ("above", "quantity"), "cloud_cut": ("width", "at")}
 RELATED_KEYS = ("layer", "fields", "field", "among", "title")
 
 

@@ -280,7 +280,7 @@ class WidgetEditor(_Editor):
         self._statistics_type = ""
         self._stored_statistics = list(self._row.get("statistics") or []) if self._row.get("kind") == SUMMARY else []
         # The values of a zone also say the part of it from a value up: left empty, they do not.
-        self.above = QLineEdit("" if self._row.get("above") is None else f"{self._row['above']:g}", self)
+        self.above = QLineEdit("" if self._row.get("above") is None else f"{self._row['above']:.15g}", self)
         self.above.setObjectName("lineEdit_module_share_above")
         self.above.setPlaceholderText(_tr("None"))
         self.choosers = ChooserFields(self)
