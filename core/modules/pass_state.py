@@ -46,6 +46,11 @@ def _own(entry: Mapping) -> Tuple[str, ...]:
     return tuple(part for condition in entry.get("conditions", ()) for part in conjuncts(condition))
 
 
+def own_conditions(entry: Mapping) -> Tuple[str, ...]:
+    """The conditions a panel wrote on a layer (``entry``, of its ``applied``), as the filter of the layer holds them."""
+    return _own(entry)
+
+
 def _holds(text: str, parts: Sequence[str]) -> bool:
     held = conjuncts(text)
     return all(held.count(part) >= parts.count(part) for part in parts)

@@ -76,6 +76,11 @@ def test_an_object_shows_its_area_and_its_picture():
     assert not control.note.isVisible() and control.picture.image() is image
     grabbed = control.picture.grab().toImage()
     assert QtGui.QColor(grabbed.pixel(48, 48)).name() == "#44aa77"
+    control.take_row(dict(control.widget, engine="colour"))  # the same object: its picture stays
+    assert control.picture.image() is image
+    control.take_row(clicked_object.clicked(dict(control.widget), "Polygon ((0 1, 10 1, 10 8, 0 8, 0 1))", 900.0,
+                                            [3, 5]))
+    assert control.picture.image() is None and control.area.isVisible()  # another one: not the picture of before
     control.take_row(dict(control.widget, object_wkt="", object_area=None, object_at=None))
     assert control.picture.image() is None and control.note.isVisible()
 

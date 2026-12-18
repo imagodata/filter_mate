@@ -9,6 +9,7 @@ from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QM
 from ...adapters.modules import store
 from ...core.modules import choosers, duos, model, split
 from ...core.modules.apply_plan import last_spatial, settings
+from ...core.modules.clicked_object import CLICKED_OBJECT, SHOWN as OBJECT_SHOWN
 from ...core.modules.cloud_cut import CLOUD_CUT
 from ...core.modules.criteria import criteria
 from ...core.modules.errors import WidgetError
@@ -912,6 +913,9 @@ class ModulesController(QObject):
             row.update(id=old["id"], on=old.get("on", True), icon=chosen or row.get("icon"))
             if old.get("collapsed") is True:
                 row["collapsed"] = True  # the fold of a group is not a setting of the form: it stays
+            if old["kind"] == row["kind"] == CLICKED_OBJECT:  # what outlines is chosen on the card; its object stays
+                row.update({name: old[name] for name in OBJECT_SHOWN  # with its photo
+                            if name in old and (name == "engine" or old["layer_id"] == row["layer_id"])})
             if (old["kind"], old["layer_id"], old["field"]) == (row["kind"], row["layer_id"], row["field"]):
                 if row["kind"] in ("range", "values"):
                     row = refreshed_domain(old, row)
@@ -1136,8 +1140,9 @@ class ModulesController(QObject):
         from ...adapters.modules import runner
         from ...adapters.public_api import operations
         # What PanelPass.start and run_native_filter refuse too (an operation of the API, a server filter prepared)
-        # and between the two passes of a duo, that one of another panel would part
-        if (self._feedback is not None or self._duos.running or self._filtering_busy()
+        # and between the two passes of a duo, that one of another panel would part; nor while a click on the map is
+        # heard, the loop of Qt turning (a remote cloud read): the pass would write the filter of the cloud read
+        if (self._feedback is not None or self._duos.running or self._margin.reading or self._filtering_busy()
                 or operations.busy_reason()):
             self._auto_timer.start(AUTO_RETRY_MS)
             return
