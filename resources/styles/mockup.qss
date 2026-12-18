@@ -519,19 +519,22 @@
     color: {fm_text};
 }
 /* Its three looks for a vector layer, as the band of the panels (18/12/2026): grey at rest, the selection colour of
-   the project while a choice waits (set by the strip itself), the blue of Filter once the filter is set. */
-#dockWidgetContents QFrame#frame_selection_strip[fm_joined="true"][fm_state="rest"] {
+   the project while a choice waits (set by the strip itself), the blue of Filter once the filter is set. With
+   FILTERING or alone at the foot of EXPLORING (hidden at rest there). */
+#dockWidgetContents QFrame#frame_selection_strip[fm_state="rest"] {
     background-color: {fm_section};
     border: 1px solid {fm_section_border};
     border-left: 4px solid {fm_section_border};
 }
-#dockWidgetContents QFrame#frame_selection_strip[fm_joined="true"][fm_state="kept"] {
+#dockWidgetContents QFrame#frame_selection_strip[fm_state="kept"] {
     background-color: {fm_strip_vector_bg};
     border: 1px solid {fm_strip_vector_border};
     border-left: 4px solid {fm_accent};
 }
 #dockWidgetContents QWidget#widget_selection_strip_line,
 #dockWidgetContents QWidget#widget_selection_strip_form,
+#dockWidgetContents QWidget#widget_criteria_form,
+#dockWidgetContents QWidget#widget_criteria_relation,
 #dockWidgetContents QWidget#widget_duo_band,
 #dockWidgetContents QWidget#widget_option_line,
 #dockWidgetContents QWidget#widget_card_band {

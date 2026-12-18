@@ -1,0 +1,86 @@
+"""The buttons the margin of a duo shows, as the user chose them for the panel or for a kind of layer."""
+import pytest
+
+from core.modules import margin_tools as tools
+from core.modules import model
+
+pytestmark = pytest.mark.unit
+
+FEATURES = ("flash", "zoom", "follow", "pick", "zone", "layer")
+
+
+def test_no_choice_shows_every_button_the_layers_give():
+    assert tools.shown(FEATURES, (tools.FEATURES,)) == FEATURES
+    assert tools.shown(FEATURES, ()) == FEATURES
+
+
+def test_the_choice_of_a_kind_hides_its_buttons_and_that_of_the_panel_wins():
+    defaults = {tools.FEATURES: {"follow": False, "layer": False}}
+    assert tools.shown(FEATURES, (tools.FEATURES,), None, defaults) == ("flash", "zoom", "pick", "zone")
+    assert tools.shown(FEATURES, (tools.FEATURES,), {"layer": True, "flash": False}, defaults) == (
+        "zoom", "pick", "zone", "layer")
+
+
+def test_a_duo_of_two_kinds_shows_a_button_one_of_them_shows():
+    defaults = {tools.FEATURES: {"zoom": False}, tools.RASTER: {"zone": False}}
+    both = (tools.FEATURES, tools.RASTER)
+    assert tools.shown(("zoom", "zone", "drop"), both, None, defaults) == ("zoom", "zone", "drop")
+    defaults[tools.RASTER]["zoom"] = False
+    assert tools.shown(("zoom", "zone", "drop"), both, None, defaults) == ("zone", "drop")
+
+
+def test_one_button_always_shows():
+    hidden = {name: False for name in FEATURES}
+    assert tools.shown(FEATURES, (tools.FEATURES,), hidden) == ("flash",)
+    assert tools.shown(FEATURES, (tools.FEATURES,), None, {tools.FEATURES: hidden}) == ("flash",)
+    assert tools.shown((), (tools.FEATURES,), hidden) == ()
+
+
+def test_a_button_of_a_later_version_comes_in_shown():
+    assert tools.shown(("flash", "lasso"), (tools.FEATURES,), {"flash": False}) == ("lasso",)
+
+
+def test_what_is_not_a_choice_is_dropped_when_read_and_refused_when_written():
+    assert tools.clean({"zoom": False, "Zoom": False, "x" * 30: True, "pick": "no", 3: True}) == {"zoom": False}
+    assert tools.clean("zoom") == tools.clean(None) == tools.clean([]) == {}
+    for wrong in ({"zoom": "no"}, {"Zoom": True}, "zoom", [1]):
+        with pytest.raises(tools.MarginError):
+            tools.clean(wrong, strict=True)
+    many = {f"b{chr(97 + index)}": True for index in range(20)}
+    assert len(tools.clean(many)) == tools.MOST
+    assert tools.toggled({"zoom": False}, "pick", False) == {"zoom": False, "pick": False}
+    assert tools.toggled(None, "zoom", True) == {"zoom": True}
+
+
+def test_each_kind_names_the_buttons_of_the_margin_in_its_order():
+    order = ("flash", "zoom", "follow", "pick", "drop", "object", "alike", "zone", "cut", "layer")
+    for kind in tools.KINDS:
+        names = tools.OF_KIND[kind]
+        assert list(names) == [name for name in order if name in names], kind
+
+
+# --- kept with the panel ------------------------------------------------------------------------------------------
+
+def test_the_choice_of_the_panel_is_kept_read_back_and_copied():
+    modules = model.with_module([], model.make_module([], "Places", place="top"))
+    assert "margin" not in modules[0]
+    modules = model.changed_module(modules, "m1", margin={"zoom": False, "flash": True})
+    assert modules[0]["margin"] == {"zoom": False, "flash": True}
+    read, _version = model.parse(model.dumps(modules))
+    assert read[0]["margin"] == {"zoom": False, "flash": True}
+    copied = model.copy_module(read, "m1", "Copy")
+    assert copied["margin"] == {"zoom": False, "flash": True}
+    forgotten = model.changed_module(read, "m1", margin={})
+    assert "margin" not in forgotten[0]
+    assert model.changed_module(read, "m1", title="Other")[0]["margin"] == {"zoom": False, "flash": True}
+
+
+def test_a_choice_that_is_none_is_refused_when_written_and_dropped_when_read():
+    modules = model.with_module([], model.make_module([], "Places"))
+    with pytest.raises(model.ModuleError):
+        model.changed_module(modules, "m1", margin={"zoom": "hidden"})
+    with pytest.raises(model.ModuleError):
+        model.with_module([], dict(modules[0], margin=["zoom"]))
+    text = model.dumps([dict(modules[0], margin={"zoom": False})]).replace('"zoom": false', '"zoom": "no"')
+    read, _version = model.parse(text)
+    assert "margin" not in read[0]

@@ -71,7 +71,7 @@ a question), or to adjust what the card made; Create is undone like a turn.
      slope for the slope). The user draws the zone with the Zone button beside the panel;
    - on a point cloud: range and values on an attribute (Z, Classification), and cloud_cut, a strip of the cloud
      seen from the side (options.width in metres, options.at from 0, north, to 1, south);
-   - on a photo: clicked_object, the object clicked and its area (options.engine sam or colour); no filter;
+   - on a photo: clicked_object (options.engine sam, colour), objects_alike (options.likeness %); no filter;
    - cross: a list of the features of layer that filters targets (vector layers). display is a field or a QGIS
      expression for its labels. predicates (Intersect by default) and buffer (metres around the chosen features)
      say which features of the targets are kept. centroid_targets, among targets, are tested by their point on

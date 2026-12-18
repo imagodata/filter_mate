@@ -1,6 +1,7 @@
 """The margin of the upper panel of a duo (ui/widgets/action_margin.py) and what its buttons do on the map
 (ui/controllers/panel_actions.py), with the real controller of the panels."""
 import importlib
+import sys
 import types
 
 import pytest
@@ -12,8 +13,8 @@ from .test_spatial_row_qt import QTest
 
 real_qt, host, passes, duo = support.real_qt, support.host, support.passes, duos_support.duo
 pytestmark = pytest.mark.unit
-BUTTONS = ["zoom", "follow", "pick", "drop", "object", "zone", "cut", "layer"]
-FEATURES = ("zoom", "follow", "pick", "zone", "layer")
+BUTTONS = ["flash", "zoom", "follow", "pick", "drop", "object", "alike", "zone", "cut", "layer"]
+FEATURES = ("flash", "zoom", "follow", "pick", "zone", "layer")
 
 
 class Tool(QtCore.QObject):
@@ -76,6 +77,10 @@ def world(duo, monkeypatch):
     zoom = importlib.import_module(PKG + ".adapters.modules.result_zoom")
     monkeypatch.setattr(zoom, "zoom_to_layers",
                         lambda layers, selected, project, shown: said.zoomed.append((len(layers), selected)) or True)
+    defaults = importlib.import_module(PKG + ".adapters.modules.margin_defaults")
+    said.kinds = {}
+    monkeypatch.setattr(defaults, "read_all", lambda: {kind: dict(choice) for kind, choice in said.kinds.items()})
+    monkeypatch.setattr(defaults, "write", lambda kind, choice: said.kinds.__setitem__(kind, dict(choice)))
     actions = ctrl._margin = module.PanelActions(ctrl)
     actions._hand_timer.setInterval(60000)  # a click on the map stays the last thing done
     for name in ("m1", "m2"):  # the margins of the panels speak to this one alone, not to the one taken down
@@ -136,7 +141,7 @@ def test_the_margin_shows_the_buttons_it_is_told_and_is_as_high_as_they_are(marg
     actions = margin.actions
     actions.set_shown(True)
     _APP.processEvents()
-    assert actions.tools() == FEATURES and actions.height() == actions.room.minimumHeight() == 5 * 32 + 4 * 2
+    assert actions.tools() == FEATURES and actions.height() == actions.room.minimumHeight() == 6 * 32 + 5 * 2
     assert [name for name, button in actions.buttons.items() if button.isVisible()] == list(FEATURES)
     actions.set_tools(name for name in ("cut", "zoom", "drop", "follow"))  # of a point cloud, in the order of the margin
     _APP.processEvents()
@@ -583,6 +588,123 @@ def test_a_duo_of_features_shows_the_buttons_of_features(world):
     assert tab.actions.tools() == FEATURES
 
 
+# --- flash, and the buttons the user shows ------------------------------------------------------------------------
+
+def flashing(world):
+    """The map flashes what it is given; the layer reads the shapes of its selected features."""
+    flashed = []
+    world.canvas.flashGeometries = lambda shapes, crs, *rest: flashed.append((len(shapes), crs, rest[2:]))
+    shape = types.SimpleNamespace(isEmpty=lambda: False)
+    feature = types.SimpleNamespace(hasGeometry=lambda: True, geometry=lambda: shape)
+    world.layer.selectedFeatureIds = lambda: set(world.said.selected)
+    world.layer.getFeatures = lambda request: [feature for _ in world.said.selected]
+    world.layer.crs = lambda: "EPSG:2154"
+    return flashed
+
+
+def test_flash_shows_what_is_chosen_as_identify_of_exploring(world):
+    flashed, tab = flashing(world), world.ctrl.tab("m1")
+    world.actions._say(tab, world.ctrl.modules()[0])
+    button = tab.actions.buttons["flash"]
+    assert tab.actions.tools()[0] == "flash" and button.isEnabled() and button.toolTip() == "Flash what is chosen"
+    assert not button.isCheckable()
+    world.actions.act("m1", "flash", False)
+    assert flashed == [(2, "EPSG:2154", (6, 400))]
+    assert world.said.zoomed == [] and not world.ctrl._panel_editing("module_m1")
+
+
+def test_flash_is_off_while_nothing_is_chosen_and_says_so(world):
+    flashed, tab = flashing(world), world.ctrl.tab("m1")
+    world.said.selected = []
+    world.actions._say(tab, world.ctrl.modules()[0])
+    button = tab.actions.buttons["flash"]
+    assert not button.isEnabled() and button.toolTip() == "Nothing is chosen to flash"
+    world.actions.act("m1", "flash", False)
+    assert flashed == [] and "Nothing is chosen to flash" in str(tab.status())
+
+
+def test_flash_reads_at_most_the_features_the_map_can_flash(world, monkeypatch):
+    flashed = flashing(world)
+    asked = []
+    world.said.selected = list(range(700))
+    world.layer.getFeatures = lambda request: asked.append(request) or []
+    monkeypatch.setattr(world.module, "MOST_FLASHED", 500)
+    read = []
+    monkeypatch.setattr(world.module, "QgsFeatureRequest", lambda: types.SimpleNamespace(
+        setFilterFids=lambda ids: read.append(list(ids)) or types.SimpleNamespace(setNoAttributes=lambda: None)))
+    assert world.actions.flash("m1") == 0 and flashed == []
+    assert read == [list(range(500))] and len(asked) == 1
+
+
+def entries(menu):
+    return {action.objectName(): action for action in menu.actions() if action.objectName()}
+
+
+def margin_menu(world, name="zoom"):
+    tab = world.ctrl.tab("m1")
+    tab.isVisible = lambda: True  # no window is shown here: the margins in view are said again after a choice
+    world.actions._say(tab, world.ctrl.modules()[0])
+    menu = world.actions._menu("m1", name, QtCore.QPoint(0, 0))
+    mine = menu.findChild(QtWidgets.QMenu, "menu_module_actions_panel")
+    kind = menu.findChild(QtWidgets.QMenu, "menu_module_actions_features")
+    return menu, mine, kind
+
+
+def test_a_right_click_on_a_button_chooses_the_buttons_of_the_panel(world):
+    menu, mine, kind = margin_menu(world)
+    shown = entries(mine)
+    assert [name for name in shown if shown[name].isChecked()] == ["action_margin_" + name for name in FEATURES]
+    assert mine.title() == "Buttons of this panel" and kind.title() == "Buttons of every panel of vector layers"
+    assert menu.findChild(QtWidgets.QMenu, "menu_module_actions_raster") is None
+    shown["action_margin_follow"].trigger()
+    menu.close()
+    tab = world.ctrl.tab("m1")
+    world.actions._say(tab, world.ctrl.modules()[0])
+    assert world.ctrl.modules()[0]["margin"] == {"follow": False}
+    assert tab.actions.tools() == ("flash", "zoom", "pick", "zone", "layer")
+    assert not world.ctrl._panel_editing("module_m1")
+
+
+def test_the_last_button_shown_cannot_be_hidden_and_the_panel_goes_back_to_its_kind(world):
+    world.ctrl.save(model.changed_module(world.ctrl.modules(), "m1", margin={
+        name: False for name in FEATURES if name != "zoom"}))
+    _menu, mine, _kind = margin_menu(world)
+    shown = entries(mine)
+    assert world.ctrl.tab("m1").actions.tools() == ("zoom",)
+    assert shown["action_margin_zoom"].isChecked() and not shown["action_margin_zoom"].isEnabled()
+    back = next(action for action in mine.actions() if action.text() == "As for every panel of its layers")
+    assert back.isEnabled()
+    back.trigger()
+    assert "margin" not in world.ctrl.modules()[0]
+    world.actions._say(world.ctrl.tab("m1"), world.ctrl.modules()[0])
+    assert world.ctrl.tab("m1").actions.tools() == FEATURES
+
+
+def test_a_button_hidden_for_a_kind_of_layer_goes_from_every_panel_of_that_kind_unless_one_shows_it(world):
+    _menu, mine, kind = margin_menu(world)
+    entries(kind)["action_margin_layer"].trigger()
+    assert world.said.kinds == {"features": {"layer": False}}
+    tab = world.ctrl.tab("m1")
+    world.actions._say(tab, world.ctrl.modules()[0])
+    assert tab.actions.tools() == ("flash", "zoom", "follow", "pick", "zone")
+    _menu, mine, kind = margin_menu(world)
+    assert not entries(kind)["action_margin_layer"].isChecked()
+    entries(mine)["action_margin_layer"].trigger()  # this panel shows it all the same
+    world.actions._say(tab, world.ctrl.modules()[0])
+    assert tab.actions.tools() == FEATURES and world.ctrl.modules()[0]["margin"] == {"layer": True}
+    _menu, _mine, kind = margin_menu(world)
+    entries(kind)["action_margin_layer"].trigger()  # shown again for the kind: no choice is kept
+    assert world.said.kinds == {"features": {}}
+
+
+def test_a_button_hidden_while_its_tool_is_held_puts_the_tool_away(world):
+    world.actions.act("m1", "pick", True)
+    assert world.tools["actionSelect"].isChecked() and world.actions._tool is not None
+    _menu, mine, _kind = margin_menu(world, "pick")
+    entries(mine)["action_margin_pick"].trigger()
+    assert world.actions._tool is None and "pick" not in world.ctrl.tab("m1").actions.tools()
+
+
 def test_the_buttons_are_those_of_the_layers_as_soon_as_the_margin_shows(clouded):
     tab = clouded.ctrl.tab("m1")
     tab.actions.set_shown(False)
@@ -601,7 +723,7 @@ def test_a_duo_of_a_raster_takes_the_pipette_and_the_zone_and_writes_the_pixels_
     assert drop.isEnabled() and drop.toolTip() == "Pipette: Height"
     zoned.vectors, read[:] = [zoned.layer], [zoned.layer, zoned.raster]  # features too
     zoned.actions.refresh()
-    assert tab.actions.tools() == ("zoom", "follow", "pick", "drop", "object", "zone", "layer")
+    assert tab.actions.tools() == ("flash", "zoom", "follow", "pick", "drop", "object", "zone", "layer")
 
 
 def test_a_duo_of_a_point_cloud_takes_the_pipette_the_zone_and_the_place_of_its_section(clouded):
@@ -1817,3 +1939,159 @@ def test_the_object_of_the_card_is_written_to_a_layer_of_its_own(pictured, monke
     pictured.actions.act("m1", "layer", False)
     assert made == [("O", [("Polygon ((0 0, 2 0, 2 2, 0 0))", 2.0)], "Ortho, objects outlined")] and added == ["O"]
     assert said == ["New layer “Ortho, objects outlined”: 1 features."]
+
+
+# --- the objects like the one clicked, in a card « Similar objects » ------------------------------------------------
+
+LIKE = [dict(wkt="Polygon ((5 0, 7 0, 7 2, 5 0))", area=2.0, score=0.9),
+        dict(wkt="Polygon ((9 0, 11 0, 11 2, 9 0))", area=2.2, score=0.61)]
+
+
+@pytest.fixture
+def alike(pictured, monkeypatch):
+    """m1 shows a « Similar objects » of « Ortho » beside its « Clicked object »; the search is a fake one."""
+    looked, started = [], []
+    searching = types.ModuleType(PKG + ".adapters.modules.raster_alike")
+    searching.colour_search = lambda layer, reference, at, visible: looked.append(
+        (layer.id(), reference, at, visible)) or list(pictured.like)
+
+    def start(layer, reference, at, visible, side, sam, done):
+        task = types.SimpleNamespace(reference=reference, at=at, visible=visible, sam=sam, done=done, failure="",
+                                     found=[], canceled=False, stopped=False)
+        task.isCanceled, task.cancel = lambda: task.canceled, lambda: setattr(task, "canceled", True)
+        started.append(task)
+        return task
+    searching.start = start
+    monkeypatch.setitem(sys.modules, searching.__name__, searching)
+    monkeypatch.setattr(importlib.import_module(PKG + ".adapters.modules"), "raster_alike", searching, raising=False)
+    monkeypatch.setattr(pictured.module.PanelActions, "_visible", lambda actions, layer: "in view")
+    widget = dict(id="m1.w21", kind="objects_alike", layer_id="O", layer_name="Ortho", field="",
+                  title="Similar objects", likeness=68, found=[], rejected=[], searched_from="")
+    pictured.ctrl.save(model.with_row(pictured.ctrl.modules(), "m1", widget))
+    pictured.like, pictured.looked, pictured.searches = LIKE, looked, started
+    return pictured
+
+
+def alike_of(world):
+    return next(row for module in world.ctrl.modules() for row in module["rows"] if row["id"] == "m1.w21")
+
+
+def test_the_objects_like_the_one_outlined_by_its_colour_go_to_their_card(alike):
+    margin = alike.ctrl.tab("m1").actions
+    alike.actions.refresh()
+    assert margin.tools() == ("zoom", "follow", "object", "alike", "layer")
+    assert not margin.buttons["alike"].isEnabled() and "outline an object first" in margin.buttons["alike"].toolTip()
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))
+    reference = "Polygon ((0 0, 2 0, 2 2, 0 0))"
+    assert card_of(alike)["object_wkt"] == reference  # the clicked object goes to its own card first
+    assert alike.looked == [("O", reference, [4.0, 5.0], "in view")]
+    held = alike_of(alike)
+    assert [item["score"] for item in held["found"]] == [0.9, 0.61] and held["searched_from"] == reference
+    alike.actions.refresh()
+    pink = [entry for entry in alike.drawer.objects if len(entry) == 3]
+    assert [entry[0] for entry in pink] == [LIKE[0]["wkt"]]  # 61 % is less alike than the card asks
+    assert margin.buttons["alike"].isEnabled() and margin.buttons["alike"].toolTip() == (
+        "Look for similar objects in the map: Ortho")
+    alike.like = LIKE[1:]
+    alike.actions.act("m1", "alike", False)  # the map moved: looked for again from the same object
+    assert alike.looked[-1] == ("O", reference, [4.0, 5.0], "in view") and len(alike_of(alike)["found"]) == 1
+
+
+def test_sam_looks_for_the_objects_like_it_in_the_background_and_another_click_stops_it(alike):
+    alike.sam = "SAM 2.1"
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))
+    outlining = alike.started[-1]
+    outlining.done(outlining, True)
+    assert alike.looked == [] and len(alike.searches) == 1 and status(alike) == "Looking for similar objects in the map…"
+    search = alike.searches[-1]
+    assert (search.reference, search.at, search.visible, search.sam) == (
+        "Polygon ((0 0, 2 0, 2 2, 0 0))", [4.0, 5.0], "in view", "SAM 2.1")
+    alike.drawer.clicked.emit(point(6.0, 7.0))  # another object: this search is no longer awaited
+    assert search.canceled or search.stopped
+    search.found = LIKE
+    search.done(search, True)
+    assert alike_of(alike)["found"] == [] and status(alike) == "Preparing the segmentation of this area…"
+    outlining = alike.started[-1]
+    outlining.done(outlining, True)
+    search = alike.searches[-1]
+    search.found = LIKE
+    search.done(search, True)
+    assert len(alike_of(alike)["found"]) == 2 and status(alike) == ""
+
+
+def test_a_search_that_failed_says_why_and_one_for_a_card_gone_goes_nowhere(alike):
+    alike.sam = "SAM 2.1"
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))
+    alike.started[-1].done(alike.started[-1], True)
+    search = alike.searches[-1]
+    search.failure = "the model is damaged"
+    search.done(search, False)
+    assert status(alike) == "The segmentation of this area failed: the model is damaged"
+    alike.actions.act("m1", "alike", False)
+    search = alike.searches[-1]
+    alike.ctrl.save(model.without_row(alike.ctrl.modules(), "m1.w21"))
+    search.found = LIKE
+    search.done(search, True)
+    assert all(row["id"] != "m1.w21" for module in alike.ctrl.modules() for row in module["rows"])
+
+
+def test_the_objects_kept_are_written_with_the_one_clicked(alike, monkeypatch):
+    made = []
+    monkeypatch.setattr(alike.objects, "objects_layer", lambda raster, shapes, name: made.append(
+        (raster.id(), shapes, name)) or types.SimpleNamespace(name=lambda: name, featureCount=lambda: len(shapes)))
+    monkeypatch.setattr(alike.module.PanelActions, "_add", lambda actions, copy, source: None)
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    monkeypatch.setattr(feedback, "show_info", lambda text, *_args: None)
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))
+    alike.actions.act("m1", "layer", False)
+    assert made == [("O", [("Polygon ((0 0, 2 0, 2 2, 0 0))", 2.0), (LIKE[0]["wkt"], 2.0)], "Ortho, objects outlined")]
+
+
+def replaced(world, row):
+    """The row of the same id replaced by ``row``, as an edit or the agent would save it."""
+    import copy
+    modules = copy.deepcopy(world.ctrl.modules())
+    for module in modules:
+        module["rows"] = [dict(row) if item["id"] == row["id"] else item for item in module["rows"]]
+    world.ctrl.save(modules)
+
+
+def test_a_search_goes_only_to_a_card_that_still_reads_its_photo(alike):
+    alike.sam = "SAM 2.1"
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))
+    alike.started[-1].done(alike.started[-1], True)
+    search = alike.searches[-1]
+    replaced(alike, dict(alike_of(alike), layer_id="Q", layer_name="Other"))  # edited to read another photo
+    search.found = LIKE
+    search.done(search, True)
+    assert alike_of(alike)["found"] == [] and alike_of(alike)["layer_id"] == "Q"
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))
+    replaced(alike, dict(alike_of(alike), layer_id="O", layer_name="Ortho"))
+    alike.actions.act("m1", "alike", False)
+    search = alike.searches[-1]
+    other = dict(card_of(alike), id="m1.w21")  # the card removed, and its id taken by another widget
+    replaced(alike, other)
+    search.found = LIKE
+    search.done(search, True)
+    assert alike_of(alike)["kind"] == "clicked_object" and "found" not in alike_of(alike)
+
+
+def test_a_search_with_sam_from_another_object_takes_away_what_the_one_before_found(alike):
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))  # by its colour: found at once
+    assert len(alike_of(alike)["found"]) == 2
+    alike.sam = "SAM 2.1"
+    alike.drawer.clicked.emit(point(6.0, 7.0))
+    alike.text = ("Polygon ((0 0, 3 0, 3 3, 0 0))", 4.5)
+    alike.started[-1].done(alike.started[-1], True)
+    assert len(alike.searches) == 1 and alike_of(alike)["found"] == [] and alike_of(alike)["searched_from"] == ""
+    assert not [entry for entry in alike.drawer.objects if len(entry) == 3]  # no pink left on the map
+    search = alike.searches[-1]
+    alike.actions.act("m1", "alike", False)  # the same object looked for again: nothing to take away
+    assert alike.searches[-1] is not search and alike_of(alike)["searched_from"] == ""

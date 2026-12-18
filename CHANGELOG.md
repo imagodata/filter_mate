@@ -14,6 +14,43 @@ All notable changes to FilterMate will be documented in this file.
   of each panel of the panels window has a pencil beside ⧉ that opens the session in place. During a session the
   chain between the halves and a tab dragged elsewhere say they wait for it; linking one of the two panels to
   another ends the session as Done.
+- In a duo of panels, the band has the relation and the distance of the spatial filter of the panel below on a line
+  of its own, set there as in its editor (only what is set is written: a distance changed keeps its relations);
+  its box « Relation » turns it on or off, and the line stays. Without one, once something is chosen, the band
+  proposes it: « Intersect », at 50 m (0 m around polygons), around what is kept in the panel above, unchecked;
+  checked, the spatial filter is made in the panel below with the relation and the distance set. A distance just
+  set is in the next Filter; refused (a filter running), the band says the filter as it is. A distance given by an
+  expression stays set in its editor.
+- In a row of tabs too narrow to name a panel beside EXPLORING, the button of the panels window gives it its place:
+  it is in the list then (« Open the panels in their window »), and back in the row once there is room.
+- A panel of widgets above FILTERING, in the place of EXPLORING: the relation (« Intersect » by default) and the
+  distance of FILTERING are on a line of the band of the panels, as in the band of EXPLORING, and no longer at the
+  foot of FILTERING. The band stays in view at rest then, with them.
+- The band at the foot of EXPLORING, FILTERING not beside it (over a panel of widgets, AGENT or EXPORTING, or with
+  FILTERING out of the dock), takes the looks of the band of the panels too: hidden at rest, the selection colour of
+  the project with the features chosen as labels and « Clear » while a choice is made, the blue of Filter with
+  « Unfilter » once the source layer holds a filter. It says nothing of the layers to filter of FILTERING then, and
+  « Unfilter » frees the source layer only.
+- The margin of a duo has Flash first, as Identify in EXPLORING: what is chosen in its layers, and the zone drawn for
+  it, flash on the map (500 features at most). A right click on any of its buttons chooses the buttons it shows: for
+  this panel, kept in the project, or for every panel of vector layers, rasters or point clouds, kept in the settings
+  of QGIS. The choice of the panel wins; one button always stays; « As for every panel of its layers » forgets it.
+- The numbers « With the filter already set » says before Filter (« Aménités 105 → 73 ») draw a distance around
+  features in degrees where Filter draws it, in the UTM zone of the source layer: they drew 150 m in EPSG:3857, 121 m
+  at 36° N, and said 73 of a layer Filter left at 105. A Shapefile or a memory layer to filter gets the same buffer as
+  a GeoPackage one (it was drawn in EPSG:3857 too). A source layer wider than 12° of longitude draws its distance in
+  EPSG:3857: the UTM zone of its middle does not reach features 90° away.
+- With « Show Feature Count », the counts of each class in the Layers panel are counted again once a filter is set or
+  taken off: QGIS keeps them through a new filter, and they said the count before it.
+- The Relations tab of the panels window draws, dotted, the links the values of two layers tell but the project does
+  not declare: every value of a field of one layer is a key of the other. Its pill says « field ? »; a click adds it
+  to the relations of the project, after the values are read again; a second click, while the window stays open,
+  takes it back. A filtered layer has no guessed link (its values are those its filter leaves), neither in the tab
+  nor in the duos « + » offers. Guessed links change nothing the panels follow.
+- In the band of EXPLORING + FILTERING the features chosen one by one are labels with a cross, as the criteria of
+  the band of the panels: the cross takes that feature back, the others stay checked. Those without room are
+  counted (« +3 »), named in the tooltip; their number is no longer repeated after them. In a dock too narrow for
+  one label, the names are said in words, and what the choice keeps stays readable.
 - The band of EXPLORING + FILTERING takes the looks of the band of the panels: grey at rest, the selection colour of
   the project while a choice waits for Filter, the blue of Filter with its funnel once the layers are filtered by it,
   « 27 kept ». Its link says « Clear » (one feature or several taken back) or « Unfilter » (the source layer and the
@@ -148,6 +185,14 @@ All notable changes to FilterMate will be documented in this file.
   is drawn in the background, as a preview: the stretch of the photo stays as the map has it. The agent makes the
   card on a photo of several bands only, with its engine; editing the card keeps its engine, and its object while
   its photo stays.
+- "Similar objects", a card of an orthophoto: the object clicked with "Outline an object" is looked for in the map in
+  view, and the objects like it show as tiles of the photo, in the pink of the mockup on the map. A click on a tile
+  rejects its object, another keeps it again; "Write the choice to a new layer" writes the clicked object with those
+  kept. With SAM 2.1 each object found is scored by its likeness to the clicked one, and the « Likeness » slider
+  (60 to 92 %, 68 % at first) hides those below; the colour finds the patches of the same colour, of an area and a
+  shape near its own, and scores none (the slider is greyed and says why). A new button of the margin looks again
+  after the map moved. The card shows, it does not filter, and it takes no step of Undo. The agent makes it with its
+  likeness.
 - "Write the choice to a new layer" in the margin of a panel that reads a raster: the pixels its range, its classes
   and its zone keep become one polygon with its area, in a layer of its own above the raster, read in the background.
   The raster is not touched. A choice that keeps no pixel makes no layer, and says so. With a zone, only the pixels

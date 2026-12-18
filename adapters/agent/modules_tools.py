@@ -56,7 +56,7 @@ WIDGET_OPTIONS = {
     "results": ("key", "fields", "related", "sort", "descending", "lines"),
     "stat": ("among", "per", "look"), "values": ("look",),
     "zone_values": ("above", "quantity"), "cloud_cut": ("width", "at"),
-    "clicked_object": ("engine",)}
+    "clicked_object": ("engine",), "objects_alike": ("likeness",)}
 RELATED_KEYS = ("layer", "fields", "field", "among", "title")
 
 
@@ -79,6 +79,8 @@ def widget_options(kind, given):
             raise ToolFailure(f"{name} is a text.")
     if "engine" in given and given["engine"] not in ENGINES:
         raise ToolFailure(f"engine is one of {', '.join(ENGINES)}.")
+    if "likeness" in given and (isinstance(given["likeness"], bool) or not isinstance(given["likeness"], (int, float))):
+        raise ToolFailure("likeness is a number, in percent (60 to 92).")
     for name in ("fields", "among"):
         for holder in (given, related or {}):
             if name in holder and not isinstance(holder[name], list):

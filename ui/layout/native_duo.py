@@ -386,6 +386,7 @@ class NativeDuo(QObject):
         self.exported: Any = None  # the field of the layers to export
         self._strip_home: Any = None  # where the band is when it is not over the splitter
         self._busy = False
+        self._criteria_wanted = False  # the band of the panels to say again once a refresh is over
         self.cards = self.joined = False
         self._told: Any = None  # what EXPLORING was last told of ``cards``
         self._chosen_here = False  # the last choice of the user was made in EXPLORING
@@ -435,6 +436,14 @@ class NativeDuo(QObject):
                     logger.warning("EXPLORING and FILTERING: a part did not take its place", exc_info=True)
         finally:
             self._busy = False
+        if getattr(self, "_criteria_wanted", False):
+            self._criteria_wanted = False
+            view = getattr(self._sections, "view", None)
+            try:
+                if getattr(view, "update_criteria", None) is not None:
+                    view.update_criteria()
+            except RuntimeError:  # the dock went away
+                return
 
     # --- whose choice is on the map --------------------------------------------------------------
 
@@ -596,8 +605,10 @@ class NativeDuo(QObject):
             coverage._ensure_coverage_spin()  # beside the relation, before the relation goes to the band
         strip = extras._strip if extras is not None else None
         changed = False
+        panel_band = None if self._asks_band() else self._panel_band()
         if not self._asks_band():  # first out of the band: what is given back must find its row
-            changed = cards.set_joined(None)
+            if panel_band is None or cards.holder() is not panel_band:
+                changed = cards.set_joined(None)
             self.counts.stop()
         changed = cards.set_on(self.cards) or changed
         if self.cards and not self._follows_targets:
@@ -607,12 +618,17 @@ class NativeDuo(QObject):
             cards.take_coverage(coverage._coverage_spin)
         if self._asks_band():
             changed = cards.set_joined(strip) or changed
+        elif panel_band is not None:
+            changed = cards.set_joined(panel_band, panel=True) or changed
         self._place_strip(extras)
         self._sections.view.show_slot()
         if changed:
             editor.sync()
             if extras is not None:
                 extras.schedule_strip()  # what it says is not the same on both sides
+            # The band of the panels holds them, or no longer: it is seen at rest or not. Said once this refresh is
+            # over: what it moves asks for another refresh, that would be lost while this one runs
+            self._criteria_wanted = True
 
     def _place_export(self) -> None:
         """The layers to export, in the same field as the layers to filter."""
@@ -656,9 +672,22 @@ class NativeDuo(QObject):
         return (self.joined and extras is not None and extras._strip is not None
                 and not any(self._moved(name) for name in BAND_ROWS))
 
+    def _panel_band(self) -> Any:
+        """The band of the panels, while a panel of widgets stands above FILTERING in the place of EXPLORING: the
+        relation and the distance in it, as in the band of EXPLORING (asked by the user on 18/12/2026: « pour encart
+        dans panel type exploring ou duo doit faire apparaître la proposition de filtre intersect par défaut et
+        buffer »). None otherwise, or when the project shows one of their rows elsewhere."""
+        view = getattr(self._sections, "view", None)
+        if not self.cards or self.joined or view is None or not view.explorer() or self._rows_edited():
+            return None
+        if any(self._moved(name) for name in BAND_ROWS):
+            return None
+        band = getattr(view, "band", None)
+        return band if band is not None and hasattr(band, "form") else None
+
     def lent_rows(self) -> tuple:
-        """The rows of FILTERING whose field is in the band."""
-        return BAND_ROWS if self.filtering is not None and self.filtering.joined else ()
+        """The rows of FILTERING whose field is in a band: the one of EXPLORING or the one of the panels."""
+        return BAND_ROWS if self.filtering is not None and self.filtering.holder() is not None else ()
 
     def _place_strip(self, extras: Any) -> None:
         """The band over the splitter, under EXPLORING or what stands in its place; else at the foot of EXPLORING."""
@@ -712,7 +741,7 @@ class NativeDuo(QObject):
 
     def release(self) -> None:
         """The band is about to be deleted: the fields it holds go back to their rows first."""
-        if self.filtering is None or not self.filtering.joined:
+        if self.filtering is None or not self.filtering.joined:  # the band of the panels lives as long as the dock
             return
         self.counts.stop()
         extras = self.extras()
@@ -730,20 +759,22 @@ class NativeDuo(QObject):
             extras.say_joined()
 
     def band(self, group: str, names: List[str], count: Optional[int], has_expression: str, layer: str,
-             kept: Optional[bool] = None) -> tuple:
+             kept: Optional[bool] = None, labelled: bool = False, alone: bool = False) -> tuple:
         """``(what is chosen, what it keeps)`` for a vector layer. ``names``: those of the features chosen, when they
         have one; ``count``: how many there are, None when unknown; ``kept``: the layers hold the filter of the choice
-        (``state``), « 33 kept », not « 33 matching ».
+        (``state``), « 33 kept », not « 33 matching »; ``labelled``: the band shows the features as labels, that
+        count them: « 33 matching » alone, room for the labels.
 
         The features chosen are counted whatever the layers to filter say: « 3 features · 162 matching », not the
-        162 of the layers to filter alone, which read as the choice (Simon, 2026-12-17)."""
-        kept = self.counts.total(kept) if self.counts is not None else ""
+        162 of the layers to filter alone, which read as the choice (Simon, 2026-12-17). ``alone``: the band at the foot
+        of EXPLORING, FILTERING not beside it: nothing said of its layers to filter, that Filter does not use then."""
+        kept = self.counts.total(kept) if self.counts is not None and not alone else ""
 
         def both(own: str) -> str:
             return " · ".join(part for part in (own, kept) if part)
         if names:
             said = ", ".join(names[:3]) + (f" + {len(names) - 3}" if len(names) > 3 else "")
-            return said, both(said_count(count) if count and count > 1 else "")
+            return said, both(said_count(count) if count and count > 1 and not labelled else "")
         if group == "single_selection":
             return _tr("Nothing chosen"), ""
         if has_expression:
@@ -756,7 +787,7 @@ class NativeDuo(QObject):
 
     # --- its look and its link: those of the band of the panels (chosen by the user on 18/12/2026) ---------------
 
-    def state(self, choice: Any, chosen: bool, filtered: bool) -> str:
+    def state(self, choice: Any, chosen: bool, filtered: bool, alone: bool = False) -> str:
         """The look of the band for a vector layer (core/modules/band_words.py). ``KEPT`` while the layers hold the
         filters Filter left for the choice of now; ``CHOSEN`` while something chosen, or the whole layer with layers to
         filter, waits for Filter; ``KEPT`` too with nothing chosen and a layer filtered by something else, that the band
@@ -766,13 +797,14 @@ class NativeDuo(QObject):
             choice: What tells the choice of now from another one (``choice_key``).
             chosen: Features or an expression are chosen in EXPLORING.
             filtered: The source layer or a layer to filter holds a filter (``filtered_layers``).
+            alone: The band at the foot of EXPLORING, FILTERING not beside it: its layers to filter wait for nothing.
         """
         from ...core.modules.band_words import CHOSEN, KEPT, REST
         self._settle()
-        if self.kept(choice):
+        if self.kept(choice, alone):
             return KEPT
         counts = self.counts
-        if chosen or (counts is not None and counts.pending()):
+        if chosen or (not alone and counts is not None and counts.pending()):
             return CHOSEN
         return KEPT if filtered else REST
 
@@ -849,17 +881,34 @@ class NativeDuo(QObject):
         if (seen or now != before) and any(now.values()):
             self._made[choice[0]] = (choice, now)
 
-    def kept(self, choice: Any) -> bool:
+    def kept(self, choice: Any, alone: bool = False) -> bool:
         """The layers still hold the filters Filter left for ``choice``: not after Unfilter, Undo, nor a filter set by
-        something else (a panel, the agent); again after Redo."""
+        something else (a panel, the agent); again after Redo. ``alone`` (the band at the foot of EXPLORING, FILTERING
+        not beside it): the source layer alone, whatever became of the layers to filter, the relation or the
+        targets."""
         made = self._made.get(choice[0]) if choice is not None else None
-        return made is not None and made[0] == choice and self._filters(made[1]) == made[1]
+        if made is None:
+            return False
+        if alone:
+            source = choice[0]
+            held = made[1].get(source)
+            return made[0][:4] == choice[:4] and bool(held) and self._filters((source,)) == {source: held}
+        return made[0] == choice and self._filters(made[1]) == made[1]
 
-    def filtered_layers(self) -> List[str]:
+    def beside(self) -> bool:
+        """FILTERING is beside EXPLORING in the dock, its rows lent or not (edited, shown in a panel of widgets): its
+        layers to filter are what the band says. Not over a panel, AGENT or EXPORTING, nor FILTERING out of the
+        dock: the band is alone then."""
+        try:
+            return bool(self.cards) and bool(self._sections.together())
+        except RuntimeError:  # the dock went away
+            return False
+
+    def filtered_layers(self, alone: bool = False) -> List[str]:
         """The source layer and the layers to filter (vector, point cloud) that hold a filter: those « Unfilter »
-        frees."""
+        frees. ``alone``: the band at the foot of EXPLORING, FILTERING not beside it: the source layer only."""
         layer = getattr(self._dock, "current_layer", None)
-        ids = ([layer.id()] if layer is not None and hasattr(layer, "id") else []) + self._target_ids()
+        ids = ([layer.id()] if layer is not None and hasattr(layer, "id") else []) + ([] if alone else self._target_ids())
         try:
             return [layer_id for layer_id, subset in self._filters(dict.fromkeys(ids)).items() if subset]
         except RuntimeError:  # removed meanwhile
@@ -879,9 +928,29 @@ class NativeDuo(QObject):
         except (RuntimeError, TypeError, OverflowError):  # the list went away meanwhile
             logger.debug("The choice of EXPLORING was not taken back", exc_info=True)
 
-    def unfilter(self) -> None:
-        """« Unfilter »: the source layer and the layers to filter lose their filter, in one step of Undo."""
-        menu, layers = getattr(self._dock, "_unfilter_menu", None), self.filtered_layers()
+    def drop_feature(self, group: str, fid) -> None:
+        """The cross of the label of a feature in the band: that one is not chosen any more, the others stay.
+        ``group`` and ``fid``: those of the label when it was shown; nothing when EXPLORING chooses otherwise now."""
+        if group != (getattr(self._dock, "current_exploring_groupbox", "") or ""):
+            return
+        if group == "single_selection":
+            self.take_back()
+            return
+        picker = getattr(self._dock, SEVERAL, None)
+        if group != "multiple_selection" or picker is None or fid is None:
+            return
+        try:
+            checked = {row[1] for row in picker.checkedItems() or []}
+            if fid in checked:
+                self.choice.used.emit()
+                picker.uncheck_feature(fid)
+        except (AttributeError, IndexError, RuntimeError, TypeError):  # the list went away or was read again
+            logger.debug("A feature of EXPLORING was not taken back", exc_info=True)
+
+    def unfilter(self, alone: bool = False) -> None:
+        """« Unfilter »: the source layer and the layers to filter lose their filter, in one step of Undo; ``alone``
+        (the band at the foot of EXPLORING): the source layer only."""
+        menu, layers = getattr(self._dock, "_unfilter_menu", None), self.filtered_layers(alone)
         if menu is not None and layers:
             menu.unfilter(layers)
 

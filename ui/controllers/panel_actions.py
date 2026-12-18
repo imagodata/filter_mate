@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """What the margin of the upper panel of a duo does (ui/widgets/action_margin.py), on the layers its widgets read.
 
+* Flash: what is chosen in those layers, and the zones drawn for the duo, flash on the map, as with Identify of
+  EXPLORING.
 * Zoom: to what is selected in those layers, else to what their filter left.
 * Follow: the map goes to the choice each time it changes (``zoom`` of the panel, as « Follow the choice » of its menu).
 * Choose, or draw a zone: the selection tools of QGIS, on one layer of the duo. What the user selects with them is a
@@ -16,7 +18,9 @@
   the class clicked is ticked in the list of the classes, or unticked (``core/modules/map_drop.py``).
 * Move the section: the section of a point cloud passes through the point clicked.
 
-Which buttons a duo shows goes by what its layers are (``_tools``).
+Which buttons a duo shows goes by what its layers are (``_tools``), and by what the user hid of them from the menu of a
+button (right click): for the panel, kept with it in the project, or for every panel of a kind of layer, kept in the
+settings of QGIS (``core/modules/margin_tools.py``).
 """
 from __future__ import annotations
 
@@ -25,19 +29,24 @@ from typing import Any, List, Optional, Tuple
 
 from qgis.core import QgsFeatureRequest, QgsGeometry, QgsVectorLayer
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, Qt, QTimer
+from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtWidgets import QMenu
 
-from ...adapters.modules import cloud_cuts, layer_filter, raster_choice, raster_object, raster_rows, store
+from ...adapters.modules import (
+    cloud_cuts, layer_filter, margin_defaults, raster_choice, raster_object, raster_rows, store,
+)
 from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer
-from ...core.modules import clicked_object, map_drop, map_zone, model, raster_filter
+from ...core.modules import clicked_object, map_drop, map_zone, margin_tools, model, raster_filter
 from ...core.modules.clicked_object import CLICKED_OBJECT, COLOUR
+from ...core.modules import similar_objects
+from ...core.modules.similar_objects import SIMILAR_OBJECTS
 from ...core.modules.cloud_cut import CLOUD_CUT, STEPS, at_of
 from ...core.modules.cross import MAX_CHOSEN
 from ...core.modules.map_choice import MAP_CHOICE, MAX_KEYS
 from ...core.modules.map_zone import MAP_ZONE
 from ...core.modules.spatial import CUSTOM, MULTIPLE, SINGLE, SPATIAL
 from ...core.modules.widget_types import LAS, PIXELS, RANGE, VALUES
-from ..widgets.action_margin import CUT, DROP, FOLLOW, LAYER, OBJECT, PICK, ZONE, ZOOM
+from ..widgets.action_margin import ALIKE, CUT, DROP, FLASH, FOLLOW, LAYER, OBJECT, PICK, ZONE, ZOOM
 
 logger = logging.getLogger("FilterMate.Modules")
 
@@ -48,10 +57,30 @@ ZONE_TOOLS = ("actionSelectPolygon", "actionSelectFreehand", "actionSelectRadius
 OWN = ""  # no action of QGIS: a tool of FilterMate, that draws a zone or gives the point clicked
 POINTED = (DROP, OBJECT, CUT)  # the buttons that wait for a point of the map
 HINT_MS = 8000  # what a click will do, said under the map
+MOST_FLASHED = 500  # features flashing at once, as flash_features of the agent: more is a zoom
+FLASHES, FLASH_MS = 6, 400  # as Identify of EXPLORING
 
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("DockChrome", text)
+
+
+def _tool_word(name: str) -> str:
+    """The name of a button of the margin, in the menu that shows or hides it."""
+    return {
+        FLASH: _tr("Flash"), ZOOM: _tr("Zoom"), FOLLOW: _tr("Follow the choice"), PICK: _tr("Choose on the map"),
+        DROP: _tr("Pipette"), OBJECT: _tr("Outline an object"),
+        ALIKE: QCoreApplication.translate("ExploringTools", "Similar objects"), ZONE: _tr("Draw a zone"),
+        CUT: _tr("Move the section"), LAYER: _tr("Write to a layer"),
+    }.get(name, name)
+
+
+def _kind_title(kind: str) -> str:
+    return {
+        margin_tools.FEATURES: _tr("Buttons of every panel of vector layers"),
+        margin_tools.RASTER: _tr("Buttons of every panel of rasters"),
+        margin_tools.CLOUD: _tr("Buttons of every panel of point clouds"),
+    }[kind]
 
 
 class PanelActions(QObject):
@@ -74,10 +103,12 @@ class PanelActions(QObject):
         self._followed = ""  # the panel whose choice the map goes to next
         self._writing: dict = {}  # id of a raster -> the task that reads the pixels of its choice for a layer
         self._outlining: dict = {}  # id of a panel -> the task in which SAM outlines the object clicked for its duo
+        self._alike: dict = {}  # id of a panel -> the task in which SAM looks for the objects like it for its duo
         self._running: List[Any] = []  # every task started, until its callback runs (``_release``)
         self._keeping = ""  # the panel a zone is being made the choice of (``_keep_drawn``)
         self._cloud_copy: Any = None  # (what it copies, a copy of a cloud under its filter of before the panels)
         self._asked = 0  # the clicks and zones made: one made while a cloud is read takes the place of its object
+        self._kind_choice: Optional[dict] = None  # the buttons hidden for each kind of layer, read once
         self._reading = False  # a click is heard: the loop of Qt may turn meanwhile (a remote cloud, a WFS)
         self._later: Any = None  # (the point clicked meanwhile, with what tool), heard once that one is over
         self._touched: set = set()  # the panels the gesture going on changed (``_change``)
@@ -111,6 +142,7 @@ class PanelActions(QObject):
             self._stop_writing(list(self._writing))
             self._cloud_copy = None
         self._stop(self._outlining, list(self._outlining) if module_id is None else [module_id])
+        self._stop(self._alike, list(self._alike) if module_id is None else [module_id])
 
     def _stop_writing(self, raster_ids: List[str]) -> None:
         """The layers of the choice of these rasters are no longer awaited: their tasks end, and are not heard."""
@@ -148,7 +180,7 @@ class PanelActions(QObject):
     def watch(self, tab: Any) -> None:
         """The margin of a panel just made."""
         tab.actions.asked.connect(lambda name, on, page=tab: self.act(page.module_id(), name, on))
-        tab.actions.menu_asked.connect(lambda name, place: self._zone_menu(tab.module_id(), name, place))
+        tab.actions.menu_asked.connect(lambda name, place: self._menu(tab.module_id(), name, place))
         # Its buttons are those of its layers as soon as it shows, not at the next turn of the status
         tab.actions.shown.connect(lambda page=tab: QTimer.singleShot(0, lambda: self._say_one(page)))
 
@@ -231,15 +263,17 @@ class PanelActions(QObject):
         return self.rasters(module_id) + [layer for layer in self.shown(module_id) if is_point_cloud_layer(layer)]
 
     def pictures(self, module_id: str) -> List[Tuple[str, Any, Any]]:
-        """The orthophotos of the duo a « Clicked object » shows, ``(its panel, its row, the raster)``: an object
-        clicked there goes to its card."""
+        """The orthophotos of the duo a « Clicked object » or a « Similar objects » shows, ``(its panel, its row, the
+        raster)``, the clicked objects first: an object clicked there goes to the first card, its like are looked for
+        for the others."""
         found, project = [], self._panels._project
         for tab in self._tabs(module_id) if self._viewport is not None else ():
             for row in tab.widgets():
-                layer = store.layer_of(row, project) if row.get("kind") == CLICKED_OBJECT and row.get("layer_id") else None
+                layer = store.layer_of(row, project) \
+                    if row.get("kind") in (CLICKED_OBJECT, SIMILAR_OBJECTS) and row.get("layer_id") else None
                 if layer is not None and raster_rows.is_raster(layer):
                     found.append((tab.module_id(), row, layer))
-        return found
+        return sorted(found, key=lambda entry: entry[1].get("kind") != CLICKED_OBJECT)
 
     def _layer(self, layers: List[QgsVectorLayer]) -> Optional[QgsVectorLayer]:
         """The one the tools work on: the active layer of QGIS when the duo reads it, else the first."""
@@ -311,14 +345,20 @@ class PanelActions(QObject):
                 found.append((row["wkt"], layer.crs()))
         return found
 
-    def _objects(self, tab: Any) -> List[Tuple[str, Any]]:
-        """The objects its « Clicked object » cards hold, each with the CRS of its orthophoto."""
-        found = []
+    def _objects(self, tab: Any) -> List[Tuple[Any, ...]]:
+        """The objects its « Clicked object » cards hold, each with the CRS of its orthophoto; those its « Similar
+        objects » keep, in the pink of the mockup."""
+        from .panel_zone import ALIKE as PINK
+        found: List[Tuple[Any, ...]] = []
         for row in tab.widgets() if self._viewport is not None else ():
-            layer = store.layer_of(row, self._panels._project) \
-                if row.get("kind") == CLICKED_OBJECT and row.get("object_wkt") else None
-            if layer is not None:
+            kept = similar_objects.kept(row) if row.get("kind") == SIMILAR_OBJECTS else []
+            held = row.get("kind") == CLICKED_OBJECT and row.get("object_wkt")
+            layer = store.layer_of(row, self._panels._project) if held or kept else None
+            if layer is None:
+                continue
+            if held:
                 found.append((row["object_wkt"], layer.crs()))
+            found += [(item["wkt"], layer.crs(), PINK) for item in kept]
         return found
 
     def _drawn_for(self, module_id: str) -> List[Tuple[str, Any]]:
@@ -333,7 +373,8 @@ class PanelActions(QObject):
         return self._drawer
 
     @staticmethod
-    def _tools(shown: List[Any], layers: List[QgsVectorLayer], cut: List[Any], pictures: Any = ()) -> Tuple[str, ...]:
+    def _tools(shown: List[Any], layers: List[QgsVectorLayer], cut: List[Any], pictures: Any = (),
+               alike: bool = False) -> Tuple[str, ...]:
         """The buttons of a duo, by what its layers are (the mockup of 16/12/2026): features are chosen on the map and
         written to a layer, a raster and a point cloud take the pipette, a cloud the place of its section, an
         orthophoto the object clicked. A duo that reads no layer yet shows those of features.
@@ -341,6 +382,7 @@ class PanelActions(QObject):
         Args:
             cut: Its rasters and its clouds a zone cuts (``zoned``): an object clicked in one is its zone.
             pictures: Its orthophotos a « Clicked object » shows (``pictures``): no value of theirs to set.
+            alike: A « Similar objects » shows one of them: the objects like the one clicked are looked for again.
         """
         held = {layer.id() for layer in pictures}
         clouds = any(map(is_point_cloud_layer, shown))
@@ -349,18 +391,47 @@ class PanelActions(QObject):
         cut_rasters = any(map(raster_rows.is_raster, cut))
         written = features or cut_rasters or bool(held)  # the pixels of a raster a panel filters, objects outlined
         return tuple(name for name, wanted in (
-            (ZOOM, True), (FOLLOW, True), (PICK, features), (DROP, clouds or rasters), (OBJECT, bool(cut or held)),
-            (ZONE, features or bool(cut)), (CUT, clouds), (LAYER, written)) if wanted)
+            (FLASH, features), (ZOOM, True), (FOLLOW, True), (PICK, features), (DROP, clouds or rasters),
+            (OBJECT, bool(cut or held)), (ALIKE, alike), (ZONE, features or bool(cut)), (CUT, clouds),
+            (LAYER, written)) if wanted)
+
+    @staticmethod
+    def _kinds(shown: List[Any], layers: List[QgsVectorLayer], pictures: Any = ()) -> Tuple[str, ...]:
+        """The kinds of layers of a duo (``margin_tools.KINDS``), whose choices of buttons it follows. A duo that reads
+        no layer yet is one of features, as its buttons (``_tools``)."""
+        rasters = any(raster_rows.is_raster(layer) for layer in shown) or bool(pictures)
+        clouds = any(map(is_point_cloud_layer, shown))
+        return tuple(kind for kind, wanted in (
+            (margin_tools.FEATURES, bool(layers) or not (rasters or clouds)), (margin_tools.RASTER, rasters),
+            (margin_tools.CLOUD, clouds)) if wanted)
+
+    def _available(self, module_id: str) -> Tuple[Tuple[str, ...], Tuple[str, ...]]:
+        """The buttons the layers of a duo give it, and its kinds of layers."""
+        shown, layers, cut, found = self.shown(module_id), self.layers(module_id), self.zoned(module_id), \
+            self.pictures(module_id)
+        pictures = [layer for _owner, _row, layer in found]
+        alike = any(row.get("kind") == SIMILAR_OBJECTS for _owner, row, _layer in found)
+        return self._tools(shown, layers, cut, pictures, alike), self._kinds(shown, layers, pictures)
+
+    def _kind_choices(self) -> dict:
+        if self._kind_choice is None:
+            self._kind_choice = margin_defaults.read_all()
+        return self._kind_choice
 
     def _say(self, tab: Any, module: Any) -> None:
         margin, shown, layers = tab.actions, self.shown(module["id"]), self.layers(module["id"])
         cut, pictures = self.zoned(module["id"]), self.pictures(module["id"])
-        margin.set_tools(self._tools(shown, layers, cut, [layer for _owner, _row, layer in pictures]))
+        held_pictures = [layer for _owner, _row, layer in pictures]
+        alike = [layer for _owner, row, layer in pictures if row.get("kind") == SIMILAR_OBJECTS]
+        margin.set_tools(margin_tools.shown(self._tools(shown, layers, cut, held_pictures, bool(alike)),
+                                            self._kinds(shown, layers, held_pictures), module.get("margin"),
+                                            self._kind_choices()))
         layer, picked = self._layer(layers), self._picked(layers)
         held = self._tool is not None and self._tool[0] == module["id"] and self._is_on()
         name = layer.name() if layer is not None else ""
         none = _tr("No widget of these panels reads a layer drawn on the map")
         chosen = picked or self._drawn_for(module["id"])
+        margin.say(FLASH, _tr("Flash what is chosen") if chosen else _tr("Nothing is chosen to flash"), bool(chosen))
         margin.say(ZOOM, _tr("Zoom to what is chosen") if chosen else _tr("Zoom to what is shown") if shown else none,
                    bool(shown))
         margin.say(FOLLOW, _tr("Follow the choice: the map goes to it each time it changes"), bool(layers),
@@ -384,6 +455,10 @@ class PanelActions(QObject):
         elif clouds:  # its points are those of its class: a duo without a list of the classes of the cloud has none
             margin.say(OBJECT, _tr("Choose the points of an object: {layer}").format(layer=listed) if listed
                        else self._unlisted(clouds), bool(listed), held and self._tool[1] == OBJECT)
+        if alike:
+            known = self._names(layer for layer in alike if self._reference(module["id"], layer)[0])
+            margin.say(ALIKE, _tr("Look for similar objects in the map: {layer}").format(layer=known) if known
+                       else _tr("Look for similar objects: outline an object first, with the button above"), bool(known))
         zoned = " · ".join(item.name() for item in cut + layers) if cut else name
         margin.say(ZONE, _tr("Draw a zone: {layer}").format(layer=zoned) if zoned else none, bool(zoned),
                    held and self._tool[1] == ZONE)
@@ -392,7 +467,7 @@ class PanelActions(QObject):
                    if moved else _tr("Move the section: these panels show no section of a point cloud"), bool(moved),
                    held and self._tool[1] == CUT)
         written = self._written(module["id"], layers) + [raster for raster, _chosen in self._pixels(module["id"], cut)] \
-            + [layer for _owner, row, layer in pictures if row.get("object_wkt")]
+            + [layer for _owner, row, layer in pictures if row.get("object_wkt") or similar_objects.kept(row)]
         margin.say(LAYER, _tr("Write the choice to a new layer: {layer}").format(layer=self._names(written))
                    if written else _tr("Nothing is chosen to write to a layer"), bool(written))
         if held:
@@ -423,7 +498,10 @@ class PanelActions(QObject):
         if panels._closed or panels.tab(module_id) is None:
             return
         try:
-            if name == ZOOM:
+            if name == FLASH:
+                if not self.flash(module_id):
+                    panels.tab(module_id).set_status(_tr("Nothing is chosen to flash"), True)
+            elif name == ZOOM:
                 self.zoom(module_id, clouds=True)
             elif name == FOLLOW:
                 # Not by the command of the menu, that edits the layout of the panel. Up, neither panel of the duo
@@ -438,9 +516,41 @@ class PanelActions(QObject):
                 self._use(module_id, name, on)
             elif name == LAYER:
                 self.write(module_id)
+            elif name == ALIKE:
+                said = self.alike_again(module_id)
+                if said:
+                    panels.tab(module_id).set_status(said, True)
         except (model.ModuleError, RuntimeError) as exc:
             panels.tab(module_id).set_status(str(exc), True)
         self.refresh()
+
+    def flash(self, module_id: str) -> int:
+        """What is chosen in the layers of the duo, and the zones drawn for it, flash on the map, in the colours of
+        Identify of EXPLORING; how many shapes did. At most ``MOST_FLASHED`` features: their shapes are read here,
+        without their fields, the map would read each of them again."""
+        flash = getattr(self._canvas, "flashGeometries", None)
+        if not callable(flash):
+            return 0
+        start, end = QColor(235, 49, 42, 255), QColor(237, 97, 62, 25)
+        count, room = 0, MOST_FLASHED
+        for layer in self._picked(self.layers(module_id)):
+            if room <= 0:
+                break
+            ids = sorted(layer.selectedFeatureIds())[:room]
+            room -= len(ids)
+            request = QgsFeatureRequest().setFilterFids(ids)
+            request.setNoAttributes()
+            shapes = [QgsGeometry(feature.geometry()) for feature in layer.getFeatures(request)
+                      if feature.hasGeometry() and not feature.geometry().isEmpty()]
+            if shapes:
+                flash(shapes, layer.crs(), start, end, FLASHES, FLASH_MS)
+                count += len(shapes)
+        for wkt, crs in self._drawn_for(module_id):
+            shape = QgsGeometry.fromWkt(wkt)
+            if not shape.isEmpty():
+                flash([shape], crs, start, end, FLASHES, FLASH_MS)
+                count += 1
+        return count
 
     def zoom(self, module_id: str, chosen: bool = False, clouds: bool = False) -> bool:
         """To what is selected in the layers of the duo, else to the zone drawn, else to what they show (not when
@@ -489,12 +599,24 @@ class PanelActions(QObject):
         if not action.isChecked():
             action.trigger()
 
-    def _zone_menu(self, module_id: str, name: str, place: Any) -> None:
-        """The other ways to draw a zone, in the words of QGIS."""
-        tab = self._panels.tab(module_id)
-        if name != ZONE or tab is None or not tab.actions.buttons[ZONE].isEnabled():
-            return
-        menu = QMenu(self._panels._dock)
+    def _menu(self, module_id: str, name: str, place: Any) -> Optional[QMenu]:
+        """The menu of a button of the margin: under Draw a zone, the other ways to draw it, in the words of QGIS; then
+        which buttons the margin shows, for this panel and for every panel of each kind of layer it reads."""
+        tab, panels = self._panels.tab(module_id), self._panels
+        if tab is None or panels._closed:
+            return None
+        menu = QMenu(panels._dock)
+        menu.setObjectName("menu_module_actions")
+        if name == ZONE and tab.actions.buttons[ZONE].isEnabled():
+            self._zone_entries(module_id, menu)
+            if not menu.isEmpty():
+                menu.addSeparator()
+        self._buttons_entries(module_id, tab, menu)
+        menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        menu.popup(place)
+        return menu
+
+    def _zone_entries(self, module_id: str, menu: QMenu) -> None:
         if self.zoned(module_id):
             self._shape_menu(module_id, menu)
         for tool in ZONE_TOOLS if menu.isEmpty() else ():
@@ -505,8 +627,75 @@ class PanelActions(QObject):
             entry.setCheckable(True)
             entry.setChecked(tool == self._zone)
             entry.triggered.connect(lambda _checked=False, wanted=tool: self._draw_with(module_id, wanted))
-        menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        menu.popup(place)
+
+    def _buttons_entries(self, module_id: str, tab: Any, menu: QMenu) -> None:
+        """A button the margin shows is ticked; the last one shown cannot be unticked: the margin is where this menu
+        is opened."""
+        module = next((item for item in self._panels.modules() if item["id"] == module_id), {})
+        available, kinds = self._available(module_id)
+        own, choices = module.get("margin", {}), self._kind_choices()
+        visible = margin_tools.shown(available, kinds, own, choices)
+        mine = menu.addMenu(_tr("Buttons of this panel"))
+        mine.setObjectName("menu_module_actions_panel")
+        for name in available:
+            self._tick(mine, tab, name, name in visible, len(visible) > 1,
+                       lambda on, wanted=name: self._show_own(module_id, wanted, on))
+        mine.addSeparator()
+        back = mine.addAction(_tr("As for every panel of its layers"))
+        back.setEnabled(bool(own))
+        back.triggered.connect(lambda _checked=False: self._show_own(module_id, None, False))
+        for kind in kinds:
+            choice = choices.get(kind, {})
+            names = margin_tools.OF_KIND[kind]
+            showing = [name for name in names if choice.get(name, True)]
+            sub = menu.addMenu(_kind_title(kind))
+            sub.setObjectName("menu_module_actions_" + kind)
+            for name in names:
+                self._tick(sub, tab, name, name in showing, len(showing) > 1,
+                           lambda on, wanted=name, of=kind: self._show_kind(of, wanted, on))
+
+    @staticmethod
+    def _tick(menu: QMenu, tab: Any, name: str, ticked: bool, more: bool, run: Any) -> None:
+        button = tab.actions.buttons.get(name)
+        entry = menu.addAction(button.icon(), _tool_word(name)) if button is not None else menu.addAction(
+            _tool_word(name))
+        entry.setObjectName("action_margin_" + name)
+        entry.setCheckable(True)
+        entry.setChecked(ticked)
+        entry.setEnabled(not ticked or more)
+        entry.triggered.connect(lambda checked=False: run(bool(checked)))
+
+    def _show_own(self, module_id: str, name: Optional[str], on: bool) -> None:
+        """A button of the margin shown or hidden for this panel; no name: its choice is forgotten, its margin is as
+        those of its kinds of layers."""
+        panels = self._panels
+        if panels._closed or panels.tab(module_id) is None:
+            return
+        modules = panels.modules()
+        module = next((item for item in modules if item["id"] == module_id), None)
+        if module is None:
+            return
+        try:
+            choice = margin_tools.toggled(module.get("margin"), name, on) if name else {}
+            panels.save(model.changed_module(modules, module_id, margin=choice))
+        except (model.ModuleError, margin_tools.MarginError, RuntimeError) as exc:
+            panels.tab(module_id).set_status(str(exc), True)
+        self.refresh()
+
+    def _show_kind(self, kind: str, name: str, on: bool) -> None:
+        """A button of the margin shown or hidden for every panel of a kind of layer. Only what is hidden is kept: a
+        button shown is as one no choice speaks of."""
+        choices = self._kind_choices()
+        choice = {key: value for key, value in dict(choices.get(kind, {}), **{name: bool(on)}).items() if not value}
+        try:
+            margin_defaults.write(kind, choice)
+        except (ValueError, RuntimeError, ImportError):
+            logger.debug("The buttons of the panels of a kind of layer were not kept", exc_info=True)
+        if choice:
+            choices[kind] = choice
+        else:
+            choices.pop(kind, None)
+        self.refresh()
 
     def _shape_menu(self, module_id: str, menu: QMenu) -> None:
         from .panel_zone import shape_names
@@ -767,6 +956,7 @@ class PanelActions(QObject):
         """The object under ``point`` in the first raster of the duo there, else in the first of its point clouds there
         whose classes a list of the duo keeps: the zone of the duo, as a zone drawn by hand. What went wrong, "" else."""
         self._stop(self._outlining, self._panels._duos.duo(module_id))  # the last click is the object wanted
+        self._stop(self._alike, self._panels._duos.duo(module_id))  # and its like, not those of the one before
         beside, unlisted = [], []
         for owner, row, layer in self.pictures(module_id):  # an orthophoto: the object goes to its card
             here = self._in_layer(point, layer)
@@ -1020,7 +1210,7 @@ class PanelActions(QObject):
         row = next((item for item in tab.widgets() if item.get("id") == card[1]), None) if tab is not None else None
         if row is None:
             return ""  # its card went while the object was outlined
-        changed = clicked_object.clicked(row, wkt, area, at)
+        changed = clicked_object.clicked(row, wkt, area, at) if row.get("kind") == CLICKED_OBJECT else row
         if changed != row:
             panels._row_changed(panels._generation, tab, changed)
             soon = getattr(panels._driver, "figures_soon", None)
@@ -1028,7 +1218,115 @@ class PanelActions(QObject):
                 soon()  # its picture, drawn in the background
         if self._tool is not None and self._tool[:2] == (module_id, OBJECT):
             self._unmark()
+        return self._find_alike(module_id, raster, wkt, at)
+
+    def _reference(self, module_id: str, layer: Any) -> Tuple[str, Any]:
+        """The object the like of are looked for in ``layer`` (WKT, its CRS) and where it was clicked: that of its
+        « Clicked object » in the duo, else the one its « Similar objects » looked from; ("", None) without one."""
+        pictures = [(row, held) for _owner, row, held in self.pictures(module_id) if held.id() == layer.id()]
+        for row, _held in pictures:
+            if row.get("kind") == CLICKED_OBJECT and row.get("object_wkt"):
+                return row["object_wkt"], row.get("object_at")
+        return next(((row["searched_from"], None) for row, _held in pictures
+                     if row.get("kind") == SIMILAR_OBJECTS and row.get("searched_from")), ("", None))
+
+    def alike_again(self, module_id: str) -> str:
+        """The objects like the one clicked, looked for again in the map in view (moved since); what went wrong."""
+        said, done = "", set()
+        for _owner, row, layer in self.pictures(module_id):
+            if row.get("kind") != SIMILAR_OBJECTS or layer.id() in done:
+                continue
+            done.add(layer.id())
+            reference, at = self._reference(module_id, layer)
+            if reference:
+                said = self._find_alike(module_id, layer, reference, at) or said
+        return said
+
+    def _find_alike(self, module_id: str, raster: Any, reference: str, at: Any) -> str:
+        """The objects like ``reference`` (WKT in the CRS of ``raster``, clicked at ``at``) in the map in view, for the
+        « Similar objects » of the duo on ``raster``: SAM 2.1 in the background when it is here and the clicked object
+        is not outlined by its colour, the colour at once else. What went wrong, "" else."""
+        pictures = [(owner, row) for owner, row, layer in self.pictures(module_id) if layer.id() == raster.id()]
+        cards = [(owner, row["id"]) for owner, row in pictures if row.get("kind") == SIMILAR_OBJECTS]
+        if not cards or not reference:
+            return ""
+        from ...adapters.modules import raster_alike
+        self._stop(self._alike, self._panels._duos.duo(module_id))  # the last object is the one wanted
+        visible = self._visible(raster)
+        engine = next((row.get("engine") for _owner, row in pictures if row.get("kind") == CLICKED_OBJECT), None)
+        sam = raster_object.model() if engine != COLOUR else None
+        if sam is not None:
+            try:
+                task = raster_alike.start(raster, reference, at, visible, self._visible_side(raster), sam,
+                                          self._alike_found)
+            except Exception:  # noqa: BLE001 - the raster cannot be read again, has no size of a pixel, or its provider
+                logger.warning(f"SAM could not look for similar objects in '{raster.name()}'", exc_info=True)
+                return QCoreApplication.translate("SegmentationController", "This raster cannot be segmented")
+            task.cards, task.reference, task.raster_id = cards, reference, raster.id()
+            self._alike[module_id] = task
+            self._running.append(task)
+            # What was found from another object goes: the cards never show the like of one the map no longer shows
+            self._alike_rows(cards, raster.id(), lambda row: row if row.get("searched_from") == reference
+                             else similar_objects.cleared(row))
+            self.refresh()
+            self._panels.tab(module_id).set_status(_tr("Looking for similar objects in the map…"))
+            return ""
+        try:
+            found = raster_alike.colour_search(raster, reference, at, visible)
+        except Exception:  # noqa: BLE001 - what the provider of the raster raises: none found, and QGIS goes on
+            logger.warning(f"No similar object was looked for in '{raster.name()}'", exc_info=True)
+            found = []
+        self._found_alike(cards, raster.id(), reference, found)
         return ""
+
+    def _alike_found(self, task: Any, result: bool) -> None:
+        """SAM found the objects like the one clicked, or failed: they go to the cards of the duo, or why not is said.
+        Not for a search no longer awaited: another object since, its panels or its project gone."""
+        self._release(task)
+        module_id = next((key for key, held in self._alike.items() if held is task), "")
+        if not module_id:
+            return
+        del self._alike[module_id]
+        panels = self._panels
+        try:
+            tab = panels.tab(module_id)
+            if panels._closed or tab is None:
+                return
+            tab.set_status("")
+            if panels._loading or self._edited(module_id) or panels._project.mapLayer(task.raster_id) is None:
+                return
+            if not result:
+                if not task.isCanceled() and not getattr(task, "stopped", False):
+                    tab.set_status(QCoreApplication.translate(
+                        "SegmentationController", "The segmentation of this area failed: {0}").format(
+                        getattr(task, "failure", "") or "?"), True)
+                return
+            self._found_alike(task.cards, task.raster_id, task.reference, getattr(task, "found", []))
+        except RuntimeError:  # a panel on its way out
+            logger.debug("The similar objects found were not shown", exc_info=True)
+
+    def _alike_rows(self, cards: List[Tuple[str, str]], raster_id: str, change: Any) -> None:
+        """``change(row)`` saved for each of the « Similar objects » ``cards`` (their panel, their row) that still reads
+        the raster ``raster_id``: not for one gone, nor for another widget that took its id, nor for a card edited to
+        read another photo meanwhile."""
+        panels = self._panels
+        for owner, row_id in cards:
+            tab = panels.tab(owner)
+            row = next((item for item in tab.widgets() if item.get("id") == row_id), None) if tab is not None else None
+            if row is None or row.get("kind") != SIMILAR_OBJECTS or row.get("layer_id") != raster_id:
+                continue
+            changed = change(row)
+            if changed != row:
+                panels._row_changed(panels._generation, tab, changed)
+
+    def _found_alike(self, cards: List[Tuple[str, str]], raster_id: str, reference: str, found: List[dict]) -> None:
+        """What a search from ``reference`` in the raster ``raster_id`` found goes to the « Similar objects » ``cards``
+        (their panel, their row)."""
+        self._alike_rows(cards, raster_id, lambda row: similar_objects.searched(row, reference, found))
+        soon = getattr(self._panels._driver, "figures_soon", None)
+        if callable(soon):
+            soon()  # their pictures, drawn in the background
+        self.refresh()
 
     def _outlined(self, task: Any, result: bool) -> None:
         """SAM saw the object clicked for a duo, or none: the zone of the duo, or why not. Not for a click no longer
@@ -1080,14 +1378,18 @@ class PanelActions(QObject):
     def _visible_side(self, layer: Any) -> float:
         """The shortest side of the map in view, in the units of ``layer``: the object seen must fit in what SAM sees;
         the extent of the layer when the map shows more than its CRS covers."""
+        visible = self._visible(layer)
+        return min(visible.width(), visible.height())
+
+    def _visible(self, layer: Any) -> Any:
+        """The map in view, in the CRS of ``layer``; its extent when the map shows more than its CRS covers."""
         from qgis.core import QgsCoordinateTransform
         try:
-            visible = QgsCoordinateTransform(self._canvas.mapSettings().destinationCrs(), layer.crs(),
-                                             self._panels._project.transformContext()).transformBoundingBox(
+            return QgsCoordinateTransform(self._canvas.mapSettings().destinationCrs(), layer.crs(),
+                                          self._panels._project.transformContext()).transformBoundingBox(
                 self._canvas.mapSettings().visibleExtent())
         except Exception:  # noqa: BLE001 - QgsCsException is no RuntimeError
-            visible = layer.extent()
-        return min(visible.width(), visible.height())
+            return layer.extent()
 
     def _to_map(self, shape: Any, layer: Any) -> Any:
         """``shape``, given in the CRS of ``layer``, in that of the map; None when QGIS cannot take it there."""
@@ -1365,12 +1667,17 @@ class PanelActions(QObject):
             except Exception:  # noqa: BLE001 - a raster whose provider cannot be cloned: the others are still written
                 logger.warning(f"The choice of the raster '{raster.name()}' could not be read", exc_info=True)
                 show_warning(_tr("{layer}: the layer could not be written.").format(layer=raster.name()))
-        made = []
-        for _owner, row, raster in self.pictures(module_id):  # the object of each « Clicked object »
-            if not row.get("object_wkt"):
-                continue
+        made, objects = [], {}
+        for _owner, row, raster in self.pictures(module_id):  # the object of each « Clicked object », those kept
+            held = [(row["object_wkt"], row.get("object_area"))] if row.get("object_wkt") else \
+                [(item["wkt"], item.get("area")) for item in similar_objects.kept(row)]
+            bucket = objects.setdefault(raster.id(), (raster, []))[1] if held else []
+            for pair in held:
+                if pair not in bucket:  # an object clicked, then kept like itself
+                    bucket.append(pair)
+        for raster, held in objects.values():
             try:
-                copy = raster_object.objects_layer(raster, [(row["object_wkt"], row.get("object_area"))],
+                copy = raster_object.objects_layer(raster, held,
                                                    _tr("{layer}, objects outlined").format(layer=raster.name()))
             except Exception:  # noqa: BLE001 - a provider of memory layers that refuses: the others are still written
                 logger.warning(f"The objects of '{raster.name()}' could not be written", exc_info=True)

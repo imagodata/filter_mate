@@ -20,6 +20,7 @@ from ...core.agent.widgets import (
 )
 from ...core.modules import choosers, kinds, map_zone, raster_filter
 from ...core.modules.clicked_object import CLICKED_OBJECT
+from ...core.modules.similar_objects import SIMILAR_OBJECTS
 from ...core.modules.cloud_cut import CLOUD_CUT, WIDTH
 from ...core.modules.widget_types import COMPARE, EXTENT, PER, SELECTION, SHARE, SUMMARY, ZONE_VALUES
 from ..widgets.row_controls import number_text
@@ -741,6 +742,8 @@ class WidgetsDriver(QObject):
                         from ...adapters.modules import raster_object
                         sam = raster_object.ready()
                     self._show_object(host, row, sam)
+                elif row["kind"] == SIMILAR_OBJECTS:
+                    self._show_alike(host, row)
                 elif row["kind"] == SUMMARY:
                     shown = self._statistics_shown(row, summaries, selections)
                     if self._hosts.get(host_id) is not host:
@@ -988,27 +991,48 @@ class WidgetsDriver(QObject):
         if not callable(show):
             return
         show(row["id"], "set_engines", sam)
-        layer, wkt, image = agent_widgets.widget_layer(row), row.get("object_wkt") or "", None
-        if layer is not None and wkt:
-            try:
-                key = raster_object.picture_key(layer, wkt, self.PICTURE)
-                self._pictures_seen.add(key)
-                held = self._pictures.pop(key, None)
-                if held is not None:
-                    self._pictures[key] = held  # the last shown are the last to go
-                elif key not in self._drawing:
-                    self._draw_picture(raster_object, key, layer, wkt)
-                # False: it could not be drawn. None: being drawn again (its style changed), the one before stays
-                image = held or (self._last_pictures.get((layer.id(), wkt)) if held is None else None)
-            except Exception:  # noqa: BLE001 - its layer leaves the project, its provider fails: no picture
-                logger.debug("The picture of a clicked object was not asked", exc_info=True)
-        show(row["id"], "set_picture", image)
+        layer, wkt = agent_widgets.widget_layer(row), row.get("object_wkt") or ""
+        show(row["id"], "set_picture", self._picture(raster_object, layer, wkt, self.PICTURE))
+
+    TILE = 144  # pixels of the side of the picture of a similar object: its tile shows 72, on a screen of 2x too
+    TILES = 12  # the tiles of a card « Similar objects » (``similar_objects_control.SHOWN_AT_MOST``)
+
+    def _show_alike(self, host, row):
+        """The objects found like the one clicked, each in the square of the picture around it (drawn in the
+        background, shown at the next turn), by their print."""
+        from ...adapters.modules import raster_object
+        from ...core.modules.similar_objects import print_of, shown
+        show = getattr(host, "show_read", None)
+        if not callable(show):
+            return
+        layer = agent_widgets.widget_layer(row)
+        show(row["id"], "set_pictures", {print_of(item["wkt"]): self._picture(raster_object, layer, item["wkt"], self.TILE)
+                                         for _index, item in shown(row)[:self.TILES]})
+
+    def _picture(self, raster_object, layer, wkt, side):
+        """The square of ``layer`` around the object ``wkt``, ``side`` pixels wide; None while it is drawn the first
+        time, or when it cannot be."""
+        if layer is None or not wkt:
+            return None
+        try:
+            key = raster_object.picture_key(layer, wkt, side)
+            self._pictures_seen.add(key)
+            held = self._pictures.pop(key, None)
+            if held is not None:
+                self._pictures[key] = held  # the last shown are the last to go
+            elif key not in self._drawing:
+                self._draw_picture(raster_object, key, layer, wkt, side)
+            # False: it could not be drawn. None: being drawn again (its style changed), the one before stays
+            return held or (self._last_pictures.get((layer.id(), wkt, side)) if held is None else None)
+        except Exception:  # noqa: BLE001 - its layer leaves the project, its provider fails: no picture
+            logger.debug("The picture of an object was not asked", exc_info=True)
+            return None
 
     PICTURES = 16  # pictures kept beside those in view: a picture is 150 kB
 
-    def _draw_picture(self, raster_object, key, layer, wkt):
+    def _draw_picture(self, raster_object, key, layer, wkt, side):
         """The picture of ``key`` drawn in the background, kept (False when it cannot be), then shown."""
-        round_, held, shown = self._picture_round, [], (layer.id(), wkt)
+        round_, held, shown = self._picture_round, [], (layer.id(), wkt, side)
 
         def done(image):
             job = held[0] if held else None  # None: done within ``start``
@@ -1027,7 +1051,7 @@ class WidgetsDriver(QObject):
                 while len(self._last_pictures) > self.PICTURES:
                     self._last_pictures.pop(next(iter(self._last_pictures)))
             self._stat_timer.start(0)
-        job = raster_object.draw_picture(layer, wkt, self.PICTURE, done)
+        job = raster_object.draw_picture(layer, wkt, side, done)
         if job is not None:
             held.append(job)
             self._drawing[key] = job

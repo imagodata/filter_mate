@@ -8,6 +8,7 @@ from typing import Any, List, Tuple
 from qgis.core import QgsFields
 
 from ...core.modules.clicked_object import CLICKED_OBJECT
+from ...core.modules.similar_objects import SIMILAR_OBJECTS
 from ...core.modules.widget_types import CLOUD_KINDS, RANGE, VALUES, ZONE_VALUES
 from . import cloud_rows, raster_rows
 
@@ -24,10 +25,11 @@ def offered(layer: Any) -> bool:
 
 def kinds(layer: Any) -> Tuple[str, ...]:
     """The widgets ``layer`` takes, the one that suits it last: the classes of a raster whose legend names them, else
-    the figures of its values in a zone, and a range; the object clicked in an orthophoto (several bands)."""
+    the figures of its values in a zone, and a range; the objects like the one clicked and the object clicked in an
+    orthophoto (several bands)."""
     if raster_rows.is_raster(layer):
         if raster_rows.refusal(layer) and not raster_rows.refusal(layer, CLICKED_OBJECT):
-            return (CLICKED_OBJECT,)
+            return (SIMILAR_OBJECTS, CLICKED_OBJECT)
         return (RANGE, VALUES) if raster_rows.classes(layer) else (ZONE_VALUES, RANGE)
     return CLOUD_KINDS
 

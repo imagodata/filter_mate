@@ -162,6 +162,8 @@ def steps(dock, layers, click, shot, view):
     # --- what is chosen, and the layers to filter ---------------------------------------------------------------
     dock.mFeaturePickerWidget_exploring_single_selection.setFeature(1)
     check("the band names the feature", until(lambda: strip.caption() == "Centre", 10), strip.caption())
+    check("as a label with its cross", [chip.property("fm_text") for chip in strip.chips()] == ["Centre"]
+          and strip.chips()[0].text().endswith("×"), [chip.text() for chip in strip.chips()])
     shot("01_start.png")
     combo = dock.checkableComboBoxLayer_filtering_layers_to_filter
     check("one field for the layers to filter", cards.field.isVisible() and not combo.isVisible()
@@ -333,7 +335,32 @@ def steps(dock, layers, click, shot, view):
     settle(900)
     check("it says the features", not field.popup.isVisible() and field.names() == ["Centre", "Port"], field.names())
     check("so does the band", strip.caption() == "Centre, Port", strip.caption())
+    check("each feature a label, their number said by them", [chip.property("fm_text") for chip in strip._chips]
+          == ["Centre", "Port"] and "feature" not in strip.value(),
+          ([chip.text() for chip in strip.chips()], strip.value()))
+    # Narrow (the dock of QGIS 4.4 here): the names in words when a label cannot hold a name begun with « +1 »
+    check("a short name stays whole beside the count of the others, or the names are said in words",
+          (bool(strip.chips()) and strip.chips()[0].text().startswith("Centre"))
+          or (not strip.chips() and strip._caption.isVisible()), ([chip.text() for chip in strip.chips()],
+                                                                    strip._caption.text(), strip._value.text()))
+    check("what the choice keeps is read whole beside them", strip._value.text() == strip.value(),
+          (strip._value.text(), strip.value()))
     shot("06_several.png")
+    holder = dock.parentWidget() if hasattr(dock.parentWidget(), "isFloating") else dock
+    narrow = holder.width()
+    qgis.utils.iface.mainWindow().resizeDocks([holder], [narrow + 140], Qt.Orientation.Horizontal)
+    settle(600)
+    check("wider, each feature a label", [chip.property("fm_text") for chip in strip.chips()][:1] == ["Centre"]
+          and not strip._caption.isVisible(), ([chip.text() for chip in strip.chips()], holder.width()))
+    shot("06b_several_wide.png")
+    first = strip.chips()[0] if strip.chips() else None
+    if first is not None:
+        press(first)
+        settle(900)
+    check("the cross of a label takes that feature back, the other stays", field.names() == ["Port"]
+          and until(lambda: strip.caption() == "Port", 10), (field.names(), strip.caption()))
+    qgis.utils.iface.mainWindow().resizeDocks([holder], [narrow], Qt.Orientation.Horizontal)
+    settle(600)
     press(choice.segments("multiple_selection").button("custom_selection"))
     settle(600)
     dock.mFieldExpressionWidget_exploring_custom_selection.setExpression('"id" in (1, 2)')
@@ -536,6 +563,12 @@ def steps(dock, layers, click, shot, view):
           and not dock.frame_exploring.isAncestorOf(source) and centroid.isHidden(),
           (source.isVisible(), centroid.isHidden()))
     source.window().grab().save(str(SHOTS / "10_filtering_alone.png"))
+    host = native.extras()._strip_host
+    check("the band alone at the foot of EXPLORING has the looks of the band of the panels, without the layers to "
+          "filter", not strip.is_joined() and host.isVisible() and strip.state() in ("chosen", "kept")
+          and "matching" not in strip.value() and "kept" not in strip.value(),
+          (strip.is_joined(), host.isVisible(), strip.state(), strip.value()))
+    shot("10b_exploring_alone.png")
     dock._fm_panels.attach("filtering")
     settle(900)
     check("back in the dock, the band too", cards.joined

@@ -10,7 +10,9 @@ Same harness as check_panel_cloud.py; its rasters are made here. What it holds:
 - a raster of three bands is refused, with the reason; the form offers the other two, with the widgets they take;
 - saved and opened again, the panel shows what it filtered and still unfilters it;
 - a zone drawn with the margin is a choice of the panel: « Values of the zone » and the bars follow it at once, Filter
-  cuts the pixels, Undo and Redo go with it, it is kept in the project; the value under the pointer is said.
+  cuts the pixels, Undo and Redo go with it, it is kept in the project; the value under the pointer is said;
+- an object clicked in a photo goes to its « Clicked object » card; its « Similar objects » card shows the objects
+  like it in the map in view, kept or rejected one by one, and the margin writes them with it.
 """
 import faulthandler
 import json
@@ -136,6 +138,16 @@ def land_cover():
     values[20:60, 20:70] = 1
     values[80:90, :] = 2
     values[180:, :] = 5
+    return values
+
+
+def three_roofs():
+    """The land cover with a roof like the first, of 40 by 50 pixels; a small one, of 30 by 30, under half its area;
+    and a strip of roof of 8 by 200, of an area near its own but of another shape."""
+    values = land_cover()
+    values[100:140, 110:160] = 1
+    values[120:150, 20:50] = 1
+    values[166:174, :] = 1
     return values
 
 
@@ -441,7 +453,8 @@ def main():
     check("heights take a range and the values of a zone", offered(height) == (["range", "zone_values"], ["@1"]),
           offered(height))
     check("a land cover a range or its classes", offered(cover) == (["range", "values"], ["@1"]), offered(cover))
-    check("a photo the object clicked, and no band", offered(photo) == (["clicked_object"], [])
+    check("a photo the object clicked first, the objects like it, and no band",
+          offered(photo) == (["clicked_object", "objects_alike"], [])
           and form.kind.currentData() == "clicked_object" and form.is_valid(), (offered(photo), form.is_valid()))
     from filter_mate.adapters.modules import raster_rows
 
@@ -1027,6 +1040,100 @@ def main():
           and made[0].crs() == photo.crs(), [(layer.name(), layer.featureCount()) for layer in made])
     for layer in made:
         project.removeMapLayer(layer.id())
+    QTest.mouseClick(tools.buttons["object"], Qt.MouseButton.LeftButton)
+    settle(300)
+
+    # --- the objects like the one clicked, in a photo of three roofs ------------------------------------------------
+    roofs = raster("Toits", three_roofs(), three_roofs(), three_roofs())
+    project.addMapLayer(roofs)
+    roofed = modules.create("Toits", place="top", widget=dict(kind="clicked_object", layer=roofs.id()))
+    modules.save_widget(roofed, dict(kind="objects_alike", layer=roofs.id()))
+    click(model.section_key(roofed))
+    settle(1200)
+    canvas.setExtent(roofs.extent())
+    canvas.refresh()
+    until(lambda: not canvas.isDrawing(), 20)
+
+    def alike_card():
+        return control(roofed, "objects_alike", roofs)
+
+    def shown_tiles():
+        return [tile for tile in alike_card()[0].tiles if tile.isVisible()]
+    card = alike_card()[0]
+    check("a « Similar objects » card says how to look, before any object", card.note.isVisible()
+          and "Outline an object" in card.note.text() and not shown_tiles() and not card.counts.isVisible(),
+          card.note.text())
+    margin.refresh()
+    tools = modules.tab(roofed).actions
+    check("its margin: zoom, follow, the object, the like of it and the layer",
+          tools.tools() == ("zoom", "follow", "object", "alike", "layer") and not tools.buttons["alike"].isEnabled()
+          and "outline an object first" in tools.buttons["alike"].toolTip(),
+          (tools.tools(), tools.buttons["alike"].toolTip()))
+    QTest.mouseClick(tools.buttons["object"], Qt.MouseButton.LeftButton)
+    settle(300)
+    click_at(650022.75, 6860079.75, 1500)  # the first roof, of 40 by 50 pixels
+    clicked = control(roofed, "clicked_object", roofs)[1]
+    row = alike_card()[1]
+    found = row.get("found") or []
+    check("the roof like it is found, by its colour, and the small roof and the strip are not",
+          len(found) == 1 and found[0]["score"] is None and abs(found[0]["area"] - 500) < 15
+          and row.get("searched_from") == clicked["object_wkt"],
+          [(item["area"], item["score"]) for item in found])
+    twin = inside(found[0]["wkt"]) if found else np.zeros((SIDE, SIDE), bool)
+    check("it is the other roof, its pixels and no other", np.count_nonzero(twin) == 2000 and twin[100:140, 110:160].all(),
+          np.count_nonzero(twin))
+    card = alike_card()[0]
+    check("its card shows it, kept, its likeness greyed: the colour scores none", len(shown_tiles()) == 1
+          and shown_tiles()[0].isChecked() and not card.likeness.isEnabled()
+          and card.likeness.toolTip() == "The colour does not score the likeness: all it found is shown"
+          and card.counts.text() == "Kept: 1, rejected: 0" and not card.note.isVisible(),
+          (len(shown_tiles()), card.counts.text(), card.note.text()))
+    check("its tile shows its picture", until(lambda: alike_card()[0].tiles[0].image() is not None, 10)
+          and alike_card()[0].tiles[0].image().width() == 144, alike_card()[0].tiles[0].image())
+    margin.refresh()
+    check("the clicked roof and the one like it are on the map, the like of it looked for again from the margin",
+          margin._zones().object_count() == 2 and tools.buttons["alike"].isEnabled()
+          and tools.buttons["alike"].toolTip() == "Look for similar objects in the map: Toits",
+          (margin._zones().object_count(), tools.buttons["alike"].toolTip()))
+    shot("12_similar_objects.png")
+    QTest.mouseClick(shown_tiles()[0], Qt.MouseButton.LeftButton)
+    settle(600)
+    check("a tile clicked rejects its object: off the map, and not written",
+          len(alike_card()[1].get("rejected") or []) == 1 and not alike_card()[0].tiles[0].isChecked()
+          and alike_card()[0].counts.text() == "Kept: 0, rejected: 1" and margin._zones().object_count() == 1,
+          (alike_card()[1].get("rejected"), margin._zones().object_count()))
+    QTest.mouseClick(shown_tiles()[0], Qt.MouseButton.LeftButton)
+    settle(600)
+    check("clicked again, kept again", not alike_card()[1].get("rejected") and margin._zones().object_count() == 2,
+          (alike_card()[1].get("rejected"), margin._zones().object_count()))
+    margin.refresh()
+    before = set(project.mapLayers())
+    QTest.mouseClick(tools.buttons["layer"], Qt.MouseButton.LeftButton)
+    settle(600)
+    made = [project.mapLayer(layer_id) for layer_id in set(project.mapLayers()) - before]
+    check("the layer button writes the clicked roof and the one like it",
+          len(made) == 1 and made[0].name() == "Toits, objects outlined" and made[0].featureCount() == 2
+          and all(abs(feature["area_m2"] - 500) < 15 for feature in made[0].getFeatures()),
+          [(layer.name(), layer.featureCount()) for layer in made])
+    for layer in made:
+        project.removeMapLayer(layer.id())
+    canvas.setExtent(QgsRectangle(650000, 6860060, 650045, 6860100))  # the first roof, not the other
+    canvas.refresh()
+    until(lambda: not canvas.isDrawing(), 20)
+    QTest.mouseClick(tools.buttons["alike"], Qt.MouseButton.LeftButton)
+    settle(800)
+    row = alike_card()[1]
+    check("looked for again where the map shows no other roof: none, and the card says so",
+          not row.get("found") and row.get("searched_from") == clicked["object_wkt"]
+          and alike_card()[0].note.text() == "No object like it in the map." and margin._zones().object_count() == 1,
+          (row.get("found"), alike_card()[0].note.text(), canvas.extent().toString()))
+    canvas.setExtent(roofs.extent())
+    canvas.refresh()
+    until(lambda: not canvas.isDrawing(), 20)
+    QTest.mouseClick(tools.buttons["alike"], Qt.MouseButton.LeftButton)
+    settle(800)
+    check("and again over the whole photo: the other roof", len(alike_card()[1].get("found") or []) == 1
+          and margin._zones().object_count() == 2, alike_card()[1].get("found"))
     QTest.mouseClick(tools.buttons["object"], Qt.MouseButton.LeftButton)
     settle(300)
 

@@ -596,8 +596,14 @@ class DuoView(QObject):
                 for key in dict.fromkeys((*keys, *found)) for criterion in found.get(key, ())]
         figures = self.criteria.figures(keys)
         # Hidden at rest, chosen by the user on 18/12/2026: no choice and no filter, nothing to say. It is told all
-        # the same: what it holds is never that of before
-        shown = bool(said) or bool(getattr(figures, "filtered", False))
+        # the same: what it holds is never that of before. Seen while it holds a relation and a distance, those of
+        # FILTERING (a panel above it, ``NativeDuo._panel_band``) or of the spatial filter of the duo turned on
+        offer = bool(said) or bool(getattr(figures, "filtered", False))
+        relation = getattr(self.criteria, "relation", None)  # of the spatial filter of the duo, set in the band
+        if relation is not None and hasattr(self.band, "set_relation"):
+            # Off or proposed (« intersect par défaut et buffer », asked on 18/12/2026): with a choice, never at rest
+            self.band.set_relation(relation(keys, propose=offer), self.criteria.set_relation, offer=offer)
+        shown = offer or bool(getattr(self.band, "holds_relation", lambda: False)())
         self.band.setVisible(shown)
         moved = self.band.say(said, figures, self.criteria.is_busy())
         return hidden == shown or shown and moved  # it came, went, or took another height

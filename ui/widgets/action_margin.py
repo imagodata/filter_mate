@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """The margin of the upper panel of a duo: what can be done on the map with its choice, as the margin of EXPLORING.
 
-Buttons of actions only (zoom, follow, choose, draw, write to a layer): none turns a widget on, a widget that chooses
-nothing filters nothing. Which of them a panel shows goes by what its layers are (``set_tools``): features are chosen
-on the map, a raster and a point cloud take the pipette, a cloud the place of its section. Drawn like the mockup,
+Buttons of actions only (flash, zoom, follow, choose, draw, write to a layer): none turns a widget on, a widget that
+chooses nothing filters nothing. Which of them a panel shows goes by what its layers are (``set_tools``): features are
+flashed and chosen on the map, a raster and a point cloud take the pipette, a cloud the place of its section; and by
+what the user hid of them (right click on a button, ``core/modules/margin_tools.py``). Drawn like the mockup,
 without a background, and in view however far the panel is scrolled: the margin is a child of the page, put beside
 what the page shows; ``room`` keeps its place in the layout.
 """
@@ -14,12 +15,13 @@ from typing import Any, Dict, Iterable, Optional, Tuple
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSize, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import QAbstractScrollArea, QPushButton, QVBoxLayout, QWidget
 
-ZOOM, FOLLOW, PICK, DROP, OBJECT, ZONE, CUT, LAYER = "zoom", "follow", "pick", "drop", "object", "zone", "cut", "layer"
-# In the order they stand in
-ICONS = {ZOOM: "zoom_choice", FOLLOW: "follow", PICK: "pick", DROP: "drop", OBJECT: "outline_object", ZONE: "draw_zone",
-         CUT: "cut_place", LAYER: "layer_add"}
+FLASH, ZOOM, FOLLOW, PICK, DROP, OBJECT, ALIKE, ZONE, CUT, LAYER = (
+    "flash", "zoom", "follow", "pick", "drop", "object", "alike", "zone", "cut", "layer")
+# In the order they stand in: Flash first, as Identify in the margin of EXPLORING
+ICONS = {FLASH: "identify", ZOOM: "zoom_choice", FOLLOW: "follow", PICK: "pick", DROP: "drop",
+         OBJECT: "outline_object", ALIKE: "find_alike", ZONE: "draw_zone", CUT: "cut_place", LAYER: "layer_add"}
 HELD = (FOLLOW, PICK, DROP, OBJECT, ZONE, CUT)  # those that stay pressed
-FEATURES = (ZOOM, FOLLOW, PICK, ZONE, LAYER)  # of a panel that reads layers with features, or none yet
+FEATURES = (FLASH, ZOOM, FOLLOW, PICK, ZONE, LAYER)  # of a panel that reads layers with features, or none yet
 BUTTON, GAP, ICON = 32, 2, 18
 
 
