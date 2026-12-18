@@ -10480,6 +10480,11 @@ Turn the MCP server on?</translation>
         <translation>{count} {layer}</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="42"/>
+        <source>{said} by « {panel} »</source>
+        <translation>{said} by « {panel} »</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Unfilter</source>
         <translation>Unfilter</translation>

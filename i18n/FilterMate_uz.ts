@@ -10475,6 +10475,11 @@ MCP serveri yoqilsinmi?</translation>
         <translation>{layer}: {count}</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="42"/>
+        <source>{said} by « {panel} »</source>
+        <translation>{said} («{panel}» paneli)</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Unfilter</source>
         <translation>Filtrni olib tashlash</translation>

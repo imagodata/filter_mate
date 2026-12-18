@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- When a layer of the panels was filtered by a panel of another tab, the band names it: "57 of 300 places kept
+  by « Walk »". Its link Unfilter removes that filter too.
 - The band over the panels takes the look of what it says: the selection colour of the project (yellow unless the
   project sets another one) while a choice waits for Filter, with the sign of the selection before its sentence;
   the blue of Filter with a funnel once a layer of the panels is filtered; grey otherwise. A choice made over a

@@ -10475,6 +10475,11 @@ Turn the MCP server on?</source>
         <translation>{layer}：{count}</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="42"/>
+        <source>{said} by « {panel} »</source>
+        <translation>{said}（「{panel}」）</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Unfilter</source>
         <translation>清除筛选</translation>
