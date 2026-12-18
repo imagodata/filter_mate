@@ -124,10 +124,76 @@ def test_a_window_whose_screen_is_gone_is_not_on_its_screen():
     assert rules.on_its_screen([5200, 2400, 1100, 650], [])  # no screen known: kept as it is
 
 
+# --- blocks -------------------------------------------------------------------------------------------------------
+
+TOP = ["module_m1", "module_m3", "module_m5"]  # the panels above, in the order of the rail of the dock
+BOTTOM = ["module_m2", "module_m4", "module_m6"]
+MATES = {"module_m1": "module_m2", "module_m2": "module_m1", "module_m3": "module_m4", "module_m4": "module_m3"}
+
+
+def test_a_duo_whose_two_panels_are_in_the_window_is_one_block_in_the_order_of_the_tabs():
+    members = ["module_m4", "module_m2", "module_m3", "module_m1"]  # in the order they came
+    assert rules.blocks(members, TOP, BOTTOM, MATES) == [("module_m1", "module_m2"), ("module_m3", "module_m4")]
+
+
+def test_a_panel_whose_mate_is_in_the_dock_is_a_block_alone():
+    assert rules.blocks(["module_m2", "module_m3"], TOP, BOTTOM, MATES) == [("module_m3", ""), ("", "module_m2")]
+    assert rules.blocks(["module_m6", "module_m5"], TOP, BOTTOM, {}) == [("module_m5", ""), ("", "module_m6")]
+
+
+def test_a_panel_neither_rail_names_comes_last_alone():
+    assert rules.blocks(["module_m9", "module_m1", "module_m2"], TOP, BOTTOM, MATES) == [
+        ("module_m1", "module_m2"), ("module_m9", "")]
+    assert rules.blocks(["module_m9"], [], [], {}) == [("module_m9", "")]
+    assert rules.blocks([], TOP, BOTTOM, MATES) == []
+
+
+def test_the_blocks_the_user_moved_come_in_his_order_named_by_their_panel_above():
+    members = ["module_m1", "module_m2", "module_m3", "module_m4", "module_m6"]
+    order = ["module_m6", "module_m3", "gone"]
+    assert rules.blocks(members, TOP, BOTTOM, MATES, order) == [
+        ("", "module_m6"), ("module_m3", "module_m4"), ("module_m1", "module_m2")]
+    assert rules.block_key(("", "module_m6")) == "module_m6" and rules.block_key(("module_m3", "x")) == "module_m3"
+
+
+def test_a_block_asks_the_width_of_what_it_shows():
+    assert rules.block_want([]) == rules.BLOCK_LEAST  # nothing yet: a narrow block
+    assert rules.block_want([rules.RAIL, rules.RAIL]) == rules.WANTS[rules.RAIL]
+    assert rules.block_want([rules.RAIL, rules.TILES]) == rules.WANTS[rules.TILES]  # a chart, a card: wider
+    assert rules.block_want([rules.FIGURES]) == rules.BLOCK_LEAST
+    # more than two tiles: two of them side by side
+    assert rules.block_want([rules.TILES] * 3) == 2 * rules.WANTS[rules.TILES] + rules.GAP
+
+
+def test_the_blocks_fill_the_window_in_proportion_to_what_they_ask():
+    assert rules.block_widths([320, 440], 1520) == [640, 880]
+    assert sum(rules.block_widths([300, 440, 440], 1501)) == 1501
+    # narrower than they ask: each gives way in proportion down to what it needs, then they scroll across
+    assert rules.block_widths([320, 440], 500, [], [240, 240]) == [245, 255]
+    assert rules.block_widths([320, 440], 400, [], [240, 240]) == [240, 240]
+    assert rules.block_widths([], 900) == []
+
+
+def test_a_width_the_user_set_is_kept_the_others_take_what_is_left():
+    assert rules.block_widths([320, 440, 440], 1600, [600, None, None]) == [600, 500, 500]
+    # every width set: the room left goes to all of them, the window is filled
+    assert rules.block_widths([320, 440], 1200, [400, 600]) == [480, 720]
+    assert rules.block_widths([320, 440], 600, [400, 600]) == [400, 600]  # set: kept, they scroll across
+    assert rules.block_widths([320, 440, 440], 1000, [400, None, None], [0, 240, 240]) == [400, 300, 300]
+
+
+def test_a_block_is_never_narrower_than_its_panels_need():
+    assert rules.block_widths([320, 440], 700, [None, 300], [500, 0]) == [500, 300]
+    assert rules.block_widths([320], 100, [], [360]) == [360]
+    assert rules.block_widths([440, 440], 700, [], [300, 0]) == [365, 335]  # each gives in proportion, to its floor
+    assert rules.block_width(10) == rules.BLOCK_LIMITS[0] and rules.block_width(10 ** 6) == rules.BLOCK_LIMITS[1]
+
+
 # --- zones --------------------------------------------------------------------------------------------------------
 
 def test_each_kind_goes_to_its_zone():
-    """A count is a figure; what shows (statistics) or shows and picks (a chart) is a tile; what chooses, the rail."""
+    """A count is a figure; what shows (statistics) or shows and picks (a chart) is a tile; what chooses, with what
+    chooses (``RAIL``)."""
     assert rules.zone_of("stat") == rules.FIGURES
     assert rules.zone_of("summary") == rules.zone_of("chart") == rules.TILES
     for kind in ("values", "range", "spatial", "cross"):
@@ -135,23 +201,17 @@ def test_each_kind_goes_to_its_zone():
     assert rules.zone_of("a kind of a later version") == rules.zone_of(None) == rules.RAIL
 
 
-def test_arrange_keeps_the_order_of_the_panels_then_of_their_rows():
-    arranged = rules.arrange([
-        ("module_m1", [("m1.w1", "values"), ("m1.w2", "stat"), ("m1.w3", "chart"), ("m1.w4", "range")]),
-        ("module_m2", [("m2.w1", "summary"), ("m2.w2", "stat")]),
-        ("module_m3", [("m3.w1", "spatial"), ("m3.w2", "chart")]),
-    ])
-    assert arranged[rules.FIGURES] == [("module_m1", "m1.w2"), ("module_m2", "m2.w2")]
-    assert arranged[rules.TILES] == [("module_m1", "m1.w3"), ("module_m2", "m2.w1"), ("module_m3", "m3.w2")]
-    # Grouped by panel, a group only for a panel with something to choose: m2 only shows.
-    assert arranged[rules.RAIL] == [("module_m1", ["m1.w1", "m1.w4"]), ("module_m3", ["m3.w1"])]
+def test_in_its_half_a_panel_shows_its_figures_then_what_chooses_then_what_shows():
+    rows = [("w1", "values"), ("w2", "stat"), ("w3", "chart"), ("w4", "range"), ("w5", "summary")]
+    assert rules.half_rows(rows) == [("w2", rules.FIGURES), ("w1", rules.RAIL), ("w4", rules.RAIL),
+                                     ("w3", rules.TILES), ("w5", rules.TILES)]
+    assert rules.half_rows([]) == []
 
 
-def test_an_empty_zone_is_empty_and_an_empty_panel_has_its_group():
-    only_figures = rules.arrange([("module_m1", [("m1.w1", "stat")])])
-    assert only_figures == {rules.FIGURES: [("module_m1", "m1.w1")], rules.RAIL: [], rules.TILES: []}
-    assert rules.arrange([("module_m1", [])]) == {rules.FIGURES: [], rules.RAIL: [("module_m1", [])], rules.TILES: []}
-    assert rules.arrange([]) == {rules.FIGURES: [], rules.RAIL: [], rules.TILES: []}
+def test_in_its_half_each_zone_follows_the_order_the_user_gave_it():
+    rows = [("w1", "range"), ("w2", "chart"), ("w3", "values"), ("w4", "chart")]
+    assert rules.half_rows(rows, ["w4", "w3", "gone"]) == [("w3", rules.RAIL), ("w1", rules.RAIL),
+                                                           ("w4", rules.TILES), ("w2", rules.TILES)]
 
 
 @pytest.mark.parametrize("width, columns", [
@@ -191,15 +251,6 @@ def test_a_widget_moved_lands_among_the_others_at_the_place_it_is_dropped():
     assert rules.reordered(["x", "a", "y", "b"], ["b", "a"]) == ["x", "y", "b", "a"]
 
 
-def test_arrange_follows_the_order_the_user_gave_each_zone_the_rail_within_each_panel():
-    panels = [("m1", [("m1.w1", "range"), ("m1.w2", "chart"), ("m1.w3", "values")]),
-              ("m2", [("m2.w1", "chart"), ("m2.w2", "stat"), ("m2.w3", "stat")])]
-    out = rules.arrange(panels, ["m2.w1", "m2.w3", "m1.w3", "m1.w1"])
-    assert out[rules.TILES] == [("m2", "m2.w1"), ("m1", "m1.w2")]
-    assert out[rules.FIGURES] == [("m2", "m2.w3"), ("m2", "m2.w2")]
-    assert out[rules.RAIL] == [("m1", ["m1.w3", "m1.w1"])]  # a filter never leaves the group of its panel
-
-
 def test_tiles_flow_in_their_columns_a_span_larger_than_the_columns_shown_as_wide_as_they_are():
     assert rules.flow([1, 1, 1], 2) == [(0, 0, 1), (0, 1, 1), (1, 0, 1)]
     assert rules.flow([2, 1, 1, 3], 3) == [(0, 0, 2), (0, 2, 1), (1, 0, 1), (2, 0, 3)]
@@ -225,19 +276,29 @@ def test_what_the_user_set_is_checked_as_it_is_read():
     assert rules.clean_adjustments({"order": ["a", "b", "a", 3, ""], "rail": 999,
                                     "tiles": {"a": {"span": 2, "height": 250}, "b": {"span": 1}, "c": {"span": 9},
                                               "d": {"height": -4, "span": True}, 7: {"span": 2}, "e": "wide"}}) == {
-        "order": ["a", "b"], "rail": rules.RAIL_LIMITS[1], "tiles": {"a": {"span": 2, "height": 240}}}
-    assert rules.clean_adjustments({"rail": 10})["rail"] == rules.RAIL_LIMITS[0]
+        "order": ["a", "b"], "tiles": {"a": {"span": 2, "height": 240}}}  # the rail of before the blocks: dropped
     assert rules.clean_adjustments({"rail": "300", "order": "ab", "tiles": []}) == {}
 
 
+def test_the_order_and_the_widths_of_the_blocks_are_checked_as_they_are_read():
+    assert rules.clean_adjustments({"blocks": ["module_m2", "module_m1", "module_m2", 4, ""],
+                                    "widths": {"module_m1": 100, "module_m2": 640, "module_m3": 9000,
+                                               "module_m4": True, "module_m5": "wide", 7: 400}}) == {
+        "blocks": ["module_m2", "module_m1"],
+        "widths": {"module_m1": rules.BLOCK_LIMITS[0], "module_m2": 640, "module_m3": rules.BLOCK_LIMITS[1]}}
+    assert rules.clean_adjustments({"blocks": "module_m1", "widths": [400]}) == {}
+    assert rules.clean_adjustments({"widths": {"module_m1": 10 ** 400, "module_m2": -40}}) == {}
+
+
 def test_a_widget_removed_takes_what_was_set_for_it_along():
-    kept = {"order": ["a", "gone"], "tiles": {"gone": {"span": 2}, "a": {"height": 96}}, "rail": 300}
-    assert rules.pruned(kept, ["a", "b"]) == {"order": ["a"], "tiles": {"a": {"height": 96}}, "rail": 300}
+    kept = {"order": ["a", "gone"], "tiles": {"gone": {"span": 2}, "a": {"height": 96}}, "blocks": ["module_m1"]}
+    assert rules.pruned(kept, ["a", "b"]) == {"order": ["a"], "tiles": {"a": {"height": 96}}, "blocks": ["module_m1"]}
     assert rules.pruned({"order": ["gone"], "tiles": {"gone": {"span": 2}}}, ["a"]) == {}
 
 
 def test_the_layout_of_the_project_keeps_what_the_user_set_in_zones():
-    zones = {"order": ["m1.w2", "m1.w1"], "tiles": {"m1.w2": {"span": 2, "height": 288}}, "rail": 340}
+    zones = {"order": ["m1.w2", "m1.w1"], "tiles": {"m1.w2": {"span": 2, "height": 288}},
+             "blocks": ["module_m2", "module_m1"], "widths": {"module_m1": 520}}
     state = {"rails": {"top": [], "bottom": ["module_m1"]},
              "window": {"members": ["module_m1"], "sizes": [400], "zones": zones}}
     parsed, _version = layout.parse(layout.dumps(state))
@@ -249,29 +310,16 @@ def test_the_layout_of_the_project_keeps_what_the_user_set_in_zones():
 
 def test_a_huge_or_negative_number_of_pixels_is_no_setting_and_never_raises():
     huge = 10 ** 400
-    assert rules.clean_adjustments({"tiles": {"a": {"height": huge, "span": huge}}, "rail": huge}) == {}
-    assert rules.clean_adjustments({"tiles": {"a": {"height": -96}}, "rail": 0}) == {}
-    assert rules.clean_adjustments({"rail": 10000})["rail"] == rules.RAIL_LIMITS[1]
+    assert rules.clean_adjustments({"tiles": {"a": {"height": huge, "span": huge}}, "widths": {"a": huge}}) == {}
+    assert rules.clean_adjustments({"tiles": {"a": {"height": -96}}, "widths": {"a": 0}}) == {}
+    assert rules.clean_adjustments({"widths": {"a": 10000}})["widths"] == {"a": rules.BLOCK_LIMITS[1]}
     state = {"rails": {"top": [], "bottom": ["module_m1"]},
-             "window": {"members": ["module_m1"], "sizes": [400], "zones": {"rail": huge}}}
+             "window": {"members": ["module_m1"], "sizes": [400], "zones": {"widths": {"module_m1": huge}}}}
     parsed, _version = layout.parse(layout.dumps(state))
     assert "zones" not in parsed["window"]
 
 
 # --- the map ------------------------------------------------------------------------------------------------------
-
-def test_the_map_goes_beside_the_tiles_when_both_fit_at_their_narrowest_else_over_them():
-    least = rules.MAP_LEAST + rules.TILE_WIDTH
-    assert rules.map_beside(least, tiles=True) and rules.map_beside(1400, tiles=True)
-    assert not rules.map_beside(least - 1, tiles=True)  # over the tiles: never under the narrowest of either
-    assert rules.map_beside(10, tiles=False)  # no tile: beside the rail, whatever the width
-
-
-def test_at_900_px_the_map_is_beside_the_tiles_and_at_700_over_them():
-    """The rail at its automatic width (260), the two handles of 12 px: what the window has at the right of it."""
-    assert rules.map_beside(900 - 4 - 260 - 12 - 12, tiles=True)
-    assert not rules.map_beside(rules.ZONES_FROM - 4 - 260 - 12 - 12, tiles=True)
-
 
 def test_beside_the_columns_the_map_needs_room_for_a_column_else_it_hides():
     assert rules.map_beside_columns(rules.MAP_LEAST + rules.COLUMN_WIDTH)
@@ -279,10 +327,10 @@ def test_beside_the_columns_the_map_needs_room_for_a_column_else_it_hides():
     assert rules.map_beside_columns(900 - 4 - 6) and not rules.map_beside_columns(600 - 4 - 6)
 
 
-def test_the_map_takes_what_the_tiles_leave_or_the_width_the_user_gave_it():
+def test_the_map_takes_what_is_given_it_or_the_width_the_user_gave_it():
     room = 1000
-    assert rules.map_split(room, None, room - rules.MAP_TILES, rules.TILE_WIDTH) == (680, 320)
-    assert rules.map_split(room, 500, room - rules.MAP_TILES, rules.TILE_WIDTH) == (500, 500)
+    assert rules.map_split(room, None, 680, rules.TILE_WIDTH) == (680, 320)
+    assert rules.map_split(room, 500, 680, rules.TILE_WIDTH) == (500, 500)
     # never so wide that the tiles are narrower than a column, never narrower than MAP_LEAST
     assert rules.map_split(room, 900, 0, rules.TILE_WIDTH) == (room - rules.TILE_WIDTH, rules.TILE_WIDTH)
     assert rules.map_split(room, 100, 0, rules.TILE_WIDTH) == (rules.MAP_LEAST, room - rules.MAP_LEAST)

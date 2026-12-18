@@ -570,15 +570,34 @@ class DuoView(QObject):
         if not keys:
             self.band.setVisible(False)
             return not hidden
-        said = [(key, criterion.row_id, criterion.text, "" if key in keys else self.criteria.title(key))
-                for key in dict.fromkeys((*keys, *found)) for criterion in found.get(key, ())]
-        figures = self.criteria.figures(keys)
+        said, figures = self._band_said(keys, found)
         # Hidden at rest, chosen by the user on 18/12/2026: no choice and no filter, nothing to say. It is told all
         # the same: what it holds is never that of before
         shown = bool(said) or bool(getattr(figures, "filtered", False))
         self.band.setVisible(shown)
         moved = self.band.say(said, figures, self.criteria.is_busy())
         return hidden == shown or shown and moved  # it came, went, or took another height
+
+    def _band_said(self, keys: List[str], found: Dict[str, list]) -> Tuple[list, Any]:
+        """What a band says of the panels ``keys``: their criteria, then those of the other panels with the name of
+        their panel, and what they keep (``PanelCriteria.figures``)."""
+        said = [(key, criterion.row_id, criterion.text, "" if key in keys else self.criteria.title(key))
+                for key in dict.fromkeys((*keys, *found)) for criterion in found.get(key, ())]
+        return said, self.criteria.figures(keys)
+
+    def say_bands(self, bands: List[Tuple[List[str], Any]]) -> None:
+        """The band of each duo of the panels window, ``(its panels, its band)`` (``PanelsWindow.bands``), said and set
+        here as that of the dock, at the same time: a duo that goes from one to the other says the same. Seen at rest
+        too, grey: the window has the room."""
+        if self.criteria is None or not bands:
+            return
+        criteria, found = self.criteria, self._criteria()
+        busy = criteria.is_busy()
+        for keys, band in bands:
+            said, figures = self._band_said(keys, found)
+            band.set_unfilter(lambda chosen=tuple(keys): criteria.unfilter(list(chosen)),
+                              lambda layer_id, chosen=tuple(keys): criteria.unfilter_layer(list(chosen), layer_id))
+            band.say(said, figures, busy)
 
     def update_criteria(self) -> None:
         """A choice, a filter or a selection changed: the numbers of the tabs and the band are said again."""

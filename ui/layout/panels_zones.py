@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
-"""The panels window in zones: every widget of its panels by what it does, not panel by panel.
+"""The panels window in zones: in each half of a block, the widgets of its panel by what they do.
 
-* The figures (a count) in a row at the top; what chooses (a list, a range, a spatial filter) in a rail at the left,
-  grouped by panel; what shows (a chart, statistics) in tiles, in as many columns as the width holds. Where each goes
-  is core/modules/panels_window.arrange, from the role of its kind (core/modules/kinds.py).
+* The figures (a count) in a row at the top of the half; what chooses (a list, a range, a spatial filter) in a group
+  under them; what shows (a chart, statistics, a card, a list of results) in tiles, in as many columns as the width
+  of the block holds. Where each goes is core/modules/panels_window.half_rows, from the role of its kind
+  (core/modules/kinds.py). The blocks themselves, a duo in one, are those of the columns (ui/layout/panels_window.py).
 * The rows stay in their panels (ui/widgets/module_tab.py): their margin button, their group, their place in the
   layout of the project and in the layout session. Only the control of a row, and the line that says its error, are
   lent to a zone; they go back into their group when the window shows its columns, when a layout session begins on
@@ -11,27 +12,26 @@
   changed) has a new control: the one lent goes, the new one is lent. The same widgets as in the dock, never a copy.
 * What the margin button of a row did is in the "⋯" of its tile and of its group, and in their right click: use the
   row or not, fold what only shows; the commands of the panel, and the menu of its chip.
+* A tile with nothing to show (no feature is left: a list of results, a card) is one line, its name and why, that
+  the user unfolds; it shows whole again as soon as it has something to show.
 * The banner of the window names what waits for Filter, and its Filter applies exactly those panels, one after the
   other, each by its own way (ModulesController.run): never the panel that happened to have the focus.
 * Over the automatic arrangement, what the user sets (``PanelsWindow.adjustments``, kept with the window): a widget
-  dragged by its name to another place in its zone (a filter within the group of its panel), a tile made wider by
-  whole columns or higher by steps from its edges, the rail wider or narrower from its handle; the same with the
-  keys (Alt+arrows move, Alt+Shift+arrows size). A higher tile offers its control the room (RowControl.offer_height):
-  a taller chart, more values before the list scrolls. Nothing is built again for it, nothing read again.
-* The map of the window (ui/layout/window_map.py), when the user shows it, between the rail and the tiles: it takes
-  what the window gains, the tiles keep a column; over the tiles when the window is too narrow for the three. Its
-  handle sets its width, kept with the window as that of the rail.
+  dragged by its name to another place among those of its zone in its half, a tile made wider by whole columns or
+  higher by steps from its edges; the same with the keys (Alt+arrows move, Alt+Shift+arrows size). A higher tile
+  offers its control the room (RowControl.offer_height): a taller chart, more values before the list scrolls.
+  Nothing is built again for it, nothing read again.
 """
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QRect, QSize, Qt, QTimer
 from qgis.PyQt.QtGui import QFont, QKeySequence, QPainter
 from qgis.PyQt.QtWidgets import (QAbstractSpinBox, QApplication, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel,
-                                 QLineEdit, QMenu, QPlainTextEdit, QPushButton, QRubberBand, QScrollArea, QSizePolicy,
-                                 QSplitter, QTextEdit, QToolButton, QVBoxLayout, QWidget)
+                                 QLineEdit, QMenu, QPlainTextEdit, QPushButton, QRubberBand, QSizePolicy, QTextEdit,
+                                 QToolButton, QVBoxLayout, QWidget)
 
 try:
     from qgis.PyQt.QtGui import QAction, QShortcut
@@ -39,16 +39,11 @@ except ImportError:  # Qt 5: QAction and QShortcut are in QtWidgets
     from qgis.PyQt.QtWidgets import QAction, QShortcut
 
 from ..controllers.action_tips import unfilter_tip
-from ..widgets.scroll_cues import ScrollCues
-from .mockup_layout import _ScrollBarMargin, scroll_bar_margin
-from ...core.modules.panels_window import (FIGURE_MOST_WIDTH, FIGURES, GAP, HEIGHT_STEP, MAP_LEAST, MAP_TILES,
-                                           MOST_TILES, RAIL, RAIL_LIMITS, TILE_WIDTH, TILES, ZONES, ZONES_FROM,
-                                           arrange, clean_adjustments, clean_map, figure_columns, flow, map_beside,
-                                           map_split, moved, reordered, span_of, stepped, tile_columns, use_zones)
+from ...core.modules.panels_window import (FIGURE_MOST_WIDTH, FIGURES, GAP, HEIGHT_STEP, MOST_TILES, RAIL, TILES, ZONES,
+                                           ZONES_FROM, figure_columns, flow, half_rows, moved, reordered, span_of,
+                                           stepped, tile_columns, use_zones)
 
 logger = logging.getLogger("FilterMate")
-RAIL_MIN, RAIL_MAX = 260, 300  # the width of the rail, unless what it holds needs more
-RAIL_SHARE = 0.2  # of the width of the zones: the rail of a wide window is wider, within those bounds
 FIGURE_SCALE = 1.5  # a figure in its tile, larger than in the dock
 WAIT_MS = 50  # banner Filter: how often it looks whether the pass of the panel before is over
 AGAIN_MS = 250  # the banner, its buttons off while something is under way: how often it looks whether that is over
@@ -78,14 +73,20 @@ def _alive(widget: Any) -> bool:
         return False
 
 
-def _zone_area(name: str, parent: QWidget) -> QScrollArea:
-    """A scroll area of the zones: down only, its content as wide as it is, no frame."""
-    area = QScrollArea(parent)
-    area.setObjectName(name)
-    area.setWidgetResizable(True)
-    area.setFrameShape(QFrame.Shape.NoFrame)
-    area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-    return area
+def _empty_note(control: Any) -> str:
+    """What a tile says when it has nothing to show: the note of its control (« No feature is left. » of a list of
+    results, of a card) shown in the place of what it shows. "" while it shows something."""
+    note = getattr(control, "note", None)
+    shown = getattr(control, "table", None)  # of a list of results; the title of the feature of a card
+    if not isinstance(shown, QWidget) and callable(getattr(control, "set_record", None)):
+        shown = getattr(control, "title", None)
+    try:
+        if (isinstance(note, QLabel) and isinstance(shown, QWidget) and note.text() and not note.isHidden()
+                and shown.isHidden()):
+            return note.text()
+    except RuntimeError:
+        pass
+    return ""
 
 
 def _module_id(key: str) -> str:
@@ -152,6 +153,9 @@ class _Lent:
         self.index = self.holder.layout().indexOf(self.control)  # its place in its group, after the heading
         self.font: Optional[Tuple[QFont, bool]] = None  # a figure: its font before it was made larger
         self.natural = 0  # a tile: its height as its control needs it, nothing offered (Zones._fit_tile)
+        # A tile: the note its control shows when it has nothing to show, and what it shows otherwise (watched)
+        self.watched: Tuple[QWidget, ...] = ()
+        self.folded = False  # a tile with nothing to show: one line, its control hidden here
 
     def current(self) -> bool:
         """The row still has this control, in a group that is still there: else it was built again, or went."""
@@ -162,9 +166,9 @@ class _Lent:
 
 
 class _Box(QFrame):
-    """A tile, a figure or a filter of the rail: a frame that holds the control lent by its row, under its name. Its
-    name is where it is dragged from (past the drag distance: a click in it stays a click); a tile is sized from its
-    edges (``_Edge``)."""
+    """A tile, a figure or a filter: a frame that holds the control lent by its row, under its name. Its name is where
+    it is dragged from (past the drag distance: a click in it stays a click); a tile is sized from its edges
+    (``_Edge``); a tile with nothing to show folds to its name, and its arrow unfolds it."""
 
     def __init__(self, name: str, zones: "Zones", row_id: str, zone: str, parent: QWidget, menu_button: bool) -> None:
         super().__init__(parent)
@@ -182,6 +186,15 @@ class _Box(QFrame):
         self.title.setWordWrap(True)
         self.title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.head.addWidget(self.title, 1)
+        self.fold_button = None
+        if zone == TILES:  # shown while it has nothing to show
+            self.fold_button = QToolButton(self)
+            self.fold_button.setObjectName("toolButton_panels_window_fold")
+            self.fold_button.setAutoRaise(True)
+            self.fold_button.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.fold_button.clicked.connect(lambda: zones.unfold(row_id))
+            self.fold_button.hide()
+            self.head.addWidget(self.fold_button, 0, Qt.AlignmentFlag.AlignTop)
         self.menu_button = None
         if menu_button:
             self.menu_button = _menu_button(self)
@@ -227,9 +240,11 @@ class _Box(QFrame):
             edge.raise_()
 
     def in_head(self, pos: QPoint) -> bool:
-        """``pos`` is on its name: above the control lent to it."""
+        """``pos`` is on its name: above the control lent to it (all of it, folded)."""
         lent = self.zones._lent.get(self.row_id)
-        return lent is not None and self.title.isVisible() and pos.y() < lent.control.geometry().top()
+        if lent is None or not self.title.isVisible():
+            return False
+        return lent.folded or pos.y() < lent.control.geometry().top()
 
     def mousePressEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         if event.button() == Qt.MouseButton.LeftButton and self.in_head(event.pos()):
@@ -266,6 +281,17 @@ class _Box(QFrame):
             self.title.setToolTip(text)
         self.title.setVisible(bool(text) and shown)
 
+    def say_fold(self, title: str, note: str, folded: bool) -> None:
+        """Its arrow, while it has nothing to show (``note``): unfold it, or fold it again."""
+        button = self.fold_button
+        if button is None:
+            return
+        button.setVisible(bool(note))
+        button.setArrowType(Qt.ArrowType.RightArrow if folded else Qt.ArrowType.DownArrow)
+        tip = (_tr("Unfold “{}”") if folded else _tr("Fold “{}”")).format(title)
+        button.setToolTip(tip)
+        button.setAccessibleName(tip)
+
 
 class _Edge(QWidget):
     """The band along the right edge, the bottom edge or the corner of a tile: dragged, the tile spans more columns
@@ -283,13 +309,13 @@ class _Edge(QWidget):
             event.ignore()
             return
         zones = self.box.zones
-        zones.begin_size(self.box, self.edges, self.mapTo(zones.tiles, event.pos()))
+        zones.begin_size(self.box, self.edges, self.mapTo(self.box.parentWidget(), event.pos()))
         event.accept()
 
     def mouseMoveEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         zones = self.box.zones
         if zones.gesture is not None and zones.gesture.frame is self.box:
-            zones.follow(self.mapTo(zones.tiles, event.pos()))
+            zones.follow(self.mapTo(zones.gesture.space, event.pos()))
 
     def mouseReleaseEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         zones = self.box.zones
@@ -310,7 +336,7 @@ class _Gesture:
         self.edges = 0
         self.span: Optional[int] = None  # size: the columns and the height it lands at
         self.height: Optional[int] = None
-        self.rows: List[str] = []  # move: the order of its zone (its group) as shown, and as it was
+        self.rows: List[str] = []  # move: the order of its zone in its half as shown, and as it was
         self.before: List[str] = []
 
 
@@ -326,7 +352,8 @@ def _menu_button(parent: QWidget) -> QToolButton:
 
 
 class _Group(QFrame):
-    """The filters of a panel in the rail, under the title of the panel and its "⋯"."""
+    """What chooses in a half, in one group with its "⋯" (the line of the half, or the title of the block, names the
+    panel)."""
 
     def __init__(self, zones: "Zones", key: str, parent: QWidget) -> None:
         super().__init__(parent)
@@ -334,14 +361,10 @@ class _Group(QFrame):
         self.setObjectName("frame_panels_window_group")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         column = QVBoxLayout(self)
-        column.setContentsMargins(10, 6, 10, 10)
+        column.setContentsMargins(10, 4, 6, 10)
         column.setSpacing(8)
         head = QHBoxLayout()
-        self.title = QLabel(self)
-        self.title.setObjectName("label_panels_window_group_title")
-        self.title.setTextFormat(Qt.TextFormat.PlainText)
-        self.title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        head.addWidget(self.title, 1)
+        head.addStretch(1)
         self.menu_button = _menu_button(self)
         self.menu_button.clicked.connect(
             lambda: zones.panel_menu(key, self.menu_button.mapToGlobal(QPoint(0, self.menu_button.height()))))
@@ -360,23 +383,57 @@ class _Group(QFrame):
         self.customContextMenuRequested.connect(lambda pos: zones.panel_menu(key, self.mapToGlobal(pos)))
 
 
+class _Half(QWidget):
+    """The widgets of a panel in its half of a block, by what they do: its figures in a row that wraps, what chooses
+    in a group, what shows in tiles, in as many columns as the width of the block holds."""
+
+    def __init__(self, zones: "Zones", key: str) -> None:
+        super().__init__(None)  # in the half of its block at once (``_Column.show_zone``)
+        self.key = key
+        self.setObjectName("widget_panels_window_zones")
+        self.columns: Tuple[int, int] = (0, 0)  # of its figures, of its tiles, as laid out last
+        column = QVBoxLayout(self)
+        column.setContentsMargins(8, 6, 8, 8)
+        column.setSpacing(GAP)
+        self.figures = QWidget(self)
+        self.figures.setObjectName("widget_panels_window_figures")
+        self.figures_grid = QGridLayout(self.figures)
+        self.figures_grid.setContentsMargins(0, 0, 0, 0)
+        self.figures_grid.setSpacing(GAP)
+        self.figures_grid.setAlignment(Qt.AlignmentFlag.AlignLeft)  # all at their widest: from the left
+        self.group = _Group(zones, key, self)
+        self.tiles = QWidget(self)
+        self.tiles.setObjectName("widget_panels_window_tiles")
+        self.tiles_grid = QGridLayout(self.tiles)
+        self.tiles_grid.setContentsMargins(0, 0, 0, 0)
+        self.tiles_grid.setSpacing(GAP)
+        column.addWidget(self.figures)
+        column.addWidget(self.group)
+        column.addWidget(self.tiles)
+        column.addStretch(1)
+        for grid in (self.figures, self.tiles):
+            grid.installEventFilter(zones)  # their width says their columns
+
+    def columns_now(self) -> Tuple[int, int]:
+        return figure_columns(self.figures.width()), tile_columns(self.tiles.width())
+
+
 class Zones(QWidget):
-    """The zones of the panels window (its other page beside the columns), and what its banner says and does."""
+    """The zones of the panels window: what each half of its blocks shows in zones, and what its banner says and does.
+    Never shown itself: its halves are in the blocks of the window (``_Column.show_zone``)."""
 
     def __init__(self, window: Any) -> None:
-        super().__init__(window.stack)
+        super().__init__(window)
         self.window = window
-        self.setObjectName("widget_panels_window_zones")
-        # Narrower than they need, the window shows its columns (``ZONES_FROM``): the zones never keep it wide.
-        self.setMinimumSize(1, 1)
-        self.active = False  # its controls are lent here, and it is the page shown
+        self.setObjectName("widget_panels_window_zones_keeper")
+        self.hide()
+        self.active = False  # its controls are lent here, and the halves show them
         self._lent: Dict[str, _Lent] = {}
-        self._groups: Dict[str, _Group] = {}
+        self._halves: Dict[str, _Half] = {}
         self._told: List[Any] = []  # the panels told of the zones (ModuleTab.placer): those of the window, lenders
-        self._arranged: Dict[str, list] = {FIGURES: [], RAIL: [], TILES: []}
-        self._grid_columns: Tuple[int, int] = (0, 0)  # of the figures, of the tiles, as laid out last
-        # What the map and the tiles were last shared for (``fit_map``): None while the map is not beside them.
-        self._map_fitted: Optional[Tuple[Any, ...]] = None
+        # ``{panel: [(row, zone)]}``: the widgets of each half in their order (core/modules/panels_window.half_rows)
+        self._arranged: Dict[str, List[Tuple[str, str]]] = {}
+        self._unfolded: Set[str] = set()  # the tiles with nothing to show the user unfolded, while the window is open
         self._syncing = self._deciding = False
         self._editor = None  # the layout editor whose sessions it follows
         self._queue: List[str] = []  # banner Filter: the panels still to apply, in their order
@@ -385,59 +442,6 @@ class Zones(QWidget):
         self._escape = None  # the Escape of the window while a gesture lasts
         self.gesture: Optional[_Gesture] = None  # a widget dragged or a tile sized, now
         self._band: Optional[QRubberBand] = None  # where the tile sized lands
-        column = QVBoxLayout(self)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(GAP)
-        self.figures = QWidget(self)
-        self.figures.setObjectName("widget_panels_window_figures")
-        self._figures = QGridLayout(self.figures)
-        self._figures.setContentsMargins(0, 0, 0, 0)
-        self._figures.setSpacing(GAP)
-        self._figures.setAlignment(Qt.AlignmentFlag.AlignLeft)  # all at their widest: from the left
-        # The rail and the tiles side by side, each scrolling by itself: going down to the last filter leaves the
-        # charts where they are. The handle between them sets the width of the rail (``RAIL_LIMITS``). The map of the
-        # window goes between them when the user shows it (``fit_map``), in a splitter of its own with the tiles.
-        self.body = QSplitter(Qt.Orientation.Horizontal, self)
-        self.body.setObjectName("splitter_panels_window_zones")
-        self.body.setChildrenCollapsible(False)
-        self.body.setHandleWidth(GAP)
-        self.right = QSplitter(Qt.Orientation.Horizontal, self.body)
-        self.right.setObjectName("splitter_panels_window_zones_map")
-        self.right.setChildrenCollapsible(False)
-        self.right.setHandleWidth(GAP)
-        self.rail_area = _zone_area("scrollArea_panels_window_rail", self.body)
-        self.rail_area.setMinimumWidth(RAIL_LIMITS[0])
-        self.rail_area.setMaximumWidth(RAIL_LIMITS[1])
-        self.rail = QWidget()
-        self.rail.setObjectName("widget_panels_window_rail")
-        self._rail = QVBoxLayout(self.rail)
-        self._rail.setContentsMargins(0, 0, 0, 0)
-        self._rail.setSpacing(GAP)
-        self.rail_area.setWidget(self.rail)
-        self.tiles_area = _zone_area("scrollArea_panels_window_tiles", self.right)
-        self.tiles = QWidget()
-        self.tiles.setObjectName("widget_panels_window_tiles")
-        self._tiles = QGridLayout(self.tiles)
-        self._tiles.setContentsMargins(0, 0, 0, 0)
-        self._tiles.setSpacing(GAP)
-        self.tiles_area.setWidget(self.tiles)
-        # Each clear of its own scroll bar while that bar shows, flush with the figures otherwise.
-        self._margins = [_ScrollBarMargin(content, grid, (0, 0, 0))
-                         for content, grid in ((self.rail, self._rail), (self.tiles, self._tiles))]
-        self.cues = [ScrollCues.attach(area) for area in (self.rail_area, self.tiles_area)]
-        # The bar of the rail comes and goes with the height of the window: the rail makes room for it then.
-        self.rail_area.verticalScrollBar().installEventFilter(self)
-        self.right.addWidget(self.tiles_area)
-        self.body.addWidget(self.rail_area)
-        self.body.addWidget(self.right)
-        self.body.setStretchFactor(0, 0)
-        self.body.setStretchFactor(1, 1)
-        self.body.splitterMoved.connect(self._rail_moved)
-        self.right.splitterMoved.connect(self._map_moved)
-        column.addWidget(self.figures)
-        column.addWidget(self.body, 1)
-        for grid in (self.figures, self.tiles, self.body, self.right):
-            grid.installEventFilter(self)  # their width says their columns; that of the body, the rail; the map
         self._said = QTimer(self)
         self._said.setSingleShot(True)
         self._said.setInterval(0)
@@ -450,6 +454,10 @@ class Zones(QWidget):
         self._wait.setSingleShot(True)
         self._wait.setInterval(WAIT_MS)
         self._wait.timeout.connect(self._next_filter)
+        self._refold = QTimer(self)  # a tile has something to show again, or nothing any more: folded or not, once
+        self._refold.setSingleShot(True)
+        self._refold.setInterval(0)
+        self._refold.timeout.connect(self._fold_tiles)
         for command, button in window.action_buttons.items():
             button.clicked.connect(lambda _checked=False, name=command: self.act(name))
         self._followed = None  # the controller of the Unfilter button whose reading the banner follows
@@ -561,26 +569,24 @@ class Zones(QWidget):
     def _enter(self) -> None:
         self.active = True
         self.sync()
-        self.window.stack.setCurrentWidget(self)
-        self.window.more_button.setVisible(self.window.legend.isHidden())  # not over the map of the relations
         self.window.place_map()
-        self._hosts_shown()
+        self.window.more_button.setVisible(self.window.legend.isHidden())  # not over the map of the relations
+        self.shown()
 
     def _leave(self) -> None:
+        self.window.more_button.hide()
         self.release_all()
-        self.window.stack.setCurrentWidget(self.window.columns_area)
         self.window.place_map()
+        self.window.fit_soon()
 
     def release_all(self) -> None:
-        """Every control back in its row; the zones empty, not shown."""
+        """Every control back in its row; each half shows its page again."""
         self.end_gesture(False)
         self.active = False
-        self.window.more_button.hide()
         self._give_back(list(self._lent.values()))
-        for group in self._groups.values():
-            self._drop(group)
-        self._groups = {}
-        self._arranged = {FIGURES: [], RAIL: [], TILES: []}
+        for key in list(self._halves):
+            self._drop_half(key)
+        self._arranged = {}
         self._tell()
 
     def forget(self, key: str) -> None:
@@ -589,15 +595,25 @@ class Zones(QWidget):
             self.end_gesture(False)
         self._queue = [waiting for waiting in self._queue if waiting != key]  # the next project may have its id again
         self._give_back([lent for lent in self._lent.values() if lent.member == key])
-        group = self._groups.pop(key, None)
-        if group is not None:
-            self._drop(group)
+        self._drop_half(key)
+        self._arranged.pop(key, None)
+
+    def _drop_half(self, key: str) -> None:
+        """The half of ``key`` out of its block (its page shows there again), once its controls are given back."""
+        half = self._halves.pop(key, None)
+        if half is None:
+            return
+        column = self.window.column(key)
+        if column is not None:
+            column.show_zone(None)
+        self._drop(half)
 
     # --- what the panels tell -------------------------------------------------------------
 
     def placed(self, _tab: Any) -> None:
-        """The rows of a panel were built again (ModuleTab.set_widgets)."""
+        """The rows of a panel were built again (ModuleTab.set_widgets): its block may ask another width."""
         self.decide()
+        self.window.fit_soon()
 
     def said(self, tab: Any) -> None:
         """What a panel says changed, or it is busy, or free again: free, its controls are at once, the focus they
@@ -627,21 +643,28 @@ class Zones(QWidget):
             except Exception:  # noqa: BLE001 - a figure read later is no reason to fail the zones
                 logger.debug("Panel %s was not read again", key, exc_info=True)
 
-    def showEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
-        super().showEvent(event)
-        self._restyle()
-        self._hosts_shown()
+    def shown(self) -> None:
+        """Its halves are in view (the zones come, the window or the dashboard shows again): drawn by the style sheet
+        of the window, and the figures and charts that waited are read."""
+        if self.active:
+            self._restyle()
+            self._hosts_shown()
 
     def _restyle(self) -> None:
-        """The scroll areas of the rail and of the tiles drawn by the style sheet of the window. Under Qt 5, the sheet
-        set on the window while the zones were the page not shown left them as the platform draws them: scroll bars
-        of 14 px, a light handle on a dark groove read the wrong way round, the tiles on a darker grey."""
-        for area in (self.rail_area, self.tiles_area):
+        """The scroll areas of the halves drawn by the style sheet of the window. Under Qt 5, the sheet set on the
+        window while they were not shown left them as the platform draws them: scroll bars of 14 px, a light handle
+        on a dark groove read the wrong way round, the tiles on a darker grey."""
+        for key in self._halves:
+            column = self.window.column(key)
+            if column is None:
+                continue
+            area = column.zone_area
             for widget in (area, area.viewport(), area.widget(), area.verticalScrollBar(),
                            area.horizontalScrollBar()):
-                widget.style().unpolish(widget)
-                widget.style().polish(widget)
-                widget.updateGeometry()
+                if widget is not None:
+                    widget.style().unpolish(widget)
+                    widget.style().polish(widget)
+                    widget.updateGeometry()
 
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
         gesture = self.gesture
@@ -651,24 +674,23 @@ class Zones(QWidget):
                     kind == QEvent.Type.EnabledChange and not watched.isEnabled()):
                 self.end_gesture(False)  # its button let go where it cannot be told: nothing kept
             return False
-        if self.active and event.type() in (QEvent.Type.Show, QEvent.Type.Hide) \
-                and watched is self.rail_area.verticalScrollBar():
-            self._fit_rail()
+        kind = event.type()
+        if kind in (QEvent.Type.ShowToParent, QEvent.Type.HideToParent):
+            if self.active and any(watched in lent.watched for lent in self._lent.values()):
+                self._refold.start()  # a tile has something to show again, or nothing any more
             return False
-        if event.type() == QEvent.Type.Resize and self.active:
-            if watched is self.body:
-                self._fit_rail()
-            elif watched is self.right:
-                self.fit_map()
-            elif watched in (self.figures, self.tiles) and self._columns_now() != self._grid_columns:
-                self._lay_out_grids()
+        if kind == QEvent.Type.Resize and self.active:
+            half = watched.parentWidget() if isinstance(watched, QWidget) else None
+            if isinstance(half, _Half) and self._halves.get(half.key) is half and half.columns_now() != half.columns:
+                self._lay_out_half(half)
+                self.window.fit_soon()  # another height for the half: the half above of its duo fits it again
         return False
 
     # --- lent and given back -------------------------------------------------------------
 
     def sync(self) -> None:
         """The zones as the panels of the window are now: what is no longer lent as it should be goes back, what is
-        not lent yet is lent, every frame where its zone puts it."""
+        not lent yet is lent, every frame where its zone puts it in its half."""
         if not self.active or self._syncing:
             return
         self.end_gesture(False)  # the panels changed under it: it is not kept
@@ -680,22 +702,25 @@ class Zones(QWidget):
             dock = self.window.dock
             from ..styles.mockup_design import content_font
             font = content_font(dock) if dock is not None and hasattr(dock, "font") else None
-            if font is not None and self.font() != font:
-                self.setFont(font)  # as the panels of the dock (ModuleTab.refresh_look)
-            arranged = arrange([(key, [(row_id, owner._rows.get(row_id, {}).get("kind")) for owner, row_id in rows])
-                                for key, rows in plan], self.window.adjustments.get("order", ()))
+            order = self.window.adjustments.get("order", ())
+            arranged = {key: half_rows([(row_id, owner._rows.get(row_id, {}).get("kind")) for owner, row_id in rows],
+                                       order) for key, rows in plan}
             owners = {row_id: (owner, key) for key, rows in plan for owner, row_id in rows}
-            zones = {row: zone for zone in (FIGURES, TILES) for _panel, row in arranged[zone]}
-            zones.update({row: RAIL for _panel, names in arranged[RAIL] for row in names})
+            zones = {row: zone for rows in arranged.values() for row, zone in rows}
             self._give_back([lent for row_id, lent in self._lent.items()
                              if zones.get(row_id) != lent.zone or owners.get(row_id) != (lent.owner, lent.member)
                              or not lent.current()])
-            wanted_groups = [panel for panel, _rows in arranged[RAIL]]
-            for key in [key for key in self._groups if key not in wanted_groups]:
-                self._drop(self._groups.pop(key))
-            for key in wanted_groups:
-                if key not in self._groups:
-                    self._groups[key] = _Group(self, key, self.rail)
+            for key in [key for key in self._halves if key not in arranged]:
+                self._drop_half(key)
+            for key in arranged:
+                half = self._halves.get(key)
+                if half is None:
+                    half = self._halves[key] = _Half(self, key)
+                if font is not None and half.font() != font:
+                    half.setFont(font)  # as the panels of the dock (ModuleTab.refresh_look)
+                column = self.window.column(key)
+                if column is not None:
+                    column.show_zone(half)
             for row_id, zone in zones.items():
                 if row_id not in self._lent:
                     owner, member = owners[row_id]
@@ -705,21 +730,23 @@ class Zones(QWidget):
             self._tell()
         finally:
             self._syncing = False
+        self.window.fit_soon()  # what the blocks show changed: their widths, the height of the half above
 
     def _borrow(self, owner: Any, row_id: str, member: str, zone: str) -> None:
         owner.cards.part_of([row_id])  # its own control, out of a card of several
         view = owner._views.get(row_id)
         if view is None or view[3].layout().indexOf(view[1]) < 0:
             return  # its settings are open in its group (a form): it stays there
+        half = self._halves[member]
         if zone == RAIL:
-            frame = _Box("widget_panels_window_filter", self, row_id, zone, self._groups[member], menu_button=False)
+            frame = _Box("widget_panels_window_filter", self, row_id, zone, half.group, menu_button=False)
             frame.body.setContentsMargins(0, 0, 0, 0)
         elif zone == FIGURES:
-            frame = _Box("frame_panels_window_figure", self, row_id, zone, self.figures, menu_button=False)
+            frame = _Box("frame_panels_window_figure", self, row_id, zone, half.figures, menu_button=False)
             frame.body.setContentsMargins(12, 8, 12, 10)
             frame.setMaximumWidth(FIGURE_MOST_WIDTH)
         else:
-            frame = _Box("frame_panels_window_tile", self, row_id, zone, self.tiles, menu_button=True)
+            frame = _Box("frame_panels_window_tile", self, row_id, zone, half.tiles, menu_button=True)
             frame.body.setContentsMargins(10, 6, 10, 10)
         frame.body.setSpacing(4)
         lent = _Lent(owner, row_id, member, zone, frame)
@@ -733,6 +760,13 @@ class Zones(QWidget):
         lent.error.setVisible(not hidden[1])
         if zone == FIGURES:
             self._enlarge(lent)
+        if zone == TILES:  # shown or hidden: the tile has nothing to show, or something again; its control shown
+            # again by its row while it is folded
+            lent.watched = (lent.control,) + tuple(widget for widget in (getattr(lent.control, name, None)
+                                                                         for name in ("note", "table", "title"))
+                                                   if isinstance(widget, QWidget))
+            for widget in lent.watched:
+                widget.installEventFilter(self)
         self._lent[row_id] = lent
 
     def _give_back(self, lents: List[_Lent]) -> None:
@@ -741,6 +775,12 @@ class Zones(QWidget):
         for lent in lents:
             self._lent.pop(lent.row_id, None)
             try:
+                for widget in lent.watched:
+                    if _alive(widget):
+                        widget.removeEventFilter(self)
+                if lent.folded and _alive(lent.control):
+                    lent.control.show()  # hidden here only, folded: as it was in its row
+                    lent.folded = False
                 if lent.current():
                     hidden = (lent.control.isHidden(), lent.error.isHidden())
                     self._shrink(lent)
@@ -812,10 +852,6 @@ class Zones(QWidget):
     # --- where each frame goes ---------------------------------------------------------------
 
     def _lay_out(self, plan: List[Tuple[str, List[Tuple[Any, str]]]]) -> None:
-        titles = {key: self.window.title_of(key) for key, _rows in plan}
-        for key, group in self._groups.items():
-            group.title.setText(titles.get(key, key))
-            group.title.setToolTip(titles.get(key, key))
         for lent in self._lent.values():
             row = lent.owner._rows.get(lent.row_id, {})
             lent.frame.set_title(_title(row), lent.zone != RAIL or bool(row.get("show_title", True)))
@@ -823,130 +859,35 @@ class Zones(QWidget):
             folded = bool(getattr(lent.holder, "isCollapsed", lambda: False)())
             lent.frame.setProperty("collapsed", folded)  # its error line stays folded with it (ModuleTab.set_error)
             if lent.zone == TILES:
+                self._fold_empty(lent)
                 self._fit_tile(lent)
-        while self._rail.count():
-            self._rail.takeAt(0)
         empty = {key for key, rows in plan if not rows}
-        for key, names in self._arranged[RAIL]:
-            group = self._groups[key]
-            self._place_group(key, names)
-            group.add.setVisible(key in empty)
-            self._rail.addWidget(group)
-            group.show()
-        self._rail.addStretch(1)
-        self.rail_area.setVisible(bool(self._groups))
-        self._fit_rail()
-        self._lay_out_grids()
+        for key, half in self._halves.items():
+            self._place_group(key)
+            half.group.add.setVisible(key in empty)
+            half.group.setVisible(key in empty or any(zone == RAIL for _row, zone in self._arranged.get(key, ())))
+            self._lay_out_half(half)
 
-    def _place_group(self, key: str, names: List[str]) -> None:
-        group = self._groups[key]
+    def _place_group(self, key: str) -> None:
+        """What chooses in the half of ``key``, in its order."""
+        group = self._halves[key].group
         while group.rows.count():
             group.rows.takeAt(0)
-        for name in names:
-            if name in self._lent:
+        for name, zone in self._arranged.get(key, ()):
+            if zone == RAIL and name in self._lent:
                 group.rows.addWidget(self._lent[name].frame)
 
-    def _rail_wanted(self) -> Tuple[int, int]:
-        """(what its filters need, the width of the rail): as the user set it from its handle; else a fifth of the
-        width, between ``RAIL_MIN`` and ``RAIL_MAX``. Wider only when a filter needs it (and its scroll bar, when it
-        shows)."""
-        need = max([group.minimumSizeHint().width() for group in self._groups.values()] or [0])
-        bar = self.rail_area.verticalScrollBar()
-        if need and bar.isVisibleTo(self.rail_area):
-            # Its bar and the gap to it, from the bar itself: the viewport is not laid out yet on a first show.
-            need += bar.sizeHint().width() + scroll_bar_margin(True)
-        width = self.window.adjustments.get("rail") or min(RAIL_MAX, max(RAIL_MIN, round(self.width() * RAIL_SHARE)))
-        return need, max(need, width)
-
-    def _fit_rail(self) -> None:
-        """The rail as wide as it is wanted (``_rail_wanted``)."""
-        need, width = self._rail_wanted()
-        self.rail_area.setMaximumWidth(max(RAIL_LIMITS[1], need))
-        room = self.body.contentsRect().width() - self.body.handleWidth()
-        sizes = self.body.sizes()
-        if room > width and self.rail_area.isVisibleTo(self.body) and sizes and sizes[0] != width:
-            self.body.setSizes([width, room - width])  # each its pixels: setSizes shares them by these weights
-
-    def _rail_moved(self, _pos: int, _index: int) -> None:
-        """The user moved the handle of the rail: its width is kept (not a step of the layout, as the widths of the
-        columns)."""
-        window = self.window
-        window.adjustments = clean_adjustments(dict(window.adjustments, rail=self.rail_area.width()))
-        window.adjusted.emit()
-
-    def fit_map(self) -> None:
-        """The map of the window between the rail and the tiles, while the user shows it: beside the tiles when both
-        fit at their narrowest, over them otherwise (core/modules/panels_window.map_beside), what the window gains
-        going to the map; beside them, as wide as the user left it, else in the room the tiles leave at their width
-        beside a map (``map_split``). Without it, the tiles alone, as before it."""
-        window, right, tiles = self.window, self.right, not self.tiles_area.isHidden()
-        window_map = getattr(window, "window_map", None)
-        here = window_map is not None and window_map.parentWidget() is right
-        shown = here and self.active and window.map_shown
-        if here:
-            window_map.setVisible(shown)
-            if window.map_squeezed:  # it always has room in zones: over the tiles when not beside them
-                window.map_squeezed = False
-                self.refresh_banner()
-        right.setVisible(tiles or shown)
-        if not shown:
-            self.tiles_area.setMinimumWidth(0)
-            self._map_fitted = None
-            return
-        # Said from the width of the zones, which the narrowest of the map and of the tiles never widen
-        rail = self._rail_wanted()[1] + self.body.handleWidth() if not self.rail_area.isHidden() else 0
-        handle = right.handleWidth() if tiles else 0
-        beside = map_beside(self.width() - rail - handle, tiles)
-        orientation = Qt.Orientation.Horizontal if beside else Qt.Orientation.Vertical
-        turned = right.orientation() != orientation
-        if turned:
-            right.setOrientation(orientation)
-        window_map.setMinimumWidth(MAP_LEAST if beside else 0)
-        self.tiles_area.setMinimumWidth(TILE_WIDTH if beside and tiles else 0)
-        policy = window_map.sizePolicy()
-        if (policy.horizontalStretch() if beside else policy.verticalStretch()) != 1:
-            right.setStretchFactor(right.indexOf(window_map), 1)
-            right.setStretchFactor(right.indexOf(self.tiles_area), 0)
-        if not tiles:
-            self._map_fitted = None
-            return
-        # Shared again only when the room or the width wanted changes, or the map comes: never while the user drags
-        # its handle (the tiles it resizes lay their grid out again, and that comes here).
-        room = right.contentsRect().width() - handle if beside else right.contentsRect().height() - handle
-        fitted = (room, window.map_width) if beside else ("over",)
-        if room <= 0 or fitted == self._map_fitted:
-            return
-        self._map_fitted = fitted
-        if beside:
-            width, rest = map_split(room, window.map_width, room - MAP_TILES, TILE_WIDTH)
-            if right.sizes() != [width, rest]:
-                right.setSizes([width, rest])
-        else:  # over the tiles: half the height each, then as the user leaves them
-            right.setSizes([room - room // 2, room // 2])
-
-    def _map_moved(self, _pos: int, _index: int) -> None:
-        """The user moved the handle between the map and the tiles: the width of the map is kept, in columns too, as
-        that of the rail is (not a step of the layout). Over the tiles, what they share of the height is not kept."""
-        window = self.window
-        window_map = window.window_map
-        if (self.right.orientation() == Qt.Orientation.Horizontal and window_map.parentWidget() is self.right
-                and window_map.isVisible()):
-            window.map_width = clean_map({"width": window_map.width()}).get("width")
-            window.map_chosen.emit()
-
-    def _columns_now(self) -> Tuple[int, int]:
-        return figure_columns(self.figures.width()), tile_columns(self.tiles.width())
-
-    def _lay_out_grids(self) -> None:
-        """The figures in a row that wraps, the tiles in their columns (each over the columns the user gave it, as
+    def _lay_out_half(self, half: _Half) -> None:
+        """Its figures in a row that wraps, its tiles in their columns (each over the columns the user gave it, as
         many as there are at most): each at the top of its row, as high as it needs or as the user set it (a tile is
         never stretched to the height of its neighbour)."""
-        self._grid_columns = self._columns_now()
-        for grid, zone, columns in ((self._figures, FIGURES, self._grid_columns[0]),
-                                    (self._tiles, TILES, self._grid_columns[1])):
+        half.columns = half.columns_now()
+        rows = self._arranged.get(half.key, ())
+        for grid, zone, columns in ((half.figures_grid, FIGURES, half.columns[0]),
+                                    (half.tiles_grid, TILES, half.columns[1])):
             while grid.count():
                 grid.takeAt(0)
-            names = [row for _panel, row in self._arranged[zone] if row in self._lent]
+            names = [row for row, found in rows if found == zone and row in self._lent]
             if zone == FIGURES:  # fewer figures than fit: they share the row (each FIGURE_MOST_WIDTH at most)
                 columns = max(1, min(columns, len(names)))
             places = flow([self._sizes(row).get("span", 1) if zone == TILES else 1 for row in names], columns)
@@ -956,16 +897,68 @@ class Zones(QWidget):
                 frame.show()
             for column in range(max(grid.columnCount(), columns)):
                 grid.setColumnStretch(column, 1 if column < columns else 0)
-            rows = places[-1][0] + 1 if places else 0
-            for row in range(max(grid.rowCount(), rows + 1)):
-                grid.setRowStretch(row, 1 if row == rows else 0)
-        self.figures.setVisible(bool(self._arranged[FIGURES]))
-        self.tiles_area.setVisible(bool(self._arranged[TILES]))
-        self.fit_map()  # with tiles or without, beside them or over them
+            last = places[-1][0] + 1 if places else 0
+            for row in range(max(grid.rowCount(), last + 1)):
+                grid.setRowStretch(row, 1 if row == last else 0)
+        half.figures.setVisible(any(zone == FIGURES for _row, zone in rows))
+        half.tiles.setVisible(any(zone == TILES for _row, zone in rows))
 
     def retitle(self) -> None:
         if self.active:
             self.sync()
+
+    # --- a tile with nothing to show ---------------------------------------------------------
+
+    def _fold_empty(self, lent: _Lent) -> bool:
+        """A tile with nothing to show (``_empty_note``) folded to one line, its name and why; whole again when it
+        has something to show, or when the user unfolded it. True when it was folded or unfolded."""
+        note = _empty_note(lent.control)
+        fold = bool(note) and lent.row_id not in self._unfolded
+        changed = False
+        if fold and not lent.control.isHidden():  # folded now, or shown again by its row meanwhile (ModuleTab)
+            lent.control.hide()
+            lent.folded = changed = True
+        elif not fold and lent.folded:
+            holder = getattr(lent.holder, "isCollapsed", None)  # the user folded its row meanwhile: it stays so
+            lent.control.setVisible(not (callable(holder) and holder()))
+            lent.folded, changed = False, True
+        if not note:
+            self._unfolded.discard(lent.row_id)  # the next time it is empty, it folds again
+        title = _title(lent.owner._rows.get(lent.row_id, {}))
+        lent.frame.set_title("{} · {}".format(title, note) if lent.folded and title else note if lent.folded
+                             else title)
+        lent.frame.say_fold(title or note, note, lent.folded)
+        return changed
+
+    def _fold_tiles(self) -> None:
+        """The tiles folded or not as they have something to show now; their halves laid out again."""
+        if not self.active:
+            return
+        changed = set()
+        for lent in list(self._lent.values()):
+            if lent.zone == TILES and _alive(lent.control) and self._fold_empty(lent):
+                self._fit_tile(lent)
+                changed.add(lent.member)
+        for key in changed:
+            if key in self._halves:
+                self._lay_out_half(self._halves[key])
+        if changed:
+            self.window.fit_soon()
+
+    def unfold(self, row_id: str) -> None:
+        """The arrow of a tile with nothing to show: unfolded (its control says why), or folded again."""
+        lent = self._lent.get(row_id)
+        if lent is None:
+            return
+        if lent.folded:
+            self._unfolded.add(row_id)
+        else:
+            self._unfolded.discard(row_id)
+        if self._fold_empty(lent):
+            self._fit_tile(lent)
+            if lent.member in self._halves:
+                self._lay_out_half(self._halves[lent.member])
+            self.window.fit_soon()
 
     # --- what the user sets over the automatic arrangement --------------------------------------
 
@@ -1010,7 +1003,7 @@ class Zones(QWidget):
         the control (a taller chart, more values), what it does not take stays under it. No height set: as it needs,
         and the control as in the dock."""
         height = self._sizes(lent.row_id).get("height")
-        if lent.frame.property("collapsed"):
+        if lent.frame.property("collapsed") or lent.folded:
             height = None  # folded: as high as its name; the height set comes back when it is unfolded
         offer = getattr(lent.control, "offer_height", None)
         if callable(offer):
@@ -1028,25 +1021,27 @@ class Zones(QWidget):
             offer(shown - lent.natural)
         lent.frame.setMinimumHeight(shown)
 
+    def _half_of(self, lent: _Lent) -> Optional[_Half]:
+        return self._halves.get(lent.member)
+
     def _zone_rows(self, lent: _Lent) -> List[str]:
-        """The widgets among which ``lent`` moves, in their order: those of its zone; of its group in the rail."""
-        if lent.zone == RAIL:
-            return next((list(names) for key, names in self._arranged[RAIL] if key == lent.member), [lent.row_id])
-        return [row for _panel, row in self._arranged[lent.zone]]
+        """The widgets among which ``lent`` moves, in their order: those of its zone, in its half."""
+        return [row for row, zone in self._arranged.get(lent.member, ()) if zone == lent.zone]
 
     def _show_order(self, lent: _Lent, rows: List[str]) -> None:
-        """The zone of ``lent`` shown in the order ``rows`` (while it is dragged): placed again, nothing built."""
+        """The zone of ``lent`` in its half shown in the order ``rows`` (while it is dragged): placed again, nothing
+        built."""
+        found = self._arranged.get(lent.member, [])
+        others = iter(rows)
+        self._arranged[lent.member] = [(next(others), zone) if zone == lent.zone else (row, zone)
+                                       for row, zone in found]
         if lent.zone == RAIL:
-            self._arranged[RAIL] = [(key, list(rows) if key == lent.member else names)
-                                    for key, names in self._arranged[RAIL]]
-            self._place_group(lent.member, rows)
-            return
-        panel_of = {row: panel for panel, row in self._arranged[lent.zone]}
-        self._arranged[lent.zone] = [(panel_of[row], row) for row in rows if row in panel_of]
-        self._lay_out_grids()
+            self._place_group(lent.member)
+        elif self._half_of(lent) is not None:
+            self._lay_out_half(self._half_of(lent))
 
     def begin_move(self, frame: _Box) -> bool:
-        """``frame`` dragged by its name: it moves among the widgets of its zone, never to another."""
+        """``frame`` dragged by its name: it moves among the widgets of its zone in its half, never to another."""
         lent = self._lent.get(frame.row_id)
         if lent is None or self.gesture is not None or not self.active:
             return False
@@ -1059,14 +1054,14 @@ class Zones(QWidget):
         return True
 
     def begin_size(self, frame: _Box, edges: int, point: QPoint) -> None:
-        """The edge of a tile dragged from ``point`` (in the tiles): a frame shows the size it lands at."""
+        """The edge of a tile dragged from ``point`` (in the tiles of its half): a frame shows the size it lands at."""
         lent = self._lent.get(frame.row_id)
         if lent is None or self.gesture is not None or not self.active:
             return
-        gesture = _Gesture("size", frame, lent, self.tiles)
+        gesture = _Gesture("size", frame, lent, frame.parentWidget())
         gesture.start, gesture.edges = point, edges
         self.gesture = gesture
-        self._band = QRubberBand(QRubberBand.Shape.Rectangle, self.tiles)
+        self._band = QRubberBand(QRubberBand.Shape.Rectangle, gesture.space)
         self._band.setGeometry(gesture.origin)
         self._band.show()
         self._watch_gesture(frame)
@@ -1079,8 +1074,9 @@ class Zones(QWidget):
         if gesture.kind == "size":
             rect = QRect(gesture.origin)
             if gesture.edges & RIGHT:
-                columns = max(1, self._grid_columns[1])
-                column = (self.tiles.width() - (columns - 1) * GAP) / columns
+                half = self._half_of(gesture.lent)
+                columns = max(1, half.columns[1] if half is not None else 1)
+                column = (gesture.space.width() - (columns - 1) * GAP) / columns
                 gesture.span = span_of(gesture.origin.width() + point.x() - gesture.start.x(), column, columns)
                 rect.setWidth(round(gesture.span * column + (gesture.span - 1) * GAP))
             if gesture.edges & BOTTOM:
@@ -1164,7 +1160,8 @@ class Zones(QWidget):
             return
         sizes = self._sizes(lent.row_id)
         if what == "span":
-            columns = max(1, self._grid_columns[1])
+            half = self._half_of(lent)
+            columns = max(1, half.columns[1] if half is not None else 1)
             span = min(sizes.get("span", 1), columns) + step
             self._set_sizes(lent.row_id, span=max(1, min(columns, MOST_TILES, span)))
         else:
@@ -1173,19 +1170,20 @@ class Zones(QWidget):
         frame.setFocus()
 
     def _banner_menu(self) -> None:
-        """The "⋯" of the banner: the layout of the zones back to the automatic one."""
+        """The "⋯" of the banner: the layout of the window back to the automatic one."""
         button = self.window.more_button
         menu = QMenu(button)
         menu.setObjectName("menu_panels_window_more")
         reset = menu.addAction(_tr("Reset the layout of the window"))
         reset.setObjectName("action_panels_window_reset_layout")
         reset.setEnabled(bool(self.window.adjustments) or self.window.map_width is not None)
-        reset.triggered.connect(self._reset_layout)
+        reset.triggered.connect(self.reset_layout)
         menu.aboutToHide.connect(menu.deleteLater)
         menu.popup(button.mapToGlobal(QPoint(0, button.height())))
 
-    def _reset_layout(self) -> None:
-        """The arrangement of the zones automatic again, and the width of the map with it."""
+    def reset_layout(self) -> None:
+        """The blocks in the order of the tabs of the dock and at their automatic widths again, the widgets of the
+        zones at their automatic places and sizes, the width of the map with them."""
         self.window.set_adjustments({}, by_user=True)
         self.window.set_map_width(None, by_user=True)
 

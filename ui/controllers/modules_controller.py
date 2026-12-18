@@ -1636,9 +1636,21 @@ class ModulesController(QObject):
         self.update_actions()
 
     def _say_criteria(self):
-        """The numbers of the tabs of the dock and the band over its splitter, as the panels are now."""
+        """The numbers of the tabs of the dock and the band over its splitter, as the panels are now; the band of each
+        duo of the panels window at the same time (``say_window_bands``)."""
         if self._view is not None and not self._closed and not self._loading:
             self._view.update_criteria()
+            self.say_window_bands()
+
+    def say_window_bands(self):
+        """The band of each duo of the panels window (ui/layout/panels_window.py), said and set by the dock as its own
+        (DuoView.say_bands): twice a second, and as soon as the window shows, makes or undoes a block."""
+        window = getattr(getattr(self._dock, "_fm_panels", None), "_panels_window", None)
+        if window is not None and self._view is not None and not self._closed and not self._loading:
+            try:
+                self._view.say_bands(window.bands())
+            except RuntimeError:  # the window gone with the main window of QGIS, before the plugin unloads
+                pass
 
     def run(self, module_id, command, confirmed=False, auto=False, only=None, whole=(), lot=None):
         """Filter, Unfilter, Undo, Redo or « Reset all » (``reset``) of a panel.

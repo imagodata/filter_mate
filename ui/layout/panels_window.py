@@ -3,58 +3,83 @@
 
 * A window of FilterMate, child of the main window of QGIS (it closes with it), and a window of its own all the
   same: moved to another screen, maximized, full screen on the screen it is on (F11 or its button; Escape leaves).
-* Its panels are columns of a splitter, each under its title and a button that brings it back to the dock (its
-  menu on the title: that of its chip). The pages are those of the dock, moved by ui/layout/section_panels.py the
-  way it moves them to a panel of QGIS: the same widgets, the same passes, the buttons of the section with it.
-  Narrower than its columns, it scrolls across them rather than leave the screen.
-* Or in zones (the default, ui/layout/panels_zones.py): every widget of its panels by what it does, the figures in
-  a row, what chooses in a rail, what shows in tiles. The banner above says what waits for Filter, and acts on the
-  panels it names.
-* Two tabs in its banner: « Dashboard », its panels in columns or in zones, and « Relations », the map of what the
-  panels of the project read (ui/layout/relations_view.py), which changes nothing: the actions of the banner give
-  way to its legend.
-* « Map » in the banner of the dashboard shows the map of the project in the middle (ui/layout/window_map.py):
-  between the rail and the tiles in zones, at the right of the columns. Hidden until the user shows it: with one
-  screen, the map of QGIS is beside the dock already.
-* Closed by the user, its panels go back to the dock; with none left, it closes. What it holds, in what order, the
-  widths of its columns, columns or zones, its map and where it stands are kept with the layout of the project
-  (core/modules/panels_window.py).
+* A duo is one block, under one title, in the order of the tabs of the dock (asked on 18/12/2026): the panel above,
+  what is chosen, the band of the duo as in the dock, then the panel below, what filters; a line names each half. A
+  panel whose mate is not in the window is a block alone. The blocks stand side by side in a splitter, each as wide
+  as what it shows asks (a chart, a card, a list of results wider than a list to choose in), the window filled;
+  narrower than they need, it scrolls across them rather than leave the screen.
+* The user moves a block by its title (a line shows where it lands), from its menu, or with Alt+arrows on its title;
+  he makes it wider from the handle beside it, from its menu or with Alt+Shift+arrows. « Reset the layout of the
+  window », in the "⋯" of the banner, puts the automatic layout back. What he set is kept with the window
+  (``adjustments``, core/modules/panels_window.clean_adjustments).
+* The pages are those of the dock, moved by ui/layout/section_panels.py the way it moves them to a panel of QGIS:
+  the same widgets, the same passes, the buttons of the section with it.
+* In columns, each half shows its page as in the dock; in zones (the default, ui/layout/panels_zones.py), the widgets
+  of each half by what they do: the figures in a row, what chooses, what shows in tiles. The banner above says what
+  waits for Filter, and acts on the panels it names.
+* Two tabs in its banner: « Dashboard », its blocks, and « Relations », the map of what the panels of the project
+  read (ui/layout/relations_view.py), which changes nothing: the actions of the banner give way to its legend.
+* « Map » in the banner of the dashboard shows the map of the project at the right of the blocks, in columns as in
+  zones (ui/layout/window_map.py). Hidden until the user shows it: with one screen, the map of QGIS is beside the dock
+  already.
+* Closed by the user, its panels go back to the dock; with none left, it closes. What it holds, columns or zones,
+  what the user set of its blocks and of its zones, its map and where it stands are kept with the layout of the
+  project (core/modules/panels_window.py).
 * It never takes the focus by itself (a project opened, Undo): only when the user asks for it.
 """
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence
+import logging
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPointF, QRect, QRectF, QSize, Qt, pyqtSignal
+from qgis.PyQt.QtCore import (QCoreApplication, QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer,
+                              pyqtSignal)
 from qgis.PyQt.QtGui import QColor, QKeySequence, QPainter, QPen
-from qgis.PyQt.QtWidgets import (QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy,
-                                 QSplitter, QStackedWidget, QStyle, QStyleOptionButton, QStylePainter, QToolButton,
-                                 QVBoxLayout, QWidget)
+from qgis.PyQt.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton,
+                                 QRubberBand, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QStyle,
+                                 QStyleOptionButton, QStylePainter, QToolButton, QVBoxLayout, QWidget)
 
 try:
     from qgis.PyQt.QtGui import QShortcut
 except ImportError:  # QGIS < 3.34.2 (Qt5): QShortcut is in QtWidgets
     from qgis.PyQt.QtWidgets import QShortcut
 
-from ...core.modules.panels_window import (COLUMN_WIDTH, COLUMNS, MAP_LEAST, MAP_SHARE, ZONES, clean_adjustments,
-                                           clean_map, layout_of, map_beside_columns, map_split)
+from ...core.modules.panels_window import (BLOCK_LIMITS, BLOCK_STEP, BOTTOM, COLUMN_WIDTH, COLUMNS, MAP_LEAST,
+                                           MAP_SHARE, TOP, ZONES, block_key, block_want, block_width, block_widths,
+                                           blocks,
+                                           clean_adjustments, clean_map, layout_of, map_beside_columns, map_split,
+                                           moved, zone_of)
 from .dock_chrome import TITLE_BUTTON, TITLE_GLYPH, DockTitleButton, _title_colors
 from .section_registry import REGISTRY
 from .window_map import WindowMap
+from ..widgets.scroll_cues import ScrollCues
 
+logger = logging.getLogger("FilterMate")
 WINDOW_NAME = "FilterMatePanelsWindow"
 CONTENTS_NAME = "dockWidgetContents"  # the rules of the style sheets of the dock all start from this name
 MARGIN = 2  # as the contents of the dock and of its panels
-GAP = 6  # between two columns: the handle of the splitter
+GAP = 6  # between two blocks: the handle of the splitter
 ACTIONS = ("filter", "undo", "redo", "unfilter")  # of the banner, as the buttons of the dock it takes its icons from
 DASHBOARD, RELATIONS = "dashboard", "relations"  # its two tabs
 # Narrower than this, the banner keeps its room for its tabs and for what waits for Filter: its name is in the title
 # of the window. (The tabs took the room of the notes: at 900 px, what waits was cut to a word.)
 HEADING_FROM = 1200
+UNBOUNDED = 16777215  # QWIDGETSIZE_MAX: no maximum height
 
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("SectionPanels", text)
+
+
+def _alive(widget: Any) -> bool:
+    """The C++ widget is still there (its Python wrapper outlives it)."""
+    if widget is None:
+        return False
+    try:
+        widget.objectName()
+        return True
+    except RuntimeError:
+        return False
 
 
 class _Tab(QPushButton):
@@ -164,40 +189,50 @@ class _Title(QLabel):
 
 
 class _Column(QWidget):
-    """A panel of the window: its title and its button above, its page below (it scrolls when the window is lower
-    than it), then the bar of its buttons when it carries them (ui/layout/section_bars.py)."""
+    """A panel of the window, one half of its block. In a duo, a line above it says which half it is (``header``):
+    what is chosen above, what filters below. Then its page, that scrolls when the block is lower than it, or in zones
+    its widgets by what they do (``zone_area``, ui/layout/panels_zones.py); then the bar of its buttons when it
+    carries them (ui/layout/section_bars.py)."""
 
     def __init__(self, key: str, page: QWidget, window: "PanelsWindow") -> None:
-        super().__init__(window.splitter)
+        # Into its block at once (``_Block.hold``): never a child of the splitter of the blocks, which would take it.
+        super().__init__(None)
         self.key = key
         self.page = page
-        self.setObjectName("widget_panels_window_column")
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.place = ""  # TOP or BOTTOM in a duo; "" alone, its block says its name
+        self.zoned = False  # its widgets in zones, its page hidden
+        self._window = window
+        self.setObjectName("widget_panels_window_half")
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)
         self.header = QWidget(self)
-        self.header.setObjectName("widget_panels_window_header")
-        self.header.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.header.setObjectName("widget_panels_window_half_line")
         row = QHBoxLayout(self.header)
-        row.setContentsMargins(8, 3, 4, 3)
+        row.setContentsMargins(10, 4, 8, 2)
         row.setSpacing(4)
         self.title = _Title(self.header)
+        self.title.setObjectName("label_panels_window_half")
         row.addWidget(self.title, 1)
-        self.back = _Button(_Button.BACK, window.dock, _tr("Bring back to the dock"), self.header)
-        self.back.clicked.connect(lambda: window.back_asked.emit(self.key))
-        row.addWidget(self.back, 0, Qt.AlignmentFlag.AlignVCenter)
-        self.header.setFixedHeight(TITLE_BUTTON + 6)
         self.header.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.header.customContextMenuRequested.connect(
             lambda pos: window.menu_asked.emit(self.key, self.header.mapToGlobal(pos)))
+        self.header.hide()
         self.area = QScrollArea(self)
         self.area.setObjectName("scrollArea_panels_window")
         self.area.setWidgetResizable(True)
         self.area.setFrameShape(QFrame.Shape.NoFrame)
         self.area.setWidget(page)
+        self.zone_area = QScrollArea(self)  # in zones: down only, its widgets as wide as the block
+        self.zone_area.setObjectName("scrollArea_panels_window_tiles")
+        self.zone_area.setWidgetResizable(True)
+        self.zone_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.zone_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.zone_area.hide()
+        self.cues = ScrollCues.attach(self.zone_area)  # a shade says its widgets go on below, above
         column.addWidget(self.header)
         column.addWidget(self.area, 1)
+        column.addWidget(self.zone_area, 1)
         page.show()
         page.installEventFilter(self)  # its rows change (a widget added, a panel edited): the width it needs too
         self._fit_width()
@@ -212,11 +247,48 @@ class _Column(QWidget):
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
         if watched is self.page and event.type() == QEvent.Type.LayoutRequest:
             self._fit_width()
+            self._window.fit_soon()  # its block may ask another width, its half another height
         return False
 
     def retitle(self) -> None:
-        section = REGISTRY.get(self.key)
-        self.title.set_title(section.title if section is not None else self.key)
+        """The line of its half: what is chosen above; what filters below, and the name of the panel there (the block
+        bears that of the panel above). Its tooltip: the name of the panel."""
+        title = PanelsWindow.title_of(self.key)
+        if self.place == TOP:
+            text = _tr("Top · what you choose")
+        elif self.place == BOTTOM:
+            text = _tr("Bottom · what filters · {}").format(title)
+        else:
+            text = title
+        self.title.set_title(text)
+        self.title.setToolTip(title)
+        self.header.setVisible(bool(self.place))
+
+    def kinds(self) -> List[Optional[str]]:
+        """The kind of each widget of its panel (``ModuleTab._rows``); none for a page of another kind."""
+        rows = getattr(self.page, "_rows", None)
+        return [row.get("kind") for row in rows.values() if isinstance(row, dict)] if isinstance(rows, dict) else []
+
+    def show_zone(self, zone: Optional[QWidget]) -> None:
+        """Its widgets by what they do (``zone``, made by the zones, which drop it), or its page again (None)."""
+        if self.zone_area.widget() is not zone:
+            self.zone_area.takeWidget()  # not deleted: the zones drop it once its controls are back in their rows
+            if zone is not None:
+                self.zone_area.setWidget(zone)
+                zone.show()
+        self.zoned = zone is not None
+        self.zone_area.setVisible(self.zoned)
+        self.area.setVisible(not self.zoned)
+
+    def need(self) -> int:
+        """The height it needs to show what it holds without scrolling: its line, its page or its zones."""
+        shown = self.zone_area.widget() if self.zoned else self.page
+        # A panel: not what its lists were offered when it had the whole height (alone in its block), what they need
+        natural = None if self.zoned else getattr(self.page, "natural_height", None)  # ModuleTab
+        height = natural() if callable(natural) else shown.sizeHint().height() if shown is not None else 0
+        if self.place:
+            height += self.header.sizeHint().height()
+        return height + 2
 
     def release(self, home: Optional[QWidget]) -> Optional[QWidget]:
         """The page, out of the column; anything else the column was given (the bar of the buttons of the section,
@@ -225,10 +297,11 @@ class _Column(QWidget):
         page.removeEventFilter(self)
         if self.area.widget() is page:
             self.area.takeWidget()
+        self.zone_area.takeWidget()
         layout = self.layout()
         for index in reversed(range(layout.count())):
             widget = layout.itemAt(index).widget()
-            if widget is None or widget is self.header or widget is self.area:
+            if widget is None or widget in (self.header, self.area, self.zone_area):
                 continue
             layout.removeWidget(widget)
             if home is not None:
@@ -237,17 +310,195 @@ class _Column(QWidget):
         return page
 
 
+class _Head(QWidget):
+    """The title line of a block. Dragged, the block goes to another place among the blocks (a line shows where it
+    lands); with the focus (a click on it, Tab), Alt+Left and Alt+Right move it, Alt+Shift+Left and Alt+Shift+Right
+    make it narrower or wider."""
+
+    def __init__(self, block: "_Block") -> None:
+        super().__init__(block)
+        self.block = block
+        self._press: Optional[QPoint] = None
+        self.setObjectName("widget_panels_window_header")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setCursor(Qt.CursorShape.OpenHandCursor)
+
+    def mousePressEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._press = event.pos()
+            event.accept()  # the moves of this button come here, wherever the pointer goes
+            return
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        window = self.block.window
+        if window.moving is self.block:
+            window.follow_block(self.mapToGlobal(event.pos()))
+            return
+        if (self._press is not None and event.buttons() & Qt.MouseButton.LeftButton
+                and (event.pos() - self._press).manhattanLength() >= QApplication.startDragDistance()):
+            self._press = None
+            if window.begin_block_move(self.block):
+                window.follow_block(self.mapToGlobal(event.pos()))
+            return
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        if event.button() != Qt.MouseButton.LeftButton:
+            super().mouseReleaseEvent(event)
+            return
+        self._press = None
+        if self.block.window.moving is self.block:
+            self.block.window.end_block_move(True)
+            return
+        super().mouseReleaseEvent(event)
+
+    def keyPressEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        modifiers = event.modifiers()
+        step = {Qt.Key.Key_Left: -1, Qt.Key.Key_Right: 1}.get(event.key())
+        if (step is not None and modifiers & Qt.KeyboardModifier.AltModifier
+                and not modifiers & Qt.KeyboardModifier.ControlModifier):
+            if modifiers & Qt.KeyboardModifier.ShiftModifier:
+                self.block.window.widen_block(self.block, step * BLOCK_STEP)
+            else:
+                self.block.window.move_block(self.block, step)
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+
+class _Block(QFrame):
+    """A block of the window: a duo under one title, the panel above (what is chosen), the band of the duo, the panel
+    below (what filters); or a panel alone under its title, with its band. Its "⋯", and a right click on its title:
+    move it, its width, back to the dock, the layout of the window, then the menu of the chip of each of its panels."""
+
+    def __init__(self, name: str, window: "PanelsWindow") -> None:
+        super().__init__(None)  # into the splitter at once (``PanelsWindow._arrange``)
+        self.name, self.window = name, window
+        self.upper: Optional[_Column] = None
+        self.lower: Optional[_Column] = None
+        self.setObjectName("widget_panels_window_column")  # the look of the columns of before: one card a block
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        column = QVBoxLayout(self)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
+        self.header = _Head(self)
+        row = QHBoxLayout(self.header)
+        row.setContentsMargins(8, 3, 4, 3)
+        row.setSpacing(4)
+        self.title = _Title(self.header)
+        row.addWidget(self.title, 1)
+        # The tools of the block, before its "⋯": the place of the pencil that edits its panels (claude/duo-edit puts
+        # its button here, ``tools.addWidget``), as in the header of a half of the dock.
+        self.tools = QHBoxLayout()
+        self.tools.setContentsMargins(0, 0, 0, 0)
+        self.tools.setSpacing(2)
+        row.addLayout(self.tools)
+        self.menu_button = QToolButton(self.header)
+        self.menu_button.setObjectName("toolButton_panels_window_menu")
+        self.menu_button.setText("⋯")
+        self.menu_button.setAutoRaise(True)
+        self.menu_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.menu_button.setToolTip(_tr("More"))
+        self.menu_button.setAccessibleName(_tr("More"))
+        self.menu_button.clicked.connect(lambda: window.block_menu(
+            self, self.menu_button.mapToGlobal(QPoint(0, self.menu_button.height()))))
+        row.addWidget(self.menu_button, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.back = _Button(_Button.BACK, window.dock, _tr("Bring back to the dock"), self.header)
+        self.back.clicked.connect(lambda: window.bring_back(self))
+        row.addWidget(self.back, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.header.setFixedHeight(TITLE_BUTTON + 6)
+        self.header.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.header.customContextMenuRequested.connect(
+            lambda pos: window.block_menu(self, self.header.mapToGlobal(pos)))
+        # The band of the duo, as over the splitter of the dock: grey at rest, the colour of the selection while a
+        # choice waits for Filter, blue once filtered. Said and set by the dock with its own (``bands``), never here.
+        # Always shown: the window has the room, and the block keeps its place for it.
+        from ..widgets.criteria_band import CriteriaBand
+        self.band_slot = QWidget(self)
+        self.band_slot.setObjectName("widget_panels_window_band")
+        slot = QVBoxLayout(self.band_slot)
+        slot.setContentsMargins(6, 4, 6, 4)
+        slot.setSpacing(0)
+        self.band = CriteriaBand(self.band_slot)
+        self.band.setMinimumWidth(1)  # its chips fit the width it is given: it never holds its block wider
+        slot.addWidget(self.band)
+        self.band.dropped.connect(lambda key, widget: window.drop_criterion(key, widget))
+        self.band.cleared.connect(lambda: window.clear_criteria(self.keys()))
+        self.halves = QVBoxLayout()
+        self.halves.setContentsMargins(0, 0, 0, 0)
+        self.halves.setSpacing(0)
+        column.addWidget(self.header)
+        column.addLayout(self.halves, 1)
+
+    def keys(self) -> List[str]:
+        return [column.key for column in (self.upper, self.lower) if column is not None]
+
+    def pair(self) -> Tuple[str, str]:
+        return (self.upper.key if self.upper is not None else "", self.lower.key if self.lower is not None else "")
+
+    def empty(self) -> None:
+        """Its halves out of its layout (they stay its children until another block holds them)."""
+        while self.halves.count():
+            self.halves.takeAt(0)
+        self.upper = self.lower = None
+
+    def hold(self, upper: Optional[_Column], lower: Optional[_Column]) -> None:
+        """``upper`` above its band, ``lower`` under it; either may be None (a panel alone)."""
+        self.empty()
+        self.upper, self.lower = upper, lower
+        duo = upper is not None and lower is not None
+        for column, place in ((upper, TOP), (lower, BOTTOM)):
+            if column is not None:
+                column.place = place if duo else ""
+        if upper is not None:
+            self.halves.addWidget(upper, 0 if duo else 1)
+        self.halves.addWidget(self.band_slot)
+        if lower is not None:
+            self.halves.addWidget(lower, 1)
+        for column in (upper, lower):
+            if column is not None:
+                column.show()
+        self.retitle()
+
+    def retitle(self) -> None:
+        """The name of the panel above, once (the tab of the duo in the dock has it too); both in its tooltip."""
+        titles = [PanelsWindow.title_of(key) for key in self.keys()]
+        self.title.set_title(titles[0] if titles else self.name)
+        self.title.setToolTip(" + ".join(titles))
+        for column in (self.upper, self.lower):
+            if column is not None:
+                column.retitle()
+
+    def want(self) -> int:
+        """The width what it shows asks (core/modules/panels_window.block_want)."""
+        return block_want([zone_of(kind) for column in (self.upper, self.lower) if column is not None
+                           for kind in column.kinds()])
+
+    def fit_heights(self) -> None:
+        """In a duo, the half above as high as what it shows needs, the half below the rest: the list to choose in
+        stays short, the results and the charts take the height."""
+        upper = self.upper
+        if upper is None:
+            return
+        if self.lower is None:
+            upper.setMaximumHeight(UNBOUNDED)
+            return
+        upper.setMaximumHeight(max(upper.minimumSizeHint().height(), upper.need()))
+
+
 class PanelsWindow(QWidget):
-    """The window: its panels in columns, in the order of ``members``, or in zones."""
+    """The window: its panels in blocks, a duo in one (``_Block``), in columns or in zones."""
 
     closed_by_user = pyqtSignal()
     # Closed by the application, not by the user (QApplication.closeAllWindows as QGIS closes, a close the user may
     # cancel): its panels stay in it.
     closed_by_application = pyqtSignal()
-    back_asked = pyqtSignal(str)  # the button of a column: its panel back to the dock
-    menu_asked = pyqtSignal(str, object)  # a right click on the title of a column, at this place of the screen
+    back_asked = pyqtSignal(str)  # the button of a block, for each of its panels: back to the dock
+    menu_asked = pyqtSignal(str, object)  # a right click on the line of a half, at this place of the screen
     layout_chosen = pyqtSignal()  # the user chose columns or zones
-    adjusted = pyqtSignal()  # the user moved or sized a widget in zones, or the rail (``adjustments``)
+    adjusted = pyqtSignal()  # the user moved or sized a block, or a widget in zones (``adjustments``)
     map_chosen = pyqtSignal()  # the user showed or hid the map, or gave it a width (``map_state``)
 
     def __init__(self, parent: Optional[QWidget], dock: Any) -> None:
@@ -255,25 +506,37 @@ class PanelsWindow(QWidget):
         self.dock = dock
         self.members: List[str] = []
         self._columns: Dict[str, _Column] = {}
+        self._blocks: Dict[str, _Block] = {}
         self._current: Optional[str] = None
         self._normal: Optional[QRect] = None  # the last geometry seen neither maximized nor full screen
         self._was_maximized = False  # before full screen: what leaving it goes back to
         self.placed = False  # shown once at least: where it stands is its own, not that of the layout read
         self.chosen_layout = ZONES  # what the user chose; columns all the same while its panels are edited, or narrow
-        # What the user set in zones over their automatic arrangement: core/modules/panels_window.clean_adjustments.
+        # What the user set over the automatic layout, of its blocks and in zones:
+        # core/modules/panels_window.clean_adjustments.
         self.adjustments: Dict[str, Any] = {}
-        # The map of the project in the middle: shown by the user, as wide as the user left it (None: automatic);
-        # squeezed: shown, but the columns leave it no room.
+        # The map of the project at the right of the blocks: shown by the user, as wide as the user left it (None:
+        # automatic); squeezed: shown, but the blocks leave it no room.
         self.map_shown = False
         self.map_width: Optional[int] = None
         self.map_squeezed = False
         self.menu_builder = None  # (panel, parent) -> the menu of the chip of the panel (SectionPanels.build_menu)
+        self.moving: Optional[_Block] = None  # a block dragged by its title, now
+        self._moving_to = 0  # where it lands among the others
+        self._drop_line: Optional[QRubberBand] = None
+        self._escape = None  # the Escape of the window while a block is dragged
+        self._arranging = False
         self.setObjectName(WINDOW_NAME)
         self.setWindowTitle(_tr("FilterMate panels"))
         self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.WindowMinMaxButtonsHint
                             | Qt.WindowType.WindowCloseButtonHint)
         # Shown by itself (a project opened, Undo, the dock shown again), it does not take the focus from QGIS.
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
+        self._fit_timer = QTimer(self)  # what the panels show changed: the widths and the heights, once
+        self._fit_timer.setSingleShot(True)
+        self._fit_timer.setInterval(0)
+        self._fit_timer.timeout.connect(self._fit_blocks)
+        self._fitted: List[int] = []  # the widths the blocks were given last: a handle clicked, not dragged, keeps them
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
@@ -285,35 +548,36 @@ class PanelsWindow(QWidget):
         self._make_bar(dock)
         self.stack = QStackedWidget(self.contents)
         self.stack.setObjectName("stackedWidget_panels_window")
-        # The page of the columns: the columns, and the map at their right when the user shows it.
+        # The page of the dashboard: the blocks, and the map at their right when the user shows it.
         self.columns_area = QSplitter(Qt.Orientation.Horizontal, self.stack)
         self.columns_area.setObjectName("splitter_panels_window_columns")
         self.columns_area.setChildrenCollapsible(False)
         self.columns_area.setHandleWidth(GAP)
-        # The columns scroll across when the window is narrower than they need: it never leaves the screen for them.
+        # The blocks scroll across when the window is narrower than they need: it never leaves the screen for them.
         self.columns_scroll = QScrollArea(self.columns_area)
         self.columns_scroll.setObjectName("scrollArea_panels_window_columns")
         self.columns_scroll.setWidgetResizable(True)
         self.columns_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.columns_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # each column scrolls
+        self.columns_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # each half scrolls
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.splitter.setObjectName("splitter_panels_window")
         self.splitter.setChildrenCollapsible(False)
         self.splitter.setHandleWidth(GAP)
+        self.splitter.splitterMoved.connect(self._blocks_moved)
         self.columns_scroll.setWidget(self.splitter)
+        self.columns_scroll.viewport().installEventFilter(self)  # its width: that the blocks share
         self.columns_area.addWidget(self.columns_scroll)
         self.stack.addWidget(self.columns_area)
         from .panels_zones import Zones
         self.zones = Zones(self)
-        self.stack.addWidget(self.zones)
         self.window_map = WindowMap(self.columns_area)
-        self.window_map.hide()  # until the user shows it (``place_map`` puts it where the dashboard has room)
+        self.window_map.hide()  # until the user shows it (``place_map``)
         self.columns_area.addWidget(self.window_map)
         self.columns_area.setStretchFactor(0, 1)
         self.columns_area.setStretchFactor(1, 0)
         self.columns_area.splitterMoved.connect(self._map_moved)
-        self.columns_area.installEventFilter(self)  # its width says whether the map has room beside the columns
-        # The two tabs: the dashboard (the columns or the zones above), and the map of the relations
+        self.columns_area.installEventFilter(self)  # its width says whether the map has room beside the blocks
+        # The two tabs: the dashboard (the blocks above), and the map of the relations
         from .relations_view import RelationsPage, read_project
         self.pages = QStackedWidget(self.contents)
         self.pages.setObjectName("stackedWidget_panels_window_tabs")
@@ -335,9 +599,15 @@ class PanelsWindow(QWidget):
         self.bar = QWidget(self.contents)
         self.bar.setObjectName("widget_panels_window_bar")
         self.bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        row = QHBoxLayout(self.bar)
-        row.setContentsMargins(8, 3, 4, 3)
+        # Its line, then the notes on a line of their own when that one lacks the room they need (``_fit_notes``)
+        lines = QVBoxLayout(self.bar)
+        lines.setContentsMargins(8, 3, 4, 3)
+        lines.setSpacing(3)
+        row = QHBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(6)
+        lines.addLayout(row)
+        self._bar_lines, self._bar_row, self.notes_below = lines, row, False
         self.heading = QLabel(_tr("FilterMate panels"), self.bar)
         self.heading.setObjectName("label_panels_window_heading")
         self.heading.setMinimumWidth(1)  # its words when there is room; the banner is never wider for them
@@ -367,6 +637,7 @@ class PanelsWindow(QWidget):
         notes.setSpacing(6)
         notes.addStretch(1)
         row.addWidget(self.notes, 1)
+        self._notes_at = row.indexOf(self.notes)
         self.tab_gap = QWidget(self.bar)  # in the place of the notes over the map: its legend stays at the right
         self.tab_gap.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.tab_gap.hide()
@@ -393,8 +664,8 @@ class PanelsWindow(QWidget):
         self._layouts.setExclusive(True)
         self.layout_buttons: Dict[str, QPushButton] = {}
         for name, text, tip in ((COLUMNS, _tr("Columns"), _tr("The panels side by side, as in the dock")),
-                                (ZONES, _tr("Zones"), _tr("Every widget by what it does: the figures at the top, "
-                                                          "what chooses at the left, what shows in tiles"))):
+                                (ZONES, _tr("Zones"), _tr("In each block, every widget by what it does: the figures, "
+                                                          "what chooses, what shows in tiles"))):
             button = _Tab(text, self.bar)
             button.setObjectName(f"pushButton_panels_window_{name}")
             button.setCheckable(True)
@@ -406,7 +677,7 @@ class PanelsWindow(QWidget):
             row.addWidget(button)
             self.layout_buttons[name] = button
         self.layout_buttons[ZONES].setChecked(True)
-        # The menu of the zones (ui/layout/panels_zones.py fills it): their layout back to the automatic one.
+        # The menu of the dashboard (ui/layout/panels_zones.py fills it): its layout back to the automatic one.
         self.more_button = QToolButton(self.bar)
         self.more_button.setObjectName("toolButton_panels_window_more")
         self.more_button.setText("⋯")
@@ -414,7 +685,7 @@ class PanelsWindow(QWidget):
         self.more_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.more_button.setToolTip(_tr("More"))
         self.more_button.setAccessibleName(_tr("More"))
-        self.more_button.hide()  # shown with the zones
+        self.more_button.hide()  # shown with the zones: the banner of the columns stays narrow (a block has its menu)
         row.addWidget(self.more_button)
         # The map of the project in the middle of the dashboard, or not: a light button as columns and zones.
         self.map_button = _Tab(_tr("Map"), self.bar)
@@ -432,6 +703,29 @@ class PanelsWindow(QWidget):
         self.full_button = _Button(_Button.FULL, dock, "", self.bar)
         self.full_button.clicked.connect(self.toggle_full_screen)
         row.addWidget(self.full_button)
+        self.bar.installEventFilter(self)  # its width, what it shows: where the notes go (``_fit_notes``)
+
+    def _fit_notes(self) -> None:
+        """The notes beside the actions while the room the banner leaves them holds what they need (what waits for
+        Filter or went wrong, 150 px and its Apply: ``panels_zones._Note``); short of it, on a line of their own
+        under them, as wide as the banner: never cut away (with words on the buttons, a window of 900 px)."""
+        row, notes = self._bar_row, self.notes
+        others = [row.itemAt(index) for index in range(row.count())]
+        shown = [item for item in others if item.widget() not in (notes, self.tab_gap) and not item.isEmpty()]
+        taken = sum(item.sizeHint().width() for item in shown) + row.spacing() * len(shown)
+        room = self.bar.contentsRect().width() - self._bar_lines.contentsMargins().left() \
+            - self._bar_lines.contentsMargins().right() - taken
+        need = notes.layout().minimumSize().width()  # nothing to say: none
+        below = not notes.isHidden() and 0 < need and room < need
+        if below == self.notes_below:
+            return
+        self.notes_below = below
+        if below:
+            row.removeWidget(notes)
+            self._bar_lines.addWidget(notes)
+        else:
+            self._bar_lines.removeWidget(notes)
+            row.insertWidget(self._notes_at, notes, 1)
 
     # --- its two tabs --------------------------------------------------------------------
 
@@ -451,8 +745,10 @@ class PanelsWindow(QWidget):
         self.more_button.setVisible(not on and self.shows_zones())
         self.tab_gap.setVisible(on)
         self.legend.setVisible(on)
-        if on or self.zones.active:  # the zones read their figures as they show again (``Zones.showEvent``)
+        if on or self.zones.active:
             self.pages.setCurrentWidget(self.relations if on else self.stack)
+            if not on:
+                self.zones.shown()  # its figures and charts are in view again: those that waited are read
             return
         # Its columns in view again. A panel that shows becomes the one the dock acts on
         # (ModulesController.section_opened): not for having been under the map, so they show in silence, and what
@@ -485,18 +781,19 @@ class PanelsWindow(QWidget):
             self.layout_chosen.emit()
 
     def set_adjustments(self, value: Any, by_user: bool = False) -> None:
-        """What the user set in zones (``by_user``: said, the layout of the project keeps it with the project), or as
-        the layout read says (nothing: the automatic arrangement)."""
+        """What the user set of the blocks and in zones (``by_user``: said, the layout of the project keeps it with
+        the project), or as the layout read says (nothing: the automatic layout)."""
         adjustments = clean_adjustments(value)
         changed = adjustments != self.adjustments
         self.adjustments = adjustments
         if changed:
+            self._arrange()
             self.zones.adjusted()
             if by_user:
                 self.adjusted.emit()
 
     def shows_zones(self) -> bool:
-        return self.stack.currentWidget() is self.zones
+        return self.zones.active
 
     # --- its map ------------------------------------------------------------------------
 
@@ -511,7 +808,7 @@ class PanelsWindow(QWidget):
         self.set_map_shown(bool(state.get("shown")))
 
     def set_map_shown(self, shown: bool, by_user: bool = False) -> None:
-        """The map of the project in the middle of the dashboard, or not (``by_user``: said, the layout of the project
+        """The map of the project at the right of the blocks, or not (``by_user``: said, the layout of the project
         keeps it)."""
         changed = shown != self.map_shown
         self.map_shown = shown
@@ -531,26 +828,17 @@ class PanelsWindow(QWidget):
             self.map_chosen.emit()
 
     def place_map(self) -> None:
-        """The map where the dashboard shows it: between the rail and the tiles in zones (ui/layout/panels_zones.py),
-        at the right of the columns; hidden when the user hides it, or when the columns leave it no room."""
-        window_map = getattr(self, "window_map", None)
-        if window_map is None:
+        """The map at the right of the blocks, in columns as in zones; hidden when the user hides it, or when the
+        blocks leave it no room."""
+        if getattr(self, "window_map", None) is None:
             return  # the window is being made
-        home = self.zones.right if self.shows_zones() else self.columns_area
-        if window_map.parentWidget() is not home:
-            window_map.hide()  # frozen while it moves
-            if home is self.columns_area:
-                home.addWidget(window_map)
-                home.setStretchFactor(home.indexOf(window_map), 0)  # the columns take what the window gains
-            else:
-                home.insertWidget(0, window_map)
-        self.zones.fit_map()
         self._fit_columns_map()
         self._say_map()
 
     def _fit_columns_map(self) -> None:
-        """At the right of the columns, the map as wide as the user left it, else half the room
-        (core/modules/panels_window.map_split); hidden when that would leave less than a column (``map_squeezed``)."""
+        """At the right of the blocks, the map as wide as the user left it, else half the room
+        (core/modules/panels_window.map_split); hidden when that would leave less than a column (``map_squeezed``).
+        The blocks keep their widths, and scroll across in what is left: the map is never squeezed by them."""
         page, window_map = self.columns_area, self.window_map
         if window_map.parentWidget() is not page:
             return
@@ -568,8 +856,7 @@ class PanelsWindow(QWidget):
             page.setSizes([rest, width])
 
     def _map_moved(self, _pos: int, _index: int) -> None:
-        """The user moved the handle between the columns and the map: its width is kept, in zones too, as the width
-        of the rail is (not a step of the layout)."""
+        """The user moved the handle between the blocks and the map: its width is kept (not a step of the layout)."""
         if self.window_map.parentWidget() is self.columns_area and self.window_map.isVisible():
             self.map_width = clean_map({"width": self.window_map.width()}).get("width")
             self.map_chosen.emit()
@@ -582,17 +869,18 @@ class PanelsWindow(QWidget):
     # --- its panels -------------------------------------------------------------------
 
     def add(self, key: str, page: QWidget, index: Optional[int] = None) -> None:
-        """``page`` as the panel ``key``, at ``index`` of the columns (last without one)."""
+        """``page`` as the panel ``key``, at ``index`` of its panels (last without one); in the block of its duo
+        when its mate is here."""
         members = [name for name in self.members if name != key]
         at = len(members) if index is None else max(0, min(index, len(members)))
-        column = _Column(key, page, self)
-        self.splitter.insertWidget(at, column)
-        self._columns[key] = column
+        self._columns[key] = _Column(key, page, self)
         self.members = members[:at] + [key] + members[at:]
         self._current = key
         if hasattr(page, "placer"):  # a panel of the project: its rows tell the zones when they are built again
             page.placer = self.zones
+        self._arrange()
         self.zones.decide()
+        self.say_bands()
 
     def take(self, key: str) -> Optional[QWidget]:
         """The page of ``key``, out of the window (the bar of its buttons left before); None when it is not here."""
@@ -601,6 +889,9 @@ class PanelsWindow(QWidget):
             return None
         self.zones.forget(key)  # its controls back in its rows before it leaves
         self._columns.pop(key, None)
+        block = self.block_of(key, column)
+        if block is not None:
+            block.hold(*(None if half is column else half for half in (block.upper, block.lower)))
         page = column.release(getattr(self.dock, CONTENTS_NAME, None))
         column.hide()
         column.setParent(None)
@@ -610,7 +901,9 @@ class PanelsWindow(QWidget):
             self._current = self.members[0] if self.members else None
         if getattr(page, "placer", None) is self.zones and page not in self.zones.lenders():
             page.placer = None
+        self._arrange()
         self.zones.decide()
+        self.say_bands()
         return page
 
     def open(self, key: Optional[str]) -> None:
@@ -626,12 +919,18 @@ class PanelsWindow(QWidget):
         return column.page if column is not None else None
 
     def box_layout(self, key: str) -> Any:
-        """The column of ``key``: its title, its page, then the bar of its buttons."""
+        """The half of ``key``: its line, its page, then the bar of its buttons."""
         column = self._columns.get(key)
         return column.layout() if column is not None else None
 
     def column(self, key: str) -> Optional[_Column]:
         return self._columns.get(key)
+
+    def block_of(self, key: str, column: Optional[_Column] = None) -> Optional[_Block]:
+        """The block that holds the panel ``key``."""
+        column = column or self._columns.get(key)
+        return next((block for block in self._blocks.values()
+                     if column is not None and column in (block.upper, block.lower)), None)
 
     @staticmethod
     def title_of(key: str) -> str:
@@ -639,39 +938,328 @@ class PanelsWindow(QWidget):
         return section.title if section is not None else key
 
     def retitle(self, key: Optional[str] = None) -> None:
-        for name, column in self._columns.items():
-            if key is None or name == key:
-                column.retitle()
+        for block in self._blocks.values():
+            if key is None or key in block.keys():
+                block.retitle()
         self.zones.retitle()
 
     def set_order(self, order: Sequence[str]) -> None:
+        """Its panels in that order (a layout read): the blocks keep that of the tabs of the dock, or the one the user
+        gave them."""
         wanted = [key for key in order if key in self._columns] + [key for key in self.members if key not in order]
-        for index, key in enumerate(wanted):
-            if self.splitter.indexOf(self._columns[key]) != index:
-                self.splitter.insertWidget(index, self._columns[key])
         changed = wanted != self.members
         self.members = wanted
         if changed:
+            self._arrange()
             self.zones.decide()
 
-    # --- the widths of the columns ------------------------------------------------------
+    # --- its blocks ---------------------------------------------------------------------
+
+    def _pairs(self) -> List[Tuple[str, str]]:
+        """``(upper, lower)`` of each block, in their order (core/modules/panels_window.blocks): the panels of each
+        stack in the order of the rails of the dock, its duos; the order the user gave the blocks first."""
+        sections = getattr(self.dock, "_fm_sections", None)
+        stacks = []
+        for name, stack in (("top_rail", "top"), ("bottom_rail", "bottom")):
+            rail = getattr(sections, name, None)
+            try:
+                stacks.append(list(rail.sections()) if callable(getattr(rail, "sections", None))
+                              else list(REGISTRY.keys(stack=stack, custom=True)))
+            except RuntimeError:  # the rail went with the dock
+                stacks.append(list(REGISTRY.keys(stack=stack, custom=True)))
+        mates = getattr(sections, "_mates", None)
+        return blocks(self.members, stacks[0], stacks[1], mates if isinstance(mates, dict) else {},
+                      self.adjustments.get("blocks", ()))
+
+    def block_names(self) -> List[str]:
+        """The blocks, from the left."""
+        names = []
+        for index in range(self.splitter.count()):
+            widget = self.splitter.widget(index)
+            if isinstance(widget, _Block) and self._blocks.get(widget.name) is widget:
+                names.append(widget.name)
+        return names
+
+    def _arrange(self) -> None:
+        """A block for each duo of the window and for each panel alone, in their order: the halves go where their
+        duo puts them now, a block without a panel goes."""
+        if self._arranging:
+            return
+        self._arranging = True
+        try:
+            pairs = self._pairs()
+            names = [block_key(pair) for pair in pairs]
+            if self.moving is not None and self.moving.name not in names:
+                self.end_block_move(False)
+            for block in self._blocks.values():
+                block.empty()  # first: a half moves from one block to another without being in two layouts
+            for name, (upper, lower) in zip(names, pairs):
+                block = self._blocks.get(name)
+                if block is None:
+                    block = self._blocks[name] = _Block(name, self)
+                block.hold(self._columns.get(upper) if upper else None, self._columns.get(lower) if lower else None)
+            for name in [name for name in self._blocks if name not in names]:
+                block = self._blocks.pop(name)
+                block.hide()
+                block.setParent(None)
+                block.deleteLater()
+            for index, name in enumerate(names):
+                block = self._blocks[name]
+                if self.splitter.indexOf(block) != index:
+                    self.splitter.insertWidget(index, block)
+                self.splitter.setCollapsible(index, False)
+                block.show()
+        finally:
+            self._arranging = False
+        self._fit_blocks()
+        self.fit_soon()  # again once the layouts have taken what the halves show
+
+    def fit_soon(self) -> None:
+        self._fit_timer.start()
+
+    def _fit_blocks(self) -> None:
+        """Each block as wide as what it shows asks, or as the user set it, never narrower than its panels need; what
+        is left of the window shared among the automatic ones. Wider than the window, the blocks scroll across
+        (core/modules/panels_window.block_widths). In a duo, the half above as high as it needs."""
+        names = self.block_names()
+        if not names:
+            self.splitter.setMinimumWidth(0)
+            return
+        found = [self._blocks[name] for name in names]
+        for block in found:
+            block.fit_heights()
+        handles = self.splitter.handleWidth() * (len(found) - 1)
+        room = self.columns_scroll.viewport().width() - handles
+        widths = self.adjustments.get("widths", {})
+        least = [block.minimumSizeHint().width() for block in found]
+        if self.zones.active:  # its widgets reflow in zones: never so narrow a tile or a list is lost there
+            least = [max(width, BLOCK_LIMITS[0]) for width in least]
+        sizes = block_widths([block.want() for block in found], room, [widths.get(name) for name in names], least)
+        self.splitter.setMinimumWidth(sum(sizes) + handles)
+        if self.splitter.sizes() != sizes:
+            self.splitter.setSizes(sizes)
+        self._fitted = self.splitter.sizes()
+
+    def _blocks_moved(self, _pos: int, index: int) -> None:
+        """The user moved the handle between two blocks: both keep the width he gave them (kept with the window,
+        not a step of the layout)."""
+        sizes = self.splitter.sizes()
+        if not 0 < index < len(sizes) or sizes == self._fitted:  # clicked, not dragged: nothing set
+            return
+        widths = dict(self.adjustments.get("widths", {}))
+        for at in (index - 1, index):
+            widget = self.splitter.widget(at)
+            if isinstance(widget, _Block):
+                widths[widget.name] = sizes[at]
+        self.adjustments = clean_adjustments(dict(self.adjustments, widths=widths))
+        self.adjusted.emit()
+
+    def move_block(self, block: _Block, step: int) -> None:
+        """``block`` before or after its neighbour (``step``: -1, 1)."""
+        names = self.block_names()
+        if block.name in names:
+            self._put_block(block, names.index(block.name) + step)
+
+    def _put_block(self, block: _Block, index: int) -> None:
+        names = self.block_names()
+        order = moved(names, block.name, index)
+        if order == names:
+            return
+        focused = block.header.hasFocus()
+        self.set_adjustments(dict(self.adjustments, blocks=order), by_user=True)
+        if focused and _alive(block):
+            block.header.setFocus()
+
+    def widen_block(self, block: _Block, step: int) -> None:
+        """``block`` wider or narrower by ``step`` pixels, as the user set it from then on."""
+        widths = dict(self.adjustments.get("widths", {}))
+        widths[block.name] = block_width(max(block.width(), block.minimumSizeHint().width()) + step)
+        self.set_adjustments(dict(self.adjustments, widths=widths), by_user=True)
+
+    def automatic_width(self, block: _Block) -> None:
+        widths = {name: width for name, width in self.adjustments.get("widths", {}).items() if name != block.name}
+        self.set_adjustments(dict(self.adjustments, widths=widths), by_user=True)
+
+    def bring_back(self, block: _Block) -> None:
+        """The button of a block: each of its panels back to the dock."""
+        for key in block.keys():
+            self.back_asked.emit(key)
+
+    def begin_block_move(self, block: _Block) -> bool:
+        """``block`` dragged by its title: a line shows where it lands among the others. Escape cancels."""
+        if self.moving is not None or len(self.block_names()) < 2:
+            return False
+        self.moving = block
+        self._moving_to = self.block_names().index(block.name)
+        self._mark(block, True)
+        block.header.setCursor(Qt.CursorShape.ClosedHandCursor)
+        self._drop_line = QRubberBand(QRubberBand.Shape.Line, self.columns_scroll.viewport())
+        self._escape = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
+        self._escape.setContext(Qt.ShortcutContext.WindowShortcut)
+        self._escape.activated.connect(lambda: self.end_block_move(False))
+        return True
+
+    def follow_block(self, point: QPoint) -> None:
+        """The pointer at ``point`` (of the screen): the block lands before the first one whose middle is at its right;
+        the line shows where (hidden where it is already)."""
+        block, line = self.moving, self._drop_line
+        if block is None or line is None:
+            return
+        names = self.block_names()
+        others = [self._blocks[name] for name in names if name != block.name]
+        x = self.splitter.mapFromGlobal(point).x()
+        self._moving_to = sum(1 for other in others if other.geometry().center().x() < x)
+        if self._moving_to == names.index(block.name) or not others:
+            line.hide()
+            return
+        half = self.splitter.handleWidth() // 2
+        edge = (others[self._moving_to].geometry().left() - half if self._moving_to < len(others)
+                else others[-1].geometry().right() + half + 1)
+        viewport = self.columns_scroll.viewport()
+        x = self.splitter.mapTo(viewport, QPoint(edge, 0)).x()
+        line.setGeometry(QRect(x - 2, 0, 4, viewport.height()))
+        line.show()
+        line.raise_()
+        self.columns_scroll.ensureVisible(self.splitter.mapFromGlobal(point).x(), 0, 40, 0)
+
+    def end_block_move(self, keep: bool) -> None:
+        """The block let go: at the place the line showed (``keep``), or where it was (Escape, the blocks changed)."""
+        block, self.moving = self.moving, None
+        line, self._drop_line = self._drop_line, None
+        escape, self._escape = self._escape, None
+        if line is not None and _alive(line):
+            line.hide()
+            line.deleteLater()
+        if escape is not None:
+            escape.setEnabled(False)
+            escape.deleteLater()
+        if block is None or not _alive(block):
+            return
+        self._mark(block, False)
+        block.header.setCursor(Qt.CursorShape.OpenHandCursor)
+        if keep:
+            self._put_block(block, self._moving_to)
+
+    @staticmethod
+    def _mark(widget: QWidget, moving: bool) -> None:
+        widget.setProperty("fm_moving", moving)  # mockup.qss: the block dragged, outlined
+        widget.style().unpolish(widget)
+        widget.style().polish(widget)
+
+    def block_menu(self, block: _Block, place: Any) -> None:
+        try:
+            menu = self.menu_of(block)
+            menu.aboutToHide.connect(menu.deleteLater)
+            menu.popup(place)
+        except RuntimeError:
+            pass
+
+    def _still(self, block: _Block) -> bool:
+        """``block`` is still a block of the window: its menu, open, may outlive it (a duo made or undone)."""
+        return _alive(block) and self._blocks.get(block.name) is block
+
+    def menu_of(self, block: _Block) -> QMenu:
+        """The "⋯" of a block: move it, its width, back to the dock, the layout of the window automatic again; then the
+        menu of the chip of each of its panels (SectionPanels.build_menu)."""
+        menu = QMenu(self)
+        menu.setObjectName("menu_panels_window_block")
+        names = self.block_names()
+        index = names.index(block.name) if block.name in names else 0
+        entries = (("move_left", _tr("Move left"), "Alt+Left", index > 0, lambda: self.move_block(block, -1)),
+                   ("move_right", _tr("Move right"), "Alt+Right", index < len(names) - 1,
+                    lambda: self.move_block(block, 1)),
+                   ("wider", _tr("Wider"), "Alt+Shift+Right", True, lambda: self.widen_block(block, BLOCK_STEP)),
+                   ("narrower", _tr("Narrower"), "Alt+Shift+Left", True,
+                    lambda: self.widen_block(block, -BLOCK_STEP)),
+                   ("automatic_width", _tr("Automatic width"), "", block.name in self.adjustments.get("widths", {}),
+                    lambda: self.automatic_width(block)))
+        for name, text, keys, able, run in entries:
+            action = menu.addAction(text)
+            action.setObjectName("action_panels_window_" + name)
+            if keys:
+                action.setShortcut(QKeySequence(keys))  # said in the menu: they act on its title with the focus
+            action.setEnabled(able)
+            action.triggered.connect(lambda _checked=False, act=run: act() if self._still(block) else None)
+        menu.addSeparator()
+        back = menu.addAction(_tr("Bring back to the dock"))
+        back.setObjectName("action_panels_window_back")
+        back.triggered.connect(lambda _checked=False: self.bring_back(block) if self._still(block) else None)
+        reset = menu.addAction(_tr("Reset the layout of the window"))
+        reset.setObjectName("action_panels_window_reset_layout")
+        reset.setEnabled(bool(self.adjustments) or self.map_width is not None)
+        reset.triggered.connect(lambda _checked=False: self.zones.reset_layout())
+        builder = self.menu_builder
+        for key in block.keys() if callable(builder) else ():
+            try:
+                chip = builder(key, menu)
+            except Exception:  # noqa: BLE001 - the menu of the chip is not needed for the rest
+                logger.debug("The menu of panel %s was not built", key, exc_info=True)
+                chip = None
+            if chip is not None and chip.actions():
+                chip.setTitle(self.title_of(key))
+                if menu.actions() and not menu.actions()[-1].isSeparator():
+                    menu.addSeparator()
+                menu.addMenu(chip)
+        return menu
+
+    # --- the band of each block ---------------------------------------------------------
+
+    def _criteria(self) -> Any:
+        """What the band of the dock reads (ui/controllers/panel_criteria.py); None while no controller of panels is
+        there (the plugin starts, or ends)."""
+        view = getattr(getattr(self.dock, "_fm_modules", None), "_view", None)
+        return getattr(view, "criteria", None)
+
+    def bands(self) -> List[Tuple[List[str], Any]]:
+        """``(its panels, its band)`` of each block, that the dock says and sets as its own (DuoView.say_bands): none
+        while the window is hidden. A duo made or undone in the dock meanwhile: the blocks follow it first."""
+        if not self._blocks or not self.isVisible():
+            return []
+        pairs = self._pairs()
+        if [block_key(pair) for pair in pairs] != self.block_names() or any(
+                self._blocks[block_key(pair)].pair() != pair for pair in pairs):
+            self._arrange()
+        return [(self._blocks[name].keys(), self._blocks[name].band) for name in self.block_names()]
+
+    def say_bands(self) -> None:
+        """Its bands said now, not at the next reading of the dock: a block made or undone, the window shown."""
+        say = getattr(getattr(self.dock, "_fm_modules", None), "say_window_bands", None)
+        if say is not None:  # none while the plugin starts, or ends
+            say()
+
+    def drop_criterion(self, key: str, widget: str) -> None:
+        """The cross of a criterion in a band: its widget chooses nothing (PanelCriteria.drop)."""
+        criteria = self._criteria()
+        if criteria is not None:
+            criteria.drop(key, widget)
+
+    def clear_criteria(self, keys: Sequence[str]) -> None:
+        """« Clear » of a band: every choice of the panels taken back, as from the band of the dock."""
+        criteria = self._criteria()
+        if criteria is not None and keys:
+            criteria.clear(keys[0])
+
+    # --- the widths of the columns of before -------------------------------------------
 
     def sizes(self) -> List[int]:
-        return list(self.splitter.sizes()) if self.members else []
+        """The width of the block of each panel, in the order of ``members``."""
+        out = []
+        for key in self.members:
+            block = self.block_of(key)
+            out.append(block.width() if block is not None else 0)
+        return out if self.members else []
 
     def set_sizes(self, sizes: Sequence[int]) -> bool:
-        """The columns at these widths (in proportion: the splitter fits them to its width); False when they do
-        not fit the columns."""
+        """The widths of the columns of a layout of before the blocks: the blocks take theirs from what they show and
+        from what the user set of them (``adjustments``). False when they do not fit the panels."""
         if len(sizes) != len(self.members) or not self.members or sum(sizes) <= 0:
             return False
-        self.splitter.setSizes([max(1, int(size)) for size in sizes])
+        self._fit_blocks()
         return True
 
     def share(self) -> None:
-        """Every column as wide as the others."""
-        if self.members:
-            room = max(self.splitter.width(), len(self.members))
-            self.splitter.setSizes([room // len(self.members)] * len(self.members))
+        """Every block at its width again (``_fit_blocks``)."""
+        self._fit_blocks()
 
     # --- where it stands ----------------------------------------------------------------
 
@@ -754,14 +1342,32 @@ class PanelsWindow(QWidget):
         if zones is not None:
             zones.decide()  # narrower than zones need: columns, and back
 
+    def showEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().showEvent(event)
+        if self.zones.active and self.tab() == DASHBOARD:
+            self.zones.shown()  # its figures and charts are in view: those that waited are read
+        self.say_bands()
+
     def changeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().changeEvent(event)
         if event.type() == QEvent.Type.WindowStateChange:
             self._say_full_screen()
+        elif event.type() == QEvent.Type.ActivationChange and not self.isActiveWindow():
+            self.end_block_move(False)  # its button let go elsewhere (Alt+Tab, a dialog): where it was
+
+    def hideEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().hideEvent(event)
+        self.end_block_move(False)
 
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
-        if watched is getattr(self, "columns_area", None) and event.type() == QEvent.Type.Resize:
-            self._fit_columns_map()
+        if watched is getattr(self, "bar", None):
+            if event.type() in (QEvent.Type.Resize, QEvent.Type.LayoutRequest):
+                self._fit_notes()
+        elif event.type() == QEvent.Type.Resize:
+            if watched is getattr(self, "columns_area", None):
+                self._fit_columns_map()
+            elif watched is self.columns_scroll.viewport():
+                self._fit_blocks()  # the room the blocks share
         return False
 
     def keyPressEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
@@ -774,6 +1380,7 @@ class PanelsWindow(QWidget):
 
     def closeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().closeEvent(event)
+        self.end_block_move(False)
         self.window_map.release()  # its canvas is made again when the window shows with the map
         # Its close button, Alt+F4: the window system asks, the event is spontaneous. Not so when the application
         # closes every window (QApplication.closeAllWindows, as QGIS quits): the user may still cancel its quitting.

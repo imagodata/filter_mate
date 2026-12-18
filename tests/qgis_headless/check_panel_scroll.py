@@ -39,6 +39,7 @@ from qgis.core import (
     Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorFileWriter, QgsVectorLayer,
 )
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, QPoint, QRect, QSettings, Qt, QTimer
+from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QAbstractSpinBox, QApplication, QComboBox, QPushButton, QScrollArea, QWidget
 import qgis.utils
@@ -561,41 +562,47 @@ def main():
     window.setGeometry(QRect(0, 0, 1280, 420))  # the filters of this panel ask for more
     settle(1500)
     zones = window.zones
+    half = window.column(key)  # its block: in zones, its widgets one under the other, by what they do
+    area = half.zone_area
     lent = next(item for item in zones._lent.values() if getattr(item.control, "low", None) is not None)
     box, value = lent.control.low, lent.control.low.value()
     window.activateWindow()
-    zones.rail_area.ensureWidgetVisible(box)
+    area.ensureWidgetVisible(box)
     no_focus()
     wheel(box, down=False)
     check("in zones too, a notch over a number never clicked leaves it", zones.active and box.value() == value,
           f"{value} -> {box.value()}")
     window.grab().save(str(SHOTS / "zones.png"))
-    rail, tiles = zones.rail_area.verticalScrollBar(), zones.tiles_area.verticalScrollBar()
-    tiles.setValue(0)
-    shown = [name for name, item in zones._lent.items() if item.zone == "tiles" and seen(item.frame)]
-    rail.setValue(rail.maximum())
+    down = area.verticalScrollBar()
+    last = max((item for item in zones._lent.values() if item.member == key), key=lambda item: item.frame.mapTo(
+        area.widget(), QPoint(0, item.frame.height())).y())
+    down.setValue(down.maximum())
     settle(400)
-    check("in zones, the filters scroll by themselves: the charts stay where they are",
-          rail.maximum() > 0 and rail.value() == rail.maximum() and tiles.value() == 0
-          and [name for name, item in zones._lent.items() if item.zone == "tiles" and seen(item.frame)] == shown,
-          f"rail {rail.value()} of {rail.maximum()}, tiles {tiles.value()}, {len(shown)} tiles seen")
-    window.grab().save(str(SHOTS / "zones_rail_bottom.png"))
+    check("in zones, the half of the panel goes down to its last widget",
+          down.maximum() > 0 and down.value() == down.maximum() and seen(last.frame),
+          f"{down.value()} of {down.maximum()}, {last.row_id} seen: {seen(last.frame)}")
+    window.grab().save(str(SHOTS / "zones_bottom.png"))
     away()
-    wheel(zones.rail_area.viewport(), down=False, place=QPoint(zones.rail_area.viewport().width() - 4, 4))
-    check("a notch over the filters scrolls them, not the charts", rail.value() < rail.maximum() and tiles.value() == 0,
-          f"rail {rail.value()} of {rail.maximum()}, tiles {tiles.value()}")
-    check("its scroll bar is drawn as in the dock", rail.width() == width and rail.isVisible(),
-          f"{rail.width()} for {width} in the dock")
-    made = zones.cues[0]
-    check("a shade says the filters go on below and above", made.top.isVisible() and made.bottom.isVisible(),
+    wheel(area.viewport(), down=False, place=QPoint(area.viewport().width() - 4, 4))
+    check("a notch over its widgets scrolls them back up", down.value() < down.maximum(),
+          f"{down.value()} of {down.maximum()}")
+    check("its scroll bar is drawn as in the dock", down.width() == width and down.isVisible(),
+          f"{down.width()} for {width} in the dock")
+    made = half.cues
+    check("a shade says its widgets go on below and above", made.top.isVisible() and made.bottom.isVisible(),
           (made.top.isVisible(), made.bottom.isVisible()))
     window.resize(1280, 720)
     settle(800)
     image = window.grab().toImage()
-    tiles_view = zones.tiles_area.viewport()
-    under = image.pixelColor(tiles_view.mapTo(window, QPoint(tiles_view.width() // 2, tiles_view.height() - 3)))
-    page = image.pixelColor(zones.mapTo(window, QPoint(zones.width() - 5, zones.body.y() - 3)))
-    check("the charts on the background of the window", under.name() == page.name(), f"{under.name()} on {page.name()}")
+    view = area.viewport()
+    grounds = {"widget_panels_window_zones", "widget_panels_window_figures", "widget_panels_window_tiles"}
+    spot = next((QPoint(x, y) for y in range(view.height() // 2, view.height() - 2, 2)
+                 for x in range(2, view.width() - 2, 6)
+                 if getattr(view.childAt(QPoint(x, y)), "objectName", lambda: "")() in grounds), None)
+    from filter_mate.ui.styles.mockup_design import plugin_is_dark, tokens
+    ground = QColor(tokens(plugin_is_dark(dock))["fm_bg"]).name()  # the background of the dock
+    under = image.pixelColor(view.mapTo(window, spot)).name() if spot is not None else None
+    check("its widgets on the background of the window", under == ground, f"{under} on {ground} at {spot}")
     choose("action_section_attach")
     check("back from the zones, the row looked at in the dock before", abs(top(title) - before) <= 1,
           f"{title} {before} -> {top(title)}, {bar().value()} of {bar().maximum()}")

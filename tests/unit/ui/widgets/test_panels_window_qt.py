@@ -144,9 +144,11 @@ def test_a_column_holds_the_page_itself_under_its_title_and_gives_it_back(lone_w
     assert window.members == ["module_m3", "module_m1", "module_m2"]
     assert window.page("module_m1") is pages["module_m1"]
     column = window.column("module_m1")
-    assert column.area.widget() is pages["module_m1"] and column.title.full() == "Zones"
-    assert column.title.toolTip() == "Zones"
-    assert window.splitter.indexOf(column) == 1
+    block = window.block_of("module_m1")
+    assert column.area.widget() is pages["module_m1"] and block.title.full() == "Zones"
+    assert block.title.toolTip() == "Zones" and column.header.isHidden()  # alone: its block names it, once
+    # the blocks in the order of the tabs of the dock (that of the project), whatever order they came in
+    assert window.block_names() == ["module_m1", "module_m2", "module_m3"] and window.splitter.indexOf(block) == 0
     assert window.take("module_m1") is pages["module_m1"]
     assert pages["module_m1"].parent() is None  # out of the column: not deleted with it
     assert window.members == ["module_m3", "module_m2"] and window.take("module_m1") is None
@@ -223,7 +225,7 @@ def test_a_long_title_is_cut_rather_than_widen_its_column(lone_window):
     window.resize(window.minimumSizeHint().width(), 300)  # three columns in the width of the banner
     window.show()
     _flush()
-    title = window.column("module_m3").title
+    title = window.block_of("module_m3").title
     assert title.sizePolicy().horizontalPolicy() == QtWidgets.QSizePolicy.Policy.Ignored
     assert title.text() != TITLES["module_m3"] and title.text().endswith("\u2026")
     assert title.fontMetrics().horizontalAdvance(title.text()) <= title.width()
@@ -248,20 +250,23 @@ def test_a_column_is_never_narrower_than_its_page(lone_window):
     assert column.area.minimumWidth() >= 360
 
 
-def test_the_columns_take_back_their_order_and_widths(lone_window):
+def test_the_blocks_keep_the_order_of_the_tabs_and_fill_the_window(lone_window):
     window, pages = lone_window
     for key in KEYS:
         window.add(key, pages[key])
-    window.resize(900, 500)
+    window.resize(1300, 500)
     window.show()
     _flush()
     window.set_order(["module_m2", "module_m3"])
     assert window.members == ["module_m2", "module_m3", "module_m1"]
-    assert [window.splitter.widget(index).key for index in range(3)] == window.members
+    assert window.block_names() == ["module_m1", "module_m2", "module_m3"]  # the order of the tabs of the dock
+    # the widths of the columns of a layout of before the blocks: read without fault, the blocks keep theirs
     assert not window.set_sizes([100, 200])
     assert window.set_sizes([100, 200, 300])
     sizes = window.sizes()
-    assert sizes[0] < sizes[1] < sizes[2]
+    viewport = window.columns_scroll.viewport().width()
+    assert len(sizes) == 3 and sum(sizes) + 2 * window.splitter.handleWidth() == viewport  # the window filled
+    assert max(sizes) - min(sizes) <= 2  # three blocks that ask the same: alike
 
 
 def test_its_buttons_and_its_title_ask_the_panels_what_to_do(lone_window):
@@ -270,10 +275,10 @@ def test_its_buttons_and_its_title_ask_the_panels_what_to_do(lone_window):
     back, menus = [], []
     window.back_asked.connect(back.append)
     window.menu_asked.connect(lambda key, place: menus.append((key, place)))
-    column = window.column("module_m1")
-    assert column.back.toolTip() == "Bring back to the dock"
-    column.back.click()
-    column.header.customContextMenuRequested.emit(QtCore.QPoint(3, 3))
+    column, block = window.column("module_m1"), window.block_of("module_m1")
+    assert block.back.toolTip() == "Bring back to the dock"
+    block.back.click()
+    column.header.customContextMenuRequested.emit(QtCore.QPoint(3, 3))  # the line of a half: the menu of its chip
     assert back == ["module_m1"] and menus and menus[0][0] == "module_m1"
 
 
@@ -416,19 +421,19 @@ def test_its_layout_is_said_and_put_back(setup):
     panels.all_to_window()
     window = panels._panels_window
     window.set_order(["module_m3", "module_m1", "module_m2"])
-    window.set_sizes([300, 200, 100])
+    # The widths the user gave two blocks (a handle dragged between them): what the window keeps of them
+    window.set_adjustments({"widths": {"module_m3": 520, "module_m1": 300}}, by_user=True)
     panels._note_widths()
     state = panels.window_state()
     assert state["members"] == ["module_m3", "module_m1", "module_m2"]
-    assert len(state["sizes"]) == 3 and state["sizes"][0] > state["sizes"][2]
+    assert len(state["sizes"]) == 3 and state["zones"]["widths"] == {"module_m3": 520, "module_m1": 300}
     assert len(state["geometry"]) == 4 and state["full_screen"] is False
     panels.attach_all(remember=False)
     assert panels.windowed() == () and not window.isVisible()
     came = panels.restore_window(state)
     assert came == ["module_m3", "module_m1", "module_m2"] and window.members == came
     assert window.isVisible()
-    sizes = window.sizes()
-    assert sizes[0] > sizes[1] > sizes[2]
+    assert [window.block_of(key).width() for key in ("module_m3", "module_m1")] == [520, 300]
     # A layout without the window: its panels back in the dock.
     assert panels.restore_window(None) == [] and panels.windowed() == ()
 
@@ -646,9 +651,8 @@ def test_in_columns_the_map_is_at_their_right_and_their_widths_stay_their_own(lo
     assert window_map.isVisible() and window_map.x() > window.columns_scroll.x()
     room = page.width() - page.handleWidth()
     assert abs(window_map.width() - round(room / 2)) <= 1  # half the room until the user gives it a width
-    assert len(window.sizes()) == 3 and window.set_sizes([100, 200, 300])  # the columns only, as before the map
-    sizes = window.sizes()
-    assert sizes[0] < sizes[1] < sizes[2]
+    assert len(window.sizes()) == 3 and window.set_sizes([100, 200, 300])  # the blocks only, as before the map
+    assert window.columns_scroll.width() == page.width() - page.handleWidth() - window_map.width()
     page.moveSplitter(page.width() - 300, 1)  # the user drags the handle between the columns and the map
     _flush()
     assert window.map_width == window_map.width() and abs(window_map.width() - 300) <= page.handleWidth()

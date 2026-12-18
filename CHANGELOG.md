@@ -4,6 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The window of panels shows a duo as one block, in Columns and in Zones: its name once, the panel above ("Top ·
+  what you choose"), the band of the duo (grey at rest, the selection colour while a choice waits for Filter, blue
+  once filtered, with « Clear » or « Unfilter », as in the dock), then the panel below ("Bottom · what filters").
+  The blocks follow the order of the tabs of the dock; each is as wide as what it shows asks (a chart wider than a
+  list), and they fill the window; in a narrower one they give way down to what they need, then scroll across, the
+  map at their right. A tile with nothing to show is one line that says why, and unfolds. Drag the handle between
+  two blocks, drag a block by its title, or use its "⋯" menu and Alt+arrows to move it or make it wider: kept with
+  the project, until "Reset the layout of the window". Short of room in the banner (words on its buttons, a narrow
+  window), its notes go on a line of their own: what waits for Filter is never cut away.
 - The band of EXPLORING + FILTERING takes the looks of the band of the panels: grey at rest, the selection colour of
   the project while a choice waits for Filter, the blue of Filter with its funnel once the layers are filtered by it,
   « 27 kept ». Its link says « Clear » (one feature or several taken back) or « Unfilter » (the source layer and the
