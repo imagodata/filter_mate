@@ -11269,6 +11269,76 @@ Slå MCP-serveren til?</translation>
         <source>Looking for similar objects in the map…</source>
         <translation>Søger efter lignende objekter i kortet…</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="415"/>
+        <source>Flash what is chosen</source>
+        <translation>Lad det valgte blinke</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="415"/>
+        <source>Nothing is chosen to flash</source>
+        <translation>Intet er valgt at lade blinke</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="69"/>
+        <source>Flash</source>
+        <translation>Blink</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="69"/>
+        <source>Zoom</source>
+        <translation>Zoom</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="69"/>
+        <source>Choose on the map</source>
+        <translation>Vælg på kortet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="70"/>
+        <source>Outline an object</source>
+        <translation>Optegn et objekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="70"/>
+        <source>Draw a zone</source>
+        <translation>Tegn en zone</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="71"/>
+        <source>Move the section</source>
+        <translation>Flyt tværsnittet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="71"/>
+        <source>Write to a layer</source>
+        <translation>Skriv til et lag</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="77"/>
+        <source>Buttons of every panel of vector layers</source>
+        <translation>Knapper på alle paneler til vektorlag</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="78"/>
+        <source>Buttons of every panel of rasters</source>
+        <translation>Knapper på alle paneler til rastere</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="79"/>
+        <source>Buttons of every panel of point clouds</source>
+        <translation>Knapper på alle paneler til punktskyer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="611"/>
+        <source>Buttons of this panel</source>
+        <translation>Knapper på dette panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="617"/>
+        <source>As for every panel of its layers</source>
+        <translation>Som alle paneler til dets lag</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

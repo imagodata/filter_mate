@@ -8,7 +8,8 @@ What it holds:
 - a tab opens both its panels; a line names each half of FilterMate's own duo and folds it; the widgets of a custom
   panel name themselves in their cards, and its line is there while it is folded only;
 - no band is drawn behind the buttons beside the widgets; no panel of widgets has a button to turn one on; the upper
-  one has the margin of actions of the mockup;
+  one has the margin of actions of the mockup, Flash first; a right click on a button chooses the buttons it
+  shows, for the panel and for every panel of its kind of layer;
 - AGENT stands above the panel of the duo or takes the dock, and the panels come back; EXPORTING takes the dock;
 - the band over the splitter says the criteria of the duo and what they keep; a cross takes one back, « Clear » all;
 - the bar has one written button, Filter, or Export while EXPORTING is open;
@@ -30,7 +31,7 @@ from qgis.core import (
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QSettings, Qt, QTimer
 from qgis.PyQt.QtGui import QMouseEvent
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QApplication, QPushButton
+from qgis.PyQt.QtWidgets import QApplication, QMenu, QPushButton
 import qgis.utils
 
 faulthandler.enable()
@@ -466,6 +467,77 @@ def main():
     layer.selectByIds([layer.allFeatureIds()[0]])
     settle(600)
     check("a selection made without the margin is no criterion", not view.band.criteria(), view.band.criteria())
+    layer.removeSelection()
+    settle(400)
+
+    # --- flash, and the buttons of the margin the user shows (18/12/2026) ------------------------------------------
+    def said(text):
+        return QCoreApplication.translate("DockChrome", text)
+
+    actions = modules.tab(above).actions
+    check("Flash is the first button of the margin, as Identify in EXPLORING", actions.tools()[0] == "flash"
+          and margin["flash"].isVisible() and margin["flash"].y() < margin["zoom"].y(), actions.tools())
+    check("nothing chosen: nothing to flash", not margin["flash"].isEnabled()
+          and margin["flash"].toolTip() == said("Nothing is chosen to flash"), margin["flash"].toolTip())
+    flashed, flash = [], canvas.flashGeometries
+    canvas.flashGeometries = lambda shapes, crs, *rest: flashed.append((len(shapes), crs.authid())) or flash(
+        shapes, crs, *rest)
+    layer.selectByIds(layer.allFeatureIds()[:3])
+    until(lambda: margin["flash"].isEnabled(), 10)
+    check("three chosen: Flash says so", margin["flash"].isEnabled()
+          and margin["flash"].toolTip() == said("Flash what is chosen"), margin["flash"].toolTip())
+    QTest.mouseClick(margin["flash"], Qt.MouseButton.LeftButton)
+    settle(300)
+    shot("07c_flash.png")
+    check("Flash makes the three features flash on the map", flashed == [(3, "EPSG:2154")], flashed)
+    del canvas.flashGeometries
+
+    def margin_menu(name="zoom"):
+        margin[name].customContextMenuRequested.emit(QPoint(6, 6))
+        settle(300)
+        menu = QApplication.activePopupWidget() or next(
+            (found for found in dock.findChildren(QMenu, "menu_module_actions") if found.isVisible()), None)
+        return menu, menu.findChild(QMenu, "menu_module_actions_panel") if menu is not None else None, \
+            menu.findChild(QMenu, "menu_module_actions_features") if menu is not None else None
+
+    def entry(menu, name):
+        return next(action for action in menu.actions() if action.objectName() == "action_margin_" + name)
+
+    menu, mine, kind = margin_menu()
+    require("a right click on a button opens the choice of the buttons", menu is not None and mine is not None
+            and kind is not None, menu)
+    check("the menu names this panel and its kind of layer",
+          mine.title() == said("Buttons of this panel")
+          and kind.title() == said("Buttons of every panel of vector layers")
+          and [action.objectName() for action in mine.actions() if action.isChecked()]
+          == ["action_margin_" + name for name in actions.tools()], [action.text() for action in mine.actions()])
+    menu.grab().save(str(SHOTS / "07d_margin_menu.png"))
+    entry(mine, "follow").trigger()
+    menu.close()
+    settle(600)
+    held = next(item for item in store.read_modules(project) if item["id"] == above)
+    check("Follow hidden for this panel: kept in the project, gone from the margin",
+          "follow" not in actions.tools() and held.get("margin") == {"follow": False},
+          (actions.tools(), held.get("margin")))
+    shot("07e_margin_without_follow.png")
+    menu, mine, kind = margin_menu()
+    entry(kind, "layer").trigger()
+    menu.close()
+    settle(600)
+    kept = QSettings().value("filter_mate/panels/margin/features", "", type=str)
+    check("Write to a layer hidden for every panel of vector layers: kept in the settings of QGIS",
+          "layer" not in actions.tools() and json.loads(kept or "{}") == {"layer": False}, (actions.tools(), kept))
+    menu, mine, kind = margin_menu()
+    entry(kind, "layer").trigger()
+    back = next(action for action in mine.actions() if action.text() == said("As for every panel of its layers"))
+    back.trigger()
+    menu.close()
+    settle(600)
+    held = next(item for item in store.read_modules(project) if item["id"] == above)
+    check("shown again: every button is back and no choice is left", actions.tools()[:3] == ("flash", "zoom", "follow")
+          and "layer" in actions.tools() and "margin" not in held
+          and not QSettings().value("filter_mate/panels/margin/features", "", type=str),
+          (actions.tools(), held.get("margin")))
     layer.removeSelection()
     settle(400)
     tick("cafe", "bar")

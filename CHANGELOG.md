@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The margin of a duo has Flash first, as Identify in EXPLORING: what is chosen in its layers, and the zone drawn for
+  it, flash on the map (500 features at most). A right click on any of its buttons chooses the buttons it shows: for
+  this panel, kept in the project, or for every panel of vector layers, rasters or point clouds, kept in the settings
+  of QGIS. The choice of the panel wins; one button always stays; « As for every panel of its layers » forgets it.
 - The numbers « With the filter already set » says before Filter (« Aménités 105 → 73 ») draw a distance around
   features in degrees where Filter draws it, in the UTM zone of the source layer: they drew 150 m in EPSG:3857, 121 m
   at 36° N, and said 73 of a layer Filter left at 105. A Shapefile or a memory layer to filter gets the same buffer as
