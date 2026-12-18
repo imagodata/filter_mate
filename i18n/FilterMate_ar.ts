@@ -13968,6 +13968,14 @@ Features: {2:,}</source>
         <source>enabled</source>
         <translation>مفعّل</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>تم التراجع: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>تمت الإعادة: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -16287,6 +16295,26 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>هذه اللوحة قيد التحرير: انقر أولاً على «تم».</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>إضافة لوحات</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>مرشحات اللوحات</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>لا اختيار</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>تم التراجع: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>تمت الإعادة: {}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="288"/>
@@ -20634,6 +20662,165 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>اختيار</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>بالأرقام</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>مقارنة بالمجموع</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>بطاقة</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>النتائج</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (المتوسط)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} لكل {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>المفاتيح {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>المفتاح {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>لا مفتاح: حسب المسافة</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>رابط مُخمَّن: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>روابط مُخمَّنة: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>لا رابط مع طبقة أخرى</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}، في {} ثنائيات</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} حول ما تم الاحتفاظ به في {}</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: بطاقات</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} القريبة</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>اختيار</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>أرقام</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>مقارنة</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>بطاقة</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>النتائج</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>المسافة</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>تعذّرت إضافة هذه اللوحات: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>يستخدم هذا المشروع تنسيق لوحات مخصصة أحدث.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>انتظر انتهاء التصفية.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>تتم إعادة ترتيب اللوحات.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>اقترح عليّ ثنائيات من اللوحات لهذا المشروع: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>إضافة هذا الرابط إلى المشروع</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>عند عدم التحديد، يبقى الثنائي ضمن طبقته.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>إضافة ثنائيات</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>العودة إلى اللوحات</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>إضافة</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>شيء آخر؟</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>إنشاء واحد يدويًا</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>اسأل الوكيل</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>جارٍ قراءة طبقات المشروع…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>مقروءة من روابط المشروع. في الأعلى ما تختاره، وفي الأسفل ما يقوم بالتصفية.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>لا ثنائي لاقتراحه: ليس في طبقات هذا المشروع حقل للاختيار أو للتصفية به، أو أن ثنائياتها موجودة بالفعل.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -23109,6 +23296,10 @@ Folder: {6}</source>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>كل الطبقات المصفّاة ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>إلغاء التصفية: {names}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="364"/>

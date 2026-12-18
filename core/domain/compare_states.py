@@ -151,6 +151,17 @@ def map_from_operation(operation: Any) -> BeforeMap:
     return map_with_effects(from_cross_operation(operation), (effects,), str(getattr(operation, "description", "") or ""))
 
 
+def together(labels: Iterable[str]) -> str:
+    """The labels of what one click does: the two steps of a duo are "Places: Port" and "Places: cafe", that is
+    "Places: Port, cafe"."""
+    found: Dict[str, List[str]] = {}
+    for label in labels:
+        head, colon, rest = (label or "").partition(": ")
+        found.setdefault(head, []).extend([rest] if colon else [])
+    return " · ".join(": ".join([head] + ([", ".join(dict.fromkeys(rest))] if rest else []))
+                      for head, rest in found.items() if head or rest)
+
+
 def map_from_operations(operations: Sequence[Any]) -> BeforeMap:
     """The map before operations undone together, oldest first (:func:`map_from_operation` for one)."""
     if len(operations) == 1:
@@ -159,7 +170,7 @@ def map_from_operations(operations: Sequence[Any]) -> BeforeMap:
         [state for operation in operations for state in from_cross_operation(operation)],
         [(getattr(operation, "effects", None) or (), bool(getattr(operation, "effects_reversed", False)))
          for operation in operations],
-        " · ".join(dict.fromkeys(str(getattr(operation, "description", "") or "") for operation in operations)))
+        together(str(getattr(operation, "description", "") or "") for operation in operations))
 
 
 Effects = Tuple[Sequence[Tuple[Any, ...]], bool]

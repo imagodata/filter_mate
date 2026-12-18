@@ -13968,6 +13968,14 @@ Features: {2:,}</source>
         <source>enabled</source>
         <translation>有効</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>元に戻しました：{}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>やり直しました：{}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -16287,6 +16295,26 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>このパネルは編集中です。先に「完了」をクリックしてください。</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>パネルを追加</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>パネルのフィルター</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>選択なし</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>元に戻しました：{}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>やり直しました：{}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="288"/>
@@ -20634,6 +20662,165 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>選ぶ</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>数値で見る</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>全体と比べる</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>カード</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>結果</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{}（平均）</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{}（{}ごと）</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>キー {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>キー {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>キーなし：距離で判定</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>推測されたリンク：{}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>推測されたリンク：{}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>他のレイヤーとのリンクなし</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}、{} 個のデュオに所属</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{}（{}で残ったものの周辺）</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}：カード</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{}の近く</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>選択</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>数値</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>比較</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>カード</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>結果</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>距離</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>次のパネルは追加できませんでした：{}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>このプロジェクトは、より新しいカスタムパネル形式を使用しています。</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>フィルター処理が終わるまでお待ちください。</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>パネルを再配置しています。</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>このプロジェクト向けのパネルのデュオを提案してください： </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>このリンクをプロジェクトに追加</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>チェックを外すと、デュオは自身のレイヤーに留まります。</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>デュオを追加</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>パネルに戻る</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>追加</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>ほかにありますか？</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>手動で作成</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>エージェントに頼む</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>プロジェクトのレイヤーを読み込み中…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>プロジェクトのリンクから読み取りました。上は選ぶもの、下は絞り込むもの。</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>提案できるデュオはありません：このプロジェクトのレイヤーには、選択にもフィルターにも使えるフィールドがないか、デュオがすでにあります。</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -23109,6 +23296,10 @@ Folder: {6}</source>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>フィルタ済みのすべてのレイヤ ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>フィルター解除：{names}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="364"/>

@@ -7627,6 +7627,18 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         what the buttons show and what a click does."""
         return self.agent_has_focus() or self._agent_turn_walk()[1 if redo else 0] is not None
 
+    def undo_walks(self) -> tuple:
+        """For Undo, then Redo, of the action bar: the history it walks ("panels", "unfilter", "agent", "vector",
+        "coverage", "" for none) and whether it has something to take there (HistoryController.walks); nothing known
+        without the history."""
+        history = self._history_controller()
+        walks = getattr(history, 'walks', None) if history is not None else None
+        try:
+            return tuple(walks()) if callable(walks) else (("", None), ("", None))
+        except Exception:  # whatever a history raises: the buttons and a click keep to the history of the section
+            logger.debug("Undo: the histories were not read", exc_info=True)
+            return (("", None), ("", None))
+
     def _agent_turn_walk(self) -> tuple:
         """Out of the focus of the agent, for Undo and Redo: None when it walks the history of the dock, else whether
         it has a turn of the agent to take now (HistoryController.agent_walk); (None, None) without the history."""
@@ -7657,6 +7669,20 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         for button, takes in zip((undo_button, redo_button), self._agent_turn_walk()):
             if takes is not None:
                 button.setEnabled(takes)
+
+    def show_panel_steps_state(self, undo_button, redo_button) -> None:
+        """EXPLORING and FILTERING open: a button whose next step is one of the custom panels, or a click on Unfilter, is
+        on (``undo_walks``), but while a panel works (a click would take nothing). One whose filters of the dock have
+        nothing to take in the one history is off: what the dock would redo was undone before another step was made
+        (HistoryController.redo_lost); not a step a go-back refuses, that a click explains (``undo_refused``)."""
+        if self.agent_has_focus():
+            return
+        working = getattr(getattr(self, '_fm_modules', None), 'working', None)
+        for redo, (button, (where, takes)) in enumerate(zip((undo_button, redo_button), self.undo_walks())):
+            if where in ("panels", "unfilter") and takes:
+                button.setEnabled(not (where == "panels" and callable(working) and working() is True))
+            elif where in ("vector", "coverage") and takes is False and not self.undo_refused(bool(redo)):
+                button.setEnabled(False)
 
     def _history_controller(self):
         integration = getattr(self, '_controller_integration', None)

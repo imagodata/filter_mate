@@ -3940,6 +3940,9 @@ class CoverageModeController(BaseController):
         self._call(redo, 'setEnabled', on_filtering and self.can_redo())
         # Nothing to take here: the last turn of the agent when it is the newest change (as the app does)
         self._call(dw, 'show_agent_turn_state', undo, redo)
+        # One history (2026-12-18): a newer step of a custom panel or a click on Unfilter is taken from here too, and
+        # what Redo lost is off, as the app does for a vector source (FilterMateApp.update_undo_redo_buttons)
+        self._call(dw, 'show_panel_steps_state', undo, redo)
         self._call(dw, 'refresh_undo_tips', undo, redo)  # what they would undo or redo, in their tooltips
 
     # === Height above ground ===

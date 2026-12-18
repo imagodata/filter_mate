@@ -31,11 +31,22 @@ def section_open(dock, key):
 
 
 def take_module_action(dock, command):
+    """The custom panels take ``command`` of the action bar: the one that has the buttons, and for Undo and Redo any of
+    them, whose filters are one history with those of the dock (HistoryController.focus). False: the dock takes it."""
     module_id = active_module_id(dock)
-    if module_id is None or command not in MODULE_ACTIONS:
+    if command not in MODULE_ACTIONS:
         return False
-    walks = getattr(dock, "undo_walks_agent", None)
-    if command in ("undo", "redo") and callable(walks) and walks(command == "redo") is True:
-        return False  # AGENT is open over the panel, and its last step is the newest one
+    if command in ("undo", "redo"):
+        agent = getattr(dock, "undo_walks_agent", None)
+        if callable(agent) and agent(command == "redo") is True:
+            return False  # AGENT is open over the panel, and its last step is the newest one
+        walks = getattr(dock, "undo_walks", None)
+        where, takes = walks()[command == "redo"] if callable(walks) else ("", None)
+        if module_id is None and where != "panels":
+            return False
+        if module_id is not None and where in ("vector", "coverage", "unfilter") and takes:
+            return False  # a filter of the dock is newer than those of the panels
+    elif module_id is None:
+        return False
     dock._fm_modules.act(module_id, command)
     return True

@@ -140,6 +140,14 @@ def _action(menu, text):
 
 # --- the click -------------------------------------------------------------------------------------------------------
 
+def _cleared(ops, layer_ids):
+    """The layers put back through the API, in the history of the button (what Undo of the dock walks)."""
+    ops.clear_filters.assert_called_once()
+    call = ops.clear_filters.call_args
+    return call.args == (layer_ids,) and call.kwargs["history_key"] == "filtermate_unfilter" and call.kwargs[
+        "said"].startswith("Unfilter: ")
+
+
 def _opened(ctrl, monkeypatch):
     opened = []
     monkeypatch.setattr(ctrl, "_popup", lambda rows, button=None, panels=None: opened.append(rows))
@@ -150,52 +158,34 @@ def test_a_click_unfilters_the_active_layer_alone(ctrl, ops, monkeypatch):
     opened = _opened(ctrl, monkeypatch)
     ctrl.state.active = "id2"
     assert ctrl.handle_click() is True
-    ops.clear_filters.assert_called_once_with(["id2"])
+    assert _cleared(ops, ["id2"])
     assert opened == []
 
 
-def _filtering_layer(dock, layer_id="id2", subset='"a" = 1'):
-    layer = MagicMock()
-    layer.id.return_value = layer_id
-    layer.subsetString.return_value = subset
-    layer.featureCount.return_value = 7
-    layer.providerType.return_value = "ogr"
-    dock.current_layer, dock.PROJECT_LAYERS = layer, {layer_id: {}}
-    return layer
-
-
-def test_unfilter_of_the_layer_of_filtering_is_a_step_undo_takes_back(ctrl, ops, dock, monkeypatch):
-    """Review of 18/12/2026: the click emptied the layer without a word to the history; Undo then went back before
-    the filter, and emptied the layers filtered with it."""
+def test_unfilter_of_the_layer_of_filtering_is_one_step_of_the_one_history_and_no_second_one_in_the_dock(
+        ctrl, ops, dock, monkeypatch):
+    """Review of 18/12/2026: the click emptied the layer without a word to the history. It is now a step of the
+    one history (``UNFILTER_KEY``), walked with the others; writing it in the history of the dock too would make
+    Undo take two steps for one click."""
     _opened(ctrl, monkeypatch)
-    monkeypatch.setattr(module, "_before_run_key", lambda: "before_run")
-    layer = _filtering_layer(dock)
+    layer = MagicMock()
+    layer.id.return_value = "id2"
+    layer.subsetString.return_value = '"a" = 1'
+    dock.current_layer, dock.PROJECT_LAYERS = layer, {"id2": {}}
     ctrl.state.active = "id2"
     ops.clear_filters.return_value = SimpleNamespace(done={"id2": "L2"}, skipped={}, error="")
     assert ctrl.handle_click() is True
-    push = dock.filter_mate_app._push_filter_to_history
-    push.assert_called_once()
-    source, parameters, count, provider, layers = push.call_args.args
-    assert source is layer and (count, provider, layers) == (7, "ogr", 1)
-    assert parameters["task"]["history_label"] == "Unfilter" and parameters["task"]["layers"] == []
-    assert parameters["task"]["before_run"] == {"id2": '"a" = 1'}  # what the layer held, for Undo
-    dock.filter_mate_app.update_undo_redo_buttons.assert_called_once()
-
-
-@pytest.mark.parametrize("done, known, subset", [
-    ({"id1": "L1"}, True, '"a" = 1'),  # the layer was not unfiltered
-    ({"id2": "L2"}, False, '"a" = 1'),  # the dock keeps no history of it
-    ({"id2": "L2"}, True, ""),  # it held no filter
-])
-def test_nothing_is_recorded_for_a_layer_the_history_is_not_about(ctrl, ops, dock, monkeypatch, done, known, subset):
-    _opened(ctrl, monkeypatch)
-    _filtering_layer(dock, subset=subset)
-    if not known:
-        dock.PROJECT_LAYERS = {}
-    ctrl.state.active = "id2"
-    ops.clear_filters.return_value = SimpleNamespace(done=done, skipped={}, error="")
-    ctrl.handle_click()
+    assert ops.clear_filters.call_args.kwargs["history_key"] == module.UNFILTER_KEY
     dock.filter_mate_app._push_filter_to_history.assert_not_called()
+    dock.undoRedoStateRequested.emit.assert_called_once_with()  # Undo is lit at once, with no panel open too
+
+
+def test_nothing_unfiltered_asks_nothing_of_the_bar(ctrl, ops, dock, monkeypatch):
+    _opened(ctrl, monkeypatch)
+    ctrl.state.active = "id2"
+    ops.clear_filters.return_value = SimpleNamespace(done={}, skipped={}, error="")
+    ctrl.handle_click()
+    dock.undoRedoStateRequested.emit.assert_not_called()
 
 
 def test_the_choice_of_a_click_is_read_without_acting(ctrl, ops, monkeypatch):
@@ -231,6 +221,9 @@ class _Panels:
     def filtering(self, names=None):
         return ["m1"] if self.held else []
 
+    def holding(self, layer_ids):
+        return ["m1"] if self.held & set(layer_ids) else []
+
     def release(self, layer_ids, whole=False, names=None):
         self.asked.append((list(layer_ids), whole, names))
         return self.held & set(layer_ids)
@@ -241,19 +234,29 @@ def test_a_panel_shown_gives_back_the_layer_it_filters(ctrl, ops, dock):
     dock._fm_modules = panels = _Panels({"id1"})
     ctrl.state.active = "id1"
     assert ctrl.handle_click() is True
-    assert panels.asked == [(["id1"], False, None)]
+    assert panels.asked == [(["id1"], False, ["m1"])]
     ops.clear_filters.assert_not_called()
     ctrl.state.active = "id2"  # filtered by another hand
     assert ctrl.handle_click() is True
-    ops.clear_filters.assert_called_once_with(["id2"])
+    assert _cleared(ops, ["id2"])
+
+
+def test_exploring_and_filtering_open_a_panel_gives_back_its_layer_with_nothing_left_on_it(ctrl, ops, dock, monkeypatch):
+    """The panel kept saying it filtered a layer emptied under it, and its Undo did nothing."""
+    dock._fm_modules = panels = _Panels({"id1"})
+    monkeypatch.setattr(ctrl, "_served", lambda _panels: False)
+    ctrl.state.active = "id1"
+    assert ctrl.handle_click() is True
+    assert panels.asked == [(["id1"], True, ["m1"])]
+    ops.clear_filters.assert_not_called()
 
 
 def test_the_layers_ticked_are_left_without_any_filter(ctrl, ops, dock):
     dock._fm_modules = panels = _Panels({"id1"})
     menu = ctrl._build_menu([ROW1, ROW2], [])
     _action(menu, "All filtered layers").trigger()
-    assert panels.asked == [(["id1", "id2"], True, None)]
-    ops.clear_filters.assert_called_once_with(["id2"])
+    assert panels.asked == [(["id1", "id2"], True, ["m1"])]
+    assert _cleared(ops, ["id2"])
 
 
 def test_panels_that_hold_layers_emptied_elsewhere_take_the_click(ctrl, dock, bar):
@@ -578,7 +581,7 @@ def test_an_ampersand_in_a_layer_name_is_shown_not_taken_as_a_shortcut(ctrl, ops
     assert box.text() == "Roads && Rails" and box.iconText() == "Roads & Rails"
     assert _labels(menu)[0] == "Last agent request (Roads && Rails)"
     _action(menu, "Unfilter the selection").trigger()
-    ops.clear_filters.assert_called_once_with(["id7", "id1", "id2"])
+    assert _cleared(ops, ["id7", "id1", "id2"])
 
 
 def test_the_active_layer_comes_first_alone_ticked(ctrl, ops):
@@ -589,7 +592,7 @@ def test_the_active_layer_comes_first_alone_ticked(ctrl, ops):
         ("L2 (active layer)", True), ("L1", False), ("L3", False)]
     boxes[1].setChecked(True)
     _action(menu, "Unfilter the selection").trigger()
-    ops.clear_filters.assert_called_once_with(["id2", "id1"])
+    assert _cleared(ops, ["id2", "id1"])
 
 
 def test_menu_entries_in_order(ctrl):
@@ -617,20 +620,20 @@ def test_menu_tooltip_is_the_subset_cut_at_200_characters(ctrl):
 def test_all_filtered_layers_unfilters_every_row(ctrl, ops):
     menu = ctrl._build_menu(rows=[ROW1, ROW2], last=[])
     _action(menu, "All filtered layers").trigger()
-    ops.clear_filters.assert_called_once_with(["id1", "id2"])
+    assert _cleared(ops, ["id1", "id2"])
 
 
 def test_last_agent_request_unfilters_those_layers_only(ctrl, ops):
     menu = ctrl._build_menu(rows=[ROW1, ROW2, ROW3], last=["id3", "id1"])
     _action(menu, "Last agent request").trigger()
-    ops.clear_filters.assert_called_once_with(["id1", "id3"])
+    assert _cleared(ops, ["id1", "id3"])
 
 
 def test_the_selection_is_the_boxes_checked(ctrl, ops):
     menu = ctrl._build_menu(rows=[ROW1, ROW2, ROW3], last=[])
     _action(menu, "L2").setChecked(False)
     _action(menu, "Unfilter the selection").trigger()
-    ops.clear_filters.assert_called_once_with(["id1", "id3"])
+    assert _cleared(ops, ["id1", "id3"])
 
 
 def test_the_selection_is_greyed_when_nothing_is_checked(ctrl):
@@ -668,7 +671,7 @@ def test_a_click_on_a_command_closes_the_menu(ctrl, ops):
         QtTest.QTest.mouseClick(menu, QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.KeyboardModifier.NoModifier,
                                 menu.actionGeometry(command).center())
         assert not menu.isVisible()
-        ops.clear_filters.assert_called_once_with(["id1", "id2"])
+        assert _cleared(ops, ["id1", "id2"])
     finally:
         menu.close()
 

@@ -266,3 +266,10 @@ def test_the_layers_before_keep_the_order_of_the_tree():
     assert before_layer_order(["a", "b"], order, set(), ["top"]) == ["top", "a", "b"]
     assert before_layer_order(["a"], order, set(), ["a", "unknown"]) == ["a", "unknown"]
     assert before_layer_order(["x", "a"], order, set(), ["hidden"]) == ["x", "a", "hidden"]  # x is not in the tree
+
+
+def test_the_labels_of_one_click_are_said_together():
+    from core.domain.compare_states import together
+    assert together(["Places: Port", "Places: Café"]) == "Places: Port, Café"
+    assert together(["Places: Port", "Visits: Done", "Places: Port"]) == "Places: Port · Visits: Done"
+    assert together(["Places"]) == "Places" and together([]) == "" and together([""]) == ""

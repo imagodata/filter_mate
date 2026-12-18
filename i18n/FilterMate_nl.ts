@@ -13968,6 +13968,14 @@ Objecten: {2:,}</translation>
         <source>enabled</source>
         <translation>ingeschakeld</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Ongedaan gemaakt: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Opnieuw gedaan: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -16287,6 +16295,26 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>Dit paneel wordt bewerkt: klik eerst op ‘Gereed’.</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>Panelen toevoegen</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>filters van de panelen</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>geen keuze</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Ongedaan gemaakt: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Opnieuw gedaan: {}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="288"/>
@@ -20634,6 +20662,165 @@ Het komt van {1}, wordt gecontroleerd aan de hand van de SHA-256 en komt in uw Q
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>Kiezen</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>In cijfers</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>Tegenover het geheel</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Objectkaart</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Resultaten</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (gemiddelde)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} per {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>Sleutels {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>Sleutel {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>Geen sleutel: op afstand</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>Geraden koppeling: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>Geraden koppelingen: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>Geen koppeling met een andere laag</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, in {} duo&apos;s</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} rond wat behouden is in {}</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: objectkaarten</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} in de buurt</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>keuze</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>cijfers</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>vergelijking</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>objectkaart</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>resultaten</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>afstand</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>Deze panelen konden niet worden toegevoegd: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Dit project gebruikt een nieuwer formaat voor aangepaste panelen.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>Wacht tot het filteren klaar is.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>De panelen worden opnieuw ingedeeld.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>Stel me duo&apos;s van panelen voor dit project voor: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>Deze koppeling aan het project toevoegen</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>Als het vakje niet is aangevinkt, blijft het duo bij zijn eigen laag.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>Duo&apos;s toevoegen</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>Terug naar de panelen</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Toevoegen</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>Iets anders?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>Zelf een duo samenstellen</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>Vraag het de agent</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>De lagen van het project worden gelezen…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>Afgelezen uit de koppelingen van het project. Boven wat je kiest, onder wat filtert.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>Geen duo om voor te stellen: de lagen van dit project hebben geen veld om op te kiezen of mee te filteren, of hun duo&apos;s bestaan al.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -23109,6 +23296,10 @@ Map: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Alle gefilterde lagen ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>Filter verwijderen: {names}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="364"/>

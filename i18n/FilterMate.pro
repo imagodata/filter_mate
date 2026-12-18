@@ -116,6 +116,9 @@ SOURCES = \
     ../ui/layout/native_filtering.py \
     ../ui/layout/main_action.py \
     ../ui/controllers/panel_criteria.py \
+    ../ui/controllers/panel_duos.py \
+    ../ui/controllers/ready_duos.py \
+    ../ui/widgets/ready_duos_page.py \
     ../ui/controllers/raster_figures.py \
     ../ui/controllers/target_counts.py \
     ../ui/controllers/panel_actions.py \

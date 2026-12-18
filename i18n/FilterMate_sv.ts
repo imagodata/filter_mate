@@ -13968,6 +13968,14 @@ Objekt: {2:,}</translation>
         <source>enabled</source>
         <translation>aktiverad</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Ångrat: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Gjort om: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -16287,6 +16295,26 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>Den här panelen redigeras: klicka först på ”Klar”.</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>Lägg till paneler</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>panelernas filter</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>inget val</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Ångrat: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Gjort om: {}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="288"/>
@@ -20634,6 +20662,165 @@ Den kommer från {1}, kontrolleras mot sin SHA-256 och hamnar i din QGIS-profil.
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>Välj</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>I siffror</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>Jämför med helheten</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Kort</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Resultat</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (medelvärde)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} per {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>Nycklar {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>Nyckel {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>Ingen nyckel: efter avstånd</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>Gissad koppling: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>Gissade kopplingar: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>Ingen koppling till något annat lager</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, i {} duor</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} runt det som behålls i {}</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: kort</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} i närheten</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>val</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>siffror</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>jämförelse</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>kort</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>resultat</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>avstånd</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>Dessa paneler kunde inte läggas till: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Projektet använder ett nyare format för egna paneler.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>Vänta tills filtreringen är klar.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>Panelerna ordnas om.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>Föreslå duor av paneler för det här projektet: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>Lägg till den här kopplingen i projektet</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>Utan bockning håller sig duon till sitt eget lager.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>Lägg till duor</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>Tillbaka till panelerna</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Lägg till</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>Något annat?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>Bygg en för hand</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>Fråga agenten</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>Läser projektets lager…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>Utläst ur projektets kopplingar. Överst det du väljer, nedtill det som filtrerar.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>Inga duor att föreslå: projektets lager har inget fält att välja eller filtrera med, eller så finns deras duor redan.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -23109,6 +23296,10 @@ Mapp: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Alla filtrerade lager ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>Ta bort filter: {names}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="364"/>

@@ -13968,6 +13968,14 @@ Features: {2:,}</source>
         <source>enabled</source>
         <translation>ነቅቷል</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>ተቀልብሷል፦ {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>እንደገና ተከናውኗል፦ {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -16287,6 +16295,26 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>ይህ ፓነል እየተስተካከለ ነው፤ መጀመሪያ «ተጠናቋል»ን ይጫኑ።</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>ፓነሎችን ጨምር</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>የፓነሎቹ ማጣሪያዎች</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>ምርጫ የለም</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>ተቀልብሷል፦ {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>እንደገና ተከናውኗል፦ {}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="288"/>
@@ -20634,6 +20662,165 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>ምረጥ</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>በቁጥሮች</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>ከጠቅላላው ጋር አወዳድር</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>ካርድ</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>ውጤቶች</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (አማካይ)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} ለእያንዳንዱ {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>ቁልፎች {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>ቁልፍ {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>ቁልፍ የለም፦ በርቀት</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>የተገመተ ግንኙነት፦ {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>የተገመቱ ግንኙነቶች፦ {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>ከሌላ ንብርብር ጋር ግንኙነት የለም</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}፣ በ{} ዱኦዎች ውስጥ</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} — በ{} ውስጥ በተያዘው ዙሪያ</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}፦ ካርዶች</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>በአቅራቢያ ያለ {}</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>ምርጫ</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>ቁጥሮች</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>ንጽጽር</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>ካርድ</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>ውጤቶች</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>ርቀት</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>እነዚህ ፓነሎች መጨመር አልቻሉም፦ {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>ይህ ፕሮጀክት አዲስ የብጁ ፓነል ቅርጸት ይጠቀማል።</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>ማጣራቱ እስኪጨርስ ይጠብቁ።</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>ፓነሎቹ እንደገና እየተደረደሩ ነው።</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>ለዚህ ፕሮጀክት የፓነሎች ዱኦዎችን ጠቁመኝ፦ </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>ይህን ግንኙነት ወደ ፕሮጀክቱ ጨምር</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>ምልክት ካልተደረገበት ዱኦው በራሱ ንብርብር ላይ ብቻ ይቆያል።</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>ዱኦዎችን ጨምር</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>ወደ ፓነሎች ተመለስ</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>ጨምር</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>ሌላ ነገር?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>አንዱን በእጅ ገንባ</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>ወኪሉን ጠይቅ</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>የፕሮጀክቱን ንብርብሮች በማንበብ ላይ…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>ከፕሮጀክቱ ግንኙነቶች የተነበቡ። ከላይ የሚመርጡት፤ ከታች የሚያጣራው።</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>የሚቀርብ ዱኦ የለም፦ የዚህ ፕሮጀክት ንብርብሮች ለመምረጥ ወይም ለማጣራት የሚሆን መስክ የላቸውም፤ ወይም ዱኦዎቻቸው አስቀድሞ አሉ።</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -23109,6 +23296,10 @@ Folder: {6}</source>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>ሁሉም የተጣሩ ንጣፎች ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>ማጣሪያ አስወግድ፦ {names}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="364"/>

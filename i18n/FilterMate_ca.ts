@@ -13968,6 +13968,14 @@ Entitats: {2:,}</translation>
         <source>enabled</source>
         <translation>activat</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Desfet: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Refet: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -16287,6 +16295,26 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>Aquest plafó s'està editant: feu clic primer a «Finalitza».</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>Afegeix panells</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>filtres dels panells</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>cap elecció</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Desfet: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Refet: {}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="288"/>
@@ -20634,6 +20662,165 @@ Vé de {1}, es comprova amb el seu SHA-256 i va al vostre perfil del QGIS. Despr
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>Tria</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>En xifres</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>Comparat amb el conjunt</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Fitxa</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Resultats</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (mitjana)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} per {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>Claus {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>Clau {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>Sense clau: per distància</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>Enllaç suposat: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>Enllaços suposats: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>Cap enllaç amb una altra capa</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, en {} duos</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} al voltant del que es conserva a {}</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: fitxes</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} a prop</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>elecció</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>xifres</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>comparació</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>fitxa</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>resultats</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>distància</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>No s&apos;han pogut afegir aquests panells: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Aquest projecte utilitza un format de panells personalitzats més recent.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>Espereu que acabi el filtratge.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>Els panells s&apos;estan reorganitzant.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>Proposa&apos;m duos de panells per a aquest projecte: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>Afegeix aquest enllaç al projecte</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>Si no està marcada, el duo es limita a la seva pròpia capa.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>Afegeix duos</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>Torna als panells</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Afegeix</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>Alguna altra cosa?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>Munta'n un a mà</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>Demana-ho a l&apos;agent</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>S'estan llegint les capes del projecte…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>Llegits dels enllaços del projecte. A dalt, allò que trieu; a baix, allò que filtra.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>Cap duo per proposar: les capes d'aquest projecte no tenen cap camp per triar ni per filtrar, o els seus duos ja hi són.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -23109,6 +23296,10 @@ Carpeta: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Totes les capes filtrades ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>Elimina el filtre: {names}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="364"/>
