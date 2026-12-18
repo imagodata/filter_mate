@@ -72,6 +72,27 @@ def test_the_name_of_a_card_is_kept_with_its_row():
     assert "card" not in read(dict(_row(1), card=3)) and "card" not in read(_row(1))
 
 
+def test_a_code_is_not_the_title_of_a_card():
+    """2026-12-18: an agent named its cards « a », « b », « c », and the letter stood above the figures."""
+    assert [model.card_title(name) for name in ("a", "C", "1", "12", " b ", "", None)] == [""] * 7
+    for name in ("In figures", "CO2", "ab", "Été", "a b", "2026", "A7", "Q1", "100", "é", "水", "Ω"):
+        assert model.card_title(name) == name
+
+
+def test_a_card_named_by_a_code_has_the_title_of_what_it_holds(show):
+    rows = _figures(3, card="c") + [_row(4, "range", title="Rating", card="b", field="n", minimum=0, maximum=5),
+                                    _row(5, title="Places", card="b")]
+    tab = show(rows)
+    figures, mixed = _column(tab)
+    assert figures.title() == "In figures" and figures.accessibleName() == "In figures"
+    assert [tab.control(f"m1.w{n}").name.text() for n in range(1, 4)] == ["n1", "n2", "n3"]
+    assert mixed.title() == "" and mixed.accessibleName() == "Rating, Places"  # its widgets say what they are
+    assert figures.isAncestorOf(tab.control("m1.w3")) and mixed.isAncestorOf(tab.control("m1.w5"))
+    assert [name for name, _holder in tab.jump_rows()] == ["In figures", "Rating, Places"]
+    tab.set_module(_panel(rows))
+    assert _column(tab) == [figures, mixed]  # asked again, the same cards
+
+
 def test_figures_of_one_card_stand_under_its_name_in_two_columns(show):
     tab = show(_figures() + [_row(5, "range", title="Rating", field="n", minimum=0, maximum=5)])
     card, rating = _column(tab)

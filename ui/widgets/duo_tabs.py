@@ -5,6 +5,11 @@ It is a rail of sections (ui/widgets/section_rail.py) whose chips stand for what
 they are dragged, dropped on and right-clicked in the same way. AGENT, EXPORTING and the two buttons keep their place
 whatever the number of panels; the tabs share the room between them, and the list names those without any.
 
+More names than room: they move along the row (18/12/2026), by the wheel over it or by « ‹ » and « › », which are
+there only then, and only when the two of them cost nothing of what the row shows without them: the open name whole,
+the sections of FilterMate in their place. Else the row is as before, the list has the others. The row shows the open
+tab each time another one opens; moved by the user, it shows the names asked for, the open one or not, until then.
+
 With the two halves of the dock chosen separately, it lists the panels above, and a second row, over the lower half,
 those below (``serve_half``): its tabs only, and the list when some of them have no room.
 """
@@ -28,10 +33,19 @@ NAME_MOST = 150  # px: the widest a tab that is not open gets, longer names are 
 NAME_LEAST = 56  # px: what a narrow dock leaves the open tab
 PADDING = 10  # px on each side of the name, as in mockup.qss
 BADGE = 16  # px: the disc with the number of criteria
+STEP = 16  # px: « ‹ » and « › »
+NOTCH = 120  # a turn of the wheel, in the eighths of a degree Qt counts: one name
 
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("DockChrome", text)
+
+
+def _step_tip(forth: bool) -> str:
+    """The words of the buttons beside a list (ui/widgets/pick_control.py): nothing more to translate."""
+    if forth:
+        return QCoreApplication.translate("AgentWidgets", "Next")
+    return QCoreApplication.translate("AgentWidgets", "Previous")
 
 
 def _plain(name: str) -> str:
@@ -93,6 +107,14 @@ def _tabs_class():
             self._halved = False  # each half is chosen separately: EXPLORING and FILTERING have their own icons
             self._elsewhere: List[Tuple[str, str]] = []  # the panels of the other half, while its row is hidden
             self._chain: Any = None  # (whether the halves open together, what parts them or puts them together)
+            self._first = 0  # how many tabs of custom panels the names were moved by
+            self._roamed = False  # by the user: the open tab may be out of the row, until another one opens
+            self._target: Optional[str] = None  # the tab the row was laid out for
+            self._before: List[str] = []  # the tabs left out on each side of those shown
+            self._after: List[str] = []
+            self._stepped = False  # « ‹ » and « › » have room
+            self._turned = 0  # what the wheel turned of a name not moved yet
+            self._steps: List[Any] = []
             super().__init__(*args, **options)
             self.setObjectName("widget_duo_tabs")
             self.setFixedHeight(ROW_HEIGHT)
@@ -111,6 +133,17 @@ def _tabs_class():
             self.left_creating: Any = None  # called when another section opens under that page
             self.on_theme: Any = None  # called once its icons took the colours of another theme
             self._create.clicked.connect(self._on_create)
+            for forth in (False, True):
+                button = QPushButton("›" if forth else "‹", self)
+                button.setObjectName("pushButton_duo_forth" if forth else "pushButton_duo_back")
+                button.setFixedSize(STEP, ROW_HEIGHT)
+                button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+                button.setAutoRepeat(True)
+                button.setToolTip(_step_tip(forth))
+                button.setAccessibleName(_step_tip(forth))
+                button.clicked.connect(lambda _checked=False, step=1 if forth else -1: self.scroll(step))
+                button.hide()
+                self._steps.append(button)
 
         def serve_half(self) -> None:
             """The row of the lower half: « + » and the list of them all stay in the row at the top."""
@@ -243,9 +276,7 @@ def _tabs_class():
                 widths[key] = self._chips[key].name_width(text) + 22 if text else SQUARE
             room = self.width() if self._measured else 10 ** 6
             room -= sum(widths.values()) + GAP * len(fixed) + (0 if self._below else 2 * (SQUARE + GAP))
-            shown, opened = self._share(tabs, room)
-            if self._below and len(shown) < len(tabs):
-                shown, opened = self._share(tabs, room - SQUARE - GAP)  # the list names the others
+            shown, opened = self._window(tabs, room)
             self._over = [key for key in tabs if key not in shown]
             for key, chip in self._chips.items():
                 inside = key in shown or key in fixed
@@ -261,6 +292,89 @@ def _tabs_class():
                 elif chip.isHidden():
                     chip.show()
             self._more.setVisible(bool(self._over) or not self._below)
+            for button, left_out in zip(self._steps, (self._before, self._after)):
+                button.setEnabled(bool(left_out))
+                button.setVisible(self._stepped)
+
+        def _movable(self, tabs: Sequence[str]) -> List[str]:
+            """The tabs whose names move along the row: those of custom panels. The duo of FilterMate stays."""
+            return [key for key in tabs if not self._is_native(key)]
+
+        def _window(self, tabs: Sequence[str], room: int) -> Tuple[Dict[str, int], Optional[str]]:
+            """The tabs that have a place in ``room`` with their width, and the one named first.
+
+            All of them when they have room. Else the row as it is without « ‹ » and « › » (``_share``: the open tab
+            named first, the first ones after it, the others in the list), unless the two arrows cost nothing of it:
+            then the sections of FilterMate keep their place, and the names of the custom panels move along what is
+            left, from ``_first``, with those left out on each side in ``_before`` and ``_after``."""
+            target = self._current if self._current in tabs else self._resting if self._resting in tabs else None
+            if target != self._target:
+                self._target, self._roamed = target, False  # another tab opened: the row shows it
+            self._before, self._after, self._stepped = [], [], False
+            shown, opened = self._share(tabs, room)
+            if self._below and len(shown) < len(tabs):
+                room -= SQUARE + GAP  # the list names the others
+                shown, opened = self._share(tabs, room)
+            movable = self._movable(tabs)
+            natives = [key for key in tabs if key not in movable]
+            # The name the row would not cut for two arrows: the open one, else the first one it shows
+            kept = opened if opened in movable else next((key for key in movable if key in shown), None)
+            names = room - 2 * (STEP + GAP) - sum(shown.get(key, 0) + GAP for key in natives)
+            if (all(key in shown for key in movable) or any(key not in shown for key in natives)
+                    or names < max(NAME_LEAST, shown[kept] if kept else 0)):
+                self._first, self._roamed = 0, False
+                return shown, opened
+            self._stepped = True
+            widths = {key: shown[key] if key == opened else min(self._wanted(key), NAME_MOST) for key in movable}
+            first = max(0, min(self._first, len(movable) - 1))
+            if opened in movable and not self._roamed:  # the open tab is in the row, with those before it
+                index = movable.index(opened)
+                first = min(first, index)
+                while first < index and index >= first + self._run(movable, first, names, widths):
+                    first += 1
+            while first > 0 and first - 1 + self._run(movable, first - 1, names, widths) == len(movable):
+                first -= 1  # room after the last one: the names before come back
+            run = movable[first:first + self._run(movable, first, names, widths)]
+            self._first, self._before, self._after = first, movable[:first], movable[first + len(run):]
+            placed = {key: shown[key] for key in natives}
+            placed.update({key: min(widths[key], names) if key == run[0] else widths[key] for key in run})
+            return placed, opened
+
+        @staticmethod
+        def _run(movable: Sequence[str], first: int, room: int, widths: Mapping[str, int]) -> int:
+            """How many names have a place in ``room`` from ``first``: that one cut to it, the next ones whole."""
+            count = 0
+            for key in movable[first:]:
+                wanted = widths[key] if count else min(widths[key], room)
+                if wanted > room:
+                    break
+                count, room = count + 1, room - wanted - GAP
+            return count
+
+        def scroll(self, step: int) -> bool:
+            """The names move by one tab: ``step`` 1 for the next ones, -1 for those before. False when there is none
+            that way."""
+            if not (self._after if step > 0 else self._before):
+                return False
+            self._first = max(0, self._first + (1 if step > 0 else -1))
+            self._roamed = True
+            self._fit_chips()
+            return True
+
+        def wheelEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+            if not (self._before or self._after):
+                self._turned = 0
+                return super().wheelEvent(event)
+            turn = event.angleDelta().y() or event.angleDelta().x()
+            if not turn or (turn > 0) != (self._turned > 0):
+                self._turned = 0  # turned back, or another turn begins
+            self._turned += turn
+            while abs(self._turned) >= NOTCH:  # a touchpad sends a notch in many events
+                forth = self._turned < 0
+                self._turned += NOTCH if forth else -NOTCH
+                if not self.scroll(1 if forth else -1):
+                    self._turned = 0
+            event.accept()  # at an end too: what is under the row does not move for it
 
         def _share(self, tabs: Sequence[str], room: int) -> Tuple[Dict[str, int], Optional[str]]:
             """The tabs that have a place in ``room`` with their width, and the one named first. Each half chosen
@@ -324,6 +438,8 @@ def _tabs_class():
                 if key == AGENT or self._is_tab(key):
                     self._row.addWidget(self._chips[key])
             self._row.addStretch(1)
+            for button in self._steps:
+                self._row.addWidget(button)
             for key in self._order:
                 if key in FIXED and key != AGENT:
                     self._row.addWidget(self._chips[key])
@@ -346,7 +462,7 @@ def _tabs_class():
                 action.setObjectName("action_duo_" + key)
                 action.setCheckable(True)
                 action.setChecked(key == self._current)
-                action.triggered.connect(lambda _checked=False, chosen=key: self._on_clicked(chosen))
+                action.triggered.connect(lambda _checked=False, chosen=key: self._from_list(chosen))
             if tabs and self._elsewhere:
                 menu.addSeparator()
             for key, name in self._elsewhere:
@@ -370,6 +486,11 @@ def _tabs_class():
                 action.triggered.connect(lambda checked=False: self._chain[1](not checked))
             return menu
 
+        def _from_list(self, key: str) -> None:
+            """Chosen in the list: the row shows its tab, the open one too when the names were moved away from it."""
+            self._roamed = False
+            self._on_clicked(key)
+
         def _show_more(self) -> None:
             menu = self.more_menu()
             menu.aboutToHide.connect(menu.deleteLater)
@@ -378,6 +499,12 @@ def _tabs_class():
             menu.popup(self._more.mapToGlobal(QPoint(0, self._more.height())))
 
         # --- dragged ------------------------------------------------------------------------
+
+        def _dropped_at(self, shown: Sequence[str], visible: Sequence[str], at: int) -> int:
+            """After the last name the row shows, a tab is dropped after that one: not behind those left out."""
+            if at and self._is_tab(visible[at - 1]) and (at == len(visible) or not self._is_tab(visible[at])):
+                return shown.index(visible[at - 1]) + 1
+            return super()._dropped_at(shown, visible, at)
 
         def move(self, key: str, index: int) -> bool:
             """Only the tabs of custom panels change places: the other buttons keep theirs."""

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, List, NamedTuple, Optional, Sequence, Tuple
 
-from qgis.PyQt.QtCore import QSize, Qt
+from qgis.PyQt.QtCore import QCoreApplication, QSize, Qt
 from qgis.PyQt.QtWidgets import QGridLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from ...core.modules import kinds, model
@@ -20,6 +20,14 @@ from .row_card import RowCard, layer_icon, layer_name
 TILE = 92  # px: the least a figure and its name take
 MOST_TILES = 3
 LINE_GAP = 6  # px between two lists
+
+
+def _unnamed(members: Sequence[Any]) -> str:
+    """The title of a card named by a code (``model.card_title``): what the cards of figures of « + » are called,
+    and nothing for the others, whose widgets say what they are."""
+    if members and all(member.tile for member in members):
+        return QCoreApplication.translate("ReadyDuos", "In figures")
+    return ""
 
 
 class Member(NamedTuple):
@@ -83,7 +91,8 @@ class SharedCard(RowCard):
         self.members: Tuple[Member, ...] = tuple(members)
         self.setObjectName("groupBox_module_card_" + self.members[0].row_id.replace(".", "_"))
         self.setTitle(name)
-        self.setAccessibleName(name)
+        # Without a title, the names of its widgets say what it is to who does not see it
+        self.setAccessibleName(name or ", ".join(member.name for member in self.members if member.name))
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
@@ -213,7 +222,8 @@ class SharedCards:
                 row = tab._rows.get(row_id, {})
                 joined = bool(row) and self._may_join(row_id)
                 rows.append({"id": row_id, "card": row.get("card", "") if joined else ""})
-        return [(name, [self._member(row_id) for row_id in ids]) for name, ids in model.shared_cards(rows)]
+        cards = [(name, [self._member(row_id) for row_id in ids]) for name, ids in model.shared_cards(rows)]
+        return [(model.card_title(name) or _unnamed(members), members) for name, members in cards]
 
     def _may_join(self, row_id: str) -> bool:
         button, control, _error, holder = self._tab._views[row_id]

@@ -9,15 +9,22 @@ predicate and a buffer. A table without geometry leads to the layer of the map l
 
 EXPLORING reads a layer again when it changes, which takes time on a large one: while neither it nor FILTERING is in
 view, it waits for one of them to open (``look``), and the clicks stay quick.
+
+Asked on 18/12/2026: « EXPLORING of another tab has to be in step with the widgets (a place chosen: EXPLORING holds
+that place) ». It is, whether its own button links it to the selection of the map or not (it does not by default),
+and for a panel that filters at each choice too: nothing is selected then, and EXPLORING takes the features the
+filter of the panel leaves of the layer, when they are few.
 """
 from __future__ import annotations
 
+import json
 import logging
-from typing import Any, Optional
+from typing import Any, List, Optional
 
-from qgis.core import QgsProject, QgsVectorLayer
+from qgis.core import QgsFeatureRequest, QgsProject, QgsVectorLayer
 from qgis.PyQt.QtCore import QObject, QTimer
 
+from ...core.modules import apply_plan, model
 from ..layout.action_context import section_open
 
 logger = logging.getLogger("FilterMate.Modules")
@@ -25,6 +32,7 @@ logger = logging.getLogger("FilterMate.Modules")
 FOLLOW_MS = 200  # several values ticked in a row are followed once
 AGAIN_MS = 400  # a filter runs, or a layer is being changed: asked again a moment later
 MOST_AGAIN = 50
+MOST_KEPT = 200  # the features a filter of a panel leaves that EXPLORING takes as chosen; beyond, it shows the layer
 TREE = ["QGIS", "LAYER_TREE_VIEW"]
 
 
@@ -43,6 +51,7 @@ class ChoiceFollower(QObject):
         self._panels, self._dock = panels, panels._dock
         self._asked = ("", "")  # (host id, layer id) of the last choice
         self._owed = ""  # the layer EXPLORING and FILTERING have not taken yet
+        self._host = ""  # the panel it was chosen in
         self._given = ""  # the layer whose choice they hold: taken back in the panel, it is taken back there
         self._tries = 0
         self._timer, self._again = QTimer(self), QTimer(self)
@@ -55,7 +64,7 @@ class ChoiceFollower(QObject):
         """Another project, or the plugin unloads."""
         self._timer.stop()
         self._again.stop()
-        self._asked, self._owed, self._given = ("", ""), "", ""
+        self._asked, self._owed, self._host, self._given = ("", ""), "", "", ""
 
     def chosen(self, host_id: str, layer_id: str) -> None:
         """The user chose something in a widget of ``host_id`` that reads ``layer_id``."""
@@ -88,7 +97,7 @@ class ChoiceFollower(QObject):
                 if isinstance(active, QgsVectorLayer) and active.isEditable():
                     return  # the tools of QGIS are drawing in it
                 self._activate(iface, layer)
-            self._owed, self._tries = layer.id(), 0
+            self._owed, self._host, self._tries = layer.id(), self._asked[0], 0
             self.look()
         except (RuntimeError, AttributeError, TypeError):
             logger.debug("The active layer did not follow the choice", exc_info=True)
@@ -117,8 +126,11 @@ class ChoiceFollower(QObject):
                 return
             if not any(section_open(dock, key) for key in ("exploring", "filtering")):
                 return
-            if any(getattr(dock, name, False) is True for name in (
-                    "_filtering_in_progress", "_plugin_busy", "_updating_current_layer")):
+            # A panel that filters at each choice: its pass is asked or runs, the layer is not what it will be
+            panels = self._panels
+            if panels.working() or getattr(panels, "_auto", None) or any(
+                    getattr(dock, name, False) is True for name in (
+                        "_filtering_in_progress", "_plugin_busy", "_updating_current_layer")):
                 self._tries += 1
                 if self._tries < MOST_AGAIN:
                     self._again.start()
@@ -127,6 +139,30 @@ class ChoiceFollower(QObject):
             self._hand_over(layer)
         except (RuntimeError, AttributeError, TypeError):
             logger.debug("EXPLORING did not take what was chosen", exc_info=True)
+
+    def _kept(self, layer: Any) -> List[Any]:
+        """The features of ``layer`` chosen in a panel that filters at each choice: those its filter leaves there.
+
+        Empty for a panel that waits for Filter (the map holds its selection), one that chooses nothing in this
+        layer (the filter it has is not from here), a layer that is slow to read, or more features than EXPLORING
+        would list as chosen.
+        """
+        host, read = self._host, getattr(self._panels, "modules", None)
+        try:
+            module = next((item for item in read() if model.section_key(item["id"]) == host), None) if read else None
+            if module is None or not module.get("auto"):
+                return []
+            from ...adapters.qgis.source_capability_probe import counts_cheaply
+            if layer.id() not in apply_plan.plan(module, json.dumps, json.dumps).conditions:
+                return []
+            if not counts_cheaply(layer):
+                return []
+            # Read, not counted: the count of a GeoPackage may be the one of the layer without its filter
+            found = list(layer.getFeatures(QgsFeatureRequest().setLimit(MOST_KEPT + 1)))
+        except Exception:  # noqa: BLE001 - a panel that cannot be read hands nothing over
+            logger.debug("What the panel left of the layer was not read", exc_info=True)
+            return []
+        return found if len(found) <= MOST_KEPT else []
 
     def _hand_over(self, layer: Any) -> None:
         from .selection_modes import group_for_count, select_quietly
@@ -137,17 +173,26 @@ class ChoiceFollower(QObject):
             dock.current_layer_changed(layer, manual_change=True)
             if _id(dock.current_layer) != layer.id():
                 return  # a layer FilterMate does not filter
-        if not ids and self._given != layer.id():
+        # Nothing selected: the panel may have filtered the layer by what was chosen instead
+        kept = self._kept(layer) if features and not ids else []
+        count = len(kept) or len(ids)
+        if not count and self._given != layer.id():
             return  # nothing chosen, and what EXPLORING shows is not from here
         if features and sorted(layer.selectedFeatureIds()) != sorted(ids):
             select_quietly(layer, ids)  # EXPLORING selected what it showed of the layer before
         explorer = getattr(dock, "_exploring_ctrl", None)
-        if explorer is None or not dock.pushButton_checkable_exploring_selecting.isChecked():
-            return  # the user keeps the map and EXPLORING apart
+        if explorer is None:
+            return
+        # Whether the button of EXPLORING links it to the selection of the map or not: what is chosen in a widget
+        # is chosen in FilterMate, and EXPLORING holds it.
         group = dock.current_exploring_groupbox
-        explorer._sync_widgets_from_qgis_selection(group="multiple_selection" if not ids else group_for_count(
-            "single_selection" if group == "custom_selection" else group, len(ids)))
-        self._given = layer.id() if ids else ""
+        group = "multiple_selection" if not count else group_for_count(
+            "single_selection" if group == "custom_selection" else group, count)
+        if kept:
+            explorer._sync_widgets_from_qgis_selection(kept, group=group)
+        else:
+            explorer._sync_widgets_from_qgis_selection(group=group)
+        self._given = layer.id() if count else ""
         extras = getattr(dock, "_fm_native", None)
         if extras is not None:
             extras.sync()  # its card and the band say it

@@ -619,13 +619,17 @@ def _rail_class():
             shown = [name for name in self.shown_sections() if name != key]
             visible = [name for name in shown if name not in self._over]
             at = drop_index([self._chips[name].geometry().center().x() for name in visible], x)
-            # Its place among all the sections shown, those behind « » » included
-            index = shown.index(visible[at]) if at < len(visible) else (shown.index(visible[-1]) + 1 if visible else 0)
+            index = self._dropped_at(shown, visible, at)
             if source is self:
                 self.move(key, index)
             else:
                 self.dropped_in.emit(key, index)
             return True
+
+        def _dropped_at(self, shown: Sequence[str], visible: Sequence[str], at: int) -> int:
+            """The place among all the sections shown, those behind « » » included, of what is dropped before the
+            ``at``-th one of those ``visible``."""
+            return shown.index(visible[at]) if at < len(visible) else (shown.index(visible[-1]) + 1 if visible else 0)
 
     return SectionRail
 

@@ -4,6 +4,20 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The names of the panels move along the row of tabs. With more panels than the dock has room for, "‹" and "›"
+  stand at the right of the tabs, and the wheel over the row does the same: one name at a time, without opening
+  anything, the button of the duo of FilterMate staying where it is. The row shows the open tab each time another
+  one opens, with those before it; chosen again in the list, it comes back to it. The two arrows never cost the open
+  tab a letter of its name: in a dock too narrow for them, the row is as before and the list names the others. A
+  tab dropped after the last name shown goes after that one, not behind those the row leaves out.
+- EXPLORING follows what is chosen in a widget of a panel, whether its own button links it to the map or not: a
+  place picked in a list, a bar of a chart, a row of the results, and the tab of EXPLORING shows that feature and
+  its layer. In a panel that filters at each choice, where nothing is selected, it takes the features the filter
+  left (up to 200).
+- A card of several widgets named by a code ("a", "c": what an agent wrote for cards it had no name for) is titled
+  "In figures" when it holds figures, and by nothing else: the letter stood as its title.
+- The results of a panel no longer show the field of their names a second time when it is listed among their
+  columns.
 - The window of panels has two tabs. "Dashboard" is the window as it was. "Relations" draws what the panels of the
   project read: each pair of panels across the map, the upper one at the left and the lower one at the right, and
   between them the layers in a column, each under the one it is linked to, with its features, the fields read and the
