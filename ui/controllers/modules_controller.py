@@ -1111,8 +1111,9 @@ class ModulesController(QObject):
         from ...adapters.modules import runner
         from ...adapters.public_api import operations
         # What PanelPass.start and run_native_filter refuse too (an operation of the API, a server filter prepared)
-        # and between the two passes of a duo, that one of another panel would part
-        if (self._feedback is not None or self._duos.running or self._filtering_busy()
+        # and between the two passes of a duo, that one of another panel would part; nor while a click on the map is
+        # heard, the loop of Qt turning (a remote cloud read): the pass would write the filter of the cloud read
+        if (self._feedback is not None or self._duos.running or self._margin.reading or self._filtering_busy()
                 or operations.busy_reason()):
             self._auto_timer.start(AUTO_RETRY_MS)
             return
