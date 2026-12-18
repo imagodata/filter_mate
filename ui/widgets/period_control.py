@@ -182,6 +182,14 @@ class DayEdit(QDateEdit):
             self.setDate(day)
             self.blockSignals(False)
 
+    def stepBy(self, steps: int) -> None:  # noqa: N802 - Qt name
+        """From « — », a step of the keyboard goes to today: the day after the one that stands for none would be
+        written in the filter, in the year 100."""
+        if self.date() != self.NONE:
+            super().stepBy(steps)
+        elif steps > 0:
+            self.setDate(QDate.currentDate())
+
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
         """Its calendar opens on this month while no day is shown, not on the year 100."""
         if event.type() == QEvent.Type.Show and self.date() == self.NONE:

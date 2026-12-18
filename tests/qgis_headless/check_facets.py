@@ -369,6 +369,114 @@ def edges():
           and covered == [False, False] and "texts" not in asked, (covered, asked))
 
 
+def apart():
+    """Panels that do not work together count the choices of one another, each as its own duo reads them."""
+    from filter_mate.adapters.agent import agent_widgets
+    from filter_mate.adapters.modules import links
+    from filter_mate.ui.controllers.panel_facets import PanelFacets, condition
+    project = QgsProject.instance()
+    project.clear()
+    links.forget()
+    places = memory("places", ("id:integer", "type:string(20)"), [dict(id=k, type=TYPES[k % 3]) for k in range(1, 13)])
+    visits = memory("visits", ("id:integer", "place:integer", "status:string(20)"),
+                    [dict(id=k, place=1 + k % 8, status=STATUS[k % 3]) for k in range(1, 21)])
+    project.addMapLayers([places, visits])
+    related(places, "id", visits, "place")
+    p, v = places.id(), visits.id()
+    done = {feature.id() for feature in visits.getFeatures() if feature["status"] == "done"}
+    visited = {feature["place"] for feature in visits.getFeatures() if feature["status"] == "done"}
+    with_done = {feature.id() for feature in places.getFeatures() if feature["id"] in visited}
+
+    class Loose(Panels):
+        """Panels that open alone, or in the pairs given."""
+
+        def __init__(self, tabs, pairs=()):
+            self._driver, self._project, self._duos = self.Driver(), QgsProject.instance(), self
+            self.tabs, self.applied = {name: Tab(rows) for name, rows in tabs.items()}, {name: {} for name in tabs}
+            self.pairs = [list(pair) for pair in pairs]
+
+        def of(self, name, _modules=None):
+            return next((pair for pair in self.pairs if name in pair), [name])
+
+    def stat(name, layer):
+        return dict(id=name, kind="stat", layer_id=layer, field="", on=True, aggregate="count")
+
+    def status(*chosen):
+        return dict(id="w9", kind="values", layer_id=v, field="status", on=True, values=list(STATUS), chosen=list(chosen))
+
+    def read(facets, name):
+        facets.turn()
+        return facets.of(f"module_{name}")
+
+    # the first panel is about the visits, the second about the places: a status chosen in the second hides the places without such a visit
+    panels = Loose({UP: [stat("w1", v), stat("w2", v), stat("w3", p)], LOW: [stat("w1", p), stat("w2", p), status("done")]})
+    facets = PanelFacets(panels)
+    seen, own = read(facets, UP), read(facets, LOW)
+    check("a panel about the places hides those without the visit chosen, and the other panel counts them so",
+          own.kept(p) == with_done and seen.kept(p) == with_done and seen.kept(v) == done and 0 < len(with_done) < 12,
+          (seen.kept(p), own.kept(p), with_done))
+    check("its choice waits for Filter, and selects in the other panel too", seen.chosen(p) == with_done
+          and seen.chosen(v) == done, (seen.chosen(p), seen.chosen(v)))
+    steps, left = facets.links_of(LOW)
+    check("its Filter writes the places kept", [step.layer_id for step in steps] == [p] and not left, (steps, left))
+    asked = condition(visits, "status", ("done",))
+    visits.setSubsetString(asked)
+    places.setSubsetString(steps[0].condition)
+    panels.applied[LOW] = {v: {"conditions": [asked], "print": "", "spatial": False},
+                           p: {"conditions": [steps[0].condition], "print": "", "spatial": False}}
+    panels._driver.changes += 1
+    seen = read(facets, UP)
+    check("once written, the other panel counts the same places and visits, and nothing waits",
+          seen.kept(p) == with_done and seen.kept(v) == done and seen.chosen(p) is None
+          and seen.features(UP, panels.tabs[UP].rows[2]) == (len(with_done), 12),
+          (seen.kept(p), seen.chosen(p), seen.features(UP, panels.tabs[UP].rows[2])))
+    for layer in (places, visits):
+        layer.setSubsetString("")
+
+    # The other way round: the second is about the visits, and hides no place; the first panel, about the places, shows them all
+    panels = Loose({UP: [stat("w1", p), stat("w2", p), stat("w3", v)], LOW: [stat("w1", v), stat("w2", v), status("done")]})
+    facets = PanelFacets(panels)
+    seen = read(facets, UP)
+    steps, left = facets.links_of(LOW)
+    check("a panel about the visits hides no place, and the other panel counts them all",
+          seen.kept(p) is None and seen.kept(v) == done and steps == [] and not left
+          and seen.features(UP, panels.tabs[UP].rows[0]) == (12, 12), (seen.kept(p), steps))
+
+    # A zone of another panel that waits for Filter: QGIS alone says what it leaves
+    zone = dict(id="z1", kind="spatial", layer_id=p, on=True, mode="multiple", key="id", chosen=[1, 2], targets=[v])
+    panels = Loose({UP: [stat("w1", p), stat("w2", v)], LOW: [stat("w1", p), zone]})
+    facets = PanelFacets(panels)
+    check("a zone of another panel that waits for Filter leaves the reading to QGIS", read(facets, UP) is None
+          and agent_widgets.widget_layer(zone) is not None)
+    panels.applied[LOW] = {v: {"conditions": ['"place" IN (1, 2)'], "print": "", "spatial": True}}
+    seen = read(facets, UP)
+    check("once the zone filters, the other panel counts what its filter leaves",
+          seen is not None and seen.kept(p) is None and seen.kept(v) is None)
+
+    # A choice of another panel that cannot be counted here: what that panel wrote stays in the filters
+    bars = dict(id="w8", kind="chart", layer_id=v, field="status", on=True, mode="categories", scope="extent")
+    panels = Loose({UP: [stat("w1", p), stat("w2", v)], LOW: [stat("w1", p), stat("w2", p), bars, status("done")]})
+    panels.tabs[LOW].shown = {"w8": dict(values=["done"])}
+    kept = condition(places, "id", tuple(sorted(visited)))
+    places.setSubsetString(kept)
+    panels.applied[LOW] = {p: {"conditions": [kept], "print": "", "spatial": False}}
+    facets = PanelFacets(panels)
+    seen = read(facets, UP)
+    check("the bars of another panel over the map extent are not counted, and what that panel wrote stays",
+          seen is not None and seen.kept(v) is None and seen.features(UP, panels.tabs[UP].rows[0]) == (
+              len(with_done), len(with_done)), seen and seen.features(UP, panels.tabs[UP].rows[0]))
+    places.setSubsetString("")
+
+    # What was read last, for a panel that has changed mates since
+    panels = Loose({UP: [stat("w1", p)], LOW: [stat("w1", v), status("done")]})
+    facets = PanelFacets(panels)
+    read(facets, UP)
+    panels.pairs = [[UP, LOW]]
+    together = read(facets, UP)
+    facets.turn()
+    check("what was read last is of the panel with the mate it has now", facets.known(f"module_{UP}") is together)
+
+
 def choosers():
     """The widgets that choose one feature, or show it: the keys they refuse, what they write, what they show."""
     from qgis.PyQt.QtCore import QDateTime, Qt
@@ -525,7 +633,7 @@ if __name__ == "__main__":
             run(name, ending)
         except Exception:
             check(f"{name}: no error", False, traceback.format_exc()[-1500:])
-    for one in (edges, choosers, speed):
+    for one in (edges, apart, choosers, speed):
         try:
             one()
         except Exception:

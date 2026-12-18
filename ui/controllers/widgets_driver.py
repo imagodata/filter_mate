@@ -75,6 +75,7 @@ class WidgetsDriver(QObject):
         self.shares = lambda host_id: False  # a panel: what is chosen in one counts in all of them
         self._mates = {}  # host id -> the host it makes a duo with: their choices select together (``set_mates``)
         self._waiting = set()
+        self._quiet = False  # a selection written for no panel in particular: none follows it (``_select_others``)
         self._closed = False
         self._stat_timer = QTimer(self)
         self._stat_timer.setSingleShot(True)
@@ -247,7 +248,7 @@ class WidgetsDriver(QObject):
         except (RuntimeError, AttributeError, TypeError, ValueError):
             logger.debug("Choices could not be selected", exc_info=True)
 
-    def _select_left(self, host_id, reading, chosen_in, own=False):
+    def _select_left(self, host_id, reading, chosen_in, own=False, skip=()):
         """Select what the choices that wait for Filter leave, in each layer read with those of ``host_id``: the places
         chosen, and the visits of those places.
 
@@ -255,12 +256,13 @@ class WidgetsDriver(QObject):
             chosen_in: The layer of the widget just used: what it asks takes the place of any selection there. In the
                 others, one made by hand stays.
             own: Without a choice left in ``chosen_in``, its selection goes only when the panels made it.
+            skip: The layers left as they are.
         """
         from ...adapters.modules import chart_selection
         from ...adapters.modules.choice_selection import too_many
         for layer_id in reading.layers:
             layer = self._layers.get(layer_id)
-            if layer is None or too_many(layer):
+            if layer is None or layer_id in skip or too_many(layer):
                 continue
             try:
                 ids = reading.chosen(layer_id)
@@ -289,14 +291,31 @@ class WidgetsDriver(QObject):
                 self._select_chart(layer, "", host_id, chart_selection.select)
                 self._others_timer.start()
 
+    def reselect(self):
+        """A panel that filters by itself chose, or an operation changed what the layers show: what the other panels
+        still wait for is selected again, once the panels are as they will be."""
+        if not self._closed and self.facets is not None and any(self.shares(name) for name in self._hosts):
+            self._others_timer.start()
+
     def _select_others(self):
-        host_id = next((name for name in self._hosts if self.shares(name)), None)
-        if self._closed or host_id is None or self.facets is None:
+        """Select again what the panels still choose, for none of them in particular: each reading once (two panels
+        that work together have one), the first one that reads a layer says what is kept there, and no panel follows
+        the choice, which nobody made just now. A panel whose widgets read their layers by themselves is passed."""
+        if self._closed or self.facets is None:
             return
         self.facets.turn()
-        reading = self.facets.of(host_id)
-        if reading is not None:
-            self._select_left(host_id, reading, None)
+        seen, done = [], set()
+        quiet, self._quiet = self._quiet, True
+        try:
+            for host_id in [name for name in self._hosts if self.shares(name)]:
+                reading = self.facets.of(host_id)
+                if reading is None or any(reading is other for other in seen):
+                    continue
+                seen.append(reading)
+                self._select_left(host_id, reading, None, skip=done)
+                done.update(reading.layers)
+        finally:
+            self._quiet = quiet
 
     @staticmethod
     def _selected_ids(layer):
@@ -348,7 +367,7 @@ class WidgetsDriver(QObject):
         else:
             self._last_selected.pop(layer_id, None)
         self._clear_picks(layer_id, origin)
-        if origin is not None and ids:
+        if origin is not None and ids and not self._quiet:
             self.chosen.emit(host_id, layer_id)
         if token["ids"] is None:
             # QGIS need not emit when the feature IDs were already selected, but the other host's picks retire.
@@ -704,7 +723,8 @@ class WidgetsDriver(QObject):
             host.set_colors(row["id"], colors)
 
     def _picked(self, host_id, row):
-        """``{layer id: the features selected there by hand, or by another duo}``: what a comparison is about."""
+        """``{layer id: the features selected there by hand}``: what a comparison is about. What the choices of the
+        panels select is not: every panel counts it already (``_together``)."""
         from ...adapters.public_api.introspection import MAX_STAT_FEATURES
         found = {}
         for layer_id in (row["layer_id"], (row.get("per") or {}).get("layer_id")):
