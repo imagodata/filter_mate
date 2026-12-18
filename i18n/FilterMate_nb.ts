@@ -10545,6 +10545,21 @@ Slå på MCP-serveren?</translation>
         <translation>Fjern filteret for dette laget</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/target_counts.py" line="492"/>
+        <source>{count} kept</source>
+        <translation>{count} beholdt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="478"/>
+        <source>Take back the features chosen in EXPLORING</source>
+        <translation>Angre objektene som er valgt i EXPLORING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="475"/>
+        <source>Remove the filter of the source layer and of the layers to filter</source>
+        <translation>Fjern filteret fra kildelaget og fra lagene som skal filtreres</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Unfilter</source>
         <translation>Fjern filter</translation>

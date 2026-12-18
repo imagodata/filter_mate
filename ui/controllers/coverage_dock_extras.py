@@ -382,6 +382,7 @@ class CoverageDockExtras(QObject):
         host_layout.setContentsMargins(0, max(0, SPACING['fm_block'] - SPACING['fm_gap']), 0, 0)
         host_layout.setSpacing(0)
         strip = SelectionStrip(host)
+        strip.linked.connect(self._on_strip_link)
         host_layout.addWidget(strip)
         host.setVisible(False)
         layout.addWidget(host, 0)
@@ -934,6 +935,7 @@ class CoverageDockExtras(QObject):
             return
         caption, value, tooltip = content if content is not None else (self.tr("no feature selected"), '', '')
         one_colour = native is not None and native.cards is True
+        choice = None
         if one_colour and content is not None:  # with FILTERING elsewhere too, or while its rows are edited
             if self._strip_kind in builders:
                 # The relation is under it: what is chosen and what it keeps, without what it is for
@@ -942,10 +944,43 @@ class CoverageDockExtras(QObject):
                 if chosen:
                     tooltip = chosen + "\n" + tooltip  # whole: the band cuts a long one
             else:
-                caption, value = self._joined_vector()
+                choice = self._vector_choice()
+                caption, value = native.band(*choice, kept=self._say_look(choice) == 'kept')
+        if choice is None:
+            self._say_look(None)
         strip.set_content(self._strip_kind if self._strip_kind in builders and not one_colour else 'vector',
                           caption, value, tooltip)
         host.setVisible(True)
+
+    def _say_look(self, choice: Optional[tuple]) -> str:
+        """The look of the band and its link, for a vector layer with FILTERING (``choice``, of ``_vector_choice``),
+        those of the band of the panels; the look of before otherwise (a raster, a cloud, the band alone). Returns
+        the look given."""
+        strip, native = self._strip, self._native()
+        if strip is None or not hasattr(strip, 'set_state'):
+            return ''
+        if choice is None or native is None or not strip.is_joined():
+            strip.set_state('')
+            strip.set_link('')
+            return ''
+        group, names, _count, expression = choice[:4]
+        chosen, filtered = bool(names or expression), bool(native.filtered_layers())
+        state = native.state(native.choice_key(group, names, expression), chosen, filtered)
+        strip.set_state(state)
+        from ..layout.native_duo import TAKEN_BACK
+        strip.set_link('unfilter' if filtered else 'clear' if chosen and group in TAKEN_BACK else '')
+        return state
+
+    def _on_strip_link(self, role: str) -> None:
+        """« Clear » takes the choice of EXPLORING back, « Unfilter » removes the filter (``NativeDuo``)."""
+        native = self._native()
+        if native is None:
+            return
+        if role == 'unfilter':
+            native.unfilter()
+        elif role == 'clear':
+            native.take_back()
+        self.schedule_strip()
 
     def _joined_raster(self) -> Tuple[str, str]:
         from ..widgets.selection_strip import raster_band
@@ -973,11 +1008,13 @@ class CoverageDockExtras(QObject):
         """The numbers of the layers to filter came: the band says them, nothing else is read again."""
         if self._strip is not None and self._strip_kind == 'vector' \
                 and self._safe_id(getattr(self.dockwidget, 'current_layer', None)) is not None:
-            caption, value = self._joined_vector()
+            choice = self._vector_choice()
+            caption, value = self._native().band(*choice, kept=self._say_look(choice) == 'kept')
             self._strip.set_content('vector', caption, value, self.tr("Source geometry: the features selected in EXPLORING"))
 
-    def _joined_vector(self) -> Tuple[str, str]:
-        """The features chosen, by the names their lists show, and what they keep of the layers to filter."""
+    def _vector_choice(self) -> tuple:
+        """``(group, names, count, expression, layer name)`` of the choice of EXPLORING: the names the lists show of the
+        features chosen, how many they are (None when unknown), the expression that chooses them."""
         dw = self.dockwidget
         layer, group = dw.current_layer, getattr(dw, 'current_exploring_groupbox', '') or ''
         count, has_expression = self._vector_selection_count(layer.id(), group)
@@ -997,7 +1034,7 @@ class CoverageDockExtras(QObject):
             expression = exploring['CUSTOM_SELECTION_EXPRESSION']['WIDGET'].expression().strip()
             if not is_filter_expression(expression):  # a field alone: nothing is chosen with it
                 count, expression = None, ''
-        return self._native().band(group, names, count, expression, layer.name())
+        return group, names, count, expression, layer.name()
 
     def _vector_strip(self) -> Optional[Tuple[str, str, str]]:
         from ..widgets.selection_strip import vector_strip_value

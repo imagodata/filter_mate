@@ -10545,6 +10545,21 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>이 레이어의 필터 제거</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/target_counts.py" line="492"/>
+        <source>{count} kept</source>
+        <translation>{count} 유지됨</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="478"/>
+        <source>Take back the features chosen in EXPLORING</source>
+        <translation>EXPLORING에서 선택한 피처 취소</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="475"/>
+        <source>Remove the filter of the source layer and of the layers to filter</source>
+        <translation>원본 레이어와 필터링할 레이어의 필터 해제</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Unfilter</source>
         <translation>필터 해제</translation>

@@ -456,17 +456,19 @@ class TargetCounts(QObject):
             said[layer_id] = _tr("{count} shown").format(count=number(count)) if count is not None else ""
         return said
 
-    def total(self) -> str:
-        """« 33 matching » (what Filter keeps, adds or takes away), for all the layers to filter; "" while one of them
-        has no number. Not « chosen »: the band says the features chosen next to it."""
+    def total(self, kept: Optional[bool] = None) -> str:
+        """« 33 matching » (what Filter keeps, adds or takes away), for all the layers to filter, then « 33 kept » once
+        they are filtered by it (the verbs of the band of the panels, 18/12/2026); "" while one of them has no number.
+        Not « chosen »: the band says the features chosen next to it. ``kept``: the band knows the layers hold the
+        filter of the choice (``NativeDuo.state``); None: while the choice waits, as the numbers read it."""
         if self._key is None or not self._found:
             return ""
         counts = [match.count for match in self._found.values()]
-        if self.pending():
+        if (self.pending() if kept is None else not kept):
             return "" if None in counts else _tr("{count} matching").format(count=number(sum(counts)))
         layers = [QgsProject.instance().mapLayer(layer_id) for layer_id in self._found]
         shown = list(self._native.shown.of([layer for layer in layers if layer is not None]).values())
-        return _tr("{count} shown").format(count=number(sum(shown))) if shown and None not in shown else ""
+        return _tr("{count} kept").format(count=number(sum(shown))) if shown and None not in shown else ""
 
     def outcomes(self) -> Dict[str, List[Tuple[str, int, int]]]:
         """``{word: [(name of a layer, the features it shows, those it would show)]}``, the active layer first.
