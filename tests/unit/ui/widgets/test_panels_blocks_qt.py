@@ -372,6 +372,26 @@ def test_the_band_of_each_block_says_its_duo_grey_at_rest_yellow_chosen_blue_fil
     assert ("drop", "module_m2", "m2.w1") in criteria.asked and ("clear", "module_m5") in criteria.asked
 
 
+def test_the_band_of_a_block_has_the_relation_of_its_duo_and_what_is_set_there_is_in_the_next_filter(blocked):
+    """The relation and the distance of the spatial filter of a duo, on a line of the band of its block as in the
+    dock; a distance just set there is written before the Filter of the window runs (ModulesController.act does the
+    same for the band of the dock)."""
+    window = _fill(blocked)
+    criteria, events = blocked.criteria, []
+    spatial = dict(id="m2.w9", kind="spatial", on=True,
+                   settings=dict(geometric_predicates=["intersects"], buffer_value=25.0))
+    criteria.relation = lambda keys, propose=True: ("module_m2", spatial) if "module_m2" in keys else None
+    criteria.set_relation = lambda *args: events.append(("written",) + args)
+    window.dock._fm_modules.run = lambda module_id, command: events.append(("run", module_id, command))
+    window.say_bands()
+    band = window.block_of("module_m1").band
+    assert band.holds_relation() and not window.block_of("module_m3").band.holds_relation()
+    band._distance.setValue(40.0)  # its arrows: written once let go, or before Filter
+    assert events == []
+    window.zones.run("module_m1", "filter")
+    assert events == [("written", "module_m2", "m2.w9", None, 40.0, True), ("run", "m1", "filter")]
+
+
 def test_the_controller_of_the_panels_says_the_bands_of_the_window_with_that_of_the_dock(blocked):
     controller = importlib.import_module(PKG + ".ui.controllers.modules_controller").ModulesController
     told = []

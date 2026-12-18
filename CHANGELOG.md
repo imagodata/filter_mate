@@ -6,7 +6,8 @@ All notable changes to FilterMate will be documented in this file.
 
 - The window of panels shows a duo as one block, in Columns and in Zones: its name once, the panel above ("Top ·
   what you choose"), the band of the duo (grey at rest, the selection colour while a choice waits for Filter, blue
-  once filtered, with « Clear » or « Unfilter », as in the dock), then the panel below ("Bottom · what filters").
+  once filtered, with « Clear » or « Unfilter », and the relation and the distance of its spatial filter, as in the
+  dock), then the panel below ("Bottom · what filters").
   The blocks follow the order of the tabs of the dock; each is as wide as what it shows asks (a chart wider than a
   list), and they fill the window; in a narrower one they give way down to what they need, then scroll across, the
   map at their right. A tile with nothing to show is one line that says why, and unfolds. Drag the handle between

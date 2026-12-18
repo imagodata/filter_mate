@@ -1317,8 +1317,15 @@ class Zones(QWidget):
         """``command`` on the panel ``key``, by its own way (ModulesController.run)."""
         modules = self._modules()
         if modules is not None and key in self.window.members:
+            self._flush_bands()
             modules.run(_module_id(key), command)
         self._said.start()
+
+    def _flush_bands(self) -> None:
+        """The distance just set in the band of a block written now, in this pass (ModulesController.act does the
+        same for the band of the dock)."""
+        for _keys, band in self.window.bands():
+            band.flush()
 
     def _states(self) -> List[Tuple[str, Dict[str, Any]]]:
         modules = self._modules()
@@ -1410,6 +1417,7 @@ class Zones(QWidget):
             key = self._queue.pop(0)
             state = modules.panel_state(_module_id(key)) if key in self.window.members else None
             if state is not None and state["pending"] and state["valid"] and not state["busy"]:
+                self._flush_bands()
                 modules.run(_module_id(key), "filter")
         self._queue = []
         self._said.start()

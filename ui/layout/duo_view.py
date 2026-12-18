@@ -607,11 +607,14 @@ class DuoView(QObject):
         if self.criteria is None or not bands:
             return
         criteria, found = self.criteria, self._criteria()
-        busy = criteria.is_busy()
+        busy, relation = criteria.is_busy(), getattr(criteria, "relation", None)
         for keys, band in bands:
             said, figures = self._band_said(keys, found)
             band.set_unfilter(lambda chosen=tuple(keys): criteria.unfilter(list(chosen)),
                               lambda layer_id, chosen=tuple(keys): criteria.unfilter_layer(list(chosen), layer_id))
+            if relation is not None and hasattr(band, "set_relation"):  # its spatial filter, as in ``_say_criteria``
+                offer = bool(said) or bool(getattr(figures, "filtered", False))
+                band.set_relation(relation(keys, propose=offer), criteria.set_relation, offer=offer)
             band.say(said, figures, busy)
 
     def update_criteria(self) -> None:
