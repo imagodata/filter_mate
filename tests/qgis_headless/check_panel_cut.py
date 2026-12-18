@@ -424,8 +424,8 @@ def main():
     settle(1500)
     margin, tools = modules._margin, modules.tab(upper).actions
     margin.refresh()
-    check("the margin of a cloud: zoom, follow, the pipette, the zone and the section", tools.tools() == (
-        "zoom", "follow", "drop", "zone", "cut"), tools.tools())
+    check("the margin of a cloud: zoom, follow, the pipette, an object, the zone and the section", tools.tools() == (
+        "zoom", "follow", "drop", "object", "zone", "cut"), tools.tools())
     check("each says the cloud", (tools.buttons["drop"].toolTip(), tools.buttons["cut"].toolTip()) == (
         "Pipette: LiDAR", "Move the section: LiDAR"), (tools.buttons["drop"].toolTip(), tools.buttons["cut"].toolTip()))
     read(upper)
@@ -485,8 +485,83 @@ def main():
     check("put away, the map has another tool", not margin._zones().is_on(True)
           and not tools.buttons["drop"].isChecked(), canvas.mapTool())
 
-    # --- the zone of a duo that reads a cloud -----------------------------------------------------------------------
+    # --- the points of an object clicked ----------------------------------------------------------------------------
+    import numpy as np
     from filter_mate.core.modules import map_zone
+    every = cloud.dataProvider().identify(0.0, QgsGeometry.fromRect(cloud.extent()), QgsDoubleRange(), 1000000)
+    spread = np.array([(point["X"], point["Y"], int(point["Classification"])) for point in every], "float64")
+    roofs = spread[spread[:, 2] == 6][:, :2]
+    require("the cloud has buildings", len(roofs) > 100, len(roofs))
+    cells = np.floor(roofs / 4.0).astype("int64")
+    keys, counts = np.unique(cells, axis=0, return_counts=True)
+
+    def building(away=None):
+        """A point of class 6 in the cell of 4 m that holds the most of them, among points of that class mostly (a
+        click on a cloud filtered reads the class of most points around it: no tree beside it), 80 m at least from
+        ``away``."""
+        for index in np.argsort(-counts, kind="stable"):
+            centre = (keys[index] + 0.5) * 4.0
+            if away is not None and np.hypot(*(centre - away)) < 80:
+                continue
+            near = spread[np.hypot(spread[:, 0] - centre[0], spread[:, 1] - centre[1]) <= 8.0]
+            if len(near) and np.mean(near[:, 2] == 6) >= 0.8:
+                return roofs[(cells == keys[index]).all(axis=1)][0]
+        return None
+
+    def boxes():
+        return [map_zone.box_of(row["wkt"]) for item in store.read_modules(project) if item["id"] in (upper, lower)
+                for row in item["rows"] if row["kind"] == "map_zone" and row["wkt"] and row["field"] == "XY"]
+
+    def holds(box, point):
+        return box[0] <= point[0] <= box[2] and box[1] <= point[1] <= box[3]
+    first, whole = building(), cloud_cuts.box_of(cloud)
+    require("a building among points of its class", first is not None, len(roofs))
+    second = building(first)
+    outline = tools.buttons["object"]
+    check("the margin chooses the points of an object", outline.isEnabled()
+          and outline.toolTip() == "Choose the points of an object: LiDAR", outline.toolTip())
+    QTest.mouseClick(outline, Qt.MouseButton.LeftButton)
+    settle(300)
+    check("its tool is on the map", margin._zones().is_on(True) and outline.isChecked()
+          and not tools.buttons["drop"].isChecked(), canvas.mapTool())
+    click_map(*first)
+    found, status = boxes(), modules.tab(upper)._status.text()
+    require("a building clicked: the box around its points is the zone of the duo", len(found) == 1
+            and holds(found[0], first), (found, first, status))
+    built = found[0]
+    check("its box, not the cloud", 4 < (built[2] - built[0]) * (built[3] - built[1])
+          < 0.25 * (whole[2] - whole[0]) * (whole[3] - whole[1]), (built, whole))
+    check("and its class alone in the list: its points", control(lower, "values")[1]["chosen"] == [6],
+          control(lower, "values")[1]["chosen"])
+    check("a change to apply, the cloud as it was", status == "Changes to apply · click Filter"
+          and bar["filter"].isEnabled() and cloud.subsetString() == "", (status, cloud.subsetString()))
+    shot("06b_object.png")
+    press("filter")
+    left = cloud.dataProvider().identify(0.0, QgsGeometry.fromRect(cloud.extent()), QgsDoubleRange(), 1000000)
+    check("Filter shows the points of the building, and no other", 0 < len(left) < len(every) and all(
+        int(point["Classification"]) == 6 and holds(built, (point["X"], point["Y"])) for point in left),
+        (len(left), len(every)))
+    require("a second building far from the first", second is not None, first)
+    click_map(*second)
+    found = boxes()
+    check("the cloud filtered, another building clicked is read all the same", len(found) == 1
+          and holds(found[0], second) and not holds(found[0], first)
+          and control(lower, "values")[1]["chosen"] == [6], (found, first, second, control(lower, "values")[1]["chosen"],
+                                                             modules.tab(upper)._status.text()))
+    QTest.mouseClick(outline, Qt.MouseButton.LeftButton)
+    settle(300)
+    check("put away, the map has another tool", not margin._zones().is_on(True) and not outline.isChecked(),
+          canvas.mapTool())
+    press("unfilter")
+    margin.clear_zone(upper)
+    listed = control(lower, "values")[1]
+    modules._row_changed(modules._generation, modules.tab(lower), dict(listed, chosen=listed["values"]))
+    settle(800)
+    require("no zone, the list chooses nothing, the cloud is whole again", not boxes()
+            and control(lower, "values")[1]["chosen"] == listed["values"] and cloud.subsetString() == "",
+            (boxes(), cloud.subsetString()))
+
+    # --- the zone of a duo that reads a cloud -----------------------------------------------------------------------
     from filter_mate.ui.controllers.panel_criteria import PanelCriteria
 
     def spot(x, y):

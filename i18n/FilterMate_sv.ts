@@ -11019,6 +11019,21 @@ Slå på MCP-servern?</translation>
         <source>No object under the click in {layers}.</source>
         <translation>Inget objekt under klicket i {layers}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="719"/>
+        <source>The object clicked in {layers} is too large: draw a zone.</source>
+        <translation>Objektet som klickades i {layers} är för stort: rita en zon.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="324"/>
+        <source>Choose the points of an object: {layer}</source>
+        <translation>Välj ett objekts punkter: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="594"/>
+        <source>Click a building: its points are chosen.</source>
+        <translation>Klicka på en byggnad: dess punkter väljs.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

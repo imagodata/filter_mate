@@ -11019,6 +11019,21 @@ Vklopiti strežnik MCP?</translation>
         <source>No object under the click in {layers}.</source>
         <translation>Pod klikom ni v {layers} nobenega objekta.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="719"/>
+        <source>The object clicked in {layers} is too large: draw a zone.</source>
+        <translation>Objekt, na katerega ste kliknili v {layers}, je prevelik: narišite območje.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="324"/>
+        <source>Choose the points of an object: {layer}</source>
+        <translation>Izberi točke objekta: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="594"/>
+        <source>Click a building: its points are chosen.</source>
+        <translation>Kliknite stavbo: izberejo se njene točke.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

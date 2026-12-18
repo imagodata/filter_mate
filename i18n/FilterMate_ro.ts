@@ -11019,6 +11019,21 @@ Activați serverul MCP?</translation>
         <source>No object under the click in {layers}.</source>
         <translation>Niciun obiect sub clic în {layers}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="719"/>
+        <source>The object clicked in {layers} is too large: draw a zone.</source>
+        <translation>Obiectul pe care ați făcut clic în {layers} este prea mare: desenați o zonă.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="324"/>
+        <source>Choose the points of an object: {layer}</source>
+        <translation>Alege punctele unui obiect: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="594"/>
+        <source>Click a building: its points are chosen.</source>
+        <translation>Faceți clic pe o clădire: punctele sale sunt alese.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

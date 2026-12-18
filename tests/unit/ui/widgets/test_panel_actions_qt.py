@@ -586,7 +586,7 @@ def test_the_buttons_are_those_of_the_layers_as_soon_as_the_margin_shows(clouded
     tab.actions.set_tools(FEATURES)
     tab.actions.set_shown(True)  # no turn of the status is waited for
     QTest.qWait(20)
-    assert tab.actions.tools() == ("zoom", "follow", "drop", "zone", "cut")
+    assert tab.actions.tools() == ("zoom", "follow", "drop", "object", "zone", "cut")
 
 
 def test_a_duo_of_a_raster_takes_the_pipette_and_the_zone_and_writes_the_pixels_it_keeps(zoned, monkeypatch):
@@ -604,7 +604,7 @@ def test_a_duo_of_a_raster_takes_the_pipette_and_the_zone_and_writes_the_pixels_
 def test_a_duo_of_a_point_cloud_takes_the_pipette_the_zone_and_the_place_of_its_section(clouded):
     tab = clouded.ctrl.tab("m1")
     clouded.actions.refresh()
-    assert tab.actions.tools() == ("zoom", "follow", "drop", "zone", "cut")
+    assert tab.actions.tools() == ("zoom", "follow", "drop", "object", "zone", "cut")
     buttons = tab.actions.buttons
     assert buttons["drop"].toolTip() == "Pipette: LiDAR" and buttons["cut"].toolTip() == "Move the section: LiDAR"
     assert buttons["zone"].toolTip() == "Draw a zone: LiDAR"
@@ -887,15 +887,18 @@ def outlined(zoned, monkeypatch):
     monkeypatch.setattr(world.module.PanelActions, "_in_layer", lambda actions, point, layer, searched=False: point)
     monkeypatch.setattr(world.module.PanelActions, "_to_map", lambda actions, shape, layer: shape)
     monkeypatch.setattr(world.module.PanelActions, "_visible_side", lambda actions, layer: 120.0)
-    world.sam, world.shape = None, Shape()
+    world.sam, world.shape, world.truncated, world.queued = None, Shape(), False, False
     monkeypatch.setattr(objects, "ready", lambda: world.sam is not None)
     monkeypatch.setattr(objects, "model", lambda: world.sam)
-    monkeypatch.setattr(objects, "patch", lambda layer, x, y, chosen: found.append((layer, x, y, chosen)) or world.shape)
+    monkeypatch.setattr(objects, "patch", lambda layer, x, y, chosen: found.append((layer, x, y, chosen))
+                        or objects.Patch(world.shape, world.truncated))
 
     def start(layer, x, y, side, sam, done):
         task = types.SimpleNamespace(layer_id=layer.id(), at=(x, y), side=side, sam=sam, done=done, failure="",
-                                     geometry=Shape(), canceled=False)
+                                     geometry=Shape(), canceled=False, stopped=False)
         task.isCanceled, task.cancel = lambda: task.canceled, lambda: setattr(task, "canceled", True)
+        if world.queued:  # a QgsTask still in the queue of QGIS: no QgsTask.Running
+            task.status = lambda: "queued"
         started.append(task)
         return task
     monkeypatch.setattr(objects, "start", start)
@@ -990,6 +993,212 @@ def test_an_object_awaited_for_a_project_gone_or_a_raster_removed_is_no_zone(out
     monkeypatch.setattr(outlined.ctrl._project, "mapLayer", lambda layer_id: None, raising=False)
     task.done(task, True)
     assert zone_rows(outlined) == []
+
+
+def test_a_task_still_queued_is_flagged_not_cancelled_and_held_until_its_callback(outlined):
+    outlined.sam, outlined.queued = "SAM 2.1", True
+    outlined.actions.act("m1", "object", True)
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    outlined.drawer.clicked.emit(point(6.0, 7.0))
+    first, last = outlined.started
+    assert first.stopped and not first.canceled and not last.stopped  # QGIS 3.22 crashes on a queued task cancelled
+    assert outlined.actions._running == [first, last]  # ... and on one whose last Python reference goes
+    first.done(first, False)
+    assert outlined.actions._running == [last] and status(outlined) == "Preparing the segmentation of this area…"
+    last.done(last, True)
+    assert outlined.actions._running == [] and len(zone_rows(outlined)) == 1
+
+
+def test_an_object_sam_outlines_late_is_the_choice_of_its_duo_whatever_tool_is_held(outlined, monkeypatch):
+    outlined.sam, outlined.vectors, claimed = "SAM 2.1", [outlined.layer], []
+    monkeypatch.setattr(outlined.module.PanelActions, "_touch", staticmethod(
+        lambda layer, geometry, crs, context: claimed.append(outlined.driver.claims(layer.id()))))
+    outlined.actions.act("m1", "object", True)
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    task = outlined.started[-1]
+    outlined.actions.act("m1", "object", False)  # the tool is put down before SAM ends
+    task.done(task, True)
+    assert claimed == ["module_m1"] and len(zone_rows(outlined)) == 1  # its charts keep their picks
+    assert outlined.driver.claims("L") is None  # a selection made by hand afterwards is no choice of the duo
+
+
+def test_a_zone_drawn_or_cleared_or_a_click_beside_leaves_the_object_awaited_unheard(outlined):
+    outlined.sam = "SAM 2.1"
+    outlined.actions.act("m1", "object", True)
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    task, drawn = outlined.started[-1], outlined.text[0]
+    outlined.actions.act("m1", "zone", True)
+    outlined.drawer.drawn.emit("polygon")
+    outlined.text = ("Polygon ((7 7, 8 7, 8 8, 7 7))", 0.5)  # the outline of the object, were it heard
+    task.done(task, True)
+    assert task.stopped and [row["wkt"] for row in zone_rows(outlined)] == [drawn]
+    outlined.actions.act("m1", "object", True)
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    task = outlined.started[-1]
+    outlined.actions.clear_zone("m1")
+    task.done(task, True)
+    assert task.stopped and [row["wkt"] for row in zone_rows(outlined)] == [""]
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    task = outlined.started[-1]
+    outlined.drawer.clicked.emit("beside")
+    task.done(task, True)
+    assert task.stopped and [row["wkt"] for row in zone_rows(outlined)] == [""]
+    assert status(outlined) == "The click is beside Height."
+
+
+def test_a_raster_sam_cannot_look_at_says_so(outlined, monkeypatch):
+    outlined.sam = "SAM 2.1"
+
+    def refuse(layer, x, y, side, sam, done):
+        raise RuntimeError("its source cannot be opened again")
+    monkeypatch.setattr(importlib.import_module(PKG + ".adapters.modules.raster_object"), "start", refuse)
+    outlined.actions.act("m1", "object", True)
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    assert status(outlined) == "This raster cannot be segmented" and outlined.actions._outlining == {}
+    assert outlined.actions._running == [] and zone_rows(outlined) == []
+
+
+def test_an_object_too_large_or_a_raster_its_colour_cannot_be_read_in_says_so(outlined, monkeypatch):
+    outlined.actions.act("m1", "object", True)
+    outlined.truncated = True  # its outline would be the side of the pixels read around the click
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    assert zone_rows(outlined) == [] and status(outlined) == "The object clicked in Height is too large: draw a zone."
+    monkeypatch.setattr(importlib.import_module(PKG + ".adapters.modules.raster_object"), "patch",
+                        lambda layer, x, y, chosen: 1 / 0)  # what the provider of the raster raises
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    assert zone_rows(outlined) == [] and status(outlined) == "No object under the click in Height."
+
+
+# --- the object clicked in a point cloud: its points chosen -----------------------------------------------------
+
+class Box:
+    """A rectangle of QGIS, as far as the margin reads it."""
+
+    def __init__(self, *sides):
+        self.sides = list(sides)
+
+    def grow(self, by):
+        west, south, east, north = self.sides
+        self.sides = [west - by, south - by, east + by, north + by]
+
+
+class Building(Shape):
+    """The points of one class around a click, as ``point_cloud_objects.clicked_object`` outlines them."""
+
+    def boundingBox(self):  # noqa: N802 - QGIS name
+        return Box(40.0, 140.0, 60.0, 160.0)
+
+
+@pytest.fixture
+def picked(clouded, monkeypatch):
+    """A click in the cloud: the class drawn there is 6, the building of that class around it 20 m a side."""
+    world, read, boxed = clouded, [], []
+    objects = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.point_cloud_objects")
+    world.found = types.SimpleNamespace(geometry=Building(), truncated=False, message="", cell_size=0.5)
+    monkeypatch.setattr(objects, "clicked_object", lambda layer, x, y, code, seed_radius=0.0: read.append(
+        (layer, x, y, code, seed_radius)) or world.found)
+    world.code_in_copy = 5
+    monkeypatch.setattr(objects, "class_under", lambda layer, x, y, radius=0.0: world.code_in_copy)
+    world.reader = world.cloud
+    monkeypatch.setattr(world.module.PanelActions, "_cloud_reader", lambda actions, cloud: world.reader)
+    monkeypatch.setattr(world.module.PanelActions, "_in_layer", lambda actions, point, layer, searched=False: (
+        None if not world.here else (types.SimpleNamespace(x=lambda: world.here[0], y=lambda: world.here[1]), 1.5)
+        if searched else types.SimpleNamespace(x=lambda: world.here[0], y=lambda: world.here[1])))
+    monkeypatch.setattr(world.module, "QgsGeometry", types.SimpleNamespace(
+        fromRect=lambda box: boxed.append(box.sides) or Shape()))
+    monkeypatch.setattr(world.module.PanelActions, "_to_map", lambda actions, shape, layer: shape)
+    world.read, world.boxed = read, boxed
+    return world
+
+
+def test_the_building_clicked_in_a_cloud_chooses_its_points_by_its_box_and_its_class(picked):
+    button = picked.ctrl.tab("m1").actions.buttons["object"]
+    picked.actions.refresh()
+    assert button.isEnabled() and button.toolTip() == "Choose the points of an object: LiDAR"
+    picked.actions.act("m1", "object", True)
+    assert button.isChecked() and picked.drawer.pointing
+    picked.drawer.clicked.emit("point")
+    assert picked.read == [(picked.cloud, 50.0, 150.0, 6, 1.5)]  # the class drawn under the click, as the pipette
+    assert picked.boxed == [[39.5, 139.5, 60.5, 160.5]]  # a cell more around: every point of the cells read
+    (row,) = zone_rows(picked)
+    assert (row["layer_id"], row["field"], row["wkt"]) == ("C", "XY", picked.box[0])
+    assert row_of(picked, "m1.w11")["chosen"] == [6]  # its class alone: in its box, its points
+    assert status(picked) == "Changes to apply · click Filter" and not picked.drawer.marked
+    assert picked.drawer.pointing and button.isChecked()  # the next click chooses another one
+
+
+def test_a_cloud_under_a_filter_tells_the_class_from_the_points_it_hides_too(picked):
+    picked.reader = types.SimpleNamespace(id=lambda: "C copy")  # the map draws only the points the filter keeps
+    picked.actions.act("m1", "object", True)
+    picked.drawer.clicked.emit("point")
+    assert picked.read == [(picked.reader, 50.0, 150.0, 5, 1.5)] and row_of(picked, "m1.w11")["chosen"] == [5]
+
+
+def test_what_the_cloud_holds_no_object_of_is_said_and_nothing_is_chosen(picked, monkeypatch):
+    picked.actions.act("m1", "object", True)
+    for found, code, said in (
+            (dict(message="a virtual point cloud (VPC) is read tile by tile"), 6,
+             "Object not read: a virtual point cloud (VPC) is read tile by tile"),
+            (dict(geometry=Building(empty=True)), 6,
+             "No point of class 6 under the click: click on the object itself"),
+            (dict(geometry=Building(empty=True), truncated=True), 6,
+             "The object clicked in LiDAR is too large: draw a zone."),
+            (dict(truncated=True), 6, "The object clicked in LiDAR is too large: draw a zone."),  # a forest, cut
+            (dict(), 9, "9 is not in the list “Classes”."),
+            (dict(), None, "No classified point under the click")):
+        picked.found = types.SimpleNamespace(**dict(dict(geometry=Building(), truncated=False, message="",
+                                                         cell_size=0.5), **found))
+        picked.code = code
+        picked.drawer.clicked.emit("point")
+        assert status(picked) == said and zone_rows(picked) == []
+        assert row_of(picked, "m1.w11")["chosen"] == [2, 3, 5, 6]
+    picked.code, picked.here = 6, (150.0, 150.0)
+    picked.drawer.clicked.emit("point")
+    assert status(picked) == "The click is beside LiDAR." and zone_rows(picked) == []
+
+
+def test_a_cloud_that_cannot_be_read_point_by_point_says_why(picked, monkeypatch):
+    def refuse(actions, cloud):
+        raise RuntimeError("the point cloud could not be read (not indexed yet?)")
+    monkeypatch.setattr(picked.module.PanelActions, "_cloud_reader", refuse)
+    picked.actions.act("m1", "object", True)
+    picked.drawer.clicked.emit("point")
+    assert status(picked) == "Object not read: the point cloud could not be read (not indexed yet?)"
+    assert picked.read == [] and zone_rows(picked) == []
+
+
+def test_a_click_beside_the_raster_of_the_duo_chooses_the_points_of_its_cloud(picked):
+    ctrl = picked.ctrl
+    ctrl.save(model.with_row(ctrl.modules(), "m2", dict(
+        id="m2.w9", kind="range", layer_id="R", layer_name="Height", field="@1", title="Height", minimum=0.0,
+        maximum=18.0, low=0.0, high=18.0, integer=False, on=True)))
+    for name in ("m1", "m2"):
+        ctrl.tab(name).layer_resolver = lambda row: picked.raster if row.get("layer_id") == "R" else picked.cloud
+    picked.raster.extent = lambda: types.SimpleNamespace(contains=lambda point: False)
+    picked.only("R", "C")
+    picked.actions.act("m1", "object", True)
+    picked.drawer.clicked.emit("point")
+    assert len(picked.read) == 1 and row_of(picked, "m1.w11")["chosen"] == [6]
+    assert {row["layer_id"] for row in zone_rows(picked) if row["wkt"]} == {"C", "R"}  # one zone for the duo
+    assert status(picked) == "Changes to apply · click Filter"
+
+
+def test_a_cloud_under_a_filter_is_read_in_a_copy_without_it_opened_once(clouded, monkeypatch):
+    objects, copies = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.point_cloud_objects"), []
+    monkeypatch.setattr(objects, "base_copy", lambda layer, base="": copies.append(base) or types.SimpleNamespace())
+    monkeypatch.setattr(objects, "_readable_reason", lambda layer: "")
+    cloud, actions = clouded.cloud, clouded.actions
+    cloud.subsetString, cloud.source, cloud.providerType = (lambda: ""), (lambda: "a.copc.laz"), (lambda: "copc")
+    assert actions._cloud_reader(cloud) is cloud
+    cloud.subsetString = lambda: "(Classification = 6)"  # the filter of the panels
+    first = actions._cloud_reader(cloud)
+    assert first is not cloud and actions._cloud_reader(cloud) is first and copies == [""]
+    actions.forget()  # another project
+    assert actions._cloud_reader(cloud) is not first and copies == ["", ""]
+    cloud.subsetString = lambda: ""
+    monkeypatch.setattr(objects, "_readable_reason", lambda layer: "a virtual point cloud (VPC)")
+    with pytest.raises(RuntimeError, match="VPC"):
+        actions._cloud_reader(cloud)
 
 
 # --- the choice of a raster, written to a layer -------------------------------------------------------------------
