@@ -3,10 +3,10 @@ name: modules
 title: Create custom panels and their widgets
 description: Panels, sliders, values, numbers, charts
 metadata:
-  version: 11
+  version: 12
   plugin_min: 5.1.5
   audience: chat
-  tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, split_module, apply_filter, describe_layer, field_values, layer_statistics
+  tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, split_module, set_layer_options, apply_filter, describe_layer, field_values, layer_statistics
   risk: change
   trust: builtin
 ---
