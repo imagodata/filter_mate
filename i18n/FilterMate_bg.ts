@@ -11389,6 +11389,16 @@ Turn the MCP server on?</source>
         <source>Choose the upper and the lower panels separately</source>
         <translation>Избор на горния и долния панел поотделно</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="234"/>
+        <source>Finish editing the layout to link or part the panels.</source>
+        <translation>Приключете редактирането на разположението, за да свържете или разделите панелите.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="802"/>
+        <source>Finish editing the layout to move the tabs.</source>
+        <translation>Приключете редактирането на разположението, за да преместите разделите.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -15914,6 +15924,56 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../../ui/controllers/layout_editor.py" line="1"/>
         <source>The panel being edited was removed: its editing has ended.</source>
         <translation>Панелът, който се редактираше, беше премахнат: редактирането му приключи.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="504"/>
+        <source>Upper half · what you choose</source>
+        <translation>Горна половина · онова, което избирате</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="504"/>
+        <source>Lower half · what filters</source>
+        <translation>Долна половина · онова, което филтрира</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/height_grip.py" line="35"/>
+        <source>Height of the widget: drag, or arrows</source>
+        <translation>Височина на уиджета: плъзнете или използвайте стрелките</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2624"/>
+        <source>Move to the lower panel</source>
+        <translation>Преместване в долния панел</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2624"/>
+        <source>Move to the upper panel</source>
+        <translation>Преместване в горния панел</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2647"/>
+        <source>Taller</source>
+        <translation>По-висок</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2647"/>
+        <source>Shorter</source>
+        <translation>По-нисък</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2654"/>
+        <source>Change to</source>
+        <translation>Промяна на</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2465"/>
+        <source>“{panel}” is full: a panel holds {count} widgets at most.</source>
+        <translation>„{panel}“ е пълен: един панел побира най-много {count} уиджета.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2472"/>
+        <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
+        <translation>„{panel}“ вече филтрира „{field}“ на този слой: уиджетът остава на мястото си.</translation>
     </message>
 </context>
 <context>

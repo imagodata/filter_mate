@@ -282,6 +282,7 @@ class ChartView(QWidget):
         # The height a tile of the panels window offers beyond what the chart needs (ui/layout/panels_zones.py): a
         # histogram, columns, a pie draw larger in it. 0 in the dock and in the columns: nothing changes there.
         self.offered = 0
+        self.grown = 0  # the height the user gave it in a layout session, wherever it is shown (``grow``)
         # Labels and counts at the size of the text of the dock; the ticks of an axis smaller (tick_font).
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
@@ -311,9 +312,19 @@ class ChartView(QWidget):
     def taken_height(self) -> int:
         return self.offered if self.bars or self.read is None else 0  # nothing to draw: one line (_fit)
 
+    def grow(self, extra: int) -> int:
+        """Draw ``extra`` pixels taller, whatever a tile offers beside it: the height the user gave it (``height`` of
+        its row). The pixels it takes: none for bars."""
+        grown = max(0, int(extra)) if self.grows() else 0
+        if grown != self.grown:
+            self.grown = grown
+            self._fit()
+            self.update()
+        return grown
+
     def _plot(self) -> float:
         """The height of the bars of a histogram or of columns, at their tallest."""
-        return HISTOGRAM_HEIGHT + self.offered
+        return HISTOGRAM_HEIGHT + self.grown + self.offered
 
     def set_bars(self, bars) -> None:
         self.read = bars is not None
@@ -536,7 +547,7 @@ class ChartView(QWidget):
     def _pie_layout(self):
         width, height = self.width(), self.height()
         diameter = max(0, min(int(width * 0.43) - 8, height - 4))
-        if self.offered:  # a higher tile: as large as its height lets it, beside its whole legend
+        if self.offered or self.grown:  # higher: as large as its height lets it, beside its whole legend
             label, count, share = self._legend_columns(float("inf"))
             legend = 12 + label + 8 + count + 6 + share
             diameter = max(diameter, min(height - 4, int(width - legend) - 10))
@@ -660,7 +671,7 @@ class ChartView(QWidget):
         elif self.mode == CATEGORIES and self.shape == BARS:
             self.setFixedHeight(max(1, len(self.bars)) * self.row() + 2)
         elif self.mode == CATEGORIES and self.shape == PIE:
-            self.setFixedHeight(max(108, len(self.bars) * self.row() + 4) + self.offered)
+            self.setFixedHeight(max(108, len(self.bars) * self.row() + 4) + self.grown + self.offered)
         else:
             self.setFixedHeight(self._band() + int(self._plot()) + QFontMetrics(tick_font(self.font())).height() + 4)
 
@@ -854,6 +865,11 @@ class RowControl(QWidget):
 
     def taken_height(self) -> int:
         """What it takes now of the height it was offered."""
+        return 0
+
+    def grow(self, extra: int) -> int:
+        """Show ``extra`` pixels taller, the height the user gave it in a layout session (``height`` of its row,
+        core/modules/row_shape.py), beside what a tile offers; the pixels it takes. Nothing by default."""
         return 0
 
     def _column(self) -> QVBoxLayout:
@@ -1081,7 +1097,16 @@ class RangeControl(RowControl):
         extra = max(0, int(extra))
         if extra != self._offered:
             self._offered = extra
-            self.histogram.setFixedHeight(RANGE_HISTOGRAM_HEIGHT + extra)
+            self.histogram.setFixedHeight(RANGE_HISTOGRAM_HEIGHT + self._grown + extra)
+        return extra
+
+    def grow(self, extra: int) -> int:
+        if self.histogram is None:
+            return 0
+        extra = max(0, int(extra))
+        if extra != self._grown:
+            self._grown = extra
+            self.histogram.setFixedHeight(RANGE_HISTOGRAM_HEIGHT + extra + self._offered)
         return extra
 
     def taken_height(self) -> int:
@@ -1097,6 +1122,7 @@ class RangeControl(RowControl):
         self.histogram.setMinimumWidth(RANGE_HISTOGRAM_MIN_WIDTH)
         self.histogram.setFixedHeight(RANGE_HISTOGRAM_HEIGHT)
         self._offered = 0  # offer_height: the histogram that much taller
+        self._grown = 0  # grow: so much taller again
         self.histogram.set_decimals(decimals(widget))  # 0 for whole numbers: the handles stop on them
         self.histogram.set_histogram([], widget["minimum"], widget["maximum"])  # its bounds first: set_range clamps
         self.histogram.set_range(widget["low"], widget["high"])
@@ -1563,6 +1589,9 @@ class ChartControl(RowControl):
 
     def taken_height(self) -> int:
         return self.chart.taken_height()
+
+    def grow(self, extra: int) -> int:
+        return self.chart.grow(extra)
 
 
 def statistic_names() -> Dict[str, str]:

@@ -7,7 +7,7 @@ from qgis.PyQt.QtGui import QCursor
 from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout, QWidget, QWidgetAction
 
 from ...adapters.modules import store
-from ...core.modules import choosers, duo_links, duos, model, similar_objects, split
+from ...core.modules import choosers, duo_links, duos, model, row_shape, similar_objects, split
 from ...core.modules.apply_plan import follows, last_spatial, settings
 from ...core.modules.clicked_object import CLICKED_OBJECT, SHOWN as OBJECT_SHOWN
 from ...core.modules.similar_objects import CHOICES as ALIKE_CHOICES, SHOWN as ALIKE_SHOWN, SIMILAR_OBJECTS
@@ -927,6 +927,8 @@ class ModulesController(QObject):
             row.update(id=old["id"], on=old.get("on", True), icon=chosen or row.get("icon"))
             if old.get("collapsed") is True:
                 row["collapsed"] = True  # the fold of a group is not a setting of the form: it stays
+            if old.get("height") and row_shape.grows(row):
+                row["height"] = old["height"]  # given in a layout session, as long as it draws larger with it
             if old["kind"] == row["kind"] == CLICKED_OBJECT:  # what outlines is chosen on the card; its object stays
                 row.update({name: old[name] for name in OBJECT_SHOWN  # with its photo
                             if name in old and (name == "engine" or old["layer_id"] == row["layer_id"])})
@@ -1327,11 +1329,18 @@ class ModulesController(QObject):
         self.save(model.changed_module(self.modules(), module_id, icon=icon))
 
     def move(self, module_id, place):
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is not None and next(item for item in self.modules() if item["id"] == module_id).get("place") != place:
+            editor.links_change(module_id)  # the other stack parts its duo: the session of the duo ends first
         self.save(model.changed_module(self.modules(), module_id, place=place))
 
     def set_mate(self, module_id, mate_id=""):
         """``module_id`` and ``mate_id``, a panel of the other stack or FILTERING, open together from now on, and now;
         with no ``mate_id``, ``module_id`` opens alone again."""
+        modules = self.modules()
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is not None and model.with_duo(modules, module_id, mate_id) != modules:  # refused before it ends
+            editor.links_change(module_id, mate_id, model.mate(modules, module_id))
         self.save(model.with_duo(self.modules(), module_id, mate_id))
         if mate_id:
             sections = self._dock._fm_sections
@@ -1544,8 +1553,10 @@ class ModulesController(QObject):
     def delete(self, module_id):
         module = next(item for item in self.modules() if item["id"] == module_id)
         editor = getattr(self._dock, "_fm_layout_editor", None)
-        if (not module.get("applied") and editor is not None and editor.editing
-                and editor.editing_host == model.section_key(module_id)):
+        # The session of this panel, or of its duo (``LayoutEditor.duo_of``): not one of every panel
+        edited = (editor is not None and editor.editing and editor.editing_host is not None
+                  and editor.is_editing(model.section_key(module_id)))
+        if not module.get("applied") and edited:
             editor.finish()  # its own deletion, asked by the user: no warning that the panel went
         if module.get("applied"):
             from ...adapters.modules import runner
@@ -1554,7 +1565,7 @@ class ModulesController(QObject):
                 # Nothing filters or unfilters during a session. The session of this panel alone ends with
                 # its panel, as by Done: it ends first, so that the filter of the panel can go with it. A
                 # session of every panel is not ended for one of them.
-                if editor.editing_host != model.section_key(module_id):
+                if not edited:
                     # Unfilter is held back by that session too: the way out comes first (friction 13).
                     raise model.ModuleError(_tr("Finish editing the layout (Done), then delete this filtered panel."))
                 # Asked before the session ends: a deletion refused must not have ended it.

@@ -140,6 +140,14 @@
     font-weight: 600;
     color: {fm_strip_vector_text};
 }
+/* In the session of a duo, which half each panel is: under the bar, in its colours. */
+#dockWidgetContents QLabel#label_layout_duo_half {
+    background-color: {fm_strip_vector_bg};
+    color: {fm_strip_vector_text};
+    border-bottom: 1px solid {fm_strip_vector_border};
+    font-weight: 600;
+    padding: 2px 8px;
+}
 #dockWidgetContents QPushButton#toolButton_layout_row_grip {
     background: transparent;
     border: none;
