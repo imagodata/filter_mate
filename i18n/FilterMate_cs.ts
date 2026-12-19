@@ -11389,6 +11389,16 @@ Zapnout server MCP?</translation>
         <source>Choose the upper and the lower panels separately</source>
         <translation>Vybírat horní a dolní panel zvlášť</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="234"/>
+        <source>Finish editing the layout to link or part the panels.</source>
+        <translation>Dokončete úpravu rozvržení, abyste mohli panely propojit nebo oddělit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="802"/>
+        <source>Finish editing the layout to move the tabs.</source>
+        <translation>Dokončete úpravu rozvržení, abyste mohli přesouvat záložky.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -15907,6 +15917,56 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../../ui/controllers/layout_editor.py" line="1"/>
         <source>The panel being edited was removed: its editing has ended.</source>
         <translation>Upravovaný panel byl odstraněn: jeho úpravy skončily.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="504"/>
+        <source>Upper half · what you choose</source>
+        <translation>Horní polovina · to, co vybíráte</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="504"/>
+        <source>Lower half · what filters</source>
+        <translation>Dolní polovina · to, co filtruje</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/height_grip.py" line="35"/>
+        <source>Height of the widget: drag, or arrows</source>
+        <translation>Výška widgetu: tažením nebo šipkami</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2624"/>
+        <source>Move to the lower panel</source>
+        <translation>Přesunout do dolního panelu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2624"/>
+        <source>Move to the upper panel</source>
+        <translation>Přesunout do horního panelu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2647"/>
+        <source>Taller</source>
+        <translation>Vyšší</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2647"/>
+        <source>Shorter</source>
+        <translation>Nižší</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2654"/>
+        <source>Change to</source>
+        <translation>Změnit na</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2465"/>
+        <source>“{panel}” is full: a panel holds {count} widgets at most.</source>
+        <translation>Panel „{panel}“ je plný: panel pojme nejvýše {count} widgetů.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2472"/>
+        <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
+        <translation>Panel „{panel}“ už filtruje „{field}“ této vrstvy: widget zůstává, kde je.</translation>
     </message>
 </context>
 <context>

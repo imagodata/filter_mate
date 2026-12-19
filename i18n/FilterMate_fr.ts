@@ -11190,6 +11190,16 @@ Activer le serveur MCP ?</translation>
         <source>Choose the upper and the lower panels separately</source>
         <translation>Choisir le haut et le bas séparément</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="234"/>
+        <source>Finish editing the layout to link or part the panels.</source>
+        <translation>Terminez la modification de la disposition pour lier ou séparer les panneaux.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="802"/>
+        <source>Finish editing the layout to move the tabs.</source>
+        <translation>Terminez la modification de la disposition pour déplacer les onglets.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -15710,6 +15720,56 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <location filename="../../ui/controllers/layout_editor.py" line="1"/>
         <source>The panel being edited was removed: its editing has ended.</source>
         <translation>Le panneau en cours de modification a été supprimé : sa modification est terminée.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="504"/>
+        <source>Upper half · what you choose</source>
+        <translation>Moitié haute · ce que vous choisissez</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="504"/>
+        <source>Lower half · what filters</source>
+        <translation>Moitié basse · ce qui filtre</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/height_grip.py" line="35"/>
+        <source>Height of the widget: drag, or arrows</source>
+        <translation>Hauteur du widget : glisser, ou flèches</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2624"/>
+        <source>Move to the lower panel</source>
+        <translation>Passer en bas</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2624"/>
+        <source>Move to the upper panel</source>
+        <translation>Passer en haut</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2647"/>
+        <source>Taller</source>
+        <translation>Plus haut</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2647"/>
+        <source>Shorter</source>
+        <translation>Moins haut</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2654"/>
+        <source>Change to</source>
+        <translation>Changer en</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2465"/>
+        <source>“{panel}” is full: a panel holds {count} widgets at most.</source>
+        <translation>« {panel} » est plein : un panneau tient {count} widgets au plus.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2472"/>
+        <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
+        <translation>« {panel} » filtre déjà « {field} » de cette couche : le widget reste où il est.</translation>
     </message>
 </context>
 <context>

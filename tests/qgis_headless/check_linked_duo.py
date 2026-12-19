@@ -350,15 +350,20 @@ def relation_checks(modules, view, store, project, layers, below, shot):
     editor; without one, proposed with a choice, made once checked (asked by the user on 18/12/2026: « la proposition
     de filtre intersect par défaut et buffer »)."""
     from filter_mate.core.modules import model
+    from filter_mate.core.modules.ready_duos import near_metres
+    from filter_mate.adapters.modules.project_profile import layer_span
     districts, places = layers
     band = view.band
+    # As the ready duo « around »: twice the distance between the features of the layer above (50 m at least)
+    near = float(near_metres(layer_span(districts, project), districts.featureCount()))
 
     def spatial_row():
         return next((row for module in store.read_modules(project) if module["id"] == below
                      for row in module["rows"] if row.get("kind") == "spatial"), None)
-    check("no spatial filter in the duo, a choice: the band proposes Intersect, unchecked, at 50 m between points",
-          band.isVisible() and band._own.isVisible() and not band.holds_relation() and not band._use.isChecked()
-          and band._predicate.currentData() == "Intersect" and band._distance.value() == 50.0
+    check("no spatial filter in the duo, a choice: the band proposes Intersect, unchecked, at the distance between "
+          "the points above", band.isVisible() and band._own.isVisible() and not band.holds_relation()
+          and not band._use.isChecked() and band._predicate.currentData() == "Intersect"
+          and band._distance.value() == near
           and places.name() in band._use.toolTip() and districts.name() in band._use.toolTip(),
           (band.isVisible(), band._own.isVisible(), band._use.isChecked(), band._predicate.currentData(),
            band._distance.value(), band._use.toolTip()))
@@ -371,6 +376,7 @@ def relation_checks(modules, view, store, project, layers, below, shot):
     row = spatial_row()
     check("checked, the spatial filter is made in the panel below: around what is kept above, first", row is not None
           and row["settings"]["geometric_predicates"] == ["Intersect"] and row["settings"]["buffer_value"] == 15.0
+          and row["settings"].get("other_layers_combine_operator") == "AND"
           and row["layer_id"] == districts.id() and [t["layer_id"] for t in row["targets"]] == [places.id()]
           and row["mode"] == "custom_selection" and row["filter_source"] is False and row.get("on", True)
           and next(m for m in store.read_modules(project) if m["id"] == below)["rows"][0]["id"] == row["id"], row)
@@ -393,7 +399,7 @@ def relation_checks(modules, view, store, project, layers, below, shot):
     modules.save(model.without_row(modules.modules(), row["id"]))
     settle(1200)
     check("the spatial filter gone, proposed again", spatial_row() is None and not band.holds_relation()
-          and band._own.isVisible() and not band._use.isChecked() and band._distance.value() == 50.0,
+          and band._own.isVisible() and not band._use.isChecked() and band._distance.value() == near,
           (band.holds_relation(), band._distance.value()))
 
 

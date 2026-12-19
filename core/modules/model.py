@@ -29,6 +29,8 @@ FIRST_VERSION, FIRST_MAX = 1, 8
 # The panels have no limit for the user (asked on 16/12/2026): each stack scrolls and its rail lists those that do not
 # fit. MAX_MODULES only keeps a damaged project from filling the dock without end.
 MAX_MODULES, MAX_ROWS, MAX_TITLE = 100, 12, 24
+# px a widget is given beyond its own height in a layout session (``height``: core/modules/row_shape.py).
+MOST_ROW_HEIGHT = 320
 PLACES = ("top", "bottom")
 # « groups »: each widget in a card of its own, titled, that folds; « rows »: the widgets alone, one under the other.
 LAYOUTS = ("rows", "groups")
@@ -235,6 +237,9 @@ def _row(value, module_id):
     cleaned["icon"] = value.get("icon") if value.get("icon") in ICONS else kind.icon
     if value.get("collapsed") is True:
         cleaned["collapsed"] = True
+    height = value.get("height")
+    if isinstance(height, int) and not isinstance(height, bool) and 0 < height <= MOST_ROW_HEIGHT:
+        cleaned["height"] = height  # given in a layout session: it only shows the widget taller
     if isinstance(value.get("show_title"), bool):
         cleaned["show_title"] = value["show_title"]  # a row stored without it shows its name, as before 08/12/2026
     card = value.get("card")
@@ -568,7 +573,7 @@ _CHOICE_KEYS = ("on", "low", "high", "chosen", "name", "preset", "wkt", "area", 
 # The object of a « Clicked object » too (``clicked_object.SHOWN``): a click outlines it, nothing is chosen; and what a
 # search of « Similar objects » found (``similar_objects.SHOWN``)
 _SHOWN_KEYS = ("title", "show_title", "collapsed", "icon", "card", "sort", "descending", "lines", "quantity", "at",
-               "engine", "object_wkt", "object_area", "object_at", "found", "searched_from")
+               "engine", "object_wkt", "object_area", "object_at", "found", "searched_from", "height")
 
 
 def shows_only(old: Dict[str, Any], new: Dict[str, Any]) -> bool:

@@ -214,6 +214,13 @@ class _Column(QWidget):
         self.title = _Title(self.header)
         self.title.setObjectName("label_panels_window_half")
         row.addWidget(self.title, 1)
+        # Its layout edited in place, its duo with it (ui/controllers/layout_editor.py): on this line in a duo, on the
+        # title of its block when it is alone there, this line hidden (``seat_pencil``)
+        from ..controllers.layout_editor import window_pencil
+        self._line = row
+        self.pencil = window_pencil(window.dock, key, self.header)
+        if self.pencil is not None:
+            row.addWidget(self.pencil, 0, Qt.AlignmentFlag.AlignVCenter)
         self.header.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.header.customContextMenuRequested.connect(
             lambda pos: window.menu_asked.emit(self.key, self.header.mapToGlobal(pos)))
@@ -263,6 +270,16 @@ class _Column(QWidget):
         self.title.set_title(text)
         self.title.setToolTip(title)
         self.header.setVisible(bool(self.place))
+
+    def seat_pencil(self, tools: Optional[QHBoxLayout]) -> None:
+        """Its pencil on the title of its block (``tools``: alone there, the line of its half is hidden), or on that
+        line again (None)."""
+        pencil = self.pencil
+        line = tools if tools is not None else self._line
+        if pencil is None or line.indexOf(pencil) >= 0:
+            return
+        line.addWidget(pencil, 0, Qt.AlignmentFlag.AlignVCenter)
+        pencil.show()
 
     def kinds(self) -> List[Optional[str]]:
         """The kind of each widget of its panel (``ModuleTab._rows``); none for a page of another kind."""
@@ -446,9 +463,13 @@ class _Block(QFrame):
         return (self.upper.key if self.upper is not None else "", self.lower.key if self.lower is not None else "")
 
     def empty(self) -> None:
-        """Its halves out of its layout (they stay its children until another block holds them)."""
+        """Its halves out of its layout (they stay its children until another block holds them), their pencils back
+        on their lines: never left on its title when it goes."""
         while self.halves.count():
             self.halves.takeAt(0)
+        for column in (self.upper, self.lower):
+            if column is not None and _alive(column):
+                column.seat_pencil(None)
         self.upper = self.lower = None
 
     def hold(self, upper: Optional[_Column], lower: Optional[_Column]) -> None:
@@ -459,6 +480,7 @@ class _Block(QFrame):
         for column, place in ((upper, TOP), (lower, BOTTOM)):
             if column is not None:
                 column.place = place if duo else ""
+                column.seat_pencil(None if duo else self.tools)
         if upper is not None:
             self.halves.addWidget(upper, 0 if duo else 1)
         self.halves.addWidget(self.band_slot)
