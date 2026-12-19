@@ -330,9 +330,11 @@ def main():
     press_filter()
     check("Filter in the panel kept applies the choices that came with the widgets, the bar too, and keeps its own",
           shops.featureCount() == 36 and trees.featureCount() == 4, (shops.subsetString(), trees.subsetString()))
-    low(kept, trees, 46)
+    low(kept, trees, 44)
     press_filter()
-    check("and a choice made after the merge filters too", trees.featureCount() == 3, trees.subsetString())
+    print("the trees after the merge:", trees.subsetString(), flush=True)
+    check("and a choice made after the merge filters too, with the bar that came", trees.featureCount() == 4
+          and ">= 44" in trees.subsetString() and "'ash'" in trees.subsetString(), trees.subsetString())
     shot("05_merged_and_filtered.png")
 
     # --- Keep both, kept in the project -----------------------------------------------------------------------------
