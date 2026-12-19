@@ -11,6 +11,7 @@ import pytest
 from .test_module_tab_qt import _APP, PKG, QtCore, QtWidgets, real_qt  # noqa: F401 - real_qt is a fixture
 
 pytestmark = pytest.mark.unit
+QtGui = importlib.import_module(QtCore.__name__.replace("QtCore", "QtGui"))
 TYPED = "custom_selection"
 
 
@@ -64,6 +65,17 @@ class Band(QtWidgets.QWidget):
         return str(self.property("fm_state") or "")
 
 
+class Field(QtWidgets.QWidget):
+    """The field of the expression (QgsFieldExpressionWidget): the expressions it was given (``kept``)."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.kept = []
+
+    def setExpression(self, text):  # noqa: N802 - QGIS name
+        self.kept.append(text)
+
+
 class Dock(QtWidgets.QWidget):
     launchingTask = QtCore.pyqtSignal(str)
 
@@ -81,7 +93,7 @@ class Dock(QtWidgets.QWidget):
         self.mFeaturePickerWidget_exploring_single_selection = QtWidgets.QWidget(self)
         self.line = QtWidgets.QComboBox(self.mFeaturePickerWidget_exploring_single_selection)
         self.line.addItems(["Centre", "Port", "Gare"])
-        self.mFieldExpressionWidget_exploring_custom_selection = QtWidgets.QWidget(self)
+        self.mFieldExpressionWidget_exploring_custom_selection = Field(self)
         self.field = QtWidgets.QComboBox(self.mFieldExpressionWidget_exploring_custom_selection)
         self.field.setEditable(True)
         self.builder = QtWidgets.QToolButton(self.mFieldExpressionWidget_exploring_custom_selection)
@@ -374,6 +386,20 @@ def test_a_list_gone_during_the_pause_filters_nothing(scene, slip):
 
 def expression_group(scene, typed=""):
     scene.dock.current_exploring_groupbox, scene.native.typed = TYPED, typed
+    scene.dock.field.lineEdit().setText(typed)
+
+
+def enter(scene):
+    """Enter in the field of the expression: whether its line had it (False when it was taken before)."""
+    line, seen = scene.dock.field.lineEdit(), []
+
+    def pressed():
+        seen.append(True)
+    line.returnPressed.connect(pressed)
+    QtWidgets.QApplication.sendEvent(line, QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress, QtCore.Qt.Key.Key_Return,
+                                                           QtCore.Qt.KeyboardModifier.NoModifier))
+    line.returnPressed.disconnect(pressed)
+    return bool(seen)
 
 
 def test_an_expression_typed_does_not_filter_until_enter(scene):
@@ -383,10 +409,12 @@ def test_an_expression_typed_does_not_filter_until_enter(scene):
         native.typed = text
         native.choice.used.emit()  # textEdited
     assert not scene.made._timer.isActive() and not dock.launched
-    dock.field.lineEdit().returnPressed.emit()
+    dock.field.lineEdit().setText('"population" > 1000')
+    assert not enter(scene)  # taken: the editable list would add the line, which QGIS does not take, and empty it
+    assert dock.mFieldExpressionWidget_exploring_custom_selection.kept == ['"population" > 1000']  # kept, as typed
     assert scene.made._timer.interval() == 0
     assert scene.fire() == [(False, "filter")]
-    dock.field.lineEdit().returnPressed.emit()  # Enter again: the one validated, nothing to filter
+    assert not enter(scene)  # Enter again: the one validated, nothing to filter
     assert scene.fire() == [(False, "filter")]
     native.typed = '"population" > 2000'
     dock.field.activated.emit(0)  # a line of its list
@@ -395,8 +423,30 @@ def test_an_expression_typed_does_not_filter_until_enter(scene):
 
 def test_an_expression_qgis_cannot_read_is_not_filtered(scene):
     expression_group(scene, '"population" >')
-    scene.dock.field.lineEdit().returnPressed.emit()
+    enter(scene)
     assert scene.fire() == []
+
+
+def test_enter_is_the_one_of_the_list_when_it_does_not_filter(scene):
+    """« Filter directly » off, or another group: Enter in the field is what it was."""
+    scene.option[0] = False
+    expression_group(scene, '"population" > 1000')
+    assert enter(scene) and not scene.made._timer.isActive()
+    scene.option[0] = True
+    scene.dock.current_exploring_groupbox = "single_selection"
+    assert enter(scene) and not scene.made._timer.isActive()
+    assert scene.dock.mFieldExpressionWidget_exploring_custom_selection.kept == [] and not scene.dock.launched
+
+
+def test_an_expression_waits_for_the_dock_to_take_it(scene):
+    """The dock takes an expression after a pause of its own (``_schedule_expression_change``): Filter after it."""
+    dock = scene.dock
+    expression_group(scene, '"population" > 1000')
+    enter(scene)
+    dock._pending_expression_change = (TYPED, '"population" > 1000')
+    assert scene.fire() == [] and scene.made._timer.isActive()
+    dock._pending_expression_change = None
+    assert scene.fire() == [(False, "filter")]
 
 
 def test_an_expression_filtered_by_the_button_is_not_filtered_again_by_enter(scene):
@@ -405,7 +455,7 @@ def test_an_expression_filtered_by_the_button_is_not_filtered_again_by_enter(sce
     native._launched = (native.key(group=TYPED, expression='"population" > 1000'),)
     dock.launchingTask.emit("filter")  # Filter clicked (NativeDuo._on_task recorded it first)
     native._launched = None  # then Unfilter: nothing held
-    dock.field.lineEdit().returnPressed.emit()
+    enter(scene)
     assert scene.fire() == []
 
 

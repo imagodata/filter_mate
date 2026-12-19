@@ -13,10 +13,10 @@ What it holds (Simon, 18/12/2026: « Une seule pour le dock », as the mockup ha
 - Filter of the bar is off while nothing waits, with the tooltip of the panels, on again for a choice that waits;
   Undo and Unfilter stay;
 - unticked, a choice waits for Filter again; a panel made while it is on filters at each choice too;
+- « Centroids instead of outlines » changed after a filter turns Filter on again, and filters nothing by itself;
 - another group chosen (One, Several, Expression) filters nothing; an expression typed filters nothing until Enter,
-  and Enter on the same one again nothing more (the review of 18/12/2026);
-- two features of the same name are two choices: the second one filters too;
-- « Centroids instead of outlines » changed after a filter turns Filter on again, and filters nothing by itself.
+  which keeps it in its field, and Enter on the same one again nothing more (the review of 18/12/2026);
+- two features of the same name are two choices: the second one filters too.
 """
 import faulthandler
 import json
@@ -189,7 +189,13 @@ def main():
     translated = QCoreApplication.translate("Modules", "Opens with") != "Opens with"
     print("a catalogue of another language is loaded:", translated, flush=True)
     launched = []  # each task the dock is asked, as its button asks it
-    dock.launchingTask.connect(launched.append)
+
+    def asked(name):
+        launched.append(name)
+        if name == "filter":  # who asked it, in out.log
+            print("filter asked:", " < ".join(f"{frame.name}:{frame.lineno}" for frame in
+                                              reversed(traceback.extract_stack()[-10:-1])), flush=True)
+    dock.launchingTask.connect(asked)
 
     def filters():
         return launched.count("filter")
@@ -210,7 +216,10 @@ def main():
     def choose(name, nth=0):
         """One feature, by its row in the list (the ``nth`` of that name): a gesture of the user (``activated``)."""
         listed = box()
-        until(lambda: name in [listed.itemText(row) for row in range(listed.count())], 10)
+        if not until(lambda: name in [listed.itemText(row) for row in range(listed.count())], 10):
+            print(f"{name} is not in the list:", [listed.itemText(row) for row in range(listed.count())],
+                  repr(listed.lineEdit().text() if listed.lineEdit() else None), repr(dock.current_layer.subsetString()),
+                  flush=True)
         row = [row for row in range(listed.count()) if listed.itemText(row) == name][nth]
         listed.setCurrentIndex(row)
         listed.activated.emit(row)
@@ -379,6 +388,34 @@ def main():
     require("EXPLORING and FILTERING shown together again", native.joined is True and store.direct() is True,
             (native.joined, store.direct()))
 
+    # --- « Centroids instead of outlines » after a filter -----------------------------------------------------------
+    # Before the streets are the source: back on the quarters, the list of one feature shows only the feature it
+    # was left on (and NULL) in this bench
+    require("the quarters are the source layer", dock.current_layer == quarters())
+    require("the streets are a layer to filter too", pick(cards.field, "Rues"))
+    settle(600)
+    count = filters()
+    choose("Sainte-Anne")
+    check("a choice filters, the streets with it", landed_on(count + 1, lambda: names() == ["Sainte-Anne"]),
+          (launched[count:], names()))
+    check("Filter is off", until(lambda: not bar["filter"].isEnabled(), 5))
+    box_of_centroids = cards.target_centroids
+    require("« Centroids instead of outlines » can be ticked", box_of_centroids.isEnabled(),
+            box_of_centroids.toolTip())
+    box_of_centroids.click()
+    settle(600)
+    check("« Centroids » changed: Filter is on again, the band says the choice waits",
+          until(lambda: bar["filter"].isEnabled() and strip.state() == "chosen", 5),
+          (bar["filter"].isEnabled(), strip.state()))
+    check("and nothing is filtered by itself", stays(count + 1), launched[count:])
+    shot("08_centroids_wait_for_filter.png")
+    box_of_centroids.click()
+    settle(600)
+    check("« Centroids » as they were: what the layers hold, Filter off again",
+          until(lambda: not bar["filter"].isEnabled() and strip.state() == "kept", 5),
+          (bar["filter"].isEnabled(), strip.state()))
+    press(bar["unfilter"])
+
     # --- another group, an expression typed (the review of 18/12/2026) -------------------------------------------
     field = dock.mFieldExpressionWidget_exploring_custom_selection
     field.setExpression("\"nom\" = 'Centre'")  # set before: valid, and not what the layers hold
@@ -395,12 +432,12 @@ def main():
     settle(900)  # a pause in an expression QGIS reads
     check("an expression typed filters nothing, with pauses", stays(count) and line.text() == "\"nom\" = 'Plateau'",
           (line.text(), launched[count:]))
-    shot("08_expression_typed_waits.png")
+    shot("09_expression_typed_waits.png")
     QTest.keyClick(line, Qt.Key.Key_Return)
     check("Enter filters it", landed_on(count + 1, lambda: names() == ["Plateau"]), (launched[count:], names()))
     QTest.keyClick(line, Qt.Key.Key_Return)
     check("Enter on the same one again filters nothing more", stays(count + 1), launched[count:])
-    shot("09_expression_validated.png")
+    shot("10_expression_validated.png")
     group("single_selection")
     check("back to One filters nothing by itself", choice.current() == "single_selection" and stays(count + 1),
           (choice.current(), launched[count:]))
@@ -423,36 +460,10 @@ def main():
     choose("Libert\u00e9", 1)
     check("the second one is another choice: it filters too", landed_on(count + 2, lambda: True)
           and streets.subsetString() != held, (launched[count:], held, streets.subsetString()))
-    shot("10_second_street_of_the_same_name.png")
+    shot("11_second_street_of_the_same_name.png")
     press(bar["unfilter"])
     press(cards.ways.button("replace"))
 
-    # --- « Centroids instead of outlines » after a filter -----------------------------------------------------------
-    qgis.utils.iface.setActiveLayer(quarters())
-    require("the quarters are the source layer again", until(lambda: dock.current_layer == quarters() and idle(), 15))
-    settle(1500)
-    require("the streets are a layer to filter too", pick(cards.field, "Rues"))
-    settle(600)
-    count = filters()
-    choose("Sainte-Anne")
-    check("a choice filters, the streets with it", landed_on(count + 1, lambda: names() == ["Sainte-Anne"]),
-          (launched[count:], names()))
-    check("Filter is off", until(lambda: not bar["filter"].isEnabled(), 5))
-    box_of_centroids = cards.target_centroids
-    require("« Centroids instead of outlines » can be ticked", box_of_centroids.isEnabled(),
-            box_of_centroids.toolTip())
-    box_of_centroids.click()
-    settle(600)
-    check("« Centroids » changed: Filter is on again, the band says the choice waits",
-          until(lambda: bar["filter"].isEnabled() and strip.state() == "chosen", 5),
-          (bar["filter"].isEnabled(), strip.state()))
-    check("and nothing is filtered by itself", stays(count + 1), launched[count:])
-    shot("11_centroids_wait_for_filter.png")
-    box_of_centroids.click()
-    settle(600)
-    check("« Centroids » as they were: what the layers hold, Filter off again",
-          until(lambda: not bar["filter"].isEnabled() and strip.state() == "kept", 5),
-          (bar["filter"].isEnabled(), strip.state()))
     check("no exception", not ERRORS, ERRORS[:2])
 
 

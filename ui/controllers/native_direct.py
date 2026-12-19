@@ -15,7 +15,8 @@ in EXPLORING gives it the bar, when a panel of widgets had it.
 
 An expression is filtered once validated, never while it is typed: Enter in its field, a line of its list, or the
 expression builder closed with OK (cancelled, it does nothing); and only when QGIS reads it and it is not the one last
-validated or filtered.
+validated or filtered. Enter keeps what is typed (``eventFilter``): the editable list of the field would add the text to
+its lines, which it does not take, and empty the field.
 
 Nothing filters by itself:
 
@@ -69,6 +70,7 @@ class NativeDirect(QObject):
         self._moved = False  # the list of one feature changed its line in this turn of the event loop
         self._greyed = False  # Filter turned off here: the dock says again what it does once something waits
         self._band: Any = None  # the band whose look is followed
+        self._typed: Any = None  # the line of the field of the expression: Enter there is watched (``eventFilter``)
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(PAUSE_MS)
@@ -98,7 +100,7 @@ class NativeDirect(QObject):
 
     def _hook_fields(self) -> None:
         """The list of one feature tells a line chosen once it changed to it (``activated``): the change is seen here
-        first. The field of the expression is validated by Enter, a line of its list or its builder."""
+        first. The field of the expression is validated by Enter (``eventFilter``), a line of its list or its builder."""
         picker = getattr(self._dock, PICKER, None)
         box = picker.findChild(QComboBox) if picker is not None else None
         if box is not None:
@@ -109,7 +111,8 @@ class NativeDirect(QObject):
         for box in field.findChildren(QComboBox):
             box.activated.connect(self._validated)
             if box.lineEdit() is not None:
-                box.lineEdit().returnPressed.connect(self._validated)
+                self._typed = box.lineEdit()
+                self._typed.installEventFilter(self)
         for button in field.findChildren(QToolButton):  # the expression builder
             button.pressed.connect(self._building)
 
@@ -156,14 +159,16 @@ class NativeDirect(QObject):
         self._wanted = _UNSET  # the last gesture is the one taken
         self._timer.start(PAUSE_MS)
 
-    def _validated(self, *_args: Any) -> None:
-        """Enter in the field of the expression, or a line of its list: filtered unless it is the one last validated."""
+    def _validated(self, *_args: Any) -> bool:
+        """Enter in the field of the expression, or a line of its list: filtered unless it is the one last validated.
+        Whether it is taken so."""
         if self._group() != TYPED or not self._gesture():
-            return
+            return False
         if self._from is _UNSET:
             self._from = self._said
         self._wanted = _UNSET
         self._timer.start(0)
+        return True
 
     def _building(self) -> None:
         """The expression builder opens: what it is closed with is filtered when it changed, never when cancelled."""
@@ -230,6 +235,8 @@ class NativeDirect(QObject):
         return (self._native._launched is not None
                 or any(getattr(dock, name, False) is True for name in ("_filtering_in_progress", "_plugin_busy"))
                 or getattr(dock, "_pending_remote_filter", None) is not None
+                # an expression the dock takes after its own pause (``_schedule_expression_change``)
+                or getattr(dock, "_pending_expression_change", None) is not None
                 or (modules is not None and modules.working()) or bool(operations.busy_reason()))
 
     def _line_moved(self, *_args: Any) -> None:
@@ -315,4 +322,13 @@ class NativeDirect(QObject):
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
         if event.type() == QEvent.Type.DynamicPropertyChange and bytes(event.propertyName()) == STATE:
             self._later.start()
+        elif (watched is self._typed and event.type() == QEvent.Type.KeyPress
+              and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and self._validated()):
+            # The editable list of a QgsFieldExpressionWidget adds the text to its lines on Enter, which its model does
+            # not take: it would show no line, the field emptied. Taken as a click out of the field takes it.
+            try:
+                getattr(self._dock, EXPRESSION).setExpression(watched.text())
+            except SLIPS:  # the dock goes away
+                self._forget()
+            return True
         return False
