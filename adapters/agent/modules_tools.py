@@ -58,6 +58,12 @@ WIDGET_OPTIONS = {
     "stat": ("among", "per", "look"), "values": ("look",),
     "zone_values": ("above", "quantity"), "cloud_cut": ("width", "at"),
     "clicked_object": ("engine",), "objects_alike": ("likeness", "near")}
+# A panel above FILTERING, in the place of EXPLORING (duo filtering): its first widget on a layer tells the agent how
+# FILTERING is made ready for it (skills/panels, « A panel of widgets above FILTERING »)
+FILTERING_NEXT = ("FILTERING under this panel filters from what is chosen in {layer}: that layer becomes its source, "
+                  "and the band of the panels says « → N matching ». To prepare it, call set_layer_options on {layer} "
+                  "with layers_to_filter (the layers to filter), geometric_predicates [\"Intersect\"] and buffer_value "
+                  "{metres} (twice the distance between its features), unless the user said otherwise.")
 RELATED_KEYS = ("layer", "fields", "field", "among", "title")
 
 
@@ -149,6 +155,27 @@ class ModuleTools:
         self.dock, self.protection = dock, protection
         self.turn = {} if turn is None else turn
         self.words = words
+
+    def _filtering_next(self, modules, module_id, row):
+        """``FILTERING_NEXT`` for the first widget of a request on a vector layer with geometry, in a panel above
+        FILTERING; "" otherwise."""
+        told = self.turn.get("filtering_told", ())
+        if module_id not in model.explorers(modules) or module_id in told:
+            return ""
+        try:
+            from qgis.core import QgsProject, QgsVectorLayer
+            from ..modules.project_profile import layer_span
+            from ...core.modules.ready_duos import near_metres
+            layer = QgsProject.instance().mapLayer(row.get("layer_id") or "")
+            if not isinstance(layer, QgsVectorLayer) or not layer.isSpatial():
+                return ""
+            count = layer.featureCount()
+            metres = near_metres(layer_span(layer), count if count >= 0 else None)
+        except Exception:  # a hint is not worth a failure of the call
+            logger.debug("The hint of FILTERING was not made", exc_info=True)
+            return ""
+        self.turn["filtering_told"] = [*told, module_id]
+        return FILTERING_NEXT.format(layer=layer.name(), metres=metres)
 
     def _save(self, modules):
         controller = getattr(self.dock, "_fm_modules", None)
@@ -423,6 +450,12 @@ class ModuleTools:
             answer["widget"] = next(row for row in answer["module"]["rows"] if row["id"] == made)
         if flaw:
             answer["flaw"] = flaw
+        if made is not None:
+            row = next((item for tab in modules if tab["id"] == module_id for item in tab["rows"] if item["id"] == made),
+                       {})
+            hint = self._filtering_next(modules, module_id, row)
+            if hint:
+                answer["filtering"] = hint
         if created is not None:
             answer.update(created=list(created), how=found.how)
         if place:

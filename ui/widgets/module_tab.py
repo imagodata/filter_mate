@@ -4,13 +4,14 @@ from qgis.PyQt.QtWidgets import (
     QApplication, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 
-from ...core.modules import choosers, kinds, model
+from ...core.modules import choosers, kinds, model, row_shape
 from ...core.modules.clicked_object import SHOWN as OBJECT_SHOWN
 from ...core.modules.similar_objects import SHOWN as ALIKE_SHOWN
 from ...core.modules.model import _copy
 from ..layout.mockup_layout import RAIL_GAP, ROW_GAP, _collapse_button, _ColumnAligner, _ScrollBarMargin, fit_group
 from . import row_controls
 from .action_margin import ActionMargin
+from .height_grip import HeightGrip
 from .module_rows_drag import RowDrag
 from .panel_footer import PanelFooter
 from .panel_room import PanelRoom
@@ -54,6 +55,14 @@ def _takes(control, row, shown):
     return callable(getattr(control, "take_row", None)) and shown is not None and definition(row) == definition(shown)
 
 
+def _resized(row, shown):
+    """Whether ``row`` is ``shown`` with another height alone (``row_shape``): its control is not built again, it is
+    given that height (``ModuleTab._grow``)."""
+    def rest(item):
+        return {key: value for key, value in item.items() if key != "height"}
+    return shown is not None and row != shown and rest(row) == rest(shown)
+
+
 def shows_only(row) -> bool:
     """Whether the widget of a row only shows figures: a card that folds, in either layout."""
     return kinds.shows_only(row.get("kind"))
@@ -77,6 +86,7 @@ class ModuleTab(QWidget):
         self.setProperty("fm_module_page", True)
         self._icons, self._module, self._rows, self._views = icons, {}, {}, {}
         self._forms = {}  # row id -> its persistent embedded settings form, outside the frozen use-time control
+        self._grips = {}  # row id -> the handle at its foot that sets its height, shown while it is edited
         self.layer_resolver = None
         self.row_acceptor = None
         # The zones of the panels window (ui/layout/panels_zones.py), while this panel is there or lends it a widget:
@@ -406,7 +416,13 @@ class ModuleTab(QWidget):
             control.setEnabled(not row_editing and available and bool(row.get("on", True)))
             # In a card it shares with others, the widget is folded with them (``SharedCards``)
             folded = collapsed and self.cards.of(row_id) is None
-            control.setVisible(not folded and row_id not in self._forms)
+            # Its height is set at its foot while it is edited, in the dock and in the panels window alike; not while
+            # its settings are unfolded in its place.
+            grip = self._grips.get(row_id)
+            if grip is not None:
+                grip.setVisible(row_editing and editor is not None and not folded and not unfolded
+                                and row_shape.resizable(row))
+            control.setVisible(not folded and (row_id not in self._forms or self._peeking(row_id)))
             error.setVisible(not folded and bool(error.text()))
             holder.style().unpolish(holder)
             holder.style().polish(holder)
@@ -718,6 +734,10 @@ class ModuleTab(QWidget):
         updated = dict(row, on=current.get("on", True), icon=current.get("icon", model.DEFAULT_ICON))
         if current.get("collapsed"):
             updated["collapsed"] = True
+        # The height given in a session: the control was not built again for it, and holds the row of before.
+        updated.pop("height", None)
+        if current.get("height"):
+            updated["height"] = current["height"]
         if updated.get("chosen") != current.get("chosen"):
             # Another district chosen: the place chosen under it in the same card is not of that one
             for under in choosers.under(updated, [self._rows[key] for key in self._row_order if key in self._rows]):
@@ -750,6 +770,50 @@ class ModuleTab(QWidget):
     def folds(self, row_id):
         """Whether the row is in a card, that folds."""
         return model.layout_of(self._module) == "groups" or shows_only(self._rows.get(row_id, {}))
+
+    # --- the height given to a widget in a layout session (core/modules/row_shape.py) ---------------------------
+
+    def _grow(self, row_id, extra=None):
+        """Give the control of ``row_id`` the height of its row, or ``extra`` pixels while its foot is pulled."""
+        grow = getattr(self.control(row_id), "grow", None)
+        if callable(grow):
+            row = self._rows.get(row_id, {})
+            grow(row_shape.size_of(row) if extra is None and row_shape.grows(row) else extra or 0)
+
+    def _peeking(self, row_id):
+        """Whether the grip of ``row_id`` is held: its widget shows, at the height it is given, over its settings."""
+        grip = self._grips.get(row_id)
+        return grip is not None and not grip.isHidden() and grip.active()
+
+    def _peek(self, row_id):
+        if row_id in self._views and row_id in self._forms:
+            self.control(row_id).setVisible(self._peeking(row_id))
+
+    def _pulled(self, row_id, moved):
+        """The foot of a widget pulled ``moved`` pixels: a chart or a range shows the height it would have; the
+        results wait to be let go, they are read again for their lines."""
+        row = self._rows.get(row_id)
+        if row is not None and row_shape.grows(row):
+            self._grow(row_id, row_shape.size_of(row_shape.with_height(row, row_shape.size_of(row) + moved)))
+
+    def _let_go(self, row_id, moved):
+        row = self._rows.get(row_id)
+        if row is None:
+            return
+        if row.get("kind") == "results":
+            from .results_control import LINE
+            size = row_shape.size_of(row) + int(round(moved / LINE))
+        else:
+            size = row_shape.size_of(row) + moved
+        self._ask_height(row_id, size=size)
+
+    def _ask_height(self, row_id, size=None, steps=0):
+        """The layout session keeps the height asked for (one step of its history), or the widget shows its own
+        again."""
+        editor = getattr(self, "_layout_editor", None)
+        if editor is None or not editor.size_row(row_id, size=size, steps=steps):
+            if row_id in self._views:
+                self._grow(row_id)
 
     def _toggled(self, row_id, on):
         control = self.control(row_id)
@@ -846,6 +910,14 @@ class ModuleTab(QWidget):
         settings.setSizePolicy(settings_policy)
         settings.hide()
         column.addWidget(settings)
+        grip = self._grips[row_id] = HeightGrip(holder)
+        grip.setObjectName("widget_module_row_height_grip_" + suffix)
+        grip.hide()
+        grip.dragged.connect(lambda moved, key=row_id: self._pulled(key, moved))
+        grip.dropped.connect(lambda moved, key=row_id: self._let_go(key, moved))
+        grip.stepped.connect(lambda steps, key=row_id: self._ask_height(key, steps=steps))
+        grip.peeked.connect(lambda key=row_id: self._peek(key))
+        column.addWidget(grip)
         if kinds.get(row.get("kind")) is not None:
             control.changed.connect(lambda value, key=row_id: self._changed(key, value))
             if hasattr(control, "picked_changed"):
@@ -864,6 +936,7 @@ class ModuleTab(QWidget):
 
     def _drop_view(self, row_id):
         button, control, error, holder = self._views.pop(row_id)
+        self._grips.pop(row_id, None)
         form = self._forms.get(row_id)
         if form is not None:
             focused = QApplication.focusWidget()
@@ -925,7 +998,8 @@ class ModuleTab(QWidget):
             elif _takes(control, incoming, self._rows.get(row_id)):
                 control.take_row(incoming)
             elif (incoming != self._rows.get(row_id) and incoming != getattr(control, "applied", None)
-                    and not _same_chart(incoming, self._rows.get(row_id))):
+                    and not _same_chart(incoming, self._rows.get(row_id))
+                    and not _resized(incoming, self._rows.get(row_id))):
                 dropped.append(row_id)
         self.cards.part_of(dropped)  # a control goes with its own card
         for row_id in dropped:
@@ -945,6 +1019,7 @@ class ModuleTab(QWidget):
                 self._step_icons(self._views[row_id][1])
             button, control, error, holder = self._views[row_id]
             self._attach_editor(row_id)
+            self._grow(row_id)
             known = kinds.get(row.get("kind"))
             button.blockSignals(True)
             button.setChecked(bool(row.get("on", True)))

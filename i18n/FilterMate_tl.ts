@@ -11389,6 +11389,16 @@ I-on ang MCP server?</translation>
         <source>Choose the upper and the lower panels separately</source>
         <translation>Piliin nang hiwalay ang itaas at ibabang panel</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="234"/>
+        <source>Finish editing the layout to link or part the panels.</source>
+        <translation>Tapusin ang pag-edit ng ayos para ikonekta o paghiwalayin ang mga panel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="802"/>
+        <source>Finish editing the layout to move the tabs.</source>
+        <translation>Tapusin ang pag-edit ng ayos para ilipat ang mga tab.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -15914,6 +15924,56 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <location filename="../../ui/controllers/layout_editor.py" line="1"/>
         <source>The panel being edited was removed: its editing has ended.</source>
         <translation>Inalis ang panel na ine-edit: tapos na ang pag-edit nito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="504"/>
+        <source>Upper half · what you choose</source>
+        <translation>Itaas na kalahati · ang pinipili</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="504"/>
+        <source>Lower half · what filters</source>
+        <translation>Ibabang kalahati · ang nagfi-filter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/height_grip.py" line="35"/>
+        <source>Height of the widget: drag, or arrows</source>
+        <translation>Taas ng widget: i-drag, o gamitin ang mga arrow</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2624"/>
+        <source>Move to the lower panel</source>
+        <translation>Ilipat sa ibabang panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2624"/>
+        <source>Move to the upper panel</source>
+        <translation>Ilipat sa itaas na panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2647"/>
+        <source>Taller</source>
+        <translation>Mas mataas</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2647"/>
+        <source>Shorter</source>
+        <translation>Mas mababa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2654"/>
+        <source>Change to</source>
+        <translation>Palitan ng</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2465"/>
+        <source>“{panel}” is full: a panel holds {count} widgets at most.</source>
+        <translation>Puno na ang “{panel}”: hanggang {count} widget lang ang kasya sa isang panel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2472"/>
+        <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
+        <translation>Nagfi-filter na ang “{panel}” ng “{field}” ng layer na ito: mananatili ang widget kung nasaan ito.</translation>
     </message>
 </context>
 <context>

@@ -1,0 +1,76 @@
+"""The height and the type a widget is given from its menu in a layout session (core/modules/row_shape.py), and the
+height the project keeps (asked on 18/12/2026)."""
+import pytest
+
+from core.modules import model, row_shape
+
+pytestmark = pytest.mark.unit
+
+
+def row(**values):
+    return dict(dict(id="m1.w1", layer_id="L", layer_name="Layer", title="Kind", field="kind"), **values)
+
+
+def test_what_draws_larger_when_it_is_given_height():
+    assert row_shape.grows(row(kind="chart", mode="histogram"))
+    assert row_shape.grows(row(kind="chart", mode="categories", shape="columns"))
+    assert row_shape.grows(row(kind="chart", mode="categories", shape="pie"))
+    assert not row_shape.grows(row(kind="chart", mode="categories"))  # bars: as tall as their values
+    assert row_shape.grows(row(kind="range", minimum=0, maximum=10))
+    assert not row_shape.grows(row(kind="range", minimum=3, maximum=3))  # no histogram
+    assert not row_shape.grows(row(kind="values"))
+    assert row_shape.resizable(row(kind="results", lines=5)) and not row_shape.grows(row(kind="results", lines=5))
+    assert not row_shape.resizable(row(kind="record"))
+
+
+def test_the_height_is_bounded_and_goes_at_zero():
+    chart = row(kind="chart", mode="histogram")
+    assert row_shape.with_height(chart, 80)["height"] == 80
+    assert row_shape.with_height(chart, 10_000)["height"] == row_shape.MOST_HEIGHT
+    assert "height" not in row_shape.with_height(dict(chart, height=80), -5)
+    assert row_shape.resized(chart, 1)["height"] == row_shape.HEIGHT_STEP
+    assert row_shape.resized(chart, -1) is None  # at its own height already
+    assert row_shape.resized(dict(chart, height=row_shape.MOST_HEIGHT), 1) is None
+    assert row_shape.size_of(dict(chart, height=True)) == 0  # damaged: no height
+
+
+def test_the_results_are_given_lines():
+    results = row(kind="results", lines=5)
+    assert row_shape.resized(results, 1)["lines"] == 5 + row_shape.LINES_STEP
+    assert row_shape.with_height(results, 10_000)["lines"] == 50
+    assert row_shape.with_height(results, 0)["lines"] == 3
+    assert row_shape.size_of(results) == 5 and "height" not in row_shape.resized(results, 1)
+
+
+def test_the_types_a_widget_of_one_field_can_take():
+    assert row_shape.type_of(row(kind="values")) == "values"
+    assert row_shape.type_of(row(kind="range")) == "range"
+    assert row_shape.type_of(row(kind="pick", key="kind")) == "pick"
+    assert row_shape.type_of(row(kind="pick", key="fid")) == ""  # chooses a feature by its key
+    assert row_shape.type_of(row(kind="chart", mode="categories")) == "bars"
+    assert row_shape.type_of(row(kind="chart", mode="histogram")) == "histogram"
+    assert row_shape.type_of(row(kind="chart", mode="categories", shape="pie")) == "pie"
+    assert row_shape.type_of(row(kind="chart", mode="categories", label_expression="upper(kind)")) == ""
+    assert row_shape.type_of(row(kind="stat", field="")) == ""
+    assert row_shape.changes(row(kind="values"), numeric=False) == ["bars", "values", "pick"]
+    assert row_shape.changes(row(kind="values"), numeric=True) == ["bars", "values", "pick", "histogram", "range"]
+    assert row_shape.changes(row(kind="stat", field=""), numeric=True) == []
+
+
+def test_a_widget_made_another_type_keeps_its_layer_field_and_name():
+    values = row(kind="values", show_title=False, card="Shops")
+    assert row_shape.described(values, "bars") == dict(layer="L", field="kind", title="Kind", show_title=False,
+                                                       card="Shops", kind="chart", shape="bars")
+    assert row_shape.described(values, "pick") == dict(layer="L", field="kind", title="Kind", show_title=False,
+                                                       card="Shops", kind="pick", key="kind")
+    chart = row(kind="chart", mode="categories", scope="selection")
+    assert row_shape.described(chart, "histogram")["scope"] == "selection"
+    assert row_shape.described(chart, "range") == dict(layer="L", field="kind", title="Kind", kind="range")
+
+
+def test_the_project_keeps_a_height_and_drops_a_damaged_one():
+    stored = row(kind="range", minimum=0, maximum=10, low=0, high=10)
+    heights = [model._row(dict(stored, height=height), "m1").get("height")
+               for height in (80, model.MOST_ROW_HEIGHT, 0, -3, model.MOST_ROW_HEIGHT + 1, True, "80")]
+    assert heights == [80, model.MOST_ROW_HEIGHT, None, None, None, None, None]
+    assert model.shows_only(stored, dict(stored, height=80))  # it only shows the widget: Filter waits for nothing

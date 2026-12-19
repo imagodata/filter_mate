@@ -586,6 +586,36 @@ def test_the_relation_goes_to_the_band_of_the_panels_while_a_panel_stands_above_
     assert native_duo.NativeDuo._panel_band(duo) is None
 
 
+def test_the_distance_proposed_around_a_layer_comes_from_its_features_read_once_for_its_source(monkeypatch):
+    """As the ready duo « around »: 150 m around the 272 amenities of La Valette (1.15 km by 1.06 km)."""
+    from importlib import import_module
+    base = native_duo.__name__.rsplit(".ui.", 1)[0]
+    panel_criteria = import_module(base + ".ui.controllers.panel_criteria")
+    read = []
+
+    def layer_span(layer, project=None):
+        read.append(layer.id())
+        if layer.id() == "broken":
+            raise ValueError("no extent")
+        return 1150.0, 1060.0
+    for name in ("adapters", "adapters.modules"):
+        package = types.ModuleType(f"{base}.{name}")
+        package.__path__ = []
+        monkeypatch.setitem(sys.modules, package.__name__, package)
+    profile = types.ModuleType(base + ".adapters.modules.project_profile")
+    profile.layer_span = layer_span
+    monkeypatch.setitem(sys.modules, profile.__name__, profile)
+    criteria = panel_criteria.PanelCriteria(types.SimpleNamespace(_project=None))
+    source = ["a.gpkg"]
+    amenities = types.SimpleNamespace(id=lambda: "A", source=lambda: source[0], featureCount=lambda: 272)
+    assert criteria._near_metres(amenities, 50) == 150.0
+    assert criteria._near_metres(amenities, 50) == 150.0 and read == ["A"], "read once for its source"
+    source[0] = "b.gpkg"
+    assert criteria._near_metres(amenities, 50) == 150.0 and read == ["A", "A"]
+    broken = types.SimpleNamespace(id=lambda: "broken", source=lambda: "c", featureCount=lambda: 9)
+    assert criteria._near_metres(broken, 50) == 50.0, "its size cannot be told: the distance of before"
+
+
 def test_the_relation_of_a_duo_is_the_one_of_the_spatial_filter_of_its_lower_panel():
     from importlib import import_module
     panel_criteria = import_module(native_duo.__name__.rsplit(".ui.", 1)[0] + ".ui.controllers.panel_criteria")

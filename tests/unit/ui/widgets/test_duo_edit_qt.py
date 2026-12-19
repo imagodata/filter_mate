@@ -1,0 +1,348 @@
+"""The pencil of a duo edits its two panels in one session (asked on 18/12/2026): the widgets go from one half to the
+other, are made taller or of another type from their menu, and what links the panels waits for the session. On a real
+duo of the controller of panels; in a real QGIS, tests/qgis_headless/check_duo_edit.py."""
+import importlib
+import types
+
+import pytest
+
+from .test_module_tab_qt import (  # noqa: F401 - host, layout_editor and real_qt are fixtures
+    BINDING, PKG, QtCore, QtGui, QtWidgets, host, layout_editor, model, real_qt,
+)
+
+pytestmark = pytest.mark.unit
+row_shape = importlib.import_module(PKG + ".core.modules.row_shape")  # no Qt in it
+
+
+def editors():
+    """The module of the layout editor, imported under the real Qt (``real_qt``) as the fixture of the editor does: at
+    the import of this file, qgis.PyQt is the stub of the tests."""
+    return importlib.import_module(PKG + ".ui.controllers.layout_editor")
+
+
+@pytest.fixture
+def duo(layout_editor):  # noqa: F811
+    """m2 above, a copy of m1: its stat m2.w1 and its range of the field n, m2.w2; m1 below, in a duo with it."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    upper = ctrl.create("Above", source_id="m1", place="top")
+    ctrl.set_mate(upper, "m1")
+    assert model.duos(state.data) == {upper: "m1"}
+    return types.SimpleNamespace(editor=editor, ctrl=ctrl, state=state, dock=dock, upper="module_" + upper,
+                                 lower="module_m1", upper_id=upper)
+
+
+def rows_of(state, module_id):
+    return [row["id"] for row in next(module for module in state.data if module["id"] == module_id)["rows"]]
+
+
+def settle():
+    for _ in range(3):
+        QtWidgets.QApplication.processEvents()
+
+
+def actions(menu):
+    found = {}
+    for action in menu.actions():
+        if action.objectName():
+            found[action.objectName()] = action
+        if action.menu() is not None:
+            found.update(actions(action.menu()))
+    return found
+
+
+# --- one session for the two halves -----------------------------------------------------------------------------------
+
+def test_the_pencil_of_either_half_edits_the_duo_and_each_half_says_which_it_is(duo):
+    editor, ctrl = duo.editor, duo.ctrl
+    assert editor.begin_panel(duo.lower)
+    assert editor._duo == (duo.upper, duo.lower) and editor.editing_host == duo.upper  # the bar on the upper one
+    assert editor.is_editing(duo.upper) and editor.is_editing(duo.lower) and not editor.is_editing("filtering")
+    assert editor._edited_hosts == {duo.upper, duo.lower}
+    assert editor.mode_label.toolTip() == "EDIT LAYOUT · Above + Zones"  # its text, when the bar has room
+    upper_tag, lower_tag = editor._half_tags["upper"], editor._half_tags["lower"]
+    assert upper_tag.parentWidget() is ctrl.tab(duo.upper_id) and lower_tag.parentWidget() is ctrl.tab("m1")
+    assert not upper_tag.isHidden() and not lower_tag.isHidden()
+    assert upper_tag.text() == "Upper half · what you choose" and lower_tag.text() == "Lower half · what filters"
+    assert editor.begin_panel(duo.upper)  # the pencil of the other half: the same session
+    assert editor._duo == (duo.upper, duo.lower)
+    assert editor.finish()
+    assert editor._duo == () and upper_tag.isHidden() and lower_tag.isHidden()
+
+
+def test_a_panel_alone_keeps_its_session_of_one_panel(duo):
+    editor, ctrl = duo.editor, duo.ctrl
+    alone = "module_" + ctrl.create("Alone", source_id="m1")
+    assert editor.begin_panel(alone)
+    assert editor._duo == () and editor.editing_host == alone and not editor.is_editing(duo.lower)
+    assert all(tag.isHidden() for tag in editor._half_tags.values())
+    assert editor.mode_label.toolTip() == "EDIT LAYOUT · Alone"
+
+
+def test_the_half_in_the_panels_window_holds_the_bar_when_the_other_one_is_in_the_dock(duo):
+    editor, dock = duo.editor, duo.dock
+    dock._fm_sections.detached = {duo.lower}
+    assert editor.begin_panel(duo.upper)
+    assert editor.editing_host == duo.lower and editor._duo == (duo.upper, duo.lower)
+    assert editor.toolbar.parentWidget() is duo.ctrl.tab("m1")
+
+
+def test_the_menu_of_the_bar_has_the_commands_of_each_half(duo):
+    editor = duo.editor
+    assert editor.begin_panel(duo.upper)
+    menu = editor.panel_menu()
+    halves = [action.menu().objectName() for action in menu.actions() if action.menu() is not None]
+    assert halves == ["menu_layout_panel_" + duo.upper, "menu_layout_panel_" + duo.lower]
+    assert "action_layout_every_panel" in actions(menu)
+
+
+# --- a widget goes from one half to the other -------------------------------------------------------------------------
+
+def test_a_widget_dropped_in_the_other_half_is_its_own_and_undo_gives_it_back(duo):
+    editor, state = duo.editor, duo.state
+    assert editor.begin_panel(duo.upper)
+    before = {key: list(names) for key, names in editor.positions().items()}
+    assert editor.move_row("m1.w1", duo.upper, 1)
+    given = editor._selected
+    assert given.startswith(duo.upper_id + ".") and given not in before[duo.upper]
+    assert rows_of(state, "m1") == ["m1.w2"] and given in rows_of(state, duo.upper_id)
+    assert editor.positions()[duo.upper] == [before[duo.upper][0], given, before[duo.upper][1]]
+    assert editor.positions()[duo.lower] == ["m1.w2"]
+    editor.undo()
+    assert rows_of(state, "m1") == ["m1.w1", "m1.w2"] and given not in rows_of(state, duo.upper_id)
+    assert editor.positions()[duo.upper] == before[duo.upper] and editor.positions()[duo.lower] == before[duo.lower]
+    editor.redo()
+    assert editor.positions()[duo.upper] == [before[duo.upper][0], given, before[duo.upper][1]]
+    editor._confirm_discard = lambda: True
+    editor.abandon_button.click()
+    assert not editor.editing and rows_of(state, "m1") == ["m1.w1", "m1.w2"]
+    assert rows_of(state, duo.upper_id) == before[duo.upper]
+
+
+def test_a_widget_the_other_half_cannot_take_stays_where_it_is_and_says_why(duo, monkeypatch):
+    editor, ctrl, state = duo.editor, duo.ctrl, duo.state
+    assert editor.begin_panel(duo.upper)
+    data = model._copy(state.data)
+    assert not editor.move_row("m1.w2", duo.upper, 0)  # the range of n: the panel above filters n already
+    text, error = ctrl.tab("m1").status()
+    assert error and "“Above” already filters “range” of this layer" in text
+    assert state.data == data and not editor.undo_button.isEnabled()
+    monkeypatch.setattr(model, "MAX_ROWS", 2)
+    assert not editor.move_row("m1.w1", duo.upper, 0)
+    assert ctrl.tab("m1").status()[0] == "“Above” is full: a panel holds 2 widgets at most."
+    assert state.data == data
+
+
+def test_the_session_of_a_duo_moves_its_widgets_between_its_halves_only(duo):
+    editor = duo.editor
+    assert editor.begin_panel(duo.upper)
+    assert editor.destinations("m1.w1") == [duo.upper]
+    assert not editor.move_row("m1.w1", "filtering", 0) and not editor.move_row("filtering.buffer", duo.lower, 0)
+    editor._drag_row = "m1.w1"
+    assert editor.can_drop_row(duo.dock, "m1.w1", duo.upper) and not editor.can_drop_row(duo.dock, "m1.w1", "exporting")
+
+
+def test_move_down_past_the_upper_half_goes_to_the_top_of_the_lower_one_and_back(duo):
+    editor, state = duo.editor, duo.state
+    assert editor.begin_panel(duo.upper)
+    first, second = editor.positions()[duo.upper]
+    assert editor._step_target(first, -1) is None  # nothing above the first one of the panel above
+    assert editor.handle_widget_command("down", first)
+    assert editor.positions()[duo.upper] == [second, first]
+    assert editor.handle_widget_command("down", first)  # the last one above: the first place below
+    below = editor.positions()[duo.lower]
+    assert below[0] == editor._selected and below[0].startswith("m1.") and below[1:] == ["m1.w1", "m1.w2"]
+    assert editor.handle_widget_command("up", below[0])  # and back, at the end of the panel above
+    assert editor.positions()[duo.upper][0] == second and len(editor.positions()[duo.upper]) == 2
+    assert rows_of(state, "m1") == ["m1.w1", "m1.w2"]
+
+
+def test_alt_and_the_arrows_move_a_widget_across_the_halves(duo):
+    editor = duo.editor
+    assert editor.begin_panel(duo.upper)
+    first, second = editor.positions()[duo.upper]
+    alt = QtCore.Qt.KeyboardModifier.AltModifier
+    down = QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress, QtCore.Qt.Key.Key_Down, alt)
+    assert editor._row_key(first, down, True)  # m2.w1, the stat
+    assert editor._row_key(first, down, True)
+    assert editor.positions()[duo.lower][0] == editor._selected and editor._selected.startswith("m1.")
+
+
+def test_the_menu_of_a_widget_passes_it_to_the_other_half(duo):
+    editor = duo.editor
+    assert editor.begin_panel(duo.upper)
+    menu = QtWidgets.QMenu()
+    editor._add_half_move(menu, "m1.w1")
+    found = actions(menu)
+    assert list(found) == ["action_layout_row_to_upper"] and found["action_layout_row_to_upper"].text() == \
+        "Move to the upper panel"
+    found["action_layout_row_to_upper"].trigger()
+    assert editor.positions()[duo.upper][-1] == editor._selected and editor.positions()[duo.lower] == ["m1.w2"]
+    menu = QtWidgets.QMenu()
+    editor.add_shape_commands(menu, editor._selected, later=True)  # the menu « ⋯ » of the widget: once closed
+    found = actions(menu)
+    assert found["action_layout_row_to_lower"].text() == "Move to the lower panel"
+    found["action_layout_row_to_lower"].trigger()
+    assert editor.positions()[duo.lower] == ["m1.w2"]  # not yet
+    settle()
+    assert editor.positions()[duo.lower][0] == editor._selected and len(editor.positions()[duo.lower]) == 2
+
+
+# --- the height of a widget -------------------------------------------------------------------------------------------
+
+def test_a_height_given_in_a_session_is_kept_in_the_project_read_again_and_undone(duo):
+    editor, ctrl, state = duo.editor, duo.ctrl, duo.state
+    assert editor.begin_panel(duo.lower)
+    control = ctrl.tab("m1").control("m1.w2")
+    assert control._grown == 0
+    assert editor.size_row("m1.w2", steps=1)
+    assert model.find_row(state.data, "m1.w2")[1]["height"] == row_shape.HEIGHT_STEP
+    assert model.find_row(ctrl.modules(), "m1.w2")[1]["height"] == row_shape.HEIGHT_STEP  # read again from it
+    assert ctrl.tab("m1").control("m1.w2") is control and control._grown == row_shape.HEIGHT_STEP  # not rebuilt
+    assert editor.size_row("m1.w2", size=10_000)
+    assert model.find_row(state.data, "m1.w2")[1]["height"] == row_shape.MOST_HEIGHT
+    assert not editor.size_row("m1.w2", steps=1)  # at its limit
+    menu = QtWidgets.QMenu()
+    editor.add_shape_commands(menu, "m1.w2")
+    found = actions(menu)
+    assert not found["action_layout_row_taller"].isEnabled() and found["action_layout_row_shorter"].isEnabled()
+    assert menu.findChild(QtWidgets.QMenu, "menu_layout_row_type") is None  # no layer of QGIS here: no other type
+    editor.undo()
+    editor.undo()
+    assert "height" not in model.find_row(state.data, "m1.w2")[1] and control._grown == 0
+    assert not editor.size_row("m1.w1", steps=1)  # a count has no height to give
+    assert editor.finish()
+    assert not editor.size_row("m1.w2", steps=1)  # out of a session
+
+
+def test_the_foot_of_a_widget_that_grows_sets_its_height_while_it_is_edited(duo):
+    editor, ctrl, state = duo.editor, duo.ctrl, duo.state
+    tab = ctrl.tab("m1")
+    grip, other = tab._grips["m1.w2"], tab._grips["m1.w1"]
+    assert grip.isHidden()
+    assert editor.begin_panel(duo.lower)
+    assert not grip.isHidden() and other.isHidden()  # a count has none
+    assert grip.toolTip() == "Height of the widget: drag, or arrows"
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    assert model.find_row(state.data, "m1.w2")[1]["height"] == row_shape.HEIGHT_STEP
+    grip.dragged.emit(30)  # pulled: shown taller at once, kept once let go
+    assert tab.control("m1.w2")._grown == row_shape.HEIGHT_STEP + 30
+    assert model.find_row(state.data, "m1.w2")[1]["height"] == row_shape.HEIGHT_STEP
+    grip.dropped.emit(30)
+    assert model.find_row(state.data, "m1.w2")[1]["height"] == row_shape.HEIGHT_STEP + 30
+    grip.dragged.emit(-500)
+    assert tab.control("m1.w2")._grown == 0
+    grip.dragged.emit(0)  # Escape: as it was
+    assert tab.control("m1.w2")._grown == row_shape.HEIGHT_STEP + 30
+    assert tab.control("m1.w2").isHidden()  # its settings stand in its place during the session
+    QTest.mousePress(grip, QtCore.Qt.MouseButton.LeftButton)
+    assert tab.control("m1.w2").isHidden()  # pressed: nothing comes in above it, under the pointer
+    QTest.mouseRelease(grip, QtCore.Qt.MouseButton.LeftButton)
+    assert not tab.control("m1.w2").isHidden()  # let go: the widget shows at the height it is given
+    assert editor.finish()
+    assert tab._grips["m1.w2"].isHidden() and not tab.control("m1.w2").isHidden()
+
+
+def test_a_height_the_session_cannot_keep_shows_the_widget_as_it_was(duo):
+    tab = duo.ctrl.tab("m1")
+    tab._grips["m1.w2"].dragged.emit(80)  # not edited: nothing kept, the widget shows its height again
+    tab._grips["m1.w2"].dropped.emit(80)
+    assert tab.control("m1.w2")._grown == 0 and "height" not in model.find_row(duo.state.data, "m1.w2")[1]
+
+
+# --- the type of a widget ---------------------------------------------------------------------------------------------
+
+def test_the_type_of_a_widget_changes_from_its_menu(duo, monkeypatch):
+    editor, ctrl = duo.editor, duo.ctrl
+    asked = []
+    monkeypatch.setattr(editors().LayoutEditor, "_numeric", staticmethod(lambda row: row.get("field") == "n"))
+    monkeypatch.setattr(ctrl, "save_widget", lambda module_id, described, row_id="": asked.append(
+        (module_id, described, row_id)))
+    assert editor.begin_panel(duo.lower)
+    menu = QtWidgets.QMenu()
+    editor.add_shape_commands(menu, "m1.w2")
+    types_menu = menu.findChild(QtWidgets.QMenu, "menu_layout_row_type")
+    assert types_menu.title() == "Change to"
+    choices = {action.objectName()[len("action_layout_row_type_"):]: action for action in types_menu.actions()}
+    assert list(choices) == ["bars", "values", "pick", "histogram", "range"]
+    assert [choices[name].text() for name in choices] == [
+        "Horizontal bars", "Values", "Choice in a list", "Histogram", "Numeric range"]
+    assert choices["range"].isChecked() and not choices["range"].isEnabled()
+    choices["histogram"].trigger()
+    assert asked == [("m1", dict(layer="L", field="n", title="range", kind="chart", shape="histogram"), "m1.w2")]
+    menu = QtWidgets.QMenu()
+    editor.add_shape_commands(menu, "m1.w1")  # a count of features: no field, no height
+    assert not menu.actions()
+
+
+def test_a_type_the_project_refuses_is_said_at_the_foot_of_the_panel(duo, monkeypatch):
+    editor, ctrl = duo.editor, duo.ctrl
+    monkeypatch.setattr(editors().LayoutEditor, "_numeric", staticmethod(lambda row: True))
+
+    def refuse(*_args):
+        raise model.ModuleError("No.")
+    monkeypatch.setattr(ctrl, "save_widget", refuse)
+    assert editor.begin_panel(duo.lower)
+    assert not editor.retype_row("m1.w2", "values")
+    assert ctrl.tab("m1").status() == ("No.", True)
+    assert not editor.retype_row("m1.w2", "range")  # its own type
+    assert not editor.retype_row("m1.w2", "columns")  # none the menu offers
+
+
+# --- what links the panels waits for the session ----------------------------------------------------------------------
+
+def test_parting_the_duo_ends_its_session_and_keeps_what_was_done(duo):
+    editor, ctrl, state = duo.editor, duo.ctrl, duo.state
+    assert editor.begin_panel(duo.upper)
+    assert editor.size_row("m1.w2", steps=1)
+    ctrl.set_mate(duo.upper_id, "")
+    assert not editor.editing and model.duos(state.data) == {}
+    assert model.find_row(state.data, "m1.w2")[1]["height"] == row_shape.HEIGHT_STEP
+
+
+def test_a_half_moved_to_the_other_stack_ends_the_session_first(duo):
+    editor, ctrl, state = duo.editor, duo.ctrl, duo.state
+    assert editor.begin_panel(duo.upper)
+    assert editor.size_row("m1.w2", steps=1)
+    ctrl.move(duo.upper_id, "bottom")
+    assert not editor.editing and model.duos(state.data) == {}
+    assert model.find_row(state.data, "m1.w2")[1]["height"] == row_shape.HEIGHT_STEP
+
+
+def test_linking_other_panels_leaves_the_session_alone(duo):
+    editor, ctrl = duo.editor, duo.ctrl
+    third = ctrl.create("Third", source_id="m1", place="top")
+    alone = "module_" + ctrl.create("Alone", source_id="m1")
+    assert editor.begin_panel(duo.upper)
+    ctrl.set_mate(third, "filtering")
+    assert editor.editing and editor._duo == (duo.upper, duo.lower)
+    ctrl.set_mate(duo.upper_id, "m1")  # the same mate again: nothing changes, the session goes on
+    assert editor.editing and editor._duo == (duo.upper, duo.lower)
+    assert editor.begin_panel(alone)
+    ctrl.set_mate(third, alone[len("module_"):])  # the session of one panel: the link is no part of it
+    assert editor.editing and editor.editing_host == alone
+
+
+# --- the pencil of the panels window ----------------------------------------------------------------------------------
+
+def test_the_pencil_of_a_column_of_the_panels_window_opens_the_session_of_its_duo(duo):
+    editor, dock = duo.editor, duo.dock
+    editor_module = editors()
+    holder = QtWidgets.QWidget()
+    assert editor_module.window_pencil(dock, "agent", holder) is None
+    below = editor_module.window_pencil(dock, duo.lower, holder)
+    above = editor_module.window_pencil(dock, duo.upper, holder)
+    alone = editor_module.window_pencil(dock, "filtering", holder)
+    assert below.objectName() == editor_module.WINDOW_PENCIL and below.toolTip() == "Edit panel layout"
+    assert not below.isChecked()
+    below.click()
+    assert editor.editing and editor._duo == (duo.upper, duo.lower)
+    assert below.isChecked() and above.isChecked() and not alone.isChecked()
+    below.click()  # shows the way out, as the pencil of the dock
+    assert editor.editing and below.isChecked()
+    assert editor.finish()
+    assert not below.isChecked() and not above.isChecked()
+    alone.click()
+    assert editor.editing_host == "filtering" and alone.isChecked() and not below.isChecked()
+    editor.finish()
+    holder.deleteLater()

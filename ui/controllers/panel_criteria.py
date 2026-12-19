@@ -31,6 +31,7 @@ class PanelCriteria:
         self._unread: Dict[Tuple[str, str], str] = {}  # the filter under which what it shows was not read in time
         self._generation: Any = None
         self._proposals: Dict[str, Dict[str, Any]] = {}  # {panel: the spatial filter the band proposes it}
+        self._near: Dict[str, Tuple[str, float]] = {}  # {layer: (its source, the distance proposed around it)}
 
     def _shown(self) -> Dict[str, Dict[str, Any]]:
         panels = self._panels
@@ -402,12 +403,33 @@ class PanelCriteria:
 
         def said(text: str) -> str:
             return QCoreApplication.translate("ReadyDuos", text)
-        proposed = dict(geometric_predicates=[DEFAULT_RELATION], buffer_value=0.0 if polygons else float(NEAR_METRES))
+        # As the ready duo « around » (core/modules/ready_duos.py): the distance its features are apart, AND the filter
+        # the layers around already hold
+        proposed = dict(geometric_predicates=[DEFAULT_RELATION],
+                        buffer_value=0.0 if polygons else self._near_metres(source, NEAR_METRES),
+                        other_layers_combine_operator="AND")
         self._proposals[lower["id"]] = dict(
             kind=SPATIAL, layer=source.id(), title=said(NEARBY).format(targets[0].name()), mode=CUSTOM,
             expression=expression, targets=[layer.id() for layer in targets], filter_source=False, settings=proposed)
         return lower["id"], dict(id="", kind=SPATIAL, on=False, tip=said(NAME_NEAR).format(names, source.name()),
                                  settings=dict(proposed))
+
+    def _near_metres(self, source: Any, default: int) -> float:
+        """The distance proposed around ``source``: twice the distance between its features (``ready_duos.near_metres``,
+        150 m for the 272 amenities of La Valette), read once for each source of the layer: a filter set on it since
+        does not change what the band proposes. ``default`` when its size cannot be told."""
+        try:
+            known = self._near.get(source.id())
+            if known is None or known[0] != source.source():
+                from ...adapters.modules.project_profile import layer_span
+                from ...core.modules.ready_duos import near_metres
+                count = source.featureCount()
+                known = self._near[source.id()] = (source.source(), float(near_metres(
+                    layer_span(source, self._panels._project), count if count >= 0 else None)))
+            return known[1]
+        except Exception:  # an extent that cannot be read: the distance of before
+            logger.debug("The distance around the layer was not read", exc_info=True)
+            return float(default)
 
     def set_relation(self, module_id: str, row_id: str, predicate: Optional[str] = None,
                      distance: Optional[float] = None, on: bool = True) -> bool:

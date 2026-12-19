@@ -69,6 +69,38 @@ def test_a_panel_takes_the_place_of_exploring_above_filtering(dock):  # noqa: F8
         run(dock, "set_module", module_id="m1", duo="filtering")
 
 
+def test_the_first_widget_above_filtering_says_how_filtering_is_made_ready(dock, rows, monkeypatch):  # noqa: F811
+    """« améliorer agent et skills » (18/12/2026): the layer, Intersect and the distance between its features."""
+    import sys
+    import types
+
+    class Layer:
+        def name(self):
+            return "Aménités"
+
+        def isSpatial(self):
+            return True
+
+        def featureCount(self):
+            return 272
+    core = sys.modules["qgis.core"]
+    monkeypatch.setattr(core, "QgsVectorLayer", Layer, raising=False)
+    monkeypatch.setattr(core, "QgsProject", types.SimpleNamespace(
+        instance=lambda: types.SimpleNamespace(mapLayer=lambda layer_id: Layer() if layer_id == "L" else None)),
+        raising=False)
+    import importlib
+    package = modules_tools.__name__.rsplit(".adapters.", 1)[0]
+    profile = importlib.import_module(package + ".adapters.modules.project_profile")
+    monkeypatch.setattr(profile, "layer_span", lambda layer, project=None: (1150.0, 1060.0))
+    tools = modules_tools.ModuleTools(dock, MagicMock(), turn={})
+    above = tools.run("create_module", {"title": "Aménités", "duo": "FILTERING"})["module"]["id"]
+    first = tools.run("create_widget", {"module": above, **RANGE})
+    assert "set_layer_options on Aménités" in first["filtering"] and "buffer_value 150" in first["filtering"]
+    assert "filtering" not in tools.run("create_widget", {"module": above, **dict(RANGE, field="area")}), "once"
+    below = tools.run("create_widget", {"module": "m1", **RANGE})
+    assert "filtering" not in below, "a panel that is not above FILTERING"
+
+
 def test_two_panels_of_the_same_stack_are_refused_as_a_duo(dock):  # noqa: F811
     with pytest.raises(ToolFailure, match="upper stack"):
         run(dock, "create_module", title="Below", place="bottom", duo="m1")
