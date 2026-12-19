@@ -427,7 +427,7 @@ def around(duo, monkeypatch):
                         lambda rows, others: bool(rows) and rows[0]["id"].startswith("m2.")
                         and bool(others) and others[0]["id"].startswith("m1."))
     ctrl = duo.ctrl
-    ctrl.set_direct("m1", True)
+    ctrl.set_direct(True)
     _APP.processEvents()
     choose(ctrl, "m2", 5)
     done(duo.made[-1])
