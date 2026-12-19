@@ -11389,6 +11389,16 @@ MCP सर्वर चालू करें?</translation>
         <source>Choose the upper and the lower panels separately</source>
         <translation>ऊपर और नीचे के पैनल अलग-अलग चुनें</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="234"/>
+        <source>Finish editing the layout to link or part the panels.</source>
+        <translation>पैनलों को जोड़ने या अलग करने के लिए लेआउट का संपादन समाप्त करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="802"/>
+        <source>Finish editing the layout to move the tabs.</source>
+        <translation>टैब हिलाने के लिए लेआउट का संपादन समाप्त करें।</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -15914,6 +15924,56 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../../ui/controllers/layout_editor.py" line="1"/>
         <source>The panel being edited was removed: its editing has ended.</source>
         <translation>संपादित किया जा रहा पैनल हटा दिया गया: उसका संपादन समाप्त हो गया।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="504"/>
+        <source>Upper half · what you choose</source>
+        <translation>ऊपरी आधा · वह जो आप चुनते हैं</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="504"/>
+        <source>Lower half · what filters</source>
+        <translation>निचला आधा · वह जो फ़िल्टर करता है</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/height_grip.py" line="35"/>
+        <source>Height of the widget: drag, or arrows</source>
+        <translation>विजेट की ऊँचाई: खींचें, या तीर कुंजियाँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2624"/>
+        <source>Move to the lower panel</source>
+        <translation>नीचे के पैनल में ले जाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2624"/>
+        <source>Move to the upper panel</source>
+        <translation>ऊपर के पैनल में ले जाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2647"/>
+        <source>Taller</source>
+        <translation>और ऊँचा</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2647"/>
+        <source>Shorter</source>
+        <translation>कम ऊँचा</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2654"/>
+        <source>Change to</source>
+        <translation>इसमें बदलें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2465"/>
+        <source>“{panel}” is full: a panel holds {count} widgets at most.</source>
+        <translation>“{panel}” भर गया है: एक पैनल में अधिकतम {count} विजेट आ सकते हैं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2472"/>
+        <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
+        <translation>“{panel}” इस परत के “{field}” को पहले से फ़िल्टर करता है: विजेट अपनी जगह पर ही रहेगा।</translation>
     </message>
 </context>
 <context>
