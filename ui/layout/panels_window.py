@@ -184,6 +184,11 @@ class _Column(QWidget):
         row.setSpacing(4)
         self.title = _Title(self.header)
         row.addWidget(self.title, 1)
+        # Its layout edited in place, its duo with it (ui/controllers/layout_editor.py)
+        from ..controllers.layout_editor import window_pencil
+        self.pencil = window_pencil(window.dock, key, self.header)
+        if self.pencil is not None:
+            row.addWidget(self.pencil, 0, Qt.AlignmentFlag.AlignVCenter)
         self.back = _Button(_Button.BACK, window.dock, _tr("Bring back to the dock"), self.header)
         self.back.clicked.connect(lambda: window.back_asked.emit(self.key))
         row.addWidget(self.back, 0, Qt.AlignmentFlag.AlignVCenter)
