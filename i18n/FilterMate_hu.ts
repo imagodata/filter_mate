@@ -17178,6 +17178,26 @@ Győződjön meg róla, hogy a PostgreSQL tábla rendelkezik definiált PRIMARY 
         <source>Both duos become one: top with top, bottom with bottom.</source>
         <translation>A két duó eggyé válik: felső a felsővel, alsó az alsóval.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="386"/>
+        <source>The filter of “{layer}” could not be put back.</source>
+        <translation>A(z) „{layer}” szűrőjét nem sikerült visszaállítani.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="278"/>
+        <source>Not merged: “{title}” would hold {count} choices made on the map, {most} at most.</source>
+        <translation>Nem egyesítve: „{title}” {count} térképen tett választást tartalmazna, legfeljebb {most} lehet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="282"/>
+        <source>Not merged: one of them opens with {filtering}, the other with “{mate}”.</source>
+        <translation>Nem egyesítve: az egyik a(z) {filtering} mellett nyílik meg, a másik a(z) „{mate}” mellett.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="317"/>
+        <source>“{panel}” now opens with {filtering}.</source>
+        <translation>„{panel}” mostantól a(z) {filtering} mellett nyílik meg.</translation>
+    </message>
 </context>
 <context>
     <name>PipInstallTask</name>

@@ -17178,6 +17178,26 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <source>Both duos become one: top with top, bottom with bottom.</source>
         <translation>Ikki juftlik bittaga aylanadi: yuqori yuqori bilan, past past bilan.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="386"/>
+        <source>The filter of “{layer}” could not be put back.</source>
+        <translation>“{layer}” filtrini qaytarib bo‘lmadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="278"/>
+        <source>Not merged: “{title}” would hold {count} choices made on the map, {most} at most.</source>
+        <translation>Birlashtirilmadi: “{title}” paneli xaritada qilingan {count} ta tanlovga ega bo‘lardi, ko‘pi bilan {most} ta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="282"/>
+        <source>Not merged: one of them opens with {filtering}, the other with “{mate}”.</source>
+        <translation>Birlashtirilmadi: biri {filtering} bilan, ikkinchisi “{mate}” bilan ochiladi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="317"/>
+        <source>“{panel}” now opens with {filtering}.</source>
+        <translation>Endi “{panel}” {filtering} bilan ochiladi.</translation>
+    </message>
 </context>
 <context>
     <name>PipInstallTask</name>

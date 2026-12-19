@@ -17178,6 +17178,26 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <source>Both duos become one: top with top, bottom with bottom.</source>
         <translation>Magiging isa ang dalawang duo: itaas sa itaas, ibaba sa ibaba.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="386"/>
+        <source>The filter of “{layer}” could not be put back.</source>
+        <translation>Hindi maibalik ang filter ng “{layer}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="278"/>
+        <source>Not merged: “{title}” would hold {count} choices made on the map, {most} at most.</source>
+        <translation>Hindi naisanib: magkakaroon ang “{title}” ng {count} pagpili sa mapa, {most} ang pinakamarami.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="282"/>
+        <source>Not merged: one of them opens with {filtering}, the other with “{mate}”.</source>
+        <translation>Hindi naisanib: bumubukas ang isa kasama ng {filtering}, ang isa naman kasama ng “{mate}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="317"/>
+        <source>“{panel}” now opens with {filtering}.</source>
+        <translation>Bumubukas na ngayon ang “{panel}” kasama ng {filtering}.</translation>
+    </message>
 </context>
 <context>
     <name>PipInstallTask</name>

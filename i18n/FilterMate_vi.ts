@@ -17178,6 +17178,26 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <source>Both duos become one: top with top, bottom with bottom.</source>
         <translation>Hai cặp thành một: trên với trên, dưới với dưới.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="386"/>
+        <source>The filter of “{layer}” could not be put back.</source>
+        <translation>Không thể đặt lại bộ lọc của “{layer}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="278"/>
+        <source>Not merged: “{title}” would hold {count} choices made on the map, {most} at most.</source>
+        <translation>Không gộp: “{title}” sẽ có {count} lựa chọn trên bản đồ, tối đa {most}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="282"/>
+        <source>Not merged: one of them opens with {filtering}, the other with “{mate}”.</source>
+        <translation>Không gộp: một bảng mở cùng {filtering}, bảng kia mở cùng “{mate}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="317"/>
+        <source>“{panel}” now opens with {filtering}.</source>
+        <translation>Giờ “{panel}” mở cùng {filtering}.</translation>
+    </message>
 </context>
 <context>
     <name>PipInstallTask</name>

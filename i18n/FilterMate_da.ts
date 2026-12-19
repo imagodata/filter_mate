@@ -17178,6 +17178,26 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <source>Both duos become one: top with top, bottom with bottom.</source>
         <translation>De to duoer bliver til én: øverst med øverst, nederst med nederst.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="386"/>
+        <source>The filter of “{layer}” could not be put back.</source>
+        <translation>Filteret på “{layer}” kunne ikke sættes tilbage.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="278"/>
+        <source>Not merged: “{title}” would hold {count} choices made on the map, {most} at most.</source>
+        <translation>Ikke flettet: “{title}” ville få {count} valg foretaget på kortet, højst {most}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="282"/>
+        <source>Not merged: one of them opens with {filtering}, the other with “{mate}”.</source>
+        <translation>Ikke flettet: det ene åbnes med {filtering}, det andet med “{mate}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="317"/>
+        <source>“{panel}” now opens with {filtering}.</source>
+        <translation>“{panel}” åbnes nu med {filtering}.</translation>
+    </message>
 </context>
 <context>
     <name>PipInstallTask</name>

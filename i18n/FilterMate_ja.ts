@@ -17178,6 +17178,26 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <source>Both duos become one: top with top, bottom with bottom.</source>
         <translation>2 つのデュオが 1 つになります: 上は上、下は下。</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="386"/>
+        <source>The filter of “{layer}” could not be put back.</source>
+        <translation>「{layer}」のフィルタを元に戻せませんでした。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="278"/>
+        <source>Not merged: “{title}” would hold {count} choices made on the map, {most} at most.</source>
+        <translation>統合しませんでした: 「{title}」の地図上での選択が {count} 件になり、上限は {most} 件です。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="282"/>
+        <source>Not merged: one of them opens with {filtering}, the other with “{mate}”.</source>
+        <translation>統合しませんでした: 一方は {filtering} と、もう一方は「{mate}」と一緒に開きます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="317"/>
+        <source>“{panel}” now opens with {filtering}.</source>
+        <translation>「{panel}」は {filtering} と一緒に開くようになりました。</translation>
+    </message>
 </context>
 <context>
     <name>PipInstallTask</name>

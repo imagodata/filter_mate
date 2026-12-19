@@ -17178,6 +17178,26 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Both duos become one: top with top, bottom with bottom.</source>
         <translation>Двата дуета стават един: горен с горен, долен с долен.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="386"/>
+        <source>The filter of “{layer}” could not be put back.</source>
+        <translation>Филтърът на „{layer}“ не можа да бъде върнат.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="278"/>
+        <source>Not merged: “{title}” would hold {count} choices made on the map, {most} at most.</source>
+        <translation>Не е обединено: „{title}“ ще съдържа {count} избора, направени на картата, най-много {most}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="282"/>
+        <source>Not merged: one of them opens with {filtering}, the other with “{mate}”.</source>
+        <translation>Не е обединено: единият се отваря с {filtering}, другият с „{mate}“.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="317"/>
+        <source>“{panel}” now opens with {filtering}.</source>
+        <translation>„{panel}“ вече се отваря с {filtering}.</translation>
+    </message>
 </context>
 <context>
     <name>PipInstallTask</name>

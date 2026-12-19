@@ -17178,6 +17178,26 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
         <source>Both duos become one: top with top, bottom with bottom.</source>
         <translation>Dvojici postaneta ena: zgornja z zgornjo, spodnja s spodnjo.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="386"/>
+        <source>The filter of “{layer}” could not be put back.</source>
+        <translation>Filtra plasti »{layer}« ni bilo mogoče vrniti.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="278"/>
+        <source>Not merged: “{title}” would hold {count} choices made on the map, {most} at most.</source>
+        <translation>Ni združeno: plošča »{title}« bi imela {count} izbir na zemljevidu, največ {most}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="282"/>
+        <source>Not merged: one of them opens with {filtering}, the other with “{mate}”.</source>
+        <translation>Ni združeno: ena se odpre z {filtering}, druga z »{mate}«.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="317"/>
+        <source>“{panel}” now opens with {filtering}.</source>
+        <translation>Plošča »{panel}« se zdaj odpre z {filtering}.</translation>
+    </message>
 </context>
 <context>
     <name>PipInstallTask</name>

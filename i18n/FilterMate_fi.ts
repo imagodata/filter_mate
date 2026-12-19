@@ -17178,6 +17178,26 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <source>Both duos become one: top with top, bottom with bottom.</source>
         <translation>Molemmat duot yhdistyvät yhdeksi: ylhäällä oleva ylhäällä olevaan, alhaalla oleva alhaalla olevaan.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="386"/>
+        <source>The filter of “{layer}” could not be put back.</source>
+        <translation>Tason ”{layer}” suodatinta ei voitu palauttaa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="278"/>
+        <source>Not merged: “{title}” would hold {count} choices made on the map, {most} at most.</source>
+        <translation>Ei yhdistetty: ”{title}” sisältäisi {count} kartalla tehtyä valintaa, enintään {most}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="282"/>
+        <source>Not merged: one of them opens with {filtering}, the other with “{mate}”.</source>
+        <translation>Ei yhdistetty: toinen avautuu kohteen {filtering} kanssa, toinen kohteen ”{mate}” kanssa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="317"/>
+        <source>“{panel}” now opens with {filtering}.</source>
+        <translation>”{panel}” avautuu nyt kohteen {filtering} kanssa.</translation>
+    </message>
 </context>
 <context>
     <name>PipInstallTask</name>

@@ -17173,6 +17173,26 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
         <source>Both duos become one: top with top, bottom with bottom.</source>
         <translation>Both duos become one: top with top, bottom with bottom.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="386"/>
+        <source>The filter of “{layer}” could not be put back.</source>
+        <translation>The filter of “{layer}” could not be put back.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="278"/>
+        <source>Not merged: “{title}” would hold {count} choices made on the map, {most} at most.</source>
+        <translation>Not merged: “{title}” would hold {count} choices made on the map, {most} at most.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="282"/>
+        <source>Not merged: one of them opens with {filtering}, the other with “{mate}”.</source>
+        <translation>Not merged: one of them opens with {filtering}, the other with “{mate}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="317"/>
+        <source>“{panel}” now opens with {filtering}.</source>
+        <translation>“{panel}” now opens with {filtering}.</translation>
+    </message>
 </context>
 <context>
     <name>PipInstallTask</name>

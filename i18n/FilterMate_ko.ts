@@ -17178,6 +17178,26 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <source>Both duos become one: top with top, bottom with bottom.</source>
         <translation>두 듀오가 하나가 됩니다: 위는 위끼리, 아래는 아래끼리.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="386"/>
+        <source>The filter of “{layer}” could not be put back.</source>
+        <translation>“{layer}”의 필터를 되돌릴 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="278"/>
+        <source>Not merged: “{title}” would hold {count} choices made on the map, {most} at most.</source>
+        <translation>병합하지 않음: “{title}”에 지도에서 한 선택이 {count}개가 되어 최대 {most}개를 넘습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="282"/>
+        <source>Not merged: one of them opens with {filtering}, the other with “{mate}”.</source>
+        <translation>병합하지 않음: 하나는 {filtering}와(과) 함께, 다른 하나는 “{mate}”와(과) 함께 열립니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="317"/>
+        <source>“{panel}” now opens with {filtering}.</source>
+        <translation>“{panel}” 패널은 이제 {filtering}와(과) 함께 열립니다.</translation>
+    </message>
 </context>
 <context>
     <name>PipInstallTask</name>

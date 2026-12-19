@@ -17178,6 +17178,26 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Both duos become one: top with top, bottom with bottom.</source>
         <translation>ดูโอทั้งสองจะรวมเป็นหนึ่ง: บนกับบน ล่างกับล่าง</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="386"/>
+        <source>The filter of “{layer}” could not be put back.</source>
+        <translation>ไม่สามารถคืนตัวกรองของ “{layer}” ได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="278"/>
+        <source>Not merged: “{title}” would hold {count} choices made on the map, {most} at most.</source>
+        <translation>ไม่ได้รวม: “{title}” จะมีการเลือกบนแผนที่ {count} รายการ มากสุดได้ {most}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="282"/>
+        <source>Not merged: one of them opens with {filtering}, the other with “{mate}”.</source>
+        <translation>ไม่ได้รวม: แผงหนึ่งเปิดพร้อม {filtering} อีกแผงเปิดพร้อม “{mate}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="317"/>
+        <source>“{panel}” now opens with {filtering}.</source>
+        <translation>ตอนนี้ “{panel}” เปิดพร้อม {filtering}</translation>
+    </message>
 </context>
 <context>
     <name>PipInstallTask</name>
