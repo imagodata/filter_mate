@@ -307,12 +307,28 @@ def test_a_panel_deleted_takes_its_selection_and_its_place_with_it(duo):
     assert gone == ["module_m2"] and room is duo.ctrl._dock._fm_sections.room
 
 
-def test_a_panel_deleted_takes_its_block_in_the_panels_window_along(duo):
-    """Its place and its width there: a panel made later under the same name starts automatic."""
+def test_a_panel_deleted_takes_its_block_in_the_panels_window_along(duo, monkeypatch):
+    """Its place and its width there, the tiles of its widgets: a panel or a widget made later under the same name
+    starts automatic; not one that Undo or Discard of a session of the layout brings back (review of 20/12/2026)."""
     forgotten = []
-    duo.ctrl._dock._fm_panels = types.SimpleNamespace(forget_panels=lambda keys: forgotten.extend(keys))
-    duo.ctrl.save([module for module in duo.ctrl.modules() if module["id"] != "m2"])
-    assert forgotten == ["module_m2"]
+    duo.ctrl._dock._fm_panels = types.SimpleNamespace(
+        forget_panels=lambda keys, rows=(): forgotten.append((list(keys), list(rows))))
+    before = duo.ctrl.modules()
+    rows = sorted(row["id"] for row in next(module for module in before if module["id"] == "m2")["rows"])
+    duo.ctrl.save([module for module in before if module["id"] != "m2"])
+    assert forgotten == [(["module_m2"], [])]
+    forgotten.clear()
+    session = types.SimpleNamespace(panels_came=lambda ids: None, forget_later=lambda ids: True, restoring=False)
+    monkeypatch.setattr(duo.ctrl._dock, "_fm_layout_editor", session, raising=False)
+    monkeypatch.setattr(duo.ctrl, "_sync", lambda modules: None)  # the tabs as they were: what is saved is enough
+    duo.ctrl.save(before)  # made anew under its name: nothing inherited
+    assert forgotten == [(["module_m2"], rows)]
+    forgotten.clear()
+    duo.ctrl.save([module for module in before if module["id"] != "m2"])
+    assert forgotten == []  # in a session: Discard or Undo may bring it back
+    session.restoring = True
+    duo.ctrl.save(before)
+    assert forgotten == []  # brought back: what was set for it stays
 
 
 # --- what the band says -------------------------------------------------------------------------------------------

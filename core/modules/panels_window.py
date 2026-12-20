@@ -345,11 +345,15 @@ def pruned(adjustments: Dict[str, object], known: Sequence[str],
     return out
 
 
-def forgotten(adjustments: Dict[str, object], panels: Sequence[str]) -> Dict[str, object]:
-    """``adjustments`` without the place and the width of the blocks named by ``panels`` (deleted): a panel made later
-    under the same name (core/modules/model.make_module gives the first free one) starts at the automatic layout."""
-    gone = set(panels)
+def forgotten(adjustments: Dict[str, object], panels: Sequence[str], rows: Sequence[str] = ()) -> Dict[str, object]:
+    """``adjustments`` without the place and the width of the blocks named by ``panels``, nor the tile and the place
+    of the widgets ``rows``: deleted, or made anew under the name of one deleted (core/modules/model gives the first
+    free one), they start at the automatic layout."""
+    gone, dropped = set(panels), set(rows)
     out = dict(adjustments)
+    if dropped:
+        out = pruned(out, [name for name in (*out.get("order", ()), *out.get("tiles", {}))  # type: ignore[misc]
+                           if name not in dropped])
     if "blocks" in out:
         out["blocks"] = [name for name in out["blocks"] if name not in gone]  # type: ignore[union-attr]
         if not out["blocks"]:

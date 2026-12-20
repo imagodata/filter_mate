@@ -764,21 +764,38 @@ class ModulesController(QObject):
         if not store.write_modules(checked) and store.read_modules() != checked:
             raise model.ModuleError(_tr("The custom panels could not be saved in this project."))
         retired = set(previous) - {module["id"] for module in checked}
+        came = {module["id"] for module in checked} - set(previous)
         editor = getattr(self._dock, "_fm_layout_editor", None)
         if editor is not None:
-            editor.panels_came({module["id"] for module in checked} - set(previous))
-        if retired and not (editor is not None and editor.forget_later(retired)):
+            editor.panels_came(came)
+        later = bool(retired) and editor is not None and editor.forget_later(retired)
+        if retired and not later:
             from ...adapters.modules.runner import forget
             for module_id in retired:
                 forget(module_id)
             room = getattr(self._dock._fm_sections, "room", None)
             if room is not None:
                 room.forget(model.section_key(module_id) for module_id in retired)
-        forget_blocks = getattr(getattr(self._dock, "_fm_panels", None), "forget_panels", None)
-        if retired and callable(forget_blocks):  # their blocks in the panels window: no history to keep them for
-            forget_blocks(model.section_key(module_id) for module_id in retired)
+        self._forget_in_window(previous, checked, set() if later else retired,
+                               () if exact or getattr(editor, "restoring", False) else came)
         self._sync(checked)
         return checked
+
+    def _forget_in_window(self, previous, checked, gone, came):
+        """What the user set in the panels window goes with the panels ``gone`` (deleted, their history going too),
+        and is never inherited by the panels ``came`` and their widgets, made anew under the name of one deleted (the
+        first free one): not those that Undo or Discard brings back."""
+        forget = getattr(getattr(self._dock, "_fm_panels", None), "forget_panels", None)
+        if not callable(forget):
+            return
+        rows = set()
+        if came:
+            def rows_of(modules):
+                return {row.get("id") for module in modules for row in module.get("rows", ())}
+            rows = rows_of(checked) - rows_of(previous.values()) - {None}
+        panels = set(gone) | set(came)
+        if panels or rows:
+            forget([model.section_key(module_id) for module_id in sorted(panels)], sorted(rows))
 
     def create(self, title, source_id="", place="bottom", icon=model.DEFAULT_ICON, widget=None, layout=None,
                allow_empty=False, mate=""):

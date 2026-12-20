@@ -1540,16 +1540,20 @@ class SectionPanels:
         known = [row_id for tab in tabs.values() for row_id in getattr(tab, "_rows", {})]
         return pruned(adjustments, known, ["module_" + module_id for module_id in tabs])
 
-    def forget_panels(self, keys: Iterable[str]) -> None:
-        """Panels deleted: the place and the width the user gave their blocks in the window go with them, never
-        inherited by a panel made later under the same name (ModulesController.save)."""
+    def forget_panels(self, keys: Iterable[str], rows: Iterable[str] = ()) -> None:
+        """Panels and widgets deleted, or made anew under the name of one deleted: the place and the width the user
+        gave the blocks of ``keys`` in the window, the tile and the place of the widgets ``rows``, never inherited by
+        one made later under the same name (ModulesController.save)."""
         from ...core.modules.panels_window import forgotten
-        keys = list(keys)
+        keys, rows = list(keys), list(rows)
         window = self._panels_window
         if window is not None:
-            window.set_adjustments(forgotten(window.adjustments, keys), by_user=True)  # the memory follows it
+            try:
+                window.set_adjustments(forgotten(window.adjustments, keys, rows), by_user=True)  # the memory follows
+            except RuntimeError:  # the window gone with the main window of QGIS, before the plugin unloads
+                pass
         elif self._window_memory.get("zones"):
-            self._window_memory["zones"] = forgotten(self._window_memory["zones"], keys)
+            self._window_memory["zones"] = forgotten(self._window_memory["zones"], keys, rows)
             if not self._window_memory["zones"]:
                 del self._window_memory["zones"]
 
