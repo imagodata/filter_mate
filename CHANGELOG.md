@@ -12,9 +12,9 @@ All notable changes to FilterMate will be documented in this file.
   The blocks follow the order of the tabs of the dock; each is as wide as what it shows asks (a chart wider than a
   list), and they fill the window; in a narrower one they give way down to what they need, then scroll across, the
   map at their right. In Zones a block is never narrower than its widest widget. A tile with nothing to show is one
-  line that says why, and unfolds. Drag the handle at the right of a block, drag a block by its title, or use its
-  "⋯" menu and Alt+arrows to move it or make it wider: kept with the project, until "Reset the layout of the
-  window"; a width set on a wide screen gives way on a smaller one. A panel deleted takes its place and its width
+  line that says why, and unfolds. Drag the handle between two blocks, drag a block by its title, or use its "⋯"
+  menu and Alt+arrows to move it or make it wider: kept with the project, until "Reset the layout of the window";
+  a width set on a wide screen gives way on a smaller one. A panel deleted takes its place and its width
   along. Short of room in the banner (words on its buttons, a narrow window), its notes go on a line of their own:
   what waits for Filter is never cut away.
 - The bar a chart of a panel applied stays chosen through the next Filtrer, and its condition in the filter: a
