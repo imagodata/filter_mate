@@ -1211,8 +1211,8 @@ class Zones(QWidget):
         menu.popup(button.mapToGlobal(QPoint(0, button.height())))
 
     def reset_layout(self) -> None:
-        """The blocks in the order of the tabs of the dock and at their automatic widths again, the widgets of the
-        zones at their automatic places and sizes, the width of the map with them."""
+        """The blocks in the order of the tabs of the dock and at their automatic widths again, the map in their middle,
+        the widgets of the zones at their automatic places and sizes, the width of the map with them."""
         self.window.set_adjustments({}, by_user=True)
         self.window.set_map_width(None, by_user=True)
 

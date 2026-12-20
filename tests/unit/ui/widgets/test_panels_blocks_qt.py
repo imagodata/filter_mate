@@ -282,6 +282,45 @@ def test_a_block_dragged_by_its_title_lands_where_the_line_shows_and_escape_canc
     assert window.moving is None and window.block_names() == ["module_m3", "module_m5", "module_m1"]
 
 
+def test_a_block_dragged_by_its_title_or_moved_by_its_keys_crosses_the_map(blocked):
+    """The map in the middle of the blocks (chosen by Simon on 20/12/2026): a block dropped beyond its middle, or moved
+    beside it, stands on its other side from then on."""
+    from .test_panels_window_qt import fake_map
+    window = _fill(blocked)
+    fake_map(window)
+    window.set_map_shown(True)
+    _flush()
+    window_map, splitter = window.window_map, window.splitter
+
+    def row():
+        return [("map" if widget is window_map else widget.name)
+                for widget in map(splitter.widget, range(splitter.count())) if not widget.isHidden()]
+    assert row() == ["module_m1", "module_m3", "map", "module_m5"]  # the duos at its left, the panel alone at its right
+    block = window.block_of("module_m1")
+    head = block.header
+    start = QtCore.QPoint(20, head.height() // 2)
+    beyond = head.mapFrom(splitter, QtCore.QPoint(window_map.geometry().center().x() + 10, 5))
+    _mouse(head, QtCore.QEvent.Type.MouseButtonPress, start, LEFT, LEFT)
+    _mouse(head, QtCore.QEvent.Type.MouseMove, QtCore.QPoint(start.x() + 30, start.y()), LEFT, NONE)
+    _mouse(head, QtCore.QEvent.Type.MouseMove, beyond, LEFT, NONE)
+    line = window._drop_line
+    assert line is not None and line.isVisible()
+    viewport = window.columns_scroll.viewport()
+    assert line.geometry().left() > splitter.mapTo(viewport, window_map.geometry().topLeft()).x()  # beyond the map
+    _mouse(head, QtCore.QEvent.Type.MouseButtonRelease, beyond, NONE, LEFT)
+    _flush()
+    assert row() == ["module_m3", "map", "module_m1", "module_m5"]
+    assert window.adjustments["blocks"] == ["module_m3", "map", "module_m1", "module_m5"]
+    block.header.setFocus()
+    _key(block.header, QtCore.Qt.Key.Key_Left, QtCore.Qt.KeyboardModifier.AltModifier)
+    _flush()
+    assert row() == ["module_m3", "module_m1", "map", "module_m5"]  # back across it
+    window.set_map_shown(False)
+    _flush()
+    assert row() == ["module_m3", "module_m1", "module_m5"]  # hidden: the blocks join, the map keeps its place
+    assert window.adjustments["blocks"] == ["module_m3", "module_m1", "map", "module_m5"]
+
+
 def test_a_block_moved_ends_with_its_button_and_where_it_was_once_the_window_is_left_or_hidden(blocked):
     window = _fill(blocked)
     block = window.block_of("module_m1")

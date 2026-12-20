@@ -669,7 +669,30 @@ def test_the_map_is_hidden_until_the_user_shows_it_from_the_banner_of_the_dashbo
     assert said == [True, True] and button.isChecked()
 
 
-def test_in_columns_the_map_is_at_their_right_and_their_widths_stay_their_own(lone_window):
+def _row(window):
+    """What the row of the blocks shows from the left: the name of each block, « map » for the map."""
+    splitter = window.splitter
+    return [("map" if widget is window.window_map else widget.name)
+            for widget in map(splitter.widget, range(splitter.count())) if not widget.isHidden()]
+
+
+def _room(window, widgets):
+    """The room the blocks and the map share: the width of the row, less its frame and the handles between them."""
+    splitter = window.splitter
+    frame = splitter.width() - splitter.contentsRect().width()
+    return window.columns_scroll.viewport().width() - frame - splitter.handleWidth() * (widgets - 1)
+
+
+def _drag_map(window, by):
+    """The user drags the handle at the left of the map ``by`` pixels (to the right: the map narrower)."""
+    splitter, window_map = window.splitter, window.window_map
+    splitter.moveSplitter(window_map.x() - splitter.handleWidth() + by, splitter.indexOf(window_map))
+    _flush()
+
+
+def test_in_columns_the_map_stands_in_the_middle_of_the_blocks_their_widths_their_own(lone_window):
+    """Chosen by Simon on 20/12/2026, as the mockup: the first half of the blocks at its left, the others at its
+    right; half the room until the user gives it a width."""
     window, pages = lone_window
     fake_map(window)
     for key in KEYS:
@@ -680,50 +703,120 @@ def test_in_columns_the_map_is_at_their_right_and_their_widths_stay_their_own(lo
     assert not window.shows_zones()  # pages that are not panels of the project: columns
     window.set_map_shown(True)
     _flush()
-    page, window_map = window.columns_area, window.window_map
-    assert window.stack.currentWidget() is page and window_map.parentWidget() is page
-    assert page.indexOf(window.columns_scroll) == 0 and page.indexOf(window_map) == 1
-    assert window_map.isVisible() and window_map.x() > window.columns_scroll.x()
-    room = page.width() - page.handleWidth()
-    assert abs(window_map.width() - round(room / 2)) <= 1  # half the room until the user gives it a width
-    assert len(window.sizes()) == 3 and window.set_sizes([100, 200, 300])  # the blocks only, as before the map
-    assert window.columns_scroll.width() == page.width() - page.handleWidth() - window_map.width()
-    page.moveSplitter(page.width() - 300, 1)  # the user drags the handle between the columns and the map
-    _flush()
-    assert window.map_width == window_map.width() and abs(window_map.width() - 300) <= page.handleWidth()
+    window_map = window.window_map
+    assert window.stack.currentWidget() is window.columns_area and window_map.parentWidget() is window.splitter
+    assert _row(window) == ["module_m1", "module_m2", "map", "module_m3"] and window_map.isVisible()
+    assert window.block_of("module_m2").x() < window_map.x() < window.block_of("module_m3").x()
+    assert window.block_names() == list(KEYS)  # the blocks alone, as before the map
+    assert abs(window_map.width() - round(_room(window, 4) / 2)) <= 1
+    assert len(window.sizes()) == 3 and window.set_sizes([100, 200, 300])
+    assert window.splitter.width() == window.columns_scroll.viewport().width()  # the window filled, nothing scrolls
+    _drag_map(window, 100)  # the user drags the handle between the second block and the map
+    second = window.block_of("module_m2")
+    assert window.map_width == window_map.width() and window.adjustments["widths"] == {"module_m2": second.width()}
+    width, kept = window_map.width(), second.width()
     window.resize(1400, 600)
     _flush()
-    assert window_map.width() == window.map_width  # kept: the columns take what the window gains
+    assert window_map.width() == width and second.width() == kept  # kept: the other blocks take what it gains
     window.set_map_shown(False)
     _flush()
-    assert window_map.isHidden() and window.columns_scroll.width() == page.width()
+    assert window_map.isHidden() and _row(window) == list(KEYS)  # hidden, the blocks join
+    sizes = window.sizes()
+    assert sum(sizes) + 2 * window.splitter.handleWidth() == window.splitter.contentsRect().width()
 
 
-def test_the_side_of_the_map_is_said_in_one_place(window_module, registered, monkeypatch):
-    """At the right of the blocks until Simon chooses (19/12/2026): ``MAP_AT_LEFT`` puts it at their left, its width
-    and its handle as at their right."""
-    monkeypatch.setattr(window_module, "MAP_AT_LEFT", True)
-    window = window_module.PanelsWindow(None, None)
-    page = QtWidgets.QWidget()
+def test_a_block_alone_stands_at_the_left_of_the_map_two_on_both_sides(lone_window):
+    window, pages = lone_window
     fake_map(window)
-    window.add("module_m1", page)
+    window.add("module_m1", pages["module_m1"])
     window.resize(1200, 600)
     window.show()
-    _flush()
     window.set_map_shown(True)
     _flush()
-    area, window_map = window.columns_area, window.window_map
-    assert area.indexOf(window_map) == 0 and window_map.x() < window.columns_scroll.x()
-    room = area.width() - area.handleWidth()
-    assert abs(window_map.width() - round(room / 2)) <= 1
-    area.moveSplitter(300, 1)  # the user drags the handle between the map and the blocks
+    assert _row(window) == ["module_m1", "map"]
+    window.add("module_m2", pages["module_m2"])
     _flush()
-    assert window.map_width == window_map.width() and abs(window_map.width() - 300) <= area.handleWidth()
-    window.take("module_m1")
-    window.hide()
-    window.deleteLater()
-    page.deleteLater()
+    assert _row(window) == ["module_m1", "map", "module_m2"]
+    handles = [window.splitter.handle(index) for index in (1, 2)]
+    tip = "Drag to size the map. Double-click: its automatic width again"
+    assert [handle.toolTip() for handle in handles] == [tip, tip]  # either side of it
+    window.add("module_m3", pages["module_m3"])
     _flush()
+    assert _row(window) == ["module_m1", "module_m2", "map", "module_m3"]
+    assert window.splitter.handle(1).toolTip() == ""  # between two blocks: not one of the map
+
+
+def test_a_block_moved_beside_the_map_crosses_it_and_the_reset_brings_the_middle_back(lone_window):
+    window, pages = lone_window
+    fake_map(window)
+    for key in KEYS:
+        window.add(key, pages[key])
+    window.resize(1400, 600)
+    window.show()
+    window.set_map_shown(True)
+    _flush()
+    first, second, third = (window.block_of(key) for key in KEYS)
+    actions = {action.objectName(): action for action in window.menu_of(second).actions()}
+    assert actions["action_panels_window_move_right"].isEnabled()  # the map at its right: it crosses it
+    actions["action_panels_window_move_right"].trigger()
+    _flush()
+    assert _row(window) == ["module_m1", "map", "module_m2", "module_m3"]
+    assert window.adjustments["blocks"] == ["module_m1", "map", "module_m2", "module_m3"]
+    assert window.block_names() == list(KEYS) and first.x() < window.window_map.x() < second.x()
+    window.move_block(third, 1)  # the last one: nowhere further
+    window.move_block(first, 1)
+    _flush()
+    assert _row(window) == ["map", "module_m1", "module_m2", "module_m3"]  # all of them at its right
+    actions = {action.objectName(): action for action in window.menu_of(first).actions()}
+    assert actions["action_panels_window_move_left"].isEnabled()  # the map at its left: it can cross it back
+    window.zones.reset_layout()  # « Reset the layout of the window »
+    _flush()
+    assert _row(window) == ["module_m1", "module_m2", "map", "module_m3"] and window.adjustments == {}
+
+
+def test_hidden_the_map_keeps_its_place_and_the_blocks_moved_meanwhile_keep_their_side_count(lone_window):
+    window, pages = lone_window
+    fake_map(window)
+    for key in KEYS:
+        window.add(key, pages[key])
+    window.resize(1400, 600)
+    window.show()
+    window.set_map_shown(True)
+    _flush()
+    window.move_block(window.block_of("module_m3"), -1)  # across the map: the three at its left
+    _flush()
+    assert _row(window) == ["module_m1", "module_m2", "module_m3", "map"]
+    window.set_map_shown(False)
+    _flush()
+    assert _row(window) == list(KEYS)
+    window.move_block(window.block_of("module_m3"), -1)  # among the blocks alone: the map is not there to cross
+    _flush()
+    assert window.block_names() == ["module_m1", "module_m3", "module_m2"]
+    assert window.adjustments["blocks"] == ["module_m1", "module_m3", "module_m2", "map"]
+    window.set_map_shown(True)
+    _flush()
+    assert _row(window) == ["module_m1", "module_m3", "module_m2", "map"]
+
+
+def test_a_layout_of_before_the_map_moved_shows_the_map_in_the_middle_of_its_order(lone_window):
+    """A project of before (the map at the right of the blocks then): the order of its blocks read, the map in their
+    middle; one that says where the map is, there."""
+    window, pages = lone_window
+    fake_map(window)
+    for key in KEYS:
+        window.add(key, pages[key])
+    window.resize(1400, 600)
+    window.show()
+    window.set_adjustments({"blocks": ["module_m3", "module_m1", "module_m2"]})
+    window.set_map_shown(True)
+    _flush()
+    assert _row(window) == ["module_m3", "module_m1", "map", "module_m2"]
+    window.set_adjustments({"blocks": ["module_m3", "module_m1", "module_m2", "map"]})
+    _flush()
+    assert _row(window) == ["module_m3", "module_m1", "module_m2", "map"]
+    window.set_adjustments({"blocks": ["map"]})  # a place among no block: the automatic one
+    _flush()
+    assert window.adjustments == {} and _row(window) == ["module_m1", "module_m2", "map", "module_m3"]
 
 
 def test_narrower_than_a_column_and_the_map_the_map_hides_and_the_banner_says_why(lone_window):
@@ -740,6 +833,7 @@ def test_narrower_than_a_column_and_the_map_the_map_hides_and_the_banner_says_wh
     _flush()
     assert window.map_shown and window.map_button.isChecked() and window.window_map.isHidden()
     assert window.map_squeezed and "Map hidden: the window is too narrow" in _notes(window)
+    assert _row(window) == ["module_m1"] and window.splitter.handle(1).isHidden()  # nothing to move across
     window.resize(1000, 600)
     _flush()
     assert window.window_map.isVisible() and "Map hidden: the window is too narrow" not in _notes(window)
@@ -833,7 +927,7 @@ def test_escape_in_the_map_leaves_full_screen_as_its_button_says(lone_window):
     assert not window.full_screen() and window.full_button.toolTip() == "Full screen (F11)"
 
 
-def test_in_columns_its_handle_leaves_a_column_beside_it_and_the_width_kept_is_the_one_shown(lone_window):
+def test_its_handle_leaves_the_blocks_what_they_need_and_the_width_kept_is_the_one_shown(lone_window):
     window, pages = lone_window
     fake_map(window)
     window.add("module_m1", pages["module_m1"])
@@ -841,11 +935,13 @@ def test_in_columns_its_handle_leaves_a_column_beside_it_and_the_width_kept_is_t
     window.show()
     window.set_map_shown(True)
     _flush()
-    page, window_map = window.columns_area, window.window_map
-    room = page.width() - page.handleWidth()
-    page.moveSplitter(150, 1)  # dragged as far as the columns would be 150 px wide
+    window_map, block = window.window_map, window.block_of("module_m1")
+    block.setMinimumWidth(400)  # what its panel needs
+    window.fit_soon()
     _flush()
-    assert window_map.width() == room - 380 and window.columns_scroll.width() == 380  # COLUMN_WIDTH beside it
+    room = _room(window, 2)
+    _drag_map(window, -window_map.x())  # dragged as far as the block would be nothing
+    assert block.width() == 400 and window_map.width() == room - 400  # what the block needs beside it
     assert window.map_width == window_map.width()
     window.resize(1201, 600)
     _flush()
@@ -863,26 +959,26 @@ def _double_click(widget):
             QtCore.Qt.KeyboardModifier.NoModifier))
 
 
-def test_in_columns_a_double_click_on_its_handle_gives_the_map_its_automatic_width_again(lone_window):
+def test_in_columns_a_double_click_on_a_handle_of_the_map_gives_it_its_automatic_width_again(lone_window):
     window, pages = lone_window
     fake_map(window)
-    window.add("module_m1", pages["module_m1"])
+    for key in KEYS[:2]:
+        window.add(key, pages[key])
     window.resize(1200, 600)
     window.show()
     window.set_map_shown(True)
     _flush()
-    page, window_map = window.columns_area, window.window_map
-    page.moveSplitter(page.width() - 300, 1)
-    _flush()
+    window_map, splitter = window.window_map, window.splitter
+    _drag_map(window, 200)
     assert window.map_width == window_map.width()
     said = []
     window.map_chosen.connect(lambda: said.append(True))
-    handle = page.handle(page.indexOf(window_map))
+    handle = splitter.handle(splitter.indexOf(window_map) + 1)  # the one at its right this time
     assert handle.toolTip() == "Drag to size the map. Double-click: its automatic width again"
     _double_click(handle)
     _flush()
-    room = page.width() - page.handleWidth()
-    assert window.map_width is None and said == [True] and abs(window_map.width() - round(room / 2)) <= 1
+    assert window.map_width is None and said == [True]
+    assert abs(window_map.width() - round(_room(window, 3) / 2)) <= 1
 
 
 class _Layer:
@@ -1093,9 +1189,7 @@ def test_its_map_is_said_with_the_layout_and_put_back_hidden_when_the_layout_say
     window.map_button.click()
     _flush()
     assert panels.window_state()["map"] == {"shown": True} and panels._window_memory["map"] == {"shown": True}
-    page = window.columns_area
-    page.moveSplitter(page.width() - 320, 1)
-    _flush()
+    _drag_map(window, window.window_map.width() - 320)
     width = window.window_map.width()
     state = panels.window_state()
     assert state["map"] == {"shown": True, "width": width} and panels._window_memory["map"] == state["map"]
@@ -1110,6 +1204,33 @@ def test_its_map_is_said_with_the_layout_and_put_back_hidden_when_the_layout_say
     panels.forget_window()
     panels.restore_window({name: value for name, value in state.items() if name != "map"})  # a layout of before
     assert window.isVisible() and not window.map_shown and window.window_map.isHidden()
+
+
+def test_the_place_of_the_map_among_the_blocks_is_kept_with_the_layout(setup):
+    panels, _dock, _main, _remembered = setup
+    for key in KEYS:
+        assert panels.to_window(key)
+    window = panels._panels_window
+    fake_map(window)
+    window.resize(1400, 700)
+    window.map_button.click()
+    _flush()
+    assert _row(window) == ["module_m1", "module_m2", "map", "module_m3"]
+    window.move_block(window.block_of("module_m3"), -1)
+    _flush()
+    state = panels.window_state()
+    assert state["zones"]["blocks"] == ["module_m1", "module_m2", "module_m3", "map"]
+    panels.attach_all(remember=False)
+    panels.forget_window()  # another project
+    assert sorted(panels.restore_window(state)) == sorted(KEYS)
+    _flush()
+    assert window.map_shown and _row(window) == ["module_m1", "module_m2", "module_m3", "map"]
+    panels.attach_all(remember=False)
+    panels.forget_window()
+    zones = dict(state["zones"], blocks=["module_m3", "module_m1", "module_m2"])  # a layout of before the map moved
+    panels.restore_window(dict(state, zones=zones))
+    _flush()
+    assert _row(window) == ["module_m3", "module_m1", "map", "module_m2"]
 
 
 def test_unloaded_with_its_map_shown_nothing_of_the_map_is_left(setup):

@@ -1591,22 +1591,19 @@
 /* As wide as the gap: not the margins of the handles of the dock (default.qss), 60 px across. */
 #dockWidgetContents QSplitter#splitter_panels_window::handle,
 #dockWidgetContents QSplitter#splitter_panels_window_zones::handle,
-#dockWidgetContents QSplitter#splitter_panels_window_zones_map::handle,
-#dockWidgetContents QSplitter#splitter_panels_window_columns::handle {
+#dockWidgetContents QSplitter#splitter_panels_window_zones_map::handle {
     background-color: transparent;
     width: 6px;
     margin: 0px;
 }
 #dockWidgetContents QSplitter#splitter_panels_window::handle:hover,
 #dockWidgetContents QSplitter#splitter_panels_window_zones::handle:hover,
-#dockWidgetContents QSplitter#splitter_panels_window_zones_map::handle:hover,
-#dockWidgetContents QSplitter#splitter_panels_window_columns::handle:hover {
+#dockWidgetContents QSplitter#splitter_panels_window_zones_map::handle:hover {
     background-color: {fm_active};
 }
 #dockWidgetContents QSplitter#splitter_panels_window::handle:pressed,
 #dockWidgetContents QSplitter#splitter_panels_window_zones::handle:pressed,
-#dockWidgetContents QSplitter#splitter_panels_window_zones_map::handle:pressed,
-#dockWidgetContents QSplitter#splitter_panels_window_columns::handle:pressed {
+#dockWidgetContents QSplitter#splitter_panels_window_zones_map::handle:pressed {
     background-color: {fm_active_border};
 }
 
@@ -1630,10 +1627,9 @@
     border: 1px solid {fm_group_border};
     border-radius: 6px;
 }
-/* The splitters the map of the window adds (beside the tiles, beside the columns) hold their parts flush, as they
-   were before the map: not the padding every QFrame of the dock has. */
-#dockWidgetContents QSplitter#splitter_panels_window_zones_map,
-#dockWidgetContents QSplitter#splitter_panels_window_columns {
+/* The splitter the map of the window adds beside the tiles holds its parts flush, as they were before the map: not
+   the padding every QFrame of the dock has. Among the blocks, the map is in their splitter. */
+#dockWidgetContents QSplitter#splitter_panels_window_zones_map {
     padding: 0px;
     margin: 0px;
 }

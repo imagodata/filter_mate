@@ -1020,23 +1020,39 @@ def _left(window, widget):
     return widget.mapTo(window, QtCore.QPoint(0, 0)).x()
 
 
-def test_in_zones_the_map_is_at_the_right_of_the_blocks_and_takes_what_the_window_gains(zoned):
+def _blocks(window):
+    return [window.block_of(key) for key in ("module_m1", "module_m2", "module_m3")]
+
+
+def _drag_map(window, left):
+    """The user drags the handle at the left of the map so that it starts ``left`` (of the row)."""
+    splitter, window_map = window.splitter, window.window_map
+    splitter.moveSplitter(left - splitter.handleWidth(), splitter.indexOf(window_map))
+    _flush()
+
+
+def test_in_zones_the_map_stands_in_the_middle_of_the_blocks_and_leaves_them_what_they_need(zoned):
+    """Half the room, unless the blocks of both sides no longer hold beside it whole: it gives way first (decided on
+    20/12/2026), never narrower than its least; a block never narrower than a tile."""
     zones, window = zoned.zones, zoned.window
     for button in window.action_buttons.values():
         button.setText("")  # the icons of the buttons of the dock in QGIS: the window can be 600 px wide
     made, _let_go = fake_map(window)
+    rules = importlib.import_module(PKG + ".core.modules.panels_window")
     window.set_map_shown(True)
     _flush()
-    window_map, page = window.window_map, window.columns_area
-    assert zones.active and window_map.parentWidget() is page and window_map.isVisible() and len(made) == 1
-    assert _left(window, window.columns_scroll) < _left(window, window_map)
-    room = page.width() - page.handleWidth()
-    assert abs(window_map.width() - round(room / 2)) <= 1  # half the room until the user gives it a width
-    # the blocks keep their widths beside it, and scroll across: the map is never squeezed by them
-    assert window.splitter.width() >= sum(window.sizes()) and not window.map_squeezed
-    window.resize(1600, 900)
+    window_map, viewport = window.window_map, window.columns_scroll.viewport()
+    first, second, third = _blocks(window)
+    assert zones.active and window_map.parentWidget() is window.splitter and window_map.isVisible() and len(made) == 1
+    assert _left(window, second) < _left(window, window_map) < _left(window, third)
+    assert not window.map_squeezed and window.splitter.width() == viewport.width()  # both sides whole: no scroll
+    assert all(block.width() >= rules.BLOCK_LIMITS[0] for block in (first, second, third))
+    assert rules.MAP_LEAST <= window_map.width() < viewport.width() // 2  # three blocks of tiles: it gave way
+    window.resize(2400, 900)
     _flush()
-    assert window_map.isVisible() and abs(window_map.width() - round((page.width() - page.handleWidth()) / 2)) <= 1
+    frame = window.splitter.width() - window.splitter.contentsRect().width()
+    room = viewport.width() - frame - 3 * window.splitter.handleWidth()
+    assert window_map.isVisible() and abs(window_map.width() - round(room / 2)) <= 1  # half the room: they hold
     window.resize(600, 600)  # columns, too narrow for the map: it hides, the banner says why
     _flush()
     assert not zones.active and window_map.isHidden() and window.map_squeezed
@@ -1045,7 +1061,7 @@ def test_in_zones_the_map_is_at_the_right_of_the_blocks_and_takes_what_the_windo
     assert zones.active and window_map.isVisible() and len(made) == 1
     window.set_map_shown(False)
     _flush()
-    assert window_map.isHidden()
+    assert window_map.isHidden() and window.splitter.width() == viewport.width()  # the blocks join, fill the window
 
 
 def test_the_map_keeps_the_width_its_handle_gave_it_until_the_layout_is_reset(zoned):
@@ -1053,43 +1069,42 @@ def test_the_map_keeps_the_width_its_handle_gave_it_until_the_layout_is_reset(zo
     fake_map(window)
     said = []
     window.map_chosen.connect(lambda: said.append(True))
+    window.resize(1600, 900)
     window.set_map_shown(True)
     _flush()
-    page, window_map = window.columns_area, window.window_map
-    page.moveSplitter(page.width() - 400, 1)  # the user drags the handle between the blocks and the map
-    _flush()
-    assert abs(window_map.width() - 400) <= page.handleWidth() and window.map_width == window_map.width() and said
-    assert window.adjustments == {}  # not a step of the arrangement: the width of the window, as its place
+    window_map, second = window.window_map, window.block_of("module_m2")
+    _drag_map(window, window_map.x() + 100)  # the user drags the handle between the second block and the map
     width = window_map.width()
-    window.resize(1600, 900)
+    assert window.map_width == width and said
+    # the block beside it keeps the width it showed, as with the handle between two blocks: nothing jumps
+    assert window.adjustments == {"widths": {"module_m2": second.width()}}
+    window.resize(2000, 900)
     _flush()
-    assert window_map.width() == width  # the blocks take what the window gains
+    assert window_map.width() == width  # the other blocks take what the window gains
     window.more_button.click()
     menu = window.more_button.findChild(QtWidgets.QMenu, "menu_panels_window_more")
     reset = next(action for action in menu.actions() if action.objectName() == "action_panels_window_reset_layout")
-    assert reset.isEnabled()  # the width of the map alone is a layout to reset
+    assert reset.isEnabled()
     reset.trigger()
     menu.close()
     _flush()
-    assert window.map_width is None and window.map_state() == {"shown": True}
-    assert abs(window_map.width() - round((page.width() - page.handleWidth()) / 2)) <= 1
+    assert window.map_width is None and window.map_state() == {"shown": True} and window.adjustments == {}
+    frame = window.splitter.width() - window.splitter.contentsRect().width()
+    room = window.columns_scroll.viewport().width() - frame - 3 * window.splitter.handleWidth()
+    assert abs(window_map.width() - round(room / 2)) <= 1
 
 
 def test_a_drag_of_its_handle_across_a_column_of_tiles_takes_the_map_all_the_way(zoned):
-    """The tiles laid out again as the drag crosses a column of theirs do not take the map back a step: the blocks
-    scroll across what is left."""
+    """The tiles laid out again as the drag crosses a column of theirs do not take the map back a step."""
     zones, window = zoned.zones, zoned.window
     fake_map(window)
     window.set_map_shown(True)
-    window.resize(2400, 700)  # the blocks wide enough for two columns of tiles, then one as the map widens
+    window.resize(2400, 700)  # the blocks at its left wide enough for columns of tiles, fewer as the map widens
     _flush()
-    page, window_map = window.columns_area, window.window_map
-    room = page.contentsRect().width() - page.handleWidth()
-    beside = importlib.import_module(PKG + ".core.modules.panels_window").COLUMN_WIDTH
+    window_map = window.window_map
     columns, missed = {tuple(half.columns for half in zones._halves.values())}, []
-    for width in range(300, room - beside + 1, 40):  # the map wider, a step at a time, a column left beside it
-        page.moveSplitter(room - width, 1)
-        _flush()
+    for width in range(300, 1100, 40):
+        _drag_map(window, window_map.x() + window_map.width() - width)  # the handle at its left
         columns.add(tuple(half.columns for half in zones._halves.values()))
         if window_map.width() != width or window.map_width != width:
             missed.append((width, window_map.width(), window.map_width))
@@ -1101,14 +1116,14 @@ def test_back_in_columns_a_double_click_on_the_handle_of_the_map_gives_it_its_au
     fake_map(window)
     window.set_map_shown(True)
     _flush()
-    window.set_layout("columns", by_user=True)  # the map stays at the right of the blocks, its handle with it
+    window.set_layout("columns", by_user=True)  # the map stays in the middle of the blocks, its handles with it
     _flush()
-    page, window_map = window.columns_area, window.window_map
-    assert window_map.parentWidget() is page and window_map.isVisible()
-    page.moveSplitter(page.width() - 300, 1)
-    _flush()
+    window_map, splitter = window.window_map, window.splitter
+    assert window_map.parentWidget() is splitter and window_map.isVisible()
+    assert splitter.indexOf(window_map) == 2
+    _drag_map(window, window_map.x() + 60)
     assert window.map_width == window_map.width()
-    handle = page.handle(page.indexOf(window_map))
+    handle = splitter.handle(splitter.indexOf(window_map))
     assert handle.toolTip() == "Drag to size the map. Double-click: its automatic width again"
     _double_click(handle)
     _flush()

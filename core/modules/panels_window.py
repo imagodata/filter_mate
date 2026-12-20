@@ -37,9 +37,13 @@ HEIGHT_LIMITS = (48, 1200)
 MAX_NAMES = 512
 MOST_PIXELS = 10000  # a height or a width read larger is no setting (and a huge integer is never made a float)
 # The map of the project in the window (ui/layout/window_map.py), hidden until the user shows it: with one screen,
-# the map of QGIS is beside the dock already. At the right of the blocks, in columns as in zones.
-MAP_LEAST = 240  # the narrowest the map is beside the blocks
-MAP_SHARE = 0.5  # of the room beside the blocks, the map while the user has not set its width
+# the map of QGIS is beside the dock already. In the middle of the blocks, as the mockup has it (chosen by Simon on
+# 20/12/2026), in columns as in zones: in the row of the blocks, at a place of its own (``map_cut``).
+MAP_LEAST = 240  # the narrowest the map is among the blocks
+MAP_SHARE = 0.5  # of the room of the row, the map while the user has not set its width
+# The place of the map in the order of the blocks the user gave (``blocks`` of ``clean_adjustments``): no block bears
+# this name (a block is named after its panel, « module_… »), and a block back from the dock finds its side again.
+MAP = "map"
 
 # A duo is one block (asked on 18/12/2026): the panel above, what is chosen, then the band of the duo, then the panel
 # below, what filters; side by side in the order of the tabs of the dock. A block is as wide as what it shows asks:
@@ -286,17 +290,17 @@ def _names(value: object) -> List[str]:
 
 
 def clean_adjustments(value: object) -> Dict[str, object]:
-    """What the user set over the automatic layout, well formed: ``blocks`` (the order of the blocks, by their names),
-    ``widths`` (``{block: a width within BLOCK_LIMITS}``), and in zones ``order`` (widgets named once), ``tiles``
-    (``{widget: {"span": 2 to MOST_TILES, "height": whole steps}}``). A part that is wrong, or says the automatic, is
-    left out (the width of the rail of before the blocks with it); the widgets the project no longer has go when they
-    are pruned (``pruned``)."""
+    """What the user set over the automatic layout, well formed: ``blocks`` (the order of the blocks, by their names,
+    and the place of the map among them, ``MAP``), ``widths`` (``{block: a width within BLOCK_LIMITS}``), and in zones
+    ``order`` (widgets named once), ``tiles`` (``{widget: {"span": 2 to MOST_TILES, "height": whole steps}}``). A part
+    that is wrong, or says the automatic, is left out (the width of the rail of before the blocks with it, the place of
+    the map among no block); the widgets the project no longer has go when they are pruned (``pruned``)."""
     out: Dict[str, object] = {}
     if not isinstance(value, dict):
         return out
     for name in ("blocks", "order"):
         names = _names(value.get(name))
-        if names:
+        if names and not (name == "blocks" and names == [MAP]):
             out[name] = names
     widths = value.get("widths")
     if isinstance(widths, dict):
@@ -331,7 +335,7 @@ def pruned(adjustments: Dict[str, object], known: Sequence[str],
     names = set(known)
     out = dict(adjustments)
     if panels is not None:
-        listed = set(panels)
+        listed = set(panels) | {MAP}
         out = forgotten(out, [name for name in (*out.get("blocks", ()), *out.get("widths", {}))  # type: ignore
                               if name not in listed])
     if "order" in out:
@@ -356,7 +360,7 @@ def forgotten(adjustments: Dict[str, object], panels: Sequence[str], rows: Seque
                            if name not in dropped])
     if "blocks" in out:
         out["blocks"] = [name for name in out["blocks"] if name not in gone]  # type: ignore[union-attr]
-        if not out["blocks"]:
+        if out["blocks"] in ([], [MAP]):  # the place of the map among no block: the automatic one
             del out["blocks"]
     if "widths" in out:
         out["widths"] = {name: width for name, width in out["widths"].items() if name not in gone}  # type: ignore
@@ -395,17 +399,34 @@ def use_zones(layout: str, editing: bool, width: int) -> bool:
 
 # --- the map ----------------------------------------------------------------------------------------------------
 
+def map_cut(names: Sequence[str], order: Sequence[str] = ()) -> int:
+    """How many of the blocks ``names`` (in their order, ``blocks``) stand at the left of the map: those before it in
+    the order the user gave (``order``, the map in it once he moved a block beside it); else the first half, the middle
+    block with them, ``ceil(n / 2)``: a block alone, then the map. A block that was never ordered comes after it."""
+    if MAP not in order:
+        return (len(names) + 1) // 2
+    rank = {name: index for index, name in enumerate(order)}
+    return sum(1 for name in names if rank.get(name, rank[MAP]) < rank[MAP])
+
+
+def with_map(names: Sequence[str], order: Sequence[str] = ()) -> List[str]:
+    """The row of the window: the blocks ``names`` with the map at its place among them (``map_cut``)."""
+    cut = map_cut(names, order)
+    return [*names[:cut], MAP, *names[cut:]]
+
+
 def map_beside_columns(room: int) -> bool:
-    """Whether the map shows at the right of the blocks, in columns as in zones, in ``room`` (the width of the window,
-    less the handle): when it fits beside a column at its first width. Narrower, it hides: the blocks scroll across
-    already."""
+    """Whether the map shows among the blocks, in columns as in zones, in ``room`` (the width of the window, less a
+    handle): when it fits beside a column at its first width. Narrower, it hides: the blocks scroll across already."""
     return int(room) >= MAP_LEAST + COLUMN_WIDTH
 
 
 def map_split(room: int, wanted: Optional[int], automatic: int, least: int) -> Tuple[int, int]:
     """The width of the map and of what is beside it (the blocks) in ``room``: as wide as the user set it
-    (``wanted``), else ``automatic``; never narrower than ``MAP_LEAST``, nor so wide that the other is narrower than
-    ``least``. A room too narrow for both goes to the map first."""
+    (``wanted``), else ``automatic`` (half the room); never narrower than ``MAP_LEAST``, nor so wide that the blocks
+    are narrower than ``least``, what they need side by side: in the middle of them, the map gives way first, so that
+    both sides show whole (the room of the window less half of it no longer held them: decided on 20/12/2026). A room
+    too narrow for both goes to the map first: the blocks scroll across."""
     room = max(0, int(room))
     width = int(wanted) if wanted else int(automatic)
     width = max(min(width, room - int(least)), min(MAP_LEAST, room))
