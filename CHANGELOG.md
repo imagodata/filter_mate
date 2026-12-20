@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The button of the panels window goes to the list of the row when the open panel would be cut beside it and
+  whole without it (« Sh… » at 306 px under QGIS 4.4, beside two other panels).
 - At the narrowest dock in French, the words of a choice side by side no longer end alike with « … » (« Rempla…
   Affi… Ajou… Excl… » under QGIS 4.4): the room beside each word shrinks to its frame first, then only the
   longest words are cut, the short ones staying whole. The band of a duo writes « 29 shops chosen », then
