@@ -307,6 +307,28 @@ def test_a_selection_elsewhere_keeps_an_applied_choice_and_takes_back_what_waits
     assert tab.picks() == {}
 
 
+def test_the_writes_of_a_pass_keep_the_choice_a_chart_applied(passes, layer, filters, monkeypatch):
+    """19/12/2026: a pass first writes the layer without the conditions of its panel, QGIS empties the selection; the
+    bar applied went, and the next Filtrer took it out of the filter. Nobody chose anything there."""
+    applied = {"L": {"print": "0" * 16, "conditions": ["\"f\" IN ('a')"]}}
+    passes.state.data = [dict(chart_module(applied_pick=PICK_A), applied=applied)]
+    passes.ctrl.reload()
+    tab = shown(passes.ctrl.tab("m1"))
+    chart = tab.control("m1.w1").chart
+    runner = importlib.import_module(support.PKG + ".adapters.modules.runner")
+    monkeypatch.setattr(runner, "_ACTIVE", True)
+    filters.now = False  # the layer written without the conditions of the panel, at the start of its pass
+    tab.clear_picks("L")
+    assert tab.picks() == {"m1.w1": PICK_A} and chart.highlighted() == [0]  # the choice applied stays shown
+    click(chart, 1, control=True)  # a click that waits for Filtrer: the writes of a pass take it back, as before
+    tab.clear_picks("L")
+    assert tab.picks() == {}
+    chart.set_picked(PICK_A)
+    monkeypatch.setattr(runner, "_ACTIVE", False)
+    tab.clear_picks("L")
+    assert tab.picks() == {}  # no pass: a filter that no longer holds the choice, as after Unfilter
+
+
 def test_a_chart_shows_the_choice_its_row_applies_once_it_changed_and_keeps_a_selection_otherwise(passes, layer):
     applied = {"L": {"print": "0" * 16, "conditions": ["\"f\" IN ('a')"]}}
     passes.state.data = [dict(chart_module(applied_pick=PICK_A), applied=applied)]

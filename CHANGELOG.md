@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The bar a chart of a panel applied stays chosen through the next Filtrer, and its condition in the filter: a
+  pass of the panel first writes its layers without the conditions of the panel, QGIS emptied their selection,
+  the bar went from the chart and the Filtrer after took it out of the filter without a word.
 - The spatial filter the band of a duo proposes takes the distance of the ready duo « around »: twice the distance
   between the features of the layer above (150 m around the 272 amenities of La Valette, 50 m at least; 0 m around
   polygons), and it keeps the filter the layers below already hold (AND).
