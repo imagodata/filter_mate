@@ -207,18 +207,20 @@ def test_only_the_panel_that_shows_above_filtering_leads_and_never_what_undo_bri
     ctrl.save([dict(module, rows=[]) if module["id"] == "m3" else module for module in ctrl.modules()])
     ctrl._view.above = "module_m3"
     previous = {module["id"]: module for module in ctrl.modules()}
-    wanted = added("m3", "A", write=False)
+    added("m3", "A")
+    assert followed == [("module_m3", "A")], "written by the user, under the panel that shows: it leads"
+    written = ctrl.modules()
     dock._fm_layout_editor = SimpleNamespace(restoring=True)  # Undo, Redo or Discard writes the panels of before
     try:
-        ctrl._lead_first(previous, wanted)
+        ctrl._lead_first(previous, written)
     finally:
         del dock._fm_layout_editor
-    assert followed == []
-    ctrl._lead_first(previous, wanted)
-    assert followed == [("module_m3", "A")], "the same rows, written by the user"
+    assert len(followed) == 1, "the same rows, brought back: nothing was added"
+    ctrl._lead_first(previous, written)
+    assert followed == [("module_m3", "A")] * 2, "the same rows, written by the user"
     ctrl._view = None  # the classic dock: a panel linked to FILTERING filters by itself
-    ctrl._lead_first(previous, wanted)
-    assert followed == [("module_m3", "A")]
+    ctrl._lead_first(previous, written)
+    assert len(followed) == 2
 
 
 def test_a_panel_linked_to_filtering_by_a_plain_save_leads_when_it_shows(three):
