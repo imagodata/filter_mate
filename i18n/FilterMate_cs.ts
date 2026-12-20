@@ -22108,6 +22108,46 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <source>No map here: QGIS could not make it</source>
         <translation>Zde není mapa: QGIS ji nedokázal vytvořit</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="258"/>
+        <source>Top · what you choose</source>
+        <translation>Nahoře · to, co vybíráte</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="260"/>
+        <source>Bottom · what filters · {}</source>
+        <translation>Dole · to, co filtruje · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1207"/>
+        <source>Move left</source>
+        <translation>Posunout doleva</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1208"/>
+        <source>Move right</source>
+        <translation>Posunout doprava</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1210"/>
+        <source>Wider</source>
+        <translation>Širší</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1211"/>
+        <source>Narrower</source>
+        <translation>Užší</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1213"/>
+        <source>Automatic width</source>
+        <translation>Automatická šířka</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="677"/>
+        <source>In each block, every widget by what it does: the figures, what chooses, what shows in tiles</source>
+        <translation>V každém bloku každý widget podle toho, co dělá: čísla, to, co vybírá, to, co se zobrazuje v dlaždicích</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

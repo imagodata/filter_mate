@@ -22115,6 +22115,46 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>No map here: QGIS could not make it</source>
         <translation>Burada harita yok: QGIS onu oluşturamadı</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="258"/>
+        <source>Top · what you choose</source>
+        <translation>Üstte · seçilen</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="260"/>
+        <source>Bottom · what filters · {}</source>
+        <translation>Altta · filtreleyen · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1207"/>
+        <source>Move left</source>
+        <translation>Sola taşı</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1208"/>
+        <source>Move right</source>
+        <translation>Sağa taşı</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1210"/>
+        <source>Wider</source>
+        <translation>Daha geniş</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1211"/>
+        <source>Narrower</source>
+        <translation>Daha dar</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1213"/>
+        <source>Automatic width</source>
+        <translation>Otomatik genişlik</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="677"/>
+        <source>In each block, every widget by what it does: the figures, what chooses, what shows in tiles</source>
+        <translation>Her blokta, her bileşen yaptığı işe göre: rakamlar, seçenler, döşeme olarak görünenler</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

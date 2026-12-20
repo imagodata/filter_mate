@@ -4,6 +4,19 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The window of panels shows a duo as one block, in Columns and in Zones: its name once, the panel above ("Top ·
+  what you choose"), the band of the duo (grey at rest, the selection colour while a choice waits for Filter, blue
+  once filtered, with « Clear » or « Unfilter », and the relation and the distance of its spatial filter, as in the
+  dock), then the panel below ("Bottom · what filters"). The band of a block speaks of its own panels alone, and its
+  « Clear » and « Unfilter » leave the layers and the choices of the other blocks as they are.
+  The blocks follow the order of the tabs of the dock; each is as wide as what it shows asks (a chart wider than a
+  list), and they fill the window; in a narrower one they give way down to what they need, then scroll across, the
+  map at their right. In Zones a block is never narrower than its widest widget. A tile with nothing to show is one
+  line that says why, and unfolds. Drag the handle between two blocks, drag a block by its title, or use its "⋯"
+  menu and Alt+arrows to move it or make it wider: kept with the project, until "Reset the layout of the window";
+  a width set on a wide screen gives way on a smaller one. A panel deleted takes its place and its width
+  along. Short of room in the banner (words on its buttons, a narrow window), its notes go on a line of their own:
+  what waits for Filter is never cut away.
 - The button of the panels window goes to the list of the row when the open panel would be cut beside it and
   whole without it (« Sh… » at 306 px under QGIS 4.4, beside two other panels).
 - At the narrowest dock in French, the words of a choice side by side no longer end alike with « … » (« Rempla…

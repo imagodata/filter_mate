@@ -1,5 +1,6 @@
-"""The panels window in zones: the controls of the rows of its panels lent to the figures, the rail and the tiles, and
-always given back to their rows; its banner acts on the panels it names."""
+"""The panels window in zones: in each half of a block, the controls of the rows of its panel lent to the figures,
+the group of what chooses and the tiles, and always given back to their rows; its banner acts on the panels it
+names."""
 import importlib
 import types
 from unittest.mock import Mock
@@ -118,6 +119,12 @@ def zoned(registered):
     _flush()
 
 
+def _settled():
+    """What a widget needs told up to its block, one layout a turn of events, and the blocks given their widths."""
+    for _round in range(3):
+        _flush()
+
+
 def _view(tab, row_id):
     return tab._views[row_id]
 
@@ -141,23 +148,30 @@ def test_each_control_is_lent_to_its_zone_the_same_instance(zoned):
     zones, tabs = zoned.zones, zoned.tabs
     assert zoned.window.shows_zones() and zones.active
     figure = _view(tabs["m2"], "m2.w1")[1]
-    assert zones.figures.isAncestorOf(figure) and figure.isVisible()
-    assert [zones._groups[key].title.text() for key, _rows in zones._arranged["rail"]] == ["Choose", "Mixed"]
-    assert zones._groups["module_m1"].isAncestorOf(_view(tabs["m1"], "m1.w1")[1])
-    assert zones._groups["module_m3"].isAncestorOf(_view(tabs["m3"], "m3.w2")[1])
+    halves = zones._halves
+    assert halves["module_m2"].figures.isAncestorOf(figure) and figure.isVisible()
+    # what chooses in a group of its half; a panel that only shows has none
+    assert [key for key, half in halves.items() if half.group.isVisible()] == ["module_m1", "module_m3"]
+    assert halves["module_m1"].group.isAncestorOf(_view(tabs["m1"], "m1.w1")[1])
+    assert halves["module_m3"].group.isAncestorOf(_view(tabs["m3"], "m3.w2")[1])
     for row_id in ("m3.w1", "m3.w3"):
         tile = zones._lent[row_id].frame
         assert tile.objectName() == "frame_panels_window_tile" and tile.isAncestorOf(_view(tabs["m3"], row_id)[1])
+        assert halves["module_m3"].tiles.isAncestorOf(tile)
+    # each half in the block of its panel, its page hidden there
+    for key, half in halves.items():
+        column = zoned.window.column(key)
+        assert column.zone_area.widget() is half and column.zone_area.isVisible() and column.area.isHidden()
     # No copy: every control of a row is still the one its row has, and is in one place only.
     assert {row_id: lent.control for row_id, lent in zones._lent.items()} == {
         row_id: view[1] for tab in tabs.values() for row_id, view in tab._views.items()}
-    assert not zoned.window.columns_area.isVisible()
+    assert not any(tab.isVisible() for tab in tabs.values())  # the pages of the panels: not shown in zones
 
 
 def test_the_figure_is_larger_in_its_tile_and_as_it_was_back_in_its_row(zoned):
     value = _view(zoned.tabs["m2"], "m2.w1")[1].value
     row_size = zoned.tabs["m2"].font().pointSizeF()
-    assert value.font().pointSizeF() == pytest.approx(zoned.zones.font().pointSizeF() * 1.5)
+    assert value.font().pointSizeF() == pytest.approx(zoned.zones._halves["module_m2"].font().pointSizeF() * 1.5)
     zoned.window.set_layout("columns")
     assert not value.testAttribute(QtCore.Qt.WidgetAttribute.WA_SetFont)
     assert value.font().pointSizeF() == pytest.approx(row_size)
@@ -168,7 +182,8 @@ def test_columns_give_every_control_back_to_its_row_in_its_place(zoned):
     zoned.window.layout_chosen.connect(lambda: chosen.append(zoned.window.chosen_layout))
     zoned.window.layout_buttons["columns"].click()
     assert chosen == ["columns"] and not zoned.zones.active and not zoned.zones._lent
-    assert zoned.window.stack.currentWidget() is zoned.window.columns_area
+    assert all(zoned.window.column(key).area.isVisibleTo(zoned.window) for key in zoned.window.members)
+    assert not zoned.zones._halves
     for tab in zoned.tabs.values():
         for row_id in tab._views:
             assert _in_its_row(tab, row_id)
@@ -186,7 +201,7 @@ def test_a_panel_leaving_takes_all_its_rows_back_in_order(zoned):
             if tab._values.itemAt(index).widget() is not None] == [_view(tab, row_id)[3] for row_id in
                                                                    ("m3.w1", "m3.w2", "m3.w3")]
     assert all(_in_its_row(tab, row_id) for row_id in tab._views)
-    assert "module_m3" not in zoned.zones._groups and not any(lent.owner is tab for lent in zoned.zones._lent.values())
+    assert "module_m3" not in zoned.zones._halves and not any(lent.owner is tab for lent in zoned.zones._lent.values())
     zoned.window.add("module_m3", page)  # back again: lent again
     assert zoned.zones._lent["m3.w1"].control is _view(tab, "m3.w1")[1]
 
@@ -214,7 +229,7 @@ def test_a_row_removed_goes_with_its_control_a_row_added_is_lent(zoned):
                                                                                       field="")]
     tab.set_module(module)
     assert "m3.w3" not in zoned.zones._lent and zoned.zones._lent["m3.w4"].zone == "figures"
-    assert [row for _panel, row in zoned.zones._arranged["figures"]] == ["m2.w1", "m3.w4"]
+    assert _shown(zoned.zones, "figures") == ["m2.w1", "m3.w4"]
     _flush()
     assert not [widget for widget in _app().allWidgets() if widget.objectName() == "removed_chart"]
 
@@ -281,6 +296,7 @@ def test_back_from_the_map_the_columns_show_in_silence_and_read_what_waited(zone
 def test_narrow_it_shows_columns_and_wide_again_zones(zoned):
     for button in zoned.window.action_buttons.values():
         button.setText("")  # the icons of the buttons of the dock in QGIS, words without them
+    _flush()  # the line of the banner is a layout of its own (its notes may go under it): laid out again first
     assert zoned.window.minimumSizeHint().width() < 600  # neither the zones nor the banner keep it wide
     zoned.window.resize(600, 600)
     _flush()
@@ -288,7 +304,8 @@ def test_narrow_it_shows_columns_and_wide_again_zones(zoned):
     zoned.window.resize(1600, 900)
     _flush()
     assert zoned.zones.active
-    assert zoned.zones._grid_columns[1] == min(4, max(1, (zoned.zones.tiles.width() + 12) // 292))
+    half = zoned.zones._halves["module_m3"]
+    assert half.columns[1] == min(4, max(1, (half.tiles.width() + 12) // 292))
 
 
 def test_the_tiles_sit_at_the_top_of_their_row_as_high_as_they_need(zoned):
@@ -314,7 +331,7 @@ def test_the_menu_of_a_tile_does_what_its_margin_button_did(settings, zoned):
     assert ["action_panels_window_" + name for name in ("filter", "unfilter", "undo", "redo", "reset")] == [
         name for name in names if name.startswith("action_panels_window_")
         and name not in ("action_panels_window_use", "action_panels_window_automatic_size")]
-    group = zoned.zones.menu("module_m3")  # the group of the rail: its filters
+    group = zoned.zones.menu("module_m3")  # the group of what chooses: its filters
     assert [action.text() for action in group.actions() if action.objectName() == "action_panels_window_use"] == [
         "Use “Height”"]
 
@@ -369,6 +386,17 @@ def test_filter_leaves_a_panel_that_applies_by_itself_and_a_choice_not_valid(zon
     assert modules.runs == [("m3", "filter")]
 
 
+def test_filter_of_the_banner_writes_the_bands_of_the_blocks_first_the_panel_that_waits_then_in_the_pass(zoned):
+    """Review of 20/12/2026: the panels that wait were read before what was just set in the band of a block was
+    written: the panel that it made wait was left out of that Filter."""
+    modules = zoned.modules
+    modules.states = {"m1": dict(), "m2": dict(), "m3": dict()}
+    zoned.window.flush_bands = lambda: modules.states["m3"].update(pending=True)
+    zoned.zones.act("filter")
+    del zoned.window.flush_bands
+    assert modules.runs == [("m3", "filter")]
+
+
 def _notes(zoned):
     return zoned.window.notes.findChildren(QtWidgets.QLabel, "label_panels_window_note")
 
@@ -419,9 +447,39 @@ def test_a_note_without_room_is_cut_with_an_ellipsis_and_the_urgent_one_the_leas
     assert all(tab.shown_text() == tab.text() for tab in zoned.window.tab_buttons.values())
 
 
-def test_with_words_on_its_buttons_beside_map_the_note_that_waits_is_cut_never_gone(zoned):
+def test_short_of_room_the_notes_go_on_a_line_of_their_own_what_waits_never_cut_away(zoned):
+    """A dock whose buttons have no icon: Filter, Undo, Redo and Unfilter in words leave the notes no room in a window
+    of 900 px. They go under the line of the banner, as wide as it, what waits for Filter whole; back beside the
+    actions once the window is wide again, never under the width what waits is read in."""
+    modules, window = zoned.modules, zoned.window
+    modules.states = {"m1": dict(auto=True), "m2": dict(auto=True), "m3": dict(pending=True)}
+    assert [button.text() for button in window.action_buttons.values()] == ["Filter", "Undo", "Redo", "Unfilter"]
+    window.resize(900, 700)
+    zoned.zones.refresh_banner()
+    _flush()
+    urgent = _notes(zoned)[0]
+    filter_button = window.action_buttons["filter"]
+    assert window.notes_below and urgent.property("fm_note") == "pending" and urgent.isVisible()
+    assert urgent.shown_text() == urgent.text() and urgent.width() >= urgent.minimumSizeHint().width()
+    assert window.notes.geometry().top() > filter_button.geometry().bottom()
+    assert all(tab.shown_text() == tab.text() for tab in window.tab_buttons.values())
+    # Their place in the line kept empty: the buttons keep their width (review of 19/12/2026, they stretched)
+    assert filter_button.width() <= filter_button.sizeHint().width() + 1
+    window.resize(1600, 700)  # room again for what they need beside the actions (cut with « … » there at most)
+    _flush()
+    assert not window.notes_below and urgent.width() >= urgent.minimumSizeHint().width()
+    assert abs(window.notes.geometry().center().y() - filter_button.geometry().center().y()) <= 2
+    window.resize(900, 700)
+    _flush()
+    window.show_tab("relations")  # hidden with the actions: no line of their own
+    _flush()
+    assert not window.notes_below and window.notes.isHidden()
+
+
+def test_with_words_on_its_buttons_beside_map_the_note_that_waits_is_never_cut_away(zoned):
     """A dock whose buttons have no icon: Filter, Undo, Redo and Unfilter in words, and « Map », leave the notes
-    less room. What waits for Filter is cut, its panel still named; the tabs keep their words."""
+    less room. What waits for Filter is never under its least width, its panel named (on the line of the banner or
+    under it); the tabs keep their words."""
     modules, window = zoned.modules, zoned.window
     modules.states = {"m1": dict(auto=True), "m2": dict(auto=True), "m3": dict(pending=True)}
     assert [button.text() for button in window.action_buttons.values()] == ["Filter", "Undo", "Redo", "Unfilter"]
@@ -431,8 +489,8 @@ def test_with_words_on_its_buttons_beside_map_the_note_that_waits_is_cut_never_g
     _flush()
     assert window.map_button.isVisible() and window.map_button.shown_text() == "Map"
     urgent, *others = _notes(zoned)
-    assert urgent.property("fm_note") == "pending" and urgent.isVisible() and urgent.width() > 0
-    assert urgent.shown_text().startswith("Mixed") and urgent.shown_text().endswith("…")
+    assert urgent.property("fm_note") == "pending" and urgent.isVisible()
+    assert urgent.width() >= urgent.minimumSizeHint().width() and urgent.shown_text().startswith("Mixed")
     assert all(note.toolTip() == note.text() for note in _notes(zoned))
     assert all(tab.shown_text() == tab.text() for tab in window.tab_buttons.values())
 
@@ -494,7 +552,8 @@ def _release(widget, place):
 
 
 def _shown(zones, zone):
-    return [row for _panel, row in zones._arranged[zone]]
+    """The widgets of ``zone``, half after half."""
+    return [row for key in zones.window.members for row, found in zones._arranged.get(key, ()) if found == zone]
 
 
 def _drag_by_name(zones, frame, onto):
@@ -506,6 +565,13 @@ def _drag_by_name(zones, frame, onto):
     space = frame.parentWidget()
     _move(frame, frame.mapFrom(space, onto.geometry().center()))
     _flush()
+
+
+def _two_columns(zoned):
+    """The window so wide that the block of the third panel holds two columns of tiles."""
+    zoned.window.resize(1900, 700)
+    _flush()
+    assert zoned.zones._halves["module_m3"].columns[1] >= 2
 
 
 def _columns_chart(zoned, row_id="m3.w1"):
@@ -549,9 +615,9 @@ def test_a_widget_never_leaves_its_zone_nor_a_filter_the_group_of_its_panel(zone
     _release(figure, figure.title.geometry().center())
     assert zoned.window.adjustments == {}
     rail = zones._lent["m3.w2"].frame
-    zones.key(rail, "Alt+Up")  # the only filter of its group: it stays, never in the group above
-    assert zoned.window.adjustments == {} and [names for _key, names in zones._arranged["rail"]] == [
-        ["m1.w1"], ["m3.w2"]]
+    zones.key(rail, "Alt+Up")  # the only filter of its half: it stays, never in the half of another panel
+    assert zoned.window.adjustments == {} and [[row for row, zone in zones._arranged[key] if zone == "rail"]
+                                               for key in ("module_m1", "module_m3")] == [["m1.w1"], ["m3.w2"]]
 
 
 def test_a_click_in_a_tile_still_picks_and_a_click_on_its_name_moves_nothing(zoned):
@@ -568,6 +634,7 @@ def test_a_click_in_a_tile_still_picks_and_a_click_on_its_name_moves_nothing(zon
 
 def test_an_edge_dragged_sets_the_columns_and_the_height_of_a_tile_and_its_chart_follows(zoned):
     zones = zoned.zones
+    _two_columns(zoned)
     chart = _columns_chart(zoned)
     frame = zones._lent["m3.w1"].frame
     before = (frame.width(), frame.height(), chart.height())
@@ -584,7 +651,7 @@ def test_an_edge_dragged_sets_the_columns_and_the_height_of_a_tile_and_its_chart
     _flush()
     sizes = zoned.window.adjustments["tiles"]["m3.w1"]
     assert sizes["span"] == 2 and sizes["height"] % 24 == 0 and zones._band is None
-    grid = zones._tiles
+    grid = zones._halves["module_m3"].tiles_grid
     assert grid.getItemPosition(grid.indexOf(frame))[3] == 2 and frame.width() > 1.9 * before[0]
     assert frame.height() >= sizes["height"] - 1 and chart.offered > 0 and chart.height() > before[2]
     # The columns as high as the chart now is, and a click on one picks it.
@@ -635,19 +702,26 @@ def test_a_few_figures_share_their_row_each_at_most_so_wide_from_the_left(zoned)
     alone = zones._lent["m2.w1"].frame
     assert alone.x() == 0 and alone.width() == 320  # one figure: never a banner
     module = dict(tab._module)
-    module["rows"] = list(module["rows"]) + [_row("m3", 4, "stat", "Total", field=""),
-                                             _row("m3", 5, "stat", "Others", field="")]
+    module["rows"] = list(module["rows"]) + [_row("m3", n, "stat", title, field="")
+                                             for n, title in ((4, "Total"), (5, "Others"), (6, "More"))]
     tab.set_module(module)
-    zoned.window.resize(800, 700)
+    zoned.window.resize(1900, 700)
     _flush()
-    frames = [alone, zones._lent["m3.w4"].frame, zones._lent["m3.w5"].frame]
-    assert zones.figures.width() < 3 * 320 + 2 * 12  # narrower than three at their widest: they share it
+    figures = zones._halves["module_m3"].figures
+    frames = [zones._lent[row].frame for row in ("m3.w4", "m3.w5", "m3.w6")]
+    assert figures.width() < 3 * 320 + 2 * 12  # narrower than three at their widest: they share it
     assert max(frame.width() for frame in frames) - min(frame.width() for frame in frames) <= 1
-    assert frames[0].x() == 0 and frames[2].geometry().right() >= zones.figures.width() - 2
+    assert frames[0].x() == 0 and frames[-1].geometry().right() >= figures.width() - 2
+    assert len({frame.y() for frame in frames}) == 1  # one row
+    zoned.window.resize(800, 700)  # its block narrower: the row wraps, the figures as wide as each other
+    _flush()
+    assert len({frame.y() for frame in frames}) >= 2 and frames[2].x() == 0
+    assert max(frame.width() for frame in frames) - min(frame.width() for frame in frames) <= 1
 
 
 def test_the_keys_move_and_size_the_focused_tile(zoned):
     zones = zoned.zones
+    _two_columns(zoned)
     frame = zones._lent["m3.w1"].frame
     shortcuts = [item for item in frame.findChildren(QtGui.QShortcut if hasattr(QtGui, "QShortcut")
                                                    else QtWidgets.QShortcut)]
@@ -659,7 +733,7 @@ def test_the_keys_move_and_size_the_focused_tile(zoned):
     assert _shown(zones, "tiles") == ["m3.w3", "m3.w1"]
     zones.key(frame, "Alt+Shift+Right")
     zones.key(frame, "Alt+Shift+Right")
-    assert zoned.window.adjustments["tiles"]["m3.w1"]["span"] == min(4, zones._grid_columns[1], 3)
+    assert zoned.window.adjustments["tiles"]["m3.w1"]["span"] == min(4, zones._halves["module_m3"].columns[1], 3)
     zones.key(frame, "Alt+Shift+Down")
     height = zoned.window.adjustments["tiles"]["m3.w1"]["height"]
     assert height % 24 == 0 or height == zones._lent["m3.w1"].natural
@@ -685,26 +759,6 @@ def test_automatic_size_and_reset_the_layout(zoned):
     reset.trigger()
     menu.close()
     assert window.adjustments == {} and _shown(zones, "tiles") == ["m3.w1", "m3.w3"]
-
-
-def test_the_rail_keeps_the_width_its_handle_gave_it(zoned):
-    zones, window = zoned.zones, zoned.window
-    said = []
-    window.adjusted.connect(lambda: said.append(True))
-    automatic = zones.rail_area.width()
-    assert 260 <= automatic <= 300  # on its first show too, before any resize: a bar counted once laid out
-    zones.body.moveSplitter(400, 1)
-    _flush()
-    assert zones.rail_area.width() == 400 and window.adjustments == {"rail": 400} and said
-    window.resize(1500, 700)
-    _flush()
-    assert zones.rail_area.width() == 400
-    zones.body.moveSplitter(900, 1)  # never wider than RAIL_LIMITS
-    _flush()
-    assert zones.rail_area.width() == 480 and window.adjustments["rail"] == 480
-    window.set_adjustments({}, by_user=True)
-    _flush()
-    assert 260 <= zones.rail_area.width() <= 300  # automatic again, for the width the window has now
 
 
 def test_what_the_user_set_comes_back_after_the_columns_and_the_dock_sees_nothing_of_it(zoned):
@@ -962,64 +1016,54 @@ def test_a_panel_that_leaves_is_no_longer_waiting_for_filter(zoned):
 
 # --- its map -------------------------------------------------------------------------------------------------------
 
-def _left(zones, widget):
-    return widget.mapTo(zones, QtCore.QPoint(0, 0)).x()
+def _left(window, widget):
+    return widget.mapTo(window, QtCore.QPoint(0, 0)).x()
 
 
-def test_the_map_goes_between_the_rail_and_the_tiles_and_takes_what_the_window_gains(zoned):
+def test_in_zones_the_map_is_at_the_right_of_the_blocks_and_takes_what_the_window_gains(zoned):
     zones, window = zoned.zones, zoned.window
     for button in window.action_buttons.values():
         button.setText("")  # the icons of the buttons of the dock in QGIS: the window can be 600 px wide
     made, _let_go = fake_map(window)
     window.set_map_shown(True)
     _flush()
-    window_map, right = window.window_map, zones.right
-    assert zones.active and window_map.parentWidget() is right and window_map.isVisible() and len(made) == 1
-    assert right.orientation() == QtCore.Qt.Orientation.Horizontal
-    assert _left(zones, zones.rail_area) < _left(zones, window_map) < _left(zones, zones.tiles_area)
-    assert abs(zones.tiles_area.width() - 320) <= 1 and zones._grid_columns[1] == 1  # a column of tiles beside it
-    assert window.columns_area.indexOf(window_map) == -1
-    width = window_map.width()
+    window_map, page = window.window_map, window.columns_area
+    assert zones.active and window_map.parentWidget() is page and window_map.isVisible() and len(made) == 1
+    assert _left(window, window.columns_scroll) < _left(window, window_map)
+    room = page.width() - page.handleWidth()
+    assert abs(window_map.width() - round(room / 2)) <= 1  # half the room until the user gives it a width
+    # the blocks keep their widths beside it, and scroll across: the map is never squeezed by them
+    assert window.splitter.width() >= sum(window.sizes()) and not window.map_squeezed
     window.resize(1600, 900)
     _flush()
-    assert window_map.width() > width and abs(zones.tiles_area.width() - 320) <= 1
-    window.resize(780, 700)  # zones still, too narrow for the rail, the map and the tiles side by side
+    assert window_map.isVisible() and abs(window_map.width() - round((page.width() - page.handleWidth()) / 2)) <= 1
+    window.resize(600, 600)  # columns, too narrow for the map: it hides, the banner says why
     _flush()
-    assert zones.active and right.orientation() == QtCore.Qt.Orientation.Vertical and window_map.isVisible()
-    assert window_map.y() < zones.tiles_area.y() and not window.map_squeezed  # over the tiles, never hidden
+    assert not zones.active and window_map.isHidden() and window.map_squeezed
     window.resize(1300, 700)
     _flush()
-    assert right.orientation() == QtCore.Qt.Orientation.Horizontal
-    assert _left(zones, window_map) < _left(zones, zones.tiles_area)
-    window.resize(600, 600)  # columns: the map goes with them, and hides there as they have no room for it
-    _flush()
-    assert not zones.active and window_map.parentWidget() is window.columns_area and window_map.isHidden()
-    window.resize(1300, 700)
-    _flush()
-    assert zones.active and window_map.parentWidget() is right and window_map.isVisible() and len(made) == 1
+    assert zones.active and window_map.isVisible() and len(made) == 1
     window.set_map_shown(False)
     _flush()
-    assert window_map.isHidden() and zones.tiles_area.minimumWidth() == 0
+    assert window_map.isHidden()
 
 
 def test_the_map_keeps_the_width_its_handle_gave_it_until_the_layout_is_reset(zoned):
-    zones, window = zoned.zones, zoned.window
+    window = zoned.window
     fake_map(window)
     said = []
     window.map_chosen.connect(lambda: said.append(True))
     window.set_map_shown(True)
     _flush()
-    right, window_map = zones.right, window.window_map
-    right.moveSplitter(400, 1)  # the user drags the handle between the map and the tiles
+    page, window_map = window.columns_area, window.window_map
+    page.moveSplitter(page.width() - 400, 1)  # the user drags the handle between the blocks and the map
     _flush()
-    assert window_map.width() == 400 and window.map_width == 400 and said
+    assert abs(window_map.width() - 400) <= page.handleWidth() and window.map_width == window_map.width() and said
     assert window.adjustments == {}  # not a step of the arrangement: the width of the window, as its place
+    width = window_map.width()
     window.resize(1600, 900)
     _flush()
-    assert window_map.width() == 400  # the tiles take what the window gains
-    right.moveSplitter(right.width(), 1)  # never so wide that the tiles are narrower than a tile
-    _flush()
-    assert zones.tiles_area.width() >= 280
+    assert window_map.width() == width  # the blocks take what the window gains
     window.more_button.click()
     menu = window.more_button.findChild(QtWidgets.QMenu, "menu_panels_window_more")
     reset = next(action for action in menu.actions() if action.objectName() == "action_panels_window_reset_layout")
@@ -1028,23 +1072,27 @@ def test_the_map_keeps_the_width_its_handle_gave_it_until_the_layout_is_reset(zo
     menu.close()
     _flush()
     assert window.map_width is None and window.map_state() == {"shown": True}
-    assert abs(zones.tiles_area.width() - 320) <= 1
+    assert abs(window_map.width() - round((page.width() - page.handleWidth()) / 2)) <= 1
 
 
 def test_a_drag_of_its_handle_across_a_column_of_tiles_takes_the_map_all_the_way(zoned):
-    """The tiles laid out again as the drag crosses a column of theirs do not take the map back a step."""
+    """The tiles laid out again as the drag crosses a column of theirs do not take the map back a step: the blocks
+    scroll across what is left."""
     zones, window = zoned.zones, zoned.window
     fake_map(window)
     window.set_map_shown(True)
+    window.resize(2400, 700)  # the blocks wide enough for two columns of tiles, then one as the map widens
     _flush()
-    right, window_map = zones.right, window.window_map
-    columns, missed = {zones._grid_columns[1]}, []
-    for place in range(right.width() - 340, 280, -40):  # the tiles wider, a step at a time, as a drag goes
-        right.moveSplitter(place, 1)
+    page, window_map = window.columns_area, window.window_map
+    room = page.contentsRect().width() - page.handleWidth()
+    beside = importlib.import_module(PKG + ".core.modules.panels_window").COLUMN_WIDTH
+    columns, missed = {tuple(half.columns for half in zones._halves.values())}, []
+    for width in range(300, room - beside + 1, 40):  # the map wider, a step at a time, a column left beside it
+        page.moveSplitter(room - width, 1)
         _flush()
-        columns.add(zones._grid_columns[1])
-        if window_map.width() != place or window.map_width != place:
-            missed.append((place, window_map.width(), window.map_width))
+        columns.add(tuple(half.columns for half in zones._halves.values()))
+        if window_map.width() != width or window.map_width != width:
+            missed.append((width, window_map.width(), window.map_width))
     assert len(columns) > 1 and missed == []
 
 
@@ -1053,7 +1101,7 @@ def test_back_in_columns_a_double_click_on_the_handle_of_the_map_gives_it_its_au
     fake_map(window)
     window.set_map_shown(True)
     _flush()
-    window.set_layout("columns", by_user=True)  # the map leaves the zones for the columns: a handle of its own there
+    window.set_layout("columns", by_user=True)  # the map stays at the right of the blocks, its handle with it
     _flush()
     page, window_map = window.columns_area, window.window_map
     assert window_map.parentWidget() is page and window_map.isVisible()
@@ -1065,3 +1113,135 @@ def test_back_in_columns_a_double_click_on_the_handle_of_the_map_gives_it_its_au
     _double_click(handle)
     _flush()
     assert window.map_width is None and window.map_state() == {"shown": True}
+
+
+def test_in_a_duo_the_half_above_shows_the_widgets_lent_to_it_since_whole(zoned):
+    """Its scroll area keeps the size its widgets had when it was first asked: the half above of a duo is as high as
+    what is lent to it since all the same, nothing under its edge."""
+    window, tab = zoned.window, zoned.tabs["m1"]
+    zoned.dock._fm_sections = types.SimpleNamespace(
+        top_rail=types.SimpleNamespace(sections=lambda: ["module_m1", "module_m3"]),
+        bottom_rail=types.SimpleNamespace(sections=lambda: ["module_m2"]),
+        _mates={"module_m1": "module_m2", "module_m2": "module_m1"})
+    window._arrange()
+    _flush()
+    upper = window.block_of("module_m1").upper
+    assert upper.place == "top" and upper.zoned and window.block_of("module_m2") is window.block_of("module_m1")
+    module = dict(tab._module)
+    module["rows"] = list(module["rows"]) + [_row("m1", number, "range", f"Size {number}", field=f"s{number}",
+                                                  minimum=0, maximum=9) for number in (2, 3, 4)]
+    tab.set_module(module)
+    _flush()
+    window.fit_soon()
+    _flush()
+    area = upper.zone_area
+    assert area.widget().sizeHint().height() > 150  # four ranges to choose in
+    assert area.verticalScrollBar().maximum() == 0 and upper.height() == upper.maximumHeight() == upper.need()
+
+
+def test_the_half_above_fits_again_when_what_it_holds_grows_later(zoned):
+    """Review of 19/12/2026: in zones only the page of a panel was watched, hidden there: a list filled later, an
+    error line or another font left the half above of a duo at its height of before, what it holds under its edge."""
+    window = zoned.window
+    zoned.dock._fm_sections = types.SimpleNamespace(
+        top_rail=types.SimpleNamespace(sections=lambda: ["module_m1", "module_m3"]),
+        bottom_rail=types.SimpleNamespace(sections=lambda: ["module_m2"]),
+        _mates={"module_m1": "module_m2", "module_m2": "module_m1"})
+    window._arrange()
+    _flush()
+    upper = window.block_of("module_m1").upper
+    before = upper.height()
+    zoned.zones._lent["m1.w1"].control.setMinimumHeight(before + 120)  # as a list filled once its values are read
+    _settled()
+    assert upper.need() > before + 120
+    assert upper.height() == upper.need() and upper.zone_area.verticalScrollBar().maximum() == 0
+
+
+def test_a_block_is_never_narrower_than_the_widest_widget_of_its_zones_the_blocks_scroll_across(zoned):
+    """Review of 19/12/2026: the least width of a block left out the widgets lent to its halves, four blocks in
+    1000 px cut a list or a range wider than 225 px. A block stops at its widest widget; narrower still, the blocks
+    scroll across."""
+    window = zoned.window
+    lent = zoned.zones._lent["m1.w1"]
+    lent.control.setMinimumWidth(560)
+    _settled()
+    block, area = window.block_of("module_m1"), window.column("module_m1").zone_area
+
+    def whole():
+        edge = lent.control.mapTo(area.viewport(), QtCore.QPoint(lent.control.width(), 0)).x()
+        return lent.control.width() >= 560 and edge <= area.viewport().width()
+    assert block.minimumSizeHint().width() > 560 and whole()
+    window.resize(1000, 700)
+    _settled()
+    assert window.shows_zones() and whole()
+    assert window.splitter.width() > window.columns_scroll.viewport().width()  # they scroll across, none is cut
+    lent.control.setMinimumWidth(0)
+    _settled()
+    assert window.splitter.width() == window.columns_scroll.viewport().width()  # room enough again: filled
+
+
+def test_a_tile_set_lays_out_its_half_alone_and_a_half_made_while_shown_is_drawn_by_the_sheet(zoned, monkeypatch):
+    """Review of 19/12/2026: a tile set made every block and every half again; a half made while the window shows
+    was left as the platform draws it under Qt 5 (``_restyle`` ran only once shown)."""
+    window, zones = zoned.window, zoned.zones
+    made = []
+    zones.sync, window._arrange = lambda: made.append("sync"), lambda: made.append("arrange")
+    zones._set_sizes("m3.w1", span=2)
+    zones._set_order(["m3.w3", "m3.w1"])
+    assert made == [] and window.adjustments["tiles"]["m3.w1"] == {"span": 2}
+    _flush()
+    places = {zones._lent[row].frame: row for row in ("m3.w1", "m3.w3")}
+    grid = zones._halves["module_m3"].tiles_grid
+    found = [places[grid.itemAt(index).widget()] for index in range(grid.count())
+             if grid.itemAt(index).widget() in places]
+    assert found == ["m3.w3", "m3.w1"]  # in the order set, laid out at once
+    del zones.sync, window._arrange
+    styled = []
+    monkeypatch.setattr(zones, "_restyle", lambda: styled.append(True))
+    page = window.take("module_m3")
+    _flush()
+    window.add("module_m3", page)
+    _flush()
+    assert styled and zones._halves.get("module_m3") is not None
+
+
+# --- a tile with nothing to show -----------------------------------------------------------------------------------
+
+def test_a_tile_with_nothing_to_show_is_one_line_that_unfolds_and_whole_again_once_it_shows(zoned):
+    zones, tab = zoned.zones, zoned.tabs["m3"]
+    module = dict(tab._module)
+    module["rows"] = list(module["rows"]) + [_row("m3", 4, "results", "Results", key="id", fields=["seats"])]
+    tab.set_module(module)
+    _flush()
+    lent = zones._lent["m3.w4"]
+    control, frame = lent.control, lent.frame
+    assert control.note.text() == "No feature is left." and control.table.isHidden()
+    assert lent.folded and control.isHidden() and frame.title.text() == "Results · No feature is left."
+    assert frame.height() < zones._lent["m3.w1"].frame.height()  # one line, not as high as a chart
+    button = frame.fold_button
+    assert button.isVisible() and button.toolTip() == "Unfold “Results”"
+    button.click()
+    _flush()
+    assert not lent.folded and control.isVisible() and button.toolTip() == "Fold “Results”"
+    button.click()
+    _flush()
+    assert lent.folded and control.isHidden()
+    lines = types.SimpleNamespace(lines=[(1, ["Café", 3])], count=1)
+    control.set_results(lines, {}, None)  # something to show: whole again by itself
+    _flush()
+    assert not lent.folded and control.isVisible() and button.isHidden() and frame.title.text() == "Results"
+    control.set_results(None, {}, None)  # empty again: one line again
+    _flush()
+    assert lent.folded
+    holder = lent.holder
+    holder.isCollapsed = lambda: True  # its row folded meanwhile (QgsCollapsibleGroupBox, in QGIS)
+    control.set_results(lines, {}, None)  # something to show: no longer one line, but folded as its row
+    _flush()
+    assert not lent.folded and control.isHidden()
+    del holder.isCollapsed
+    control.show()  # its row unfolded (ModuleTab._configure)
+    control.set_results(None, {}, None)
+    _flush()
+    assert lent.folded
+    zoned.window.set_layout("columns")  # back in its row as it was there: shown
+    assert not control.isHidden() and _in_its_row(tab, "m3.w4")

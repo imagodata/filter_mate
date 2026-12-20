@@ -22115,6 +22115,46 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>No map here: QGIS could not make it</source>
         <translation>यहाँ कोई मानचित्र नहीं: QGIS इसे नहीं बना सका</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="258"/>
+        <source>Top · what you choose</source>
+        <translation>ऊपर · वह जो आप चुनते हैं</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="260"/>
+        <source>Bottom · what filters · {}</source>
+        <translation>नीचे · वह जो फ़िल्टर करता है · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1207"/>
+        <source>Move left</source>
+        <translation>बाईं ओर ले जाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1208"/>
+        <source>Move right</source>
+        <translation>दाईं ओर ले जाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1210"/>
+        <source>Wider</source>
+        <translation>और चौड़ा</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1211"/>
+        <source>Narrower</source>
+        <translation>और संकरा</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1213"/>
+        <source>Automatic width</source>
+        <translation>स्वचालित चौड़ाई</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="677"/>
+        <source>In each block, every widget by what it does: the figures, what chooses, what shows in tiles</source>
+        <translation>हर ब्लॉक में, हर विजेट उसके काम के अनुसार: आँकड़े, जो चुनता है, जो टाइलों में दिखता है</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>
