@@ -301,6 +301,7 @@ def test_the_targets_of_a_form_saved_keep_their_place_and_those_away_stay():
     assert spatial.form_targets([target("zones"), target("away-zones")], [target("zones"), target("roads")],
                                 stands_for, "zones") == [target("away-zones"), target("roads")]
     assert spatial.form_targets([target("gone")], [target("zones")], lambda stored: None, "gone") == [target("zones")]
+    assert spatial.form_targets([target("gone"), target("gone", True)], [], lambda stored: None) == [target("gone")]
     many = [target("l%d" % n) for n in range(spatial.MAX_TARGETS)]
     full = spatial.form_targets([target("gone"), many[0], target("gone-too")], many, lambda stored: (
         stored["layer_id"] if stored["layer_id"].startswith("l") else None))

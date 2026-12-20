@@ -21619,8 +21619,8 @@ Vem de {1}, é verificado pela sua soma SHA-256 e vai para o seu perfil do QGIS.
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
-        <source>No key: the layers you tick, within {} m</source>
-        <translation>Sem chave: as camadas marcadas, a menos de {} m</translation>
+        <source>Tick the layers to filter</source>
+        <translation>Marque as camadas a filtrar</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

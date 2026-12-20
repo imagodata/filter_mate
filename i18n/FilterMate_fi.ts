@@ -21619,8 +21619,8 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
-        <source>No key: the layers you tick, within {} m</source>
-        <translation>Ei avainta: valitsemasi tasot {} metrin säteellä</translation>
+        <source>Tick the layers to filter</source>
+        <translation>Valitse suodatettavat tasot</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

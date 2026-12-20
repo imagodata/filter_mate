@@ -537,7 +537,10 @@ def swapped(scene, monkeypatch):
         for item in layers:
             stored = dock.PROJECT_LAYERS.setdefault(item["layer"], {}).setdefault("filtering", {})
             for key, value in item["filtering"].items():
-                stored[key], stored["has_" + key] = value, True
+                if key.startswith("has_"):
+                    stored[key] = value
+                else:
+                    stored[key], stored["has_" + key] = value, True
     monkeypatch.setattr(options, "set_layer_options", write)
     dock.PROJECT_LAYERS = {"L": dict(filtering=dict(SET, layers_to_filter=list(SET["layers_to_filter"]))),
                            "V": dict(filtering=dict(has_buffer_value=True, buffer_value=50.0)), "away": {}, "C": {}}
@@ -600,13 +603,16 @@ def test_the_layers_ticked_now_are_those_filtering_keeps_and_the_layer_left_keep
              for name in ticks]
     dock.checkableComboBoxLayer_filtering_layers_to_filter = SimpleNamespace(model=lambda: SimpleNamespace(
         rowCount=lambda: len(items), item=lambda row: items[row]))
-    key = [True]
+    key, saved = [True], []
     dock.pushButton_checkable_filtering_layers_to_filter = SimpleNamespace(isChecked=lambda: key[0])
+    dock.settingLayerVariable = SimpleNamespace(emit=lambda layer, keys: saved.append((layer.id(), keys)))
     swapped.options("L")["layers_to_filter"] = ["gone", "raster"]  # of the last Filter; « raster » is not listed now
     lead("module_m1", "L")
     assert lead("module_m2", "V") == [
         ([dict(layer="V", filtering=dict(layers_to_filter=["away"], geometric_predicates=["Intersect"]))], "L")]
     assert swapped.options("L")["layers_to_filter"] == ["V", "away", "gone", "raster"]
+    # Saved with the project, as the list the other layer took is (third review of 20/12/2026)
+    assert saved == [("L", [("filtering", "layers_to_filter")])]
     # Its key off: the list is not used, and what is saved for the layer left stays as it is
     lead("module_m1", "L")
     swapped.options("L")["layers_to_filter"] = ["V"]
@@ -614,6 +620,8 @@ def test_the_layers_ticked_now_are_those_filtering_keeps_and_the_layer_left_keep
     swapped.follower._carried.clear()
     swapped.options("V").pop("layers_to_filter")
     assert lead("module_m2", "V") == [] and swapped.options("L")["layers_to_filter"] == ["V"]
+    # (the list of this bench is one for every layer: what it says of « V », left meanwhile, is not looked at)
+    assert [name for name, _keys in saved if name == "L"] == ["L"], "nothing ticked that the layer has not already"
 
 
 def test_nothing_is_kept_when_no_panel_above_filtering_is_replaced(swapped):
@@ -670,3 +678,117 @@ def test_a_layer_that_is_no_vector_layer_takes_nothing(swapped):
     lead = swapped.lead
     lead("module_m1", "L")
     assert lead("module_m2", "C") == []
+
+
+def test_an_option_turned_off_follows_filtering_too_and_one_turned_off_for_the_layer_stays_off(swapped):
+    """Third review of 20/12/2026: the relation turned off under the first panel stayed on for the layer that had
+    taken it; and turned off for that layer, it was ticked again at each change of the panel above."""
+    lead, options = swapped.lead, swapped.options
+    lead("module_m1", "L")
+    lead("module_m2", "V")
+    assert options("V")["geometric_predicates"] == ["Intersect"]
+    lead("module_m1", "L")
+    options("L")["has_geometric_predicates"] = False  # turned off under the first panel
+    assert lead("module_m2", "V") == [([dict(layer="V", filtering=dict(has_geometric_predicates=False))], "L")]
+    assert options("V")["has_geometric_predicates"] is False
+    assert "geometric_predicates" not in swapped.follower._carried["V"], "given back: taken again when one is set"
+    lead("module_m1", "L")
+    options("L").update(has_geometric_predicates=True, geometric_predicates=["Within"])
+    assert lead("module_m2", "V") == [([dict(layer="V", filtering=dict(geometric_predicates=["Within"]))], "L")]
+    # Turned off for that layer, by the user under its panel: its own
+    options("V")["has_geometric_predicates"] = False
+    lead("module_m1", "L")
+    assert lead("module_m2", "V") == []
+    options("L")["geometric_predicates"] = ["Touch"]
+    lead("module_m1", "L")
+    assert lead("module_m2", "V") == [] and options("V")["has_geometric_predicates"] is False
+
+
+def test_a_layer_the_dock_refuses_still_follows_what_it_took_before(swapped, monkeypatch):
+    """Third review of 20/12/2026: its options put back, all it had taken the times before was forgotten too, and
+    held as its own from then on."""
+    lead, dock, follower = swapped.lead, swapped.dock, swapped.follower
+    lead("module_m1", "L")
+    lead("module_m2", "V")
+    took = dict(follower._carried["V"])
+    assert took == dict(layers_to_filter=["L"], geometric_predicates=["Intersect"])
+    lead("module_m1", "L")
+    swapped.options("L")["geometric_predicates"] = ["Within"]
+    dock.settingLayerVariable = SimpleNamespace(emit=lambda layer, keys: None)
+    shows = dock.current_layer_changed
+    monkeypatch.setattr(dock, "current_layer_changed", lambda layer, manual_change=False: None)
+    assert len(lead("module_m2", "V")) == 1
+    assert follower._carried["V"] == took and swapped.options("V")["geometric_predicates"] == ["Intersect"]
+    monkeypatch.setattr(dock, "current_layer_changed", shows)
+    assert lead("module_m2", "V") == [([dict(layer="V", filtering=dict(geometric_predicates=["Within"]))], "L")]
+    # A dock that fails while it reads the layer: put back too, and the failure is not hidden
+
+    def fails(layer, manual_change=False):
+        raise ValueError("no such layer")
+    lead("module_m1", "L")
+    swapped.options("L")["geometric_predicates"] = ["Touch"]
+    monkeypatch.setattr(dock, "current_layer_changed", fails)
+    with pytest.raises(ValueError):
+        lead("module_m2", "V")
+    assert swapped.options("V")["geometric_predicates"] == ["Within"]
+
+
+def test_the_panel_above_is_the_one_that_stood_there_when_the_layer_was_asked(swapped, monkeypatch):
+    """Third review of 20/12/2026: the dock reads a layer with the events running. Another tab clicked meanwhile,
+    the panel that gave FILTERING its layer was not noted, and the next one took nothing."""
+    lead, dock = swapped.lead, swapped.dock
+    lead("module_m1", "L")
+    shows = dock.current_layer_changed
+
+    def slow(layer, manual_change=False):
+        swapped.above[0] = "module_m3"  # clicked while the layer loads
+        shows(layer, manual_change=manual_change)
+    monkeypatch.setattr(dock, "current_layer_changed", slow)
+    assert len(lead("module_m2", "V")) == 1 and swapped.follower._above == ("module_m2", "V")
+    monkeypatch.setattr(dock, "current_layer_changed", shows)
+    assert lead("module_m3", "away") == [([dict(layer="away", filtering=dict(
+        layers_to_filter=["L"], geometric_predicates=["Intersect"], buffer_value=50.0))], "V")]
+
+
+def test_the_panel_put_above_filtering_while_a_choice_is_on_its_way_leads_its_layer_after_it(swapped):
+    """Third review of 20/12/2026: a choice says more than the layer of a panel, and is not replaced; the tab of
+    another panel clicked just after it was forgotten, and FILTERING stayed on the layer of the panel of before."""
+    dock, follower = swapped.dock, swapped.follower
+    swapped.lead("module_m1", "L")
+    follower.chosen("module_m1", "L")
+    swapped.above[0] = "module_m2"
+    follower.leads("module_m2", "V")  # the tab of another panel, clicked before the choice is followed
+    assert follower._asked == ("module_m1", "L") and follower._lead_later == ("module_m2", "V")
+    follower._timer.stop()
+    follower._follow()
+    assert follower._lead_later is None and follower._asked == ("module_m2", "V") and follower._timer.isActive()
+    follower._timer.stop()
+    follower._follow()
+    assert dock.current_layer.id() == "V"
+    # The panel no longer stands above FILTERING once the choice is followed: its layer is not led
+    follower.chosen("module_m2", "V")
+    follower.leads("module_m1", "L")
+    swapped.above[0] = "module_m3"
+    follower._timer.stop()
+    follower._follow()
+    assert follower._lead_later is None and not follower._timer.isActive() and dock.current_layer.id() == "V"
+    follower.chosen("module_m2", "V")
+    follower.leads("module_m1", "L")
+    follower.forget()
+    assert follower._lead_later is None
+
+
+def test_what_something_else_sets_for_a_layer_is_its_own(swapped):
+    """Third review of 20/12/2026: an offer of « + » says its relation and its distance. The same as those the layer
+    had taken before, they were replaced by those of FILTERING at the next change of the panel above."""
+    lead, follower = swapped.lead, swapped.follower
+    lead("module_m1", "L")
+    lead("module_m2", "V")
+    follower.set_otherwise("V", ["geometric_predicates", "buffer_value"])  # « + » wrote Intersect again
+    follower.set_otherwise("away", None)  # a layer that took nothing
+    lead("module_m1", "L")
+    swapped.options("L").update(geometric_predicates=["Within"], layers_to_filter=["V", "away"])
+    assert lead("module_m2", "V") == [([dict(layer="V", filtering=dict(layers_to_filter=["away"]))], "L")]
+    follower.set_otherwise("V")
+    assert follower._carried["V"] == {}
+

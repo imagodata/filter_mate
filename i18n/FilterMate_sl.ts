@@ -21619,8 +21619,8 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
-        <source>No key: the layers you tick, within {} m</source>
-        <translation>Brez ključa: plasti, ki jih označite, v razdalji do {} m</translation>
+        <source>Tick the layers to filter</source>
+        <translation>Označite sloje za filtriranje</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

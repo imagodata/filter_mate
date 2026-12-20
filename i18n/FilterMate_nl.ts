@@ -21619,8 +21619,8 @@ Het komt van {1}, wordt gecontroleerd aan de hand van de SHA-256 en komt in uw Q
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
-        <source>No key: the layers you tick, within {} m</source>
-        <translation>Geen sleutel: de aangevinkte lagen binnen {} m</translation>
+        <source>Tick the layers to filter</source>
+        <translation>Vink de te filteren lagen aan</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

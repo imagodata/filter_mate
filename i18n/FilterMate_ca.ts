@@ -21619,8 +21619,8 @@ Vé de {1}, es comprova amb el seu SHA-256 i va al vostre perfil del QGIS. Despr
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
-        <source>No key: the layers you tick, within {} m</source>
-        <translation>Sense clau: les capes que marqueu, a menys de {} m</translation>
+        <source>Tick the layers to filter</source>
+        <translation>Marqueu les capes a filtrar</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

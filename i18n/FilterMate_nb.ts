@@ -21619,8 +21619,8 @@ Den kommer fra {1}, kontrolleres mot SHA-256 og legges i QGIS-profilen din. Den 
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
-        <source>No key: the layers you tick, within {} m</source>
-        <translation>Ingen nøkkel: lagene du krysser av for, innenfor {} m</translation>
+        <source>Tick the layers to filter</source>
+        <translation>Kryss av for lagene som skal filtreres</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

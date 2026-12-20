@@ -21619,8 +21619,8 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
-        <source>No key: the layers you tick, within {} m</source>
-        <translation>ቁልፍ የለም፦ ምልክት ያደረጉባቸው ንብርብሮች፣ በ{} ሜ ውስጥ</translation>
+        <source>Tick the layers to filter</source>
+        <translation>የሚጣሩ ንብርብሮችን ምልክት ያድርጉ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

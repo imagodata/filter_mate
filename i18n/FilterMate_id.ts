@@ -21619,8 +21619,8 @@ Model berasal dari {1}, diperiksa dengan SHA-256, dan disimpan di profil QGIS An
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
-        <source>No key: the layers you tick, within {} m</source>
-        <translation>Tanpa kunci: layer yang Anda centang, dalam radius {} m</translation>
+        <source>Tick the layers to filter</source>
+        <translation>Centang layer yang akan difilter</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

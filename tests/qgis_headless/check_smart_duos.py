@@ -452,9 +452,9 @@ def main():
     shot("01_plus.png")
     names = [said(card)[:2] for card in page.cards]
     require("one offer: the layers the amenities count are no source of another one", len(page.cards) == 1, names)
-    check("the amenities and the layers around them, at 150 m", names[0][0] == tr(
+    check("the amenities and the layers around them, the layers left to tick", names[0][0] == tr(
         "ReadyDuos", "{} and the layers around").format("Aménités") and names[0][1] == tr(
-        "ReadyDuos", "No key: the layers you tick, within {} m").format(METRES), names[0])
+        "ReadyDuos", "Tick the layers to filter"), names[0])
     check("no offer for the parking", not any(name[0].startswith("Parkings") for name in names), names)
 
     # --- the duo of the amenities

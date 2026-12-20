@@ -37,7 +37,7 @@ def words(message: str) -> str:
         ready_duos.WHY_GUESSED: _tr("Guessed link: {}"),
         ready_duos.WHY_GUESSES: _tr("Guessed links: {}"),
         ready_duos.WHY_ALONE: _tr("No link with another layer"),
-        ready_duos.WHY_AROUND: _tr("No key: the layers you tick, within {} m"),
+        ready_duos.WHY_AROUND: _tr("Tick the layers to filter"),
         ready_duos.NAME_MANY: _tr("{}, in {} duos"),
         ready_duos.NAME_NEAR: _tr("{} around what is kept in {}"),
         ready_duos.NAME_AROUND: _tr("{} and the layers around"),
@@ -212,9 +212,14 @@ class ReadyDuos(QObject):
         """
         from ...adapters.public_api.panel_options import set_layer_options
         failed = []
+        follower = getattr(self._panels, "_follower", None)
         for layer in layers:
             try:
                 set_layer_options(self._panels._dock, [layer], project)
+                if follower is not None:
+                    # What the offer says is the layer's own: not what FILTERING kept under another panel
+                    follower.set_otherwise(layer.get("layer"), [
+                        name[4:] if name.startswith("has_") else name for name in layer.get("filtering") or ()])
             except Exception:  # noqa: BLE001 - the panels are made and saved
                 logger.warning("Ready duos: FILTERING was not set for %s", layer.get("layer"), exc_info=True)
                 failed.append(layer.get("layer"))

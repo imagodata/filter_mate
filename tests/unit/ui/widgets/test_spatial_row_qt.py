@@ -1108,6 +1108,22 @@ def test_a_target_the_list_cannot_offer_is_named_in_the_line_and_goes_at_the_nex
     assert control.summary.full_text() == "Intersect"
 
 
+def test_a_target_away_whose_name_a_layer_the_list_cannot_offer_bears_is_kept(world, monkeypatch):
+    """Third review of 20/12/2026: found by its name alone in a table the list does not offer, a target whose layer
+    was away went at the next tick; its layer back, the row no longer filtered it."""
+    world.layers["T1"] = FakeLayer("Gone", "T1")  # a table that bears the name of the layer away
+    monkeypatch.setattr(world.module, "layer_of", by_id_then_name(world))
+    listing = world.module.target_layers
+    monkeypatch.setattr(world.module, "target_layers", lambda project, source_id: [
+        layer for layer in listing(project, source_id) if layer.id() != "T1"])
+    control = world.build(make_row(targets=targets("Roads", "Gone")))
+    sent = collected(control)
+    assert control.summary.full_text() == "Intersect"
+    tick(control, "Plots")
+    settle()
+    assert sent[-1]["targets"] == targets("Roads", "Gone", "Plots")
+
+
 def test_the_list_is_read_once_for_the_layers_a_project_says_lot_after_lot(world, monkeypatch):
     control = world.build(make_row())
     read = []

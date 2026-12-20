@@ -135,7 +135,7 @@ def test_the_layers_around_a_choice_without_their_spatial_filter_are_none(dock, 
     around = ready_duos.Duo(("Shops",), (dict(kind="pick", layer="shops", field="name", title="Shops"),),
                             (dict(kind="spatial", layer="gone", title="Around"),
                              dict(kind="stat", layer="places", aggregate="count", title="Places")))
-    offer = ready_duos.Offer(ready_duos.AROUND, ("Shops",), (ready_duos.WHY_AROUND, 150), (around, duo("Places")))
+    offer = ready_duos.Offer(ready_duos.AROUND, ("Shops",), (ready_duos.WHY_AROUND,), (around, duo("Places")))
     for form in ready_duos.FORMS:
         dock.saved["modules"] = [dict(TAB)]
         panels, _firsts = tools(dock).create_offered([offer], ("shops", "places", "gone"), form=form)

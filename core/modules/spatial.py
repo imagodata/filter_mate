@@ -94,12 +94,13 @@ def form_targets(stored, asked, stands_for, source=""):
     """
     asked = [target for target in asked or () if target.get("layer_id") != source]
     by_id = {target["layer_id"]: target for target in asked}
-    merged, taken = [], set()
+    merged, taken, away = [], set(), set()
     for target in stored or ():
         layer_id = stands_for(target)
         if layer_id is None and target.get("layer_id") not in by_id:
-            if target.get("layer_id") != source:
+            if target.get("layer_id") != source and target.get("layer_id") not in away:
                 merged.append((dict(target), True))
+                away.add(target.get("layer_id"))
             continue
         layer_id = target.get("layer_id") if layer_id is None else layer_id
         if layer_id in by_id and layer_id not in taken:

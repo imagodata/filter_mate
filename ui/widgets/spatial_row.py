@@ -504,11 +504,14 @@ class SpatialRow(QWidget):
                 read the project now, for what is written (a layer that came back since is no such target).
         """
         try:
+            source = layer_of(self.widget, self._project)
+            own = source.id() if source is not None else self.widget.get("layer_id")
             if offered is None:
-                source = layer_of(self.widget, self._project)
-                offered = {layer.id() for layer in target_layers(
-                    self._project, source.id() if source is not None else self.widget.get("layer_id"))}
-            return [target for layer_id, target in self._standing().items() if layer_id not in offered]
+                offered = {layer.id() for layer in target_layers(self._project, own)}
+            # Found by its id; by its name alone, a layer the list does not offer may bear the name of the one that
+            # is away (kept for the day it comes back), but the source, never a target of itself
+            return [target for layer_id, target in self._standing().items()
+                    if layer_id not in offered and (target.get("layer_id") == layer_id or layer_id == own)]
         except Exception:  # noqa: BLE001 - a project that closes: the line says the rest
             logger.debug("The targets a spatial filter does not list were not read", exc_info=True)
             return []

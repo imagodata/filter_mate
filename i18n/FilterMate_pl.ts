@@ -21619,8 +21619,8 @@ Pochodzi z {1}, jest sprawdzany przez SHA-256 i trafia do twojego profilu QGIS. 
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
-        <source>No key: the layers you tick, within {} m</source>
-        <translation>Brak klucza: zaznaczone warstwy w promieniu {} m</translation>
+        <source>Tick the layers to filter</source>
+        <translation>Zaznacz warstwy do przefiltrowania</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

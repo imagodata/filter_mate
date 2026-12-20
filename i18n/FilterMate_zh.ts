@@ -21619,8 +21619,8 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
-        <source>No key: the layers you tick, within {} m</source>
-        <translation>无键：{} 米内已勾选的图层</translation>
+        <source>Tick the layers to filter</source>
+        <translation>勾选要过滤的图层</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

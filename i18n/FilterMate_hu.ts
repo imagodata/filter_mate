@@ -21619,8 +21619,8 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
-        <source>No key: the layers you tick, within {} m</source>
-        <translation>Nincs kulcs: az Ön által bejelölt rétegek {} m-en belül</translation>
+        <source>Tick the layers to filter</source>
+        <translation>Jelölje be a szűrendő rétegeket</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

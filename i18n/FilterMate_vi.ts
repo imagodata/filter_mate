@@ -21619,8 +21619,8 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
-        <source>No key: the layers you tick, within {} m</source>
-        <translation>Không có khóa: các lớp bạn chọn, trong phạm vi {} m</translation>
+        <source>Tick the layers to filter</source>
+        <translation>Chọn các lớp cần lọc</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

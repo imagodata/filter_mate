@@ -21619,8 +21619,8 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
-        <source>No key: the layers you tick, within {} m</source>
-        <translation>Kalit yoʻq: siz belgilagan qatlamlar, {} m ichida</translation>
+        <source>Tick the layers to filter</source>
+        <translation>Filtrlanadigan qatlamlarni belgilang</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

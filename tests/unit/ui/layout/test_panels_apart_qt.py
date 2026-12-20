@@ -322,10 +322,14 @@ def test_a_click_that_puts_another_panel_above_filtering_says_it(dock):
     assert dock.shown() == (C, "filtering") and said == [A, C]
     dock.open(C)
     assert said == [A, C]  # the open tab clicked again: no other panel above FILTERING
-    dock.open("agent", "agent")  # AGENT in front, then the click that brings the panels back: above FILTERING again
-    assert dock.view.explorer() == C and said == [A, C, C]
+    # AGENT in front, then the click that brings the panels back: the same panel above FILTERING, and the layer the
+    # user, the legend or the agent gave FILTERING meanwhile stays (third review of 20/12/2026: it was led again)
+    dock.open("agent", "agent")
+    assert dock.view.explorer() == C and said == [A, C]
     dock.open("exploring")
-    assert dock.view.explorer() == "" and said == [A, C, C]  # EXPLORING is no panel to say
+    assert dock.view.explorer() == "" and said == [A, C]  # EXPLORING is no panel to say
+    dock.open(C)
+    assert said == [A, C, C]  # EXPLORING stood above FILTERING meanwhile: FILTERING may be on another layer
     dock.sections.open_section(A)  # opened by other code: no layer moves under the hands of the user
     dock.settle()
     assert said == [A, C, C]

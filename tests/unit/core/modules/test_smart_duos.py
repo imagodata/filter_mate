@@ -156,8 +156,8 @@ def test_below_the_layers_the_user_ticks_within_a_distance_of_what_is_chosen():
     # or FILTERING set on a layer around stays (the review of 18/12/2026)
     assert around["settings"] == dict(geometric_predicates=["Intersect"], buffer_value=150.0,
                                       other_layers_combine_operator="AND")
-    assert ready.said(around["title"]) == "Within 150 m" and offers()[0].reason() == (
-        "No key: the layers you tick, within 150 m")
+    # Decided on 20/12/2026: the offer says the invitation alone, without a distance nor a number of layers
+    assert ready.said(around["title"]) == "Within 150 m" and offers()[0].reason() == "Tick the layers to filter"
     assert ready.explained(duo)[1] == ("the layers the user ticks in it, within 150 m of what is chosen above (none is "
                                        "ticked yet)")
     assert ready.native_filter(duo) == dict(layer="a", targets=[], predicates=["Intersect"], metres=150.0)
@@ -269,10 +269,10 @@ def test_no_more_than_three_offers_and_none_already_there():
 
 
 def test_the_words_go_through_the_translation_of_the_caller():
-    french = {ready.NAME_AROUND: "{} et les couches autour", ready.WHY_AROUND: "Sans clé : les couches que vous cochez, à moins de {} m",
+    french = {ready.NAME_AROUND: "{} et les couches autour", ready.WHY_AROUND: "Cochez les couches à filtrer",
               ready.WITHIN: "À {} m"}
     offer = offers()[0]
     words = lambda text: french.get(text, text)  # noqa: E731
     assert (offer.named(words), offer.reason(words)) == ("Aménités et les couches autour",
-                                                       "Sans clé : les couches que vous cochez, à moins de 150 m")
+                                                       "Cochez les couches à filtrer")
     assert ready.said(offer.duos[0].below[0]["title"], words) == "À 150 m"

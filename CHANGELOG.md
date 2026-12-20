@@ -7,8 +7,9 @@ All notable changes to FilterMate will be documented in this file.
 - The panel above FILTERING is replaced by another one, and FILTERING below stays as it was set: under a panel on
   another layer it keeps its layers to filter (but that layer), its relation and its distance, each where the new
   layer has none of its own; what a layer took this way follows FILTERING again at the next change, what is set
-  for it stays. The layers ticked are read as they are ticked, not as the last Filter left them, and the layer left
-  keeps them. Each layer kept its own options, to be set again at each change of the panel above.
+  for it stays. An option turned off under one panel is turned off for the layer that took it, and one turned off
+  for that layer stays off. The layers ticked are read as they are ticked, not as the last Filter left them, and
+  the layer left keeps them. Each layer kept its own options, to be set again at each change of the panel above.
 - A spatial filter saved from its form keeps the place of its layers to filter, and those whose layer is away for
   now: the form, which lists the layers of the project by name, dropped the ones away, put the others in the order
   of the names (a pass for nothing in a panel that filters by itself) and listed unticked a layer taken away and
@@ -19,7 +20,7 @@ All notable changes to FilterMate will be documented in this file.
   showed the layers to filter of another layer under it.
 - An offer of « + » around a layer (« Amenities and the layers around ») no longer ticks three layers for the
   user: they tick the layers to filter themselves, in « Layers to filter » of FILTERING under a panel made above
-  it, or in the row of the lower panel of a duo. The offer says « No key: the layers you tick, within 150 m », the
+  it, or in the row of the lower panel of a duo. The offer says « Tick the layers to filter », the
   note under the forms « FILTERING filters the layers you tick, within 150 m »; the relation and the distance are
   still set, and the lower panel no longer counts layers it does not filter.
 - The layers a spatial filter of a panel filters are ticked in the panel itself, in a list « Layers to filter »

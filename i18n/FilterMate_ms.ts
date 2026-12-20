@@ -21619,8 +21619,8 @@ Ia datang daripada {1}, disemak dengan SHA-256 dan disimpan dalam profil QGIS an
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
-        <source>No key: the layers you tick, within {} m</source>
-        <translation>Tiada kunci: lapisan yang anda tandakan dalam lingkungan {} m</translation>
+        <source>Tick the layers to filter</source>
+        <translation>Tandakan lapisan untuk ditapis</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

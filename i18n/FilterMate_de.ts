@@ -21619,8 +21619,8 @@ Es stammt von {1}, wird anhand seiner SHA-256-Prüfsumme geprüft und kommt in I
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
-        <source>No key: the layers you tick, within {} m</source>
-        <translation>Kein Schlüssel: die Layer, die Sie anhaken, im Umkreis von {} m</translation>
+        <source>Tick the layers to filter</source>
+        <translation>Haken Sie die zu filternden Ebenen an</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

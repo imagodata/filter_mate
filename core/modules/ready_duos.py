@@ -66,7 +66,8 @@ CARD, LIST, MEAN, PER = "Card", "Results", "{} (average)", "{} per {}"
 WHY_KEYS, WHY_KEY = "Keys {}", "Key {}"
 WHY_GUESSED, WHY_GUESSES = "Guessed link: {}", "Guessed links: {}"
 WHY_NEAR, WHY_ALONE = "No key: by the distance", "No link with another layer"
-WHY_AROUND = "No key: the layers you tick, within {} m"
+# Decided on 20/12/2026: the invitation alone, without a distance nor a number of layers
+WHY_AROUND = "Tick the layers to filter"
 NAME_ONE, NAME_MANY, NAME_NEAR = "{}", "{}, in {} duos", "{} around what is kept in {}"
 NAME_AROUND = "{} and the layers around"
 CARDS, NEARBY, WITHIN = "{}: cards", "{} nearby", "Within {} m"
@@ -704,7 +705,7 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
     for layer, others in sorted(sources.values(), key=lambda pair: pair[0].useful(current)):
         duo = _around(layer, others, read.keys.get(layer.id, ""))
         if duo is not None:
-            add(AROUND, [duo], (NAME_AROUND, layer.name), (WHY_AROUND, _metres(layer)), [layer.id])
+            add(AROUND, [duo], (NAME_AROUND, layer.name), (WHY_AROUND,), [layer.id])
     if not found:
         alone = [item for item in read.layers.values() if item.id not in used and item.choosable]
         for layer in _in_turn(alone, current, lambda: limit - len(found)):

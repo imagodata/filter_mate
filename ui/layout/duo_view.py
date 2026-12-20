@@ -68,6 +68,7 @@ class DuoView(QObject):
         self.criteria: Any = None  # ui/controllers/panel_criteria.py: what the custom panels choose (``set_panels``)
         self.on_link: Any = None  # called with (the panel above, the one below or FILTERING) to make them a duo
         self.on_explorer: Any = None  # called with the custom panel a click of the row just put above FILTERING
+        self._stood = ""  # what stood above FILTERING the last time a click found it below (``_say_explorer``)
         self.row, self.lower_row = (
             make_tabs(parent, accepts=lambda key, place=stack: self._takes(key, place), dark=sections._dark,
                       icons=getattr(sections._dock, "_icon_manager", None))
@@ -312,11 +313,15 @@ class DuoView(QObject):
         """The custom panel in the place of EXPLORING, above FILTERING; "" without one. What is chosen in it selects,
         and the bar serves FILTERING, which filters from that selection. With FILTERING folded, the panel filters by
         itself."""
+        above = self._above_filtering()
+        return above if self._sections._is_custom(above) else ""
+
+    def _above_filtering(self) -> str:
+        """What stands above FILTERING while it shows below: a custom panel or EXPLORING; "" when it does not."""
         if not self.on or self._open_keys()[1] != FILTERING:
             return ""
         top = self._open_keys()[0]
-        above = top if top not in (None, AGENT) else self._rest[0] if self._rest[1] == FILTERING else ""
-        return above if self._sections._is_custom(above) else ""
+        return (top if top not in (None, AGENT) else self._rest[0] if self._rest[1] == FILTERING else "") or ""
 
     def working(self, mates: Dict[str, str]) -> Dict[str, str]:
         """The panels that work together, both ways: one Filter applies what both choose, and their choices on the
@@ -713,7 +718,7 @@ class DuoView(QObject):
         after « Build a duo by hand » brought the panels)."""
         sections, (top, bottom) = self._sections, self._open_keys()
         covered = bool(getattr(self.row, "_creating", False))
-        above = self.explorer()
+        above = self._above_filtering()
         if key == AGENT:
             if top == AGENT and not covered:
                 self._back()
@@ -735,9 +740,16 @@ class DuoView(QObject):
     def _say_explorer(self, before: str) -> None:
         """The click put another custom panel above FILTERING than ``before``: said (``on_explorer``), so that
         FILTERING takes its layer at once, not at the first choice made in it (20/12/2026, « changing just the panel
-        above »). A click only: what other code opens moves no layer under the hands of the user."""
-        above = self.explorer()
-        if not above or above == before or self.on_explorer is None:
+        above »). A click only: what other code opens moves no layer under the hands of the user. Another panel
+        than the last one FILTERING was seen under: back from AGENT, EXPORTING or CONFIGURATION to the same panel,
+        the layer the user, the legend or the agent gave FILTERING meanwhile stays (third review of 20/12/2026)."""
+        if before:
+            self._stood = before
+        above = self._above_filtering()
+        if not above:
+            return  # FILTERING is not below now: what stood above it last is still the last
+        last, self._stood = self._stood, above
+        if above == last or not self._sections._is_custom(above) or self.on_explorer is None:
             return
         try:
             self.on_explorer(above)

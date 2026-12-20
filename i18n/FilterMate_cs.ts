@@ -21612,8 +21612,8 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
-        <source>No key: the layers you tick, within {} m</source>
-        <translation>Žádný klíč: vrstvy, které zaškrtnete, do {} m</translation>
+        <source>Tick the layers to filter</source>
+        <translation>Zaškrtněte vrstvy k filtrování</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

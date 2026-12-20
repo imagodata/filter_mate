@@ -21619,8 +21619,8 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
-        <source>No key: the layers you tick, within {} m</source>
-        <translation>Walang susi: ang mga layer na nilagyan mo ng check, sa loob ng {} m</translation>
+        <source>Tick the layers to filter</source>
+        <translation>Lagyan ng check ang mga layer na ifi-filter</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

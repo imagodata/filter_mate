@@ -76,6 +76,14 @@ def test_filtering_is_set_layer_by_layer_and_what_was_not_is_known(scene, monkey
     assert ready(page, [dict(layer="a"), dict(layer="b")], None) == []
     assert ready(page, [dict(layer="bad"), dict(layer="b")], None) == ["bad"]
     assert asked == [["a"], ["b"], ["bad"], ["b"]], "the layer after the one refused is set all the same"
+    # What the offer sets is the layer's own: FILTERING kept under another panel does not replace it
+    # (third review of 20/12/2026)
+    own = []
+    scene.panels._follower = SimpleNamespace(set_otherwise=lambda layer, options: own.append((layer, list(options))))
+    said = dict(has_buffer_value=True, buffer_value=150.0, geometric_predicates=["Intersect"])
+    assert ready(page, [dict(layer="a", filtering=said), dict(layer="bad", filtering=said), dict(layer="b")],
+                 None) == ["bad"]
+    assert own == [("a", ["buffer_value", "buffer_value", "geometric_predicates"]), ("b", [])]
     assert ready(page, [], None) == []
 
 

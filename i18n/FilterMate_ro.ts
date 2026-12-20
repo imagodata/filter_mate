@@ -21619,8 +21619,8 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
-        <source>No key: the layers you tick, within {} m</source>
-        <translation>Fără cheie: straturile pe care le bifați, pe o rază de {} m</translation>
+        <source>Tick the layers to filter</source>
+        <translation>Bifați straturile de filtrat</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>
