@@ -17087,6 +17087,124 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
     </message>
 </context>
 <context>
+    <name>PanelTwins</name>
+    <message>
+        <location filename="../ui/widgets/twin_note.py" line="45"/>
+        <source>Keep both</source>
+        <translation>Ohrani obe</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/twin_note.py" line="45"/>
+        <source>Merge</source>
+        <translation>Združi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="182"/>
+        <source>Two “{title}” duos. Merge them, top with top and bottom with bottom?</source>
+        <translation>Dve dvojici »{title}«. Ju želite združiti, zgornjo z zgornjo in spodnjo s spodnjo?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="184"/>
+        <source>Two “{title}” panels at the top. Merge them?</source>
+        <translation>Dve plošči »{title}« zgoraj. Ju želite združiti?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="186"/>
+        <source>Two “{title}” panels at the bottom. Merge them?</source>
+        <translation>Dve plošči »{title}« spodaj. Ju želite združiti?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="188"/>
+        <source>“{panel}” would then open alone.</source>
+        <translation>Plošča »{panel}« bi se nato odprla sama.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="221"/>
+        <source>Finish editing the layout (Done), then merge these panels.</source>
+        <translation>Končajte urejanje postavitve (Končano), nato združite te plošče.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="242"/>
+        <source>Not merged: “{title}” would hold {count} widgets, {most} at most.</source>
+        <translation>Ni združeno: plošča »{title}« bi imela {count} gradnikov, največ {most}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="245"/>
+        <source>These panels changed meanwhile: nothing was merged.</source>
+        <translation>Te plošče so se vmes spremenile: nič ni bilo združeno.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="265"/>
+        <source>Merged: {added} widget(s) added, {same} already here.</source>
+        <translation>Združeno: dodanih gradnikov {added}, že prisotnih {same}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="267"/>
+        <source>Merged: {added} widget(s) added.</source>
+        <translation>Združeno: dodanih gradnikov {added}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="269"/>
+        <source>Not kept, the choice made for: {names}.</source>
+        <translation>Ni ohranjena izbira za: {names}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="272"/>
+        <source>The filter of the other panel was taken off the layers: Filter applies it here.</source>
+        <translation>Filter druge plošče je bil odstranjen s plasti: Filtriraj ga uporabi tukaj.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="273"/>
+        <source>“{panel}” opens alone now.</source>
+        <translation>Plošča »{panel}« se zdaj odpre sama.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="350"/>
+        <source>Nothing to undo: these panels changed since.</source>
+        <translation>Ni kaj razveljaviti: te plošče so se vmes spremenile.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="357"/>
+        <source>Nothing to undo: a layer changed since.</source>
+        <translation>Ni kaj razveljaviti: plast se je vmes spremenila.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="392"/>
+        <source>Merge with “{title}” (duo with “{mate}”)</source>
+        <translation>Združi z »{title}« (dvojica z »{mate}«)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="393"/>
+        <source>Merge with “{title}” (alone)</source>
+        <translation>Združi z »{title}« (sama)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="398"/>
+        <source>Both duos become one: top with top, bottom with bottom.</source>
+        <translation>Dvojici postaneta ena: zgornja z zgornjo, spodnja s spodnjo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="386"/>
+        <source>The filter of “{layer}” could not be put back.</source>
+        <translation>Filtra plasti »{layer}« ni bilo mogoče vrniti.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="278"/>
+        <source>Not merged: “{title}” would hold {count} choices made on the map, {most} at most.</source>
+        <translation>Ni združeno: plošča »{title}« bi imela {count} izbir na zemljevidu, največ {most}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="282"/>
+        <source>Not merged: one of them opens with {filtering}, the other with “{mate}”.</source>
+        <translation>Ni združeno: ena se odpre z {filtering}, druga z »{mate}«.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="317"/>
+        <source>“{panel}” now opens with {filtering}.</source>
+        <translation>Plošča »{panel}« se zdaj odpre z {filtering}.</translation>
+    </message>
+</context>
+<context>
     <name>PipInstallTask</name>
     <message>
         <location filename="../adapters/qgis/python_dependencies.py" line="99"/>
