@@ -428,3 +428,27 @@ def test_the_pencil_of_a_column_of_the_panels_window_opens_the_session_of_its_du
     assert editor.editing_host == "filtering" and alone.isChecked() and not below.isChecked()
     editor.finish()
     holder.deleteLater()
+
+
+def test_a_pencil_made_before_the_editor_follows_and_one_of_a_duo_undone_lets_go(duo):
+    editor, dock, ctrl = duo.editor, duo.dock, duo.ctrl
+    editor_module = editors()
+    holder = QtWidgets.QWidget()
+    dock._fm_layout_editor = None
+    below = editor_module.window_pencil(dock, duo.lower, holder)  # the window restored before the layout editor
+    dock._fm_layout_editor = editor
+    assert editor.begin_panel(duo.upper)
+    assert below.isChecked()
+    ctrl.save(model.with_duo(ctrl.modules(), duo.upper_id, ""))  # as an agent parts them (modules_tools.set_module)
+    assert editor.editing and editor.edited_duo() == () and not below.isChecked()
+    editor.finish()
+    holder.deleteLater()
+
+
+def test_discard_gives_back_the_link_an_agent_undid_during_the_session(duo):
+    editor, ctrl, state = duo.editor, duo.ctrl, duo.state
+    assert editor.begin_panel(duo.upper)
+    ctrl.save(model.with_duo(ctrl.modules(), duo.upper_id, ""))
+    assert model.duos(state.data) == {} and editor.editing
+    assert editor.abandon()
+    assert not editor.editing and model.duos(state.data) == {duo.upper_id: "m1"}

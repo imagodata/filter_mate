@@ -4,6 +4,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import logging
+import weakref
 
 from qgis.core import QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QMimeData, QObject, QPoint, QRect, QSize, Qt, QTimer, pyqtSignal
@@ -75,6 +76,15 @@ def _style_pencil(button, icons):
 
 
 WINDOW_PENCIL = "pushButton_panels_window_edit"
+# The pencils of the heads of the panels window: each session tells them (``_pencils_follow``), whichever was made first,
+# the pencil or the layout editor.
+_PENCILS = weakref.WeakSet()
+
+
+def _pencils_follow(dock):
+    for pencil in list(_PENCILS):
+        if pencil._dock is dock:
+            pencil.follow()
 
 
 def window_pencil(dock, key, parent):
@@ -103,9 +113,7 @@ class _WindowPencil(QPushButton):
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.clicked.connect(self._clicked)
         _style_pencil(self, getattr(dock, "_icon_manager", None))
-        editor = self._editor()
-        if editor is not None:
-            editor.session_changed.connect(self.follow)
+        _PENCILS.add(self)
         self.follow()
 
     def _editor(self):
@@ -334,7 +342,11 @@ class LayoutEditor(QObject):
         self.session = 0  # counts the sessions: what opened one can tell it from a later one
         self._edited_hosts = set()
         self._pending_place = None  # (row, panel, index): where the row a move gives the other half of a duo goes
+        # The two panels the session of a duo began with: the link between them is the session's, Discard puts it
+        # back, even once an agent undid it (``_carried``).
+        self._halves = ()
         self.session_changed.connect(self._links_follow)
+        self.session_changed.connect(lambda: _pencils_follow(self.dock))
         self.restoring = False
         self.closed = False
         self._generation = 0
@@ -830,6 +842,7 @@ class LayoutEditor(QObject):
             # goes on alone; Discard still puts both back.
             self._duo = ()
             self._tag_halves()
+            self._quietly(self.session_changed.emit)  # the pencils of the panels window, the chain, the zones
         state = copy.deepcopy(self._state)
         # ModulesController reconstructs its default rails. Keep the project's mixed order around new tabs.
         for zone, rail in (("top", self.dock._fm_sections.top_rail), ("bottom", self.dock._fm_sections.bottom_rail)):
@@ -905,12 +918,13 @@ class LayoutEditor(QObject):
         live = {}
         for key in changed:
             module_live = not self.is_editing(model_section_key(key))
+            own_link = model_section_key(key) in self._halves
 
             def row_live(row_id, key=key):
                 return not self.is_editing(self._shown_in(row_id, key))
-            partial = self._carried(before[key], before[key], after[key], row_live, module_live)
+            partial = self._carried(before[key], before[key], after[key], row_live, module_live, own_link)
             if partial != before[key]:
-                live[key] = (row_live, module_live)
+                live[key] = (row_live, module_live, own_link)
         if not live:
             return False
         gone = set()
@@ -930,10 +944,13 @@ class LayoutEditor(QObject):
         return True
 
     @staticmethod
-    def _carried(module, before, now, row_live, module_live):
-        """``module`` as a snapshot holds it, with the live part of what changed from ``before`` to ``now``."""
+    def _carried(module, before, now, row_live, module_live, own_link=False):
+        """``module`` as a snapshot holds it, with the live part of what changed from ``before`` to ``now``.
+        ``own_link``: it is a half of the duo the session edits, whose link is the session's."""
         out = copy.deepcopy(module)
         for key in (set(before) | set(now)) - {"rows"}:
+            if key == "duo" and own_link:
+                continue  # the link of the two halves of the session of a duo is the session's: Discard puts it back
             # What the panel filtered (its stamps) is no layout: no session puts it back. Nor does one part two panels
             # that open together: the link is written on one of them, which may not be the one edited.
             if (module_live or key in ("applied", "applied_settings", "duo")) and before.get(key) != now.get(key):
@@ -1014,7 +1031,7 @@ class LayoutEditor(QObject):
         self._place(self.owners())
         self._lines.clear()
         self.editing = False
-        self.editing_host, self._duo = None, ()
+        self.editing_host, self._duo, self._halves = None, (), ()
         modules = getattr(self.dock, "_fm_modules", None)
         if modules is not None:
             self._quietly(modules.close_widget_editors)
@@ -1433,8 +1450,9 @@ class LayoutEditor(QObject):
         return ()
 
     def _primary(self, duo):
-        """The half of ``duo`` that holds the bar of its session: the one in the panels window when the other one is in
-        the dock (the window then shows its panels in columns, ui/layout/panels_zones.py), else the upper one."""
+        """The half of ``duo`` that holds the bar of its session: the one in the panels window when the other one is not
+        (the window then shows its panels in columns, ui/layout/panels_zones.py); else the one in a panel of QGIS of
+        its own when the other one is in the dock; else the upper one."""
         panels = getattr(self.dock, "_fm_panels", None)
         in_window = getattr(panels, "in_window", None)
         windowed = [key for key in duo if callable(in_window) and in_window(key)]
@@ -1490,8 +1508,9 @@ class LayoutEditor(QObject):
             modules.section_opened(primary)
         self.editing_host, self._duo = primary, duo
         if not self.begin():
-            self.editing_host, self._duo = None, ()
+            self.editing_host, self._duo, self._halves = None, (), ()
             return False
+        self._halves = duo
         if callable(shown):
             for key in duo or (host,):
                 shown(key)  # in the panels window, its rows in view: not under the map of the relations
@@ -1546,7 +1565,7 @@ class LayoutEditor(QObject):
                     steps.append(snapshot)
                     beside = snapshot
             stack[:] = reversed(steps)
-        self.editing_host, self._duo = None, ()
+        self.editing_host, self._duo, self._halves = None, (), ()
         self._set_editing(True)
         return True
 
@@ -1901,7 +1920,7 @@ class LayoutEditor(QObject):
     def _run_end(self, reason):
         logger.debug("Layout session ends: %s", reason)
         self.editing = False
-        self.editing_host, self._duo = None, ()
+        self.editing_host, self._duo, self._halves = None, (), ()
         steps = (
             self._busy_timer.stop,
             self._edited_hosts.clear,
@@ -3440,7 +3459,7 @@ class LayoutEditor(QObject):
         self._rules_due = False  # the dock goes: no rule to run on it
         self._thaw()
         self._place(self.owners())
-        self.editing, self.editing_host, self._duo = False, None, ()
+        self.editing, self.editing_host, self._duo, self._halves = False, None, (), ()
         self.closed = True
         for watched in self._watched:
             try:

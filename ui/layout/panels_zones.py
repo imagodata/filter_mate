@@ -520,7 +520,8 @@ class Zones(QWidget):
             return False
         host = getattr(editor, "editing_host", None)
         lenders = {tab.host_id() for tab in self.lenders() if _alive(tab) and hasattr(tab, "host_id")}
-        return host is None or host in self.window.members or host in lenders
+        # The other half of the duo of the session too, when it is the one in the window (``is_editing``)
+        return host is None or any(editor.is_editing(key) for key in set(self.window.members) | lenders)
 
     def _watch_editor(self) -> None:
         editor = getattr(self.window.dock, "_fm_layout_editor", None)
