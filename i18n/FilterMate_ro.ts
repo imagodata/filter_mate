@@ -10645,6 +10645,16 @@ Activați serverul MCP?</translation>
         <translation>Celelalte straturi numărate</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="521"/>
+        <source>try {metres} m</source>
+        <translation>încearcă {metres} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="523"/>
+        <source>Nothing matches without a distance. Set it to {metres} m, about twice the distance between the features of the layer.</source>
+        <translation>Nimic nu corespunde fără distanță. Setează la {metres} m, cam dublul distanței dintre entitățile stratului.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="251"/>
         <source>Remove the filter of this layer</source>
         <translation>Elimină filtrul acestui strat</translation>
@@ -16662,6 +16672,31 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <translation>Se deschide cu</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1490"/>
+        <source>Open with {}</source>
+        <translation>Deschide cu {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1490"/>
+        <source>Place above {}</source>
+        <translation>Plasează deasupra {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="222"/>
+        <source>At the top, with FILTERING below.</source>
+        <translation>Sus, cu FILTERING dedesubt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="223"/>
+        <source>At the top.</source>
+        <translation>Sus.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="223"/>
+        <source>At the bottom.</source>
+        <translation>Jos.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Niciun alt panou</translation>
@@ -21521,6 +21556,21 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <location filename="../ui/controllers/ready_duos.py" line="58"/>
         <source>Duo: opens and filters together</source>
         <translation>Duo: se deschid și filtrează împreună</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Above FILTERING: it filters the layers around</source>
+        <translation>Deasupra FILTERING: filtrează straturile din jur</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="169"/>
+        <source>FILTERING filters {layers} within {metres} m</source>
+        <translation>FILTERING filtrează {layers} la mai puțin de {metres} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="257"/>
+        <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
+        <translation>FILTERING nu a putut fi setat pentru acest panou: alegeți straturile de filtrat.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="59"/>

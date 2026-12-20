@@ -793,7 +793,30 @@ class ModulesController(QObject):
         self._forget_in_window(previous, checked, set() if later else retired,
                                () if exact or getattr(editor, "restoring", False) else came)
         self._sync(checked)
+        if not exact:
+            self._lead_first(previous, checked)
         return checked
+
+    def _lead_first(self, previous, modules):
+        """The panel that shows above FILTERING reads one layer, by this save: that layer is the source of FILTERING,
+        before anything is chosen there (``source_follows``). Its first widget, whoever wrote it (the form in place,
+        a row dropped in it, the agent), the layer of its only widget changed, or the panel linked to FILTERING by
+        the chain or by the agent. A widget more leaves the source, and the active layer of QGIS, where the user has
+        them; a panel just made is led when it opens (``create``, ``ReadyDuos.create``). Not when Undo, Redo or
+        Discard of a session bring rows back: nothing was added (review of 20/12/2026)."""
+        if getattr(getattr(self._dock, "_fm_layout_editor", None), "restoring", False):
+            return
+        try:
+            were = set(model.explorers(list(previous.values())))
+            for module_id in model.explorers(modules):
+                before = previous.get(module_id)
+                if before is None:
+                    continue
+                was, now = self._read_layers([before], module_id), self._read_layers(modules, module_id)
+                if len(now) == 1 and (module_id not in were or (len(was) <= 1 and was != now)):
+                    self.source_follows(module_id)
+        except Exception:  # noqa: BLE001 - the panels are saved: a source that does not follow is no failure of it
+            logger.warning("The source of FILTERING did not follow the panel", exc_info=True)
 
     def _forget_in_window(self, previous, checked, gone, came):
         """What the user set in the panels window goes with the panels ``gone`` (deleted, their history going too),
@@ -841,6 +864,11 @@ class ModulesController(QObject):
         self.save(model.with_duo(candidates, module["id"], mate) if mate else candidates)
         self._dock._fm_sections.open_section(model.section_key(module["id"]))
         self.section_opened(model.section_key(module["id"]))
+        if mate == duos.FILTERING:
+            try:
+                self.open_pair(module["id"], mate)
+            except Exception:  # noqa: BLE001 - the panel is made and saved: asked again, it would be made twice
+                logger.warning("The panel %s did not open with FILTERING", module["id"], exc_info=True)
         return module["id"]
 
     def _shown_order(self, module_id):
@@ -910,7 +938,8 @@ class ModulesController(QObject):
             return None
         from ..dialogs.module_editor import ModuleEditor
         editor = ModuleEditor(self.modules(), self._dock._icon_manager, source_id, self._dock, project=self._project,
-                              allow_empty=layout_editor is not None, exploring=self._exploring_of, mate=mate)
+                              allow_empty=layout_editor is not None, exploring=self._exploring_of, mate=mate,
+                              filtering=self._has_filtering())
 
         def create(description):
             if layout_editor is not None:
@@ -924,6 +953,14 @@ class ModulesController(QObject):
                 layout_editor.begin_panel(model.section_key(module_id))
 
         return self._edit(editor, create, source_id)
+
+    def _has_filtering(self):
+        """A panel can stand above FILTERING in the place of EXPLORING here: FILTERING is a section of this dock,
+        not turned off, and the dock has its row of tabs (``DuoView.explorer``: without it, a panel linked to
+        FILTERING filters by itself, FILTERING folded under it)."""
+        return (REGISTRY.get(duos.FILTERING) is not None
+                and self._dock._fm_sections.section_shown(duos.FILTERING)
+                and self._view is not None and bool(self._view.on))
 
     def _exploring_of(self, layer_id):
         """The options of EXPLORING the project keeps for a layer (read only: a panel never writes them)."""
@@ -1392,12 +1429,47 @@ class ModulesController(QObject):
             editor.links_change(module_id, mate_id, model.mate(modules, module_id))
         self.save(model.with_duo(self.modules(), module_id, mate_id))
         if mate_id:
-            sections = self._dock._fm_sections
-            # The one asked from stays, or opens: the other one comes beside it, even when it was open already
-            sections.open_section(model.section_key(module_id))
-            if self._view is not None and self._view.apart:  # each half is opened by itself
-                sections.open_section(mate_id if mate_id == duos.FILTERING else model.section_key(mate_id))
-            sections.pair(model.section_key(module_id))
+            self.open_pair(module_id, mate_id)
+
+    def open_pair(self, module_id, mate_id):
+        """``module_id`` and ``mate_id``, which open together from now on, show together now."""
+        sections = self._dock._fm_sections
+        # The one asked from stays, or opens: the other one comes beside it, even when it was open already
+        sections.open_section(model.section_key(module_id))
+        if self._view is not None and self._view.apart:  # each half is opened by itself
+            sections.open_section(mate_id if mate_id == duos.FILTERING else model.section_key(mate_id))
+        sections.pair(model.section_key(module_id))
+        # What stands beside it is open now: FILTERING takes its short form under the panel at once, the relation
+        # and the distance in the band (it kept its long one, on the active layer, until the first choice)
+        sections.halves_changed()
+        if mate_id == duos.FILTERING:
+            self.source_follows(module_id)
+
+    @staticmethod
+    def _read_layers(modules, module_id):
+        """The layers the widgets of ``module_id`` read, each once, in the order of its rows."""
+        module = next((item for item in modules if item["id"] == module_id), None)
+        if module is None:
+            return []
+        return list(dict.fromkeys(row.get("layer_id") for row in model.widget_rows(module["rows"])
+                                  if row.get("layer_id")))
+
+    def source_follows(self, module_id):
+        """FILTERING under ``module_id`` takes the layer its widgets read as its source before anything is chosen
+        there, as it does at the first choice (``ChoiceFollower``): its layers to filter are then set for that layer,
+        not for the one that happened to be active, which the first choice left behind with what was set for it
+        (audit of 20/12/2026). A panel that reads several layers waits for the choice that says which."""
+        if self._view is None or self._view.explorer() != model.section_key(module_id):
+            # Not the panel that shows above FILTERING now (closed, out of the dock, FILTERING folded, a dock without
+            # its row of tabs): the active layer and the source do not move under the hands of the user for it
+            return
+        tab = self.tab(module_id)
+        layers = self._read_layers(self.modules(), module_id)
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is not None and any(editor.is_editing(key) for key in ("exploring", duos.FILTERING)):
+            return  # their rows are being rearranged: another layer would rebuild them under the session
+        if tab is not None and len(layers) == 1:
+            self._follower.leads(tab.host_id(), layers[0])
 
     def link(self, above, below):
         """The chain of the splitter closes on the two panels that show (``DuoView.pull``): the project says they open
@@ -1490,6 +1562,55 @@ class ModulesController(QObject):
             run()
         except (model.ModuleError, WidgetError) as exc:
             tab.set_status(str(exc), error=True)
+
+    def fill_above_filtering(self, menu, module_id):
+        """« Open with FILTERING », first in the menu of a panel of widgets: one entry for what « Opens with » does
+        in three gestures, and for a panel of the lower stack, which is moved above first (asked by the user on
+        20/12/2026: « filtering doit venir souvent avec des pannels optimisé spé widgets (mode exploring en haut),
+        donc faciliter duo avec filtering en bas »). None for the panel that opens with FILTERING already."""
+        modules = self.modules()
+        module = next((item for item in modules if item["id"] == module_id), None)
+        section = REGISTRY.get(duos.FILTERING)
+        if module is None or not self._has_filtering() or module_id in model.explorers(modules):
+            return None
+        text = _tr("Open with {}") if module["place"] == "top" else _tr("Place above {}")
+        action = menu.addAction(text.format(section.title))
+        action.setObjectName("action_panel_above_filtering")
+        action.setEnabled(store.writable() and not self.working())
+        action.triggered.connect(
+            lambda _checked=False: self._ask_mate(module_id, lambda: self.above_filtering(module_id)))
+        return action
+
+    def above_filtering(self, module_id):
+        """``module_id`` stands above FILTERING from now on, and now: in the upper stack, where it is moved when it was
+        below, and FILTERING beside it. Written at once (one step of the project, not a panel moved and left without
+        FILTERING when the second half is refused), and refused as the chain is (``link``): while a panel works or
+        asks, and when a panel would lose the zone it keeps for a raster."""
+        modules = self.modules()
+        module = next((item for item in modules if item["id"] == module_id), None)
+        if module is None or module_id in model.explorers(modules):
+            return
+        if self.working():
+            raise model.ModuleError(_tr("Wait for filtering to finish."))
+        moved = module["place"] != "top"
+        wanted = model.changed_module(modules, module_id, place="top") if moved else modules
+        wanted = model.with_duo(wanted, module_id, duos.FILTERING)
+        left = self._zone_left(modules, wanted)
+        if left is not None:
+            raise model.ModuleError(_tr("Not linked: “{panel}” would lose its zone, which “{mate}” reads.").format(
+                panel=left[0], mate=left[1]))
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is not None:  # the session of a duo it leaves ends first, as for a panel moved or linked
+            editor.links_change(module_id, model.mate(modules, module_id))
+            modules = self.modules()  # the session that ended wrote its rows: they are not written over
+            wanted = model.changed_module(modules, module_id, place="top") if moved else modules
+            wanted = model.with_duo(wanted, module_id, duos.FILTERING)
+            left = self._zone_left(modules, wanted)  # as the session left them
+            if left is not None:
+                raise model.ModuleError(_tr("Not linked: “{panel}” would lose its zone, which “{mate}” reads.").format(
+                    panel=left[0], mate=left[1]))
+        self.save(wanted)
+        self.open_pair(module_id, duos.FILTERING)
 
     # --- « Filter directly », one option for the whole dock ---------------------------------------------------------
 

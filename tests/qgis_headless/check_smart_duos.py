@@ -35,7 +35,7 @@ from qgis.core import (
     Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsFeature, QgsGeometry, QgsPointXY,
     QgsProject, QgsRectangle, QgsVectorFileWriter, QgsVectorLayer,
 )
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
 import qgis.utils
 
@@ -443,6 +443,12 @@ def main():
 
     # --- the duo of the amenities
     QTest.mouseClick(page.cards[0], Qt.MouseButton.LeftButton)
+    # Since 20/12/2026 an offer around a layer comes as one panel above FILTERING: the duo of two panels, which this
+    # recipe reads, is the form asked for here, and it stays the one chosen for the offers that follow
+    forms = {str(radio.property("fm_form")): radio for radio in page.forms}
+    check("an offer around a layer comes above FILTERING", page.form() == "above", page.form())
+    QTest.mouseClick(forms["duo"], Qt.MouseButton.LeftButton, pos=QPoint(8, forms["duo"].height() // 2))
+    require("the duo of two panels is asked for", page.form() == "duo", page.form())
     QTest.mouseClick(page.add, Qt.MouseButton.LeftButton)
     until(lambda: not page.isVisible(), 10)
     settle(1500)
@@ -535,6 +541,7 @@ def main():
     rank = next((index for index, name in enumerate(names) if name.startswith("Bâtiments")), -1)
     require("the buildings are offered", rank >= 0, names)
     QTest.mouseClick(page.cards[rank], Qt.MouseButton.LeftButton)
+    require("the form asked for is kept", page.form() == "duo", page.form())
     QTest.mouseClick(page.add, Qt.MouseButton.LeftButton)
     until(lambda: not page.isVisible(), 10)
     settle(1500)

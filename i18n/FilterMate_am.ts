@@ -10645,6 +10645,16 @@ Turn the MCP server on?</source>
         <translation>የተቆጠሩት ሌሎች ንብርብሮች</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="521"/>
+        <source>try {metres} m</source>
+        <translation>{metres} m ሞክር</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="523"/>
+        <source>Nothing matches without a distance. Set it to {metres} m, about twice the distance between the features of the layer.</source>
+        <translation>ያለ ርቀት ምንም አይዛመድም። ወደ {metres} m ያዋቅሩት፣ ይህም በንብርብሩ ባህሪያት መካከል ካለው ርቀት ሁለት እጥፍ ያህል ነው።</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="251"/>
         <source>Remove the filter of this layer</source>
         <translation>የዚህን ንብርብር ማጣሪያ አስወግድ</translation>
@@ -16662,6 +16672,31 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>አብሮ የሚከፈተው</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1490"/>
+        <source>Open with {}</source>
+        <translation>ከ{} ጋር ክፈት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1490"/>
+        <source>Place above {}</source>
+        <translation>ከ{} በላይ አስቀምጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="222"/>
+        <source>At the top, with FILTERING below.</source>
+        <translation>ከላይ፣ ከታች FILTERING ጋር።</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="223"/>
+        <source>At the top.</source>
+        <translation>ከላይ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="223"/>
+        <source>At the bottom.</source>
+        <translation>ከታች።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>ሌላ ፓነል የለም</translation>
@@ -21521,6 +21556,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="58"/>
         <source>Duo: opens and filters together</source>
         <translation>ዱኦ፦ አብረው ይከፈታሉ፣ አብረው ያጣራሉ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Above FILTERING: it filters the layers around</source>
+        <translation>ከ FILTERING በላይ፦ በዙሪያ ያሉትን ንብርብሮች ያጣራል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="169"/>
+        <source>FILTERING filters {layers} within {metres} m</source>
+        <translation>FILTERING {layers}ን ከ{metres} m ርቀት ውስጥ ያጣራል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="257"/>
+        <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
+        <translation>FILTERING ለዚህ ፓነል ሊዘጋጅ አልቻለም፦ የሚጣሩ ንብርብሮቹን ይምረጡ።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="59"/>

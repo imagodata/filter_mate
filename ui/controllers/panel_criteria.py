@@ -78,6 +78,13 @@ class PanelCriteria:
         state, counted, spent = self._count(keys, modules, own)
         if state == KEPT and not {layer.layer_id for layer in counted} & set(held):
             state = ""  # their filter was removed elsewhere: they are counted, and kept from nothing
+        if not state and not only:
+            # The layers of the panels hold no filter, those FILTERING filtered under the panel still do (Unfilter
+            # frees the active layer alone): they are said, not « everything is shown » (seen on 20/12/2026). In the
+            # band of the dock: a block of the panels window says its own layers
+            below = self._counted([layer for layer in self._below(keys) if layer.id() in held], "featureCount")
+            if below:
+                state, counted = KEPT, below
         # The band of a block of the panels window: who filtered its layers, whatever it says (``theirs``)
         owners = self._read_owners(keys, held, True) if only and held else None
         if state == KEPT:
@@ -185,12 +192,40 @@ class PanelCriteria:
         for reading in map(panels._facets.known, keys):
             names += [layer_id for layer_id in getattr(reading, "layers", None) or ()
                       if own is None or layer_id in own]
+        if own is None:  # a block of the panels window says its own layers: FILTERING is not under it
+            names += [layer.id() for layer in self._below(keys)]
         for layer_id in names:
             if layer_id and layer_id not in found:
                 layer = panels._project.mapLayer(layer_id)
                 if layer is not None:
                     found[layer_id] = layer
         return found
+
+    def _below(self, keys: Sequence[str]) -> List[Any]:
+        """The layers FILTERING filtered from what a panel of ``keys`` chose, while that panel stands above it in the
+        place of EXPLORING (``NativeDuo.under_panel``) and one of its layers is the source: those that still hold the
+        filter Filter left on them (``NativeDuo.left_filtered``). The band counts them among the layers that hold a
+        filter, and its link frees them with the layer of the panel. Never a filter set otherwise (the user in QGIS,
+        another panel, the agent), which is not the band's to remove, nor those of a layer made the source since.
+        None otherwise."""
+        panels = self._panels
+        native = getattr(panels._dock, "_fm_native", None)
+        try:
+            if native is None or not native.under_panel():
+                return []
+            explorer = native._sections.view.explorer()
+            if explorer not in set(keys):
+                return []
+            read = {row.get("layer_id") for module in panels.modules() if model.section_key(module["id"]) == explorer
+                    for row in module["rows"]}
+            reading = panels._facets.known(explorer)  # a table leads to the layer of the map linked to it
+            read.update(getattr(reading, "layers", None) or ())
+            if panels._dock.current_layer.id() not in read:
+                return []
+            project = panels._project
+            return [layer for layer in map(project.mapLayer, native.left_filtered()) if layer is not None]
+        except (AttributeError, RuntimeError, TypeError):  # the dock or a layer went away
+            return []
 
     def _count(self, keys: Sequence[str], modules: Sequence[Dict[str, Any]],
                own: Optional[Set[str]] = None) -> Tuple[str, List[Counted], Set[str]]:
