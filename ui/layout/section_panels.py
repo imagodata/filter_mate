@@ -1208,6 +1208,14 @@ class SectionPanels:
             self._remember()
         return back
 
+    def back_from_window(self, keys: Sequence[str]) -> List[str]:
+        """The button of a block of the window: its panels back in the dock, one step of the layout for both halves
+        of a duo, as ``all_from_window``. Those that came back."""
+        back = [key for key in keys if self.attach(key, remember=False)]
+        if back:
+            self._remember()
+        return back
+
     def toggle_window(self) -> None:
         """The button of the panels window: every panel of widgets into the window, in front; with all of them
         there, back to the dock."""
@@ -1336,7 +1344,7 @@ class SectionPanels:
             window.contents.setAttribute(styled, contents.testAttribute(styled))
         window.closed_by_user.connect(self._on_window_closed)
         window.closed_by_application.connect(self._on_window_closed_by_application)
-        window.back_asked.connect(lambda key: self.attach(key))
+        window.back_asked.connect(self.back_from_window)
         window.menu_asked.connect(lambda key, place: self._popup(key, window, place))
         window.menu_builder = self.build_menu
         window.layout_chosen.connect(self._note_window_layout)

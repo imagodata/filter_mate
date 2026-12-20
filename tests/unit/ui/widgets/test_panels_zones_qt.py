@@ -452,6 +452,8 @@ def test_short_of_room_the_notes_go_on_a_line_of_their_own_what_waits_never_cut_
     assert urgent.shown_text() == urgent.text() and urgent.width() >= urgent.minimumSizeHint().width()
     assert window.notes.geometry().top() > filter_button.geometry().bottom()
     assert all(tab.shown_text() == tab.text() for tab in window.tab_buttons.values())
+    # Their place in the line kept empty: the buttons keep their width (review of 19/12/2026, they stretched)
+    assert filter_button.width() <= filter_button.sizeHint().width() + 1
     window.resize(1600, 700)  # room again for what they need beside the actions (cut with « … » there at most)
     _flush()
     assert not window.notes_below and urgent.width() >= urgent.minimumSizeHint().width()
@@ -1165,6 +1167,31 @@ def test_a_block_is_never_narrower_than_the_widest_widget_of_its_zones_the_block
     lent.control.setMinimumWidth(0)
     _settled()
     assert window.splitter.width() == window.columns_scroll.viewport().width()  # room enough again: filled
+
+
+def test_a_tile_set_lays_out_its_half_alone_and_a_half_made_while_shown_is_drawn_by_the_sheet(zoned, monkeypatch):
+    """Review of 19/12/2026: a tile set made every block and every half again; a half made while the window shows
+    was left as the platform draws it under Qt 5 (``_restyle`` ran only once shown)."""
+    window, zones = zoned.window, zoned.zones
+    made = []
+    zones.sync, window._arrange = lambda: made.append("sync"), lambda: made.append("arrange")
+    zones._set_sizes("m3.w1", span=2)
+    zones._set_order(["m3.w3", "m3.w1"])
+    assert made == [] and window.adjustments["tiles"]["m3.w1"] == {"span": 2}
+    _flush()
+    places = {zones._lent[row].frame: row for row in ("m3.w1", "m3.w3")}
+    grid = zones._halves["module_m3"].tiles_grid
+    found = [places[grid.itemAt(index).widget()] for index in range(grid.count())
+             if grid.itemAt(index).widget() in places]
+    assert found == ["m3.w3", "m3.w1"]  # in the order set, laid out at once
+    del zones.sync, window._arrange
+    styled = []
+    monkeypatch.setattr(zones, "_restyle", lambda: styled.append(True))
+    page = window.take("module_m3")
+    _flush()
+    window.add("module_m3", page)
+    _flush()
+    assert styled and zones._halves.get("module_m3") is not None
 
 
 # --- a tile with nothing to show -----------------------------------------------------------------------------------

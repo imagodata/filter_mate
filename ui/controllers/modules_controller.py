@@ -222,6 +222,9 @@ class ModulesController(QObject):
         band = getattr(self._view, "band", None)
         if band is not None and hasattr(band, "flush"):
             band.flush()  # the distance just set in the band is in this pass
+        window = getattr(getattr(self._dock, "_fm_panels", None), "_panels_window", None)
+        if window is not None:
+            window.flush_bands()  # and that set in the band of a block of the panels window
         return self._duos.act(module_id, command)
 
     def release(self, layer_ids, whole=False, names=None):
@@ -651,6 +654,9 @@ class ModulesController(QObject):
                 editor.modules_changed()
             self._inline.refresh()
             self.twins.changed()
+            window = getattr(getattr(self._dock, "_fm_panels", None), "_panels_window", None)
+            if window is not None:
+                window.follow_panels()  # its blocks follow a duo made or undone, once the change is over
 
     def _need_changed(self, host, folded):
         """Another height suits the panel: its widgets are others, or one of its groups was folded."""

@@ -279,7 +279,7 @@ def test_its_buttons_and_its_title_ask_the_panels_what_to_do(lone_window):
     assert block.back.toolTip() == "Bring back to the dock"
     block.back.click()
     column.header.customContextMenuRequested.emit(QtCore.QPoint(3, 3))  # the line of a half: the menu of its chip
-    assert back == ["module_m1"] and menus and menus[0][0] == "module_m1"
+    assert back == [["module_m1"]] and menus and menus[0][0] == "module_m1"
 
 
 def test_full_screen_by_its_button_or_f11_and_escape_leaves_it(lone_window):
@@ -456,6 +456,15 @@ def test_a_panel_deleted_takes_the_place_and_the_width_of_its_block_along(setup)
     # Written with the project: of the panels and the widgets it still has
     dock._fm_modules = types.SimpleNamespace(_tabs={"m1": types.SimpleNamespace(_rows={"m1.w1": {}})})
     assert panels.window_state()["zones"] == {"blocks": ["module_m1"], "widths": {"module_m1": 300}}
+
+
+def test_the_button_of_a_block_brings_its_panels_back_in_one_step_of_the_layout(setup):
+    """Review of 19/12/2026: a duo brought back from its block was two steps of the layout, one for each half."""
+    panels, _dock, _main, remembered = setup
+    panels.all_to_window()
+    remembered.clear()
+    panels._panels_window.back_asked.emit(["module_m1", "module_m2"])
+    assert remembered == [("module_m3",)]
 
 
 def test_a_layout_naming_a_panel_the_dock_has_not_moves_the_others(setup):

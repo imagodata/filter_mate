@@ -25,7 +25,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QRect, QSize, Qt, QTimer
 from qgis.PyQt.QtGui import QFont, QKeySequence, QPainter
@@ -40,8 +40,8 @@ except ImportError:  # Qt 5: QAction and QShortcut are in QtWidgets
 
 from ..controllers.action_tips import unfilter_tip
 from ...core.modules.panels_window import (FIGURE_MOST_WIDTH, FIGURES, GAP, HEIGHT_STEP, MOST_TILES, RAIL, TILES, ZONES,
-                                           ZONES_FROM, figure_columns, flow, half_rows, moved, reordered, span_of,
-                                           stepped, tile_columns, use_zones)
+                                           ZONES_FROM, figure_columns, flow, half_rows, moved, ordered, reordered,
+                                           span_of, stepped, tile_columns, use_zones)
 
 logger = logging.getLogger("FilterMate")
 FIGURE_SCALE = 1.5  # a figure in its tile, larger than in the dock
@@ -721,10 +721,12 @@ class Zones(QWidget):
                              or not lent.current()])
             for key in [key for key in self._halves if key not in arranged]:
                 self._drop_half(key)
+            made = False
             for key in arranged:
                 half = self._halves.get(key)
                 if half is None:
                     half = self._halves[key] = _Half(self, key)
+                    made = True
                 if font is not None and half.font() != font:
                     half.setFont(font)  # as the panels of the dock (ModuleTab.refresh_look)
                 column = self.window.column(key)
@@ -737,6 +739,8 @@ class Zones(QWidget):
             self._arranged = arranged
             self._lay_out(plan)
             self._tell()
+            if made and self.window.isVisible():
+                self._restyle()  # a half made while the window shows: drawn by its sheet as those of before
         finally:
             self._syncing = False
         self.window.fit_soon()  # what the blocks show changed: their widths, the height of the half above
@@ -971,10 +975,25 @@ class Zones(QWidget):
 
     # --- what the user sets over the automatic arrangement --------------------------------------
 
-    def adjusted(self) -> None:
-        """``PanelsWindow.adjustments`` changed (the user, a project read, Reset): the zones as they say now."""
-        if self.active:
+    def adjusted(self, rows: Optional[Sequence[str]] = None) -> None:
+        """``PanelsWindow.adjustments`` changed (the user, a project read, Reset): the zones as they say now. ``rows``:
+        the widgets whose tile or place alone changed: their halves alone are laid out again."""
+        if not self.active:
+            return
+        if rows is None:
             self.sync()
+            return
+        order = self.window.adjustments.get("order", ())
+        for key in {self._lent[row].member for row in rows if row in self._lent}:
+            arranged = self._arranged.get(key, [])
+            self._arranged[key] = [(row, zone) for zone in (FIGURES, RAIL, TILES)
+                                   for row in ordered([name for name, found in arranged if found == zone], order)]
+            for row, zone in self._arranged[key]:
+                if zone == TILES and row in self._lent:
+                    self._fit_tile(self._lent[row])
+            self._place_group(key)
+            self._lay_out_half(self._halves[key])
+        self.window.fit_soon()
 
     def _sizes(self, row_id: str) -> Dict[str, int]:
         return dict(self.window.adjustments.get("tiles", {}).get(row_id, {}))
@@ -990,13 +1009,13 @@ class Zones(QWidget):
             else:
                 entry[name] = value
         adjustments["tiles"] = tiles
-        self.window.set_adjustments(adjustments, by_user=True)
+        self.window.set_adjustments(adjustments, by_user=True, rows=[row_id])
 
     def _set_order(self, rows: List[str]) -> None:
         """The widgets of a zone (of a group of the rail) in the order ``rows``, as the user put them."""
         adjustments = dict(self.window.adjustments)
         adjustments["order"] = reordered(adjustments.get("order", []), rows)
-        self.window.set_adjustments(adjustments, by_user=True)
+        self.window.set_adjustments(adjustments, by_user=True, rows=rows)
 
     def automatic(self, row_id: str, edges: int = RIGHT | BOTTOM) -> None:
         """The span (``RIGHT``), the height (``BOTTOM``) of a tile automatic again."""
@@ -1333,8 +1352,7 @@ class Zones(QWidget):
     def _flush_bands(self) -> None:
         """The distance just set in the band of a block written now, in this pass (ModulesController.act does the
         same for the band of the dock)."""
-        for _keys, band in self.window.bands():
-            band.flush()
+        self.window.flush_bands()
 
     def _states(self) -> List[Tuple[str, Dict[str, Any]]]:
         modules = self._modules()

@@ -1502,7 +1502,6 @@
 #dockWidgetContents QLabel#label_panels_window_half {
     background: transparent;
     color: {fm_text_muted};
-    font-size: 12px;
 }
 #dockWidgetContents QWidget#widget_panels_window_column[fm_moving="true"] {
     border: 1px dashed {fm_accent};

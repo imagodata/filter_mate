@@ -46,7 +46,7 @@ MAP_SHARE = 0.5  # of the room beside the blocks, the map while the user has not
 # a chart, a card or a list of results wider than a list to choose in, or as the user set it.
 TOP, BOTTOM = "top", "bottom"
 BLOCK_LEAST = 300  # the narrowest width a block asks (short of room, it gives way down to what it needs)
-BLOCK_LIMITS = (240, 2400)  # a width the user sets
+BLOCK_LIMITS = (TILE_WIDTH, 2400)  # a width the user sets; in zones, the narrowest a block is (a tile whole)
 BLOCK_STEP = 40  # a block made wider or narrower by the keys
 WANTS = {RAIL: 320, FIGURES: 240, TILES: 440}  # the width a widget asks, by its zone
 
@@ -223,6 +223,21 @@ def moved(rows: Sequence[str], row: str, index: int) -> List[str]:
     rest = [name for name in rows if name != row]
     index = max(0, min(int(index), len(rest)))
     return rest[:index] + [row] + rest[index:]
+
+
+def kept_order(shown: Sequence[str], kept: Sequence[str]) -> List[str]:
+    """The order of the blocks ``shown``, as the user just gave it, with those of the order ``kept`` that are not shown
+    (their panels in the dock) where they were: each after the one before it there. A block back from the dock finds
+    its place again."""
+    out = list(shown)
+    previous: Optional[str] = None
+    for name in kept:
+        if name in shown:
+            previous = name
+        elif name not in out:
+            out.insert(out.index(previous) + 1 if previous is not None else 0, name)
+            previous = name
+    return out
 
 
 def reordered(order: Sequence[str], zone_rows: Sequence[str]) -> List[str]:

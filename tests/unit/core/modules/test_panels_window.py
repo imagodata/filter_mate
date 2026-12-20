@@ -156,6 +156,13 @@ def test_the_blocks_the_user_moved_come_in_his_order_named_by_their_panel_above(
     assert rules.block_key(("", "module_m6")) == "module_m6" and rules.block_key(("module_m3", "x")) == "module_m3"
 
 
+def test_a_block_moved_while_another_is_in_the_dock_leaves_it_its_place():
+    """Review of 19/12/2026: a block moved dropped from the order those whose panels were in the dock."""
+    assert rules.kept_order(["c", "b"], ["b", "a", "c"]) == ["c", "b", "a"]  # after the one before it there
+    assert rules.kept_order(["c", "b"], ["a", "x", "b", "c"]) == ["a", "x", "c", "b"]  # first ones: at the start
+    assert rules.kept_order(["b", "a"], []) == ["b", "a"]
+
+
 def test_a_block_asks_the_width_of_what_it_shows():
     assert rules.block_want([]) == rules.BLOCK_LEAST  # nothing yet: a narrow block
     assert rules.block_want([rules.RAIL, rules.RAIL]) == rules.WANTS[rules.RAIL]

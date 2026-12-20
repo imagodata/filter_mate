@@ -179,7 +179,7 @@ def test_the_button_of_a_block_brings_both_halves_back_to_the_dock(blocked):
     back = []
     window.back_asked.connect(back.append)
     window.block_of("module_m3").back.click()
-    assert back == ["module_m3", "module_m4"]
+    assert back == [["module_m3", "module_m4"]]  # together: one step of the layout
 
 
 # --- its width, its place -------------------------------------------------------------------------------------------
@@ -545,3 +545,126 @@ def test_the_bands_are_said_once_after_panels_that_come_together_and_not_while_m
     window.showNormal()
     _flush()
     assert len([entry for entry in criteria.asked if entry[0] == "figures"]) == 3  # said again, once shown
+
+
+# --- review of 19/12/2026, the simple points ------------------------------------------------------------------------
+
+def test_wider_and_narrower_are_greyed_where_they_would_change_nothing(blocked):
+    window = blocked.window
+    window.add("module_m5", blocked.pages["module_m5"])
+    window.resize(1500, 700)
+    window.show()
+    _flush()
+
+    def able(block):
+        actions = {action.objectName(): action for action in window.menu_of(block).actions()}
+        return [actions["action_panels_window_" + name].isEnabled() for name in ("wider", "narrower")]
+    alone = window.block_of("module_m5")
+    assert able(alone) == [False, False]  # a block alone: the window fills it whatever its width
+    for key in ("module_m1", "module_m2", "module_m3", "module_m4"):
+        window.add(key, blocked.pages[key])
+    _flush()
+    assert able(alone) == [True, True]
+    alone.setMinimumWidth(320)
+    window.set_adjustments({"widths": {"module_m5": 320}})  # set down to what it needs: narrower changes nothing
+    _flush()
+    assert alone.width() == 320 and able(alone) == [True, False]
+
+
+def test_a_block_back_from_the_dock_finds_the_place_the_user_gave_it(blocked):
+    window = _fill(blocked)
+    window.set_adjustments({"blocks": ["module_m5", "module_m1", "module_m3"]}, by_user=True)
+    for key in ("module_m1", "module_m2"):  # the duo back in the dock
+        window.take(key)
+    _flush()
+    window.move_block(window.block_of("module_m3"), -1)
+    assert window.block_names() == ["module_m3", "module_m5"]
+    assert window.adjustments["blocks"] == ["module_m3", "module_m5", "module_m1"]
+    for key in ("module_m1", "module_m2"):
+        window.add(key, blocked.pages[key])
+    _flush()
+    assert window.block_names() == ["module_m3", "module_m5", "module_m1"]
+
+
+def test_any_filter_writes_first_what_was_just_set_in_the_band_of_a_block_and_a_band_that_goes_too(blocked):
+    """Review of 19/12/2026: only the Filter of the window wrote the distance just set in the band of a block; F5,
+    the Filter of a page or of the bar of the dock left it out (ModulesController.act wrote that of the dock)."""
+    window = _fill(blocked)
+    criteria, events = blocked.criteria, []
+    spatial = dict(id="m2.w9", kind="spatial", on=True,
+                   settings=dict(geometric_predicates=["intersects"], buffer_value=25.0))
+    criteria.relation = lambda keys, propose=True: ("module_m2", spatial) if "module_m2" in keys else None
+    criteria.set_relation = lambda *args: events.append(("written",) + args)
+    _said(window)
+    band = window.block_of("module_m1").band
+    band._distance.setValue(40.0)
+    controller = importlib.import_module(PKG + ".ui.controllers.modules_controller").ModulesController
+    fake = types.SimpleNamespace(_view=types.SimpleNamespace(band=None),
+                                 _dock=types.SimpleNamespace(_fm_panels=types.SimpleNamespace(_panels_window=window)),
+                                 _duos=types.SimpleNamespace(act=lambda module_id, command: events.append(
+                                     ("act", module_id, command))))
+    controller.act(fake, "m3", "filter")  # F5, with the panel of another block open
+    assert events == [("written", "module_m2", "m2.w9", None, 40.0, True), ("act", "m3", "filter")]
+    events.clear()
+    band._distance.setValue(60.0)
+    window.take("module_m1")  # its block goes, the band with it
+    assert events == [("written", "module_m2", "m2.w9", None, 60.0, True)]
+
+
+def test_the_blocks_follow_a_duo_undone_once_the_panels_changed(blocked):
+    """Review of 19/12/2026: only the saying of the bands made the blocks follow the duos, twice a second and never
+    during a pass."""
+    window = _fill(blocked)
+    blocked.sections._mates = {}
+    controller = importlib.import_module(PKG + ".ui.controllers.modules_controller").ModulesController
+    fake = types.SimpleNamespace(
+        _dock=types.SimpleNamespace(_fm_layout_editor=None,
+                                    _fm_panels=types.SimpleNamespace(_panels_window=window)),
+        _drawing=False, _sync_modules=lambda modules: None, _inline=types.SimpleNamespace(refresh=lambda: None),
+        twins=types.SimpleNamespace(changed=lambda: None))
+    blocked.criteria.asked.clear()
+    controller._sync(fake, [])
+    assert len(window.block_names()) == 3  # once the change is over
+    _flush()
+    assert window.block_names() == ["module_m1", "module_m3", "module_m5", "module_m2", "module_m4"]
+    assert [entry[1] for entry in blocked.criteria.asked if entry[0] == "figures"] == [
+        ("module_m1",), ("module_m3",), ("module_m5",), ("module_m2",), ("module_m4",)]  # their bands said at once
+
+
+def test_a_block_asked_for_moved_or_sized_is_scrolled_to_and_its_title_keeps_the_arrows(blocked):
+    window = _fill(blocked, width=800)
+    for key in ("module_m1", "module_m3", "module_m5"):
+        window.block_of(key).setMinimumWidth(500)
+    window.fit_soon()
+    _flush()
+    bar = window.columns_scroll.horizontalScrollBar()
+    assert bar.maximum() > 0 and bar.value() == 0
+    window.open("module_m5")
+    _flush()
+    assert bar.value() == bar.maximum()
+    head = window.block_of("module_m1").header
+    assert head.focusPolicy() == QtCore.Qt.FocusPolicy.ClickFocus  # not a stop of Tab
+    bar.setValue(0)
+    _key(head, QtCore.Qt.Key.Key_Right, QtCore.Qt.KeyboardModifier.NoModifier)
+    assert bar.value() == 0  # Left and Right alone on a title: the blocks do not scroll under it
+    _key(head, QtCore.Qt.Key.Key_Right, QtCore.Qt.KeyboardModifier.AltModifier)
+    _flush()
+    assert window.block_names()[1] == "module_m1" and bar.value() > 0  # moved, and in view
+
+
+def test_a_block_asks_the_width_of_its_wider_half_its_menu_is_one_of_the_plugin(blocked):
+    words = importlib.import_module(PKG + ".core.modules.panels_window")
+    for key in ("module_m3", "module_m4"):  # two tiles each: not four side by side
+        blocked.pages[key]._rows = {"w1": {"kind": "chart"}, "w2": {"kind": "summary"}}
+    window = _fill(blocked)
+    assert window.block_of("module_m3").want() == words.WANTS[words.TILES]
+    assert words.BLOCK_LIMITS[0] == words.TILE_WIDTH  # in zones, never narrower than a tile
+    block = window.block_of("module_m3")
+    block.lower.setMaximumHeight(50)  # held as the half above of another block before
+    block.fit_heights()
+    assert block.lower.maximumHeight() == window.block_of("module_m5").upper.maximumHeight()
+    window.block_menu(block, QtCore.QPoint(5, 5))
+    menu = window.zones.findChild(QtWidgets.QMenu, "menu_panels_window_block")
+    looks = importlib.import_module(PKG + ".ui.widgets.bubble_menu")
+    assert menu is not None and looks.look_of(menu) is not None  # its parent and its bubble, as those of its tiles
+    menu.close()
