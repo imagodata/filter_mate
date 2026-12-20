@@ -182,8 +182,21 @@ All notable changes to FilterMate will be documented in this file.
   « Unfilter » frees the source layer only.
 - The margin of a duo has Flash first, as Identify in EXPLORING: what is chosen in its layers, and the zone drawn for
   it, flash on the map (500 features at most). A right click on any of its buttons chooses the buttons it shows: for
-  this panel, kept in the project, or for every panel of vector layers, rasters or point clouds, kept in the settings
-  of QGIS. The choice of the panel wins; one button always stays; « As for every panel of its layers » forgets it.
+  this panel, kept in the project, or for every panel of vector layers, rasters or point clouds, kept in the
+  configuration of FilterMate (see below). The choice of the panel wins; one button always stays; « As for every panel
+  of its layers » forgets it.
+- The buttons of the margin chosen for every panel of a kind of layer are kept in the configuration of FilterMate
+  (config.json), no longer in the settings of QGIS, as the buttons of the EXPLORING rail are. Three new settings,
+  `APP.DOCKWIDGET.MARGIN_TOOLS.features_margin_hidden`, `raster_margin_hidden` and `cloud_margin_hidden`, hold the names
+  of the buttons to hide, separated by commas (`flash, zoom`; empty by default: every button shows). The Configuration
+  tab shows them, and a change there, by the agent or from a right click on a margin reaches the margins of the open
+  panels at once; so does the file read again when the Configuration tab opens. A choice made with the version that
+  kept it in the settings of QGIS (`filter_mate/panels/margin/<kind>`) is moved to the configuration once, when the
+  configuration loads (the hidden marker `MARGIN_TOOLS_MOVED` says it was): a kind the configuration already holds a
+  choice for is not changed, a value that cannot be read is dropped. The settings of QGIS forget their keys only once
+  config.json is written; if it cannot be written, they stay and the next start moves them. A configuration that has
+  the marker (shared with another profile of QGIS that moved its own, or reset to the defaults) ignores them and
+  removes them.
 - The numbers « With the filter already set » says before Filter (« Aménités 105 → 73 ») draw a distance around
   features in degrees where Filter draws it, in the UTM zone of the source layer: they drew 150 m in EPSG:3857, 121 m
   at 36° N, and said 73 of a layer Filter left at 105. A Shapefile or a memory layer to filter gets the same buffer as

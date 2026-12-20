@@ -310,3 +310,19 @@ def test_a_plan_shows_the_text_before_and_after(default):
     rows = read_settings(current, default)
     planned = plan(rows, [{"path": TOOLS_PATH.format("raster"), "value": "detector, zoom"}])
     assert (planned[0]["before"], planned[0]["after"]) == ("zoom", "zoom, detector")
+
+
+# --- the buttons of the margin of the panels (names among those of the setting) ---------------------------------------
+
+MARGIN_PATH = "APP.DOCKWIDGET.MARGIN_TOOLS.{}_margin_hidden"
+
+
+@pytest.mark.parametrize("kind", ["features", "raster", "cloud"])
+def test_the_buttons_of_the_margin_are_settings_the_panel_applies_at_once(default, kind):
+    rows = read_settings(None, default)
+    row = _row(rows, MARGIN_PATH.format(kind))
+    assert row.names and row.value == "" and row.default == ""
+    assert plan(rows, [{"path": row.path, "value": row.names[-1]}])[0]["effect"] == EFFECT_NOW
+    assert checked_value(row, " " + row.names[-1].upper() + "; " + row.names[0] + ",") == f"{row.names[0]}, {row.names[-1]}"
+    with pytest.raises(ValueError, match="takes"):
+        checked_value(row, "nothing")

@@ -80,8 +80,11 @@ def world(duo, monkeypatch):
                         lambda layers, selected, project, shown: said.zoomed.append((len(layers), selected)) or True)
     defaults = importlib.import_module(PKG + ".adapters.modules.margin_defaults")
     said.kinds = {}
-    monkeypatch.setattr(defaults, "read_all", lambda: {kind: dict(choice) for kind, choice in said.kinds.items()})
-    monkeypatch.setattr(defaults, "write", lambda kind, choice: said.kinds.__setitem__(kind, dict(choice)))
+    said.read, said.written = [], []
+    monkeypatch.setattr(defaults, "read_all", lambda dock=None: said.read.append(dock) or {
+        kind: dict(choice) for kind, choice in said.kinds.items()})
+    monkeypatch.setattr(defaults, "write", lambda kind, choice, dock=None: (
+        said.written.append((kind, dict(choice), dock)), said.kinds.__setitem__(kind, dict(choice))))
     actions = ctrl._margin = module.PanelActions(ctrl)
     actions._hand_timer.setInterval(60000)  # a click on the map stays the last thing done
     for name in ("m1", "m2"):  # the margins of the panels speak to this one alone, not to the one taken down
@@ -696,6 +699,53 @@ def test_a_button_hidden_for_a_kind_of_layer_goes_from_every_panel_of_that_kind_
     _menu, _mine, kind = margin_menu(world)
     entries(kind)["action_margin_layer"].trigger()  # shown again for the kind: no choice is kept
     assert world.said.kinds == {"features": {}}
+
+
+def test_the_choice_of_a_kind_is_read_from_and_written_to_the_configuration_of_the_dock(world):
+    dock = world.ctrl._dock
+    _menu, _mine, kind = margin_menu(world)
+    assert world.said.read and all(found is dock for found in world.said.read)
+    entries(kind)["action_margin_layer"].trigger()
+    assert world.said.written == [("features", {"layer": False}, dock)]
+
+
+def test_a_change_of_the_configuration_reaches_the_margins_open_as_a_right_click_does(world):
+    """The Configuration tab, the agent or a configuration read again from its file changed the setting."""
+    tab = world.ctrl.tab("m1")
+    tab.isVisible = lambda: True
+    world.actions._say(tab, world.ctrl.modules()[0])
+    assert tab.actions.tools() == FEATURES
+    world.said.kinds["features"] = {"follow": False, "layer": False}
+    assert tab.actions.tools() == FEATURES  # nothing is read again until the dock says so
+    world.actions.kind_choices_changed()
+    assert tab.actions.tools() == ("flash", "zoom", "pick", "zone")
+    world.ctrl.save(model.changed_module(world.ctrl.modules(), "m1", margin={"layer": True}))  # the panel wins
+    world.actions.kind_choices_changed()
+    assert tab.actions.tools() == ("flash", "zoom", "pick", "zone", "layer")
+    world.said.kinds.clear()
+    world.ctrl.save(model.changed_module(world.ctrl.modules(), "m1", margin={}))
+    world.actions.kind_choices_changed()
+    assert tab.actions.tools() == FEATURES
+
+
+def test_a_choice_that_cannot_be_kept_holds_in_the_choices_in_use_not_in_a_stale_copy(world, monkeypatch):
+    """The write fails (the configuration cannot be saved now): the margins still follow the choice, in this session;
+    the choices read again meanwhile (a change of the configuration) are the ones it lands in."""
+    defaults = importlib.import_module(PKG + ".adapters.modules.margin_defaults")
+
+    def refuse(kind, choice, dock=None):
+        world.actions.kind_choices_changed()  # the configuration changed meanwhile: the choices are read again
+        raise OSError("config.json is read only")
+
+    monkeypatch.setattr(defaults, "write", refuse)
+    tab = world.ctrl.tab("m1")
+    tab.isVisible = lambda: True
+    world.actions._say(tab, world.ctrl.modules()[0])
+    world.actions._show_kind("features", "layer", False)
+    assert world.actions._kind_choices() == {"features": {"layer": False}}
+    assert tab.actions.tools() == ("flash", "zoom", "follow", "pick", "zone")
+    world.actions._show_kind("features", "layer", True)
+    assert world.actions._kind_choices() == {} and tab.actions.tools() == FEATURES
 
 
 def test_a_button_hidden_while_its_tool_is_held_puts_the_tool_away(world):

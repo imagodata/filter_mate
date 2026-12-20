@@ -202,6 +202,7 @@ class ConfigController(BaseController):
             self._apply_target_options_change(target_options_before, changes_summary)
             self._apply_sections_change(items_keys_values_path, changes_summary)
             self._apply_exploring_tools_change(items_keys_values_path, changes_summary)
+            self._apply_margin_tools_change(items_keys_values_path, changes_summary)
 
             if changes_summary:
                 logger.info(f"Applied live: {', '.join(changes_summary)}")
@@ -245,12 +246,26 @@ class ConfigController(BaseController):
         """APP.DOCKWIDGET.EXPLORING_TOOLS edited (the tree, the agent, the setup, the menu of the rail): the rail of the
         layer shown is laid out again at once. The tree shows translated names, so the section is told by the
         name of the setting (``*_hidden``)."""
-        if not any(isinstance(part, str) and part.endswith('_hidden') for part in path or ()):
+        if not any(isinstance(part, str) and part.endswith('_hidden') and not part.endswith('_margin_hidden')
+                   for part in path or ()):
             return
         apply_tools = getattr(self.dockwidget, 'apply_exploring_tools', None)
         if callable(apply_tools):
             apply_tools()
             changes_summary.append("EXPLORING tools")
+
+    # === The buttons of the margin of the panels ===
+
+    def _apply_margin_tools_change(self, path, changes_summary: List[str]) -> None:
+        """APP.DOCKWIDGET.MARGIN_TOOLS edited (the tree, the agent, the right-click of a margin): the margins of the
+        panels open say it at once. The tree shows translated names, so the section is told by the name of the setting
+        (``*_margin_hidden``)."""
+        if not any(isinstance(part, str) and part.endswith('_margin_hidden') for part in path or ()):
+            return
+        apply_margins = getattr(self.dockwidget, 'apply_margin_tools', None)
+        if callable(apply_margins):
+            apply_margins()
+            changes_summary.append("margin buttons")
 
     # === Layer kinds (raster / point cloud) ===
 
