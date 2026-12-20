@@ -811,7 +811,7 @@ class ModuleTab(QWidget):
         """The foot of a widget pulled ``moved`` pixels: a chart or a range shows the height it would have; the
         results wait to be let go, they are read again for their lines."""
         row = self._rows.get(row_id)
-        if row is not None and row_shape.grows(row):
+        if row is not None and row_id in self._views and row_shape.grows(row):
             self._grow(row_id, row_shape.size_of(row_shape.with_height(row, row_shape.size_of(row) + moved)))
 
     def _let_go(self, row_id, moved):
@@ -979,7 +979,9 @@ class ModuleTab(QWidget):
 
     def _drop_view(self, row_id):
         button, control, error, holder = self._views.pop(row_id)
-        self._grips.pop(row_id, None)
+        grip = self._grips.pop(row_id, None)
+        if grip is not None:
+            grip.blockSignals(True)  # hidden with its row while it is held: nothing to give back to a row gone
         form = self._forms.get(row_id)
         if form is not None:
             focused = QApplication.focusWidget()

@@ -2,6 +2,7 @@
 other, are made taller or of another type from their menu, and what links the panels waits for the session. On a real
 duo of the controller of panels; in a real QGIS, tests/qgis_headless/check_duo_edit.py."""
 import importlib
+import sys
 import types
 
 import pytest
@@ -551,6 +552,26 @@ def test_arrows_that_wait_come_before_undo_redo_and_discard(duo):
     assert editor.abandon()
     assert height() is None and tab.control("m1.w2")._grown == 0 and not tab._step_timer.isActive()
 
+
+def test_a_grip_held_while_its_row_is_drawn_again_lets_go_quietly(duo, monkeypatch):
+    editor, ctrl, dock = duo.editor, duo.ctrl, duo.dock
+    caught = []
+    monkeypatch.setattr(sys, "excepthook", lambda *exc: caught.append(exc[1]))
+    tab = ctrl.tab("m1")
+    assert editor.begin_panel(duo.lower)
+    dock.resize(600, 900)
+    dock.show()
+    settle()
+    grip = tab._grips["m1.w2"]
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    QTest.mousePress(grip, QtCore.Qt.MouseButton.LeftButton)
+    assert grip.pulling()
+    row = model.find_row(ctrl.modules(), "m1.w2")[1]
+    ctrl.save(model.replaced_row(ctrl.modules(), dict(row, title="Other name")))  # as an agent renames it meanwhile
+    settle()
+    dock.hide()
+    editor.finish()
+    assert not caught  # the grip hidden with its row gave nothing back to a row gone (a KeyError reached QGIS)
 
 def test_a_panel_gone_is_refused_in_words(duo):
     editor, ctrl = duo.editor, duo.ctrl
