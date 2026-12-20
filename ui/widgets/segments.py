@@ -11,6 +11,26 @@ from qgis.PyQt.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QPushButton, 
 
 HEIGHT = 30
 AROUND = 10  # beside a word, its border included
+TIGHT = 6  # the least beside a word: its padding and its border (mockup.qss), when the words do not fit otherwise
+
+
+def _shares(needs: Sequence[int], room: int) -> List[int]:
+    """The width of each part: what it needs and an even share of what is left; where the room is short, every part
+    that needs less than an even share of what the others leave keeps what it needs, the longer ones share the rest."""
+    if not needs:
+        return []
+    total = sum(needs)
+    if room >= total:
+        return [need + (room - total) // len(needs) for need in needs]
+    level, rest, left = 0, room, len(needs)
+    for need in sorted(needs):
+        if need * left <= rest:
+            rest -= need
+            left -= 1
+        else:
+            level = rest // left
+            break
+    return [min(need, level) for need in needs]
 
 
 class Segments(QFrame):
@@ -53,7 +73,11 @@ class Segments(QFrame):
 
     def _share(self) -> None:
         """Each word its room: four equal parts cut « Remplacer » in a narrow dock and left room around « Ajouter ».
-        Where they do not all fit, the long ones end with « … »; the tooltip says what each does."""
+
+        Where they do not all fit, the room beside each word shrinks to its padding and border first, then the
+        longest words only end with « … », the short ones staying whole: at 306 px under QGIS 4.4 the four words of
+        FILTERING in French were cut alike, « Rempla… Affi… Ajou… Excl… » (20/12/2026). The tooltip says what each
+        does."""
         if not getattr(self, "_buttons", None):  # an event of the frame before its words
             return
         measured = {}
@@ -61,17 +85,20 @@ class Segments(QFrame):
             font = QFont(button.font())
             font.setWeight(QFont.Weight.DemiBold)  # as the chosen one is written (mockup.qss)
             metrics = QFontMetrics(font)
-            measured[key] = metrics, metrics.horizontalAdvance(self._words[key]) + AROUND
+            measured[key] = metrics, metrics.horizontalAdvance(self._words[key])
         row = self.layout()
-        margins, total = row.contentsMargins(), sum(width for _metrics, width in measured.values())
+        margins = row.contentsMargins()
         room = max(1, self.width() - margins.left() - margins.right() - row.spacing() * (len(measured) - 1))
+        around = AROUND if sum(width for _metrics, width in measured.values()) + AROUND * len(measured) <= room \
+            else TIGHT
+        parts = _shares([width + around for _metrics, width in measured.values()], room)
         for place, (key, button) in enumerate(self._buttons.items()):
             metrics, width = measured[key]
-            part = width + (room - total) // len(measured) if room >= total else width * room // total
+            part = parts[place]
             row.setStretch(place, max(1, part))
             word = self._words[key]
-            if room < total:
-                word = metrics.elidedText(word, Qt.TextElideMode.ElideRight, max(1, part - AROUND))
+            if part < width + around:
+                word = metrics.elidedText(word, Qt.TextElideMode.ElideRight, max(1, part - around))
             word = word.replace("&", "&&")
             if button.text() != word:
                 button.setText(word)

@@ -194,6 +194,27 @@ def test_each_word_of_the_segments_has_its_room():
     box.hide()
 
 
+def test_short_of_room_the_segments_tighten_then_cut_the_longest_word_only():
+    """At 306 px under QGIS 4.4 the four words of FILTERING in French were cut alike: « Rempla… Affi… Ajou… Excl… »."""
+    words = ("Remplacer", "Affiner", "Ajouter", "Exclure")
+    box = segments.Segments([(word, word, "") for word in words])
+    buttons = [box.button(word) for word in words]
+    bold = QtGui.QFont(buttons[0].font())
+    bold.setWeight(QtGui.QFont.Weight.DemiBold)
+    needed = [QtGui.QFontMetrics(bold).horizontalAdvance(word) for word in words]
+    box.resize(sum(needed) + 4 * segments.TIGHT + 10, 30)  # no room for AROUND, enough for TIGHT
+    box.show()
+    _APP.processEvents()
+    assert [button.text() for button in buttons] == list(words), "tighter, all whole"
+    box.resize(sum(needed) + 4 * segments.TIGHT + 10 - (needed[0] - needed[1]) // 2, 30)
+    _APP.processEvents()
+    assert buttons[0].text() != "Remplacer" and buttons[0].text().endswith("…")
+    assert [button.text() for button in buttons[1:]] == list(words[1:]), "the short ones whole"
+    assert segments._shares([10, 20, 50], 60) == [10, 20, 30] and segments._shares([30, 30], 40) == [20, 20]
+    assert segments._shares([10, 20], 50) == [20, 30]
+    box.hide()
+
+
 def test_segments_say_what_the_user_chose_and_not_what_the_dock_set():
     heard = []
     box = segments.Segments((("one", "One", ""), ("two", "Two", "")))

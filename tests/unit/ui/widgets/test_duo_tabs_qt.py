@@ -521,6 +521,28 @@ def test_a_sentence_without_room_ends_with_three_dots_and_stays_whole(band):
     assert not band.grab().isNull()  # drawn cut, without an error of the style
 
 
+def test_a_sentence_short_of_room_drops_its_total_before_its_words(band):
+    """« 29 shops chosen » rather than « 29 of 48 sh… » at 306 px with « + 1 layer → 29 matching » (20/12/2026)."""
+    words = _words()
+    said = words.told(words.CHOSEN, [words.Counted("L", "shops", "29", "48"), words.Counted("T", "trees", "24", "48")])
+    band.say([("module_m1", "m1.w1", "cafe")], said)
+    band.set_matching("29 matching")
+    band.resize(600, band.height())
+    settled()
+    assert band.figures.text() == "29 of 48 shops chosen" and band.figures.shown() == band.figures.text()
+    room = band.figures.fontMetrics().horizontalAdvance("29 shops chosen") + 4
+    band.resize(band.width() - band.figures.width() + room, band.height())
+    settled()
+    assert band.figures.width() < band.figures.fontMetrics().horizontalAdvance("29 of 48 shops chosen")
+    assert band.figures.shown() == "29 shops chosen" and band.figures.text() == "29 of 48 shops chosen"
+    assert band.figures.toolTip() == "29 of 48 shops chosen · 24 of 48 trees"
+    assert not band.grab().isNull()
+    room = band.figures.fontMetrics().horizontalAdvance("29 shops") + 4
+    band.resize(band.width() - band.figures.width() + room, band.height())
+    settled()
+    assert band.figures.shown() == "29 shops", "narrower: the sign and the colour say the state"
+
+
 def test_the_band_of_the_panels_says_the_numbers_of_filtering_for_a_choice_of_its_layer(band):
     """``DuoView._say_criteria``: « → N matching » once the panel chose, for the source layer it counts only."""
     import types

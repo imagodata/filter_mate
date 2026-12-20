@@ -96,6 +96,14 @@ def first(said: Said) -> Said:
     return said._replace(layers=said.layers[:1])
 
 
+def brief(said: Said, verb: bool = True) -> Said:
+    """``said`` of its first layer, without what it has in all: « 29 shops chosen » that the band writes when « 29 of
+    48 shops chosen » does not fit, rather than « 29 of 48 sh… » (20/12/2026); without ``verb``, « 29 shops », the
+    sign and the colour of the band saying the state. The tooltip says the whole sentence."""
+    return said._replace(layers=tuple(layer._replace(total="") for layer in said.layers[:1]),
+                         state=said.state if verb else "")
+
+
 def each(said: Said) -> Tuple[Said, ...]:
     """``said`` of each of its layers: the lines of the list of layers, each with the verb of the state. « kept » only
     on the first one, as in the sentence, and on those that hold a filter of the panels: the others say their count."""

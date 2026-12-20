@@ -17,6 +17,11 @@ All notable changes to FilterMate will be documented in this file.
   a width set on a wide screen gives way on a smaller one. A panel deleted takes its place and its width
   along. Short of room in the banner (words on its buttons, a narrow window), its notes go on a line of their own:
   what waits for Filter is never cut away.
+- At the narrowest dock in French, the words of a choice side by side no longer end alike with « … » (« Rempla…
+  Affi… Ajou… Excl… » under QGIS 4.4): the room beside each word shrinks to its frame first, then only the
+  longest words are cut, the short ones staying whole. The band of a duo writes « 29 shops chosen », then
+  « 29 shops », where « 29 of 48 shops chosen » does not fit beside « + 1 layer → 29 matching » (its tooltip
+  says the whole sentence).
 - The relation of the band of a duo reads whole at the narrowest dock (« Intersect », no longer « nters… » at
   306 px under QGIS 4.4): « Intersect at 150.00 m », as « Arbres à 150 m » of the mockup, without « Relation »
   before it (the tooltip and the accessible name of the box of a duo of panels say it); the distance gives way

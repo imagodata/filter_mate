@@ -20,7 +20,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget, QWidgetAction,
 )
 
-from ...core.modules.band_words import CHOSEN, KEPT, REST, Said, aspect, each, first, sentence
+from ...core.modules.band_words import CHOSEN, KEPT, REST, Said, aspect, brief, each, first, sentence
 
 HEIGHT = 62  # px, as the mockup; more with a larger font
 SIGN = 16  # px: the sign of the state, before the sentence (the size its icon is drawn at: sharp)
@@ -137,8 +137,27 @@ def chosen_look(selection: QColor, ground: QColor, dark: bool, frame: str = "fra
 
 
 class _Sentence(QLabel):
-    """The sentence of the figures: cut with « … » where the room ends, its text whole (its tooltip says it). « → 484
-    matching » after it keeps its room under a panel above FILTERING."""
+    """The sentence of the figures: where it does not fit, its brief form (``band_words.brief``), then cut with « … »
+    where the room ends; its text stays whole (its tooltip says it). « → 484 matching » after it keeps its room under
+    a panel above FILTERING."""
+
+    _briefs: Tuple[str, ...] = ()
+
+    def set_brief(self, *texts: str) -> None:
+        """What it writes when its text does not fit, the longest first; none: its text cut."""
+        texts = tuple(text for text in texts if text)
+        if texts != self._briefs:
+            self._briefs = texts
+            self.update()
+
+    def shown(self) -> str:
+        """What it writes in the room it has: its text, else the first brief form that fits, else the last one, which
+        « … » cuts."""
+        text, room = self.text(), self.contentsRect().width()
+        metrics = self.fontMetrics()
+        if not text or metrics.horizontalAdvance(text) <= room or not self._briefs:
+            return text
+        return next((brief for brief in self._briefs if metrics.horizontalAdvance(brief) <= room), self._briefs[-1])
 
     def paintEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         rect = self.contentsRect()
@@ -148,7 +167,7 @@ class _Sentence(QLabel):
             return
         painter = QPainter(self)
         try:
-            cut = self.fontMetrics().elidedText(text, Qt.TextElideMode.ElideRight, rect.width())
+            cut = self.fontMetrics().elidedText(self.shown(), Qt.TextElideMode.ElideRight, rect.width())
             flags = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
             self.style().drawItemText(painter, rect, int(getattr(flags, "value", flags)), self.palette(),
                                       self.isEnabled(), cut, QPalette.ColorRole.WindowText)
@@ -465,6 +484,7 @@ class CriteriaBand(QFrame):
         layers = figures.layers if isinstance(figures, Said) else ()
         self.figures.setText((said_text(first(figures)) if len(layers) > 1 else whole)
                              or ("" if said[0] or filtered else _tr("Nothing chosen: everything is shown")))
+        self.figures.set_brief(*((said_text(brief(figures)), said_text(brief(figures, verb=False))) if layers else ()))
         self._say_sign()
         self.figures.setToolTip(whole or self.figures.text())
         self.others.setText(others_text(len(layers) - 1) if len(layers) > 1 else "")
