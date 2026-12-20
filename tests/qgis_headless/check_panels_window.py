@@ -1609,11 +1609,15 @@ def blocks_checks(scope):
     tick(lists[1], "Old", (1, "1"), False)  # its choice of before: the places of before only
     settle(600)
     modules.act(lists[0], "filter")
-    check("« Ratings » filters them too: each block names the other « also », in blue, the spatial one too", until(
-        lambda: done() and "old" in sites.subsetString() and areas_band.state == ratings.state == band_words.KEPT,
-        30) and 0 < shown() < around and "« Areas »" in ratings.figures.toolTip()
-        and "« Ratings »" in areas_band.figures.toolTip(),
-        (shown(), around, areas_band.state, ratings.state, areas_band.figures.toolTip(), ratings.figures.toolTip()))
+    applied = QCoreApplication.translate("Modules", "Filter applied · {count} layer(s)").format(count=1)
+    check("« Ratings » filters them too: each block names the other « also », in blue, the spatial one too; the line "
+          "of « Areas » says its filter applied, as its band", until(
+              lambda: done() and "old" in sites.subsetString() and areas_band.state == ratings.state == band_words.KEPT
+              and modules.tab(areas)._status.text().startswith(applied), 30)
+          and 0 < shown() < around and "« Areas »" in ratings.figures.toolTip()
+          and "« Ratings »" in areas_band.figures.toolTip(),
+          (shown(), around, areas_band.state, ratings.state, areas_band.figures.toolTip(), ratings.figures.toolTip(),
+           modules.tab(areas)._status.text()))
     shot("37e_spatial_also.png")
     unfilter(keep.replace("Sites", "Areas"))
     check("« Unfilter » of « Ratings » asks about « Areas »; « Keep »: the spatial filter stays, its own goes",
@@ -1635,6 +1639,29 @@ def blocks_checks(scope):
     unfilter(None)  # nothing shared any more: no question, the layer whole
     check("« Areas » holds nothing there any more: « Unfilter » of « Ratings » asks nothing", len(asked) == 6
           and until(lambda: done() and not sites.subsetString(), 30), (asked[6:], sites.subsetString()))
+
+    # What « Areas » replaced, no one's any more (review of 20/12/2026): « Ratings » keeps the places of before, the
+    # « — » of « Areas » replaces that by its zone, « Ratings » keeps the new places on it since. « Keep » of « Areas »
+    # put the places of before back with the new ones: an empty layer. Now the layer is left as it is.
+    modules.act(lists[0], "filter")
+    require("« Ratings » keeps the places of before", until(
+        lambda: done() and "old" in sites.subsetString() and shown() == 24, 30), (shown(), sites.subsetString()))
+    modules.act(areas, "filter")
+    require("« Areas » replaces that by the sites of its zone", until(
+        lambda: done() and "old" not in sites.subsetString() and shown() == around, 30), (shown(), sites.subsetString()))
+    tick(lists[1], "Old", (0, "0"), False)  # the new places
+    settle(600)
+    modules.act(lists[0], "filter")
+    require("« Ratings » keeps the new places on the zone", until(
+        lambda: done() and "old" in sites.subsetString() and 0 < shown() < around, 30), (shown(), sites.subsetString()))
+    held, kept = sites.subsetString(), shown()
+    unfilter(keep.replace("Sites", "Ratings"), areas_band)
+    check("« Keep » of « Areas »: the places of before are no one's any more, never put back: the layer is left as it "
+          "is", len(asked) == 7 and sites.subsetString() == held and shown() == kept,
+          (asked[6:], shown(), kept, sites.subsetString()[:300]))
+    unfilter(said("Remove it too"))
+    check("« Remove it too » of « Ratings »: the layer whole again", len(asked) == 8 and until(
+        lambda: done() and not sites.subsetString(), 30), (asked[7:], sites.subsetString()[:300]))
 
     modules.set_direct(direct)
     # The duos go, the three panels of before come back.
