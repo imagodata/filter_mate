@@ -289,6 +289,77 @@ def test_a_type_the_project_refuses_is_said_at_the_foot_of_the_panel(duo, monkey
     assert not editor.retype_row("m1.w2", "columns")  # none the menu offers
 
 
+def with_values(ctrl, field, title):
+    """m1 given a list of values of ``field``: a widget that filters it."""
+    module = next(module for module in ctrl.modules() if module["id"] == "m1")
+    row = model.kinds.get("values").make(dict(id=model.new_row_id(module), kind="values", layer_id="L", field=field,
+                                              title=title), values=[1, 2])
+    ctrl.save(model.with_row(ctrl.modules(), "m1", row))
+    return row["id"]
+
+
+def layer_found(monkeypatch, layer_id="L", low=1, high=5):
+    """The layer the store finds for every row: its id, and the least and the greatest value of its field."""
+    store = importlib.import_module(PKG + ".adapters.modules.store")
+    fields = types.SimpleNamespace(lookupField=lambda _name: 0)
+    layer = types.SimpleNamespace(id=lambda: layer_id, fields=lambda: fields, minimumValue=lambda _index: low,
+                                  maximumValue=lambda _index: high)
+    monkeypatch.setattr(store, "layer_of", lambda _row, project=None: layer)
+
+
+def test_a_type_another_widget_of_the_panel_filters_is_grey_and_said(duo, monkeypatch):
+    editor, ctrl = duo.editor, duo.ctrl
+    monkeypatch.setattr(editors().LayoutEditor, "_numeric", staticmethod(lambda row: True))
+    asked = []
+    monkeypatch.setattr(ctrl, "save_widget", lambda *args: asked.append(args))
+    layer_found(monkeypatch)
+    with_values(ctrl, "n", "Kinds")  # m1.w2 is the range of n: the list filters n too
+    assert editor.begin_panel(duo.lower)
+    menu = QtWidgets.QMenu()
+    editor.add_shape_commands(menu, "m1.w2")
+    found = actions(menu)
+    words = "Another widget of this panel filters “n” already."
+    for name in ("values", "pick"):
+        assert not found["action_layout_row_type_" + name].isEnabled()
+        assert found["action_layout_row_type_" + name].toolTip() == words
+    assert found["action_layout_row_type_histogram"].isEnabled() and found["action_layout_row_type_bars"].isEnabled()
+    assert not editor.retype_row("m1.w2", "values") and asked == []
+    assert ctrl.tab("m1").status() == (words, True)
+
+
+def test_a_range_without_two_numbers_and_what_the_factory_refuses_are_said_in_words(duo, monkeypatch):
+    editor, ctrl = duo.editor, duo.ctrl
+    monkeypatch.setattr(editors().LayoutEditor, "_numeric", staticmethod(lambda row: True))
+    row_id = with_values(ctrl, "v", "Kinds")
+    assert editor.begin_panel(duo.lower)
+    layer_found(monkeypatch, low=None, high=None)
+    assert not editor.retype_row(row_id, "range")
+    assert ctrl.tab("m1").status() == ("“v” has no numbers to choose from: a range needs them.", True)
+    layer_found(monkeypatch, low=3, high=3)
+    assert not editor.retype_row(row_id, "range")
+    assert ctrl.tab("m1").status() == ("Every feature has the same “v”: a range would have nothing to choose.", True)
+    errors = importlib.import_module(PKG + ".core.modules.errors")
+
+    def refuse(*_args):
+        raise errors.WidgetError("A row of this panel already filters 'v' of this layer.")
+    monkeypatch.setattr(ctrl, "save_widget", refuse)
+    layer_found(monkeypatch)
+    assert not editor.retype_row(row_id, "histogram")
+    assert ctrl.tab("m1").status() == ("“Kinds” cannot become “Histogram” here.", True)
+
+
+def test_a_new_type_reads_the_layer_found_by_its_name_and_is_named_after_it(duo, monkeypatch):
+    editor, ctrl = duo.editor, duo.ctrl
+    monkeypatch.setattr(editors().LayoutEditor, "_numeric", staticmethod(lambda row: True))
+    asked = []
+    monkeypatch.setattr(ctrl, "save_widget", lambda module_id, described, row_id="": asked.append(described))
+    row_id = with_values(ctrl, "v", "Values")  # named after its type, by the editor of widgets
+    layer_found(monkeypatch, layer_id="L2")  # its id is stale: the layer has another one now
+    assert editor.begin_panel(duo.lower)
+    assert editor.retype_row(row_id, "bars")
+    assert asked[-1]["layer"] == "L2" and asked[-1]["title"] == "Horizontal bars"
+
+
 # --- what links the panels waits for the session ----------------------------------------------------------------------
 
 def test_parting_the_duo_ends_its_session_and_keeps_what_was_done(duo):

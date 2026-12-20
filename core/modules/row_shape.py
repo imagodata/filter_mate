@@ -11,7 +11,7 @@ chooses a feature by its key keep to the editor.
 """
 from __future__ import annotations
 
-from typing import Any, Dict, List, Mapping, Optional
+from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 from .choosers import LEAST_LINES, LINES, MOST_LINES
 from .model import MOST_ROW_HEIGHT
@@ -102,12 +102,32 @@ def changes(row: Mapping[str, Any], numeric: bool) -> List[str]:
     return list(SHOWN + (NUMBERS if numeric else ()))
 
 
-def described(row: Mapping[str, Any], to: str) -> Dict[str, Any]:
-    """The arguments of ``rows.create_row`` that make ``row`` a widget of type ``to``: same layer, field and name."""
-    out: Dict[str, Any] = dict(layer=row.get("layer_id", ""), field=row["field"], title=row.get("title", ""))
+def _among_lists(row: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> bool:
+    """Whether the card of ``row`` holds another list to choose from: the lists of a card choose one under the other
+    (``choosers.under``)."""
+    return bool(row.get("card")) and any(other.get("id") != row.get("id") and other.get("card") == row["card"]
+                                         and other.get("kind") == PICK for other in rows)
+
+
+def described(row: Mapping[str, Any], to: str, layer: str = "", rows: Sequence[Mapping[str, Any]] = (),
+              names: Optional[Mapping[str, Sequence[str]]] = None) -> Dict[str, Any]:
+    """The arguments of ``rows.create_row`` that make ``row`` a widget of type ``to``: same layer, field and name.
+
+    Args:
+        layer: The id of the layer ``row`` reads now, found by its name when its own id is stale; its own by default.
+        rows: The widgets of its panel. Its card stays, unless it would enter the lists of that card as a list, or
+            leave them (the list under it would choose under another one): it then stands alone.
+        names: Each type as it is named (``names[type][0]`` is the word shown). A name that only said its type
+            (« Histogram ») is the one of the new type; a name the user wrote stays.
+    """
+    title = row.get("title", "")
+    spellings = (names or {}).get(type_of(row), ())
+    if title.strip() and title.strip().casefold() in {word.casefold() for word in spellings}:
+        title = next(iter((names or {}).get(to, ())), title)
+    out: Dict[str, Any] = dict(layer=layer or row.get("layer_id", ""), field=row["field"], title=title)
     if isinstance(row.get("show_title"), bool):
         out["show_title"] = row["show_title"]
-    if row.get("card"):
+    if row.get("card") and not ((to == PICK) != (row.get("kind") == PICK) and _among_lists(row, rows)):
         out["card"] = row["card"]
     if to in (BARS, HISTOGRAM):
         out.update(kind="chart", shape=to)

@@ -2653,13 +2653,16 @@ class LayoutEditor(QObject):
         if options:
             types = menu.addMenu(tr("Change to"))
             types.setObjectName("menu_layout_row_type")
+            types.setToolTipsVisible(True)
             current = row_shape.type_of(row)
             for name in options:
                 action = types.addAction(_type_name(name))
                 action.setObjectName("action_layout_row_type_" + name)
                 action.setCheckable(True)
                 action.setChecked(name == current)
-                action.setEnabled(name != current)
+                refusal = "" if name == current else self._type_refusal(row, name)
+                action.setEnabled(name != current and not refusal)
+                action.setToolTip(refusal)
                 action.triggered.connect(lambda _checked=False, to=name: run(lambda: self.retype_row(row_id, to)))
 
     def _edited_row(self, row_id):
@@ -2690,6 +2693,53 @@ class LayoutEditor(QObject):
         """The types ``row`` can take from its menu: none on a raster, a point cloud, a layer gone."""
         numeric = self._numeric(row)
         return [] if numeric is None else row_shape.changes(row, numeric)
+
+    def _panel_rows(self, row_id):
+        try:
+            return module_model.find_row(self.dock._fm_modules.modules(), row_id)[0]["rows"]
+        except ValueError:
+            return []
+
+    def _type_refusal(self, row, to):
+        """Why ``row`` cannot become a widget of type ``to``, in words; "" when it can. A widget that filters its field
+        cannot where another one of its panel filters that field already (``rows.create_row`` refuses it)."""
+        kind = kinds.get(row_shape.described(row, to)["kind"])
+        if kind is None or kind.role != kinds.FIELD:
+            return ""
+        from ...adapters.modules import store
+        layer = store.layer_of(row)
+        layer_id = layer.id() if layer is not None else row.get("layer_id")
+        if any(other["id"] != row["id"] and kinds.get(other.get("kind")) is not None
+               and kinds.get(other["kind"]).role == kinds.FIELD
+               and (other.get("layer_id"), other.get("field")) == (layer_id, row["field"])
+               for other in self._panel_rows(row["id"])):
+            return tr("Another widget of this panel filters “{field}” already.").format(field=row["field"])
+        return ""
+
+    @staticmethod
+    def _range_refusal(layer, field):
+        """Why the values of ``field`` make no range, in words; "" when they make one (``widget_types.make_range``)."""
+        index = layer.fields().lookupField(field)
+
+        def number(value):
+            try:
+                return float(value)
+            except (TypeError, ValueError):  # NULL, a text
+                return None
+        low, high = (number(value(index)) for value in (layer.minimumValue, layer.maximumValue))
+        if low is None or high is None:
+            return tr("“{field}” has no numbers to choose from: a range needs them.").format(field=field)
+        if low == high:
+            return tr("Every feature has the same “{field}”: a range would have nothing to choose.").format(field=field)
+        return ""
+
+    @staticmethod
+    def _type_names():
+        """Each type of the menu as it is named, then as the editor of widgets names it in English: a widget named
+        so is named after its new type (``row_shape.described``)."""
+        english = {row_shape.BARS: "Horizontal bars", row_shape.HISTOGRAM: "Histogram", row_shape.VALUES: "Values",
+                   row_shape.PICK: "Choice in a list", row_shape.RANGE: "Numeric range"}
+        return {name: (_type_name(name), english[name]) for name in row_shape.SHOWN + row_shape.NUMBERS}
 
     def size_row(self, row_id, size=None, steps=0):
         """Make a widget being edited taller or shorter: to ``size`` (pixels beyond its own, lines of the results), or
@@ -2732,9 +2782,24 @@ class LayoutEditor(QObject):
         row = self._edited_row(row_id)
         if row is None:
             return False
+        from ...adapters.modules import store
+        from ...core.modules.errors import WidgetError
+        layer = store.layer_of(row)  # found by its name when its id is stale: the new widget takes the id of now
+        refusal = self._type_refusal(row, to) or (
+            self._range_refusal(layer, row["field"]) if to == row_shape.RANGE and layer is not None else "")
+        if refusal:
+            self._say_row(row_id, refusal)
+            return False
+        description = row_shape.described(row, to, layer=layer.id() if layer is not None else "",
+                                          rows=self._panel_rows(row_id), names=self._type_names())
         try:
-            modules.save_widget(self.rows[row_id].owner[len("module_"):], row_shape.described(row, to), row_id)
-        except ValueError as exc:  # a ModuleError, a WidgetError
+            modules.save_widget(self.rows[row_id].owner[len("module_"):], description, row_id)
+        except WidgetError as exc:  # what the factory of widgets says is for the agent, in English
+            logger.info("A widget could not become %s: %s", to, exc)
+            self._say_row(row_id, tr("“{name}” cannot become “{type}” here.").format(
+                name=row.get("title") or row["field"], type=_type_name(to)))
+            return False
+        except ValueError as exc:  # a ModuleError: said in the words of the panels
             self._say_row(row_id, str(exc))
             return False
         self._selected = row_id
