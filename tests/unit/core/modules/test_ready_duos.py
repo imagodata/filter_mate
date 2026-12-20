@@ -214,3 +214,25 @@ def test_the_words_go_through_the_translation_of_the_caller():
         "Lieux, en 3 duos", "Clés quartier_id, lieu_id")
     assert offer.duos[0].said(lambda text: french.get(text, text)) == ("Choix, chiffres", "Type, Ouvert")
     assert ready.said(offer.duos[1].above[0]["title"], lambda text: french.get(text, text)) == "Note (moyenne)"
+
+
+
+def test_filtering_stands_for_the_lower_panel_of_a_duo_around_and_for_no_other():
+    """« Above FILTERING », the form of « + » asked on 20/12/2026: the upper panel alone, FILTERING set to what the
+    lower one would have filtered. Only where it does the same thing: the layers around what is chosen, by a
+    distance. A key followed, or a layer filtered around another one, is not FILTERING's."""
+    benches = L("b", "Bancs", p.POINT, 400, BOX, fields=(
+        F("gid", p.INTEGER, technical=True, distinct=400), F("matiere", p.TEXT, "Matière", **few(*"abcd")),
+        F("age", p.REAL, "Age", distinct=100, minimum=1, maximum=30)))
+    lamps = L("m", "Lampes", p.POINT, 400, BOX, fields=(
+        F("gid", p.INTEGER, technical=True, distinct=400), F("puissance", p.TEXT, "Puissance", **few(*"abcd"))))
+    family, near, around = ready.offers(p.ProjectProfile((DISTRICTS, PLACES, TREES, benches, lamps)), LINKS[:1],
+                                        keys=dict(KEYS, b="gid", m="gid"), current="l")
+    assert around.kind == ready.AROUND
+    spatial = next(widget for widget in around.duos[0].below if widget["kind"] == "spatial")
+    native = ready.native_filter(around.duos[0])
+    assert native == dict(layer="b", targets=spatial["targets"], predicates=["Intersect"],
+                          metres=spatial["settings"]["buffer_value"])
+    assert native["targets"] and "b" not in native["targets"] and native["metres"] > 0
+    assert all(ready.native_filter(duo) is None for duo in (*family.duos, *near.duos))
+    assert ready.ABOVE in ready.FORMS

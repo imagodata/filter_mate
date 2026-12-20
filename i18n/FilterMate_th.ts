@@ -10645,6 +10645,16 @@ Turn the MCP server on?</source>
         <translation>ชั้นข้อมูลอื่นที่นับ</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="521"/>
+        <source>try {metres} m</source>
+        <translation>ลอง {metres} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="523"/>
+        <source>Nothing matches without a distance. Set it to {metres} m, about twice the distance between the features of the layer.</source>
+        <translation>หากไม่มีระยะทางจะไม่มีรายการที่ตรงกัน ตั้งค่าเป็น {metres} m ซึ่งประมาณสองเท่าของระยะห่างระหว่างฟีเจอร์ของเลเยอร์</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="251"/>
         <source>Remove the filter of this layer</source>
         <translation>ลบตัวกรองของชั้นข้อมูลนี้</translation>
@@ -16662,6 +16672,31 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>เปิดพร้อมกับ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1490"/>
+        <source>Open with {}</source>
+        <translation>เปิดพร้อมกับ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1490"/>
+        <source>Place above {}</source>
+        <translation>วางไว้เหนือ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="222"/>
+        <source>At the top, with FILTERING below.</source>
+        <translation>ด้านบน โดยมี FILTERING อยู่ด้านล่าง</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="223"/>
+        <source>At the top.</source>
+        <translation>ด้านบน</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="223"/>
+        <source>At the bottom.</source>
+        <translation>ด้านล่าง</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>ไม่มีแผงอื่น</translation>
@@ -21521,6 +21556,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="58"/>
         <source>Duo: opens and filters together</source>
         <translation>ดูโอ: เปิดและกรองพร้อมกัน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Above FILTERING: it filters the layers around</source>
+        <translation>เหนือ FILTERING: กรองเลเยอร์โดยรอบ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="169"/>
+        <source>FILTERING filters {layers} within {metres} m</source>
+        <translation>FILTERING กรอง {layers} ภายในระยะ {metres} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="257"/>
+        <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
+        <translation>ไม่สามารถตั้งค่า FILTERING สำหรับแผงนี้ได้: เลือกเลเยอร์ที่จะกรอง</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="59"/>

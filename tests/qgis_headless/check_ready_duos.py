@@ -407,7 +407,9 @@ def main():
     page = again()
     require("the offers are back once the panels are gone", bool(page.cards), [said(card)[0] for card in page.cards])
     forms = {str(radio.property("fm_form")): radio for radio in page.forms}
-    check("the page asks what Add makes, the duo first", list(forms) == ["duo", "apart", "single"]
+    # « Above FILTERING » (20/12/2026) is for an offer around a layer: greyed for the family of the keys, chosen here
+    check("the page asks what Add makes, the duo first for keys followed",
+          list(forms) == ["above", "duo", "apart", "single"] and not forms["above"].isEnabled()
           and forms["duo"].isChecked() and all(radio.isVisible() for radio in page.forms)
           and max(radio.geometry().bottom() for radio in page.forms) < page.add.geometry().top(),
           [(key, radio.text(), radio.isChecked()) for key, radio in forms.items()])

@@ -483,6 +483,14 @@ class TargetCounts(QObject):
         shown = list(self._native.shown.of([layer for layer in layers if layer is not None]).values())
         return _tr("{count} kept").format(count=number(sum(shown))) if shown and None not in shown else ""
 
+    def none(self) -> bool:
+        """The choice waits for Filter and keeps nothing in the layers to filter: each of them counted, none matching.
+        Filter would leave them empty (seen on 20/12/2026: points chosen, buildings and roads to filter, at 0 m)."""
+        if self._key is None or self._answered != self._key or not self._found or not self.pending():
+            return False  # the numbers of a choice of before answer nothing of this one
+        counts = [match.count for match in self._found.values()]
+        return None not in counts and sum(counts) == 0
+
     def outcomes(self) -> Dict[str, List[Tuple[str, int, int]]]:
         """``{word: [(name of a layer, the features it shows, those it would show)]}``, the active layer first.
 
