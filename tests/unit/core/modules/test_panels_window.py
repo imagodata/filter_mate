@@ -178,12 +178,21 @@ def test_a_width_the_user_set_is_kept_the_others_take_what_is_left():
     assert rules.block_widths([320, 440, 440], 1600, [600, None, None]) == [600, 500, 500]
     # every width set: the room left goes to all of them, the window is filled
     assert rules.block_widths([320, 440], 1200, [400, 600]) == [480, 720]
-    assert rules.block_widths([320, 440], 600, [400, 600]) == [400, 600]  # set: kept, they scroll across
     assert rules.block_widths([320, 440, 440], 1000, [400, None, None], [0, 240, 240]) == [400, 300, 300]
 
 
+def test_a_width_the_user_set_gives_way_on_a_smaller_screen_down_to_what_the_block_needs():
+    """Review of 19/12/2026: widths set on a screen of 1800 px held the window at 1566 px on one of 1000. The
+    automatic blocks give way first, then those set, each down to what it needs; narrower still, they scroll."""
+    assert rules.block_widths([320, 440, 300], 1800, [734, None, None], [240, 240, 240]) == [734, 633, 433]
+    assert rules.block_widths([320, 440, 300], 988, [734, None, None], [240, 240, 240]) == [508, 240, 240]
+    assert rules.block_widths([320, 440], 600, [400, 600]) == [240, 360]  # both set: in proportion, to their floor
+    assert rules.block_widths([320, 440], 600, [400, 600], [300, 300]) == [300, 300]
+    assert rules.block_widths([320, 440], 500, [400, 600], [300, 300]) == [300, 300]  # then they scroll across
+
+
 def test_a_block_is_never_narrower_than_its_panels_need():
-    assert rules.block_widths([320, 440], 700, [None, 300], [500, 0]) == [500, 300]
+    assert rules.block_widths([320, 440], 700, [None, 300], [500, 240]) == [500, 240]
     assert rules.block_widths([320], 100, [], [360]) == [360]
     assert rules.block_widths([440, 440], 700, [], [300, 0]) == [396, 304]  # each gives in proportion, to its floor
     assert rules.block_width(10) == rules.BLOCK_LIMITS[0] and rules.block_width(10 ** 6) == rules.BLOCK_LIMITS[1]

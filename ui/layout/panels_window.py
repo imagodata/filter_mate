@@ -1104,16 +1104,16 @@ class PanelsWindow(QWidget):
         self._fitted = self.splitter.sizes()
 
     def _blocks_moved(self, _pos: int, index: int) -> None:
-        """The user moved the handle between two blocks: both keep the width he gave them (kept with the window,
-        not a step of the layout)."""
+        """The user moved the handle at the right of a block: it keeps the width he gave it (kept with the window, not
+        a step of the layout). Not the one at its right, whose width the room gave it: on a smaller screen it would
+        hold the blocks wider than the window."""
         sizes = self.splitter.sizes()
         if not 0 < index < len(sizes) or sizes == self._fitted:  # clicked, not dragged: nothing set
             return
-        widths = dict(self.adjustments.get("widths", {}))
-        for at in (index - 1, index):
-            widget = self.splitter.widget(at)
-            if isinstance(widget, _Block):
-                widths[widget.name] = sizes[at]
+        widget = self.splitter.widget(index - 1)
+        if not isinstance(widget, _Block):
+            return
+        widths = dict(self.adjustments.get("widths", {}), **{widget.name: sizes[index - 1]})
         self.adjustments = clean_adjustments(dict(self.adjustments, widths=widths))
         self.adjusted.emit()
 

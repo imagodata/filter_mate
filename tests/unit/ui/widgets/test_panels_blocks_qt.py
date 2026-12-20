@@ -350,10 +350,11 @@ def test_the_handle_between_two_blocks_keeps_their_widths_and_reset_puts_back_th
     window.splitter.moveSplitter(first.width() + 120, 1)  # the user drags the handle between the first two
     _flush()
     widths = window.adjustments["widths"]
-    assert set(widths) == {"module_m1", "module_m3"} and said and widths["module_m1"] == first.width()
+    # The block at the left of the handle alone: the width of the other one is what the room gave it
+    assert set(widths) == {"module_m1"} and said and widths["module_m1"] == first.width()
     window.resize(1700, 700)
     _flush()
-    assert first.width() == widths["module_m1"]  # kept: the automatic one takes what the window gains
+    assert first.width() == widths["module_m1"]  # kept: the automatic ones take what the window gains
     window.set_adjustments(dict(window.adjustments, blocks=["module_m5"]), by_user=True)
     assert window.block_names()[0] == "module_m5"
     reset = next(action for action in window.menu_of(first).actions()
@@ -362,6 +363,28 @@ def test_the_handle_between_two_blocks_keeps_their_widths_and_reset_puts_back_th
     reset.trigger()
     _flush()
     assert window.adjustments == {} and window.block_names() == ["module_m1", "module_m3", "module_m5"]
+
+
+def test_a_width_set_on_a_wide_window_gives_way_in_a_narrow_one_and_comes_back(blocked):
+    """Review of 19/12/2026: a handle dragged by a pixel in a window of 1800 px kept the widths the room gave both
+    blocks, and held them 1566 px wide in a window of 1000. One width is kept, and it gives way, down to what the
+    block needs, when the window is narrower than the blocks ask."""
+    window = _fill(blocked, width=1800)
+    first = window.block_of("module_m1")
+    window.splitter.moveSplitter(first.width() + 1, 1)
+    _flush()
+    set_width = window.adjustments["widths"]["module_m1"]
+    assert set(window.adjustments["widths"]) == {"module_m1"}
+    for key in ("module_m3", "module_m5"):  # what the others need: the room left is short of the width set
+        window.block_of(key).setMinimumWidth(300)
+    window.resize(1000, 700)
+    _flush()
+    room = window.columns_scroll.viewport().width()
+    assert window.splitter.width() == room  # filled, no scrolling
+    assert window.block_of("module_m1").minimumSizeHint().width() <= first.width() < set_width
+    window.resize(1800, 700)
+    _flush()
+    assert first.width() == set_width  # wide again: the width set
 
 
 def test_what_the_user_set_of_the_blocks_is_read_with_the_layout(blocked):

@@ -148,21 +148,17 @@ def block_widths(wants: Sequence[int], room: int, wanted: Sequence[Optional[int]
     """The width of each block in ``room``: as the user set it (``wanted``, None for automatic), else as what it shows
     asks (``wants``); never narrower than what it needs (``least``). What is left of the room goes to the automatic
     ones in proportion to their width, to all of them when the user set every width: the window is filled. Short of
-    room, the automatic ones give way in proportion down to what they need; narrower still, the blocks scroll across
-    rather than cut a widget."""
+    room, the automatic ones give way in proportion down to what they need, then those the user set (a width set on a
+    wide screen, the project opened on a small one); narrower still, the blocks scroll across rather than cut a
+    widget."""
     count = len(wants)
     wanted = list(wanted)[:count] + [None] * (count - len(wanted))
     least = [int(width) for width in list(least)[:count]] + [0] * (count - len(least))
     out = [max(least[index], int(wanted[index] or wants[index])) for index in range(count)]
     spare = int(room) - sum(out)
     if spare < 0:
-        giving = [index for index in range(count) if not wanted[index] and out[index] > least[index]]
-        slack = sum(out[index] - least[index] for index in giving)
-        keep, kept = max(0, slack + spare), 0  # what they keep beyond what they need
-        for place, index in enumerate(giving):
-            extra = keep - kept if place == len(giving) - 1 else keep * (out[index] - least[index]) // slack
-            out[index] = least[index] + extra
-            kept += extra
+        spare = _give_way(out, least, [index for index in range(count) if not wanted[index]], spare)
+        _give_way(out, least, [index for index in range(count) if wanted[index]], spare)
         return out
     growing = [index for index in range(count) if not wanted[index]] or list(range(count))
     weight = sum(out[index] for index in growing)
@@ -174,6 +170,21 @@ def block_widths(wants: Sequence[int], room: int, wanted: Sequence[Optional[int]
         out[index] += share
         given += share
     return out
+
+
+def _give_way(out: List[int], least: Sequence[int], giving: Sequence[int], spare: int) -> int:
+    """The blocks of ``giving`` narrower by ``-spare`` in all, each in proportion to what it has beyond what it needs
+    (``least``), never under it: what is still lacking then (0 when they gave enough)."""
+    giving = [index for index in giving if out[index] > least[index]]
+    slack = sum(out[index] - least[index] for index in giving)
+    if spare >= 0 or slack <= 0:
+        return spare
+    keep, kept = max(0, slack + spare), 0  # what they keep beyond what they need
+    for place, index in enumerate(giving):
+        extra = keep - kept if place == len(giving) - 1 else keep * (out[index] - least[index]) // slack
+        out[index] = least[index] + extra
+        kept += extra
+    return min(0, slack + spare)
 
 
 # --- zones ------------------------------------------------------------------------------------------------------
