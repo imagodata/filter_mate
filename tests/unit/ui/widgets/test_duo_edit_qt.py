@@ -553,6 +553,65 @@ def test_arrows_that_wait_come_before_undo_redo_and_discard(duo):
     assert height() is None and tab.control("m1.w2")._grown == 0 and not tab._step_timer.isActive()
 
 
+def test_discard_forgets_the_arrows_that_wait_and_asks_nothing_for_them(duo, monkeypatch):
+    """Second review: a step that waits is no change of the session to ask about; Discard drops it."""
+    editor, ctrl, state = duo.editor, duo.ctrl, duo.state
+    tab = ctrl.tab("m1")
+    grip = tab._grips["m1.w2"]
+    asked = []
+    monkeypatch.setattr(editor, "_confirm_discard", lambda: asked.append(True) or True)
+    assert editor.begin_panel(duo.lower)
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    assert tab.control("m1.w2")._grown == row_shape.HEIGHT_STEP  # shown at once
+    assert editor.abandon(confirm=True)
+    assert not asked and not editor.editing and not tab._step_timer.isActive() and not tab._stepped
+    assert model.find_row(state.data, "m1.w2")[1].get("height") is None and tab.control("m1.w2")._grown == 0
+
+
+def test_the_arrows_that_wait_say_nothing_of_the_settings_before_done(duo, monkeypatch):
+    """Second review: Done said « Incomplete widget settings were not saved. » twice, Undo once where it said
+    nothing: the steps kept first flush the settings without a word."""
+    editor, ctrl = duo.editor, duo.ctrl
+    tab = ctrl.tab("m1")
+    grip = tab._grips["m1.w2"]
+    flushed = []
+    flush = ctrl._inline.flush
+    monkeypatch.setattr(ctrl._inline, "flush", lambda *args, **kwargs: flushed.append(kwargs.get("say", False))
+                        or flush(*args, **kwargs))
+    assert editor.begin_panel(duo.lower)
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    editor.undo()
+    assert flushed and not any(flushed)  # Undo: never said, as before the steps waited
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    flushed.clear()
+    editor.finish()
+    assert flushed.count(True) == 1  # Done says it once, after the step
+
+
+def test_a_session_ended_otherwise_forgets_the_arrows_that_wait(duo):
+    """Second review: the panel gone or another project ended the session while the timer of the arrows went on."""
+    editor, ctrl = duo.editor, duo.ctrl
+    tab = ctrl.tab("m1")
+    grip = tab._grips["m1.w2"]
+    assert editor.begin_panel(duo.lower)
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    assert tab._step_timer.isActive()
+    editor._end_session("panel_removed")
+    assert not tab._step_timer.isActive() and not tab._stepped and tab.control("m1.w2")._grown == 0
+
+
+def test_deleting_the_only_half_that_changed_names_no_other(duo):
+    """Second review: « Editing of Zones ended: its changes are kept » when only the half deleted had changed."""
+    editor = duo.editor
+    assert editor.begin_panel(duo.lower)
+    assert editor.size_row("m1.w2", steps=1)  # a change of the lower half alone
+    assert editor.changed() and not editor.changed(but=duo.lower) and editor.changed(but=duo.upper)
+    editor.finish()
+
+
 def test_a_grip_held_while_its_row_is_drawn_again_lets_go_quietly(duo, monkeypatch):
     editor, ctrl, dock = duo.editor, duo.ctrl, duo.dock
     caught = []

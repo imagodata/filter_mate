@@ -1026,6 +1026,7 @@ class LayoutEditor(QObject):
             self._tool_dialog.close()
         self._generation += 1
         self._stop_drag()
+        self._drop_steps()  # a height still waiting belongs to the project that leaves
         self._sync_timer.stop()
         self._busy_timer.stop()
         self._thaw()
@@ -1905,6 +1906,7 @@ class LayoutEditor(QObject):
         the session deleted with its panel, or any step that fails, is logged and skipped: a session that could
         not end left Filter, Export and Undo greyed for good.
         """
+        self._drop_steps()  # Done made them already; the panel gone or another project: never on what comes
         with self._steady_panels():
             self._run_end(reason)
 
@@ -2178,7 +2180,7 @@ class LayoutEditor(QObject):
             self._rest_steps()
             self._quietly(lambda: modules._inline.flush(say=True))
         if say and self.editing:
-            self._quietly(lambda: self.changed() and kept.append(self._session_panels(leaving)))
+            self._quietly(lambda: self.changed(but=leaving) and kept.append(self._session_panels(leaving)))
         try:
             self._stop_drag()
             if self._save_error and not self._write():
@@ -2281,13 +2283,14 @@ class LayoutEditor(QObject):
         self._write()
         self._buttons()
 
-    def changed(self):
-        """Whether the session moved, added or removed anything Discard would put back."""
+    def changed(self, but=""):
+        """Whether the session moved, added or removed anything Discard would put back. ``but``: a panel of the
+        session left out, the one the user deletes: whether the others changed."""
         if not self.editing or self._baseline is None:
             return False
         now = self._snapshot()
         return (self._layout_effect(now["layout"]) != self._layout_effect(self._baseline["layout"])
-                or self._session_modules(now) != self._session_modules(self._baseline))
+                or self._session_modules(now, but) != self._session_modules(self._baseline, but))
 
     def _layout_effect(self, layout):
         """``layout`` with the orders of EXPLORING as they are applied.
@@ -2312,7 +2315,7 @@ class LayoutEditor(QObject):
             effect["window"] = list(window["members"])
         return effect
 
-    def _session_modules(self, snapshot):
+    def _session_modules(self, snapshot, but=""):
         """The tabs a snapshot puts back: all of them for the whole dock, those of the edited panels otherwise.
 
         The tab of another panel renamed, or a value kept by a live tab, is no change of this session:
@@ -2320,7 +2323,7 @@ class LayoutEditor(QObject):
         """
         if self.editing_host is None:
             return snapshot["modules"]
-        targets = {host[7:] for host in self._edited_hosts if host.startswith("module_")}
+        targets = {host[7:] for host in self._edited_hosts if host.startswith("module_") and host != but}
         return [module for module in snapshot["modules"] if module["id"] in targets]
 
     def abandon(self, confirm=False):
@@ -2333,7 +2336,7 @@ class LayoutEditor(QObject):
         self._stop_drag()
         if not self.editing:
             return True
-        self._rest_steps()  # the start of the session puts them back with the rest
+        self._drop_steps()  # Discard puts back the start of the session: a step still waiting is no change to ask about
         if self.changed():
             if not self.can_discard():
                 from ...infrastructure.feedback import show_warning
@@ -2425,10 +2428,22 @@ class LayoutEditor(QObject):
             self._restore_snapshot(self.history.redo(self._snapshot()))
 
     def _rest_steps(self):
-        """The heights the arrows of a grip wait to keep (``ModuleTab.rest_steps``), kept now: one step each."""
+        """The heights the arrows of a grip wait to keep (``ModuleTab.rest_steps``), kept now: one step each. Silent
+        about incomplete settings: Done says it once after them, Undo and Redo never did."""
+        modules = getattr(self.dock, "_fm_modules", None)
+        self._resting = True
+        try:
+            for tab in list(getattr(modules, "_tabs", {}).values()):
+                self._quietly(tab.rest_steps)
+        finally:
+            self._resting = False
+
+    def _drop_steps(self):
+        """The heights the arrows of a grip wait to keep, forgotten (``ModuleTab.drop_steps``): Discard, and a session
+        ended by its panel gone or by another project."""
         modules = getattr(self.dock, "_fm_modules", None)
         for tab in list(getattr(modules, "_tabs", {}).values()):
-            self._quietly(tab.rest_steps)
+            self._quietly(tab.drop_steps)
 
     def move_row(self, row_id, destination, index):
         if (not self.is_editing(self.host_of(row_id)) or self._busy() or row_id not in self.rows or destination not in self.hosts
@@ -2809,7 +2824,8 @@ class LayoutEditor(QObject):
         by ``steps`` clicks (core/modules/row_shape.py). One step of the session; False when nothing changed."""
         if self._edited_row(row_id) is None or self._busy():
             return False
-        self.dock._fm_modules._inline.flush(say=True)  # what is typed in its settings first: not lost with them
+        # What is typed in its settings first: not lost with them (said once by Done, not by a step it rests first)
+        self.dock._fm_modules._inline.flush(say=not getattr(self, "_resting", False))
         row = self._edited_row(row_id)
         if row is None or not row_shape.resizable(row):
             return False

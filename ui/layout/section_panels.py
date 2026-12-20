@@ -2950,23 +2950,27 @@ class SectionPanels:
     def _on_dropped_out(self, key: str, place: Any) -> None:
         """A chip was dropped where no rail and no panel took it: its section gets a new panel there. Not within
         the dock or the panel it was dragged from: a drop that missed the rail changes nothing. Not a chip of the
-        duo being edited (``_waits``)."""
-        if self._waits(key):
-            return
+        duo being edited (``_waits``), which says so only when the drop would have moved it."""
         try:
             dock = self._dock
             home = self._home.get(key)
             if self._holds(home or dock, place):
                 return
             target = next((panel for panel in self._panels if panel is not home and self._holds(panel, place)), None)
+            back = target is None and home is not None and self._holds(dock, place)
+            if target is None and not back and home is not None and len(home.members) < 2:
+                return  # alone in its panel already
+        except RuntimeError:
+            return
+        if self._waits(key):
+            return
+        try:
             if target is not None:
                 self.move(key, target)  # on another panel, where nothing took the drop: it joins it all the same
                 return
-            if home is not None and self._holds(dock, place):
+            if back:
                 self.attach(key)  # on the dock: it comes back
                 return
-            if home is not None and len(home.members) < 2:
-                return  # alone in its panel already
         except RuntimeError:
             return
         self.detach(key, place=place)

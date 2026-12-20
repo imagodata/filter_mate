@@ -9,9 +9,9 @@ All notable changes to FilterMate will be documented in this file.
   beside its card when it would enter its lists from one end of it (in the middle of the card it stays: a card is
   never cut in two). Only the tabs of the duo being edited wait for its session, dragged from a rail of the dock or
   of a panel apart; the chain says the session as soon as it begins and ends. The arrows of a grip keep the height
-  once they rest, or at once by Done, Escape, Discard, Undo or Redo, one step of Undo, without reading the layers
-  again; Tab no longer stops on the grip. Deleting a half says the session ended and kept the changes of the other
-  one; Discard gives back the link an agent undid meanwhile, Undo does not; a widget whose settings could not be kept
+  once they rest, or at once by Done, Escape, Undo or Redo, one step of Undo, without reading the layers again;
+  Discard, a panel gone or another project forget a step that still waits; Tab no longer stops on the grip. Deleting
+  a half says the session ended and kept the changes of the other one, when it had any; Discard gives back the link an agent undid meanwhile, Undo does not; a widget whose settings could not be kept
   stays in its half and says why, once.
 - The window of panels shows a duo as one block, in Columns and in Zones: its name once, the panel above ("Top ·
   what you choose"), the band of the duo (grey at rest, the selection colour while a choice waits for Filter, blue

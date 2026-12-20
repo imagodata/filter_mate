@@ -93,11 +93,22 @@ def test_a_chip_of_the_duo_being_edited_stays_where_it_is(monkeypatch):
     monkeypatch.setitem(sys.modules, infrastructure.__name__, infrastructure)
     monkeypatch.setitem(sys.modules, feedback.__name__, feedback)
     editor = types.SimpleNamespace(edited_duo=lambda: ("module_a", "module_b"))
-    owner = types.SimpleNamespace(_dock=types.SimpleNamespace(_fm_layout_editor=editor))
+    moved = []
+    owner = types.SimpleNamespace(_dock=types.SimpleNamespace(_fm_layout_editor=editor), _home={}, _panels=[],
+                                  _holds=lambda _widget, _place: False, move=moved.append, attach=moved.append,
+                                  detach=lambda key, place=None: moved.append(key))
     owner._waits = lambda key: panels.SectionPanels._waits(owner, key)
     assert owner._waits("module_a") and not owner._waits("module_c")
-    panels.SectionPanels._on_dropped_out(owner, "module_b", None)  # nothing else of the panels is asked
-    assert said == ["Finish editing the layout to move the tabs."] * 2
+    panels.SectionPanels._on_dropped_out(owner, "module_b", None)  # out of every panel: it would have gone
+    assert said == ["Finish editing the layout to move the tabs."] * 2 and not moved
+    # Dropped within the panel apart that holds it, it would not have moved: nothing is said (second review)
+    home = types.SimpleNamespace(members=["module_b"])
+    owner._home = {"module_b": home}
+    owner._holds = lambda widget, _place: widget is home
+    panels.SectionPanels._on_dropped_out(owner, "module_b", None)
+    owner._holds = lambda _widget, _place: False  # alone in its panel apart, dropped out of every panel: no move
+    panels.SectionPanels._on_dropped_out(owner, "module_b", None)
+    assert len(said) == 2 and not moved
     editor.edited_duo = lambda: ()  # the session of one panel, or none: the chips go as before
     assert not owner._waits("module_a") and len(said) == 2
 

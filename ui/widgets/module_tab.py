@@ -844,6 +844,15 @@ class ModuleTab(QWidget):
         self._step_timer.stop()
         self._steps_rest()
 
+    def drop_steps(self):
+        """The steps the arrows of a grip wait to make, forgotten: Discard, the panel gone, another project. The
+        widgets show their own height again."""
+        self._step_timer.stop()
+        stepped, self._stepped = self._stepped, {}
+        for row_id in stepped:
+            if row_id in self._views:
+                self._grow(row_id)
+
     def _steps_rest(self):
         stepped, self._stepped = self._stepped, {}
         for row_id, shown in stepped.items():
