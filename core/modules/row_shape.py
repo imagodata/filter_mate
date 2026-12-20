@@ -118,14 +118,25 @@ def _among_lists(row: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> b
                                          and other.get("kind") == PICK for other in rows)
 
 
+def _at_an_end(row: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> bool:
+    """Whether ``row`` is first or last of the widgets of its card that follow one another: the card stays whole
+    without it (``model.shared_cards``)."""
+    place = next((index for index, other in enumerate(rows) if other.get("id") == row.get("id")), None)
+    return place is None or not (0 < place < len(rows) - 1 and rows[place - 1].get("card") == row["card"]
+                                 and rows[place + 1].get("card") == row["card"])
+
+
 def described(row: Mapping[str, Any], to: str, layer: str = "", rows: Sequence[Mapping[str, Any]] = (),
               names: Optional[Mapping[str, Sequence[str]]] = None) -> Dict[str, Any]:
     """The arguments of ``rows.create_row`` that make ``row`` a widget of type ``to``: same layer, field and name.
 
     Args:
         layer: The id of the layer ``row`` reads now, found by its name when its own id is stale; its own by default.
-        rows: The widgets of its panel. Its card stays, unless it would enter the lists of that card as a list, or
-            leave them (the list under it would choose under another one): it then stands alone.
+        rows: The widgets of its panel, in their order. Its card stays, unless it would enter the lists of that card
+            from an end of the card (it would choose under them, or they under it): it then stands beside the card.
+            In the middle of its card it stays, a list among the lists, as a card cut in two would leave the lists
+            of its second part out of those of the first (``choosers.under``); a list that leaves them stays too:
+            what is no list cuts no list off the ones above it.
         names: Each type as it is named (``names[type][0]`` is the word shown). A name that only said its type
             (« Histogram ») is the one of the new type; a name the user wrote stays.
     """
@@ -136,7 +147,8 @@ def described(row: Mapping[str, Any], to: str, layer: str = "", rows: Sequence[M
     out: Dict[str, Any] = dict(layer=layer or row.get("layer_id", ""), field=row["field"], title=title)
     if isinstance(row.get("show_title"), bool):
         out["show_title"] = row["show_title"]
-    if row.get("card") and not ((to == PICK) != (row.get("kind") == PICK) and _among_lists(row, rows)):
+    enters = to == PICK and row.get("kind") != PICK
+    if row.get("card") and not (enters and _among_lists(row, rows) and _at_an_end(row, rows)):
         out["card"] = row["card"]
     if to in (BARS, HISTOGRAM):
         out.update(kind="chart", shape=to)
