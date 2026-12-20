@@ -16477,6 +16477,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY definert.</translation>
         <translation>Ingen av mållagene finnes lenger i prosjektet.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>Kryss av for lagene som skal filtreres.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>erstatt</translation>
@@ -21568,6 +21573,11 @@ Den kommer fra {1}, kontrolleres mot SHA-256 og legges i QGIS-profilen din. Den 
         <translation>FILTERING filtrerer {layers} innenfor {metres} m</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING filtrerer lagene du krysser av for</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>FILTERING kunne ikke settes opp for dette panelet: velg lagene som skal filtreres.</translation>
@@ -21606,6 +21616,11 @@ Den kommer fra {1}, kontrolleres mot SHA-256 og legges i QGIS-profilen din. Den 
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>Ingen nøkkel: de andre lagene innenfor {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>Tick the layers to filter</source>
+        <translation>Kryss av for lagene som skal filtreres</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

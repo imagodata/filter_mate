@@ -16477,6 +16477,11 @@ Certifique-se de que a tabela PostgreSQL tem um PRIMARY KEY definido.</translati
         <translation>Nenhuma das suas camadas de destino está no projeto.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>Marque as camadas a filtrar.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>substituir</translation>
@@ -21568,6 +21573,11 @@ Vem de {1}, é verificado pela sua soma SHA-256 e vai para o seu perfil do QGIS.
         <translation>FILTERING filtra {layers} a menos de {metres} m</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING filtra as camadas marcadas</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>Não foi possível definir o FILTERING para este painel: escolha as camadas a filtrar.</translation>
@@ -21606,6 +21616,11 @@ Vem de {1}, é verificado pela sua soma SHA-256 e vai para o seu perfil do QGIS.
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>Sem chave: as outras camadas a menos de {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>Tick the layers to filter</source>
+        <translation>Marque as camadas a filtrar</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

@@ -812,12 +812,21 @@ class WidgetEditor(_Editor):
                 (self.targets.topLevelItem(n).checkState(0) == Qt.CheckState.Checked,
                  self.targets.topLevelItem(n).checkState(1) == Qt.CheckState.Checked)
                 for n in range(self.targets.topLevelItemCount())}
-        stored = {t["layer_id"]: t for t in self._row.get("targets", [])}
+        # As the pass and the row find them (``layer_of``): by its id, else by its name. By its id alone, a target
+        # whose layer was taken away and added again was listed unticked, and dropped at the next save
+        # (review of 20/12/2026).
+        stored = {}
+        for target in self._row.get("targets", []):
+            found = store.layer_of(target, self._project)
+            stored.setdefault(found.id() if found is not None else target.get("layer_id"), target)
         self.targets.blockSignals(True)
         self.targets.clear()
         for layer in sorted(self._layers.values(), key=lambda layer: layer.name().casefold()):
             if layer.id() == self.layer.currentData() or coverage_rows.is_coverage(layer):
                 continue
+            spatial = getattr(layer, "isSpatial", None)
+            if callable(spatial) and not spatial():
+                continue  # a table without geometries: no spatial filter reaches it, and the row does not list it
             item = QTreeWidgetItem(self.targets, [layer.name(), ""])
             item.setData(0, Qt.ItemDataRole.UserRole, layer.id())
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
@@ -849,10 +858,10 @@ class WidgetEditor(_Editor):
             self.show_error(refusal)
             self._refusal_shown = bool(refusal)
         if kind == "spatial":
-            # No predicate checked is Intersect (spec §2): the summary says it, the row stores it.
-            valid = valid and not refusal and any(
-                self.targets.topLevelItem(n).checkState(0) == Qt.CheckState.Checked
-                for n in range(self.targets.topLevelItemCount()))
+            # No predicate checked is Intersect (spec §2): the summary says it, the row stores it. No target ticked
+            # is no refusal since 20/12/2026: the layers to filter are ticked in the row of the panel, as in
+            # FILTERING, and the row says to tick them while it has none.
+            valid = valid and not refusal
             valid = valid and all(self._valid_optional_expression(picker, MAX_EXPRESSION)
                                   for picker in (self.display, self.buffer_expression))
         elif kind in (CLOUD_CUT, CLICKED_OBJECT, SIMILAR_OBJECTS):

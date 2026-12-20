@@ -16477,6 +16477,11 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <translation>Niciunul dintre straturile sale țintă nu mai este în proiect.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>Bifați straturile de filtrat.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>înlocuire</translation>
@@ -21568,6 +21573,11 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <translation>FILTERING filtrează {layers} la mai puțin de {metres} m</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING filtrează straturile pe care le bifați</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>FILTERING nu a putut fi setat pentru acest panou: alegeți straturile de filtrat.</translation>
@@ -21606,6 +21616,11 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>Fără cheie: celelalte straturi pe o rază de {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>Tick the layers to filter</source>
+        <translation>Bifați straturile de filtrat</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

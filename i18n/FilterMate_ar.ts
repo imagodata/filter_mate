@@ -16477,6 +16477,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>لا توجد أي من طبقاته المستهدفة في المشروع بعد الآن.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>حدّد الطبقات المراد تصفيتها.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>استبدال</translation>
@@ -21568,6 +21573,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>FILTERING يُرشِّح {layers} ضمن {metres} m</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING يُرشِّح الطبقات التي تحدّدها</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>تعذّر إعداد FILTERING لهذه اللوحة: اختر الطبقات المراد تصفيتها.</translation>
@@ -21606,6 +21616,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>لا مفتاح: الطبقات الأخرى ضمن {} م</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>Tick the layers to filter</source>
+        <translation>حدّد الطبقات المراد تصفيتها</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

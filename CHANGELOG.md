@@ -30,6 +30,35 @@ All notable changes to FilterMate will be documented in this file.
 - Enter in the expression of EXPLORING keeps what is typed, with « Filter directly » off too, in every layout of
   the dock: it emptied the field, and Filter then ran with no expression. Nothing is filtered by Enter there;
   Filter applies it.
+- The panel above FILTERING is replaced by another one, and FILTERING below stays as it was set: under a panel on
+  another layer it keeps its layers to filter (but that layer), its relation and its distance, each where the new
+  layer has none of its own; what a layer took this way follows FILTERING again at the next change, what is set
+  for it stays. An option turned off under one panel is turned off for the layer that took it, and one turned off
+  for that layer stays off. The layers ticked are read as they are ticked, not as the last Filter left them, and
+  the layer left keeps them. Each layer kept its own options, to be set again at each change of the panel above.
+- A spatial filter saved from its form keeps the place of its layers to filter, and those whose layer is away for
+  now: the form, which lists the layers of the project by name, dropped the ones away, put the others in the order
+  of the names (a pass for nothing in a panel that filters by itself) and listed unticked a layer taken away and
+  added again. A layer to filter the list of the row cannot offer (a table without geometries kept from an older
+  project) is named in the line under it and goes at the next tick: it was filtered without being shown.
+- With several panels above FILTERING, the tab of another one clicked gives FILTERING the layer of that panel at
+  once. FILTERING stayed on the layer of the panel shown before until something was chosen in the new one, and
+  showed the layers to filter of another layer under it.
+- An offer of « + » around a layer (« Amenities and the layers around ») no longer ticks three layers for the
+  user: they tick the layers to filter themselves, in « Layers to filter » of FILTERING under a panel made above
+  it, or in the row of the lower panel of a duo. The offer says « Tick the layers to filter », the
+  note under the forms « FILTERING filters the layers you tick »; the relation and the distance are still set, and
+  the lower panel no longer counts layers it does not filter.
+- The layers a spatial filter of a panel filters are ticked in the panel itself, in a list « Layers to filter »
+  under its choice, as in FILTERING: every vector layer of the project that has geometries is listed, but the
+  source, with the square of the centroids and the menu of FILTERING (« Select All », by kind of geometry). They
+  were chosen behind the pencil only, in the form of the widget. The layers ticked are written when the list
+  closes: one pass of a panel that filters by itself, however many were ticked; Undo and Redo give them back with
+  the choice. A layer taken away and added again is ticked as the filter finds it, by its name. A spatial filter
+  can be kept with no layer ticked (the form no longer asks for one): its row says « Tick the layers to
+  filter. », and it filters nothing, its source neither, until one is; Filter then takes off what it held. The
+  locked line under the list no longer repeats the names of the layers, and the form no longer offers a table
+  without geometries as a layer to filter.
 - A panel of widgets above FILTERING, in the place of EXPLORING, is one or two gestures away. The menu of a
   panel starts with « Open with FILTERING » (above) or « Place above FILTERING » (below: it goes up and is
   linked at once, in one step, refused while a panel works). The dialog that creates a panel says where it

@@ -37,7 +37,7 @@ def words(message: str) -> str:
         ready_duos.WHY_GUESSED: _tr("Guessed link: {}"),
         ready_duos.WHY_GUESSES: _tr("Guessed links: {}"),
         ready_duos.WHY_ALONE: _tr("No link with another layer"),
-        ready_duos.WHY_AROUND: _tr("No key: the other layers within {} m"),
+        ready_duos.WHY_AROUND: _tr("Tick the layers to filter"),
         ready_duos.NAME_MANY: _tr("{}, in {} duos"),
         ready_duos.NAME_NEAR: _tr("{} around what is kept in {}"),
         ready_duos.NAME_AROUND: _tr("{} and the layers around"),
@@ -158,8 +158,10 @@ class ReadyDuos(QObject):
 
     @staticmethod
     def _native_text(offer: ready_duos.Offer, project: Any) -> str:
-        """« FILTERING filters Roads, Buildings within 150 m »: what FILTERING does under the upper panel of the offer
-        made above it; "" for an offer it cannot stand for (a key followed), which is not made so."""
+        """« FILTERING filters the layers you tick »: what FILTERING does under the upper panel of the offer made above
+        it, with no distance nor count of layers, as its card (asked on 20/12/2026; the lower panel of the offer is
+        named after the distance, « Within 150 m »). « FILTERING filters Roads, Buildings within 150 m » for a duo
+        that names its layers; "" for an offer it cannot stand for (a key followed), which is not made so."""
         natives = [ready_duos.native_filter(duo) for duo in offer.duos]
         if not natives or any(native is None for native in natives) or offer.links:
             return ""
@@ -170,8 +172,11 @@ class ReadyDuos(QObject):
             told.add(native["layer"])
             names = [project.mapLayer(layer_id).name() for layer_id in native["targets"]
                      if project.mapLayer(layer_id) is not None]
+            metres = int(round(native["metres"]))
+            # None named: the offer ticks no layer for the user (decided on 20/12/2026, « Celles que je coche »)
             lines.append(_tr("FILTERING filters {layers} within {metres} m").format(
-                layers=", ".join(names), metres=int(round(native["metres"]))))
+                layers=", ".join(names), metres=metres) if names
+                else _tr("FILTERING filters the layers you tick"))
         return "\n".join(dict.fromkeys(lines))
 
     @staticmethod
@@ -208,9 +213,14 @@ class ReadyDuos(QObject):
         """
         from ...adapters.public_api.panel_options import set_layer_options
         failed = []
+        follower = getattr(self._panels, "_follower", None)
         for layer in layers:
             try:
                 set_layer_options(self._panels._dock, [layer], project)
+                if follower is not None:
+                    # What the offer says is the layer's own: not what FILTERING kept under another panel
+                    follower.set_otherwise(layer.get("layer"), [
+                        name[4:] if name.startswith("has_") else name for name in layer.get("filtering") or ()])
             except Exception:  # noqa: BLE001 - the panels are made and saved
                 logger.warning("Ready duos: FILTERING was not set for %s", layer.get("layer"), exc_info=True)
                 failed.append(layer.get("layer"))

@@ -1000,9 +1000,10 @@ class ModuleTab(QWidget):
             form.setParent(self)  # holder is retired below; its form survives its own saved refresh
         button.blockSignals(True)
         control.blockSignals(True)
-        timer = getattr(control, "_timer", None)
-        if timer is not None:
-            timer.stop()
+        for name in ("_timer", "_targets_timer", "_layers_timer"):  # what a row gone still waited to say
+            timer = getattr(control, name, None)
+            if timer is not None:
+                timer.stop()
         self._keys.removeWidget(button)
         self._values.removeWidget(holder)
         button.hide()

@@ -132,8 +132,8 @@ def test_create_row_spatial_refuses_its_source_among_the_targets_and_a_bad_expre
     modules = [model.make_module([], "Zones")]
     with pytest.raises(WidgetError):
         rows.create_row(modules, "m1", "spatial", layer="zones", targets=["Zones"], project=MagicMock())
-    with pytest.raises(WidgetError):
-        rows.create_row(modules, "m1", "spatial", layer="zones", targets=[], project=MagicMock())
+    # No target is no refusal since 20/12/2026: the layers to filter are ticked in the row, none by default
+    assert rows.create_row(modules, "m1", "spatial", layer="zones", targets=[], project=MagicMock())["targets"] == []
     monkeypatch.setattr(rows, "QgsExpression", lambda text: types.SimpleNamespace(hasParserError=lambda: True))
     with pytest.raises(WidgetError):
         spatial(rows, expression="1 +")
