@@ -1577,11 +1577,11 @@ class LayoutEditor(QObject):
             return None
         menu = QMenu(parent if parent is not None else self.toolbar)
         if self._duo:
-            for half in self._duo:
+            for half, place in zip(self._duo, ("top", "bottom")):
                 section = REGISTRY.get(half)
                 commands = menu.addMenu(section.title.replace("&", "&&") if section is not None else half)
                 commands.setObjectName("menu_layout_panel_" + half)
-                self._panel_commands(commands, half)
+                self._panel_commands(commands, half, root=menu, suffix="_" + place)
             menu.addSeparator()
         else:
             self._panel_commands(menu, key)
@@ -1590,8 +1590,10 @@ class LayoutEditor(QObject):
         every.triggered.connect(lambda _checked=False: self.widen())
         return menu
 
-    def _panel_commands(self, menu, key):
-        """The commands of the custom panel ``key`` in ``menu``; none for a section of FilterMate."""
+    def _panel_commands(self, menu, key, root=None, suffix=""):
+        """The commands of the custom panel ``key`` in ``menu``; none for a section of FilterMate. ``root``: the menu
+        ``menu`` is a submenu of, closed with it; ``suffix``: what tells the menus of the two halves of a duo apart."""
+        root = root or menu
         section = REGISTRY.get(key)
         modules = getattr(self.dock, "_fm_modules", None)
         tab = modules.tab(key[len("module_"):]) if modules is not None and key.startswith("module_") else None
@@ -1622,7 +1624,7 @@ class LayoutEditor(QObject):
                 entry(menu, "split", menu_label("split", section.stack),
                       lambda: modules.menu_command(module_id, "split"))
             mates = menu.addMenu(QCoreApplication.translate("Modules", "Opens with"))
-            mates.setObjectName("menu_layout_panel_mates")
+            mates.setObjectName("menu_layout_panel_mates" + suffix)
             modules.fill_mates(mates, module_id)
             presentation = menu.addMenu(QCoreApplication.translate("SetupWizard", "Layout"))
             shown = next((model.layout_of(module) for module in modules.modules()
@@ -1644,7 +1646,7 @@ class LayoutEditor(QObject):
             zoom.setCheckable(True)
             zoom.setChecked(any(module["id"] == module_id and module.get("zoom") for module in modules.modules()))
             pictures = menu.addMenu(QCoreApplication.translate("Modules", "Icon"))
-            pictures.setObjectName("menu_layout_panel_icon")
+            pictures.setObjectName("menu_layout_panel_icon" + suffix)
             from ..widgets.icon_grid import IconGrid, shown_icons
             grid = IconGrid(getattr(self.dock, "_icon_manager", None), pictures,
                             rows=-(-len(shown_icons()) // 8), columns=8)
@@ -1654,6 +1656,7 @@ class LayoutEditor(QObject):
 
             def set_icon(name):
                 menu.close()
+                root.close()  # the whole menu, as a click on any other command
                 page = modules.tab(module_id)  # looked up when asked, as Add widget
                 if page is None or generation != modules._generation or grid.shown_name(section.icon) == name:
                     return  # the panel went, or its icon is this one already (its pair shows the same cell)
@@ -2454,13 +2457,20 @@ class LayoutEditor(QObject):
         already."""
         modules = self.dock._fm_modules
         target_id = destination[len("module_"):]
+        form = modules._inline.form(row_id)
+        if (form is not None and form._dirty) or any(key[1] == row_id for key in modules._inline._pending):
+            # Settings typed that could not be kept (``move_row`` flushed them): under its new id they would be lost
+            self._say_row(row_id, tr("Complete or put back the settings of this widget first: it stays in its panel."))
+            return False
         modules._flush_tabs()  # before the place is kept for the move: a choice saved now is no move
         current = modules.modules()
         refusal = self._mate_refusal(current, row_id, target_id)
         if refusal:
             self._say_row(row_id, refusal)
             return False
-        target = next(module for module in current if module["id"] == target_id)
+        target = next((module for module in current if module["id"] == target_id), None)
+        if target is None:
+            return False  # the panel went meanwhile: the session ends with it (``modules_changed``)
         new_id = module_model.new_row_id(target)
         before = [name for name in self.positions().get(destination, ()) if name != row_id][:max(0, index)]
         position = sum(1 for name in before if name in self.rows and self.rows[name].owner == destination)
@@ -2554,7 +2564,8 @@ class LayoutEditor(QObject):
             return
         self._selected = row_id
         self._update_inspector()
-        menu = QMenu(self.rows[row_id].holder)
+        # Not the row as parent: « Change to » and « Move to the lower panel » build it again under the open menu
+        menu = QMenu(self.dock)
         for label, delta in (("Move up", -1), ("Move down", 1)):
             action = menu.addAction(QCoreApplication.translate("Modules", label))
             action.setEnabled(self._step_target(row_id, delta) is not None)

@@ -1332,7 +1332,10 @@ class ModulesController(QObject):
 
     def move(self, module_id, place):
         editor = getattr(self._dock, "_fm_layout_editor", None)
-        if editor is not None and next(item for item in self.modules() if item["id"] == module_id).get("place") != place:
+        module = next((item for item in self.modules() if item["id"] == module_id), None)
+        if module is None:
+            raise model.ModuleError(_tr("This panel no longer exists."))
+        if editor is not None and module.get("place") != place:
             editor.links_change(module_id)  # the other stack parts its duo: the session of the duo ends first
         self.save(model.changed_module(self.modules(), module_id, place=place))
 
