@@ -16891,6 +16891,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <source>Nothing to undo: the duos changed since.</source>
         <translation>Bekor qiladigan narsa yo‘q: juftliklar o‘shandan beri o‘zgargan.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1505"/>
+        <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
+        <translation>Har bir tanlov Filtr tugmasini bosmasdan darhol filtrlaydi: panellarda, shuningdek yonida FILTERING turganda EXPLORING ichida.</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

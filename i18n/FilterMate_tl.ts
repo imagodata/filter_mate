@@ -16891,6 +16891,11 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <source>Nothing to undo: the duos changed since.</source>
         <translation>Walang ia-undo: nagbago na ang mga duo mula noon.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1505"/>
+        <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
+        <translation>Ang bawat pili ay nagfi-filter agad, nang hindi pinipindot ang button na I-filter: sa mga panel, at sa EXPLORING habang katabi nito ang FILTERING.</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

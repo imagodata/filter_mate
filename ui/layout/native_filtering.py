@@ -474,6 +474,8 @@ class FilteringCards(QObject):
             model.dataChanged.connect(self._changed)
         self._of(TARGETS).centroidsChanged.connect(self._changed)
         self._of(BY_EXPRESSION).activated.connect(self._changed)
+        # An expression of distance edited while it is active: the band waits again (Checkpoint, 19/12/2026)
+        self._of(BY_EXPRESSION).changed.connect(self._changed)
 
     # --- on and off ---------------------------------------------------------------------------
 
@@ -652,6 +654,23 @@ class FilteringCards(QObject):
                         ends=max(0, self._of(ENDS).currentIndex()),
                         segments=max(1, self._of(SEGMENTS).value()) if own_segments else 5,
                         centroid=self._of(SOURCE_CENTROID).isChecked(), way=way)
+
+    def unsaid(self) -> tuple:
+        """What Filter filters with too and ``relation`` does not say, for the key of a choice
+        (``NativeDuo.choice_key``): the layers to filter tested by their centroids (the squares of their list, that
+        « Centroids instead of outlines » sets, as the engines read them), and with a distance an expression gives
+        (``relation`` is None then) that expression and the settings of the relation. Filter is on again when one of
+        them changes."""
+        targets, by_expression = self._of(TARGETS), self._of(BY_EXPRESSION)
+        centroids = tuple(sorted(set(targets.centroid_layer_ids()) & set(targets.centroid_eligible_ids(True))))
+        if not by_expression.isActive():
+            return (centroids,)
+        ends_key = self._of(ENDS_KEY)
+        return (centroids, by_expression.toProperty().asExpression(),
+                tuple(self._of(RELATION).checkedItems()), self._of(RELATION_KEY).isChecked(),
+                self._of(BUFFER_KEY).isChecked(), self._of(ENDS).currentIndex(),
+                self._of(SEGMENTS).value() if ends_key is None or ends_key.isChecked() else 5,
+                self._of(SOURCE_CENTROID).isChecked())
 
     def choose_way(self, key: str) -> None:
         index = dict(WAYS).get(key)

@@ -687,23 +687,26 @@ CHAT_ONLY = (
             "icon": {"type": "string", "enum": list(module_model.ICONS)},
             "layout": {"type": "string", "enum": list(module_model.LAYOUTS), "default": module_model.DEFAULT_LAYOUT,
                        "description": "groups: each widget in a titled card"},
-            "auto": {"type": "boolean", "default": False,
-                     "description": "false: a choice selects on the map, Filter filters; true: it filters at once"},
+            # No default: it is the option of the whole dock, a panel made would turn it off
+            "auto": {"type": "boolean",
+                     "description": "Filter directly, for the whole dock (every panel, EXPLORING): true, each choice "
+                                    "filters at once; false, a choice selects and Filter filters. Omit to keep it"},
             "duo": {"type": "string", "maxLength": 24,
                     "description": "panel of the other place that opens with it (m1); filtering: FILTERING below, "
                                    "it filters from what is chosen here"}},
             "required": ["title"], "additionalProperties": False}, chat_only=True),
     ToolSpec(
         name=SET_MODULE, title="Change a custom panel",
-        description=("Rename or move a custom panel, change its icon, its layout, whether it applies each choice by "
-                     "itself or the panel it opens with. Filters nothing."),
+        description=("Rename or move a custom panel, change its icon, its layout or the panel it opens with. auto is "
+                     "Filter directly of the whole dock; turned on, choices that wait are filtered. Filters nothing "
+                     "else."),
         input_schema={"type": "object", "properties": {
             "module_id": {"type": "string", "minLength": 1, "maxLength": 20},
             "title": {"type": "string", "minLength": 1, "maxLength": 24},
             "place": {"type": "string", "enum": ["top", "bottom"]},
             "icon": {"type": "string", "enum": list(module_model.ICONS)},
             "layout": {"type": "string", "enum": list(module_model.LAYOUTS)},
-            "auto": {"type": "boolean"},
+            "auto": {"type": "boolean", "description": "Filter directly, for the whole dock, not this panel alone"},
             "duo": {"type": "string", "maxLength": 24,
                     "description": "panel of the other place that opens with it, or filtering; \"\" for none"},
             "position": {"type": "integer", "minimum": 0, "maximum": module_model.MAX_MODULES - 1}},

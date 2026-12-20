@@ -13,8 +13,9 @@ pytestmark = pytest.mark.unit
 
 
 def automatic(passes, on=True):
+    """« Filter directly » of the dock (``ModulesController.set_direct``): every panel applies each choice by itself."""
     ctrl = passes.ctrl
-    ctrl.save(model.changed_module(ctrl.modules(), "m1", auto=on))
+    ctrl.set_direct(on)
     return ctrl, ctrl.tab("m1")
 
 
@@ -188,19 +189,14 @@ def test_the_status_line_says_the_panel_applies_by_itself(passes):
     assert tab._status.text() == ""
 
 
-def test_the_bar_of_the_session_sets_the_option(layout_editor):
+def test_the_bar_of_the_session_has_no_option_of_one_panel_any_more(layout_editor):
+    """« Apply automatically » of one panel is « Filter directly » of the dock (18/12/2026), in the menu of each panel
+    out of a session: Discard would not give it back."""
     editor, ctrl, state, project, dock, entries = layout_editor
     assert editor.begin_panel("module_m1")
     menu = editor.panel_menu()
-    action = next(action for action in menu.actions() if action.objectName() == "action_layout_panel_auto")
-    assert action.isCheckable() and not action.isChecked() and action.text() == "Apply automatically"
-    action.trigger()
-    assert state.data[0]["auto"] is True and editor.is_editing("module_m1")
-    menu = editor.panel_menu()
-    action = next(action for action in menu.actions() if action.objectName() == "action_layout_panel_auto")
-    assert action.isChecked()
-    action.trigger()
-    assert "auto" not in state.data[0]
+    assert not any(action.objectName() == "action_layout_panel_auto" for action in menu.actions())
+    assert ctrl.menu_command("m1", "auto_on") is None and "auto" not in state.data[0]  # the command is gone too
 
 
 APPLIED = {"L": {"print": "p", "conditions": ['"n" >= 5'], "base": ""}}
@@ -351,8 +347,7 @@ def test_a_choice_changed_and_changed_back_meanwhile_runs_no_pass(passes, monkey
 def test_passes_start_in_the_order_they_were_asked(passes):
     ctrl = passes.ctrl
     ctrl.create("Second", source_id="m1")
-    for module_id in ("m1", "m2"):
-        ctrl.save(model.changed_module(ctrl.modules(), module_id, auto=True))
+    ctrl.set_direct(True)
     second = ctrl.tab("m2")
     row_id = next(row["id"] for row in second.widgets() if row["kind"] == "range")
     second.control(row_id).low.setValue(4)
@@ -371,7 +366,7 @@ def test_turning_the_option_off_forgets_what_it_said_of_large_targets(passes, mo
     choose(tab, 5)
     _APP.processEvents()
     assert tab._status.text() == "Slow on Roads · click Filter"
-    ctrl.menu_command("m1", "auto_off")
+    ctrl.set_direct(False)
     assert "auto" not in passes.state.data[0] and "m1" not in ctrl._slow
     ctrl.refresh_status()
     assert tab._status.text() == "Changes to apply · click Filter"
@@ -489,7 +484,7 @@ def test_undo_leaves_the_rows_that_do_not_say_what_it_put_back(passes, monkeypat
 
 def test_undo_of_a_panel_without_the_option_leaves_its_rows(passes, monkeypatch):
     ctrl, tab, steps = undo_steps(passes, monkeypatch)
-    ctrl.save(model.changed_module(ctrl.modules(), "m1", auto=False))
+    ctrl.set_direct(False)
     ctrl.run("m1", "undo")
     assert passes.state.data[0]["rows"][1]["low"] == 7 and passes.state.data[0]["applied_settings"] == steps[0]["settings"]
 
@@ -604,7 +599,7 @@ def test_the_rows_of_before_the_first_pass_are_those_of_before_the_first_choice(
 
 def test_the_rows_of_a_panel_that_does_not_apply_by_itself_are_not_kept(passes, monkeypatch):
     ctrl, tab, runner, steps, opened = opened_applied(passes, monkeypatch)
-    ctrl.save(model.changed_module(ctrl.modules(), "m1", auto=False))
+    ctrl.set_direct(False)
     choose(tab, 5)
     assert "m1" not in runner._FIRST_ROWS
 

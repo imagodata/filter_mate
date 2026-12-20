@@ -11,6 +11,16 @@ All notable changes to FilterMate will be documented in this file.
   step of Undo, without reading the layers again; Tab no longer stops on the grip. Deleting a half says the session
   ended and kept its changes; Discard gives back the link an agent undid meanwhile; a widget whose settings could not
   be kept stays in its half.
+- "Filter directly" is one option for the whole dock, kept with the project: in the menu of each panel and in those
+  of EXPLORING (after "Follow the active layer") and FILTERING. Ticked, every panel filters at each choice, a panel
+  made later too, and with FILTERING beside it in the row of tabs a feature chosen in EXPLORING filters after a short
+  pause, by the path of Filter, when the gestures changed the choice: one step of Undo each, the band goes blue, one
+  filter at a time. An expression is filtered once validated (Enter, or the expression builder closed with OK), never
+  while it is typed. Nothing filters by itself when a project opens, after a filter, at a change of layer, of group
+  or of FILTERING, for a raster or a point cloud, nor while a layout is edited or the dock is hidden. Filter is off
+  while nothing waits; Undo, Redo, Compare and Unfilter stay. A project of before says it on when one of its panels
+  applied by itself. It takes the place of "Apply automatically" of one panel, in the bar of a layout session and
+  for the agent.
 - The bar a chart of a panel applied stays chosen through the next Filtrer, and its condition in the filter: a
   pass of the panel first writes its layers without the conditions of the panel, QGIS emptied their selection,
   the bar went from the chart and the Filtrer after took it out of the filter without a word.
@@ -63,7 +73,8 @@ All notable changes to FilterMate will be documented in this file.
 - The band at the foot of EXPLORING, alone, names the vector layer « Unfilter » frees in its tooltip.
 - The chain of the splitter still links in one click, with no question; when the new duo takes a panel from the duo
   it was in, the upper panel says so for a few seconds, « Duo undone: “Shops” and “Types”. », with « Undo », which
-  gives back the duos as they were (refused, with the reason, once the duos changed again or while a panel filters).
+  gives back the duos as they were, and each half its row of tabs when the chain had joined them (refused, with
+  the reason, once the duos changed again or while a panel filters).
   The Undo of the bar stays for filters.
 - The entry of the list of the row is « Choose the upper and the lower panels separately », checked while each half
   has its own row of tabs. It only parts the halves or puts them together again: it no longer links the two panels

@@ -16891,6 +16891,11 @@ Győződjön meg róla, hogy a PostgreSQL tábla rendelkezik definiált PRIMARY 
         <source>Nothing to undo: the duos changed since.</source>
         <translation>Nincs mit visszavonni: a duók azóta megváltoztak.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1505"/>
+        <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
+        <translation>Minden választás azonnal szűr, a Szűrés gomb nélkül: a paneleken, és az EXPLORING részben, amíg mellette van a FILTERING.</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

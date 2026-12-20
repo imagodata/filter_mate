@@ -347,7 +347,8 @@ def main():
 
     # --- what the dashboard was checked for, for a panel ------------------------------------------------------------
     def panel_of(widgets, auto=False):
-        made = model.make_module(store.read_modules(project), "Checks", auto=auto)
+        modules.set_direct(auto)  # « Filter directly » of the dock: the panel filters at each choice, or waits
+        made = model.make_module(store.read_modules(project), "Checks")
         found = model.with_module(store.read_modules(project), made)
         for kind, options in widgets:
             row = rows.create_row(found, made["id"], project=project, kind=kind, layer=layer.id(), **options)

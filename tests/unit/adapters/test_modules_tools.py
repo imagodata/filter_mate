@@ -361,3 +361,34 @@ def test_an_option_a_widget_does_not_take_is_refused_with_those_it_takes(dock, k
     with pytest.raises(ToolFailure, match=said):
         run(dock, "create_widget", module="m1", kind=kind, layer="places", field="name", options=options)
     assert len(dock.saved["modules"]) == 1
+
+
+# --- « Filter directly », one option for the whole dock (review of 18/12/2026) ---------------------------------------
+
+def test_auto_of_a_panel_is_filter_directly_of_the_whole_dock(dock):  # noqa: F811
+    controller = dock._fm_modules
+    controller.direct.return_value = (["m1"], False)
+    run(dock, "create_module", title="Above", place="top", auto=True)
+    controller.set_direct.assert_called_once_with(True)
+    assert all("auto" not in tab for tab in dock.saved["modules"])  # the option of the dock, not of the panel
+    controller.direct.return_value = (["m1", "m2"], True)
+    assert run(dock, "set_module", module_id="m1", auto=True)["module"]["auto"] is True  # what the dock says
+    run(dock, "set_module", module_id="m1", title="Other")  # not said: the option stays as it is
+    controller.set_direct.assert_called_once()  # already on: not asked again
+    run(dock, "set_module", module_id="m1", auto=False)
+    controller.set_direct.assert_called_with(False)
+
+
+def test_auto_refused_by_the_dock_changes_no_panel(dock):  # noqa: F811
+    controller = dock._fm_modules
+    controller.direct.return_value = (["m1"], False)
+    controller.set_direct.side_effect = model.ModuleError("Wait for filtering to finish.")
+    with pytest.raises(ToolFailure, match="Wait for filtering to finish."):
+        run(dock, "set_module", module_id="m1", title="Other", auto=True)
+    controller.save.assert_not_called()
+
+
+def test_the_tools_say_auto_is_the_option_of_the_whole_dock():
+    for name in ("create_module", "set_module"):
+        schema = chat_tool(name).input_schema["properties"]["auto"]
+        assert "whole dock" in schema["description"] and "default" not in schema

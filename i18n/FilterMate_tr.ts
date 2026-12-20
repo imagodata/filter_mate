@@ -16891,6 +16891,11 @@ PostgreSQL tablosunun tanımlı bir PRIMARY KEY içerdiğinden emin olun.</trans
         <source>Nothing to undo: the duos changed since.</source>
         <translation>Geri alınacak bir şey yok: duolar o zamandan beri değişti.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1505"/>
+        <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
+        <translation>Her seçim, Filtrele düğmesine basmadan hemen filtreler: panellerde ve yanında FILTERING olduğu sürece EXPLORING içinde.</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

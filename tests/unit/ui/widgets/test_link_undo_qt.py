@@ -1,6 +1,7 @@
 """« Duo undone: Undo » in the upper panel when the chain makes a duo that undoes another one (Simon, 18/12/2026), and
 the line that offers it (ui/widgets/undo_line.py), with real Qt controls."""
 import importlib
+import types
 from unittest.mock import Mock
 
 import pytest
@@ -198,6 +199,30 @@ def test_a_duo_the_chain_undoes_is_said_in_the_panel_above_and_undo_gives_it_bac
     line.button.click()
     settle()
     assert model.duos(state.data) == {"m3": "m1"} and not line.offers()
+
+
+def test_undo_parts_the_halves_the_chain_joined(three):  # noqa: F811 - fixtures
+    """Each half had its row: the chain joined them when it linked; Undo gives the two rows back (Simon, 20/12/2026)."""
+    ctrl, state, dock = three
+    asked = []
+    view = dock._fm_sections.view = types.SimpleNamespace(apart=True, set_apart=lambda apart: asked.append(apart))
+    ctrl.set_mate("m3", "m1")
+    assert ctrl.link("module_m3", "module_m2") is True
+    view.apart = False  # what DuoView.pull does once the link is made
+    lines.shown_line(ctrl.tab("m3")).button.click()
+    settle()
+    assert model.duos(state.data) == {"m3": "m1"} and asked == [True]
+
+
+def test_undo_leaves_one_row_when_the_halves_were_joined_already(three):  # noqa: F811 - fixtures
+    ctrl, state, dock = three
+    asked = []
+    view = dock._fm_sections.view = types.SimpleNamespace(apart=False, set_apart=lambda apart: asked.append(apart))
+    ctrl.set_mate("m3", "m1")
+    ctrl.link("module_m3", "module_m2")
+    lines.shown_line(ctrl.tab("m3")).button.click()
+    settle()
+    assert model.duos(state.data) == {"m3": "m1"} and asked == [] and not view.apart
 
 
 def test_undo_is_refused_once_the_duos_changed(three):  # noqa: F811 - fixtures
