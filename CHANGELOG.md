@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Enter in the expression of EXPLORING keeps what is typed, with « Filter directly » off too, in every layout of
+  the dock: it emptied the field, and Filter then ran with no expression. Nothing is filtered by Enter there;
+  Filter applies it.
 - A panel of widgets above FILTERING, in the place of EXPLORING, is one or two gestures away. The menu of a
   panel starts with « Open with FILTERING » (above) or « Place above FILTERING » (below: it goes up and is
   linked at once, in one step, refused while a panel works). The dialog that creates a panel says where it

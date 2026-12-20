@@ -874,6 +874,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         self._load_all_pushbutton_icons()
         self._setup_truncation_tooltips()
         guard_input_wheel(self)  # a wheel over a list or a number scrolls the panel, it does not change them
+        from .ui.widgets.expression_enter import keep_typed_on_enter
+        keep_typed_on_enter(getattr(self, 'mFieldExpressionWidget_exploring_custom_selection', None))  # Enter keeps it
         from .ui.controllers.whole_choices import WholeChoices
         self._fm_whole = WholeChoices(self)  # « Add » offers what the filter of the layer hides
         from .ui.controllers.layout_editor import LayoutEditor
