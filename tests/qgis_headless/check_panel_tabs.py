@@ -524,9 +524,17 @@ def main():
     entry(kind, "layer").trigger()
     menu.close()
     settle(600)
-    kept = QSettings().value("filter_mate/panels/margin/features", "", type=str)
-    check("Write to a layer hidden for every panel of vector layers: kept in the settings of QGIS",
-          "layer" not in actions.tools() and json.loads(kept or "{}") == {"layer": False}, (actions.tools(), kept))
+    path = "features_margin_hidden"
+
+    def in_config():
+        """What the configuration in use and config.json on disk hold for the vector layers' margin."""
+        held = dock.CONFIG_DATA["APP"]["DOCKWIDGET"]["MARGIN_TOOLS"][path]["value"]
+        disk = json.loads(profile_config.read_text(encoding="utf-8"))["APP"]["DOCKWIDGET"]["MARGIN_TOOLS"][path]["value"]
+        return held, disk
+
+    check("Write to a layer hidden for every panel of vector layers: kept in the configuration of FilterMate",
+          "layer" not in actions.tools() and in_config() == ("layer", "layer"), (actions.tools(), in_config()))
+    check("and not in the settings of QGIS", not QSettings().value("filter_mate/panels/margin/features", "", type=str))
     menu, mine, kind = margin_menu()
     entry(kind, "layer").trigger()
     back = next(action for action in mine.actions() if action.text() == said("As for every panel of its layers"))
@@ -535,9 +543,32 @@ def main():
     settle(600)
     held = next(item for item in store.read_modules(project) if item["id"] == above)
     check("shown again: every button is back and no choice is left", actions.tools()[:3] == ("flash", "zoom", "follow")
-          and "layer" in actions.tools() and "margin" not in held
+          and "layer" in actions.tools() and "margin" not in held and in_config() == ("", ""),
+          (actions.tools(), held.get("margin"), in_config()))
+    # the Configuration tab (here: what the tree does for the agent) reaches the margins open
+    dock._config_model_manager.apply_settings({"APP.DOCKWIDGET.MARGIN_TOOLS." + path: "follow, pick"})
+    settle(600)
+    check("a change in the configuration reaches the margin open at once", "follow" not in actions.tools()
+          and "pick" not in actions.tools() and "zoom" in actions.tools() and in_config() == ("follow, pick",) * 2,
+          (actions.tools(), in_config()))
+    menu, mine, kind = margin_menu()
+    check("the menu of the kind ticks what the configuration shows",
+          not entry(kind, "follow").isChecked() and entry(kind, "zoom").isChecked())
+    menu.close()
+    dock._config_model_manager.apply_settings({"APP.DOCKWIDGET.MARGIN_TOOLS." + path: ""})
+    settle(600)
+    check("emptied in the configuration: every button is back", actions.tools()[:3] == ("flash", "zoom", "follow"),
+          actions.tools())
+    # a choice kept by the version that used the settings of QGIS is moved once
+    QSettings().setValue("filter_mate/panels/margin/features", json.dumps({"zone": False}))
+    modules._margin.kind_choices_changed()
+    settle(600)
+    check("a choice of the settings of QGIS is moved to the configuration, then removed from them",
+          "zone" not in actions.tools() and in_config() == ("zone", "zone")
           and not QSettings().value("filter_mate/panels/margin/features", "", type=str),
-          (actions.tools(), held.get("margin")))
+          (actions.tools(), in_config()))
+    dock._config_model_manager.apply_settings({"APP.DOCKWIDGET.MARGIN_TOOLS." + path: ""})
+    settle(600)
     layer.removeSelection()
     settle(400)
     tick("cafe", "bar")
