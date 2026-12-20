@@ -10,6 +10,7 @@ from __future__ import annotations
 import html
 import re
 import time
+import unicodedata
 from contextlib import contextmanager
 from typing import Callable, List, Optional, Sequence, Tuple
 
@@ -127,19 +128,19 @@ def _tr(text: str) -> str:
 
 
 def breakable(text: str, longest: int = 24) -> str:
-    """``text`` with places to wrap in each word longer than ``longest`` characters (an e-mail address, a long word of
-    a translation): after its punctuation, else every ``longest`` characters, as zero-width spaces. A label wraps
-    between words only, and one long word made the welcome wider than a dock of 300 px."""
+    """``text`` with places to wrap in each word longer than ``longest`` characters (an e-mail address, a path): after
+    its « @ . - _ / », as zero-width spaces. A label wraps between words only, and one long address made the welcome
+    wider than a dock of 300 px. Never inside a word of letters, nor before a combining mark (Thai, Hindi: a mark cut
+    from its letter is read apart by a screen reader)."""
     def cut(word: str) -> str:
         if len(word) <= longest:
             return word
-        out, run = [], 0
-        for char in word:
+        out = []
+        for index, char in enumerate(word):
             out.append(char)
-            run += 1
-            if char in "@./-_" or run >= longest:
+            following = word[index + 1:index + 2]
+            if char in "@./-_" and following and not unicodedata.category(following).startswith("M"):
                 out.append("\u200b")
-                run = 0
         return "".join(out)
     return re.sub(r"\S+", lambda match: cut(match.group(0)), text)
 
@@ -2318,7 +2319,7 @@ class AgentPanel(QFrame):
         on this computer (core/agent/local_model.py)."""
         self._ready = ready
         if ready:  # what the account said of « Try it on this project » is over: never back when the model goes
-            self._cloud_words, self._cloud_way_out = "", ""
+            self._cloud_words, self._cloud_way_out, self._cloud_offer = "", "", False
         if hasattr(self, "welcome_local"):
             self.welcome_local.setVisible(bool(ready and local))
         if ready:
