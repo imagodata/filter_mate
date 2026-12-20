@@ -249,6 +249,8 @@ LIVE = frozenset({
     "APP.OPTIONS.FILTERING.enabled", "APP.OPTIONS.EXPORTING.enabled",
     "APP.DOCKWIDGET.EXPLORING_TOOLS.vector_hidden", "APP.DOCKWIDGET.EXPLORING_TOOLS.raster_hidden",
     "APP.DOCKWIDGET.EXPLORING_TOOLS.point_cloud_hidden",
+    "APP.DOCKWIDGET.MARGIN_TOOLS.features_margin_hidden", "APP.DOCKWIDGET.MARGIN_TOOLS.raster_margin_hidden",
+    "APP.DOCKWIDGET.MARGIN_TOOLS.cloud_margin_hidden",
 })
 # Read once, when the panel is built (the AGENT section goes after restarting QGIS).
 ON_RESTART = frozenset({"APP.DOCKWIDGET.DOCK_POSITION", "APP.OPTIONS.AGENT.enabled"})
