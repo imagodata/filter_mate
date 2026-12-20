@@ -2435,11 +2435,13 @@ class LayoutEditor(QObject):
         if destination in self._hidden_hosts() or (self._duo and destination not in self._duo):
             return False  # the session of a duo moves the rows of its two panels between them, nowhere else
         modules = getattr(self.dock, "_fm_modules", None)
-        if modules is not None:
-            modules._inline.flush(say=True)  # a scoped session follows the row: keep pending edits in the panel left
+        # A scoped session follows the row: keep pending edits in the panel left
+        ready = modules._inline.flush() if modules is not None else True
         owner = self.rows[row_id].owner
         if self._duo and owner in self._duo and destination != owner and destination != self.host_of(row_id):
-            return self._give_to_mate(row_id, destination, index)
+            return self._give_to_mate(row_id, destination, index, ready)
+        if not ready:
+            modules._inline.say_unsaved()
         owners = self.owners()
         # The index is where the row is shown; the layout may still hold a row sent home (M2) elsewhere.
         shown = [name for name in self.positions().get(destination, ()) if name != row_id]
@@ -2460,18 +2462,26 @@ class LayoutEditor(QObject):
         QTimer.singleShot(0, self._reveal_selected)
         return True
 
-    def _give_to_mate(self, row_id, destination, index):
+    def _give_to_mate(self, row_id, destination, index, ready=True):
         """Move a widget of one half of the duo of the session to the other half, where the user put it: it is that
         panel's from now on (top chooses, bottom filters), under a new id. One step of the session: Undo gives it back
         to the panel it came from. Refused, and said, when that panel has no room for it, or filters its field
-        already."""
+        already, or when the settings of the widget could not be kept. ``ready``: ``move_row`` kept the settings
+        typed in every widget; else this says why, once."""
         modules = self.dock._fm_modules
         target_id = destination[len("module_"):]
-        form = modules._inline.form(row_id)
-        if (form is not None and form._dirty) or any(key[1] == row_id for key in modules._inline._pending):
-            # Settings typed that could not be kept (``move_row`` flushed them): under its new id they would be lost
+        inline = modules._inline
+        # Settings typed that could not be kept (``move_row`` tried): under its new id they would be lost
+        if any(key[1] == row_id for key in inline._pending):  # valid, the project did not take them (Retry)
+            self._say_row(row_id, tr(
+                "The settings of this widget could not be saved in this project: it stays in its panel."))
+            return False
+        form = inline.form(row_id)
+        if form is not None and form._dirty:  # not complete
             self._say_row(row_id, tr("Complete or put back the settings of this widget first: it stays in its panel."))
             return False
+        if not ready:
+            inline.say_unsaved()  # those of another widget, as any move says them
         modules._flush_tabs()  # before the place is kept for the move: a choice saved now is no move
         current = modules.modules()
         refusal = self._mate_refusal(current, row_id, target_id)

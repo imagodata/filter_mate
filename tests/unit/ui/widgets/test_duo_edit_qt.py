@@ -582,16 +582,25 @@ def test_a_panel_gone_is_refused_in_words(duo):
     editor.finish()
 
 
-def test_a_widget_whose_settings_were_not_kept_stays_in_its_half(duo, monkeypatch):
+@pytest.mark.parametrize("cause, words", [
+    ("incomplete", "Complete or put back the settings of this widget first: it stays in its panel."),
+    ("not written", "The settings of this widget could not be saved in this project: it stays in its panel."),
+])
+def test_a_widget_whose_settings_were_not_kept_stays_in_its_half_and_says_why_once(duo, monkeypatch, cause, words):
     editor, ctrl, state = duo.editor, duo.ctrl, duo.state
+    warned = []
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    monkeypatch.setattr(feedback, "show_warning", lambda text, *args: warned.append(text))
+    monkeypatch.setattr(feedback, "show_warning_with_action", lambda text, *args: warned.append(text))
     assert editor.begin_panel(duo.lower)
     with monkeypatch.context() as patched:  # the form of the widget is gone before the controller closes its forms
-        patched.setattr(ctrl._inline, "flush", lambda say=False: False)  # incomplete: not kept
+        patched.setattr(ctrl._inline, "commit", lambda form, *args, **kwargs: False)  # not kept
         patched.setitem(ctrl._inline.forms, "m1.w2", types.SimpleNamespace(_dirty=True))
+        if cause == "not written":  # valid settings the project refused: they wait for Retry
+            patched.setitem(ctrl._inline._pending, ("m1", "m1.w2"), {})
         assert not editor.move_row("m1.w2", duo.upper, 0)
     assert "m1.w2" in rows_of(state, "m1")
-    assert ctrl.tab("m1").status() == (
-        "Complete or put back the settings of this widget first: it stays in its panel.", True)
+    assert ctrl.tab("m1").status() == (words, True) and warned == []  # one message, by the widget
     editor.finish()
 
 
