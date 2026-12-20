@@ -452,3 +452,15 @@ def test_discard_gives_back_the_link_an_agent_undid_during_the_session(duo):
     assert model.duos(state.data) == {} and editor.editing
     assert editor.abandon()
     assert not editor.editing and model.duos(state.data) == {duo.upper_id: "m1"}
+
+
+def test_deleting_a_half_ends_the_session_of_the_duo_and_says_what_is_kept(duo, monkeypatch):
+    editor, ctrl = duo.editor, duo.ctrl
+    said = []
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    monkeypatch.setattr(feedback, "show_info", lambda text, *args: said.append(text))
+    assert editor.begin_panel(duo.upper)
+    assert editor.size_row("m1.w2", steps=1)
+    ctrl.delete(duo.upper_id)
+    assert not editor.editing and said == ["Editing of Above, Zones ended: its changes are kept."]
+    assert model.find_row(ctrl.modules(), "m1.w2")[1]["height"] == row_shape.HEIGHT_STEP
