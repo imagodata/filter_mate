@@ -1495,6 +1495,9 @@ def blocks_checks(scope):
 
     tick(lively[0], "Kinds", ("cafe",), True)
     tick(lively[0], "Kinds", ("bar", "museum", "atm"), False)
+    settle(600)
+    zones.refresh_banner()  # Filter is on once something waits for it
+    settle(600)
     holder.action_buttons["filter"].click()
     require("« Sites » filters « sites » again", until(lambda: done() and "cafe" in sites.subsetString(), 30),
             sites.subsetString())
@@ -1513,6 +1516,9 @@ def blocks_checks(scope):
     check("« Keep »: it filtered nothing itself, the filter of « Sites » stays", "cafe" in sites.subsetString()
           and sites_band.state == band_words.KEPT, (sites.subsetString(), sites_band.state))
     tick(lists[1], "Old", (1, "1"), False)  # « Ratings » keeps the places of before only
+    settle(600)
+    zones.refresh_banner()
+    settle(600)
     holder.action_buttons["filter"].click()
     check("both blocks filter it: the band of each names the other, « also », in blue", until(
         lambda: done() and "old" in sites.subsetString() and ratings.state == sites_band.state == band_words.KEPT,
