@@ -477,6 +477,7 @@ def main():
     actions = modules.tab(above).actions
     check("Flash is the first button of the margin, as Identify in EXPLORING", actions.tools()[0] == "flash"
           and margin["flash"].isVisible() and margin["flash"].y() < margin["zoom"].y(), actions.tools())
+    until(lambda: not margin["flash"].isEnabled(), 10)  # the margin says it at its next turn, as below
     check("nothing chosen: nothing to flash", not margin["flash"].isEnabled()
           and margin["flash"].toolTip() == said("Nothing is chosen to flash"), margin["flash"].toolTip())
     flashed, flash = [], canvas.flashGeometries
