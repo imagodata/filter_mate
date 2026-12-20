@@ -70,7 +70,8 @@ All notable changes to FilterMate will be documented in this file.
 - The band at the foot of EXPLORING, alone, names the vector layer « Unfilter » frees in its tooltip.
 - The chain of the splitter still links in one click, with no question; when the new duo takes a panel from the duo
   it was in, the upper panel says so for a few seconds, « Duo undone: “Shops” and “Types”. », with « Undo », which
-  gives back the duos as they were (refused, with the reason, once the duos changed again or while a panel filters).
+  gives back the duos as they were, and each half its row of tabs when the chain had joined them (refused, with
+  the reason, once the duos changed again or while a panel filters).
   The Undo of the bar stays for filters.
 - The entry of the list of the row is « Choose the upper and the lower panels separately », checked while each half
   has its own row of tabs. It only parts the halves or puts them together again: it no longer links the two panels
