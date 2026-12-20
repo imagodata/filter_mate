@@ -126,6 +126,24 @@ def _tr(text: str) -> str:
     return QCoreApplication.translate("AgentPanel", text)
 
 
+def breakable(text: str, longest: int = 24) -> str:
+    """``text`` with places to wrap in each word longer than ``longest`` characters (an e-mail address, a long word of
+    a translation): after its punctuation, else every ``longest`` characters, as zero-width spaces. A label wraps
+    between words only, and one long word made the welcome wider than a dock of 300 px."""
+    def cut(word: str) -> str:
+        if len(word) <= longest:
+            return word
+        out, run = [], 0
+        for char in word:
+            out.append(char)
+            run += 1
+            if char in "@./-_" or run >= longest:
+                out.append("\u200b")
+                run = 0
+        return "".join(out)
+    return re.sub(r"\S+", lambda match: cut(match.group(0)), text)
+
+
 class _MultiSelectMenu(QMenu):
     """Keep independent checkboxes open; commands and exclusive choices follow normal menu behavior."""
 
@@ -708,6 +726,9 @@ class AgentPanel(QFrame):
     processing_catalogue_requested = pyqtSignal()
     library_requested = pyqtSignal()
     setup_requested = pyqtSignal()
+    # « Try it on this project » of the welcome without a model: the agent on FilterMate Cloud
+    # (ui/controllers/agent_welcome_cloud.py)
+    try_cloud_requested = pyqtSignal()
     panels_requested = pyqtSignal()  # « + » of the dock, from the welcome: a duo built without the agent
     tour_requested = pyqtSignal()  # how FilterMate works, told in the thread (ui/controllers/welcome_tour.py)
     feedback_requested = pyqtSignal(str, str)  # a form of the feedback page of the site, and where it was clicked
@@ -751,6 +772,11 @@ class AgentPanel(QFrame):
         self._in_answer = False
         self._ready = False
         self._by_hand = False  # the dock builds panels: the welcome says so while no model is set up
+        # What the welcome without a model says of FilterMate Cloud: the trial the service offers (never promised before
+        # it says so), and the words of the account after « Try it on this project » with the way out they lead to.
+        self._cloud_offer = False
+        self._cloud_words = ""
+        self._cloud_way_out = ""
         # The state of QGIS and the project, read on the main thread by the controller (a ``Facts``); the requests of
         # the welcome follow it. None (a panel alone): unknown, and only requests that suppose nothing are offered.
         self.facts_provider: Optional[Callable[[], Facts]] = None
@@ -1758,21 +1784,51 @@ class AgentPanel(QFrame):
         self.welcome_text = QLabel(page)
         self.welcome_text.setObjectName("label_agent_welcome_text")
         self.welcome_text.setWordWrap(True)
-        self.welcome_note = QLabel(_tr("It needs an AI provider: your own API key, or a local model with Ollama. "
-                                       "Nothing is sent before you agree."), page)
-        self.welcome_note.setObjectName("label_agent_welcome_note")
-        self.welcome_note.setWordWrap(True)
-        self.configure_button = QPushButton(_tr("Connect a provider"), page)
-        self.configure_button.setObjectName("pushButton_agent_configure")
+        # Without a model (mockup « Panneaux hybrides », 18/12/2026): the agent with a FilterMate Cloud account, first
+        # in the keyboard order. The other ways in (a key of one's own, Ollama) and the setup stay, as links under it.
+        self.try_button = QPushButton(_tr("Try it on this project"), page)
+        self.try_button.setObjectName("pushButton_agent_try_cloud")
+        self.try_button.setToolTip(_tr("With your FilterMate Cloud account, the agent reads this project and proposes "
+                                       "dashboards for it."))
+        self.try_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.try_button.clicked.connect(self.try_cloud_requested)
+        self.cloud_note = QLabel(_tr("With a FilterMate Cloud account."), page)
+        self.cloud_note.setObjectName("label_agent_welcome_cloud")
+        self.cloud_note.setWordWrap(True)
+        # Shown only when the service says it offers a trial (core/agent/cloud_session.trial_units).
+        self.offer_label = QLabel(_tr("One analysis and one duo free."), page)
+        self.offer_label.setObjectName("label_agent_welcome_offer")
+        self.offer_label.setWordWrap(True)
+        # What the account says after a click: signing in, a failure, or why it cannot be used yet. Its words come from
+        # the service (an e-mail address): never read as HTML.
+        self.account_words = QLabel(page)
+        self.account_words.setObjectName("label_agent_welcome_account")
+        self.account_words.setTextFormat(Qt.TextFormat.PlainText)
+        self.account_words.setWordWrap(True)
+        self.plans_button = QPushButton(page)
+        self.plans_button.setObjectName("pushButton_agent_cloud_plans")
+        self.plans_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.plans_button.clicked.connect(lambda: self.settings_tab_requested.emit("cloud"))
+        self.configure_button = QPushButton(_tr("Other ways to connect…"), page)
+        self.configure_button.setObjectName("pushButton_agent_other_providers")
+        self.configure_button.setToolTip(_tr("Your own API key, or a local model with Ollama, in the agent settings"))
+        self.configure_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.configure_button.clicked.connect(self.settings_requested)
         # The setup needs no model: cards of choices in the thread (ui/controllers/setup_wizard.py).
         self.setup_button = QPushButton(_tr("Set up FilterMate, no model needed"), page)
         self.setup_button.setObjectName("pushButton_agent_setup")
+        self.setup_button.setToolTip(_tr("A few questions in the thread choose what FilterMate shows and does. Nothing "
+                                         "is sent."))
+        self.setup_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setup_button.clicked.connect(self.setup_requested)
-        # Without a model the panels are still built by hand, on the page of « + » (mockup: « Sans l'agent »). What
-        # an account or a trial of the agent would give is not decided: nothing is said of it here.
-        self.hand_text = QLabel(_tr("Without the agent, FilterMate filters, explores and exports as before, and you "
-                                    "build your panels by hand."), page)
+        # Without a model the panels are still built by hand, on the page of « + » (mockup: « Sans l'agent »).
+        self.hand_line = QFrame(page)
+        self.hand_line.setObjectName("frame_agent_welcome_line")
+        self.hand_line.setFixedHeight(1)
+        self.hand_title = QLabel(_tr("Without the agent"), page)
+        self.hand_title.setObjectName("label_agent_without_agent")
+        self.hand_title.setWordWrap(True)
+        self.hand_text = QLabel(_tr("Filter, explore, export and build your panels by hand: free, no account."), page)
         self.hand_text.setObjectName("label_agent_welcome_hand")
         self.hand_text.setWordWrap(True)
         self.hand_button = QPushButton(_tr("Build a duo by hand"), page)
@@ -1808,11 +1864,25 @@ class AgentPanel(QFrame):
         layout.addWidget(self.welcome_icon)
         layout.addWidget(self.welcome_title)
         layout.addWidget(self.welcome_text)
-        layout.addWidget(self.welcome_note)
-        layout.addWidget(self.configure_button, 0, Qt.AlignmentFlag.AlignLeft)
-        layout.addWidget(self.setup_button, 0, Qt.AlignmentFlag.AlignLeft)
+        layout.addWidget(self.try_button)  # the width of the welcome, as the mockup draws it
+        notes = QVBoxLayout()  # the two sentences under the button read as one small note
+        notes.setContentsMargins(0, 0, 0, 0)
+        notes.setSpacing(0)
+        notes.addWidget(self.cloud_note)
+        notes.addWidget(self.offer_label)
+        layout.addLayout(notes)
+        layout.addWidget(self.account_words)
+        links = QVBoxLayout()
+        links.setContentsMargins(0, 0, 0, 0)
+        links.setSpacing(0)
+        links.addWidget(self.plans_button, 0, Qt.AlignmentFlag.AlignLeft)
+        links.addWidget(self.configure_button, 0, Qt.AlignmentFlag.AlignLeft)
+        links.addWidget(self.setup_button, 0, Qt.AlignmentFlag.AlignLeft)
+        layout.addLayout(links)
+        layout.addWidget(self.hand_line)
+        layout.addWidget(self.hand_title)
         layout.addWidget(self.hand_text)
-        layout.addWidget(self.hand_button, 0, Qt.AlignmentFlag.AlignLeft)
+        layout.addWidget(self.hand_button)
         layout.addWidget(self.welcome_local)
         layout.addSpacing(4)
         layout.addWidget(self.try_label)
@@ -1836,6 +1906,10 @@ class AgentPanel(QFrame):
         layout.addWidget(self.tour_button, 0, Qt.AlignmentFlag.AlignLeft)  # under what the welcome offers, either way
         layout.addWidget(self.testers_button, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addStretch(1)
+        # The keyboard goes as the eye does: « Try it on this project » first, its links, then the duo by hand.
+        for before, after in ((self.try_button, self.plans_button), (self.plans_button, self.configure_button),
+                              (self.configure_button, self.setup_button), (self.setup_button, self.hand_button)):
+            QWidget.setTabOrder(before, after)
         self.set_ready(False)
         return page
 
@@ -1931,18 +2005,24 @@ class AgentPanel(QFrame):
             f"QScrollArea#scrollArea_agent_welcome {{ background: {palette['fm_list']}; border: 1px solid"
             f" {palette['fm_group_border']}; border-radius: 6px; }}"
             f"QLabel#label_agent_welcome {{ font-size: 14px; font-weight: 600; color: {palette['fm_text']}; }}"
-            f"QLabel#label_agent_welcome_text, QLabel#label_agent_welcome_hand {{ font-size: 12px; color: {muted}; }}"
+            f"QLabel#label_agent_welcome_text, QLabel#label_agent_welcome_hand, QLabel#label_agent_welcome_cloud,"
+            f" QLabel#label_agent_welcome_offer {{ font-size: 12px; color: {muted}; }}"
+            f"QLabel#label_agent_without_agent {{ font-size: 12px; font-weight: 600; color: {palette['fm_text']}; }}"
+            f"QFrame#frame_agent_welcome_line {{ background: {palette['fm_group_border']}; border: none; }}"
             f"QLabel#label_agent_try {{ font-size: 11px; font-weight: 600; color: {muted}; letter-spacing: 1px; }}"
             f"QPushButton#pushButton_agent_example {{ text-align: left; padding: 8px 10px; font-size: 13px;"
             f" border: 1px solid {palette['fm_group_border']}; border-radius: 6px; background: {palette['fm_group']};"
             f" color: {palette['fm_text']}; }}"
             f"QPushButton#pushButton_agent_example:hover {{ border-color: {palette['fm_active_border']}; }}"
-            f"QPushButton#pushButton_agent_configure {{ padding: 8px 16px; font-weight: 500; border: none;"
-            f" border-radius: 6px; background: {palette['fm_accent']}; color: {palette['fm_accent_text']}; }}"
-            f"QPushButton#pushButton_agent_setup, QPushButton#pushButton_agent_by_hand {{ padding: 8px 16px;"
+            # The one button of the welcome without a model: the primary button of the dock, in its accent colour.
+            f"QPushButton#pushButton_agent_try_cloud {{ padding: 8px 16px; font-weight: 600;"
+            f" border: 1px solid transparent; border-radius: 6px; background: {palette['fm_accent']};"
+            f" color: {palette['fm_accent_text']}; }}"
+            f"QPushButton#pushButton_agent_try_cloud:focus {{ border-color: {palette['fm_accent_text']}; }}"
+            f"QPushButton#pushButton_agent_by_hand {{ padding: 8px 16px;"
             f" border: 1px solid {palette['fm_group_border']}; border-radius: 6px; background: {palette['fm_group']};"
             f" color: {palette['fm_text']}; }}"
-            f"QPushButton#pushButton_agent_setup:hover, QPushButton#pushButton_agent_by_hand:hover"
+            f"QPushButton#pushButton_agent_by_hand:hover, QPushButton#pushButton_agent_by_hand:focus"
             f" {{ border-color: {palette['fm_active_border']}; }}"
             f"QFrame#{PANEL_NAME} QPushButton[fm_agent_action=\"true\"] {{ padding: 0; margin: 0; border: 1px solid transparent;"
             f" border-radius: 6px; background: transparent; min-width: {ACTION_BUTTON_SIZE}px;"
@@ -1966,11 +2046,17 @@ class AgentPanel(QFrame):
             f"QFrame#{PANEL_NAME} QPushButton[fm_agent_chip=\"true\"]:disabled {{ color: {muted}; background: transparent;"
             " border-color: transparent; }"
             f"QPushButton#pushButton_agent_tour, QPushButton#pushButton_agent_testers,"
-            f" QPushButton#pushButton_agent_reconfigure, QPushButton#pushButton_agent_other_ideas {{ padding: 4px 0; font-size: 12px;"
+            f" QPushButton#pushButton_agent_reconfigure, QPushButton#pushButton_agent_other_ideas,"
+            f" QPushButton#pushButton_agent_other_providers, QPushButton#pushButton_agent_setup,"
+            f" QPushButton#pushButton_agent_cloud_plans {{ padding: 4px 0; font-size: 12px;"
             f" font-weight: 500; border: none; background: transparent; color: {palette['fm_accent']}; text-align: left; }}"
             f"QPushButton#pushButton_agent_tour:hover, QPushButton#pushButton_agent_testers:hover,"
-            f" QPushButton#pushButton_agent_reconfigure:hover, QPushButton#pushButton_agent_other_ideas:hover {{ text-decoration: underline; }}"
-            f"QLabel#label_agent_welcome_note {{ font-size: 12px; color: {muted}; border: none; border-left: 2px solid"
+            f" QPushButton#pushButton_agent_reconfigure:hover, QPushButton#pushButton_agent_other_ideas:hover,"
+            f" QPushButton#pushButton_agent_other_providers:hover, QPushButton#pushButton_agent_setup:hover,"
+            f" QPushButton#pushButton_agent_cloud_plans:hover {{ text-decoration: underline; }}"
+            f"QPushButton#pushButton_agent_other_providers:focus, QPushButton#pushButton_agent_setup:focus,"
+            f" QPushButton#pushButton_agent_cloud_plans:focus {{ text-decoration: underline; }}"
+            f"QLabel#label_agent_welcome_account {{ font-size: 12px; color: {muted}; border: none; border-left: 2px solid"
             f" {palette['fm_group_border']}; padding: 0 0 0 10px; }}"
             f"QLabel#label_agent_welcome_local {{ font-size: 12px; color: {muted}; border: none; border-left: 2px solid"
             f" {palette['fm_accent']}; padding: 0 0 0 10px; }}"
@@ -2231,6 +2317,8 @@ class AgentPanel(QFrame):
         """Whether a provider is set up; ``destination`` says where the requests go, ``local`` whether its model runs
         on this computer (core/agent/local_model.py)."""
         self._ready = ready
+        if ready:  # what the account said of « Try it on this project » is over: never back when the model goes
+            self._cloud_words, self._cloud_way_out = "", ""
         if hasattr(self, "welcome_local"):
             self.welcome_local.setVisible(bool(ready and local))
         if ready:
@@ -2239,13 +2327,17 @@ class AgentPanel(QFrame):
             self.welcome_text.setText(_tr("Filter, find open data, style or map: describe it in your own words. The "
                                           "agent reads the project and shows each step. Each turn can be undone."))
         else:
-            self.welcome_title.setText(_tr("Filter your layers from a sentence"))
-            self.welcome_text.setText(_tr("The agent reads the layers of your project, writes the filters and applies "
-                                          "them. Each turn can be undone."))
+            # The welcome of the mockup when no model is set up (18/12/2026): the agent with a FilterMate Cloud account.
+            self.welcome_title.setText(_tr("The agent reads your project and builds your dashboards"))
+            self.welcome_text.setText(_tr("It finds the links between your layers, picks the right widgets and combines "
+                                          "buildings, imagery and LiDAR. It also runs processing, looks for plugins "
+                                          "and data, and prepares print layouts."))
         self.welcome_icon.setVisible(not ready)
-        self.welcome_note.setVisible(not ready)
+        self.try_button.setVisible(not ready)
+        self.cloud_note.setVisible(not ready)
         self.configure_button.setVisible(not ready)
         self.setup_button.setVisible(not ready)
+        self._say_cloud()
         self._say_by_hand()
         self.reconfigure_button.setVisible(ready)  # without a model, the button above does the same
         # Nothing can be asked before a provider is set up (mockup: Welcome board); the menu still opens the settings.
@@ -2274,9 +2366,36 @@ class AgentPanel(QFrame):
 
     def _say_by_hand(self) -> None:
         shown = self._by_hand and not self._ready
-        for widget in (getattr(self, "hand_text", None), getattr(self, "hand_button", None)):
+        for name in ("hand_line", "hand_title", "hand_text", "hand_button"):
+            widget = getattr(self, name, None)
             if widget is not None:
                 widget.setVisible(shown)
+
+    def set_cloud_offer(self, available: bool) -> None:
+        """Whether FilterMate Cloud said it offers a trial (core/agent/cloud_session.trial_units): only then does the
+        welcome without a model say « One analysis and one duo free. »."""
+        self._cloud_offer = bool(available)
+        self._say_cloud()
+
+    def set_cloud_words(self, text: str = "", way_out: str = "") -> None:
+        """What the account says under « Try it on this project » (signing in, a failure, why it cannot be used yet),
+        and where it leads: ``plans`` (the offers of the Cloud account page), ``account`` (that page, for its billing)
+        or nothing (« Build a duo by hand » is under it, and the button can be clicked again). "" says nothing."""
+        self._cloud_words = str(text or "").strip()
+        self._cloud_way_out = way_out if way_out in ("plans", "account") else ""
+        self._say_cloud()
+
+    def _say_cloud(self) -> None:
+        if not hasattr(self, "try_button"):
+            return
+        idle = not self._ready
+        self.offer_label.setVisible(idle and self._cloud_offer)
+        self.account_words.setText(breakable(self._cloud_words))
+        self.account_words.setVisible(idle and bool(self._cloud_words))
+        self.plans_button.setText(_tr("See the plans") if self._cloud_way_out == "plans" else _tr("Cloud account…"))
+        self.plans_button.setToolTip(_tr("The offers and the billing of your FilterMate Cloud account, in the agent "
+                                         "settings"))
+        self.plans_button.setVisible(idle and bool(self._cloud_way_out))
 
     def _read_facts(self) -> Facts:
         """The state of QGIS and the project now; unknown when there is no reader or it fails (a layer destroyed, a
