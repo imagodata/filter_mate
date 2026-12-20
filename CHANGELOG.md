@@ -17,6 +17,9 @@ All notable changes to FilterMate will be documented in this file.
   window"; a width set on a wide screen gives way on a smaller one. A panel deleted takes its place and its width
   along. Short of room in the banner (words on its buttons, a narrow window), its notes go on a line of their own:
   what waits for Filter is never cut away.
+- The bar a chart of a panel applied stays chosen through the next Filtrer, and its condition in the filter: a
+  pass of the panel first writes its layers without the conditions of the panel, QGIS emptied their selection,
+  the bar went from the chart and the Filtrer after took it out of the filter without a word.
 - Two custom panels of one title in one stack (made by « + », by the agent or by hand, or read with the project) say
   it at their top, « Two “Aménités” panels at the top. Merge them? », with Keep both and Merge; the menu of each
   offers « Merge with “Aménités” » as long as the other stands. Merge keeps the older panel (or the one whose menu
