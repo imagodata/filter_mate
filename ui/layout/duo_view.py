@@ -215,6 +215,21 @@ class DuoView(QObject):
         editor = getattr(self._sections._dock, "_fm_layout_editor", None)
         return editor is not None and editor.editing is True
 
+    def editing_changed(self) -> None:
+        """A layout session began or ended: the chain says again what a click on it does (``_chain_says``)."""
+        if self.on and self.chain.wanted:
+            self.chain.say(*self._chain_says())
+
+    def _waits(self, *keys: str) -> bool:
+        """A tab dragged waits for the session of a duo when it moves one of its two panels, and says so; any other
+        session lets it go, as before 18/12/2026 (``sections_changed`` follows the order)."""
+        editor = getattr(self._sections._dock, "_fm_layout_editor", None)
+        duo = editor.edited_duo() if editor is not None and self._editing() else ()
+        if not any(key in duo for key in keys if key):
+            return False
+        self._say_editing(_tr("Finish editing the layout to move the tabs."))
+        return True
+
     def _say_editing(self, words: str) -> None:
         """Why the chain or a tab does nothing now, where the user looks: by the chain, else on the message bar."""
         try:
@@ -794,22 +809,23 @@ class DuoView(QObject):
     # --- moved ------------------------------------------------------------------------------
 
     def _on_dropped_out(self, key: str, place: Any) -> None:
-        """A tab was dropped out of the dock: both its panels go, side by side with nothing left behind."""
+        """A tab was dropped out of the dock: both its panels go, side by side with nothing left behind. Not one of the
+        duo being edited (``_waits``)."""
         tab = self._tab(key)
+        if self._waits(key, *((tab.top, tab.bottom) if tab is not None else ())):
+            return
         self._sections._on_dropped_out(key, place)
         other = tab.bottom if tab is not None and key == tab.top else ""
         if other and key in self._sections.detached and self._sections.on_tab_out is not None:
             self._sections.on_tab_out(key, other)
 
     def _on_moved(self, move: list) -> None:
-        """A tab was dragged among the others: the rails take that order, the project keeps it. Not during the session
-        of a panel or of a duo, whose tabs stay where they are: it says so. The session of every panel arranges them
-        too."""
-        editor = getattr(self._sections._dock, "_fm_layout_editor", None)
-        if self._editing() and getattr(editor, "editing_host", None) is not None:
-            self._say_editing(_tr("Finish editing the layout to move the tabs."))
-            return
+        """A tab was dragged among the others: the rails take that order, the project keeps it. Not one of the duo
+        being edited (``_waits``)."""
         key, index = move
+        tab = self._tab(key)
+        if self._waits(key, *((tab.top, tab.bottom) if tab is not None else ())):
+            return
         listed = self.listed()
         if self.apart:  # the place is one among the tabs of its half
             listed = next((half for half in self.halves() if any(tab.key == key for tab in half)), listed)
@@ -832,7 +848,10 @@ class DuoView(QObject):
         return self.apart and bool(self._sections._takes_section(key, stack))
 
     def _on_dropped_in(self, key: str, index: int, stack: str = "top") -> None:
-        """The chip of a section apart was dropped on the row: it comes back."""
+        """The chip of a section apart was dropped on the row: it comes back. Not one of the duo being edited
+        (``_waits``)."""
+        if self._waits(key):
+            return
         if self.apart:
             self._sections._on_dropped_in(key, index, stack)
             if key in self._in_stacks()[0 if stack == "top" else 1]:  # a section of FilterMate keeps its own half

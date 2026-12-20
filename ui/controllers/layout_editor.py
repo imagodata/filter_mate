@@ -334,6 +334,7 @@ class LayoutEditor(QObject):
         self.session = 0  # counts the sessions: what opened one can tell it from a later one
         self._edited_hosts = set()
         self._pending_place = None  # (row, panel, index): where the row a move gives the other half of a duo goes
+        self.session_changed.connect(self._links_follow)
         self.restoring = False
         self.closed = False
         self._generation = 0
@@ -1408,6 +1409,16 @@ class LayoutEditor(QObject):
 
     def is_editing(self, host):
         return self.editing and (self.editing_host is None or self.editing_host == host or host in self._duo)
+
+    def edited_duo(self):
+        """The two panels of the session of a duo, the upper one first; () for any other session, and without one."""
+        return self._duo if self.editing else ()
+
+    def _links_follow(self):
+        """A session began or ended: the chain of the splitter says again what a click on it does."""
+        view = getattr(getattr(self.dock, "_fm_sections", None), "view", None)
+        if view is not None:
+            view.editing_changed()
 
     def duo_of(self, host):
         """The two panels of the duo ``host`` is in, the upper one first: what its pencil edits together. () for a

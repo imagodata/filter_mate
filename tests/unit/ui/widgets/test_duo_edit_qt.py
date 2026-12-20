@@ -362,6 +362,17 @@ def test_a_new_type_reads_the_layer_found_by_its_name_and_is_named_after_it(duo,
 
 # --- what links the panels waits for the session ----------------------------------------------------------------------
 
+def test_the_chain_is_told_when_a_session_begins_and_ends(duo, monkeypatch):
+    editor = duo.editor
+    told = []
+    monkeypatch.setattr(duo.dock._fm_sections, "view", types.SimpleNamespace(
+        editing_changed=lambda: told.append(editor.editing)), raising=False)
+    assert editor.begin_panel(duo.upper)
+    assert told and told[-1] is True
+    editor.finish()
+    assert told[-1] is False
+
+
 def test_parting_the_duo_ends_its_session_and_keeps_what_was_done(duo):
     editor, ctrl, state = duo.editor, duo.ctrl, duo.state
     assert editor.begin_panel(duo.upper)
