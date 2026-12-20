@@ -10,9 +10,11 @@ What it holds (decided 18/12/2026: an account of FilterMate Cloud for the agent,
 - every text wraps in a dock of 300 px, nothing is cut (screenshots at 300 px and at a usual width);
 - « Try it on this project », against a FilterMate Cloud simulated on 127.0.0.1 (the benches run with --network
   none): the sign-in of the account page (the browser is a stand-in that returns at once), the session in the QGIS
-  authentication database, FilterMate Cloud made where the requests go; an account without a subscription says so and
-  leads to the plans, nothing is sent; an active one, or one with a trial, has the duos proposed once (the request is
-  recorded here, not sent to a model);
+  authentication database; an account without a subscription says so and leads to the plans, nothing is sent and
+  where the requests go is not changed; an active one, or one with a trial, has the duos proposed once (the request is
+  recorded here, not sent to a model) and FilterMate Cloud is where the requests go from then on; the consent refused
+  in the settings (the real way of a request, up to the settings they open), the provider of before is back and the
+  welcome says why;
 - with a model set up, the welcome keeps to its requests; no exception.
 """
 import faulthandler
@@ -272,10 +274,14 @@ def main():
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Cloud)
     ORIGIN[0] = "http://127.0.0.1:" + str(server.server_port)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    sent, opened = [], []
+    sent, opened, dialogs = [], [], []
     chat.cloud_origin = lambda: ORIGIN[0]  # the address of the simulated service, as a Cloud of one's own would be
-    chat._on_send = lambda text, *args, **kwargs: sent.append(text) or True  # what the model would be asked
+    real_send = chat._on_send
+    record_send = lambda text, *args, **kwargs: sent.append(text) or True  # noqa: E731 - what the model would be asked
+    chat._on_send = record_send
     chat.open_settings = lambda tab="", **kwargs: opened.append(tab) or False
+    chat._settings_dialog = lambda tab="", source_draft=None: dialogs.append(tab) or False  # its consent refused
+    before = load_settings()
     try:
         account = chat.welcome_cloud().account()
         account.login.browser = browser
@@ -292,8 +298,9 @@ def main():
               (SERVICE["asked"], ERRORS[-1:] if ERRORS else ""))
         until(lambda: panel.plans_button.isVisible(), 10)
         values = load_settings()
-        check("FilterMate Cloud is where the requests go", values.preset == "filtermate_cloud"
-              and values.target == ORIGIN[0] and bool(values.model), (values.preset, values.target, values.model))
+        check("nothing sent: where the requests go is not changed", (values.preset, values.model, values.base_url)
+              == (before.preset, before.model, before.base_url) and not panel._ready,
+              (values.preset, values.target, values.model))
         check("no subscription: the words of the account page", tr(
             "Connected. Choose an offer to activate the hosted agent.") in panel.account_words.text()
             and "bench@example.test" in panel.account_words.text(), panel.account_words.text())
@@ -317,12 +324,31 @@ def main():
 
         SERVICE["profile"] = {"email": "bench@example.test", "subscription_status": "active", "plan": "essential",
                               "remaining_units": 12}
+        chat._on_send = real_send  # the real way of a request: the settings ask for the consent, refused here
+        QTest.mouseClick(panel.try_button, Qt.MouseButton.LeftButton)
+        settle(300)
+        chat._on_send = record_send
+        values = load_settings()
+        check("the consent refused: the settings were asked once, nothing sent", dialogs == [""] and sent == []
+              and not chat.chat_busy(), (dialogs, sent))
+        check("and the provider of before is back", (values.preset, values.model, values.base_url)
+              == (before.preset, before.model, before.base_url) and not panel._ready,
+              (values.preset, values.target, values.model))
+        refused = QCoreApplication.translate("AgentChat",
+                                             "Choose a model and agree to send your data to use the agent.")
+        check("the welcome says why", panel.account_words.isVisible()
+              and panel.account_words.text().replace("\u200b", "") == refused, panel.account_words.text())
+        shot("04_consent_refused.png")
+
         asked = len(SERVICE["asked"])
         QTest.mouseClick(panel.try_button, Qt.MouseButton.LeftButton)
         settle(300)
         request = tr("Read this project and propose the dashboards that fit it")
         check("an active account: the duos are asked once", sent == [request], sent)
         check("after reading the account once", SERVICE["asked"][asked:] == ["/v1/me"], SERVICE["asked"][asked:])
+        values = load_settings()
+        check("sent: FilterMate Cloud is where the requests go", values.preset == "filtermate_cloud"
+              and values.target == ORIGIN[0] and bool(values.model), (values.preset, values.target, values.model))
 
         SERVICE["profile"] = {"email": "bench@example.test", "subscription_status": "none",
                               "checkout_available": True, "trial_units": 25}
@@ -331,7 +357,7 @@ def main():
         check("a trial in the profile: said, and the duos asked", panel.offer_label.isVisible()
               and panel.offer_label.text() == tr("One analysis and one duo free.") and sent == [request, request],
               (panel.offer_label.isVisible(), sent))
-        shot("04_trial_offered.png")
+        shot("05_trial_offered.png")
     finally:
         server.shutdown()
         server.server_close()
@@ -342,7 +368,7 @@ def main():
           and not panel.cloud_note.isVisible() and not panel.offer_label.isVisible()
           and not panel.configure_button.isVisible() and not panel.hand_button.isVisible()
           and panel.welcome_title.text() == tr("What should the agent do?"))
-    shot("05_welcome_with_a_model.png")
+    shot("06_welcome_with_a_model.png")
     panel.set_ready(False)
     settle(200)
     check("no exception", not ERRORS, ERRORS[:2])
