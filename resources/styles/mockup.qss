@@ -1591,21 +1591,15 @@
     padding: 3px 10px;
 }
 /* As wide as the gap: not the margins of the handles of the dock (default.qss), 60 px across. */
-#dockWidgetContents QSplitter#splitter_panels_window::handle,
-#dockWidgetContents QSplitter#splitter_panels_window_zones::handle,
-#dockWidgetContents QSplitter#splitter_panels_window_zones_map::handle {
+#dockWidgetContents QSplitter#splitter_panels_window::handle {
     background-color: transparent;
     width: 6px;
     margin: 0px;
 }
-#dockWidgetContents QSplitter#splitter_panels_window::handle:hover,
-#dockWidgetContents QSplitter#splitter_panels_window_zones::handle:hover,
-#dockWidgetContents QSplitter#splitter_panels_window_zones_map::handle:hover {
+#dockWidgetContents QSplitter#splitter_panels_window::handle:hover {
     background-color: {fm_active};
 }
-#dockWidgetContents QSplitter#splitter_panels_window::handle:pressed,
-#dockWidgetContents QSplitter#splitter_panels_window_zones::handle:pressed,
-#dockWidgetContents QSplitter#splitter_panels_window_zones_map::handle:pressed {
+#dockWidgetContents QSplitter#splitter_panels_window::handle:pressed {
     background-color: {fm_active_border};
 }
 
