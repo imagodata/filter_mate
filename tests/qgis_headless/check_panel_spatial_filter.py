@@ -14,8 +14,9 @@ runs on main too); with ``FM_PG`` (as
 Per store (GeoPackage, SpatiaLite, PostGIS when given), three layers: POP (two squares), MRO (small squares in
 them), BAT (the targets of check_native_entry.py and buildings in the MRO):
 
-1. A pass with two targets (the engine's parallel workers) writes no row of FILTERING's history, FILTERING's Undo
-   then does nothing to the panel's layers, and FILTERING's Filter, Unfilter and Reset wait while a pass runs.
+1. A pass with two targets (the engine's parallel workers) writes no row of FILTERING's history, and FILTERING's
+   Filter, Unfilter and Reset wait while a pass runs. The filters of the dock and of the panels are one history
+   (2026-12-18): FILTERING's Undo then takes the pass back, every layer as before it, and its Redo gives it back.
 2. Parity: the west square, Intersect and a buffer of 200 m through FILTERING (the dock) then through a panel: the
    same features on the source and the targets; FILTERING's widgets and PROJECT_LAYERS unchanged.
 3. A field condition on BAT then a spatial filter of BAT: with the combination « — » the spatial filter replaces
@@ -177,6 +178,12 @@ def names(name):
 
 def subsets(*layer_names):
     return {name: layer(name).subsetString() for name in layer_names}
+
+
+def changed(expected, now):
+    """The layers whose filter is not the one expected, both cut short: what a failed check shows of them."""
+    return {name: (expected.get(name, '')[:80], now.get(name, '')[:80]) for name in sorted(set(expected) | set(now))
+            if expected.get(name) != now.get(name)}
 
 
 def tasks_idle():
@@ -517,6 +524,7 @@ def store_steps(label, pop, mro, bat):
         clean()
         yield settled(1.0)
         before_rows = history_rows(everything)
+        before = subsets(*everything)
         panel_id = panel('History ' + label, [spatial(pop, [mro, bat], ['west'], buffer_value=BUFFER)])
         yield settled(1.0)
         tasks_before = dict(app().appTasks)
@@ -539,10 +547,16 @@ def store_steps(label, pop, mro, bat):
         check(f'{label}: no row of FILTERING\'s history from the pass', after_rows == before_rows,
               (before_rows, after_rows))
         held = subsets(*everything)
+        steps = undo_steps(panel_id)
         yield from pick(pop)
-        yield from dock_task('undo')
-        check(f'{label}: FILTERING\'s Undo after a pass does nothing to the panel\'s layers', subsets(*everything) == held,
-              (held, subsets(*everything)))
+        # One history (2026-12-18, n° 9): the newest step is the panel's pass, FILTERING's Undo takes it
+        yield from dock_task('undo', lambda: over() and undo_steps(panel_id) == steps - 1)
+        check(f'{label}: FILTERING\'s Undo takes the pass back (one history): every layer as before the pass',
+              subsets(*everything) == before and undo_steps(panel_id) == steps - 1,
+              (changed(before, subsets(*everything)), undo_steps(panel_id), steps))
+        yield from dock_task('redo', lambda: over() and undo_steps(panel_id) == steps)
+        check(f'{label}: FILTERING\'s Redo gives the pass back', subsets(*everything) == held
+              and undo_steps(panel_id) == steps, (changed(held, subsets(*everything)), undo_steps(panel_id), steps))
         run(panel_id, 'unfilter')
         yield settled(1.0, over)
         remove(panel_id)

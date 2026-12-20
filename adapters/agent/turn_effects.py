@@ -29,6 +29,11 @@ Kept as plain tuples in the operation of the turn, so undo and redo reach them w
   that made, changed or removed one or a widget of one (``MODULE_TOOLS``): undone, each panel the turn changed goes back
   to what it was, unless the user changed it since (then a panel the turn made or removed stays as it is too: a split
   moved widgets between them);
+* ``("direct", "", before, after)``: « Filter directly » of the dock (``adapters/modules/store.direct``), on or off, a
+  turn whose create_module or set_module asked it (``auto``): one option for every panel, kept beside them in the
+  project. Applied after the panels, undone or again (the option writes them too), once for several steps, only while
+  it is as the turn left it, and without a pass in the middle of the undo; the panels are compared without the ``auto``
+  the option writes on each of them;
 * ``("favorite", "", data, "", name)``: a favorite the turn made (save_favorite), as the dict of its fields: undone, it
   goes (unless changed since); applied again, it comes back with its id;
 * ``("recipes", "", before, after)``: the recipes kept in the project (``core/agent/recipes.py``), as JSON;
@@ -234,6 +239,16 @@ def _themes_label() -> str:
 def _modules_label() -> str:
     from qgis.PyQt.QtCore import QCoreApplication
     return QCoreApplication.translate("Modules", "Custom panels")
+
+
+def _without_auto(tab: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """A panel as the user made it: ``auto`` is what « Filter directly » of the dock writes on each of them."""
+    return None if tab is None else {key: value for key, value in tab.items() if key != "auto"}
+
+
+def _direct_label() -> str:
+    from qgis.PyQt.QtCore import QCoreApplication
+    return QCoreApplication.translate("Modules", "Filter directly")
 
 
 def _recipes_label() -> str:
@@ -493,6 +508,7 @@ class EffectsRecorder:
         self._styles: Dict[str, str] = {}
         self._notes: Optional[Tuple[str, ...]] = None
         self._modules: Optional[str] = None
+        self._direct: Optional[bool] = None  # « Filter directly » before the first call that asked it (``auto``)
         # The ids of the favorites when the save_favorite under way began, and those that came during such calls.
         self._favorite_call: Optional[Set[str]] = None
         self._favorites: Optional[Set[str]] = None
@@ -556,6 +572,12 @@ class EffectsRecorder:
                 if not writable(project):
                     raise ValueError("The custom tabs use a newer format.")
                 self._modules = dumps(read_modules(project))
+            if self._direct is None and name in ("create_module", "set_module") \
+                    and isinstance(arguments.get("auto"), bool):
+                # Only a call that asks it: in a project of before the option is read from the panels, and a panel
+                # removed or made would seem to change it
+                from ..modules.store import direct
+                self._direct = direct(project)
             if name == "remove_layers":
                 for reference in _listed(arguments.get("layers")):
                     layer = _resolve(project, reference)
@@ -943,6 +965,11 @@ class EffectsRecorder:
             after_modules = dumps(read_modules(project))
             if after_modules != self._modules:
                 effects.append(("modules", "", self._modules, after_modules))
+        if self._direct is not None:
+            from ..modules.store import direct
+            after_direct = direct(project)
+            if after_direct != self._direct:
+                effects.append(("direct", "", self._direct, after_direct))
         if self._recipes is not None:
             from .recipes_store import read_recipes
             from ...core.agent.recipes import dumps as recipes_dumps
@@ -1126,7 +1153,13 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
     done: List[str] = []
     left: List[str] = []
     leaving = {effect[1] for effect in effects if takes_away(effect, undo) and effect[1] not in keep}
-    for effect in (reversed(effects) if undo else effects):
+    ordered = [effect for effect in (reversed(effects) if undo else effects) if effect[0] != "direct"]
+    # « Filter directly » writes the panels too: after them, whichever way (their own effect checks what they hold),
+    # and once for the steps that changed it, from what the first found to what the last left
+    directs = [effect for effect in effects if effect[0] == "direct"]
+    if directs and directs[0][2] != directs[-1][3]:
+        ordered.append(("direct", "", directs[0][2], directs[-1][3]))
+    for effect in ordered:
         kind, layer_id = effect[0], effect[1]
         if presence is not None and (kind in ("added", "removed")) != presence:
             continue
@@ -1312,10 +1345,10 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
                 changes, theirs = [], False
                 for module_id in dict.fromkeys([tab["id"] for tab in expected + desired]):
                     before, after = by_expected.get(module_id), by_desired.get(module_id)
-                    if before == after:
+                    if _without_auto(before) == _without_auto(after):
                         continue
                     now = next((tab for tab in current if tab["id"] == module_id), None)
-                    if now != before and now != after:
+                    if _without_auto(now) != _without_auto(before) and _without_auto(now) != _without_auto(after):
                         left.append((now or before or after)["title"])
                         theirs = True
                         continue
@@ -1338,6 +1371,25 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
                 if controller is not None:
                     controller.reload()
                 done.append(label)
+            elif kind == "direct":
+                from ..modules import store
+                from ...core.modules import model
+                from ..public_api.panel_options import running_dock
+                label, wanted = _direct_label(), effect[2] if undo else effect[3]
+                if store.direct(project) != (effect[3] if undo else effect[2]):
+                    left.append(label)  # set by the user since: theirs
+                    continue
+                controller = getattr(running_dock(), "_fm_modules", None)
+                try:
+                    if controller is not None:
+                        # As its entry in a menu, the panels follow it; but what waits keeps waiting
+                        controller.set_direct(wanted, quiet=True)
+                    elif store.writable(project):
+                        store.set_direct(wanted, project)
+                except (model.ModuleError, RuntimeError):  # a pass running, a layout edited, a dock going away
+                    pass
+                # A dock still loading the panels takes nothing: said as left
+                (done if store.direct(project) == wanted else left).append(label)
             elif kind == "widgets":
                 # The dashboard of AGENT is a custom panel since 2026-12-13: what its widgets did is not taken back
                 # nor said, the filters and the rest of the turn are (an old turn still undoes).
@@ -1421,10 +1473,10 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
             logger.debug("Agent undo: %s of %s not applied", kind, layer_id, exc_info=True)
             left.append(layer_id or kind)
         except Exception:  # noqa: BLE001 - one effect that fails must not stop the others
-            if kind not in ("modules", "favorite"):
+            if kind not in ("modules", "favorite", "direct"):
                 raise
             logger.warning("Agent undo: %s not put back", kind, exc_info=True)
-            left.append(_modules_label() if kind == "modules" else effect[4])
+            left.append(_modules_label() if kind == "modules" else _direct_label() if kind == "direct" else effect[4])
     label = _settings_label()  # one settings effect per step: their label once
     return _once(done, label), _once(left, label)
 

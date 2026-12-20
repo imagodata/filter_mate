@@ -4,8 +4,12 @@
 The lists of EXPLORING read the active layer, its filter included: once it is filtered, everything they offer is already
 shown, and there is nothing left to add. While « Add » is the word of the layer, they read a copy of it without its
 filter (``adapters/qgis/whole_layer.py``), where the features have the same ids; so do the readings of what is chosen
-there. The engines already read the whole layer for the choice of an « Add ». With the three other words nothing is read
-otherwise than before.
+there. The engines already read the whole layer for the choice of an « Add » or a « Replace ».
+
+« Replace » reads the whole layer too while « Filter directly » is on (``store.direct``): each choice is the filter then,
+and after the first one the lists offered only the feature it left, and NULL; another one could be chosen only after
+Unfilter (the bench of 20/12/2026). Without the option, and with « Refine » and « Exclude », nothing is read otherwise
+than before: the lists show what the filter left, to explore it.
 
 Not for a web service, which would be asked for everything, nor for a layer being edited: its copy is what is saved.
 """
@@ -17,6 +21,7 @@ from typing import Any, Dict, Optional, Tuple
 from qgis.core import QgsProject, QgsVectorLayer
 from qgis.PyQt.QtCore import QObject, QTimer
 
+from ...adapters.modules import store
 from ...adapters.qgis.whole_layer import shows, whole_copy
 from ...infrastructure.utils import is_layer_valid
 from ..widgets.custom_widgets import clear_feature_picker_feature, feature_picker_is_empty
@@ -63,10 +68,11 @@ class WholeChoices(QObject):
     # --- what is read ---------------------------------------------------------------------------
 
     def adds(self, layer: Any) -> bool:
-        """« Add » is the word of ``layer``."""
+        """The word of ``layer`` may take what its filter hides: « Add », or « Replace » while each choice filters."""
         props = self._dock.PROJECT_LAYERS.get(layer.id(), {}).get("filtering", {})
-        return props.get("has_combine_operator") is True \
-            and self._dock._combine_operator_to_index(props.get("source_layer_combine_operator")) == ADD
+        if props.get("has_combine_operator") is not True:
+            return store.direct()
+        return self._dock._combine_operator_to_index(props.get("source_layer_combine_operator")) == ADD
 
     def wanted(self, layer: Any) -> bool:
         from ...adapters.qgis.source_capability_probe import counts_cheaply

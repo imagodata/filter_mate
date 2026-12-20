@@ -344,7 +344,7 @@ class TargetCounts(QObject):
                     # The layer read without its filter is its bare source: neither its joins nor its virtual fields.
                     return None
                 # The features that filter the other layers are read where the dock reads them: in the whole layer
-                # for « Add » alone (``WholeChoices.of``); the three other words read what is shown.
+                # for « Add », and « Replace » while each choice filters (``WholeChoices.of``); else what is shown.
                 return Choice(("custom", text, everywhere), request=request, whole=whole,
                               read_from=whole if everywhere else None,
                               without=reads.read_request(layer, f"NOT ({text})"))
@@ -482,6 +482,14 @@ class TargetCounts(QObject):
         layers = [QgsProject.instance().mapLayer(layer_id) for layer_id in self._found]
         shown = list(self._native.shown.of([layer for layer in layers if layer is not None]).values())
         return _tr("{count} kept").format(count=number(sum(shown))) if shown and None not in shown else ""
+
+    def none(self) -> bool:
+        """The choice waits for Filter and keeps nothing in the layers to filter: each of them counted, none matching.
+        Filter would leave them empty (seen on 20/12/2026: points chosen, buildings and roads to filter, at 0 m)."""
+        if self._key is None or self._answered != self._key or not self._found or not self.pending():
+            return False  # the numbers of a choice of before answer nothing of this one
+        counts = [match.count for match in self._found.values()]
+        return None not in counts and sum(counts) == 0
 
     def outcomes(self) -> Dict[str, List[Tuple[str, int, int]]]:
         """``{word: [(name of a layer, the features it shows, those it would show)]}``, the active layer first.

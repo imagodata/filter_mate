@@ -16,6 +16,42 @@ All notable changes to FilterMate will be documented in this file.
   click. A key of one's own and Ollama stay, behind the link « Other ways to connect… » beside « Set up FilterMate, no
   model needed »; « Without the agent » closes the welcome: filter, explore, export and build the panels by hand, free,
   no account. From a dock of 300 px every text wraps, an e-mail address too.
+- A panel of widgets above FILTERING, in the place of EXPLORING, is one or two gestures away. The menu of a
+  panel starts with « Open with FILTERING » (above) or « Place above FILTERING » (below: it goes up and is
+  linked at once, in one step, refused while a panel works). The dialog that creates a panel says where it
+  goes under « Start with »: started as EXPLORING, at the top with FILTERING below (below as before when
+  FILTERING is turned off). « + » has a form « Above FILTERING », checked for an offer around a layer: one
+  panel is made, and FILTERING is set as the offer said (its layers to filter ticked, the relation, the
+  distance read from the data); the panel says so when it could not be set.
+- Linked by « Opens with › FILTERING », FILTERING took its short form only at the first choice, and kept the
+  layer that happened to be active as its source: a layer to filter ticked meanwhile was lost at that choice.
+  It takes its short form at once, the relation and the distance in the band, and the layer of the panel as its
+  source: when the panel opens with it, and at its first widget, whoever writes it; a widget more leaves the
+  source where it is. What happens to be selected in that layer on the map is not taken as a choice of the
+  panel.
+- In the band above FILTERING: the relation is said in the language of QGIS (« Intersecte »), in its list too,
+  which keeps its names; when what is chosen matches nothing without a distance (« → 0 matching »: points
+  seldom touch the buildings beside them, and Filter emptied those layers), a link « try 150 m » sets the
+  distance the data suggest (for points, on a layer counted at once: not for polygons nor a layer of a
+  server); after Unfilter, which frees the active layer, the band says the layers that still hold the filter
+  Filter left on them (« 247 of 300 Buildings kept + 1 layer ») instead of « Nothing chosen: everything is
+  shown », and its link frees them, and no filter set otherwise (nor one a layer held before Filter).
+- After Undo, Unfilter or « Clear », the band said « Nothing chosen » while EXPLORING, behind the panel, held
+  the features of before: Filter filtered by them all the same. What is no longer selected, and no longer
+  chosen in the panel it came from, is taken back from EXPLORING and FILTERING.
+- The key of a folded card of FILTERING stays in front of its band: it went up against the key before it, 9 px
+  above its band, or 56 px with the card before it left open.
+- Undoing a turn of the agent that ticked or unticked « Filter directly » (asked as `auto` of a panel) puts the
+  option back as it was, after the panels, unless it was set again since; applied again, the turn sets it again. No
+  pass starts in the middle of the undo. The panels of a turn are no longer kept as « changed since » because the
+  option was ticked in between: the `auto` it writes on each of them is not a change of theirs.
+- With « Filter directly » on and « Replace » in FILTERING, the lists of EXPLORING offer every feature of the layer
+  after a choice filtered it, not only the one it left (and NULL): another feature chosen takes the place of the
+  first one at once, without Unfilter (« Several » reads the layer the same way). As for « Add », they read the layer
+  without its filter; with the option off, and with « Refine » or « Exclude », they show what the filter left, as
+  before. In a GeoPackage, the copy they read no longer keeps the layer from counting its features: it was a clone,
+  and while it lived the layer said « -1 » after each filter (« Add » did it too); it is now opened on the source
+  without the filter, with the joins, virtual fields, aliases and widgets of the layer.
 - The session of a duo, after its review: "Change to" greys a type another widget of the panel filters already, and
   says a refusal in words; the new widget reads the layer found by its name, keeps a name the user wrote, and stands
   beside its card when it would enter its lists from one end of it (in the middle of the card it stays: a card is

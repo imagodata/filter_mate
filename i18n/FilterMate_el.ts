@@ -10645,6 +10645,16 @@ Turn the MCP server on?</source>
         <translation>Τα άλλα επίπεδα που μετρήθηκαν</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="521"/>
+        <source>try {metres} m</source>
+        <translation>δοκιμή {metres} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="523"/>
+        <source>Nothing matches without a distance. Set it to {metres} m, about twice the distance between the features of the layer.</source>
+        <translation>Τίποτα δεν αντιστοιχεί χωρίς απόσταση. Ορίστε την σε {metres} m, περίπου διπλάσια από την απόσταση μεταξύ των οντοτήτων του επιπέδου.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="251"/>
         <source>Remove the filter of this layer</source>
         <translation>Αφαίρεση του φίλτρου αυτού του επιπέδου</translation>
@@ -16662,6 +16672,31 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Ανοίγει με</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1490"/>
+        <source>Open with {}</source>
+        <translation>Άνοιγμα με {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1490"/>
+        <source>Place above {}</source>
+        <translation>Τοποθέτηση πάνω από {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="222"/>
+        <source>At the top, with FILTERING below.</source>
+        <translation>Πάνω, με FILTERING από κάτω.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="223"/>
+        <source>At the top.</source>
+        <translation>Πάνω.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="223"/>
+        <source>At the bottom.</source>
+        <translation>Κάτω.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Κανένα άλλο πάνελ</translation>
@@ -21521,6 +21556,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="58"/>
         <source>Duo: opens and filters together</source>
         <translation>Ντουέτο: ανοίγουν και φιλτράρουν μαζί</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Above FILTERING: it filters the layers around</source>
+        <translation>Πάνω από FILTERING: φιλτράρει τα γύρω επίπεδα</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="169"/>
+        <source>FILTERING filters {layers} within {metres} m</source>
+        <translation>FILTERING φιλτράρει {layers} σε απόσταση έως {metres} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="257"/>
+        <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
+        <translation>Δεν ήταν δυνατή η ρύθμιση του FILTERING για αυτό το πάνελ: επιλέξτε τα επίπεδα προς φιλτράρισμα.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="59"/>

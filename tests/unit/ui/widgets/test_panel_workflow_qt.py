@@ -6,7 +6,7 @@ from unittest.mock import Mock
 import pytest
 
 from .test_module_tab_qt import (  # noqa: F401 - host, layout_editor and real_qt are fixtures
-    BINDING, PKG, QtCore, QtWidgets, host, layout_editor, model, real_qt,
+    BINDING, PKG, QtCore, QtWidgets, View, host, layout_editor, model, real_qt,
 )
 
 pytestmark = pytest.mark.unit
@@ -342,17 +342,27 @@ def test_the_icons_are_a_grid_of_pictures_with_one_of_each_pair():
 
 def test_the_creation_dialog_asks_a_title_a_model_and_an_icon(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
+    # A dock without its row of tabs has no place above FILTERING to offer (a panel linked to it filters by itself
+    # there): the panel goes below, as before 20/12/2026
+    plain = ctrl.edit_module()
+    assert plain.where.text() == "At the bottom."
+    plain.reject()
+    ctrl._view = View()
     dialog = ctrl.edit_module()
     save = dialog.buttons.button(QtWidgets.QDialogButtonBox.StandardButton.Save)
     fields = [dialog.form.itemAt(row, QtWidgets.QFormLayout.ItemRole.FieldRole).widget()
               for row in range(dialog.form.rowCount())]
-    assert fields == [dialog.title, dialog.source, dialog.icon]
+    assert fields == [dialog.title, dialog.source, dialog.where, dialog.icon]  # where it goes: said, not asked
     assert [dialog.source.itemData(n) for n in range(dialog.source.count())] == ["__groups__", "__rows__", "m1"]
+    # As EXPLORING it stands above and opens with FILTERING (asked on 20/12/2026); as FILTERING, below, as before
+    assert dialog.source.currentData() == "__groups__" and dialog.where.text() == "At the top, with FILTERING below."
+    described = dialog.description()
+    assert (described["place"], described["mate"], described["layout"]) == ("top", "filtering", "groups")
     assert dialog.widget_editor.isHidden() and dialog.fields_area.isHidden() and not save.isEnabled()
     dialog.title.setText("Réseau")
     assert save.isEnabled()
     dialog.source.setCurrentIndex(dialog.source.findData("__rows__"))
-    assert dialog.icon.select("layers.png")
+    assert dialog.icon.select("layers.png") and dialog.where.text() == "At the bottom."
     assert dialog.description() == dict(title="Réseau", source_id="", icon="layers.png", place="bottom",
                                         layout="rows", widget=None)
     dialog.submitted.emit()
@@ -575,12 +585,16 @@ def test_the_chip_of_a_custom_panel_places_it_and_leads_to_its_session(layout_ed
     # Deleted from its chip too, not only from its bar; « Opens with » says the panel it makes a duo with, and
     # « Filter directly » whether a choice filters at once.
     placed = ["action_section_move", "action_section_delete", "action_section_mates", "action_panel_direct"]
-    assert _chip_menu(dock, "module_m1") == ["action_section_edit_layout"] + placed
+    # First, the one entry that puts it above FILTERING (20/12/2026); not while its own session is open
+    above = ["action_panel_above_filtering"]
+    assert _chip_menu(dock, "module_m1") == ["action_section_edit_layout"] + placed  # no row of tabs: no duo to offer
+    ctrl._view = View()
+    assert _chip_menu(dock, "module_m1") == above + ["action_section_edit_layout"] + placed
     assert editor.begin_panel("module_m1")
     assert _chip_menu(dock, "module_m1") == ["action_section_edit_done", "action_section_edit_discard"] + placed
     editor.finish()
     assert editor.begin_panel("filtering")  # the session of another panel: this one can still have its own
-    assert _chip_menu(dock, "module_m1") == ["action_section_edit_layout"] + placed
+    assert _chip_menu(dock, "module_m1") == above + ["action_section_edit_layout"] + placed
 
 
 def test_the_chip_keeps_the_commands_of_its_panel_where_no_bar_can_offer_them(layout_editor, monkeypatch):
@@ -588,6 +602,7 @@ def test_the_chip_keeps_the_commands_of_its_panel_where_no_bar_can_offer_them(la
     editor, ctrl, state, project, dock, entries = layout_editor
     properties = ["action_section_move", "action_section_rename", "action_section_duplicate", "action_section_delete",
                   "action_section_mates", "action_panel_direct"]
+    ctrl._view = View()  # the dock has its row of tabs: a panel can stand above FILTERING
     assert editor.begin()  # every panel: the bar has no menu of a panel
     assert editor.panel_menu() is None
     assert _chip_menu(dock, "module_m1") == ["action_section_edit_done", "action_section_edit_discard"] + properties
@@ -597,7 +612,7 @@ def test_the_chip_keeps_the_commands_of_its_panel_where_no_bar_can_offer_them(la
     monkeypatch.setattr(feedback, "show_warning", lambda *args, **more: None)
     assert not editor.begin_panel("module_m1")
     # No copy there: it would be edited in a session that cannot be had.
-    assert _chip_menu(dock, "module_m1") == ["action_section_edit_layout"] + [
+    assert _chip_menu(dock, "module_m1") == ["action_panel_above_filtering", "action_section_edit_layout"] + [
         name for name in properties if name != "action_section_duplicate"]
 
 

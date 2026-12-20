@@ -14,6 +14,7 @@ from qgis.core import QgsProject, QgsRelation
 
 from ...core.modules import model, profile, ready_duos
 from ...core.modules.apply_plan import settings
+from ...core.modules.duos import FILTERING
 from ...core.modules.errors import WidgetError
 from ...core.modules.facets import Link
 from . import links
@@ -315,14 +316,43 @@ def _filled(candidates: List[Dict[str, Any]], name: str, widgets: Sequence[Dict[
     return candidates, made
 
 
+def native_settings(duos: Sequence[ready_duos.Duo], made: Sequence[Dict[str, Any]],
+                    project: Any = None) -> List[Dict[str, Any]]:
+    """What FILTERING is set to under the panels of ``duos`` made ``ABOVE``, as ``panel_options.set_layer_options``
+    takes it: for the layer chosen in each upper panel, the layers to filter, the relation and the distance its lower
+    panel would have filtered by. The first duo of a layer says it; a duo FILTERING cannot stand for says nothing.
+
+    Args:
+        made: The panels ``panels`` made of them: a duo it left out (no widget its layer could have) has no panel
+            above FILTERING, and the options of its layer stay as the user has them. A layer to filter the project
+            no longer has is left out, and with none left nothing is set.
+    """
+    project = QgsProject.instance() if project is None else project
+    read = {row.get("layer_id") for module in made if module.get("duo") == FILTERING
+            for row in model.widget_rows(module["rows"])}
+    found: Dict[str, Dict[str, Any]] = {}
+    for duo in duos:
+        native = ready_duos.native_filter(duo)
+        if native is None or native["layer"] not in read:
+            continue
+        targets = [layer_id for layer_id in native["targets"] if project.mapLayer(layer_id) is not None]
+        if targets:
+            found.setdefault(native["layer"], dict(native, targets=targets))
+    return [dict(layer=layer, filtering=dict(layers_to_filter=native["targets"],
+                                             geometric_predicates=native["predicates"],
+                                             buffer_value=native["metres"]))
+            for layer, native in found.items()]
+
+
 def panels(modules: Sequence[Dict[str, Any]], duos: Sequence[ready_duos.Duo], words: Callable[[str], str] = str,
            project: Any = None, form: str = ready_duos.DUO) -> Tuple[List[Dict[str, Any]], List[str]]:
     """``modules`` with the panels of ``duos``; then the id of the first panel of each: the upper one, or the only one.
 
     Args:
-        form: ``DUO`` (also for a form that is none of the three), each pair opens and filters together; ``APART``,
+        form: ``DUO`` (also for a form that is none of them), each pair opens and filters together; ``APART``,
             the same two panels, one above and one below, each chosen on its own; ``SINGLE``, their widgets in one
-            panel, what is chosen first.
+            panel, what is chosen first; ``ABOVE``, the upper panel alone, which opens with FILTERING
+            (``native_settings`` says what FILTERING is then set to): a duo FILTERING cannot stand for is made a duo.
 
     Raises:
         model.ModuleError: No room for them, or no widget could be made.
@@ -332,7 +362,9 @@ def panels(modules: Sequence[Dict[str, Any]], duos: Sequence[ready_duos.Duo], wo
     candidates, uppers = list(modules), []
     for duo in duos:
         kept, ids, whole = candidates, [], True
+        above = form == ready_duos.ABOVE and ready_duos.native_filter(duo) is not None
         parts = ((("bottom", (duo.above, duo.below)),) if form == ready_duos.SINGLE
+                 else (("top", (duo.above,)),) if above
                  else (("bottom", (duo.below,)), ("top", (duo.above,))))
         for place, groups in parts:
             module = model.make_module(kept, duo.named(words), place)
@@ -344,7 +376,9 @@ def panels(modules: Sequence[Dict[str, Any]], duos: Sequence[ready_duos.Duo], wo
             ids.append(module["id"])
         if not whole:
             continue
-        if form == ready_duos.DUO:
+        if above:
+            kept = model.with_duo(kept, ids[0], FILTERING)
+        elif form in (ready_duos.DUO, ready_duos.ABOVE):
             kept = model.with_duo(kept, ids[1], ids[0])
         else:
             for name in ids:

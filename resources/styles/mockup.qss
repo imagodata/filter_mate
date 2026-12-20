@@ -1277,6 +1277,7 @@
 }
 #dockWidgetContents QPushButton#pushButton_criteria_clear,
 #dockWidgetContents QPushButton#pushButton_criteria_layers,
+#dockWidgetContents QPushButton#pushButton_criteria_nearer,
 #dockWidgetContents QPushButton#pushButton_selection_strip_link {
     background-color: transparent;
     border-color: transparent;
@@ -1285,6 +1286,7 @@
 }
 #dockWidgetContents QPushButton#pushButton_criteria_clear:hover,
 #dockWidgetContents QPushButton#pushButton_criteria_layers:hover,
+#dockWidgetContents QPushButton#pushButton_criteria_nearer:hover,
 #dockWidgetContents QPushButton#pushButton_selection_strip_link:hover {
     text-decoration: underline;
 }

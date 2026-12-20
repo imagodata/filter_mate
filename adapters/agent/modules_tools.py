@@ -7,7 +7,7 @@ from ...core.modules.similar_objects import LEAST, MOST, NEAR
 from ...core.modules import duos, kinds, model, profile, split, twins
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
-from ...core.modules.ready_duos import DUO, FORMS, SINGLE, explained, there
+from ...core.modules.ready_duos import ABOVE, DUO, FORMS, SINGLE, explained, there
 from ..modules import rows, runner, store, twins_store
 
 logger = logging.getLogger("FilterMate.agent")
@@ -300,7 +300,8 @@ class ModuleTools:
         """
         from ..modules import ready_duos
         modules = self._modules()
-        form = form if form in FORMS else DUO
+        # « Above FILTERING » is of the page « + », which sets FILTERING for it: a duo here
+        form = form if form in FORMS and form != ABOVE else DUO
         if any(not offer_layers(offer) <= set(layer_ids) for offer in offers):
             raise ToolFailure(PROPOSALS_STALE)
         chosen = []

@@ -13,6 +13,8 @@ from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton,
                                  QRadioButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget)
 
+from ...core.modules.ready_duos import ABOVE
+
 NAME_MOST = 96  # px: the name of a duo beside what it holds; longer ones wrap
 
 
@@ -36,6 +38,7 @@ class OfferCard(QFrame):
 
     chosen = pyqtSignal()
     changed = pyqtSignal()  # what « Add » would make
+    native = ""  # what FILTERING does under its upper panel made above it; "" when it cannot stand for the lower one
 
     def __init__(self, name: str, why: str, duos: Sequence[Sequence[str]], link: str, parent: Any = None,
                  plain: Sequence[Sequence[str]] = ()) -> None:
@@ -170,6 +173,12 @@ class ReadyDuosPage(QFrame):
         self._form_lines.setContentsMargins(0, 0, 0, 0)
         self._form_lines.setSpacing(4)
         column.addLayout(self._form_lines)
+        self._form_picked = False  # a form clicked stays, whatever the offer chosen after
+        # What FILTERING does under the panel, while « Above FILTERING » is the form
+        self.form_note = _label("", self._body, muted=True)
+        self.form_note.setObjectName("label_ready_duos_form_note")
+        self.form_note.hide()
+        column.addWidget(self.form_note)
         self.add = QPushButton(_tr("Add"), self._body)
         self.add.setObjectName("pushButton_ready_duos_add")
         self.add.setProperty("fm_main", "true")
@@ -221,11 +230,36 @@ class ReadyDuosPage(QFrame):
             radio.setCursor(Qt.CursorShape.PointingHandCursor)
             # A long sentence of another language is cut, it does not widen the dock
             radio.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+            radio.clicked.connect(lambda _checked=False: self._form_clicked())
+            radio.toggled.connect(lambda _on=False: self._say_form())
             self._forms.addButton(radio)
             self._form_lines.addWidget(radio)
             self.forms.append(radio)
-        if self.forms:
-            self.forms[0].setChecked(True)
+        self._fit_forms()
+
+    def _form_clicked(self) -> None:
+        self._form_picked = True
+
+    def _native(self) -> str:
+        """What FILTERING does under the upper panel of the offer chosen; "" when it cannot stand for its lower one."""
+        return next((card.native for card in self.cards if card.radio.isChecked()), "")
+
+    def _fit_forms(self) -> None:
+        """« Above FILTERING » is offered for the offer FILTERING can stand for, and is then the form checked, until
+        the user clicks another one; the first form left otherwise."""
+        native = self._native()
+        free = [radio for radio in self.forms if radio.property("fm_form") != ABOVE or native]
+        for radio in self.forms:
+            radio.setEnabled(radio in free)
+        checked = next((radio for radio in self.forms if radio.isChecked()), None)
+        if free and (checked not in free or not self._form_picked):
+            free[0].setChecked(True)
+        self._say_form()
+
+    def _say_form(self) -> None:
+        native = self._native() if self.form() == ABOVE else ""
+        self.form_note.setText(native)
+        self.form_note.setVisible(bool(native) and bool(self.cards))
 
     def form(self) -> str:
         """The key of the form chosen; "" when none was offered."""
@@ -243,7 +277,9 @@ class ReadyDuosPage(QFrame):
         self.say("")
         for name, why, duos, link, *plain in offers:
             card = OfferCard(name, why, duos, link, self._body, plain[0] if plain else ())
+            card.native = str(plain[1]) if len(plain) > 1 else ""
             card.chosen.connect(lambda: self.say(""))
+            card.chosen.connect(self._fit_forms)
             card.chosen.connect(self._can_add)
             card.changed.connect(self._can_add)
             self._group.addButton(card.radio)
@@ -262,6 +298,7 @@ class ReadyDuosPage(QFrame):
             self.cards[0].radio.setChecked(True)
             if self.isVisible():
                 self.cards[0].radio.setFocus(Qt.FocusReason.OtherFocusReason)
+        self._fit_forms()
 
     def say(self, text: str) -> None:
         """What went wrong, under Add; "" for nothing."""

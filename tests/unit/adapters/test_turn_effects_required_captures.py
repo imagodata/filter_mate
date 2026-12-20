@@ -128,9 +128,46 @@ def test_a_widget_asked_with_or_without_a_panel_keeps_the_panels_for_the_undo(ef
     panels = {"now": [{"id": "m1", "title": "Zones", "place": "bottom", "icon": model.DEFAULT_ICON, "rows": []}]}
     _module(monkeypatch, ".adapters.modules")
     _module(monkeypatch, ".adapters.modules.store", read_modules=lambda project=None: list(panels["now"]),
-            writable=lambda project=None: True)
+            writable=lambda project=None: True, direct=lambda project=None: False)
     recorder = effects.new()
     before = model.dumps(panels["now"])
     recorder.before_call(_call("create_widget", kind="stat", layer="communes", **arguments))
     panels["now"] = model.with_module(panels["now"], model.make_module(panels["now"], "communes", auto=True))
     assert recorder.finish() == (("modules", "", before, model.dumps(panels["now"])),)
+
+
+@pytest.mark.parametrize("after", [True, False])
+def test_filter_directly_set_by_the_turn_is_recorded_after_the_panels(effects, monkeypatch, after):
+    """« Filter directly » is an entry of the project beside the panels (``store.direct``): a turn that set it with
+    ``auto`` keeps what it was, after the panels; a turn that left it as it was keeps nothing of it."""
+    from fm_turn_effects_required_captures_test.core.modules import model
+    panels = {"now": [{"id": "m1", "title": "Zones", "place": "bottom", "icon": model.DEFAULT_ICON, "rows": []}]}
+    option = {"on": False}
+    _module(monkeypatch, ".adapters.modules")
+    _module(monkeypatch, ".adapters.modules.store", read_modules=lambda project=None: list(panels["now"]),
+            writable=lambda project=None: True, direct=lambda project=None: option["on"])
+    recorder = effects.new()
+    before = model.dumps(panels["now"])
+    recorder.before_call(_call("set_module", module_id="m1", auto=after))
+    panels["now"] = model.changed_module(panels["now"], "m1", auto=after)
+    option["on"] = after
+    modules = ("modules", "", before, model.dumps(panels["now"]))
+    assert recorder.finish() == ((modules, ("direct", "", False, True)) if after else
+                                 ((modules,) if modules[2] != modules[3] else ()))
+
+
+def test_a_panel_made_without_auto_keeps_no_option(effects, monkeypatch):
+    """In a project of before the option is read from the panels (``store.direct``): a call that does not ask it keeps
+    nothing of it, even when the panels it makes or removes change what is read."""
+    from fm_turn_effects_required_captures_test.core.modules import model
+    panels = {"now": [{"id": "m1", "title": "Zones", "place": "bottom", "icon": model.DEFAULT_ICON, "rows": [],
+                       "auto": True}]}
+    _module(monkeypatch, ".adapters.modules")
+    _module(monkeypatch, ".adapters.modules.store", read_modules=lambda project=None: list(panels["now"]),
+            writable=lambda project=None: True,
+            direct=lambda project=None: any(tab.get("auto") for tab in panels["now"]))
+    recorder = effects.new()
+    before = model.dumps(panels["now"])
+    recorder.before_call(_call("remove_module", module_id="m1"))
+    panels["now"] = []
+    assert recorder.finish() == (("modules", "", before, model.dumps([])),)
