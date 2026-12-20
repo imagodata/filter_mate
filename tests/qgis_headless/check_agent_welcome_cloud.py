@@ -14,7 +14,8 @@ What it holds (decided 18/12/2026: an account of FilterMate Cloud for the agent,
   where the requests go is not changed; an active one, or one with a trial, has the duos proposed once (the request is
   recorded here, not sent to a model) and FilterMate Cloud is where the requests go from then on; the consent refused
   in the settings (the real way of a request, up to the settings they open), the provider of before is back and the
-  welcome says why;
+  welcome says why, the trial of the account beside it; once its request went, the trial is not promised again; a
+  project without a vector layer with geometries is said before anyone signs in;
 - with a model set up, the welcome keeps to its requests; no exception.
 """
 import faulthandler
@@ -285,6 +286,20 @@ def main():
     try:
         account = chat.welcome_cloud().account()
         account.login.browser = browser
+        # A project without a vector layer with geometries: said before anyone signs in
+        kept = [layer.id() for layer in project.mapLayers().values()]
+        table = QgsVectorLayer("None?field=id:integer", "a table", "memory")
+        project.addMapLayer(table)
+        project.removeMapLayers(kept)
+        settle(300)
+        QTest.mouseClick(panel.try_button, Qt.MouseButton.LeftButton)
+        settle(200)
+        check("no vector layer with geometries: said, nobody asked to sign in", panel.account_words.text() ==
+              QCoreApplication.translate("AgentWidgets", "Add a vector layer to the project to create a widget.")
+              and not account.login.active and not SERVICE["asked"], (panel.account_words.text(), SERVICE["asked"]))
+        project.removeMapLayers([table.id()])
+        project.addMapLayer(places("places_again"))
+        settle(300)
         check("nobody is signed in, nothing asked of the service yet", not cloud_ref(ORIGIN[0])
               and not SERVICE["asked"], SERVICE["asked"])
         SERVICE["profile"] = {"email": "bench@example.test", "subscription_status": "none",
@@ -322,8 +337,8 @@ def main():
             and not panel.plans_button.isVisible() and panel.hand_button.isVisible() and sent == [],
             (panel.account_words.text(), sent))
 
-        SERVICE["profile"] = {"email": "bench@example.test", "subscription_status": "active", "plan": "essential",
-                              "remaining_units": 12}
+        SERVICE["profile"] = {"email": "bench@example.test", "subscription_status": "none",
+                              "checkout_available": True, "trial_units": 25}
         chat._on_send = real_send  # the real way of a request: the settings ask for the consent, refused here
         QTest.mouseClick(panel.try_button, Qt.MouseButton.LeftButton)
         settle(300)
@@ -338,8 +353,12 @@ def main():
                                              "Choose a model and agree to send your data to use the agent.")
         check("the welcome says why", panel.account_words.isVisible()
               and panel.account_words.text().replace("\u200b", "") == refused, panel.account_words.text())
-        shot("04_consent_refused.png")
+        check("and the trial of the account, unused", panel.offer_label.isVisible()
+              and panel.offer_label.text() == tr("One analysis and one duo free."), panel.offer_label.isVisible())
+        shot("04_consent_refused_trial_said.png")
 
+        SERVICE["profile"] = {"email": "bench@example.test", "subscription_status": "active", "plan": "essential",
+                              "remaining_units": 12}
         asked = len(SERVICE["asked"])
         QTest.mouseClick(panel.try_button, Qt.MouseButton.LeftButton)
         settle(300)
@@ -354,10 +373,9 @@ def main():
                               "checkout_available": True, "trial_units": 25}
         QTest.mouseClick(panel.try_button, Qt.MouseButton.LeftButton)
         settle(300)
-        check("a trial in the profile: said, and the duos asked", panel.offer_label.isVisible()
-              and panel.offer_label.text() == tr("One analysis and one duo free.") and sent == [request, request],
-              (panel.offer_label.isVisible(), sent))
-        shot("05_trial_offered.png")
+        check("a trial in the profile: the duos asked, the trial not promised again", not panel.offer_label.isVisible()
+              and sent == [request, request], (panel.offer_label.isVisible(), sent))
+        shot("05_trial_used.png")
     finally:
         server.shutdown()
         server.server_close()
