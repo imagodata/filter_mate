@@ -718,7 +718,7 @@ def test_a_block_of_the_window_names_the_block_that_filtered_its_layer_in_grey_a
     walks = ["module_" + walk]
     duo.ctrl.save([dict(module, applied={"L": carried}) if module["id"] == walk else module for module in modules])
     blocks = {}  # the blocks as the window names them: {panel: (who, name)}
-    window = types.SimpleNamespace(named=lambda key, title, by=(): blocks.get(key, (key, title)),
+    window = types.SimpleNamespace(named=lambda key, title: blocks.get(key, (key, title)),
                                    follow_panels=lambda: None, flush_bands=lambda: None)
     monkeypatch.setattr(duo.ctrl._dock, "_fm_panels", types.SimpleNamespace(_panels_window=window), raising=False)
     alone = told.figures(KEYS, only=True)
@@ -728,18 +728,18 @@ def test_a_block_of_the_window_names_the_block_that_filtered_its_layer_in_grey_a
                    "module_m2": ("module_m1", "Places")})
     assert sentence(told.figures(KEYS, only=True)) == "57 of 300 places kept by « Walks »"
     assert _said(told, KEYS) == "57 of 300 places kept by « Walk »"  # the band of the dock: as before
-    assert told.shared(KEYS) == (["L"], [("L", "places", ((walks[0], "Walks"),), False)])
-    assert told.shared(KEYS, "elsewhere") == ([], [])
+    assert told.shared(KEYS) == (["L"], [("L", "places", ((walks[0], "Walks"),), False)], False)
+    assert told.shared(KEYS, "elsewhere") == ([], [], False)
     own = told.figures(walks, only=True)  # the block that filtered it: its own filter, in blue
     assert sentence(own) == "57 of 300 places kept" and not own.theirs and aspect(own) == KEPT
-    assert told.shared(walks) == (["L"], [])
+    assert told.shared(walks)[:2] == (["L"], [])
     # Filtered by the duo too: each block names the other « also », in blue; a duo is named once
     duo.ctrl.save([dict(module, applied={"L": carried}) if module["id"] in (walk, "m1", "m2") else module
                    for module in duo.ctrl.modules()])
     both = told.figures(KEYS, only=True)
     assert sentence(both) == "57 of 300 places kept, also by « Walks »" and not both.theirs and aspect(both) == KEPT
     assert sentence(told.figures(walks, only=True)) == "57 of 300 places kept, also by « Places »"
-    assert told.shared(walks) == (["L"], [("L", "places", (("module_m1", "Places"),), True)])
+    assert told.shared(walks) == (["L"], [("L", "places", (("module_m1", "Places"),), True)], True)
     assert _said(told, KEYS) == "57 of 300 places kept"  # the band of the dock: its own filter, not named
     # Two blocks of one name are two: the question says both
     blocks.update({walks[0]: (walks[0], "Places")})

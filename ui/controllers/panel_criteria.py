@@ -83,7 +83,8 @@ class PanelCriteria:
     def _read(self, keys: Sequence[str], only: bool = False,
               owned: bool = False) -> Tuple[Said, List[str], Optional[Owners]]:
         """``(figures, filtered, owners)``: who filtered the layers of a block of the panels window (``only``), read
-        when its band says them (``KEPT``) or when asked (``owned``, ``shared``); None otherwise."""
+        when its band could be blue (not while a choice waits: ``CHOSEN``) or when asked (``owned``, ``shared``);
+        None otherwise."""
         self._fresh()
         shown = {model.section_key(name): module for name, module in self._shown(keys if only else None).items()}
         # The band of the dock: one choice for all of them. That of a block: its panels, never those of the others
@@ -102,15 +103,17 @@ class PanelCriteria:
             below = self._counted([layer for layer in self._below(keys) if layer.id() in held], "featureCount")
             if below:
                 state, counted = KEPT, below
-        # The band of a block of the panels window: who filtered its layers, whatever it says (``theirs``)
-        owners = self._read_owners(keys, held, True) if only and held and (state == KEPT or owned) else None
+        # The band of a block of the panels window: who filtered its layers, whatever it says (``theirs``): grey when
+        # the other blocks alone did, counted or not (a web service, a point cloud, a filter that keeps nothing)
+        waiting = self._waiting(modules) and not self._all_spent(modules, spent)
+        owners = (self._read_owners(keys, held, True)
+                  if only and held and (owned or state != CHOSEN and not waiting) else None)
         if state == KEPT:
             counted = self._by(keys, counted, held, owners)
             counted = sorted(counted, key=lambda layer: layer.layer_id not in held)  # a filtered one written in full
         counted = [layer._replace(held=True) if layer.layer_id in held else layer for layer in counted]
-        theirs = state == KEPT and owners is not None and not owners[0] and all(owners[1].get(key) for key in held)
-        return told(state, counted, bool(held), self._waiting(modules) and not self._all_spent(modules, spent),
-                    theirs), held, owners
+        theirs = owners is not None and not owners[0] and all(owners[1].get(key) for key in held)
+        return told(state, counted, bool(held), waiting, theirs), held, owners
 
     def _by(self, keys: Sequence[str], counted: List[Counted], held: Sequence[str],
             owners: Optional[Owners] = None) -> List[Counted]:
@@ -156,7 +159,7 @@ class PanelCriteria:
             return set(), {}
         mine = {key for module in modules if module["id"] in own and stamps(module)
                 for key in read(dict(module, applied=stamps(module)), project)}
-        named = self._namer(keys) if only else (lambda module: (module["id"], module.get("title") or ""))
+        named = self._namer() if only else (lambda module: (module["id"], module.get("title") or ""))
         holders: Dict[str, List[Tuple[str, str]]] = {}
         for module in others:
             who, name = named(module)
@@ -165,16 +168,16 @@ class PanelCriteria:
                     holders.setdefault(key, []).append((who, name))
         return mine, holders
 
-    def _namer(self, keys: Sequence[str]) -> Callable[[Dict[str, Any]], Tuple[str, str]]:
-        """How the band of the block of ``keys`` names another panel: ``(who, name)``, its block as the panels window
-        names it (PanelsWindow.named: the panel above of a duo, the same for both), else the panel by its title."""
+    def _namer(self) -> Callable[[Dict[str, Any]], Tuple[str, str]]:
+        """How the band of a block names another panel: ``(who, name)``, its block as the panels window names it
+        (PanelsWindow.named: the panel above of a duo, the same for both), else the panel by its title."""
         window = getattr(getattr(getattr(self._panels, "_dock", None), "_fm_panels", None), "_panels_window", None)
         named = getattr(window, "named", None)
 
         def name(module: Dict[str, Any]) -> Tuple[str, str]:
             title = module.get("title") or ""
             if callable(named):
-                return named(model.section_key(module["id"]), title, keys)
+                return named(model.section_key(module["id"]), title)
             return module["id"], title
         return name
 
@@ -606,11 +609,11 @@ class PanelCriteria:
         if layer_ids and menu is not None:
             menu.unfilter(layer_ids)
 
-    def shared(self, keys: Sequence[str], layer_id: Optional[str] = None) -> Tuple[List[str], List[Shared]]:
-        """What « Unfilter » of a block of the panels window (the panels of ``keys`` alone) takes, read once for its
-        question and for what it does (PanelsWindow.unfilter_block, ``take``): the layers of the block that hold a
-        filter (``filtered``; ``layer_id``: that one alone, the cross of its line), and those of them the filter of
-        another block, or of a panel of the dock, holds too (``Shared``), with their names as the window says them."""
+    def shared(self, keys: Sequence[str], layer_id: Optional[str] = None) -> Tuple[List[str], List[Shared], bool]:
+        """What « Unfilter » of a block of the panels window (the panels of ``keys`` alone) takes (PanelsWindow
+        .unfilter_block, ``take``): the layers of the block that hold a filter (``filtered``; ``layer_id``: that one
+        alone, the cross of its line); those of them the filter of another block, or of a panel of the dock, holds too
+        (``Shared``), with their names as the window says them; and whether the block filtered one of them itself."""
         _said, held, owners = self._read(keys, True, True)
         layer_ids = [key for key in held if layer_id is None or key == layer_id]
         mine, holders = owners if owners is not None else (set(), {})
@@ -619,7 +622,7 @@ class PanelCriteria:
             if holders.get(key):
                 layer = project.mapLayer(key)
                 found.append(Shared(key, layer.name() if layer is not None else key, tuple(holders[key]), key in mine))
-        return layer_ids, found
+        return layer_ids, found, bool(mine & set(layer_ids))
 
     def take(self, keys: Sequence[str], layer_ids: Sequence[str], kept: Sequence[str] = ()) -> None:
         """« Unfilter » of a block of the panels window, its question answered (PanelsWindow.unfilter_block): its

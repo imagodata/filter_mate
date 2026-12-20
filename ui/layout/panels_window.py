@@ -90,7 +90,7 @@ def _plain(text: str) -> str:
 
 
 def _mnemonic_free(text: str) -> str:
-    """``text`` on a button as it is: an « & » of a name is no shortcut key."""
+    """A name on a button as it is: an « & » in it is no shortcut key (that of the translation stays one)."""
     return text.replace("&", "&&")
 
 
@@ -1128,17 +1128,16 @@ class PanelsWindow(QWidget):
         section = REGISTRY.get(key)
         return section.title if section is not None else key
 
-    def named(self, key: str, title: str, by: Sequence[str] = ()) -> Tuple[str, str]:
-        """``(who, name)`` of the panel ``key`` (its ``title``) as the band of the block of the panels ``by`` names it
+    def named(self, key: str, title: str) -> Tuple[str, str]:
+        """``(who, name)`` of the panel ``key`` (its ``title``) as the band of a block of the panels window names it
         (PanelCriteria._namer): its block, as its title says it (the panel above of a duo), one name for both panels
-        of a duo; a panel of the dock by its title, « (dock) » after it when that is the name of the block of ``by``
-        itself: never that block named in its own band. ``who`` tells two blocks of the same name apart."""
+        of a duo; a panel of the dock by its title, « (dock) » after it when a block of the window has that name: never
+        taken for that block (« Sites, Sites »). ``who`` tells two blocks of the same name apart."""
         block = self.block_of(key)
         keys = block.keys() if block is not None else []
         if keys:
             return keys[0], self.title_of(keys[0])
-        own = self.block_of(by[0]) if by else None
-        if own is not None and own.keys() and title and title == self.title_of(own.keys()[0]):
+        if title and any(other.keys() and title == self.title_of(other.keys()[0]) for other in self._blocks.values()):
             return key, _filled(_tr("{panel} (dock)"), "{panel} (dock)", panel=title)
         return key, title
 
@@ -1579,18 +1578,25 @@ class PanelsWindow(QWidget):
         filter (PanelCriteria.take, its panels alone). When another block, or a panel of the dock, filters one of
         them too, asked once first: that filter removed too, or only what this block filtered (decided on
         20/12/2026); when this block filtered none of them itself, whether to remove that filter. One step of Undo
-        either way. Nothing while a panel works: no question then."""
+        either way. Nothing while a panel works: no question then; a panel that set to work while it was open has the
+        answer wait, said."""
         criteria = self._criteria()
         if criteria is None or not self._still(block) or criteria.is_busy():
             return
-        layers, found = criteria.shared(block.keys(), layer_id)  # read once, for the question and what it does
+        layers, found, own = criteria.shared(block.keys(), layer_id)  # for the question
         if not layers:
             return
         kept: List[str] = []
         if found:
-            asked = self._ask_unfilter(block, found, len(found) == len(layers) and not any(one.mine for one in found))
+            asked = self._ask_unfilter(block, found, not own)
             if asked is None or not self._still(block):
                 return  # cancelled, or the block went while the question was open
+            if criteria.is_busy():
+                from ...infrastructure.feedback import show_warning
+                show_warning(QCoreApplication.translate("Modules", "Wait for filtering to finish."))
+                return
+            # Read again: the layers may have changed while the question was open
+            layers, found, own = criteria.shared(block.keys(), layer_id)
             kept = [one.layer_id for one in found] if asked else []
         criteria.take(block.keys(), layers, kept)
 
@@ -1599,7 +1605,7 @@ class PanelsWindow(QWidget):
         another block filters too, PanelCriteria.Shared): True to keep it (the default), False to remove it too, None
         when the question is cancelled. ``theirs``: the block filtered none of its layers itself, keeping would do
         nothing: asked only whether to remove that filter (the default), False then. The names as they are, in plain
-        text; two blocks of the same name are two."""
+        text, an « & » in them no shortcut key; two blocks of the same name are two."""
         others = list(dict.fromkeys(other for one in found for other in one.others))
         other = others[0][1] if len(others) == 1 else ""
         name = self.title_of(block.keys()[0]) if block.keys() else block.name
@@ -1615,9 +1621,8 @@ class PanelsWindow(QWidget):
             box.setText(_filled(_tr("“{other}” filters {layers}."), "“{other}” filters {layers}.", other=other,
                                 layers=layers))
             box.setInformativeText(_plain(_tr("Remove its filter?")))
-            remove = box.addButton(_mnemonic_free(_filled(_tr("Remove the filter of “{other}”"),
-                                                          "Remove the filter of “{other}”", other=other)),
-                                   QMessageBox.ButtonRole.DestructiveRole)
+            remove = box.addButton(_filled(_tr("Remove the filter of “{other}”"), "Remove the filter of “{other}”",
+                                           other=_mnemonic_free(other)), QMessageBox.ButtonRole.DestructiveRole)
         elif theirs:
             box.setText(_filled(_tr("Other blocks filter {layers}: {others}."),
                                 "Other blocks filter {layers}: {others}.", layers=layers, others=listed))
@@ -1630,9 +1635,8 @@ class PanelsWindow(QWidget):
                                                   "Remove its filter too, or only what “{block}” filtered?",
                                                   block=name)))
             remove = box.addButton(_tr("Remove it too"), QMessageBox.ButtonRole.DestructiveRole)
-            keep = box.addButton(_mnemonic_free(_filled(_tr("Keep the filter of “{other}”"),
-                                                        "Keep the filter of “{other}”", other=other)),
-                                 QMessageBox.ButtonRole.AcceptRole)
+            keep = box.addButton(_filled(_tr("Keep the filter of “{other}”"), "Keep the filter of “{other}”",
+                                         other=_mnemonic_free(other)), QMessageBox.ButtonRole.AcceptRole)
         else:
             box.setText(_filled(_tr("Other blocks filter {layers} too: {others}."),
                                 "Other blocks filter {layers} too: {others}.", layers=layers, others=listed))
