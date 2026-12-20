@@ -8373,6 +8373,76 @@ Aktifkan server MCP?</translation>
         <source>Build a duo by hand</source>
         <translation>Susun duo secara manual</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2336"/>
+        <source>The agent reads your project and builds your dashboards</source>
+        <translation>Agen membaca proyek Anda dan menyusun dasbor Anda</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2337"/>
+        <source>It finds the links between your layers, picks the right widgets and combines buildings, imagery and LiDAR. It also runs processing, looks for plugins and data, and prepares print layouts.</source>
+        <translation>Agen menemukan hubungan antar lapisan Anda, memilih widget yang tepat, dan memadukan bangunan, citra, dan LiDAR. Agen juga menjalankan pemrosesan, mencari plugin dan data, serta menyiapkan tata letak cetak.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1794"/>
+        <source>Try it on this project</source>
+        <translation>Coba di proyek ini</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1796"/>
+        <source>With your FilterMate Cloud account, the agent reads this project and proposes dashboards for it.</source>
+        <translation>Dengan akun FilterMate Cloud Anda, agen membaca proyek ini dan mengusulkan dasbor untuknya.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1800"/>
+        <source>With a FilterMate Cloud account.</source>
+        <translation>Dengan akun FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1804"/>
+        <source>One analysis and one duo free.</source>
+        <translation>Gratis satu analisis dan satu duo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2402"/>
+        <source>See the plans</source>
+        <translation>Lihat paket</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2403"/>
+        <source>The offers and the billing of your FilterMate Cloud account, in the agent settings</source>
+        <translation>Paket dan penagihan akun FilterMate Cloud Anda, di pengaturan agen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
+        <source>Other ways to connect…</source>
+        <translation>Cara lain untuk terhubung…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
+        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
+        <translation>Kunci API Anda sendiri, atau model lokal dengan Ollama, di pengaturan agen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1825"/>
+        <source>A few questions in the thread choose what FilterMate shows and does. Nothing is sent.</source>
+        <translation>Beberapa pertanyaan di utas menentukan apa yang ditampilkan dan dilakukan FilterMate. Tidak ada yang dikirim.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1833"/>
+        <source>Without the agent</source>
+        <translation>Tanpa agen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1836"/>
+        <source>Filter, explore, export and build your panels by hand: free, no account.</source>
+        <translation>Memfilter, menjelajah, mengekspor, dan menyusun panel Anda secara manual: gratis, tanpa akun.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
+        <source>Read this project and propose the dashboards that fit it</source>
+        <translation>Baca proyek ini dan usulkan dasbor yang cocok untuknya</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>

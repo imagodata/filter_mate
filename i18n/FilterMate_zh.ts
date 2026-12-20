@@ -8373,6 +8373,76 @@ Turn the MCP server on?</source>
         <source>Build a duo by hand</source>
         <translation>手动创建组合</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2336"/>
+        <source>The agent reads your project and builds your dashboards</source>
+        <translation>智能体读取您的项目并搭建您的仪表板</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2337"/>
+        <source>It finds the links between your layers, picks the right widgets and combines buildings, imagery and LiDAR. It also runs processing, looks for plugins and data, and prepares print layouts.</source>
+        <translation>它会找出图层之间的关联，选择合适的小部件，并综合建筑物、影像和 LiDAR。它还会运行处理、查找插件和数据，并准备打印布局。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1794"/>
+        <source>Try it on this project</source>
+        <translation>在此项目上试用</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1796"/>
+        <source>With your FilterMate Cloud account, the agent reads this project and proposes dashboards for it.</source>
+        <translation>使用 FilterMate Cloud 账户，智能体会读取此项目并为其推荐仪表板。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1800"/>
+        <source>With a FilterMate Cloud account.</source>
+        <translation>使用 FilterMate Cloud 账户。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1804"/>
+        <source>One analysis and one duo free.</source>
+        <translation>赠送一次分析和一个组合。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2402"/>
+        <source>See the plans</source>
+        <translation>查看套餐</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2403"/>
+        <source>The offers and the billing of your FilterMate Cloud account, in the agent settings</source>
+        <translation>FilterMate Cloud 账户的套餐和账单，位于智能体设置中</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
+        <source>Other ways to connect…</source>
+        <translation>其他连接方式…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
+        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
+        <translation>您自己的 API 密钥，或通过 Ollama 使用的本地模型，均在智能体设置中</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1825"/>
+        <source>A few questions in the thread choose what FilterMate shows and does. Nothing is sent.</source>
+        <translation>对话中的几个问题会决定 FilterMate 显示和执行的内容。不会发送任何内容。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1833"/>
+        <source>Without the agent</source>
+        <translation>不使用智能体</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1836"/>
+        <source>Filter, explore, export and build your panels by hand: free, no account.</source>
+        <translation>筛选、探索、导出并手动搭建您的面板：免费，无需账户。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
+        <source>Read this project and propose the dashboards that fit it</source>
+        <translation>请读取此项目，并推荐适合它的仪表板</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>

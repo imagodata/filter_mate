@@ -8373,6 +8373,76 @@ Turn the MCP server on?</source>
         <source>Build a duo by hand</source>
         <translation>ዱኦ በእጅ ገንባ</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2336"/>
+        <source>The agent reads your project and builds your dashboards</source>
+        <translation>ወኪሉ ፕሮጀክትዎን ያነብባል እና ዳሽቦርዶችዎን ይገነባል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2337"/>
+        <source>It finds the links between your layers, picks the right widgets and combines buildings, imagery and LiDAR. It also runs processing, looks for plugins and data, and prepares print layouts.</source>
+        <translation>በንብርብሮችዎ መካከል ያሉ ግንኙነቶችን ያገኛል፣ ትክክለኛዎቹን ዊጅቶች ይመርጣል፣ እንዲሁም ሕንፃዎችን፣ ምስሎችንና LiDAR ያጣምራል። ማቀናበርንም ያካሂዳል፣ ፕለጊኖችንና ውሂብን ይፈልጋል፣ የህትመት አቀማመጦችንም ያዘጋጃል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1794"/>
+        <source>Try it on this project</source>
+        <translation>በዚህ ፕሮጀክት ላይ ሞክር</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1796"/>
+        <source>With your FilterMate Cloud account, the agent reads this project and proposes dashboards for it.</source>
+        <translation>በ FilterMate Cloud መለያዎ ወኪሉ ይህን ፕሮጀክት ያነባል እና ዳሽቦርዶችን ያቀርብለታል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1800"/>
+        <source>With a FilterMate Cloud account.</source>
+        <translation>በ FilterMate Cloud መለያ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1804"/>
+        <source>One analysis and one duo free.</source>
+        <translation>አንድ ትንተና እና አንድ ዱኦ በነጻ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2402"/>
+        <source>See the plans</source>
+        <translation>ዕቅዶችን ይመልከቱ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2403"/>
+        <source>The offers and the billing of your FilterMate Cloud account, in the agent settings</source>
+        <translation>የ FilterMate Cloud መለያዎ ዕቅዶች እና የክፍያ መጠየቂያ፣ በወኪል ቅንብሮች ውስጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
+        <source>Other ways to connect…</source>
+        <translation>ሌሎች የመገናኛ መንገዶች…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
+        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
+        <translation>የእርስዎ የራስ API ቁልፍ፣ ወይም በ Ollama የሚሠራ አካባቢያዊ ሞዴል፣ በወኪል ቅንብሮች ውስጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1825"/>
+        <source>A few questions in the thread choose what FilterMate shows and does. Nothing is sent.</source>
+        <translation>በውይይቱ ውስጥ ያሉ ጥቂት ጥያቄዎች FilterMate የሚያሳየውንና የሚያደርገውን ይወስናሉ። ምንም አይላክም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1833"/>
+        <source>Without the agent</source>
+        <translation>ያለ ወኪሉ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1836"/>
+        <source>Filter, explore, export and build your panels by hand: free, no account.</source>
+        <translation>በእጅ ያጣሩ፣ ያስሱ፣ ይላኩ እና ፓነሎችዎን ይገንቡ፦ ነጻ፣ መለያ አያስፈልግም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
+        <source>Read this project and propose the dashboards that fit it</source>
+        <translation>ይህን ፕሮጀክት አንብብ እና የሚስማሙትን ዳሽቦርዶች አቅርብ</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>

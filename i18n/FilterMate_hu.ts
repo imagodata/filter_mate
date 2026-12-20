@@ -8373,6 +8373,76 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <source>Build a duo by hand</source>
         <translation>Duó összeállítása kézzel</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2336"/>
+        <source>The agent reads your project and builds your dashboards</source>
+        <translation>Az ügynök elolvassa a projektjét, és összeállítja az irányítópultjait</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2337"/>
+        <source>It finds the links between your layers, picks the right widgets and combines buildings, imagery and LiDAR. It also runs processing, looks for plugins and data, and prepares print layouts.</source>
+        <translation>Megtalálja a rétegei közti kapcsolatokat, kiválasztja a megfelelő widgeteket, és összekapcsolja az épületeket, a képeket és a LiDAR-t. Feldolgozásokat is futtat, bővítményeket és adatokat keres, valamint nyomtatási elrendezéseket készít elő.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1794"/>
+        <source>Try it on this project</source>
+        <translation>Kipróbálás ezen a projekten</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1796"/>
+        <source>With your FilterMate Cloud account, the agent reads this project and proposes dashboards for it.</source>
+        <translation>A FilterMate Cloud-fiókjával az ügynök elolvassa ezt a projektet, és irányítópultokat javasol hozzá.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1800"/>
+        <source>With a FilterMate Cloud account.</source>
+        <translation>FilterMate Cloud-fiókkal.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1804"/>
+        <source>One analysis and one duo free.</source>
+        <translation>Egy elemzés és egy duó ingyen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2402"/>
+        <source>See the plans</source>
+        <translation>Csomagok megtekintése</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2403"/>
+        <source>The offers and the billing of your FilterMate Cloud account, in the agent settings</source>
+        <translation>A FilterMate Cloud-fiókja csomagjai és számlázása, az ügynök beállításaiban</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
+        <source>Other ways to connect…</source>
+        <translation>További csatlakozási módok…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
+        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
+        <translation>A saját API-kulcsa vagy egy helyi modell az Ollamával, az ügynök beállításaiban</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1825"/>
+        <source>A few questions in the thread choose what FilterMate shows and does. Nothing is sent.</source>
+        <translation>A beszélgetésben feltett néhány kérdés dönti el, mit jelenít meg és mit tesz a FilterMate. Semmi sem kerül elküldésre.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1833"/>
+        <source>Without the agent</source>
+        <translation>Az ügynök nélkül</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1836"/>
+        <source>Filter, explore, export and build your panels by hand: free, no account.</source>
+        <translation>Szűrjön, fedezzen fel, exportáljon és állítsa össze a paneleit kézzel: ingyen, fiók nélkül.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
+        <source>Read this project and propose the dashboards that fit it</source>
+        <translation>Olvasd el ezt a projektet, és javasolj hozzá illő irányítópultokat</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
