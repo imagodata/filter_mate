@@ -46,8 +46,8 @@ try:
 except ImportError:  # QGIS < 3.34.2 (Qt5): QShortcut is in QtWidgets
     from qgis.PyQt.QtWidgets import QShortcut
 
-from ...core.modules.panels_window import (BLOCK_LIMITS, BLOCK_STEP, BOTTOM, COLUMNS, MAP, MAP_LEAST, MAP_SHARE, TOP,
-                                           ZONES, block_key, block_want, block_width, block_widths, blocks,
+from ...core.modules.panels_window import (BLOCK_STEP, BOTTOM, COLUMNS, MAP, MAP_LEAST, MAP_SHARE, TOP,
+                                           ZONE_LEAST, ZONES, block_key, block_want, block_width, block_widths, blocks,
                                            clean_adjustments, clean_map, kept_order, layout_of, map_beside_columns,
                                            map_cut, map_split, moved, with_map, zone_of)
 from .dock_chrome import TITLE_BUTTON, TITLE_GLYPH, DockTitleButton, _title_colors
@@ -1001,6 +1001,20 @@ class PanelsWindow(QWidget):
         # The handle of a widget stands before it: that of the map when a block is at its left, that of the next one
         return ([splitter.handle(at)] if before else []) + ([splitter.handle(after[0])] if after else [])
 
+    def _map_automatic(self) -> None:
+        """A double click on a handle of the map: the map at its automatic width again, and the blocks either side of
+        it, whose widths a drag of its handles set with its own (``_blocks_moved``)."""
+        splitter = self.splitter
+        at = splitter.indexOf(self.window_map)
+        shown = [index for index in range(splitter.count()) if not splitter.widget(index).isHidden()]
+        beside = [index for index in shown if index < at][-1:] + [index for index in shown if index > at][:1]
+        names = {splitter.widget(index).name for index in beside if isinstance(splitter.widget(index), _Block)}
+        widths = self.adjustments.get("widths", {})
+        if names & set(widths):
+            self.set_adjustments(dict(self.adjustments, widths={name: width for name, width in widths.items()
+                                                                if name not in names}), by_user=True)
+        self.set_map_width(None, by_user=True)
+
     def _say_map_handles(self) -> None:
         """Each handle of the row says what it does: those of the map size it, those between two blocks say nothing
         (a handle goes with the widget after it: another one is beside the map once a block moved)."""
@@ -1254,14 +1268,18 @@ class PanelsWindow(QWidget):
         shown = self.map_in_row() and bool(found)
         handles = self.splitter.handleWidth() * max(0, len(found) - 1 + int(shown))
         room = self.columns_scroll.viewport().width() - handles - frame
-        least = [max(block.minimumSizeHint().width(), block.minimumWidth()) for block in found]
-        if self.zones.active:  # its widgets reflow in zones: never so narrow a tile or a list is lost there
-            least = [max(width, BLOCK_LIMITS[0]) for width in least]
+        least = [self._least(block) for block in found]
         map_width = 0
         if shown:
             map_width, room = map_split(room, self.map_width, round(room * MAP_SHARE), sum(least))
         return (block_widths([block.want() for block in found], room, [widths.get(name) for name in names], least),
                 handles, frame, map_width)
+
+    def _least(self, block: _Block) -> int:
+        """The narrowest ``block`` shows: what its widgets need; in zones, where they reflow, never so narrow that a
+        tile or a list is lost there (``ZONE_LEAST``)."""
+        least = max(block.minimumSizeHint().width(), block.minimumWidth())
+        return max(least, ZONE_LEAST) if self.zones.active else least
 
     def _blocks_moved(self, _pos: int, index: int) -> None:
         """The user moved the handle between two blocks, or between a block and the map: both keep the widths he gave
@@ -1273,22 +1291,30 @@ class PanelsWindow(QWidget):
             return
         # The widget before the handle: the one that shows (the map hidden in its place has no handle of its own)
         before = next((at for at in range(index - 1, -1, -1) if not self.splitter.widget(at).isHidden()), None)
-        given, map_width = {}, None
+        given, map_width, moved_by = {}, None, {}
         for at in (before, index):
             widget = self.splitter.widget(at) if at is not None else None
             if isinstance(widget, _Block):
-                given[widget.name] = sizes[at]
+                # The splitter lets it go down to what its widgets need: in zones, never under a tile whole
+                given[widget.name], moved_by[widget.name] = max(sizes[at], self._least(widget)), sizes[at]
             elif widget is self.window_map:
                 map_width = sizes[at]
+        back = False  # what is kept is not where the handle was let go: the handle goes back to what shows
         if given:
             widths = dict(self.adjustments.get("widths", {}), **given)
             self.adjustments = clean_adjustments(dict(self.adjustments, widths=widths))
+            back = any(self.adjustments.get("widths", {}).get(name) != width for name, width in moved_by.items())
             self.adjusted.emit()
         if map_width is not None:
             self.map_width = clean_map({"width": map_width}).get("width")
-            if self._block_sizes(self.adjustments.get("widths", {}))[3] != map_width:
-                self._fit_blocks()  # wider than the blocks leave it: the handle comes back where it can be
+            shown = self._block_sizes(self.adjustments.get("widths", {}))[3]
+            if shown != map_width:
+                # Wider than the blocks leave it (in zones, a tile whole each): kept as it shows
+                self.map_width = clean_map({"width": shown}).get("width")
+                back = True
             self.map_chosen.emit()
+        if back:
+            self._fit_blocks()
 
     def _row(self) -> List[str]:
         """The blocks from the left, the map at its place among them while it shows (core/modules/panels_window
@@ -1316,6 +1342,8 @@ class PanelsWindow(QWidget):
         if MAP not in order and MAP in kept:
             cut = map_cut(names, kept)
             order = [*order[:cut], MAP, *order[cut:]]
+        elif MAP in order and MAP not in kept and order.index(MAP) == map_cut(names):
+            order.remove(MAP)  # moved on one side of it: the map stays where it stands by itself, nothing to keep
         # The blocks of the panels in the dock keep their places among the others: back, they find them
         order = kept_order(order, kept)
         focused = block.header.hasFocus()
@@ -1341,7 +1369,7 @@ class PanelsWindow(QWidget):
         names = self.block_names()
         base = (self._block_sizes(self.adjustments.get("widths", {}))[0][names.index(block.name)]
                 if block.name in names else block.width())
-        return block_width(max(base, block.minimumSizeHint().width()) + step)
+        return block_width(max(max(base, block.minimumSizeHint().width()) + step, self._least(block)))
 
     def widens(self, block: _Block, step: int) -> bool:
         """« Wider » or « Narrower » would change what is shown: not for a block alone, that the window fills, nor
@@ -1752,7 +1780,7 @@ class PanelsWindow(QWidget):
             if watched is self.columns_scroll.viewport():
                 self._fit_blocks()  # the room the blocks and the map share
         elif event.type() == QEvent.Type.MouseButtonDblClick and watched in self._map_handles():
-            self.set_map_width(None, by_user=True)
+            self._map_automatic()
             return True
         return False
 

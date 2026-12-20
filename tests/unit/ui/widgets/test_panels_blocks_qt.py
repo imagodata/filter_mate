@@ -848,7 +848,7 @@ def test_a_block_asks_the_width_of_its_wider_half_its_menu_is_one_of_the_plugin(
         blocked.pages[key]._rows = {"w1": {"kind": "chart"}, "w2": {"kind": "summary"}}
     window = _fill(blocked)
     assert window.block_of("module_m3").want() == words.WANTS[words.TILES]
-    assert words.BLOCK_LIMITS[0] == words.TILE_WIDTH  # in zones, never narrower than a tile
+    assert words.ZONE_LEAST == words.TILE_WIDTH  # in zones, never narrower than a tile
     block = window.block_of("module_m3")
     block.lower.setMaximumHeight(50)  # held as the half above of another block before
     block.fit_heights()

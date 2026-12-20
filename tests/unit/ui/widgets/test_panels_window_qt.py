@@ -970,7 +970,7 @@ def test_in_columns_a_double_click_on_a_handle_of_the_map_gives_it_its_automatic
     _flush()
     window_map, splitter = window.window_map, window.splitter
     _drag_map(window, 200)
-    assert window.map_width == window_map.width()
+    assert window.map_width == window_map.width() and list(window.adjustments["widths"]) == ["module_m1"]
     said = []
     window.map_chosen.connect(lambda: said.append(True))
     handle = splitter.handle(splitter.indexOf(window_map) + 1)  # the one at its right this time
@@ -978,7 +978,47 @@ def test_in_columns_a_double_click_on_a_handle_of_the_map_gives_it_its_automatic
     _double_click(handle)
     _flush()
     assert window.map_width is None and said == [True]
+    assert "widths" not in window.adjustments  # the width the drag gave the block beside it goes too
     assert abs(window_map.width() - round(_room(window, 3) / 2)) <= 1
+
+
+def test_in_columns_a_block_keeps_the_width_its_handle_gave_it_below_a_tile(lone_window):
+    """Review of 20/12/2026: a width set by a handle in columns was raised to that of a tile (280 px), the block
+    jumped wider than it was let go. In columns a block goes down to what its widgets need."""
+    window, pages = lone_window
+    fake_map(window)
+    for key in KEYS[:2]:
+        window.add(key, pages[key])
+    window.resize(1200, 600)
+    window.show()
+    window.set_map_shown(True)
+    _flush()
+    first = window.block_of("module_m1")
+    _drag_map(window, 250 - first.width())
+    assert first.width() == 250 and window.adjustments["widths"] == {"module_m1": 250}
+    window.resize(1201, 600)
+    _flush()
+    assert first.width() == 250
+
+
+def test_a_block_moved_on_one_side_of_the_map_keeps_no_place_of_the_map(lone_window):
+    """Review of 20/12/2026: the map stays in the middle by itself while no block crossed it; a move among the blocks
+    of one side keeps their order alone."""
+    window, pages = lone_window
+    fake_map(window)
+    for key in KEYS:
+        window.add(key, pages[key])
+    window.resize(1400, 600)
+    window.show()
+    window.set_map_shown(True)
+    _flush()
+    window.move_block(window.block_of("module_m2"), -1)
+    _flush()
+    assert _row(window) == ["module_m2", "module_m1", "map", "module_m3"]
+    assert window.adjustments["blocks"] == ["module_m2", "module_m1", "module_m3"]
+    window.move_block(window.block_of("module_m1"), 1)  # across it: its place is kept
+    _flush()
+    assert window.adjustments["blocks"] == ["module_m2", "map", "module_m1", "module_m3"]
 
 
 class _Layer:

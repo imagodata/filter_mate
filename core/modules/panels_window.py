@@ -50,7 +50,10 @@ MAP = "map"
 # a chart, a card or a list of results wider than a list to choose in, or as the user set it.
 TOP, BOTTOM = "top", "bottom"
 BLOCK_LEAST = 300  # the narrowest width a block asks (short of room, it gives way down to what it needs)
-BLOCK_LIMITS = (TILE_WIDTH, 2400)  # a width the user sets; in zones, the narrowest a block is (a tile whole)
+# A width the user sets. In columns a block goes down to what its widgets need, the narrowest a panel of the dock is;
+# in zones never under a tile whole (``ZONE_LEAST``): a width set lower shows that wide there.
+BLOCK_LIMITS = (120, 2400)
+ZONE_LEAST = TILE_WIDTH  # in zones, the narrowest a block is
 BLOCK_STEP = 40  # a block made wider or narrower by the keys
 WANTS = {RAIL: 320, FIGURES: 240, TILES: 440}  # the width a widget asks, by its zone
 

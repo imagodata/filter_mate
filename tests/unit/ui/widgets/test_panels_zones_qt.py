@@ -1046,7 +1046,7 @@ def test_in_zones_the_map_stands_in_the_middle_of_the_blocks_and_leaves_them_wha
     assert zones.active and window_map.parentWidget() is window.splitter and window_map.isVisible() and len(made) == 1
     assert _left(window, second) < _left(window, window_map) < _left(window, third)
     assert not window.map_squeezed and window.splitter.width() == viewport.width()  # both sides whole: no scroll
-    assert all(block.width() >= rules.BLOCK_LIMITS[0] for block in (first, second, third))
+    assert all(block.width() >= rules.ZONE_LEAST for block in (first, second, third))
     assert rules.MAP_LEAST <= window_map.width() < viewport.width() // 2  # three blocks of tiles: it gave way
     window.resize(2400, 900)
     _flush()
@@ -1092,6 +1092,25 @@ def test_the_map_keeps_the_width_its_handle_gave_it_until_the_layout_is_reset(zo
     frame = window.splitter.width() - window.splitter.contentsRect().width()
     room = window.columns_scroll.viewport().width() - frame - 3 * window.splitter.handleWidth()
     assert abs(window_map.width() - round(room / 2)) <= 1
+
+
+def test_in_zones_the_width_of_the_map_kept_from_its_handle_is_the_one_shown(zoned):
+    """Review of 20/12/2026: the splitter lets a block go down to what its widgets need, the layout of zones keeps a
+    tile whole in each: 709 px were kept for a map shown 438 px wide at 1300 px. What is kept is what shows, the block
+    beside it too."""
+    window = zoned.window
+    fake_map(window)
+    rules = importlib.import_module(PKG + ".core.modules.panels_window")
+    window.resize(1300, 700)
+    window.set_map_shown(True)
+    _flush()
+    window_map, second = window.window_map, window.block_of("module_m2")
+    _drag_map(window, 0)  # as far as the blocks at its left would be nothing
+    assert window.map_width == window_map.width() and window_map.width() >= rules.MAP_LEAST
+    assert window.adjustments["widths"]["module_m2"] == second.width() >= rules.ZONE_LEAST
+    window.resize(1301, 700)
+    _flush()
+    assert window_map.width() == window.map_width and second.width() == window.adjustments["widths"]["module_m2"]
 
 
 def test_a_drag_of_its_handle_across_a_column_of_tiles_takes_the_map_all_the_way(zoned):
