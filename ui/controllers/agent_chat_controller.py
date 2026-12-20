@@ -137,8 +137,8 @@ from .agent_error_texts import DOWNLOAD, SETTINGS, error_words
 from .agent_look import LookTurn
 from .history_tips import button_tip
 from ..widgets.agent_panel import (
-    ANSWER_CONVERSATION, ANSWER_NO, ANSWER_ONCE, AgentPanel, AgentSettingsDialog, ask_code, ask_plain,
-    ask_with_conversation, preset_label, source_group_titles,
+    ANSWER_CONVERSATION, ANSWER_NO, ANSWER_ONCE, MODEL_SUGGESTIONS, AgentPanel, AgentSettingsDialog, ask_code,
+    ask_plain, ask_with_conversation, preset_label, source_group_titles,
 )
 
 logger = logging.getLogger("FilterMate.agent")
@@ -495,6 +495,8 @@ class AgentChatController(QObject):
         self.panel.provider_forgotten.connect(self._on_provider_forgotten)
         self.panel.settings_tab_requested.connect(lambda tab: self.open_settings(tab=tab))
         self.panel.setup_requested.connect(self.start_setup)
+        self._welcome_cloud = None  # « Try it on this project » (agent_welcome_cloud.py): nothing of it before a click
+        self.panel.try_cloud_requested.connect(self.try_cloud)
         self.panel.panels_requested.connect(self.build_by_hand)
         self.panel.tour_requested.connect(self.show_tour)
         self.panel.feedback_requested.connect(self._open_feedback)
@@ -752,6 +754,7 @@ class AgentChatController(QObject):
         """
         for step in (self.stop, abort_active, self._mcp.close, self._unfollow_layers, self._unfollow_welcome_facts,
                      self._disconnect_project, self._charts.unwatch_all, self._drop_chart_page,
+                     lambda: self._welcome_cloud.close() if self._welcome_cloud is not None else None,
                      lambda: self._data.close(),
                      lambda: self._speech.close() if getattr(self, '_speech', None) is not None else None,
                      lambda: plugin_settings.clear_applier(self._settings_applier)):
@@ -1535,6 +1538,46 @@ class AgentChatController(QObject):
             logger.exception("Agent: the page of the panels did not open from the welcome")
             return False
         return True
+
+    def welcome_cloud(self):
+        """What « Try it on this project » of the welcome does (agent_welcome_cloud.py), made at the first click."""
+        if self._welcome_cloud is None:
+            from .agent_welcome_cloud import WelcomeCloud
+            self._welcome_cloud = WelcomeCloud(self)
+        return self._welcome_cloud
+
+    def try_cloud(self) -> bool:
+        """« Try it on this project »: sign in to FilterMate Cloud, then the agent proposes the duos of the project once
+        the account can be used; or why not, and the way out. True when a sign-in or a request started."""
+        return self.welcome_cloud().try_it()
+
+    def cloud_origin(self) -> str:
+        """The FilterMate Cloud the welcome signs in to: the one set up as the provider, else the usual address (as
+        the Cloud account page of the settings reads it)."""
+        values = load_settings()
+        return values.target if values.preset == 'filtermate_cloud' else PRESETS['filtermate_cloud'][1]
+
+    def use_cloud(self, origin: str) -> None:
+        """FilterMate Cloud at ``origin`` becomes where the requests go (« Try it on this project » of the welcome).
+
+        Its model and its consent come back when it was set up before (the list of the providers keeps those agreed
+        to); otherwise its first model, and no consent: the settings ask for it before the first request
+        (``_build_engine``). The provider before was not ready (the welcome offers this only then): another
+        conversation with the model, under the same thread, and what was allowed is asked again."""
+        values = load_settings()
+        if values.preset == 'filtermate_cloud' and values.target == origin:
+            return
+        entry = next((entry for entry in read_providers() if entry.preset == 'filtermate_cloud'
+                      and target_of(entry.preset, entry.base_url) == origin), None)
+        consent = entry is not None and entry.consent_target == origin
+        usual = origin == PRESETS['filtermate_cloud'][1]
+        save_settings(replace(values, preset='filtermate_cloud',
+                              model=(entry.model if entry is not None else '') or MODEL_SUGGESTIONS['filtermate_cloud'][0],
+                              base_url=entry.base_url if entry is not None else '' if usual else origin,
+                              consent=consent, consent_target=origin if consent else '', authcfg='', key_target=''))
+        self._restart_engine()
+        self._policy.forget()
+        self._refresh_ready()
 
     def show_tour(self) -> bool:
         """How FilterMate works: the AGENT section opened, and the tour told in its thread (welcome_tour.py), with

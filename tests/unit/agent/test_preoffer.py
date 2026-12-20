@@ -160,6 +160,15 @@ def test_a_panel_of_qgis_is_not_a_custom_panel(text):
     assert "modules" not in offer.skills and "create_module" not in offer.tools, offer
 
 
+# 2026-12-20: « Try it on this project » of the welcome sends these words (ui/controllers/agent_welcome_cloud.py, its
+# French translation in the .ts): the agent shows the card of « + »
+@pytest.mark.parametrize("text", ["Read this project and propose the dashboards that fit it",
+                                  "Lis ce projet et propose les tableaux de bord qui lui conviennent"])
+def test_the_request_of_the_welcome_offers_the_card_of_the_duos(text):
+    offer = decide(text)
+    assert "propose_panels" in offer.tools and "dashboard_asked" in offer.why, offer
+
+
 def test_a_skill_brings_the_tools_of_the_words_not_every_tool_it_mentions():
     """cartography names 18,000 characters of tools: a color needs one of them."""
     offer = decide("Colore les communes par population.")
