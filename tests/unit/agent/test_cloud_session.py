@@ -224,7 +224,17 @@ def test_a_trial_is_offered_only_by_a_finite_number_above_zero(value, units):
     ({'subscription_status': 'none', 'checkout_available': True}, False),  # no subscription
     ({'subscription_status': 'none', 'checkout_available': False}, False),  # sales closed
     ({'subscription_status': 'none', 'trial_units': 25}, True),  # the credit given with the account
+    ({'trial_units': 25}, True),  # no subscription said
     ({'subscription_status': 'none', 'trial_units': 0}, False),  # spent
+    # Stripe's « trialing »: a subscription in its trial period, as active
+    ({'subscription_status': 'trialing', 'plan': 'essential', 'remaining_units': 5}, True),
+    ({'subscription_status': 'active', 'plan': 'essential', 'remaining_units': 0, 'trial_units': 3}, True),
+    # A trial never covers a payment to check, a payment being confirmed, or a state the plugin does not know
+    ({'subscription_status': 'past_due', 'trial_units': 25}, False),
+    ({'subscription_status': 'unpaid', 'trial_units': 25}, False),
+    ({'subscription_status': 'incomplete', 'trial_units': 25}, False),
+    ({'subscription_status': 'none', 'checkout_pending': True, 'trial_units': 25}, False),
+    ({'subscription_status': 'suspended', 'trial_units': 25}, False),
     ({}, False), (None, False),
 ])
 def test_the_account_can_be_used_with_units_of_a_trial_or_of_an_active_plan(status, usable):

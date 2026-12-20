@@ -164,7 +164,9 @@ def trial_units(value):
       this account still has; 0 or absent once spent or never given).
     - A JSON number above 0 (an integer or a decimal; not a boolean, not a string) offers the trial: the welcome of
       AGENT says « One analysis and one duo free. », and in the profile the account can be used for the agent
-      (``account_usable``).
+      (``account_usable``) while its subscription is in good standing: none, or ``active`` / ``trialing``, and no
+      ``checkout_pending``. A payment to check (``past_due``, ``unpaid``, ``incomplete``…) or a state this plugin does
+      not know comes first: the trial never covers it.
     - Absent, null, 0, negative, a string, a boolean, or a number that is not finite: no trial, nothing promised.
     """
     units = value.get('trial_units') if isinstance(value, dict) else None
@@ -189,14 +191,19 @@ def remaining_units(status):
     return units if math.isfinite(units) else None
 
 
+# The states of a subscription the hosted agent answers for: Stripe's « trialing » (a subscription in its trial
+# period) counts as active.
+SUBSCRIBED = ('active', 'trialing')
+
+
 def account_usable(status):
-    """Whether the hosted agent answers for the profile ``status`` (``GET /v1/me``): units of a trial left
-    (``trial_units``), or an active subscription to a plan with units left. Not with no subscription, a payment to
-    check, sales closed or the quota reached."""
+    """Whether the hosted agent answers for the profile ``status`` (``GET /v1/me``): a subscription to a plan
+    (``SUBSCRIBED``) with units left, or units of a trial left (``trial_units``) with no subscription or a sound one.
+    Not with no subscription and no trial, a payment to check or being confirmed, sales closed or the quota reached."""
     if not isinstance(status, dict):
         return False
-    if trial_units(status):
-        return True
+    state = status.get('subscription_status')
     units = remaining_units(status)
-    return status.get('subscription_status') == 'active' and bool(status.get('plan')) and units is not None \
-        and units > 0
+    if state in SUBSCRIBED and status.get('plan') and units is not None and units > 0:
+        return True
+    return bool(trial_units(status)) and state in (None, 'none') + SUBSCRIBED and not status.get('checkout_pending')
