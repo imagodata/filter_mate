@@ -430,6 +430,7 @@ def test_the_layer_of_a_panel_above_filtering_leads_without_what_is_selected_on_
     layer, follower = scene.layers["L"], scene.follower
     layer.selectionChanged = _Signal()
     layer.selected = [3, 4]  # selected on the map before, by the tools of QGIS
+    scene.dock.held = [42]  # linked to the map, EXPLORING selects what it held of the layer as it takes it
     follower.leads("module_m1", "L")
     assert follower._timer.isActive()
     follower._timer.stop()
@@ -464,3 +465,54 @@ def test_a_choice_says_more_than_the_layer_of_the_panel(scene):
     follower._timer.stop()
     follower._follow()
     assert scene.dock.said()[-1] == ("exploring", "L", [3], "single_selection")
+
+
+def test_the_choice_handed_over_is_judged_by_the_panel_it_was_made_in(scene):
+    """Review of 20/12/2026: the panel of the last asking judged what another one had chosen. A panel above FILTERING
+    that asked for the same layer, without a criterion, had the choice of the first taken back once Filter spent the
+    selection: the next Filter filtered by nothing."""
+    layer, follower = scene.layers["L"], scene.follower
+    layer.selectionChanged = _Signal()
+    scene.criteria["module_m1"] = ["cafe"]
+    scene.choose("L", 3)
+    follower.leads("module_m2", "L")  # another panel reads the same layer, and chose nothing
+    follower._timer.stop()
+    follower._follow()
+    assert scene.dock.said() == [] and (follower._given, follower._given_host) == ("L", "module_m1")
+    layer.selected = []  # spent by Filter
+    follower._take_back()
+    assert scene.dock.said() == [], "still chosen in the panel it was made in"
+    scene.criteria.clear()
+    scene.criteria["module_m2"] = ["museum"]  # taken back in the first, something chosen in the second
+    follower._take_back()
+    assert scene.dock.said() == [("exploring", "L", [], "multiple_selection")]
+    assert (follower._given, follower._given_host) == ("", "")
+
+
+def test_a_choice_that_waits_for_exploring_is_not_replaced_by_the_layer_of_a_panel(scene):
+    """Review of 20/12/2026: owed while neither EXPLORING nor FILTERING shows, a choice was lost to the layer a panel
+    asked for; one the user left for another layer is no choice any more."""
+    follower = scene.follower
+    scene.shown.clear()
+    scene.choose("L", 3)
+    follower.leads("module_m2", "V")
+    assert not follower._timer.isActive() and follower._owed == "L"
+    scene.shown.add("exploring")
+    follower.look()
+    assert scene.dock.said() == [("layer", "L"), ("exploring", "L", [3], "single_selection")]
+    scene.shown.clear()
+    scene.choose("L", 3, 4)
+    scene.dock.active = scene.layers["away"]  # the user went to another layer in QGIS
+    follower.leads("module_m2", "V")
+    assert follower._timer.isActive() and follower._asked == ("module_m2", "V")
+    follower._timer.stop()
+
+
+def test_a_layer_asked_for_that_leads_nowhere_leaves_nothing_behind(scene):
+    """A table linked to no layer of the map: what is chosen next is a choice, not the layer of a panel."""
+    follower = scene.follower
+    follower.leads("module_m1", "T")
+    follower._timer.stop()
+    follower._follow()
+    assert scene.dock.said() == [] and not follower._bare and not follower._owed_bare
+    assert scene.choose("L", 3)[-1] == ("exploring", "L", [3], "single_selection")

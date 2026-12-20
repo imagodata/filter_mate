@@ -261,11 +261,13 @@ class ReadyDuos(QObject):
                          if row.get("layer_id")]
         try:  # the panels are made and saved: one that does not open is no failure of Add
             show_made(panels, new, uppers, form)
-            if above and uppers[0] == above[0]["id"]:
-                # FILTERING takes its short form under the panel at once, and shows what was just set for its layer
-                panels.open_pair(uppers[0], FILTERING)
         except Exception:  # noqa: BLE001
             logger.exception("Ready duos: the panel %s could not be opened", uppers[0])
+        if above and uppers[0] == above[0]["id"]:
+            try:  # FILTERING takes its short form under the panel at once, and shows what was just set for its layer
+                panels.open_pair(uppers[0], FILTERING)
+            except Exception:  # noqa: BLE001
+                logger.exception("Ready duos: FILTERING did not open under the panel %s", uppers[0])
         for module in above:  # the page said what FILTERING would filter: said where the panel says what went wrong
             tab = panels.tab(module["id"])
             if tab is not None and any(row.get("layer_id") in unset for row in model.widget_rows(module["rows"])):

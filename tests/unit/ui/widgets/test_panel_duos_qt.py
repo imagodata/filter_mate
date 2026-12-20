@@ -20,9 +20,14 @@ def three(host):  # noqa: F811
     ctrl, state, project, dock, driver = host
     ctrl.create("Second", source_id="m1")
     ctrl.create("Above & on top", source_id="m1", place="top")
-    dock._fm_sections.pair = Mock()
-    dock._fm_sections.set_duos = Mock()
     ctrl._view = View()  # the dock has its row of tabs: a panel can stand above FILTERING
+
+    def paired(key):
+        """As the dock: a panel linked to FILTERING, once opened with it, shows in the place of EXPLORING."""
+        module_id = key[len("module_"):]
+        ctrl._view.above = key if module_id in model.explorers(state.data) else ""
+    dock._fm_sections.pair = Mock(side_effect=paired)
+    dock._fm_sections.set_duos = Mock()
     return ctrl, state, dock
 
 
@@ -129,26 +134,35 @@ def test_a_panel_of_below_is_put_above_filtering_in_one_step_or_not_at_all(three
     assert ctrl.fill_above_filtering(QtWidgets.QMenu(), "m2") is None
 
 
-def test_filtering_takes_the_first_layer_a_panel_above_it_reads_and_keeps_its_source_after(three):
-    """Review of 20/12/2026: each widget added above FILTERING, in a layout session too, took the source of
-    FILTERING, and the active layer of QGIS with it, back to the layer of the panel. And the rule ran for
-    ``save_widget`` only, which the form in place does not call: it is one of ``save``, whoever writes the widget."""
+def _widget(ctrl, kinds, module_id, layer_id, row_id=""):
+    """The panels with a widget more in ``module_id``, or its widget ``row_id`` read from another layer."""
+    modules = ctrl.modules()
+    tab = next(item for item in modules if item["id"] == module_id)
+    row = kinds.get("stat").make(dict(id=row_id or model.new_row_id(tab), kind="stat", layer_id=layer_id,
+                                      layer_name=layer_id, title="", field=""))
+    return model.replaced_row(modules, row) if row_id else model.with_row(modules, module_id, row)
+
+
+@pytest.fixture
+def led(three):
+    """m3 above FILTERING without a widget, and what leads: ``[(panel, layer)]``."""
     ctrl, state, dock = three
     kinds = importlib.import_module(PKG + ".core.modules.kinds")
     followed = []
     ctrl._follower.leads = lambda host, layer: followed.append((host, layer))
-    ctrl._follower.chosen = Mock(side_effect=AssertionError("nothing was chosen in the panel"))
     ctrl.save([dict(module, rows=[]) if module["id"] == "m3" else module for module in model._copy(state.data)])
     ctrl.set_mate("m3", "filtering")
     assert followed == [], "no widget yet: no layer to take"
+    return ctrl, state, dock, followed, lambda *args, write=True: (
+        ctrl.save(_widget(ctrl, kinds, *args)) if write else _widget(ctrl, kinds, *args))
 
-    def added(module_id, layer_id):
-        """As the form in place writes its widget (``ModuleEditors.commit``): the panels saved with one row more."""
-        modules = ctrl.modules()
-        tab = next(item for item in modules if item["id"] == module_id)
-        row = kinds.get("stat").make(dict(id=model.new_row_id(tab), kind="stat", layer_id=layer_id,
-                                          layer_name=layer_id, title="", field=""))
-        ctrl.save(model.with_row(modules, module_id, row))
+
+def test_filtering_takes_the_first_layer_a_panel_above_it_reads_and_keeps_its_source_after(led):
+    """Review of 20/12/2026: each widget added above FILTERING, in a layout session too, took the source of
+    FILTERING, and the active layer of QGIS with it, back to the layer of the panel. And the rule ran for
+    ``save_widget`` only, which the form in place does not call (``ModuleEditors.commit`` saves the panels with one
+    row more): it is one of ``save``, whoever writes the widget."""
+    ctrl, state, dock, followed, added = led
     added("m3", "A")
     assert followed == [("module_m3", "A")], "its first widget: the layer it reads is the source"
     added("m3", "A")
@@ -159,6 +173,7 @@ def test_filtering_takes_the_first_layer_a_panel_above_it_reads_and_keeps_its_so
     added("m2", "A")
     assert followed == [], "the first widget of a panel that does not stand above FILTERING takes no source"
     # The rows of EXPLORING or of FILTERING being rearranged: another layer would rebuild them under the session
+    ctrl._view.above = "module_m1"
     ctrl.source_follows("m1")
     assert followed == [("module_m1", "L")]
     dock._fm_layout_editor = SimpleNamespace(is_editing=lambda key: key == "filtering")
@@ -167,6 +182,56 @@ def test_filtering_takes_the_first_layer_a_panel_above_it_reads_and_keeps_its_so
     finally:
         del dock._fm_layout_editor
     assert followed == [("module_m1", "L")]
+
+
+def test_the_layer_of_its_only_widget_changed_leads_too(led):
+    """Review of 20/12/2026: the form in place saves a widget on the layer the dock shows, then on the one the user
+    picks: FILTERING kept the first as its source, under a panel that reads the second alone."""
+    ctrl, state, dock, followed, added = led
+    added("m3", "A")
+    row_id = next(module for module in state.data if module["id"] == "m3")["rows"][0]["id"]
+    added("m3", "B", row_id)
+    assert followed == [("module_m3", "A"), ("module_m3", "B")]
+    added("m3", "B", row_id)
+    assert len(followed) == 2, "the same layer: nothing moves"
+
+
+def test_only_the_panel_that_shows_above_filtering_leads_and_never_what_undo_brings_back(led):
+    """Review of 20/12/2026: a panel filled while closed (by the agent), or in a dock without its row of tabs, moved
+    the active layer of QGIS under the hands of the user; Undo of a session that brought its first widget back led
+    a second time."""
+    ctrl, state, dock, followed, added = led
+    ctrl._view.above = ""  # FILTERING folded, another section over the panel, or the panel out of the dock
+    added("m3", "A")
+    assert followed == []
+    ctrl.save([dict(module, rows=[]) if module["id"] == "m3" else module for module in ctrl.modules()])
+    ctrl._view.above = "module_m3"
+    previous = {module["id"]: module for module in ctrl.modules()}
+    wanted = added("m3", "A", write=False)
+    dock._fm_layout_editor = SimpleNamespace(restoring=True)  # Undo, Redo or Discard writes the panels of before
+    try:
+        ctrl._lead_first(previous, wanted)
+    finally:
+        del dock._fm_layout_editor
+    assert followed == []
+    ctrl._lead_first(previous, wanted)
+    assert followed == [("module_m3", "A")], "the same rows, written by the user"
+    ctrl._view = None  # the classic dock: a panel linked to FILTERING filters by itself
+    ctrl._lead_first(previous, wanted)
+    assert followed == [("module_m3", "A")]
+
+
+def test_a_panel_linked_to_filtering_by_a_plain_save_leads_when_it_shows(three):
+    """The chain of the splitter and the agent write the link without opening anything (``link``, ``set_module``):
+    FILTERING kept the layer that happened to be active (review of 20/12/2026)."""
+    ctrl, state, dock = three
+    followed = []
+    ctrl._follower.leads = lambda host, layer: followed.append((host, layer))
+    ctrl._view.above = "module_m3"  # it shows over FILTERING already: the chain closes on the two
+    assert ctrl.link("module_m3", "filtering") is True
+    assert followed == [("module_m3", "L")]
+    ctrl.save(ctrl.modules())
+    assert followed == [("module_m3", "L")], "linked already: a save more leads nothing"
 
 
 def test_a_panel_that_went_meanwhile_is_not_paired(three):

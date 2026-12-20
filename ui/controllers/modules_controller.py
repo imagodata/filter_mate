@@ -796,15 +796,25 @@ class ModulesController(QObject):
         return checked
 
     def _lead_first(self, previous, modules):
-        """A panel above FILTERING reads its first layer: that layer is the source of FILTERING, before anything is
-        chosen there (``source_follows``). Whatever wrote its first widget: the form in place, a row dropped in it,
-        the agent. A widget more leaves the source, and the active layer of QGIS, where the user has them; a panel
-        just made is led when it opens (``create``, ``ReadyDuos.create``)."""
-        for module_id in model.explorers(modules):
-            before = previous.get(module_id)
-            if (before is not None and not self._read_layers([before], module_id)
-                    and len(self._read_layers(modules, module_id)) == 1):
-                self.source_follows(module_id)
+        """The panel that shows above FILTERING reads one layer, by this save: that layer is the source of FILTERING,
+        before anything is chosen there (``source_follows``). Its first widget, whoever wrote it (the form in place,
+        a row dropped in it, the agent), the layer of its only widget changed, or the panel linked to FILTERING by
+        the chain or by the agent. A widget more leaves the source, and the active layer of QGIS, where the user has
+        them; a panel just made is led when it opens (``create``, ``ReadyDuos.create``). Not when Undo, Redo or
+        Discard of a session bring rows back: nothing was added (review of 20/12/2026)."""
+        if getattr(getattr(self._dock, "_fm_layout_editor", None), "restoring", False):
+            return
+        try:
+            were = set(model.explorers(list(previous.values())))
+            for module_id in model.explorers(modules):
+                before = previous.get(module_id)
+                if before is None:
+                    continue
+                was, now = self._read_layers([before], module_id), self._read_layers(modules, module_id)
+                if len(now) == 1 and (module_id not in were or (len(was) <= 1 and was != now)):
+                    self.source_follows(module_id)
+        except Exception:  # noqa: BLE001 - the panels are saved: a source that does not follow is no failure of it
+            logger.warning("The source of FILTERING did not follow the panel", exc_info=True)
 
     def _forget_in_window(self, previous, checked, gone, came):
         """What the user set in the panels window goes with the panels ``gone`` (deleted, their history going too),
@@ -1444,6 +1454,10 @@ class ModulesController(QObject):
         there, as it does at the first choice (``ChoiceFollower``): its layers to filter are then set for that layer,
         not for the one that happened to be active, which the first choice left behind with what was set for it
         (audit of 20/12/2026). A panel that reads several layers waits for the choice that says which."""
+        if self._view is None or self._view.explorer() != model.section_key(module_id):
+            # Not the panel that shows above FILTERING now (closed, out of the dock, FILTERING folded, a dock without
+            # its row of tabs): the active layer and the source do not move under the hands of the user for it
+            return
         tab = self.tab(module_id)
         layers = self._read_layers(self.modules(), module_id)
         editor = getattr(self._dock, "_fm_layout_editor", None)
@@ -1586,6 +1600,10 @@ class ModulesController(QObject):
             modules = self.modules()  # the session that ended wrote its rows: they are not written over
             wanted = model.changed_module(modules, module_id, place="top") if moved else modules
             wanted = model.with_duo(wanted, module_id, duos.FILTERING)
+            left = self._zone_left(modules, wanted)  # as the session left them
+            if left is not None:
+                raise model.ModuleError(_tr("Not linked: “{panel}” would lose its zone, which “{mate}” reads.").format(
+                    panel=left[0], mate=left[1]))
         self.save(wanted)
         self.open_pair(module_id, duos.FILTERING)
 

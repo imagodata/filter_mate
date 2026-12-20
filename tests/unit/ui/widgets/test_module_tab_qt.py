@@ -850,9 +850,17 @@ class Sections:
 
 
 class View:
-    """The row of tabs and the band as the controller reads them: a dock that has its row (``on``), where a panel
-    can stand above FILTERING. Nothing else differs from a dock without it."""
-    on, apart, band, criteria = True, False, None, None
+    """The row of tabs and the band as the controllers read them (ui/layout/duo_view.py): a dock that has its row
+    (``on``), where a panel can stand above FILTERING, the chain closed. Nothing else differs from a dock without
+    it: no panel is served by a tab, and none shows in the place of EXPLORING until ``above`` names one."""
+    on, apart, unchained, band, criteria, lower_row = True, False, False, None, None, None
+    above = ""  # the section of the panel that shows above FILTERING, in the place of EXPLORING
+
+    def __init__(self):
+        self.row = types.SimpleNamespace(left_creating=None, set_creating=lambda shown: None)
+
+    def working(self, mates):
+        return mates
 
     def served(self):
         return []
@@ -861,7 +869,7 @@ class View:
         return False
 
     def explorer(self):
-        return ""
+        return self.above if self.on else ""
 
     def showing(self):
         return []
@@ -871,6 +879,12 @@ class View:
 
     def update_criteria(self):
         pass
+
+    def say_bands(self, bands):
+        pass
+
+    def set_apart(self, apart):
+        self.unchained = bool(apart)
 
 
 @pytest.fixture
