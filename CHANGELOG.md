@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Enter in the expression of EXPLORING keeps what is typed, with « Filter directly » off too, in every layout of
+  the dock: it emptied the field, and Filter then ran with no expression. Nothing is filtered by Enter there;
+  Filter applies it.
 - The panel above FILTERING is replaced by another one, and FILTERING below stays as it was set: under a panel on
   another layer it keeps its layers to filter (but that layer), its relation and its distance, each where the new
   layer has none of its own; what a layer took this way follows FILTERING again at the next change, what is set

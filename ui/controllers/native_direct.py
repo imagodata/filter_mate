@@ -16,7 +16,8 @@ in EXPLORING gives it the bar, when a panel of widgets had it.
 An expression is filtered once validated, never while it is typed: Enter in its field, a line of its list, or the
 expression builder closed with OK (cancelled, it does nothing); and only when QGIS reads it and it is not the one last
 validated or filtered. Enter keeps what is typed (``eventFilter``): the editable list of the field would add the text to
-its lines, which it does not take, and empty the field.
+its lines, which it does not take, and empty the field. Off, or another group, Enter is left to the field, which keeps
+the text too (ui/widgets/expression_enter.py, installed by the dock before this file).
 
 Nothing filters by itself:
 
