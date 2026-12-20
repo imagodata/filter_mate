@@ -269,15 +269,20 @@ class ModuleEditors:
             if form._dirty and not self.commit(form):
                 ready = False
         if not ready and say:
-            from ...infrastructure.feedback import show_warning, show_warning_with_action
-            if self._pending:
-                if self._save_message is None:
-                    self._save_message = show_warning_with_action(
-                        _tr("The custom panels could not be saved in this project."),
-                        QCoreApplication.translate("LayoutEditor", "Retry"), self.retry_pending)
-            else:
-                show_warning(_tr("Incomplete widget settings were not saved."))
+            self.say_unsaved()
         return ready
+
+    def say_unsaved(self):
+        """Say that settings were not kept (``flush``): the project did not take them (with Retry), or they are not
+        complete."""
+        from ...infrastructure.feedback import show_warning, show_warning_with_action
+        if self._pending:
+            if self._save_message is None:
+                self._save_message = show_warning_with_action(
+                    _tr("The custom panels could not be saved in this project."),
+                    QCoreApplication.translate("LayoutEditor", "Retry"), self.retry_pending)
+        else:
+            show_warning(_tr("Incomplete widget settings were not saved."))
 
     def retry_pending(self):
         """Retry in a new editing session, preserving newer settings and project generations."""

@@ -15978,6 +15978,36 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
         <translation>Panel „{panel}“ už filtruje „{field}“ této vrstvy: widget zůstává, kde je.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2757"/>
+        <source>Another widget of this panel filters “{field}” already.</source>
+        <translation>Jiný widget tohoto panelu už filtruje „{field}“.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2772"/>
+        <source>“{field}” has no numbers to choose from: a range needs them.</source>
+        <translation>„{field}“ nemá žádná čísla, ze kterých by šlo vybírat: rozsah je potřebuje.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2774"/>
+        <source>Every feature has the same “{field}”: a range would have nothing to choose.</source>
+        <translation>Všechny prvky mají stejnou hodnotu v poli „{field}“: rozsah by neměl z čeho vybírat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2840"/>
+        <source>“{name}” cannot become “{type}” here.</source>
+        <translation>„{name}“ se zde nemůže změnit na „{type}“.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2463"/>
+        <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
+        <translation>Nejprve dokončete nebo obnovte nastavení tohoto widgetu: zůstane ve svém panelu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>Nastavení tohoto widgetu se nepodařilo uložit do tohoto projektu: zůstává ve svém panelu.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16923,6 +16953,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="1505"/>
         <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
         <translation>Každá volba filtruje okamžitě, bez tlačítka Filtrovat: v panelech a v EXPLORING, dokud je FILTERING vedle něj.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1337"/>
+        <source>This panel no longer exists.</source>
+        <translation>Tento panel už neexistuje.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>Počkejte na dokončení filtrování tohoto panelu.</translation>
     </message>
 </context>
 <context>

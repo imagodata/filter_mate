@@ -15781,6 +15781,36 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
         <translation>« {panel} » filtre déjà « {field} » de cette couche : le widget reste où il est.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2757"/>
+        <source>Another widget of this panel filters “{field}” already.</source>
+        <translation>Un autre widget de ce panneau filtre déjà « {field} ».</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2772"/>
+        <source>“{field}” has no numbers to choose from: a range needs them.</source>
+        <translation>« {field} » n’a pas de nombres où choisir : une plage en a besoin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2774"/>
+        <source>Every feature has the same “{field}”: a range would have nothing to choose.</source>
+        <translation>Toutes les entités ont la même valeur de « {field} » : une plage n’aurait rien à choisir.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2840"/>
+        <source>“{name}” cannot become “{type}” here.</source>
+        <translation>« {name} » ne peut pas devenir « {type} » ici.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2463"/>
+        <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
+        <translation>Complétez ou rétablissez d’abord les réglages de ce widget : il reste dans son panneau.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>Les réglages de ce widget n’ont pas pu être enregistrés dans ce projet : il reste dans son panneau.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16726,6 +16756,16 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="1505"/>
         <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
         <translation>Chaque choix filtre aussitôt, sans le bouton Filtrer : dans les panneaux, et dans EXPLORING quand FILTERING est à côté.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1337"/>
+        <source>This panel no longer exists.</source>
+        <translation>Ce panneau n’existe plus.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>Attendez la fin du filtrage de ce panneau.</translation>
     </message>
 </context>
 <context>

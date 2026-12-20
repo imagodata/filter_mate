@@ -27,6 +27,7 @@ STARTERS = (("values", "Values"), ("range", "Numeric range"), ("spatial", "Spati
 ROW_BUTTON_PREFIX = "pushButton_checkable_module_"
 BAR_NAME = "frame_actions"
 RESET_NAME = "pushButton_module_reset"
+STEP_REST = 300  # ms without an arrow on the grip of a widget before the session keeps its height
 # The icons of the buttons a row control holds (spatial_row.STEP_BUTTONS), drawn by the theme as the row tools are.
 STEP_ICONS = {"pushButton_spatial_previous": "layout_up.svg", "pushButton_spatial_next": "layout_down.svg"}
 # The fold button of an edited row, by whether its settings are unfolded: the arrows of the groups.
@@ -87,6 +88,12 @@ class ModuleTab(QWidget):
         self._icons, self._module, self._rows, self._views = icons, {}, {}, {}
         self._forms = {}  # row id -> its persistent embedded settings form, outside the frozen use-time control
         self._grips = {}  # row id -> the handle at its foot that sets its height, shown while it is edited
+        # The arrows on a grip show the height at once; the session keeps it once they rest (``_steps_rest``).
+        self._stepped = {}  # row id -> the row as the arrows make it, not yet kept
+        self._step_timer = QTimer(self)
+        self._step_timer.setSingleShot(True)
+        self._step_timer.setInterval(STEP_REST)
+        self._step_timer.timeout.connect(self._steps_rest)
         self.layer_resolver = None
         self.row_acceptor = None
         # The zones of the panels window (ui/layout/panels_zones.py), while this panel is there or lends it a widget:
@@ -804,7 +811,7 @@ class ModuleTab(QWidget):
         """The foot of a widget pulled ``moved`` pixels: a chart or a range shows the height it would have; the
         results wait to be let go, they are read again for their lines."""
         row = self._rows.get(row_id)
-        if row is not None and row_shape.grows(row):
+        if row is not None and row_id in self._views and row_shape.grows(row):
             self._grow(row_id, row_shape.size_of(row_shape.with_height(row, row_shape.size_of(row) + moved)))
 
     def _let_go(self, row_id, moved):
@@ -817,6 +824,40 @@ class ModuleTab(QWidget):
         else:
             size = row_shape.size_of(row) + moved
         self._ask_height(row_id, size=size)
+
+    def _step(self, row_id, steps):
+        """An arrow on the grip of ``row_id``: a chart or a range shows the height it would have at once, and the
+        session keeps it once the arrows rest: one save, one step of its history, for a key held down."""
+        row = self._stepped.get(row_id) or self._rows.get(row_id)
+        shown = row_shape.resized(row, steps) if row is not None else None
+        if shown is None:
+            return
+        self._stepped[row_id] = shown
+        if row_shape.grows(shown):
+            self._grow(row_id, row_shape.size_of(shown))
+        self._step_timer.start()
+
+    def rest_steps(self):
+        """The steps the arrows of a grip wait to make (``_step``), made now: Done, Discard, Undo and Redo of the
+        session come after them. Left to the timer, one was lost when the session ended first, and another one was
+        made on the state Undo had put back."""
+        self._step_timer.stop()
+        self._steps_rest()
+
+    def drop_steps(self):
+        """The steps the arrows of a grip wait to make, forgotten: Discard, the panel gone, another project. The
+        widgets show their own height again."""
+        self._step_timer.stop()
+        stepped, self._stepped = self._stepped, {}
+        for row_id in stepped:
+            if row_id in self._views:
+                self._grow(row_id)
+
+    def _steps_rest(self):
+        stepped, self._stepped = self._stepped, {}
+        for row_id, shown in stepped.items():
+            if row_id in self._views:
+                self._ask_height(row_id, size=row_shape.size_of(shown))
 
     def _ask_height(self, row_id, size=None, steps=0):
         """The layout session keeps the height asked for (one step of its history), or the widget shows its own
@@ -926,7 +967,7 @@ class ModuleTab(QWidget):
         grip.hide()
         grip.dragged.connect(lambda moved, key=row_id: self._pulled(key, moved))
         grip.dropped.connect(lambda moved, key=row_id: self._let_go(key, moved))
-        grip.stepped.connect(lambda steps, key=row_id: self._ask_height(key, steps=steps))
+        grip.stepped.connect(lambda steps, key=row_id: self._step(key, steps))
         grip.peeked.connect(lambda key=row_id: self._peek(key))
         column.addWidget(grip)
         if kinds.get(row.get("kind")) is not None:
@@ -947,7 +988,9 @@ class ModuleTab(QWidget):
 
     def _drop_view(self, row_id):
         button, control, error, holder = self._views.pop(row_id)
-        self._grips.pop(row_id, None)
+        grip = self._grips.pop(row_id, None)
+        if grip is not None:
+            grip.blockSignals(True)  # hidden with its row while it is held: nothing to give back to a row gone
         form = self._forms.get(row_id)
         if form is not None:
             focused = QApplication.focusWidget()

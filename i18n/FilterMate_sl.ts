@@ -15985,6 +15985,36 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
         <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
         <translation>»{panel}« že filtrira »{field}« te plasti: gradnik ostane, kjer je.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2757"/>
+        <source>Another widget of this panel filters “{field}” already.</source>
+        <translation>Drug gradnik te plošče že filtrira »{field}«.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2772"/>
+        <source>“{field}” has no numbers to choose from: a range needs them.</source>
+        <translation>»{field}« nima števil za izbiro: obseg jih potrebuje.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2774"/>
+        <source>Every feature has the same “{field}”: a range would have nothing to choose.</source>
+        <translation>Vsi objekti imajo enak »{field}«: obseg ne bi imel kaj izbirati.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2840"/>
+        <source>“{name}” cannot become “{type}” here.</source>
+        <translation>»{name}« tu ne more postati »{type}«.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2463"/>
+        <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
+        <translation>Najprej dokončajte ali povrnite nastavitve tega gradnika: ostane na svoji plošči.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>Nastavitev tega gradnika ni bilo mogoče shraniti v ta projekt: ostaja na svoji plošči.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16930,6 +16960,16 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="1505"/>
         <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
         <translation>Vsaka izbira filtrira takoj, brez gumba Filtriraj: v ploščah ter v EXPLORING, dokler je ob njem FILTERING.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1337"/>
+        <source>This panel no longer exists.</source>
+        <translation>Te plošče ni več.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>Počakajte, da se filtriranje te plošče konča.</translation>
     </message>
 </context>
 <context>

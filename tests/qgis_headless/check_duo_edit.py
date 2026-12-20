@@ -335,6 +335,8 @@ def main():
     view = getattr(sections, "view", None)
     chain = getattr(view, "chain", None)
     if check("the row of tabs has its chain", chain is not None and chain.isVisible()):
+        check("the chain says the session before any click", chain.toolTip() == tr(
+            "Finish editing the layout to link or part the panels.", "DockChrome"), chain.toolTip())
         chain.click()
         settle(600)
         check("the chain links nothing during the session", editor.editing and model.duos(

@@ -15985,6 +15985,36 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
         <translation>«{panel}» የዚህን ንብርብር «{field}» አስቀድሞ ያጣራል፦ ዊጅቱ ባለበት ይቆያል።</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2757"/>
+        <source>Another widget of this panel filters “{field}” already.</source>
+        <translation>የዚህ ፓነል ሌላ ዊጅት «{field}»ን አስቀድሞ ያጣራል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2772"/>
+        <source>“{field}” has no numbers to choose from: a range needs them.</source>
+        <translation>«{field}» የሚመረጡ ቁጥሮች የሉትም፦ ክልል ቁጥሮች ያስፈልጉታል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2774"/>
+        <source>Every feature has the same “{field}”: a range would have nothing to choose.</source>
+        <translation>ሁሉም ባህሪያት በ«{field}» ተመሳሳይ እሴት አላቸው፦ ክልሉ የሚመርጠው ምንም አይኖረውም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2840"/>
+        <source>“{name}” cannot become “{type}” here.</source>
+        <translation>«{name}» እዚህ «{type}» መሆን አይችልም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2463"/>
+        <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
+        <translation>መጀመሪያ የዚህን ዊጅት ቅንብሮች ያጠናቅቁ ወይም ይመልሱ፦ በፓነሉ ውስጥ ይቆያል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>የዚህ ዊጅት ቅንብሮች በዚህ ፕሮጀክት ውስጥ ሊቀመጡ አልቻሉም፦ በፓነሉ ውስጥ ይቆያል።</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16930,6 +16960,16 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <location filename="../ui/controllers/modules_controller.py" line="1505"/>
         <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
         <translation>እያንዳንዱ ምርጫ ያለ «አጣራ» አዝራር ወዲያውኑ ያጣራል፦ በፓነሎቹ ውስጥ፣ እና FILTERING ከጎኑ ሲሆን በEXPLORING ውስጥ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1337"/>
+        <source>This panel no longer exists.</source>
+        <translation>ይህ ፓነል ከአሁን በኋላ የለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>የዚህ ፓነል የማጣራት ሥራ እስኪጠናቀቅ ይጠብቁ።</translation>
     </message>
 </context>
 <context>
