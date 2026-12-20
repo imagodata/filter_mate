@@ -274,15 +274,26 @@ class ModuleTab(QWidget):
 
     def clear_picks(self, layer_id, *, scope=None):
         """A selection made elsewhere takes back the choices of the charts of ``layer_id`` that wait for Filtrer; a
-        choice Filtrer applied, which filters the layer, is a criterion: it stays, or comes back (spec § 3)."""
+        choice Filtrer applied, which filters the layer, is a criterion: it stays, or comes back (spec § 3).
+
+        So it does while a pass of a panel runs, when the chart shows it: the pass first writes its layers without
+        the conditions of its panel (``PanelPass._start_layers``), and QGIS empties their selection with each filter.
+        Nobody chose anything there, and the end of the pass shows only the choices it changed
+        (``_show_applied_picks``). Before 19/12/2026, the bar was lost at the second Filtrer and left the filter at
+        the third. A click waiting for that pass, or a bar unticked, goes as before."""
         from ...adapters.agent.agent_widgets import filters_now
+        from ...adapters.modules.runner import pass_running
+        from ...core.modules.widget_types import clean_chart_filter
+        passing = pass_running()
         for row in self.widgets():
             if (row.get("kind") == "chart" and row["id"] in self._views
                     and (layer_id is None or row.get("layer_id") == layer_id)
                     and (scope is None or row.get("scope") == scope)):
                 control = self.control(row["id"])
+                shown = clean_chart_filter(control.picked) if passing else None
                 control.clear_pick()
-                if row.get("applied_pick") and filters_now(row):
+                applied = row.get("applied_pick")
+                if applied and (shown is not None and shown == clean_chart_filter(applied) or filters_now(row)):
                     control.chart.set_picked(row["applied_pick"])
 
     def show_picks(self, picks):
