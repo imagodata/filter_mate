@@ -5,12 +5,14 @@ All notable changes to FilterMate will be documented in this file.
 ## [Unreleased]
 
 - The session of a duo, after its review: "Change to" greys a type another widget of the panel filters already, and
-  says a refusal in words; the new widget reads the layer found by its name, keeps a name the user wrote, and leaves
-  the lists of its card when it would enter or leave them. Only the tabs of the duo being edited wait for its session;
-  the chain says the session as soon as it begins and ends. The arrows of a grip keep the height once they rest, one
-  step of Undo, without reading the layers again; Tab no longer stops on the grip. Deleting a half says the session
-  ended and kept its changes; Discard gives back the link an agent undid meanwhile; a widget whose settings could not
-  be kept stays in its half.
+  says a refusal in words; the new widget reads the layer found by its name, keeps a name the user wrote, and stands
+  beside its card when it would enter its lists from one end of it (in the middle of the card it stays: a card is
+  never cut in two). Only the tabs of the duo being edited wait for its session, dragged from a rail of the dock or
+  of a panel apart; the chain says the session as soon as it begins and ends. The arrows of a grip keep the height
+  once they rest, or at once by Done, Escape, Discard, Undo or Redo, one step of Undo, without reading the layers
+  again; Tab no longer stops on the grip. Deleting a half says the session ended and kept the changes of the other
+  one; Discard gives back the link an agent undid meanwhile, Undo does not; a widget whose settings could not be kept
+  stays in its half and says why, once.
 - "Filter directly" is one option for the whole dock, kept with the project: in the menu of each panel and in those
   of EXPLORING (after "Follow the active layer") and FILTERING. Ticked, every panel filters at each choice, a panel
   made later too, and with FILTERING beside it in the row of tabs a feature chosen in EXPLORING filters after a short
