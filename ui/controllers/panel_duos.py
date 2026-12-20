@@ -320,7 +320,9 @@ class DuoActions(QObject):
         """Some layers unfiltered, and no other: each panel that filters them takes its conditions back there.
 
         Args:
-            whole: Nothing is left on them, whoever wrote it; else the filter they had before the panels stays.
+            whole: Nothing is left on them, whoever wrote it; else the filter they had before the panels stays. Some
+                of them alone: their ids (UnfilterMenuController._release, a block of the panels window that keeps
+                the filter of another one on the others).
             names: The panels; None for those the bar acts on.
 
         Returns:
@@ -338,19 +340,21 @@ class DuoActions(QObject):
         # A panel without its page takes nothing back: its layers are left to the button
         names = self._latest_first([name for name in names if held.get(name) and panels.tab(name) is not None])
         last = {layer_id: name for name in names for layer_id in held[name]}  # it clears what the others leave
+        wholes = asked if whole is True else set(whole or ()) & asked
         made, done, self._acting = {}, set(), True
         try:
             for index, name in enumerate(names):
                 before = self._last(name)
                 result = panels.run(name, "unfilter", only=held[name], whole=[
-                    layer_id for layer_id in held[name] if whole and last[layer_id] == name])
+                    layer_id for layer_id in held[name] if layer_id in wholes and last[layer_id] == name])
                 if self._last(name) not in (None, before):
                     made[name] = self._last(name)
-                if result is None or result.error and not whole:
+                entire = held[name] <= wholes
+                if result is None or result.error and not entire:
                     # Being edited, or it failed where its own conditions were asked for: it said why, and its layers
                     # stay as they are. So do those of the panels left when the filter that was there before them was
                     # to stay: the button would clear it too
-                    done |= set().union(*(held[other] for other in ([name] if whole else names[index:])))
+                    done |= set().union(*(held[other] for other in ([name] if entire else names[index:])))
                     break
                 if result.error:
                     break  # nothing was to be left on them: the button takes its layers, and says how that went
