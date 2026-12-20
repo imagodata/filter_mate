@@ -391,7 +391,7 @@ class CloudAccountWidget(QWidget):
                 try:
                     button.setText(_tr('{} · €{:.2f}/month excl. tax').format(
                         str(label['name'])[:32], int(label['monthly_eur_cents_ex_tax']) / 100))
-                except (KeyError, ValueError, TypeError):
+                except (KeyError, ValueError, TypeError, OverflowError):  # OverflowError: a price no float holds
                     button.hide()
 
     # What the welcome of AGENT reads of the account (ui/controllers/agent_welcome_cloud.py): it signs in and reads the
@@ -416,6 +416,11 @@ class CloudAccountWidget(QWidget):
     def read(self):
         """The last reading of the account, by a sign-in or by ``refresh``, was read and said."""
         return self._read
+
+    @property
+    def busy(self):
+        """A request to the service is under way (its reply is waited for in a nested event loop)."""
+        return self._busy
 
     def forget_reading(self):
         """What the last reading said, forgotten: the welcome reads the account at each click, and the settings may
