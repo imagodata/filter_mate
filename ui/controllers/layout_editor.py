@@ -342,8 +342,8 @@ class LayoutEditor(QObject):
         self.session = 0  # counts the sessions: what opened one can tell it from a later one
         self._edited_hosts = set()
         self._pending_place = None  # (row, panel, index): where the row a move gives the other half of a duo goes
-        # The two panels the session of a duo began with: the link between them is the session's, Discard puts it
-        # back, even once an agent undid it (``_carried``).
+        # The two panels the session of a duo began with: Discard puts back the link between them, even once an agent
+        # undid it; Undo and Redo do not (``_carry_live_changes``).
         self._halves = ()
         self.session_changed.connect(self._links_follow)
         self.session_changed.connect(lambda: _pencils_follow(self.dock))
@@ -918,24 +918,27 @@ class LayoutEditor(QObject):
         live = {}
         for key in changed:
             module_live = not self.is_editing(model_section_key(key))
-            own_link = model_section_key(key) in self._halves
 
             def row_live(row_id, key=key):
                 return not self.is_editing(self._shown_in(row_id, key))
-            partial = self._carried(before[key], before[key], after[key], row_live, module_live, own_link)
+            partial = self._carried(before[key], before[key], after[key], row_live, module_live)
             if partial != before[key]:
-                live[key] = (row_live, module_live, own_link)
+                live[key] = (row_live, module_live)
         if not live:
             return False
         gone = set()
-        for key, (row_live, _module_live, _own_link) in live.items():
+        for key, (row_live, _module_live) in live.items():
             kept = {row["id"] for row in after[key].get("rows", ())}
             gone |= {row["id"] for row in before[key].get("rows", ())
                      if row["id"] not in kept and live[key][1] and row_live(row["id"])}
         for snapshot in [self._baseline] + self.history.undo_stack + self.history.redo_stack:
             if snapshot is None:
                 continue
-            snapshot["modules"] = [self._carried(module, before[module["id"]], after[module["id"]], *live[module["id"]])
+            # The start of the session of a duo keeps the link of its two halves: Discard puts it back. Undo and Redo
+            # do not, they would give back a duo the session no longer edits (``modules_changed`` parted it).
+            start = snapshot is self._baseline
+            snapshot["modules"] = [self._carried(module, before[module["id"]], after[module["id"]], *live[module["id"]],
+                                                 keep_link=start and model_section_key(module["id"]) in self._halves)
                                    if module["id"] in live else module for module in snapshot["modules"]]
             for names in snapshot["layout"]["rows"].values():
                 names[:] = [name for name in names if name not in gone]
@@ -944,13 +947,13 @@ class LayoutEditor(QObject):
         return True
 
     @staticmethod
-    def _carried(module, before, now, row_live, module_live, own_link=False):
+    def _carried(module, before, now, row_live, module_live, keep_link=False):
         """``module`` as a snapshot holds it, with the live part of what changed from ``before`` to ``now``.
-        ``own_link``: it is a half of the duo the session edits, whose link is the session's."""
+        ``keep_link``: its link stays as ``module`` holds it (a half of a duo, at the start of the session of the duo)."""
         out = copy.deepcopy(module)
         for key in (set(before) | set(now)) - {"rows"}:
-            if key == "duo" and own_link:
-                continue  # the link of the two halves of the session of a duo is the session's: Discard puts it back
+            if key == "duo" and keep_link:
+                continue
             # What the panel filtered (its stamps) is no layout: no session puts it back. Nor does one part two panels
             # that open together: the link is written on one of them, which may not be the one edited.
             if (module_live or key in ("applied", "applied_settings", "duo")) and before.get(key) != now.get(key):

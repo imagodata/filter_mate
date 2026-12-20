@@ -457,6 +457,22 @@ def test_discard_gives_back_the_link_an_agent_undid_during_the_session(duo):
     assert not editor.editing and model.duos(state.data) == {duo.upper_id: "m1"}
 
 
+def test_undo_and_redo_after_an_agent_undid_the_link_leave_it_undone(duo):
+    editor, ctrl, state = duo.editor, duo.ctrl, duo.state
+    assert editor.begin_panel(duo.upper)
+    assert editor.size_row("m1.w2", steps=1)
+    steps = len(editor.history.undo_stack)
+    ctrl.save(model.with_duo(ctrl.modules(), duo.upper_id, ""))  # as an agent parts them
+    assert len(editor.history.undo_stack) == steps  # no step of the session: Undo would join them, the session alone
+    assert editor._duo == () and not editor.is_editing(duo.lower)
+    editor.undo()  # the height goes, the link stays undone, as the session edits it
+    assert model.duos(state.data) == {} and "height" not in model.find_row(state.data, "m1.w2")[1]
+    editor.redo()
+    assert model.duos(state.data) == {} and model.find_row(state.data, "m1.w2")[1]["height"] == row_shape.HEIGHT_STEP
+    assert editor.abandon()  # Discard puts back the start of the session, the link with it
+    assert model.duos(state.data) == {duo.upper_id: "m1"} and "height" not in model.find_row(state.data, "m1.w2")[1]
+
+
 def test_deleting_a_half_ends_the_session_of_the_duo_and_says_what_is_kept(duo, monkeypatch):
     editor, ctrl = duo.editor, duo.ctrl
     said = []
