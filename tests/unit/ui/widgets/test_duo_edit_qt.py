@@ -482,7 +482,7 @@ def test_deleting_a_half_ends_the_session_of_the_duo_and_says_what_is_kept(duo, 
     assert editor.begin_panel(duo.upper)
     assert editor.size_row("m1.w2", steps=1)
     ctrl.delete(duo.upper_id)
-    assert not editor.editing and said == ["Editing of Above, Zones ended: its changes are kept."]
+    assert not editor.editing and said == ["Editing of Zones ended: its changes are kept."]  # not the panel gone
     assert model.find_row(ctrl.modules(), "m1.w2")[1]["height"] == row_shape.HEIGHT_STEP
 
 

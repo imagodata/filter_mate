@@ -1585,7 +1585,7 @@ class ModulesController(QObject):
         if not module.get("applied") and edited:
             # Its own deletion, asked by the user: no warning that the panel went. The session of its duo ends as by
             # Done, and says so: what was done in the other half is kept.
-            editor.finish(say=bool(editor.edited_duo()))
+            editor.finish(say=bool(editor.edited_duo()), leaving=model.section_key(module_id))
         if module.get("applied"):
             from ...adapters.modules import runner
             editor = getattr(self._dock, "_fm_layout_editor", None)
@@ -1600,7 +1600,8 @@ class ModulesController(QObject):
                 refusal = runner.unfilter_refusal(module, self._project)
                 if refusal:
                     raise model.ModuleError(self._words(refusal))
-                editor.finish(say=bool(editor.edited_duo()))  # always ends; a layout not saved is said with Retry
+                # Always ends; a layout not saved is said with Retry
+                editor.finish(say=bool(editor.edited_duo()), leaving=model.section_key(module_id))
                 module = next(item for item in self.modules() if item["id"] == module_id)
             self.leave_preview(module_id)
             result = runner.unfilter(module)

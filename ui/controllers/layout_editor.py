@@ -2163,13 +2163,14 @@ class LayoutEditor(QObject):
         self._say_mode(self.toolbar.width() if self._pinned is None and self.toolbar.isVisible() else 0)
         self._pin_bar()  # the words wrap: the bar may need another height
 
-    def finish(self, *_signal, say=False):
+    def finish(self, *_signal, say=False, leaving=""):
         """Done: end the session and keep what it did; always True (audit of 2026-12-07).
 
         A layout that cannot be saved no longer holds the session: it stays on screen, and a warning offers
         Retry; it is also written again before the project is saved. ``say``: the session ends because
         something else happened (another panel edited, the dock hidden or closed, its section turned off): it says
         its changes are kept, once they are written (a layout that could not be saved says so instead).
+        ``leaving``: a panel of the session the user deletes, not named among those whose changes are kept.
         """
         kept = []
         modules = getattr(self.dock, "_fm_modules", None)
@@ -2177,7 +2178,7 @@ class LayoutEditor(QObject):
             self._rest_steps()
             self._quietly(lambda: modules._inline.flush(say=True))
         if say and self.editing:
-            self._quietly(lambda: self.changed() and kept.append(self._session_panels()))
+            self._quietly(lambda: self.changed() and kept.append(self._session_panels(leaving)))
         try:
             self._stop_drag()
             if self._save_error and not self._write():
@@ -2367,12 +2368,13 @@ class LayoutEditor(QObject):
             self._quietly(lambda: set_dirty(False))
         return True
 
-    def _session_panels(self):
-        """The titles of the panels of the session, as the rails name them; None for every panel."""
+    def _session_panels(self, leaving=""):
+        """The titles of the panels of the session, as the rails name them, but ``leaving``; None for every panel."""
         if self.editing_host is None:
             return None
-        keys = list(self._duo) + [key for key in list(self.hosts) + ["exploring"]
-                                  if key in self._edited_hosts and key not in self._duo]
+        keys = [key for key in list(self._duo) + [key for key in list(self.hosts) + ["exploring"]
+                                                  if key in self._edited_hosts and key not in self._duo]
+                if key != leaving]
         return ", ".join(REGISTRY.get(key).title if REGISTRY.get(key) is not None else key for key in keys)
 
     def discard_question(self):
