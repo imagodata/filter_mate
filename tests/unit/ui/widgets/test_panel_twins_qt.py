@@ -318,11 +318,14 @@ def test_a_merge_that_cannot_be_saved_puts_the_filter_back_and_its_step_goes(fil
 
 def test_a_panel_kept_that_applies_by_itself_applies_what_came(pair):
     ctrl, state = pair.ctrl, pair.state
+    state.direct = True  # « Filter directly » of the dock: every panel applies by itself, one option for all of them
     modules = model.changed_module(state.data, "m1", auto=True)
     chart = with_row(modules[1], "chart", "t")["rows"][-1]
     chart["applied_pick"] = {"values": ["a"], "named": [], "others": False}  # the bar m2 filtered by
     ctrl.save(modules)  # not read again: a project read keeps only the bars its layers hold
     settle()
+    ctrl._auto.clear()  # what waited before the merge: only what the merge brings is told below
+    ctrl._auto_timer.stop()
     ctrl.twins.merge("m1", "m2")
     settle()
     moved = next(row for row in state.data[0]["rows"] if row["kind"] == "chart")

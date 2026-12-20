@@ -350,7 +350,7 @@ def main():
     pid = modules.create("Places", widget=dict(kind="stat", layer=layer.id(), aggregate="count"))
     panel = next(tab for tab in store.read_modules(project) if tab["id"] == pid)
     check("a panel made in the dock waits for Filter", "auto" not in panel, panel)
-    modules.save(model.changed_module(modules.modules(), pid, auto=True))
+    modules.set_direct(True)  # « Filter directly » of the dock: the panel filters at each choice
     for widget in (dict(kind="values", layer=layer.id(), field="type", title="Types"),
                    dict(kind="chart", layer=layer.id(), field="type", shape="pie", title="Pie"),
                    dict(kind="chart", layer=layer.id(), field="type", shape="bars", title="Bars"),
@@ -447,6 +447,8 @@ def main():
           until(lambda: dict(dots()).get("cafe") == ORANGE, 10), dots())
 
     # --- the panels of the agent ------------------------------------------------------------------------------------
+    until(done, 30)
+    modules.set_direct(False)  # « auto » of the agent is « Filter directly » of the dock, for every panel
     tools = ModuleTools(dock, SimpleNamespace(name_of=lambda _key: None))
     answer = tools.run("create_module", {"title": "By the agent"})
     made = next(tab for tab in store.read_modules(project) if tab["id"] == answer["module"]["id"])
@@ -454,7 +456,8 @@ def main():
           "auto" not in made and answer["module"]["auto"] is False, (made, answer["module"]))
     answer = tools.run("create_module", {"title": "At once", "auto": True})
     made = next(tab for tab in store.read_modules(project) if tab["id"] == answer["module"]["id"])
-    check("auto true is kept, and told", made.get("auto") is True and answer["module"]["auto"] is True, made)
+    check("auto true is kept, and told", made.get("auto") is True and answer["module"]["auto"] is True
+          and modules.direct()[1] is True, made)
     answer = tools.run("set_module", {"module_id": made["id"], "auto": False})
     check("set_module turns it off", answer["module"]["auto"] is False and "auto" not in next(
         tab for tab in store.read_modules(project) if tab["id"] == made["id"]), answer["module"])

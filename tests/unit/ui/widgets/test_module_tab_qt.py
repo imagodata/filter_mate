@@ -865,10 +865,16 @@ def host(monkeypatch):
             return self.file_name
 
     project = Project()
-    state = types.SimpleNamespace(data=[module()], writable=True, writes=0)
+    # direct None: no entry for « Filter directly » yet; taken: the project takes what is written of it
+    state = types.SimpleNamespace(data=[module()], writable=True, writes=0, direct=None, taken=True)
     monkeypatch.setattr(controller_module, "QgsProject", types.SimpleNamespace(instance=lambda: project))
     monkeypatch.setattr(controller_module.store, "read_modules", lambda: json.loads(json.dumps(state.data)))
     monkeypatch.setattr(controller_module.store, "writable", lambda: state.writable)
+    # « Filter directly » of the dock; a project of before, with no entry for it: on when one of its panels had it
+    monkeypatch.setattr(controller_module.store, "direct", lambda project=None, modules=None: bool(state.direct) if (
+        state.direct is not None) else any(tab.get("auto") for tab in (state.data if modules is None else modules)))
+    monkeypatch.setattr(controller_module.store, "set_direct",
+                        lambda on, project=None: state.taken and (setattr(state, "direct", bool(on)) or True))
     monkeypatch.setattr(controller_module.store, "layer_of", lambda row, project=None: types.SimpleNamespace(id=lambda: "L"))
 
     def save(data):

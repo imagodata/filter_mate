@@ -1400,7 +1400,8 @@ def test_a_click_on_an_object_is_one_step_with_its_mate_that_waited_already(pick
     modules = model.with_row(ctrl.modules(), "m2", dict(
         id="m2.w5", kind="values", layer_id="C", layer_name="LiDAR", field="Classification", title="Classes below",
         values=[2, 3, 5, 6], chosen=[2, 3, 5, 6], coding="las", on=True))
-    ctrl.save([dict(module, auto=True) for module in modules])  # both filter by themselves
+    ctrl.save(modules)
+    ctrl.set_direct(True)  # both filter by themselves: « Filter directly » of the dock
     try:
         waiting.clear()
         waiting["m2"] = None  # m2 waited for another gesture

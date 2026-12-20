@@ -4,6 +4,16 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- "Filter directly" is one option for the whole dock, kept with the project: in the menu of each panel and in those
+  of EXPLORING (after "Follow the active layer") and FILTERING. Ticked, every panel filters at each choice, a panel
+  made later too, and with FILTERING beside it in the row of tabs a feature chosen in EXPLORING filters after a short
+  pause, by the path of Filter, when the gestures changed the choice: one step of Undo each, the band goes blue, one
+  filter at a time. An expression is filtered once validated (Enter, or the expression builder closed with OK), never
+  while it is typed. Nothing filters by itself when a project opens, after a filter, at a change of layer, of group
+  or of FILTERING, for a raster or a point cloud, nor while a layout is edited or the dock is hidden. Filter is off
+  while nothing waits; Undo, Redo, Compare and Unfilter stay. A project of before says it on when one of its panels
+  applied by itself. It takes the place of "Apply automatically" of one panel, in the bar of a layout session and
+  for the agent.
 - The bar a chart of a panel applied stays chosen through the next Filtrer, and its condition in the filter: a
   pass of the panel first writes its layers without the conditions of the panel, QGIS emptied their selection,
   the bar went from the chart and the Filtrer after took it out of the filter without a word.

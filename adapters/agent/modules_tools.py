@@ -130,10 +130,13 @@ def offer_layers(offer):
     return {name for name in found if name}
 
 
-def summary(modules, share_values=True):
+def summary(modules, share_values=True, direct=None):
+    """What the agent is told of the panels. ``direct``: « Filter directly » of the dock, what each panel does (its own
+    ``auto`` otherwise)."""
     mates = {**duos.both_ways(model.duos(modules)), **dict.fromkeys(model.explorers(modules), duos.FILTERING)}
     return [dict(id=tab["id"], title=tab["title"], place=tab["place"], layout=model.layout_of(tab),
-                 auto=tab.get("auto") is True, **({"duo": mates[tab["id"]]} if tab["id"] in mates else {}), rows=[
+                 auto=(tab.get("auto") if direct is None else direct) is True,
+                 **({"duo": mates[tab["id"]]} if tab["id"] in mates else {}), rows=[
         dict({key: row.get(key, True if key == "on" else "") for key in
               ("id", "kind", "title", "layer_name", "on")},
              **(kinds.get(row.get("kind")).summary(row, share_values) if kinds.get(row.get("kind")) else {}))
@@ -184,6 +187,22 @@ class ModuleTools:
                 raise ToolFailure("The custom tabs could not be saved in this project.")
         except model.ModuleError as exc:
             raise ToolFailure(str(exc)) from None
+
+    def _set_direct(self, on):
+        """« Filter directly » of the dock, asked as ``auto`` of a panel: one option for every panel and EXPLORING."""
+        controller = getattr(self.dock, "_fm_modules", None)
+        if controller is None:
+            raise ToolFailure("The custom tabs of the dock are unavailable.")
+        if self._direct() != on:
+            controller.set_direct(on)  # a refusal (a pass running, a newer format) is a ModuleError
+
+    def _direct(self):
+        """« Filter directly » of the dock, None when the dock does not say it."""
+        try:
+            on = self.dock._fm_modules.direct()[1]
+        except (AttributeError, IndexError, TypeError):
+            return None
+        return on if isinstance(on, bool) else None
 
     def _release(self, tab):
         if not tab.get("applied"):
@@ -371,15 +390,15 @@ class ModuleTools:
                 modules = model.with_module(modules, tab)
                 module_id = tab["id"]
             if name == "create_module":
-                # A choice selects on the map and Filter filters (2026-12-16), as in a panel made in the dock, unless
-                # the request says that the panel filters at once.
+                # The panel does what « Filter directly » of the dock says, as one made in the dock: ``auto`` sets the
+                # option of the dock (``_set_direct``), not one of the panel
                 beside = self._mate(modules, arguments["duo"]) if arguments.get("duo") else ""
                 # With the panel it opens with and no place, the other stack is the only one there is
                 place_of = {duos.FILTERING: "bottom", **{panel["id"]: panel["place"] for panel in modules}}.get(beside)
                 usual = "top" if place_of == "bottom" else "bottom"
                 tab = model.make_module(modules, arguments.get("title", ""), arguments.get("place", usual),
-                                        arguments.get("icon", model.DEFAULT_ICON), arguments.get("layout", model.DEFAULT_LAYOUT),
-                                        auto=arguments.get("auto", False))
+                                        arguments.get("icon", model.DEFAULT_ICON),
+                                        arguments.get("layout", model.DEFAULT_LAYOUT))
                 tab["applied_settings"] = settings(tab)  # nothing applied yet, as a panel made in the dock
                 modules = model.with_module(modules, tab)
                 module_id = tab["id"]
@@ -387,7 +406,7 @@ class ModuleTools:
                     modules = model.with_duo(modules, module_id, beside)
             elif name == "set_module":
                 modules = model.changed_module(modules, module_id, **{
-                    key: value for key, value in arguments.items() if key not in ("module_id", "duo")})
+                    key: value for key, value in arguments.items() if key not in ("module_id", "duo", "auto")})
                 if "duo" in arguments:
                     beside = self._mate(modules, arguments["duo"]) if arguments["duo"] else ""
                     modules = model.with_duo(modules, module_id, beside)
@@ -418,10 +437,12 @@ class ModuleTools:
                            for tab in modules]
             else:
                 raise ToolFailure("Unknown custom tab tool.")
+            if name in ("create_module", "set_module") and isinstance(arguments.get("auto"), bool):
+                self._set_direct(arguments["auto"])  # before: a refusal leaves the panels as they were
             self._save(modules)
         except (WidgetError, model.ModuleError, ValueError) as exc:
             raise ToolFailure(str(exc)) from None
-        descriptions = summary(modules, share_values)
+        descriptions = summary(modules, share_values, self._direct())
         answer = {"modules": descriptions}
         if name != "remove_module":
             answer["module"] = next(tab for tab in descriptions if tab["id"] == module_id)

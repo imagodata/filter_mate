@@ -16891,6 +16891,11 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <source>Nothing to undo: the duos changed since.</source>
         <translation>Ei kumottavaa: duot ovat muuttuneet sen jälkeen.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1505"/>
+        <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
+        <translation>Jokainen valinta suodattaa heti, ilman Suodata-painiketta: paneeleissa sekä EXPLORING-osiossa, kun FILTERING on sen vieressä.</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>
