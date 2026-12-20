@@ -38,6 +38,18 @@ The tool buttons of the EXPLORING rail, for each kind of layer: the names of the
 | `raster_hidden` | similar, reset | names among zoom, preview, pipette, detector, similar, link, reset | Buttons hidden on the rail of a raster layer: zoom, preview, pipette, detector (clicked object), similar (similar objects), link (range to the style) (reset: read for older settings, without effect on the rail) |
 | `point_cloud_hidden` | zone, reset | names among zoom, preview, identify, object, value_pipette, zone, reset | Buttons hidden on the rail of a point cloud: zoom, preview, identify (class pipette), object (object detector), value_pipette, zone (reset: read for older settings, without effect on the rail) |
 
+## Settings > Interface > Margin buttons
+
+`APP.DOCKWIDGET.MARGIN_TOOLS`
+
+The buttons of the margin of actions of a panel (the column of icons beside its upper panel), for every panel that reads a kind of layer: the names of the buttons to hide, separated by commas (empty: all of them are shown). A panel that reads two kinds of layers shows a button as soon as one of its kinds shows it; the choice made for one panel (right-click its margin, 'Buttons of this panel', kept in the project) wins over these lists; one button at least always stays. Right-click the margin to choose them with check boxes
+
+| Setting | Default | Allowed | Description |
+|---|---|---|---|
+| `features_margin_hidden` | (empty) | names among flash, zoom, follow, pick, zone, layer | Buttons hidden in the margin of the panels of vector layers: flash, zoom, follow (follow the choice), pick (choose on the map), zone (draw a zone), layer (write to a layer) |
+| `raster_margin_hidden` | (empty) | names among zoom, follow, drop, object, alike, zone, layer | Buttons hidden in the margin of the panels of rasters: zoom, follow (follow the choice), drop (pipette), object (outline an object), alike (similar objects), zone (draw a zone), layer (write to a layer) |
+| `cloud_margin_hidden` | (empty) | names among zoom, follow, drop, object, zone, cut | Buttons hidden in the margin of the panels of point clouds: zoom, follow (follow the choice), drop (pipette), object (outline an object), zone (draw a zone), cut (move the section) |
+
 ## Settings > Interface
 
 `APP.DOCKWIDGET`
