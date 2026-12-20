@@ -84,3 +84,20 @@ def test_a_choice_that_is_none_is_refused_when_written_and_dropped_when_read():
     text = model.dumps([dict(modules[0], margin={"zoom": False})]).replace('"zoom": false', '"zoom": "no"')
     read, _version = model.parse(text)
     assert "margin" not in read[0]
+
+
+def test_a_setting_names_the_buttons_it_hides_in_the_order_of_the_margin():
+    assert tools.hidden_names(tools.FEATURES, " Layer; zoom|nothing ,zoom") == ("zoom", "layer")
+    assert tools.hidden_names(tools.FEATURES, ["pick", "FLASH", 3, None]) == ("flash", "pick")
+    assert tools.hidden_names(tools.CLOUD, "pick, flash") == ()  # a name of another kind hides nothing
+    assert tools.hidden_names(tools.CLOUD, None) == tools.hidden_names(tools.CLOUD, 3) == tools.hidden_names("x", "zoom") == ()
+    assert tools.choice_of_text(tools.RASTER, "alike, zoom") == {"zoom": False, "alike": False}
+    assert tools.text_of_choice(tools.RASTER, {"alike": False, "zoom": False, "follow": True, "x": False}) == "zoom, alike"
+    assert tools.text_of_choice(tools.RASTER, None) == ""
+
+
+def test_the_text_of_a_choice_reads_back_as_the_choice_and_each_kind_has_its_setting():
+    for kind in tools.KINDS:
+        hidden = {name: False for name in tools.OF_KIND[kind][::2]}
+        assert tools.choice_of_text(kind, tools.text_of_choice(kind, hidden)) == hidden
+        assert tools.SETTING_PATHS[kind] == f"APP.DOCKWIDGET.MARGIN_TOOLS.{kind}_margin_hidden"
