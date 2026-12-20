@@ -566,6 +566,10 @@ class PanelsWindow(QWidget):
         self._fit_timer.setInterval(0)
         self._fit_timer.timeout.connect(self._fit_blocks)
         self._fitted: List[int] = []  # the widths the blocks were given last: a handle clicked, not dragged, keeps them
+        self._say_timer = QTimer(self)  # a block made or undone, the window shown: its bands said once, after them all
+        self._say_timer.setSingleShot(True)
+        self._say_timer.setInterval(0)
+        self._say_timer.timeout.connect(self._say_bands_now)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
@@ -1273,8 +1277,9 @@ class PanelsWindow(QWidget):
 
     def bands(self) -> List[Tuple[List[str], Any]]:
         """``(its panels, its band)`` of each block, that the dock says and sets as its own (DuoView.say_bands): none
-        while the window is hidden. A duo made or undone in the dock meanwhile: the blocks follow it first."""
-        if not self._blocks or not self.isVisible():
+        while the window is hidden or minimized, nothing is read for them then. A duo made or undone in the dock
+        meanwhile: the blocks follow it first."""
+        if not self._blocks or not self.isVisible() or self.isMinimized():
             return []
         pairs = self._pairs()
         if [block_key(pair) for pair in pairs] != self.block_names() or any(
@@ -1283,7 +1288,11 @@ class PanelsWindow(QWidget):
         return [(self._blocks[name].keys(), self._blocks[name].band) for name in self.block_names()]
 
     def say_bands(self) -> None:
-        """Its bands said now, not at the next reading of the dock: a block made or undone, the window shown."""
+        """Its bands said before the next reading of the dock: a block made or undone, the window shown. Once, after
+        the panels that come or go together (all to the window, all back to the dock)."""
+        self._say_timer.start()
+
+    def _say_bands_now(self) -> None:
         say = getattr(getattr(self.dock, "_fm_modules", None), "say_window_bands", None)
         if say is not None:  # none while the plugin starts, or ends
             say()
@@ -1413,6 +1422,8 @@ class PanelsWindow(QWidget):
         super().changeEvent(event)
         if event.type() == QEvent.Type.WindowStateChange:
             self._say_full_screen()
+            if not self.isMinimized():
+                self.say_bands()  # nothing was read for them while it was minimized
         elif event.type() == QEvent.Type.ActivationChange and not self.isActiveWindow():
             self.end_block_move(False)  # its button let go elsewhere (Alt+Tab, a dialog): where it was
 

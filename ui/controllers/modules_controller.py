@@ -1720,10 +1720,16 @@ class ModulesController(QObject):
         (DuoView.say_bands): twice a second, and as soon as the window shows, makes or undoes a block."""
         window = getattr(getattr(self._dock, "_fm_panels", None), "_panels_window", None)
         if window is not None and self._view is not None and not self._closed and not self._loading:
+            once = self._read_once is None  # out of ``refresh_status``: the project read once for all the blocks too
+            if once:
+                self._read_once = self.modules()
             try:
                 self._view.say_bands(window.bands())
             except RuntimeError:  # the window gone with the main window of QGIS, before the plugin unloads
                 pass
+            finally:
+                if once:
+                    self._read_once = None
 
     def run(self, module_id, command, confirmed=False, auto=False, only=None, whole=(), lot=None):
         """Filter, Unfilter, Undo, Redo or « Reset all » (``reset``) of a panel.

@@ -88,7 +88,8 @@ def blocked(words):
     view = types.SimpleNamespace(criteria=criteria)
     for name in ("_criteria", "say_bands"):
         setattr(view, name, getattr(duo_view, name).__get__(view))
-    modules = types.SimpleNamespace(_view=view, _closed=False, _loading=False)
+    modules = types.SimpleNamespace(_view=view, _closed=False, _loading=False, _read_once=None, read=[])
+    modules.modules = lambda: modules.read.append("project") or []
     modules.say_window_bands = controller.say_window_bands.__get__(modules)
     dock = types.SimpleNamespace(_fm_sections=sections, _fm_modules=modules)
     window = window_module.PanelsWindow(None, dock)
@@ -114,6 +115,12 @@ def _fill(blocked, keys=("module_m4", "module_m2", "module_m5", "module_m1", "mo
     blocked.window.show()
     _flush()
     return blocked.window
+
+
+def _said(window):
+    """Its bands said, as they are once its events are done: ``say_bands`` says them after all that comes together."""
+    window.say_bands()
+    _flush()
 
 
 def _key(widget, key, modifiers):
@@ -159,11 +166,11 @@ def test_a_half_that_leaves_leaves_the_other_alone_and_a_duo_undone_parts_the_bl
     assert window.block_names() == ["module_m3", "module_m5", "module_m2"]  # a panel below alone after the duos
     assert window.column("module_m2").header.isHidden() and window.block_of("module_m2").title.full() == "Roads"
     blocked.sections._mates = {}  # the duo of trees and parks undone in the dock
-    window.say_bands()
+    _said(window)
     assert window.block_names() == ["module_m3", "module_m5", "module_m2", "module_m4"]
     blocked.sections._mates = dict(MATES)
     window.add("module_m1", blocked.pages["module_m1"])
-    window.say_bands()
+    _said(window)
     assert window.block_names() == ["module_m1", "module_m3", "module_m5"]
 
 
@@ -370,23 +377,23 @@ def test_what_the_user_set_of_the_blocks_is_read_with_the_layout(blocked):
 def test_the_band_of_each_block_says_its_duo_grey_at_rest_yellow_chosen_blue_filtered(blocked, words):
     window = _fill(blocked)
     criteria = blocked.criteria
-    window.say_bands()
+    _said(window)
     bands = {key: window.block_of(key).band for key in ("module_m1", "module_m3", "module_m5")}
     assert all(band.isVisible() and band.state == words.REST for band in bands.values())  # shown at rest here
     assert ("figures", ("module_m1", "module_m2"), True) in criteria.asked  # what the duo keeps, of its panels alone
     criteria.found = {"module_m2": [types.SimpleNamespace(row_id="m2.w1", text="Type = road")]}
     criteria.kept = {"module_m2": words.Said(words.CHOSEN, (words.Counted("L", "roads", "3", "10"),), waiting=True)}
-    window.say_bands()
+    _said(window)
     assert bands["module_m1"].state == words.CHOSEN
     assert bands["module_m1"].criteria()[0] == ("module_m2", "m2.w1", "Type = road")
     criteria.kept = {"module_m4": words.Said(words.KEPT, (words.Counted("P", "parks", "3", "10"),), filtered=True)}
-    window.say_bands()
+    _said(window)
     assert bands["module_m3"].state == words.KEPT and bands["module_m3"].filtered
     block = window.block_of("module_m1")
     least = block.minimumSizeHint().width()
     criteria.found = {"module_m2": [types.SimpleNamespace(row_id="m2.w{}".format(index), text="Type = road " * 3)
                                     for index in range(12)]}
-    window.say_bands()
+    _said(window)
     assert block.minimumSizeHint().width() == least  # its chips fit the block: they never hold it wider
     bands["module_m3"]._on_link()  # its link says « Unfilter »: the layers of its duo
     assert ("unfilter", ("module_m3", "module_m4"), True) in criteria.asked
@@ -404,12 +411,12 @@ def test_the_band_of_a_block_says_and_takes_back_its_own_panels_never_those_of_a
     places, trees = window.block_of("module_m1").band, window.block_of("module_m3").band
     criteria.found = {"module_m2": [types.SimpleNamespace(row_id="m2.w1", text="Type = road")]}
     criteria.kept = {"module_m2": words.Said(words.CHOSEN, (words.Counted("L", "roads", "3", "10"),), waiting=True)}
-    window.say_bands()
+    _said(window)
     assert places.state == words.CHOSEN and places.criteria() == [("module_m2", "m2.w1", "Type = road")]
     assert trees.state == words.REST and trees.criteria() == []
     criteria.found = {}
     criteria.kept = {"module_m2": words.Said(words.KEPT, (words.Counted("L", "roads", "3", "10"),), filtered=True)}
-    window.say_bands()
+    _said(window)
     assert places.state == words.KEPT and places.filtered
     assert trees.state == words.REST and not trees.filtered
     criteria.asked.clear()
@@ -430,7 +437,7 @@ def test_the_band_of_a_block_has_the_relation_of_its_duo_and_what_is_set_there_i
     criteria.relation = lambda keys, propose=True: ("module_m2", spatial) if "module_m2" in keys else None
     criteria.set_relation = lambda *args: events.append(("written",) + args)
     window.dock._fm_modules.run = lambda module_id, command: events.append(("run", module_id, command))
-    window.say_bands()
+    _said(window)
     band = window.block_of("module_m1").band
     assert band.holds_relation() and not window.block_of("module_m3").band.holds_relation()
     band._distance.setValue(40.0)  # its arrows: written once let go, or before Filter
@@ -444,7 +451,7 @@ def test_the_controller_of_the_panels_says_the_bands_of_the_window_with_that_of_
     told = []
     window = types.SimpleNamespace(bands=lambda: [(["module_m1"], "band")])
     view = types.SimpleNamespace(update_criteria=lambda: told.append("dock"), say_bands=told.append)
-    fake = types.SimpleNamespace(_view=view, _closed=False, _loading=False,
+    fake = types.SimpleNamespace(_view=view, _closed=False, _loading=False, _read_once=None, modules=lambda: [],
                                  _dock=types.SimpleNamespace(_fm_panels=types.SimpleNamespace(_panels_window=window)))
     fake.say_window_bands = controller.say_window_bands.__get__(fake)
     controller._say_criteria(fake)
@@ -466,5 +473,31 @@ def test_a_hidden_window_hands_no_band_and_none_is_said_without_a_controller(blo
     window.show()
     blocked.criteria.asked.clear()
     window.dock._fm_modules = None  # the plugin ends
-    window.say_bands()
+    _said(window)
     assert blocked.criteria.asked == []
+
+
+def test_the_bands_are_said_once_after_panels_that_come_together_and_not_while_minimized(blocked):
+    """Review of 19/12/2026: each panel that came or went said every band, the project read again each time; and the
+    bands were read twice a second with the window minimized."""
+    window, criteria, modules = blocked.window, blocked.criteria, blocked.window.dock._fm_modules
+    window.resize(1500, 700)
+    window.show()
+    _flush()
+    modules.read.clear()
+    criteria.asked.clear()
+    for key in ("module_m4", "module_m2", "module_m5", "module_m1", "module_m3"):  # « All to the window »
+        window.add(key, blocked.pages[key])
+    _flush()
+    assert modules.read == ["project"]
+    assert [entry[1] for entry in criteria.asked if entry[0] == "figures"] == [
+        ("module_m1", "module_m2"), ("module_m3", "module_m4"), ("module_m5",)]
+    window.showMinimized()
+    _flush()
+    criteria.asked.clear()
+    assert window.bands() == []
+    _said(window)
+    assert criteria.asked == []
+    window.showNormal()
+    _flush()
+    assert len([entry for entry in criteria.asked if entry[0] == "figures"]) == 3  # said again, once shown
