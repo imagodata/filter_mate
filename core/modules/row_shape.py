@@ -59,6 +59,15 @@ def with_height(row: Mapping[str, Any], height: int) -> Dict[str, Any]:
     return out
 
 
+def only_heights(before: Optional[Mapping[str, Any]], after: Mapping[str, Any]) -> bool:
+    """Whether the panel ``after`` differs from ``before`` by the heights given to its widgets alone: what they show
+    is not read again from the layers (the lines of the results are, they show more features)."""
+    def plain(module: Mapping[str, Any]) -> Dict[str, Any]:
+        return dict(module, rows=[{key: value for key, value in row.items() if key != "height"}
+                                  for row in module.get("rows", ())])
+    return before is not None and before != after and plain(before) == plain(after)
+
+
 def size_of(row: Mapping[str, Any]) -> int:
     """What ``with_height`` takes: the pixels given, or the lines of the results."""
     if row.get("kind") == "results":

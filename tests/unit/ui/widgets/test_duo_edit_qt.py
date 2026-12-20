@@ -224,6 +224,9 @@ def test_the_foot_of_a_widget_that_grows_sets_its_height_while_it_is_edited(duo)
     assert grip.toolTip() == "Height of the widget: drag, or arrows"
     QTest = importlib.import_module(BINDING + ".QtTest").QTest
     QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    assert tab.control("m1.w2")._grown == row_shape.HEIGHT_STEP  # shown at once, kept once the arrows rest
+    assert "height" not in model.find_row(state.data, "m1.w2")[1] and tab._step_timer.isActive()
+    tab._steps_rest()
     assert model.find_row(state.data, "m1.w2")[1]["height"] == row_shape.HEIGHT_STEP
     grip.dragged.emit(30)  # pulled: shown taller at once, kept once let go
     assert tab.control("m1.w2")._grown == row_shape.HEIGHT_STEP + 30
@@ -464,3 +467,27 @@ def test_deleting_a_half_ends_the_session_of_the_duo_and_says_what_is_kept(duo, 
     ctrl.delete(duo.upper_id)
     assert not editor.editing and said == ["Editing of Above, Zones ended: its changes are kept."]
     assert model.find_row(ctrl.modules(), "m1.w2")[1]["height"] == row_shape.HEIGHT_STEP
+
+
+def test_arrows_held_down_make_one_step_and_read_nothing_again(duo, monkeypatch):
+    editor, ctrl, state = duo.editor, duo.ctrl, duo.state
+    tab = ctrl.tab("m1")
+    grip = tab._grips["m1.w2"]
+    assert grip.focusPolicy() == QtCore.Qt.FocusPolicy.ClickFocus  # not in the order of Tab
+    assert editor.begin_panel(duo.lower)
+    read = []
+    monkeypatch.setattr(ctrl._driver, "refresh", lambda key, *args, **kwargs: read.append(key))
+    steps = len(editor.history.undo_stack)
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    for _ in range(3):
+        QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    assert tab.control("m1.w2")._grown == 3 * row_shape.HEIGHT_STEP
+    tab._steps_rest()
+    assert model.find_row(state.data, "m1.w2")[1]["height"] == 3 * row_shape.HEIGHT_STEP
+    assert len(editor.history.undo_stack) == steps + 1 and "module_m1" not in read
+    QTest.mousePress(grip, QtCore.Qt.MouseButton.LeftButton)
+    grip.dragged.emit(40)
+    assert tab.control("m1.w2")._grown == 4 * row_shape.HEIGHT_STEP
+    grip.hide()  # hidden while it is pulled: the widget shows its own height again
+    assert tab.control("m1.w2")._grown == 3 * row_shape.HEIGHT_STEP and not grip.pulling()
+    editor.finish()

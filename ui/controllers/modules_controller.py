@@ -696,11 +696,13 @@ class ModulesController(QObject):
                 sections.add_section(Section(key, module["title"], module["icon"], module["place"], custom=True), tab)
                 self._driver.add_host(tab)
             elif self._rendered.get(module_id) != module:
+                heights = row_shape.only_heights(self._rendered.get(module_id), module)
                 tab.set_module(module)
                 section = REGISTRY.get(key)
                 if (section.title, section.stack, section.icon) != (module["title"], module["place"], module["icon"]):
                     sections.change_section(key, title=module["title"], stack=module["place"], icon=module["icon"])
-                self._driver.refresh(key)
+                if not heights:  # a widget given a height in a layout session draws taller: nothing to read again
+                    self._driver.refresh(key)
             self._rendered[module_id] = model._copy(module)
         sections.set_duos(pairs, explorers)  # each chip names the other panel: known now, under the titles of now
         self._driver.set_mates(self._duos.mates(modules))
