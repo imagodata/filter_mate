@@ -40,6 +40,7 @@ class FakeCriteria:
         self.found = {}
         self.kept = {}
         self.asked = []
+        self.shares = {}  # {the panels of a block: {layer id: (its name, the other blocks that filter it)}}
 
     def every(self):
         return self.found
@@ -55,11 +56,14 @@ class FakeCriteria:
     def title(self, key):
         return TITLES.get(key, key)
 
-    def unfilter(self, keys, only=False):
-        self.asked.append(("unfilter", tuple(keys), only))
+    def unfilter(self, keys, only=False, keep=False):
+        self.asked.append(("unfilter", tuple(keys), only) + (("keep",) if keep else ()))
 
-    def unfilter_layer(self, keys, layer_id, only=False):
-        self.asked.append(("unfilter_layer", tuple(keys), layer_id, only))
+    def unfilter_layer(self, keys, layer_id, only=False, keep=False):
+        self.asked.append(("unfilter_layer", tuple(keys), layer_id, only) + (("keep",) if keep else ()))
+
+    def shared(self, keys, layer_id=None):
+        return [told for key, told in self.shares.get(tuple(keys), {}).items() if layer_id in (None, key)]
 
     def drop(self, key, row_id):
         self.asked.append(("drop", key, row_id))
@@ -490,6 +494,61 @@ def test_the_band_of_a_block_says_and_takes_back_its_own_panels_never_those_of_a
     trees._unfilter()  # once its own layers hold a filter, « Unfilter » removes theirs alone
     assert criteria.asked == [("clear", "module_m3", ("module_m3", "module_m4")),
                               ("unfilter", ("module_m3", "module_m4"), True)]
+
+
+def test_unfilter_of_a_block_asks_once_when_another_block_filters_one_of_its_layers_too(blocked, monkeypatch):
+    """A layer filtered by two blocks (decided on 20/12/2026): « Unfilter » of the band of one of them asks first,
+    in a question of the window, whether the filter of the other goes too; « Keep » (the default) takes back what this
+    block filtered alone. Nothing shared: no question, as before."""
+    window = _fill(blocked)
+    criteria, questions, answers = blocked.criteria, [], []
+    cancel = QtWidgets.QMessageBox.StandardButton.Cancel
+
+    def answer(box):
+        buttons = {button.text() for button in box.buttons() if button is not box.button(cancel)}
+        questions.append((box.parent() is window, box.objectName(), box.windowTitle(), box.text(),
+                          box.informativeText(), buttons, box.defaultButton().text()))
+        wanted = answers.pop(0)
+        next((button for button in box.buttons() if button.text() == wanted), box.button(cancel)).click()
+        return 0
+    monkeypatch.setattr(QtWidgets.QMessageBox, "exec", answer)
+    band = window.block_of("module_m3").band
+    keys = ("module_m3", "module_m4")
+    criteria.asked.clear()
+    band._unfilter()
+    assert questions == [] and criteria.asked == [("unfilter", keys, True)]
+    criteria.shares = {keys: {"L": ("places", ["Places"])}}
+    criteria.asked.clear()
+    answers.append("Keep the filter of “Places”")
+    band._unfilter()
+    assert questions == [(True, "messageBox_panels_window_unfilter", "Unfilter", "“Places” filters places too.",
+                          "Remove its filter too, or only what “Trees” filtered?",
+                          {"Remove it too", "Keep the filter of “Places”"}, "Keep the filter of “Places”")]
+    assert criteria.asked == [("unfilter", keys, True, "keep")]  # what this block filtered alone
+    criteria.asked.clear()
+    answers.append("Remove it too")
+    band._unfilter()
+    assert criteria.asked == [("unfilter", keys, True)]  # the whole filter, as without the other block
+    criteria.asked.clear()
+    answers.append(None)  # cancelled: nothing removed
+    band._unfilter()
+    assert criteria.asked == [] and len(questions) == 3
+    # The cross of one layer: asked about that layer alone
+    criteria.shares = {keys: {"L": ("places", ["Places"]), "P": ("parks", ["Notes"])}}
+    answers.append("Keep the filter of “Notes”")
+    band._unfilter_one("P")
+    assert questions[-1][3] == "“Notes” filters parks too."
+    assert criteria.asked == [("unfilter_layer", keys, "P", True, "keep")]
+    criteria.asked.clear()
+    band._unfilter_one("V")  # held by this block alone
+    assert len(questions) == 4 and criteria.asked == [("unfilter_layer", keys, "V", True)]
+    criteria.asked.clear()
+    answers.append("Keep their filters")  # two other blocks
+    band._unfilter()
+    assert questions[-1][3:] == ("Other blocks filter places, parks too: Places, Notes.",
+                                 "Remove their filters too, or only what “Trees” filtered?",
+                                 {"Remove them too", "Keep their filters"}, "Keep their filters")
+    assert criteria.asked == [("unfilter", keys, True, "keep")]
 
 
 def test_the_band_of_a_block_has_the_relation_of_its_duo_and_what_is_set_there_is_in_the_next_filter(blocked):

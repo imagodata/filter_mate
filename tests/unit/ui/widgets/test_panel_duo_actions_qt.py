@@ -695,6 +695,60 @@ def test_every_other_panel_that_filtered_the_layer_is_named_never_the_mate(duo, 
     assert _said(told, ["module_m1"]) == "40 of 300 places kept", "m2 is the mate of m1: the duo filtered it"
 
 
+def test_a_block_of_the_window_names_the_block_that_filtered_its_layer_in_grey_and_keeps_its_filter(
+        duo, told, places, monkeypatch):
+    """A layer filtered by two blocks of the panels window (decided on 20/12/2026): the band of the block that did not
+    filter it names the one that did, as the window names it, in grey, not the blue of a filter of its own; the band
+    of a block that filtered it too names the other « also ». What its « Unfilter » asks about, and « Keep »: its own
+    conditions taken back, those of the other block left, one step of Undo. The band of the dock does not change."""
+    from core.modules.band_words import KEPT, REST, aspect, sentence
+    from core.modules.cross import fingerprint
+    places.filter('"type" = 1', 57)
+    carried = {"print": fingerprint('"type" = 1'), "conditions": ['"type" = 1'], "base": ""}
+    modules = duo.ctrl.modules()
+    modules = model.with_module(modules, model.copy_module(modules, "m1", "Walk"))
+    walk = next(module["id"] for module in modules if module["title"] == "Walk")
+    walks = ["module_" + walk]
+    duo.ctrl.save([dict(module, applied={"L": carried}) if module["id"] == walk else module for module in modules])
+    titles = {}  # the blocks as the window names them
+    window = types.SimpleNamespace(block_title=lambda key: titles.get(key, ""), follow_panels=lambda: None,
+                                   flush_bands=lambda: None)
+    monkeypatch.setattr(duo.ctrl._dock, "_fm_panels", types.SimpleNamespace(_panels_window=window), raising=False)
+    alone = told.figures(KEYS, only=True)
+    assert sentence(alone) == "57 of 300 places kept by « Walk »"  # not in the window: the name of the panel
+    assert alone.filtered and alone.theirs and aspect(alone) == REST
+    titles.update({walks[0]: "Walks", "module_m1": "Places", "module_m2": "Places"})
+    assert sentence(told.figures(KEYS, only=True)) == "57 of 300 places kept by « Walks »"
+    assert _said(told, KEYS) == "57 of 300 places kept by « Walk »"  # the band of the dock: as before
+    assert told.shared(KEYS) == [("places", ["Walks"])] and told.shared(KEYS, "elsewhere") == []
+    own = told.figures(walks, only=True)  # the block that filtered it: its own filter, in blue
+    assert sentence(own) == "57 of 300 places kept" and not own.theirs and aspect(own) == KEPT
+    assert told.shared(walks) == []
+    # Filtered by the duo too: each block names the other « also », in blue; a duo is named once
+    duo.ctrl.save([dict(module, applied={"L": carried}) if module["id"] in (walk, "m1", "m2") else module
+                   for module in duo.ctrl.modules()])
+    both = told.figures(KEYS, only=True)
+    assert sentence(both) == "57 of 300 places kept, also by « Walks »" and not both.theirs and aspect(both) == KEPT
+    assert sentence(told.figures(walks, only=True)) == "57 of 300 places kept, also by « Places »"
+    assert told.shared(walks) == [("places", ["Places"])]
+    assert _said(told, KEYS) == "57 of 300 places kept"  # the band of the dock: its own filter, not named
+    # Kept: the duo takes back its own conditions, in one step; those of Walk stay. Removed: as before, the button
+    asked = []
+    monkeypatch.setattr(duo.ctrl._dock, "_unfilter_menu", types.SimpleNamespace(unfilter=asked.append), raising=False)
+    duo.history.add("m1")
+    duo.history.add("m2")
+    told.unfilter(KEYS, only=True, keep=True)
+    assert asked == [] and duo.ran == [("m2", "unfilter", ["L"], []), ("m1", "unfilter", ["L"], [])]
+    assert [set(group) for group in duo.ctrl._duos._groups] == [{"m1", "m2"}], "one Undo takes both"
+    duo.ran.clear()
+    told.unfilter_layer(walks, "L", only=True, keep=True)
+    assert duo.ran == [(walk, "unfilter", ["L"], [])]
+    duo.ran.clear()
+    told.unfilter(KEYS, only=True)
+    told.unfilter_layer(walks, "L", only=True)
+    assert asked == [["L"], ["L"]] and duo.ran == []
+
+
 def test_the_figures_name_the_layer_the_duo_is_about_and_those_linked_under_it(duo, told, monkeypatch):
     layers = {"L": Layer("places", 36, key="L"), "V": Layer("visits", 90, key="V"), "D": Layer("districts", 4, key="D")}
     layers["L"].chosen, layers["V"].chosen, layers["D"].chosen = 12, 30, 1

@@ -18,8 +18,11 @@ class Counted(NamedTuple):
     Attributes:
         count: What it selects or shows, as the user reads it: « 1 200 », or the area a raster keeps, « 12.0 % ».
         total: What it has without the choice or without its filter; "" when it is not known.
-        by: The panel that filtered it, when it is not one of those the band is about; "" otherwise.
+        by: The panel that filtered it, when it is not one of those the band is about; "" otherwise. In the band of
+            a block of the panels window, the other blocks that filtered it, as the window names them.
         held: It holds a filter the band can remove: its line of the list of layers has a cross.
+        also: The panels the band is about filtered it too, besides those of ``by`` (a block of the panels window):
+            « kept, also by « Sites » ».
     """
 
     layer_id: str
@@ -28,6 +31,7 @@ class Counted(NamedTuple):
     total: str = ""
     by: str = ""
     held: bool = False
+    also: bool = False
 
 
 class Said(NamedTuple):
@@ -38,18 +42,21 @@ class Said(NamedTuple):
             point cloud, a web service), whatever the state (a choice made after a filter waits over it).
         waiting: A choice waits for Filter, whether it selects something countable or not (a raster, a point cloud,
             a choice that selects nothing); never in a panel that applies by itself.
+        theirs: The filter of its layers is that of other panels alone (a block of the panels window that filtered
+            none of them itself): not the colour of a filter of its own (``aspect``).
     """
 
     state: str = ""
     layers: Tuple[Counted, ...] = ()
     filtered: bool = False
     waiting: bool = False
+    theirs: bool = False
 
 
-def told(state: str, layers, filtered: bool = False, waiting: bool = False) -> Said:
+def told(state: str, layers, filtered: bool = False, waiting: bool = False, theirs: bool = False) -> Said:
     """``Said``, with no state when no layer tells."""
     layers = tuple(layers)
-    return Said(state if layers else "", layers, bool(filtered), bool(waiting))
+    return Said(state if layers else "", layers, bool(filtered), bool(waiting), bool(filtered) and bool(theirs))
 
 
 REST = "rest"
@@ -58,10 +65,12 @@ REST = "rest"
 def aspect(said: Said) -> str:
     """How the band looks (chosen by the user on 18/12/2026, three aspects): ``CHOSEN`` in the selection colour of the
     project while a choice waits for Filter, over a filter too, whatever it selects; ``KEPT`` in blue once a layer of
-    the panels is filtered; ``REST`` in grey otherwise."""
+    the panels is filtered; ``REST`` in grey otherwise. In grey too, the band of a block of the panels window whose
+    layers hold the filter of other blocks alone (``theirs``, 20/12/2026): blue says a filter of its own, that its
+    « Unfilter » takes back; its words name the blocks that filtered them."""
     if said.state == CHOSEN or said.waiting:
         return CHOSEN
-    return KEPT if said.filtered else REST
+    return KEPT if said.filtered and not said.theirs else REST
 
 
 # In the order of an English sentence; a translation puts the words in its own. The verb is said once, on the first
@@ -77,6 +86,7 @@ WORDS = {
 
 
 BY = "{said} by « {panel} »"
+ALSO = "{said}, also by « {panel} »"  # the block filtered it too (``Counted.also``)
 PLACES = re.compile(r"\{(\w+)\}")
 
 
@@ -119,6 +129,6 @@ def sentence(said: Said, translate: Callable[[str], str] = str) -> str:
         words = WORDS[(said.state if index == 0 else "", bool(layer.total))]
         part = _said(translate, words, count=layer.count, total=layer.total, layer=layer.name)
         if layer.by:  # filtered by another panel: it is named (chosen by the user on 18/12/2026)
-            part = _said(translate, BY, said=part, panel=layer.by)
+            part = _said(translate, ALSO if layer.also else BY, said=part, panel=layer.by)
         parts.append(part)
     return " · ".join(parts)

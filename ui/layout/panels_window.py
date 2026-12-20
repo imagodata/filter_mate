@@ -36,8 +36,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from qgis.PyQt.QtCore import (QCoreApplication, QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer,
                               pyqtSignal)
 from qgis.PyQt.QtGui import QColor, QKeySequence, QPainter, QPen
-from qgis.PyQt.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton,
-                                 QRubberBand, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QStyle,
+from qgis.PyQt.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QMenu, QMessageBox,
+                                 QPushButton, QRubberBand, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QStyle,
                                  QStyleOptionButton, QStylePainter, QToolButton, QVBoxLayout, QWidget)
 
 try:
@@ -459,7 +459,8 @@ class _Block(QFrame):
         self.header.customContextMenuRequested.connect(
             lambda pos: window.block_menu(self, self.header.mapToGlobal(pos)))
         # The band of the duo, as over the splitter of the dock: grey at rest, the colour of the selection while a
-        # choice waits for Filter, blue once filtered. Said and set by the dock with its own (``bands``), never here.
+        # choice waits for Filter, blue once filtered. Said and set by the dock with its own (``bands``), never here;
+        # its « Unfilter » asks first when another block filters one of its layers too (``unfilter_block``).
         # Always shown: the window has the room, and the block keeps its place for it.
         from ..widgets.criteria_band import CriteriaBand
         self.band_slot = QWidget(self)
@@ -474,6 +475,8 @@ class _Block(QFrame):
         self._form.installEventFilter(self)  # shown, hidden, another width: that of the block (``_fit_band``)
         self.band.dropped.connect(lambda key, widget: window.drop_criterion(key, widget))
         self.band.cleared.connect(lambda: window.clear_criteria(self.keys()))
+        self.band.set_unfilter(lambda: window.unfilter_block(self),
+                               lambda layer_id: window.unfilter_block(self, layer_id))
         self.halves = QVBoxLayout()
         self.halves.setContentsMargins(0, 0, 0, 0)
         self.halves.setSpacing(0)
@@ -1088,6 +1091,13 @@ class PanelsWindow(QWidget):
         section = REGISTRY.get(key)
         return section.title if section is not None else key
 
+    def block_title(self, key: str) -> str:
+        """The name of the block that holds the panel ``key``, as its title says it (the panel above of a duo); ""
+        when the panel is not in the window. How the band of another block names it (PanelCriteria._named)."""
+        block = self.block_of(key)
+        keys = block.keys() if block is not None else []
+        return self.title_of(keys[0]) if keys else ""
+
     def retitle(self, key: Optional[str] = None) -> None:
         for block in self._blocks.values():
             if key is None or key in block.keys():
@@ -1505,6 +1515,57 @@ class PanelsWindow(QWidget):
         criteria = self._criteria()
         if criteria is not None and keys:
             criteria.clear(keys[0], among=keys)
+
+    def unfilter_block(self, block: _Block, layer_id: Optional[str] = None) -> None:
+        """« Unfilter » of the band of ``block`` (``layer_id``: the cross of one of its layers): its layers lose their
+        filter (PanelCriteria.unfilter, its panels alone). When another block, or a panel of the dock, filters one of
+        them too, asked once first: that filter removed too, or only what this block filtered (decided on
+        20/12/2026). One step of Undo either way."""
+        criteria = self._criteria()
+        if criteria is None or not self._still(block):
+            return
+        shared = getattr(criteria, "shared", None)
+        found = shared(block.keys(), layer_id) if callable(shared) else []
+        keep = False
+        if found:
+            keep = self._ask_unfilter(block, found)
+            if keep is None or not self._still(block):
+                return  # cancelled, or the block went while the question was open
+        if layer_id is None:
+            criteria.unfilter(block.keys(), only=True, keep=keep)
+        else:
+            criteria.unfilter_layer(block.keys(), layer_id, only=True, keep=keep)
+
+    def _ask_unfilter(self, block: _Block, found: Sequence[Tuple[str, Sequence[str]]]) -> Optional[bool]:
+        """Whether « Unfilter » of ``block`` keeps the filter of the other blocks on its layers (``found``: each layer
+        with the names of the blocks that filter it, PanelCriteria.shared): True to keep it (the default), False to
+        remove it too, None when the question is cancelled."""
+        others = list(dict.fromkeys(name for _layer, names in found for name in names))
+        name = self.title_of(block.keys()[0]) if block.keys() else block.name
+        layers = ", ".join(layer for layer, _names in found)
+        box = QMessageBox(self)
+        box.setObjectName("messageBox_panels_window_unfilter")
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setWindowTitle(_tr("Unfilter"))
+        box.setTextFormat(Qt.TextFormat.PlainText)  # the names of the panels and of the layers, as they are
+        if len(others) == 1:
+            box.setText(_tr("“{other}” filters {layers} too.").format(other=others[0], layers=layers))
+            box.setInformativeText(_tr("Remove its filter too, or only what “{block}” filtered?").format(block=name))
+            remove = box.addButton(_tr("Remove it too"), QMessageBox.ButtonRole.DestructiveRole)
+            keep = box.addButton(_tr("Keep the filter of “{other}”").format(other=others[0]),
+                                 QMessageBox.ButtonRole.AcceptRole)
+        else:
+            box.setText(_tr("Other blocks filter {layers} too: {others}.").format(layers=layers,
+                                                                                    others=", ".join(others)))
+            box.setInformativeText(_tr("Remove their filters too, or only what “{block}” filtered?").format(block=name))
+            remove = box.addButton(_tr("Remove them too"), QMessageBox.ButtonRole.DestructiveRole)
+            keep = box.addButton(_tr("Keep their filters"), QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(QMessageBox.StandardButton.Cancel)
+        box.setDefaultButton(keep)
+        box.exec()
+        clicked = box.clickedButton()
+        box.deleteLater()
+        return True if clicked is keep else False if clicked is remove else None
 
     # --- the widths of the columns of before -------------------------------------------
 
