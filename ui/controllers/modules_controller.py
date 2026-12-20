@@ -1870,8 +1870,12 @@ class ModulesController(QObject):
                 elif pending:
                     text = _tr("Changes to apply · click Filter")
                 else:
+                    # A spatial filter under the conditions another panel added since still holds its layers, as the
+                    # bands of the panels window say (``runner.standing``): said applied, though Filter runs it again
+                    held = state == "applied" or state == "changed" and set(module["applied"]) <= runner.standing(
+                        module, self._project)
                     text = (_tr("Filter applied · {count} layer(s)").format(count=len(module["applied"]))
-                            if state == "applied" else _tr("The layers no longer carry this filter")
+                            if held else _tr("The layers no longer carry this filter")
                             if state == "changed" else "")
                     quiet = not text
                     if module.get("auto"):

@@ -781,14 +781,17 @@ def test_reset_all_takes_back_the_choice_of_a_spatial_filter(listed, request, mo
 
 
 @pytest.mark.parametrize("auto", [False, True])
-@pytest.mark.parametrize("held, pending, said", [(True, False, "Filter applied"), (False, False, "no longer carry"),
-                                                 (True, True, "Changes to apply")])
+@pytest.mark.parametrize("held, stands, pending, said", [
+    (True, False, False, "Filter applied"), (False, False, False, "no longer carry"),
+    # A spatial filter under the conditions another panel added since: applied, as the bands say (20/12/2026)
+    (False, True, False, "Filter applied"), (True, False, True, "Changes to apply")])
 def test_a_reopened_panel_shows_its_last_choice_and_its_state_and_writes_and_runs_nothing(
-        listed, request, monkeypatch, auto, held, pending, said):
+        listed, request, monkeypatch, auto, held, stands, pending, said):
     panel = request.getfixturevalue("passes")
     ctrl, state = panel.ctrl, panel.state
     runner = importlib.import_module(PKG + ".adapters.modules.runner")
     monkeypatch.setattr(runner, "state_of", lambda module, project=None: "applied" if held else "changed")
+    monkeypatch.setattr(runner, "standing", lambda module, project=None: set(module["applied"]) if stands else set())
     listed.layers["L"] = FakeLayer("Zones", "L")
     stored = model.parse(model.dumps([dict(state.data[0], applied=APPLIED, **({"auto": True} if auto else {}),
                                            rows=state.data[0]["rows"] + [make_row(
