@@ -74,7 +74,9 @@ def kept(before: Mapping[str, Any], now: Mapping[str, Any], layer_id: str, prese
 
     Returns:
         ``{option: value}`` for what it takes, and ``{box: False}`` for an option it took before that FILTERING no
-        longer uses. Empty when the layer has its own for each, or the other one has nothing to give.
+        longer uses. Empty when the layer has its own for each, or the other one has nothing to give. A list that
+        holds nothing ``present`` gives to that layer (itself alone, rasters) is no list to give: one it took before
+        is given back then, as for a box unticked.
     """
     changes: Dict[str, Any] = {}
     carried, there = carried or {}, there or present
@@ -89,8 +91,10 @@ def kept(before: Mapping[str, Any], now: Mapping[str, Any], layer_id: str, prese
                 changes[box] = False  # turned off, or emptied, under the panel of before: given back
             continue
         if mine is None:
-            if took is not None:
-                continue  # it took it, and has it turned off since: off for that layer, by the user
+            if key in carried and not now.get(box):
+                # It took it, and has it turned off since: off for that layer, by the user, whatever became of the
+                # layers it had taken (fourth review of 20/12/2026: all gone, the box was ticked again)
+                continue
         elif _same(key, mine, value) or not borrowed:
             continue  # what FILTERING shows already, or its own: set for that layer, by the user or by « + »
         changes[key] = value

@@ -158,9 +158,10 @@ class ReadyDuos(QObject):
 
     @staticmethod
     def _native_text(offer: ready_duos.Offer, project: Any) -> str:
-        """« FILTERING filters the layers you tick, within 150 m »: what FILTERING does under the upper panel of the
-        offer made above it (« FILTERING filters Roads, Buildings within 150 m » for a duo that names its layers); ""
-        for an offer it cannot stand for (a key followed), which is not made so."""
+        """« FILTERING filters the layers you tick »: what FILTERING does under the upper panel of the offer made above
+        it, with no distance nor count of layers, as its card (asked on 20/12/2026; the lower panel of the offer is
+        named after the distance, « Within 150 m »). « FILTERING filters Roads, Buildings within 150 m » for a duo
+        that names its layers; "" for an offer it cannot stand for (a key followed), which is not made so."""
         natives = [ready_duos.native_filter(duo) for duo in offer.duos]
         if not natives or any(native is None for native in natives) or offer.links:
             return ""
@@ -175,7 +176,7 @@ class ReadyDuos(QObject):
             # None named: the offer ticks no layer for the user (decided on 20/12/2026, « Celles que je coche »)
             lines.append(_tr("FILTERING filters {layers} within {metres} m").format(
                 layers=", ".join(names), metres=metres) if names
-                else _tr("FILTERING filters the layers you tick, within {metres} m").format(metres=metres))
+                else _tr("FILTERING filters the layers you tick"))
         return "\n".join(dict.fromkeys(lines))
 
     @staticmethod

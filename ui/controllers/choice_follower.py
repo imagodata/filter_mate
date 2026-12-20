@@ -187,7 +187,8 @@ class ChoiceFollower(QObject):
 
     def chosen(self, host_id: str, layer_id: str) -> None:
         """The user chose something in a widget of ``host_id`` that reads ``layer_id``."""
-        self._asked, self._bare = (host_id, layer_id), False
+        # A lead held back (``leads``) waits for the choices made before it only: this one is the last word
+        self._asked, self._bare, self._lead_later = (host_id, layer_id), False, None
         self._timer.start()
 
     def leads(self, host_id: str, layer_id: str) -> None:
@@ -204,6 +205,20 @@ class ChoiceFollower(QObject):
         self._lead_later = None
         self._asked, self._bare = (host_id, layer_id), True
         self._timer.start()
+
+    def _settle_lead(self, drop: bool = False) -> None:
+        """The lead a choice held back (``leads``), once that choice is handed over or leads nowhere: asked now when
+        its panel still stands above FILTERING, kept while another choice is on its way. ``drop``: the user went to
+        another layer meanwhile: it is forgotten. Fourth review of 20/12/2026: it stayed behind a choice that was
+        dropped, and was asked much later, over what the user had chosen since; behind a table linked to no layer it
+        was never asked."""
+        later = self._lead_later
+        if later is None:
+            return
+        if drop or not self._stands_above(later[0]):
+            self._lead_later = None
+        elif not self._choice_waits():
+            self.leads(*later)
 
     def _choice_waits(self) -> bool:
         """Something chosen in a widget is not handed over yet: its timer runs, or its layer is owed and still the
@@ -239,9 +254,11 @@ class ChoiceFollower(QObject):
         try:
             layer, active = self._layer(*self._asked), iface.activeLayer()
             if layer is None:
+                self._settle_lead()  # a table linked to no layer of the map: the choice leads nowhere
                 return
             if _id(active) != _id(layer):
                 if isinstance(active, QgsVectorLayer) and active.isEditable():
+                    self._settle_lead()
                     return  # the tools of QGIS are drawing in it
                 self._activate(iface, layer)
             self._owed, self._host, self._tries, self._owed_bare = layer.id(), self._asked[0], 0, bare
@@ -270,6 +287,7 @@ class ChoiceFollower(QObject):
             layer = dock.iface.activeLayer()
             if _id(layer) != self._owed:
                 self._owed, self._owed_bare = "", False  # the user went to another one since
+                self._settle_lead(drop=True)
                 return
             if not any(section_open(dock, key) for key in ("exploring", "filtering")):
                 return
@@ -284,10 +302,10 @@ class ChoiceFollower(QObject):
                 return
             self._owed = ""
             bare, self._owed_bare = self._owed_bare, False
-            self._hand_over(layer, bare)
-            later, self._lead_later = self._lead_later, None
-            if later is not None and self._stands_above(later[0]) and not self._choice_waits():
-                self.leads(*later)  # the panel put above FILTERING while a choice was on its way
+            try:
+                self._hand_over(layer, bare)
+            finally:
+                self._settle_lead()  # the panel put above FILTERING while that choice was on its way
         except (RuntimeError, AttributeError, TypeError):
             logger.debug("EXPLORING did not take what was chosen", exc_info=True)
 
@@ -345,7 +363,8 @@ class ChoiceFollower(QObject):
         if isinstance(stored, dict) and options["has_layers_to_filter"]:
             kept = ticked + [target for target in stored.get("layers_to_filter") or []
                              if target not in listed and target not in ticked]
-            if kept != stored.get("layers_to_filter"):
+            if sorted(kept) != sorted(target for target in stored.get("layers_to_filter") or []
+                                      if isinstance(target, str)):  # not for another order of the same layers
                 stored["layers_to_filter"] = kept
                 try:
                     dock.settingLayerVariable.emit(layer, [("filtering", "layers_to_filter")])

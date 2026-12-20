@@ -21574,8 +21574,8 @@ Den kommer från {1}, kontrolleras mot sin SHA-256 och hamnar i din QGIS-profil.
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="173"/>
-        <source>FILTERING filters the layers you tick, within {metres} m</source>
-        <translation>FILTERING filtrerar de lager du markerar inom {metres} m</translation>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING filtrerar de lager du markerar</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>

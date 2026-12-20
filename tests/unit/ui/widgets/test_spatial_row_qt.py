@@ -1118,10 +1118,12 @@ def test_a_target_away_whose_name_a_layer_the_list_cannot_offer_bears_is_kept(wo
         layer for layer in listing(project, source_id) if layer.id() != "T1"])
     control = world.build(make_row(targets=targets("Roads", "Gone")))
     sent = collected(control)
-    assert control.summary.full_text() == "Intersect"
+    # Fourth review of 20/12/2026: the pass filters the table meanwhile, and the line says so
+    assert control.summary.full_text() == "Gone · Intersect"
     tick(control, "Plots")
     settle()
     assert sent[-1]["targets"] == targets("Roads", "Gone", "Plots")
+    assert control.summary.full_text() == "Gone · Intersect"
 
 
 def test_the_list_is_read_once_for_the_layers_a_project_says_lot_after_lot(world, monkeypatch):

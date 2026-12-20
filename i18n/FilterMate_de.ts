@@ -21574,8 +21574,8 @@ Es stammt von {1}, wird anhand seiner SHA-256-Prüfsumme geprüft und kommt in I
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="173"/>
-        <source>FILTERING filters the layers you tick, within {metres} m</source>
-        <translation>FILTERING filtert die Layer, die Sie anhaken, im Umkreis von {metres} m</translation>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING filtert die Layer, die Sie anhaken</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>

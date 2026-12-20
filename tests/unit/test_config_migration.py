@@ -884,6 +884,35 @@ class TestExploringTools:
         assert node["value"] == "zoom" and node["names"] == default["APP"]["DOCKWIDGET"]["EXPLORING_TOOLS"]["vector_hidden"]["names"]
 
 
+class TestMarginTools:
+    """APP.DOCKWIDGET.MARGIN_TOOLS (the buttons of the margin of the panels, for each kind of layer): a configuration
+    written before it gets it, shown, and a choice of the user is kept."""
+
+    KEYS = ("features_margin_hidden", "raster_margin_hidden", "cloud_margin_hidden")
+
+    @staticmethod
+    def _default():
+        return json.loads(CONFIG_DEFAULT_PATH.read_text(encoding="utf-8"))
+
+    def test_a_configuration_without_the_section_gets_it_with_every_button_shown(self, config_helpers):
+        default = self._default()
+        user = {"APP": {"DOCKWIDGET": {"SECTION_HEIGHT": {"value": "fill"}}}}
+        assert config_helpers._migrate_config(user, default)
+        section = user["APP"]["DOCKWIDGET"]["MARGIN_TOOLS"]
+        assert [section[key]["value"] for key in self.KEYS] == ["", "", ""] and section["description"]
+        assert config_helpers._migrate_config(user, default) is False
+
+    def test_the_choice_of_a_user_is_kept_and_its_names_follow_the_template(self, config_helpers):
+        default = self._default()
+        user = {"APP": {"DOCKWIDGET": {"MARGIN_TOOLS": {"raster_margin_hidden": {"value": "zoom", "names": ["zoom"]}}}}}
+        config_helpers._migrate_config(user, default)
+        section = user["APP"]["DOCKWIDGET"]["MARGIN_TOOLS"]
+        assert section["raster_margin_hidden"]["value"] == "zoom"
+        assert section["raster_margin_hidden"]["names"] == default["APP"]["DOCKWIDGET"]["MARGIN_TOOLS"][
+            "raster_margin_hidden"]["names"]
+        assert section["features_margin_hidden"]["value"] == ""
+
+
 class TestExploringToolsEqualByDefault:
     """APP.DOCKWIDGET.EXPLORING_TOOLS: the rails of the three kinds of layer show the same number of tools by
     default. A configuration written while every tool was shown holds empty lists: they take the default once,

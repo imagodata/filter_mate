@@ -874,6 +874,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         self._load_all_pushbutton_icons()
         self._setup_truncation_tooltips()
         guard_input_wheel(self)  # a wheel over a list or a number scrolls the panel, it does not change them
+        from .ui.widgets.expression_enter import keep_typed_on_enter
+        keep_typed_on_enter(getattr(self, 'mFieldExpressionWidget_exploring_custom_selection', None))  # Enter keeps it
         from .ui.controllers.whole_choices import WholeChoices
         self._fm_whole = WholeChoices(self)  # « Add » offers what the filter of the layer hides
         from .ui.controllers.layout_editor import LayoutEditor
@@ -2284,6 +2286,16 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 coverage.apply_tool_choice()
             except Exception as e:
                 logger.warning(f"EXPLORING tools not applied: {e}")
+
+    def apply_margin_tools(self):
+        """The buttons of the margins of the panels as APP.DOCKWIDGET.MARGIN_TOOLS says (ui/controllers/panel_actions.py)."""
+        modules = getattr(self, '_fm_modules', None)
+        margin = getattr(modules, '_margin', None)
+        if margin is not None:
+            try:
+                margin.kind_choices_changed()
+            except Exception as e:
+                logger.warning(f"Margin buttons not applied: {e}")
 
     def _connect_initial_widget_signals(self):
         """

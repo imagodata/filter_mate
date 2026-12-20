@@ -21574,8 +21574,8 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="173"/>
-        <source>FILTERING filters the layers you tick, within {metres} m</source>
-        <translation>FILTERING lọc các lớp bạn chọn trong phạm vi {metres} m</translation>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING lọc các lớp bạn chọn</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>

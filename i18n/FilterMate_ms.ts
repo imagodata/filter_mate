@@ -21574,8 +21574,8 @@ Ia datang daripada {1}, disemak dengan SHA-256 dan disimpan dalam profil QGIS an
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="173"/>
-        <source>FILTERING filters the layers you tick, within {metres} m</source>
-        <translation>FILTERING menapis lapisan yang anda tandakan dalam {metres} m</translation>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING menapis lapisan yang anda tandakan</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>

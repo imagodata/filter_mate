@@ -495,23 +495,26 @@ class SpatialRow(QWidget):
         # the pass filters all the same until the row is written again (review of 20/12/2026: they were said nowhere)
         self.summary.set_full_text(summary_text(self.widget, targets=self._unlisted(self._offered)))
 
-    def _unlisted(self, offered=None):
+    def _unlisted(self, offered=None, own_layer=False):
         """The targets of the row whose layer is in the project and is none the list offers (a table without
         geometries kept from an older project, the source found again by its name).
 
         Args:
             offered: The ids of the layers the list was made of, for what it shows (the line under it); None to
                 read the project now, for what is written (a layer that came back since is no such target).
+            own_layer: Those found by their id only, and the source: what goes when the list is written. A layer
+                the list does not offer may bear the name of one that is away: the pass filters it meanwhile, so
+                the line says it, and the target is kept for the day its own layer comes back (fourth review of
+                20/12/2026: kept, it was no longer said).
         """
         try:
             source = layer_of(self.widget, self._project)
             own = source.id() if source is not None else self.widget.get("layer_id")
             if offered is None:
                 offered = {layer.id() for layer in target_layers(self._project, own)}
-            # Found by its id; by its name alone, a layer the list does not offer may bear the name of the one that
-            # is away (kept for the day it comes back), but the source, never a target of itself
             return [target for layer_id, target in self._standing().items()
-                    if layer_id not in offered and (target.get("layer_id") == layer_id or layer_id == own)]
+                    if layer_id not in offered and (not own_layer or target.get("layer_id") == layer_id
+                                                    or layer_id == own)]  # the source, never a target of itself
         except Exception:  # noqa: BLE001 - a project that closes: the line says the rest
             logger.debug("The targets a spatial filter does not list were not read", exc_info=True)
             return []
@@ -625,7 +628,7 @@ class SpatialRow(QWidget):
         try:
             standing = {id(stored): layer_id for layer_id, stored in self._standing().items()}
             here = {layer_id for layer_id in listed if self._project.mapLayer(layer_id) is not None}
-            hidden = {id(stored) for stored in self._unlisted()}
+            hidden = {id(stored) for stored in self._unlisted(own_layer=True)}
         except Exception:  # noqa: BLE001 - a project that closes: the targets stay as they are
             logger.warning("The layers ticked of a spatial filter were not read", exc_info=True)
             return False

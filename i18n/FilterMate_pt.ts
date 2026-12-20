@@ -21574,8 +21574,8 @@ Vem de {1}, é verificado pela sua soma SHA-256 e vai para o seu perfil do QGIS.
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="173"/>
-        <source>FILTERING filters the layers you tick, within {metres} m</source>
-        <translation>FILTERING filtra as camadas marcadas a menos de {metres} m</translation>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING filtra as camadas marcadas</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
