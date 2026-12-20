@@ -14,6 +14,9 @@ All notable changes to FilterMate will be documented in this file.
   while nothing waits; Undo, Redo, Compare and Unfilter stay. A project of before says it on when one of its panels
   applied by itself. It takes the place of "Apply automatically" of one panel, in the bar of a layout session and
   for the agent.
+- The bar a chart of a panel applied stays chosen through the next Filtrer, and its condition in the filter: a
+  pass of the panel first writes its layers without the conditions of the panel, QGIS emptied their selection,
+  the bar went from the chart and the Filtrer after took it out of the filter without a word.
 - Two custom panels of one title in one stack (made by « + », by the agent or by hand, or read with the project) say
   it at their top, « Two “Aménités” panels at the top. Merge them? », with Keep both and Merge; the menu of each
   offers « Merge with “Aménités” » as long as the other stands. Merge keeps the older panel (or the one whose menu
