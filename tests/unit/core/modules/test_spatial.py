@@ -269,8 +269,41 @@ def test_a_name_typed_chooses_the_equal_one_then_the_one_it_starts_then_the_one_
 
 
 def test_a_panel_whose_spatial_filter_is_on_and_chooses_takes_its_targets_over():
-    chosen = dict(kind="spatial", mode=spatial.MULTIPLE, key="id", chosen=["1"])
+    chosen = dict(kind="spatial", mode=spatial.MULTIPLE, key="id", chosen=["1"],
+                  targets=[dict(layer_id="roads", layer_name="Roads", centroid=False)])
     assert spatial.takes_over([dict(kind="range"), chosen])
     assert not spatial.takes_over([dict(kind="range"), dict(chosen, on=False)])  # turned off: a step of no pass
     assert not spatial.takes_over([dict(chosen, chosen=[])])  # nothing chosen: it filters nothing
+    assert not spatial.takes_over([dict(chosen, targets=[])])  # no layer to filter ticked: it has no target to take
     assert not spatial.takes_over([dict(kind="values", chosen=["a"])]) and not spatial.takes_over(None)
+
+
+def test_the_targets_of_a_form_saved_keep_their_place_and_those_away_stay():
+    """Review of 20/12/2026: saved from the form, which lists the layers of the project by name, the targets whose
+    layer is away were dropped and the others reordered."""
+    def target(name, centroid=False, **more):
+        return dict(layer_id=name, layer_name=name.title(), centroid=centroid, **more)
+    here = {"roads", "plots", "lakes", "new-poles", "zones"}
+
+    def stands_for(stored):
+        if stored["layer_id"] in here:
+            return stored["layer_id"]
+        return {"Poles": "new-poles"}.get(stored["layer_name"])  # taken away and added again: found by its name
+    stored = [target("roads"), target("gone"), target("poles", True), target("plots")]
+    asked = [target("lakes"), dict(target("new-poles"), layer_name="Poles"), target("roads", True)]  # by name
+    saved = spatial.form_targets(stored, asked, stands_for, "zones")
+    assert saved == [target("roads", True), target("gone"), dict(target("new-poles"), layer_name="Poles"),
+                     target("lakes")]  # « plots » was unticked; what is new comes last
+    assert spatial.form_targets(stored[:2], [target("roads")], stands_for) == stored[:2], "nothing changed: the same"
+    assert spatial.form_targets([], asked, stands_for) == asked and spatial.form_targets(stored, [], stands_for) == [
+        target("gone")]
+    # Never the source, asked or kept; never more than the row takes: the last ones away go first
+    assert spatial.form_targets([target("zones"), target("away-zones")], [target("zones"), target("roads")],
+                                stands_for, "zones") == [target("away-zones"), target("roads")]
+    assert spatial.form_targets([target("gone")], [target("zones")], lambda stored: None, "gone") == [target("zones")]
+    many = [target("l%d" % n) for n in range(spatial.MAX_TARGETS)]
+    full = spatial.form_targets([target("gone"), many[0], target("gone-too")], many, lambda stored: (
+        stored["layer_id"] if stored["layer_id"].startswith("l") else None))
+    assert full == many and clean_spatial(make_spatial(BASE, targets=full), BASE) is not None
+    assert spatial.form_targets([target("gone"), target("gone-too")], many[:-1], lambda stored: None) == [
+        target("gone")] + many[:-1]

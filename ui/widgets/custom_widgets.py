@@ -29,7 +29,6 @@ import traceback
 import weakref
 from functools import partial
 
-from qgis.PyQt import QtGui
 from qgis.PyQt.QtCore import (
     QCoreApplication,
     QEvent,
@@ -47,7 +46,9 @@ from qgis.PyQt.QtGui import (
     QCursor,
     QFont,
     QIcon,
+    QPainter,
     QPalette,
+    QPen,
     QPixmap,
     QStandardItem,
     QStandardItemModel
@@ -214,17 +215,17 @@ class ItemDelegate(QStyledItemDelegate):
     def paint_centroid_toggle(painter, rect, on, color):
         """Centroid glyph of the mockup (square, centre dot); on: on a tinted rounded square."""
         painter.save()
-        painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, True)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         glyph = QColor(color)
         if on:
             fill = QColor(color)
             fill.setAlphaF(0.18)
-            painter.setPen(QtGui.QPen(Qt.PenStyle.NoPen))
+            painter.setPen(QPen(Qt.PenStyle.NoPen))
             painter.setBrush(QBrush(fill))
             painter.drawRoundedRect(rect, 3, 3)
         else:
             glyph.setAlphaF(0.35)
-        pen = QtGui.QPen(glyph)
+        pen = QPen(glyph)
         pen.setWidthF(1.3)
         painter.setPen(pen)
         painter.setBrush(QBrush(Qt.BrushStyle.NoBrush))
@@ -300,7 +301,7 @@ class ItemDelegate(QStyledItemDelegate):
                 self.paint_centroid_toggle(painter, toggle, bool(index.data(CENTROID_ROLE)), painter.pen().color())
 
         # Indicate Selected
-        painter.setPen(QtGui.QPen(Qt.PenStyle.NoPen))
+        painter.setPen(QPen(Qt.PenStyle.NoPen))
         if option.state & QStyle.StateFlag.State_Selected:
             painter.setBrush(QBrush(QColor(0, 70, 240, 128)))
         else:

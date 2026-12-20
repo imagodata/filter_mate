@@ -107,15 +107,16 @@ def summary_text(row, targets=True):
 
     Args:
         row: A row of kind ``spatial``.
-        targets: False where the targets are said beside the line (the row of a panel, that lists them ticked).
+        targets: False where the targets are said beside the line (the row of a panel, that lists them ticked); or
+            the ones to name, when that list cannot show them all.
 
     Returns:
         ``"{targets} · {predicates} · {operator} · {buffer}"`` with the labels of the catalog, a part left out
         when there is nothing to say of it, and ``source kept`` last when the source is not filtered on the choice.
     """
     settings = row.get("settings") or {}
-    names = [str(target.get("layer_name") or target.get("layer_id") or "")
-             for target in (row.get("targets", ()) if targets else ())]
+    named = row.get("targets", ()) if targets is True else targets or ()
+    names = [str(target.get("layer_name") or target.get("layer_id") or "") for target in named]
     parts = [", ".join(name for name in names if name)]
     predicates = sorted(set(settings.get("geometric_predicates") or ["Intersect"]), key=_catalog_rank)
     parts.append(", ".join(predicate_word(name) for name in predicates))
@@ -259,6 +260,7 @@ class _TargetList(QgsCheckableComboBoxLayer):
     square of the centroids, its menu), in the font of the panel; it says what it is for while nothing is ticked."""
 
     closed = pyqtSignal()  # its list was open and is no more, however it closed
+    _popup = None  # until the list is built: the class it comes from filters its own events as it is made
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -280,7 +282,7 @@ class _TargetList(QgsCheckableComboBoxLayer):
         return self._popup is not None and self._popup.isVisible()
 
     def eventFilter(self, watched, event):  # noqa: N802 - Qt name
-        if watched is self._popup:
+        if self._popup is not None and watched is self._popup:
             if event.type() == QEvent.Type.Hide:
                 self.closed.emit()
             return False
@@ -400,6 +402,7 @@ class SpatialRow(QWidget):
         self._timer.timeout.connect(self._commit)
         self._filling = False  # the list of the layers to filter is being filled: its ticks are not the user's
         self._ticks_wait = False  # layers were ticked in the list while it is open: written when it closes
+        self._offered = None  # the ids of the layers the list was made of (``_fill_targets``)
         self.targets = _TargetList(self)
         self.targets.setObjectName("comboBox_spatial_targets")
         self._targets_timer = QTimer(self)  # « Select All » ticks each layer in turn: one row written for them all
@@ -429,8 +432,8 @@ class SpatialRow(QWidget):
         self._project = QgsProject.instance()
         self._project.layersAdded.connect(self._layers_moved)
         self._project.layersRemoved.connect(self._layers_moved)
-        self._show_summary()
         self._fill_targets()
+        self._show_summary()
         self.refill()
 
     @property
@@ -466,8 +469,8 @@ class SpatialRow(QWidget):
             self._drop_clone(self._take_clone())
         if row.get("mode") != mode:
             self._build_control()
-        self._show_summary()
         self._fill_targets()
+        self._show_summary()
         self.refill()
 
     def is_valid(self):
@@ -488,8 +491,27 @@ class SpatialRow(QWidget):
         return True
 
     def _show_summary(self):
-        # Without the layers to filter: the list above the line says them, ticked
-        self.summary.set_full_text(summary_text(self.widget, targets=False))
+        # Without the layers to filter: the list above the line says them, ticked. But those it cannot offer, which
+        # the pass filters all the same until the row is written again (review of 20/12/2026: they were said nowhere)
+        self.summary.set_full_text(summary_text(self.widget, targets=self._unlisted(self._offered)))
+
+    def _unlisted(self, offered=None):
+        """The targets of the row whose layer is in the project and is none the list offers (a table without
+        geometries kept from an older project, the source found again by its name).
+
+        Args:
+            offered: The ids of the layers the list was made of, for what it shows (the line under it); None to
+                read the project now, for what is written (a layer that came back since is no such target).
+        """
+        try:
+            if offered is None:
+                source = layer_of(self.widget, self._project)
+                offered = {layer.id() for layer in target_layers(
+                    self._project, source.id() if source is not None else self.widget.get("layer_id"))}
+            return [target for layer_id, target in self._standing().items() if layer_id not in offered]
+        except Exception:  # noqa: BLE001 - a project that closes: the line says the rest
+            logger.debug("The targets a spatial filter does not list were not read", exc_info=True)
+            return []
 
     # --- The layers it filters ---------------------------------------------------------------------------------
 
@@ -516,9 +538,10 @@ class SpatialRow(QWidget):
             source = layer_of(self.widget, self._project)  # the source as the pass finds it: never a target of itself
             layers = target_layers(self._project, source.id() if source is not None else self.widget.get("layer_id"))
             standing = self._standing()
+            self._offered = {layer.id() for layer in layers}
         except Exception:  # noqa: BLE001 - a row that cannot list them still opens, with the targets it has
             logger.warning("The layers to filter of a spatial filter could not be listed", exc_info=True)
-            layers, standing = [], {}
+            layers, standing, self._offered = [], {}, None
         self._filling = True
         try:
             self.targets.clear()
@@ -551,6 +574,7 @@ class SpatialRow(QWidget):
                 self._targets_timer.stop()
                 self._commit_targets()
             self._fill_targets()
+            self._show_summary()
         except Exception:  # noqa: BLE001 - said by the project while it loads or closes: the row keeps its targets
             logger.warning("The layers to filter of a spatial filter were not listed again", exc_info=True)
         self._check_targets()
@@ -577,8 +601,10 @@ class SpatialRow(QWidget):
         The targets the row had keep their order, each said by the layer that stands for it now (its id, its name);
         the layers just ticked come after them, in the order of the list: a tick moves no other target, so that
         the row is written, and a panel that filters by itself runs its pass, only for what changed. A target whose
-        layer is not in the project is not listed: it is kept where it is. ``MAX_TARGETS`` at most: a layer ticked
-        beyond is unticked, so that the list never says more than the filter does."""
+        layer is not in the project is not listed: it is kept where it is. One whose layer is there and is none the
+        list offers (``_unlisted``) could be neither seen nor unticked while the pass filtered it: it goes
+        (review of 20/12/2026). ``MAX_TARGETS`` at most: a layer ticked beyond is unticked, so that the list never
+        says more than the filter does."""
         self._ticks_wait = False
         listed = {}
         for item in self.targets._items():
@@ -595,6 +621,8 @@ class SpatialRow(QWidget):
 
         try:
             standing = {id(stored): layer_id for layer_id, stored in self._standing().items()}
+            here = {layer_id for layer_id in listed if self._project.mapLayer(layer_id) is not None}
+            hidden = {id(stored) for stored in self._unlisted()}
         except Exception:  # noqa: BLE001 - a project that closes: the targets stay as they are
             logger.warning("The layers ticked of a spatial filter were not read", exc_info=True)
             return False
@@ -603,8 +631,10 @@ class SpatialRow(QWidget):
             layer_id = standing.get(id(stored))
             if layer_id is None and layer_of(stored, self._project) is not None:
                 continue  # the same layer twice (by its id, then by its name): once
+            if id(stored) in hidden:
+                continue
             if layer_id not in listed:
-                targets.append(dict(stored))  # its layer is away, or is none the list offers: kept as it is
+                targets.append(dict(stored))  # its layer is away, or came back since the list was made: kept as it is
             elif ticked(layer_id):
                 targets.append(target(layer_id))
                 taken.add(layer_id)
@@ -613,6 +643,8 @@ class SpatialRow(QWidget):
             for layer_id, item in listed.items():
                 if layer_id in taken or not ticked(layer_id):
                     continue
+                if layer_id not in here:
+                    continue  # it left the project since the list was read: no target to add (one the row had is kept)
                 if len(targets) >= MAX_TARGETS:
                     item.setCheckState(Qt.CheckState.Unchecked)
                     continue
@@ -623,6 +655,7 @@ class SpatialRow(QWidget):
         if targets == list(self.widget.get("targets", ())):
             return False
         self.widget = dict(self.widget, targets=targets)
+        self._show_summary()  # it named a target the list could not offer, which just went
         self._check_targets()
         self._emit()
         return True

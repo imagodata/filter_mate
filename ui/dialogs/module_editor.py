@@ -812,7 +812,13 @@ class WidgetEditor(_Editor):
                 (self.targets.topLevelItem(n).checkState(0) == Qt.CheckState.Checked,
                  self.targets.topLevelItem(n).checkState(1) == Qt.CheckState.Checked)
                 for n in range(self.targets.topLevelItemCount())}
-        stored = {t["layer_id"]: t for t in self._row.get("targets", [])}
+        # As the pass and the row find them (``layer_of``): by its id, else by its name. By its id alone, a target
+        # whose layer was taken away and added again was listed unticked, and dropped at the next save
+        # (review of 20/12/2026).
+        stored = {}
+        for target in self._row.get("targets", []):
+            found = store.layer_of(target, self._project)
+            stored.setdefault(found.id() if found is not None else target.get("layer_id"), target)
         self.targets.blockSignals(True)
         self.targets.clear()
         for layer in sorted(self._layers.values(), key=lambda layer: layer.name().casefold()):

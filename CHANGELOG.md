@@ -4,6 +4,24 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The panel above FILTERING is replaced by another one, and FILTERING below stays as it was set: under a panel on
+  another layer it keeps its layers to filter (but that layer), its relation and its distance, each where the new
+  layer has none of its own; what a layer took this way follows FILTERING again at the next change, what is set
+  for it stays. The layers ticked are read as they are ticked, not as the last Filter left them, and the layer left
+  keeps them. Each layer kept its own options, to be set again at each change of the panel above.
+- A spatial filter saved from its form keeps the place of its layers to filter, and those whose layer is away for
+  now: the form, which lists the layers of the project by name, dropped the ones away, put the others in the order
+  of the names (a pass for nothing in a panel that filters by itself) and listed unticked a layer taken away and
+  added again. A layer to filter the list of the row cannot offer (a table without geometries kept from an older
+  project) is named in the line under it and goes at the next tick: it was filtered without being shown.
+- With several panels above FILTERING, the tab of another one clicked gives FILTERING the layer of that panel at
+  once. FILTERING stayed on the layer of the panel shown before until something was chosen in the new one, and
+  showed the layers to filter of another layer under it.
+- An offer of « + » around a layer (« Amenities and the layers around ») no longer ticks three layers for the
+  user: they tick the layers to filter themselves, in « Layers to filter » of FILTERING under a panel made above
+  it, or in the row of the lower panel of a duo. The offer says « No key: the layers you tick, within 150 m », the
+  note under the forms « FILTERING filters the layers you tick, within 150 m »; the relation and the distance are
+  still set, and the lower panel no longer counts layers it does not filter.
 - The layers a spatial filter of a panel filters are ticked in the panel itself, in a list « Layers to filter »
   under its choice, as in FILTERING: every vector layer of the project that has geometries is listed, but the
   source, with the square of the centroids and the menu of FILTERING (« Select All », by kind of geometry). They

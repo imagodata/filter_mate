@@ -1,6 +1,7 @@
 """Saving a panel widget retains newly read values without silently changing its criteria (audit W11)."""
 import copy
 import importlib
+import types
 
 import pytest
 
@@ -84,3 +85,29 @@ def test_a_different_source_or_field_starts_from_the_fresh_domain(host, monkeypa
     fresh = kinds.get("values").make(dict(old, **changed), values=["c", "d"])
     saved = save_refreshed(host, monkeypatch, old, fresh)
     assert saved["values"] == saved["chosen"] == ["c", "d"]
+
+
+def test_saving_a_spatial_filter_keeps_the_place_of_its_targets_and_those_whose_layer_is_away(host, monkeypatch):
+    """Review of 20/12/2026: the form lists the layers of the project by name. Saved from it, the targets whose
+    layer is away were dropped, the others reordered, and one found by its name was listed unticked."""
+    def target(name, centroid=False):
+        return dict(layer_id=name, layer_name=name, centroid=centroid)
+    ctrl = host[0]
+    controller = importlib.import_module(PKG + ".ui.controllers.modules_controller")
+    factory = importlib.import_module(PKG + ".adapters.modules.rows")
+    here = {"Roads", "Plots", "Lakes"}
+    monkeypatch.setattr(controller.store, "layer_of", lambda stored, project=None: (
+        types.SimpleNamespace(id=lambda: stored["layer_id"]) if stored.get("layer_id") in here else None))
+    make = kinds.get("spatial").make
+    old = make(base("spatial"), key="id", targets=[target("Roads"), target("Gone"), target("Plots")])
+    old["chosen"] = [3]
+    fresh = make(dict(old, id="m1.w99", title="After"), key="id",
+                 targets=[target("Lakes"), target("Plots", True), target("Roads")])
+    # Its row is not drawn here: the panels as they are saved, and what the form gives
+    tab = model.with_row([model.make_module([], "Zones")], "m1", old)
+    monkeypatch.setattr(ctrl, "modules", lambda: copy.deepcopy(tab))
+    monkeypatch.setattr(factory, "create_row", lambda *args, **kwargs: copy.deepcopy(fresh))
+    _modules, saved = ctrl._prepared_widget("m1", {"kind": "spatial"}, "m1.w1")
+    assert saved["targets"] == [target("Roads"), target("Gone"), target("Plots", True), target("Lakes")]
+    assert (saved["id"], saved["title"], saved["chosen"]) == ("m1.w1", "After", [3])
+    assert model.with_row(tab, "m1", saved)[0]["rows"][0]["targets"] == saved["targets"], "a row the model takes"

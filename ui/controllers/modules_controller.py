@@ -14,7 +14,7 @@ from ...core.modules.similar_objects import CHOICES as ALIKE_CHOICES, SHOWN as A
 from ...core.modules.cloud_cut import CLOUD_CUT
 from ...core.modules.criteria import criteria
 from ...core.modules.errors import WidgetError
-from ...core.modules.spatial import chooses, takes_over, ticks_only
+from ...core.modules.spatial import chooses, form_targets, takes_over, ticks_only
 from ...core.modules.widget_types import pick_criterion, pick_refusal
 from ..layout.section_registry import REGISTRY, Section
 from ..layout.action_context import MODULE_ACTIONS, take_module_action
@@ -134,6 +134,7 @@ class ModulesController(QObject):
             from .panel_criteria import PanelCriteria
             criteria = PanelCriteria(self)
             self._view.set_panels(criteria, self.create_button, self.link)
+            self._view.on_explorer = self._explorer_chosen
             band = getattr(self._view, "band", None)
             if callable(getattr(band, "set_unfilter", None)):  # replaces the one of a controller gone: no signal left
                 band.set_unfilter(lambda: criteria.unfilter(self._view.said()),
@@ -1017,6 +1018,10 @@ class ModulesController(QObject):
                             if name in old and (name == "engine" or old["layer_id"] == row["layer_id"])})
             if old["kind"] == row["kind"] == SIMILAR_OBJECTS and old["layer_id"] == row["layer_id"]:
                 row.update({name: old[name] for name in ALIKE_SHOWN + ALIKE_CHOICES if name in old})  # its search stays
+            if old["kind"] == row["kind"] == "spatial":
+                # Those it had keep their place, one whose layer is away stays (``form_targets``)
+                row["targets"] = form_targets(old.get("targets", ()), row.get("targets", ()), self._stands_for,
+                                              row["layer_id"])
             if (old["kind"], old["layer_id"], old["field"]) == (row["kind"], row["layer_id"], row["field"]):
                 if row["kind"] in ("range", "values"):
                     row = refreshed_domain(old, row)
@@ -1036,6 +1041,11 @@ class ModulesController(QObject):
                 # condition left on the layer is the panel's change to apply: the next Filter takes it back.
                 row["applied_pick"] = model._copy(old["applied_pick"])
         return modules, row
+
+    def _stands_for(self, target):
+        """The id of the layer of the project a target of a spatial filter stands for now, None when it is away."""
+        layer = store.layer_of(target, self._project)
+        return layer.id() if layer is not None else None
 
     def save_widget(self, module_id, description, row_id=""):
         modules, row = self._prepared_widget(module_id, description, row_id)
@@ -1471,6 +1481,16 @@ class ModulesController(QObject):
             return  # their rows are being rearranged: another layer would rebuild them under the session
         if tab is not None and len(layers) == 1:
             self._follower.leads(tab.host_id(), layers[0])
+
+    def _explorer_chosen(self, key):
+        """The user put the panel of the section ``key`` above FILTERING by its tab, in the place of another one or of
+        EXPLORING: FILTERING takes the layer it reads as its source at once (``source_follows``), with the layers to
+        filter, the relation and the distance it was set to under the panel of before where that layer has none of
+        its own (``ChoiceFollower._keep_filtering``; decided on 20/12/2026, « Tout garder »). Until then it waited
+        for the first choice made in the panel, and showed the options of another layer under it."""
+        if self._closed or self._loading or not isinstance(key, str) or not key.startswith("module_"):
+            return
+        self.source_follows(key[7:])
 
     def link(self, above, below):
         """The chain of the splitter closes on the two panels that show (``DuoView.pull``): the project says they open
@@ -2705,3 +2725,5 @@ class ModulesController(QObject):
                 except (RuntimeError, TypeError):
                     pass
         self._dock._fm_sections.on_reordered = None
+        if self._view is not None and getattr(self._view, "on_explorer", None) == self._explorer_chosen:
+            self._view.on_explorer = None

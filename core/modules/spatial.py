@@ -65,8 +65,55 @@ def acts(row):
     With none ticked it filters nothing, its source neither, and reads as a filter without a choice everywhere a
     step counts (the plan, the order of two panels, the stages, the figures of a duo): its row says to tick them
     (decided on 20/12/2026: a duo filters the layers the user ticks, none by default). What is chosen in it stays a
-    choice (``chooses``): its chip, the selection on the map."""
+    choice where the row is read alone (``chooses``): its chip, and the selection on the map of a panel that has
+    filtered nothing else yet. Known limit (review of 20/12/2026): no step, so nothing that changes for the pass;
+    EXPLORING and FILTERING take that choice, and a panel that has already filtered selects it, once a layer is
+    ticked."""
     return chooses(row) and bool(row.get("targets"))
+
+
+def form_targets(stored, asked, stands_for, source=""):
+    """The targets of a row saved from its form, which lists the layers of the project by name.
+
+    Those the row had keep their place, so that a save that changes none of them writes the same list (a pass for
+    nothing otherwise, in a panel that filters by itself); a target whose layer is away, which no form can list,
+    stays where it is until its layer comes back, as in its row (``SpatialRow._commit_targets``); the layers just
+    ticked come after, in the order of the form. One the row had, whose layer is in the project and is not asked
+    for, was unticked or is none the form offers: it goes. Review of 20/12/2026: saved from the form, the targets
+    away were dropped, and the others were put in the order of the names.
+
+    Args:
+        stored: The targets the row had.
+        asked: The targets the form gives, each a layer of the project.
+        stands_for: ``target -> the id of the layer of the project it stands for now`` (by its id, else by its
+            name), None when its layer is away.
+        source: The id of the source of the row: never a target of itself.
+
+    Returns:
+        ``MAX_TARGETS`` targets at most: beyond, the last ones away go first.
+    """
+    asked = [target for target in asked or () if target.get("layer_id") != source]
+    by_id = {target["layer_id"]: target for target in asked}
+    merged, taken = [], set()
+    for target in stored or ():
+        layer_id = stands_for(target)
+        if layer_id is None and target.get("layer_id") not in by_id:
+            if target.get("layer_id") != source:
+                merged.append((dict(target), True))
+            continue
+        layer_id = target.get("layer_id") if layer_id is None else layer_id
+        if layer_id in by_id and layer_id not in taken:
+            merged.append((by_id[layer_id], False))
+            taken.add(layer_id)
+    merged.extend((target, False) for target in asked if target["layer_id"] not in taken)
+    spare = len(merged) - MAX_TARGETS
+    for index in range(len(merged) - 1, -1, -1):
+        if spare <= 0:
+            break
+        if merged[index][1]:
+            del merged[index]
+            spare -= 1
+    return [target for target, _ in merged][:MAX_TARGETS]
 
 
 def ticks_only(old, new):

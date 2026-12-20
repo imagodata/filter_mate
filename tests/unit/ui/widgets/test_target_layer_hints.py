@@ -100,7 +100,7 @@ def _paint_centroid_toggle():
             return Anything()
 
     namespace = {"QPointF": QPointF, "QRectF": lambda rect: rect,
-                 "QColor": Anything, "QBrush": Anything, "QtGui": Anything(), "Qt": Anything()}
+                 "QColor": Anything, "QBrush": Anything, "QPen": Anything, "QPainter": Anything(), "Qt": Anything()}
     exec(compile(ast.Module(body=[node], type_ignores=[]), str(_MODULE), "exec"), namespace)
     return namespace["paint_centroid_toggle"], QPointF
 

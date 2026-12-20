@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 from qgis.core import QgsFeatureRequest, QgsProject, QgsVectorLayer
 from qgis.PyQt.QtCore import QObject, QTimer
@@ -59,6 +59,10 @@ class ChoiceFollower(QObject):
         self._tries = 0
         self._bare = False  # what is asked now is the layer of a panel, nothing was chosen in it (``leads``)
         self._watched: Any = None  # the layer of ``_given``, whose selection is followed until it is taken back
+        # FILTERING under a panel replaced by another one (``_kept_filtering``): the panel that stood above it at the
+        # last hand-over with the layer it gave it, and what each layer took of FILTERING that way
+        self._above = ("", "")
+        self._carried: Dict[str, Dict[str, Any]] = {}
         self._back_tries = 0
         self._timer, self._again, self._back = QTimer(self), QTimer(self), QTimer(self)
         for timer, delay, run in ((self._timer, FOLLOW_MS, self._follow), (self._again, AGAIN_MS, self.look),
@@ -75,6 +79,7 @@ class ChoiceFollower(QObject):
         self._watch(None)
         self._asked, self._owed, self._host, self._given, self._given_host = ("", ""), "", "", "", ""
         self._bare = self._owed_bare = False
+        self._above, self._carried = ("", ""), {}
 
     # --- what was handed over and is chosen no more ---------------------------------------------
 
@@ -268,6 +273,110 @@ class ChoiceFollower(QObject):
             return []
         return found if len(found) <= MOST_KEPT else []
 
+    def _stands_above(self, host: str) -> bool:
+        explorer = getattr(getattr(self._panels, "_view", None), "explorer", None)
+        try:
+            return bool(host) and callable(explorer) and explorer() == host
+        except Exception:  # noqa: BLE001 - a view half made: no panel is said to stand above FILTERING
+            return False
+
+    def _shown_filtering(self, layer_id: str) -> Dict[str, Any]:
+        """The options « filtering » of the layer FILTERING shows, with its layers to filter as they are ticked now.
+
+        A tick in the list is written to the options of the layer when Filter runs, not before
+        (``adapters/task_builder``): read from them, FILTERING gave the list of the last Filter, or none (review of
+        20/12/2026). The layer left keeps what is ticked for it, as a Filter would have saved it: its panel shown
+        again above FILTERING, its list is the one the user left. A layer to filter the list does not show now (a
+        raster, by an option) stays one of the layer."""
+        dock = self._dock
+        stored = ((getattr(dock, "PROJECT_LAYERS", None) or {}).get(layer_id) or {}).get("filtering")
+        options = dict(stored) if isinstance(stored, dict) else {}
+        combo = getattr(dock, "checkableComboBoxLayer_filtering_layers_to_filter", None)
+        key = getattr(dock, "pushButton_checkable_filtering_layers_to_filter", None)
+        if combo is None or key is None:
+            return options
+        from .property_controller import _checked_target_ids, _listed_target_ids
+        ticked, listed = list(_checked_target_ids(combo)), set(_listed_target_ids(combo))
+        options["has_layers_to_filter"], options["layers_to_filter"] = bool(key.isChecked()), ticked
+        if isinstance(stored, dict) and options["has_layers_to_filter"]:
+            stored["layers_to_filter"] = ticked + [target for target in stored.get("layers_to_filter") or []
+                                                   if target not in listed and target not in ticked]
+        return options
+
+    def _kept_filtering(self, previous: Any, layer: Any, host: str) -> Dict[str, Any]:
+        """What ``layer`` takes of FILTERING as it stands for ``previous``, when the panel ``host`` takes above it the
+        place of another one: its layers to filter, its relation, its distance, each where ``layer`` has none of its
+        own (``kept_filtering.kept``; decided on 20/12/2026, « Tout garder »: the panel above is replaced, FILTERING
+        below stays as it was set).
+
+        Empty when no panel was replaced: a choice in a panel that does not stand above FILTERING, in the same panel
+        on another of its layers, the first panel shown above FILTERING since the project opened, FILTERING on
+        another layer than the one the panel of before gave it. Each layer keeps its own then. Empty too for a layer
+        that is no vector layer (a raster or a point cloud filters with other options), and while the rows of
+        FILTERING are being rearranged."""
+        was, given = self._above
+        if not was or was == host or _id(previous) != given or given == _id(layer) or not self._stands_above(host):
+            return {}
+        if not isinstance(layer, QgsVectorLayer):
+            return {}
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is not None and editor.is_editing("filtering"):
+            return {}
+        from ...core.modules.kept_filtering import kept
+        project = self._panels._project or QgsProject.instance()
+        options = getattr(self._dock, "PROJECT_LAYERS", None) or {}
+        now = (options.get(layer.id()) or {}).get("filtering") or {}
+        return kept(self._shown_filtering(given), now, layer.id(),
+                    lambda target: isinstance(project.mapLayer(target), QgsVectorLayer),
+                    self._carried.get(layer.id()))
+
+    def _keep_filtering(self, layer: Any, changes: Dict[str, Any]) -> Dict[str, Any]:
+        """``changes`` (``_kept_filtering``) written to the options of ``layer``, before the dock reads them: written
+        once it shows the layer, the dock would read it a second time. Together, else one option at a time: a layer
+        to filter the layer cannot take leaves it its relation and its distance. A layer that cannot be set keeps
+        what it has.
+
+        Returns:
+            What the options written were before, to put back if the dock does not take the layer.
+        """
+        from ...adapters.public_api.panel_options import set_layer_options
+        from ...core.modules.kept_filtering import KEPT
+        project = self._panels._project or QgsProject.instance()
+        filtering = ((getattr(self._dock, "PROJECT_LAYERS", None) or {}).get(layer.id()) or {}).get("filtering")
+        before = dict(filtering) if isinstance(filtering, dict) else {}
+        try:
+            set_layer_options(self._dock, [dict(layer=layer.id(), filtering=dict(changes))], project)
+            written = dict(changes)
+        except Exception:  # noqa: BLE001 - one option refused: the others are tried by themselves
+            written = {}
+            for key, value in changes.items():
+                try:
+                    set_layer_options(self._dock, [dict(layer=layer.id(), filtering={key: value})], project)
+                    written[key] = value
+                except Exception:  # noqa: BLE001 - the layer is shown all the same, with the option it has
+                    logger.info("FILTERING did not keep an option under another panel: %s", key, exc_info=True)
+        if not written:
+            return {}
+        self._carried.setdefault(layer.id(), {}).update(written)
+        boxes = dict(KEPT)
+        return {name: before.get(name) for key in written for name in (key, boxes[key])}
+
+    def _give_back(self, layer: Any, before: Dict[str, Any]) -> None:
+        """The dock did not take ``layer``: its options are as they were before FILTERING was to stand for it."""
+        try:
+            self._carried.pop(layer.id(), None)
+            filtering = ((getattr(self._dock, "PROJECT_LAYERS", None) or {}).get(layer.id()) or {}).get("filtering")
+            if not before or not isinstance(filtering, dict):
+                return
+            for name, value in before.items():
+                if value is None:
+                    filtering.pop(name, None)
+                else:
+                    filtering[name] = value
+            self._dock.settingLayerVariable.emit(layer, [("filtering", name) for name in before])
+        except Exception:  # noqa: BLE001 - what was written stays: the layer is not shown, and can be set again
+            logger.info("The options of a layer FILTERING did not take were not put back", exc_info=True)
+
     def _hand_over(self, layer: Any, bare: bool = False, host: Optional[str] = None) -> None:
         """EXPLORING and FILTERING take ``layer`` and what is chosen in it. ``bare``: the layer was asked for by the
         panel that stands above FILTERING (``leads``), and its selection is handed over only if that panel chose
@@ -278,9 +387,19 @@ class ChoiceFollower(QObject):
         features = isinstance(layer, QgsVectorLayer)
         ids = list(layer.selectedFeatureIds()) if features else []
         if _id(dock.current_layer) != layer.id():
+            written: Dict[str, Any] = {}
+            try:
+                changes = self._kept_filtering(dock.current_layer, layer, host)
+                written = self._keep_filtering(layer, changes) if changes else {}
+            except Exception:  # noqa: BLE001 - the layer is shown all the same, with the options it has
+                logger.info("FILTERING did not keep its options under another panel", exc_info=True)
             dock.current_layer_changed(layer, manual_change=True)
             if _id(dock.current_layer) != layer.id():
+                if written:
+                    self._give_back(layer, written)
                 return  # a layer FilterMate does not filter
+        if self._stands_above(host):
+            self._above = (host, layer.id())
         if bare and not self._chosen_here(host):
             # The layer was asked for, nothing was chosen in the panel: its selection is not handed over, and the
             # map keeps it as it was (EXPLORING, linked to the map, selects again what it held of the layer)

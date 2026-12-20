@@ -67,6 +67,7 @@ class DuoView(QObject):
         self._told: tuple = ()  # what ``_tell_halves`` said last; nothing while the halves open together
         self.criteria: Any = None  # ui/controllers/panel_criteria.py: what the custom panels choose (``set_panels``)
         self.on_link: Any = None  # called with (the panel above, the one below or FILTERING) to make them a duo
+        self.on_explorer: Any = None  # called with the custom panel a click of the row just put above FILTERING
         self.row, self.lower_row = (
             make_tabs(parent, accepts=lambda key, place=stack: self._takes(key, place), dark=sections._dark,
                       icons=getattr(sections._dock, "_icon_manager", None))
@@ -712,6 +713,7 @@ class DuoView(QObject):
         after « Build a duo by hand » brought the panels)."""
         sections, (top, bottom) = self._sections, self._open_keys()
         covered = bool(getattr(self.row, "_creating", False))
+        above = self.explorer()
         if key == AGENT:
             if top == AGENT and not covered:
                 self._back()
@@ -728,6 +730,19 @@ class DuoView(QObject):
             self._choose_apart(key)
         else:
             self.open_tab(key)
+        self._say_explorer(above)
+
+    def _say_explorer(self, before: str) -> None:
+        """The click put another custom panel above FILTERING than ``before``: said (``on_explorer``), so that
+        FILTERING takes its layer at once, not at the first choice made in it (20/12/2026, « changing just the panel
+        above »). A click only: what other code opens moves no layer under the hands of the user."""
+        above = self.explorer()
+        if not above or above == before or self.on_explorer is None:
+            return
+        try:
+            self.on_explorer(above)
+        except Exception:  # noqa: BLE001 - the tab is open: a source that does not follow is no failure of the click
+            logger.warning("The panel put above FILTERING was not said", exc_info=True)
 
     def step(self, forth: bool) -> bool:
         """The next button of the row opens (``forth``), or the one before, round the row: Ctrl+PgDown and Ctrl+PgUp

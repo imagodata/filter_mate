@@ -244,6 +244,9 @@ class FakeProject(QtCore.QObject):
         super().__init__()
         self.layers = layers
 
+    def mapLayer(self, layer_id):  # noqa: N802 - QGIS name
+        return self.layers.get(layer_id)
+
 
 def targets(*names):
     return [dict(layer_id=name, layer_name=name, centroid=False) for name in names]
@@ -1086,6 +1089,23 @@ def test_a_target_whose_layer_is_away_stays_one_and_the_list_follows_the_project
     control._layers_changed()
     assert sent[-1]["targets"] == targets("Roads", "Gone", "Plots", "Lakes")
     assert ticks(control) == {"Lakes": True, "Plots": True, "Roads": True}
+
+
+def test_a_target_the_list_cannot_offer_is_named_in_the_line_and_goes_at_the_next_tick(world, monkeypatch):
+    """Review of 20/12/2026: a target whose layer is in the project and is none the list offers (a table without
+    geometries kept from an older project) was filtered by the pass, and could be neither seen nor unticked."""
+    world.layers["Table"] = FakeLayer("Table", "Table")
+    listing = world.module.target_layers
+    monkeypatch.setattr(world.module, "target_layers", lambda project, source_id: [
+        layer for layer in listing(project, source_id) if layer.id() != "Table"])
+    control = world.build(make_row(targets=targets("Roads", "Table", "Gone")))
+    sent = collected(control)
+    assert ticks(control) == {"Plots": False, "Roads": True}
+    assert control.summary.full_text() == "Table · Intersect"  # what the list does not say; not the one away
+    tick(control, "Plots")
+    settle()
+    assert sent[-1]["targets"] == targets("Roads", "Gone", "Plots")
+    assert control.summary.full_text() == "Intersect"
 
 
 def test_the_list_is_read_once_for_the_layers_a_project_says_lot_after_lot(world, monkeypatch):
