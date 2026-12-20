@@ -3,6 +3,8 @@
 its upper panel, the two panels made apart each in its half, the single one. The dock is a stand-in; the whole way is
 tests/qgis_headless/check_ready_duos.py."""
 import importlib
+import sys
+import types
 from types import SimpleNamespace
 
 import pytest
@@ -55,3 +57,71 @@ def test_the_classic_dock_has_no_chain_to_open(scene):
     scene.view.on = False
     scene.show(scene.panels, PAIR, ["m3", "m5"], scene.forms.APART)
     assert ("apart", True) not in scene.said and ("open", "module_m3") in scene.said
+
+
+def test_filtering_is_set_layer_by_layer_and_what_was_not_is_known(scene, monkeypatch):
+    """Review of 20/12/2026: one layer refused, none was set, and nothing said so (the page had just said what
+    FILTERING would filter)."""
+    asked = []
+
+    def set_layer_options(dock, layers, project):
+        asked.append([layer["layer"] for layer in layers])
+        if layers[0]["layer"] == "bad":
+            raise ValueError("bad: unknown layer")
+    stub = types.ModuleType(PKG + ".adapters.public_api.panel_options")
+    stub.set_layer_options = set_layer_options
+    monkeypatch.setitem(sys.modules, stub.__name__, stub)
+    ready = importlib.import_module(PKG + ".ui.controllers.ready_duos").ReadyDuos._ready_filtering
+    page = SimpleNamespace(_panels=scene.panels)
+    assert ready(page, [dict(layer="a"), dict(layer="b")], None) == []
+    assert ready(page, [dict(layer="bad"), dict(layer="b")], None) == ["bad"]
+    assert asked == [["a"], ["b"], ["bad"], ["b"]], "the layer after the one refused is set all the same"
+    assert ready(page, [], None) == []
+
+
+def test_panels_made_above_filtering_open_with_it_and_say_what_could_not_be_set(scene, monkeypatch):
+    """Review of 20/12/2026: nothing went the whole way of « + » with the form above FILTERING. The panels are saved,
+    FILTERING is set for their layers, the first one opens with it in its short form, and the one whose layer was
+    refused says so; what FILTERING is set to that cannot be read is no failure of Add either."""
+    module = importlib.import_module(PKG + ".ui.controllers.ready_duos")
+    adapter = importlib.import_module(PKG + ".adapters.modules.ready_duos")
+    store = importlib.import_module(PKG + ".adapters.modules.store")
+    made = [dict(id="m3", place="top", duo="filtering", rows=[dict(id="m3.w1", kind="stat", layer_id="a")]),
+            dict(id="m5", place="top", duo="filtering", rows=[dict(id="m5.w1", kind="stat", layer_id="bad")])]
+    settings = [dict(layer="a"), dict(layer="bad")]
+    monkeypatch.setattr(store, "writable", lambda project=None: True)
+    monkeypatch.setattr(adapter, "add_links", lambda found, project: [])
+    monkeypatch.setattr(adapter, "panels",
+                        lambda modules, duos, words, project, form: (list(modules) + made, ["m3", "m5"]))
+    monkeypatch.setattr(adapter, "native_settings", lambda duos, new, project=None: settings)
+
+    def set_layer_options(dock, layers, project):
+        if layers[0]["layer"] == "bad":
+            raise ValueError("bad: unknown layer")
+    stub = types.ModuleType(PKG + ".adapters.public_api.panel_options")
+    stub.set_layer_options = set_layer_options
+    monkeypatch.setitem(sys.modules, stub.__name__, stub)
+    saved, statuses, panels = [], {}, scene.panels
+    panels._project, panels._feedback, panels._closed, panels._loading = object(), None, False, False
+    panels._flush_tabs, panels.modules, panels.save = lambda: None, lambda: [dict(id="m1", place="bottom")], saved.append
+    panels.tab = lambda module_id: SimpleNamespace(
+        set_status=lambda text, error=False: statuses.__setitem__(module_id, (text, error)))
+    panels.open_pair = lambda module_id, mate: scene.said.append(("pair", module_id, mate))
+    page = SimpleNamespace(_panels=panels)
+    page._ready_filtering = lambda layers, project: module.ReadyDuos._ready_filtering(page, layers, project)
+    assert module.ReadyDuos.create(page, ["around a"], form=scene.forms.ABOVE) == ["m3", "m5"]
+    assert [item["id"] for item in saved[0]] == ["m1", "m3", "m5"]
+    assert scene.said == [("open", "module_m3"), ("opened", "module_m3"), ("pair", "m3", "filtering")]
+    assert list(statuses) == ["m5"] and statuses["m5"][1] is True and "FILTERING" in statuses["m5"][0]
+    # What FILTERING is set to cannot be read: the panels are made all the same, and each says it
+    statuses.clear()
+    monkeypatch.setattr(adapter, "native_settings", lambda duos, new, project=None: 1 / 0)
+    assert module.ReadyDuos.create(page, ["around a"], form=scene.forms.ABOVE) == ["m3", "m5"]
+    assert sorted(statuses) == ["m3", "m5"] and scene.said[-1] == ("pair", "m3", "filtering")
+    # A duo of two panels: FILTERING is not touched, nothing more opens
+    del scene.said[:]
+    statuses.clear()
+    pair = [dict(id="m3", place="top", rows=[]), dict(id="m2", place="bottom", duo="m3", rows=[])]
+    monkeypatch.setattr(adapter, "panels", lambda modules, duos, words, project, form: (list(modules) + pair, ["m3"]))
+    assert module.ReadyDuos.create(page, ["around a"], form=scene.forms.DUO) == ["m3"]
+    assert scene.said == [("open", "module_m3"), ("opened", "module_m3")] and statuses == {}

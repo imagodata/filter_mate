@@ -77,7 +77,9 @@ def propose(chat, arguments):
 
 def _show(chat, proposals):
     texts = {"heading": _tr("Panels proposed for this project"), "create": _tr("Create"), "dismiss": _tr("Dismiss"),
-             "forms": duo_forms()}  # a duo, a panel above and one below, or a single one: the choice of « + »
+             # A duo, a panel above and one below, or a single one: the choice of « + », without « Above FILTERING »,
+             # which only the page sets FILTERING for (ReadyDuos._ready_filtering)
+             "forms": duo_forms(above=False)}
     shown = [(offer.named(duo_words), offer.reason(duo_words), " · ".join(_duo_line(duo) for duo in offer.made()))
              for offer in proposals]
     chat._flush_answer()
@@ -134,7 +136,7 @@ def _create(chat, card, chosen, generation):
         chat._say(NO_UNDO_POINT, error=True)
         return
     made, uppers, error, form = [], [], "", card.form()
-    form = form if form in ready_duos.FORMS else ready_duos.DUO
+    form = form if form in (ready_duos.DUO, ready_duos.APART, ready_duos.SINGLE) else ready_duos.DUO
     try:
         made, uppers = modules_tools.ModuleTools(chat._parent_widget, chat._protection).create_offered(
             chosen, QgsProject.instance().mapLayers(), duo_words, form)

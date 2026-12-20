@@ -828,7 +828,11 @@ class Sections:
         self.top_rail = types.SimpleNamespace(sections=lambda: [], set_sections=Mock())
         self.bottom_rail = types.SimpleNamespace(sections=lambda: [], set_sections=Mock(),
                                                 add_action=lambda text, tip: QtWidgets.QPushButton(text))
-        self.open_section, self.set_duos, self.pair = Mock(), Mock(), Mock()
+        self.open_section, self.set_duos, self.pair, self.halves_changed = Mock(), Mock(), Mock(), Mock()
+        self.shown = {}
+
+    def section_shown(self, key):
+        return self.shown.get(key, True)
 
     def add_section(self, section, page):
         registry.REGISTRY.add(section)
@@ -843,6 +847,44 @@ class Sections:
 
     def refresh_rails(self):
         pass
+
+
+class View:
+    """The row of tabs and the band as the controllers read them (ui/layout/duo_view.py): a dock that has its row
+    (``on``), where a panel can stand above FILTERING, the chain closed. Nothing else differs from a dock without
+    it: no panel is served by a tab, and none shows in the place of EXPLORING until ``above`` names one."""
+    on, apart, unchained, band, criteria, lower_row = True, False, False, None, None, None
+    above = ""  # the section of the panel that shows above FILTERING, in the place of EXPLORING
+
+    def __init__(self):
+        self.row = types.SimpleNamespace(left_creating=None, set_creating=lambda shown: None)
+
+    def working(self, mates):
+        return mates
+
+    def served(self):
+        return []
+
+    def under_agent(self):
+        return False
+
+    def explorer(self):
+        return self.above if self.on else ""
+
+    def showing(self):
+        return []
+
+    def said(self):
+        return []
+
+    def update_criteria(self):
+        pass
+
+    def say_bands(self, bands):
+        pass
+
+    def set_apart(self, apart):
+        self.unchained = bool(apart)
 
 
 @pytest.fixture

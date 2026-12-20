@@ -169,7 +169,11 @@ class LiveFields(QObject):
 
 
 class _Anchor(QWidget):
-    """What the key of a card is centred on: the band of the card, not the whole of it."""
+    """What the key of a card is centred on: the band of the card, not the whole of it.
+
+    It stays shown in a folded card. QGIS hides all a card holds when it folds it; the key lost what it was centred
+    on and went up against the key before it, 9 px above its band, or 56 px with the card before it left open
+    (measured on 20/12/2026). The band is still there when the card is folded, and so is this."""
 
     def __init__(self, card: Any) -> None:
         super().__init__(card)
@@ -177,6 +181,9 @@ class _Anchor(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setGeometry(0, 0, 1, BAND)
         self.lower()
+
+    def setVisible(self, visible: bool) -> None:  # noqa: N802 - Qt name
+        super().setVisible(True)  # it draws nothing, and is seen no further than its card is
 
 
 class _Phrase(QLabel):
@@ -454,6 +461,12 @@ class FilteringCards(QObject):
         if hasattr(self.options, "setCollapsed"):
             self.options.setCollapsed(True)
 
+        # The relations in the language of the user, in their list and in the band (« Intersecte »); the list keeps
+        # their names of the catalog, that everything reads
+        from ..widgets.shown_words import ShownWords
+        from ..widgets.spatial_row import predicate_word
+        self.relation_words = ShownWords(self._of(RELATION), predicate_word)
+
         buffer_key = self._of(BUFFER_KEY)
         relation = LiveFields(self._of(RELATION_KEY), [self._of(RELATION)])
         self.live = [relation, LiveFields(buffer_key, [self._of(DISTANCE)],
@@ -577,7 +590,7 @@ class FilteringCards(QObject):
             self._clears = distance.showClearButton()
             distance.setShowClearButton(False)  # it hid half of the number
             self._default_text = relation.defaultText()
-            relation.setDefaultText(DEFAULT_RELATION)  # written as in its list, which is not translated
+            relation.setDefaultText(DEFAULT_RELATION)  # its name, said as in its list (``ShownWords``)
             relation.view().window().installEventFilter(self)
             folded = str(QSettings().value(FOLDED_KEY, "false")).lower() in ("true", "1")
             strip.set_joined(True, folded)

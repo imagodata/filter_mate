@@ -12,7 +12,7 @@ from qgis.core import QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer
 
 from ...core.modules import model, ready_duos
-from ...core.modules.duos import AGENT
+from ...core.modules.duos import AGENT, FILTERING
 
 logger = logging.getLogger("FilterMate.Modules")
 
@@ -53,11 +53,14 @@ def words(message: str) -> str:
     }.get(message, message)
 
 
-def forms() -> List[Tuple[str, str]]:
-    """What the panels of an offer are made as, in the words of the user (``ready_duos.FORMS``), the duo first."""
-    return [(ready_duos.DUO, _tr("Duo: opens and filters together")),
+def forms(above: bool = True) -> List[Tuple[str, str]]:
+    """What the panels of an offer are made as, in the words of the user (``ready_duos.FORMS``): above FILTERING
+    first, which the page checks for an offer FILTERING can stand for, then the duo. ``above`` False: without that
+    form, where nothing sets FILTERING for it (the card of the agent, ui/controllers/agent_panels.py)."""
+    made = [(ready_duos.DUO, _tr("Duo: opens and filters together")),
             (ready_duos.APART, _tr("Top and bottom: each chosen on its own")),
             (ready_duos.SINGLE, _tr("Single panel"))]
+    return [(ready_duos.ABOVE, _tr("Above FILTERING: it filters the layers around"))] + made if above else made
 
 
 def show_made(panels: Any, made: Sequence[Dict[str, Any]], uppers: Sequence[str], form: str = ready_duos.DUO) -> None:
@@ -70,7 +73,7 @@ def show_made(panels: Any, made: Sequence[Dict[str, Any]], uppers: Sequence[str]
             view.set_apart(True)  # each half has its own tabs: what was asked for
         lower = next((module["id"] for module in made if module["place"] == "bottom"), "")
         keys = [model.section_key(lower)] * bool(lower) + keys
-    elif form == ready_duos.DUO and view is not None and view.on and view.unchained:
+    elif form in (ready_duos.DUO, ready_duos.ABOVE) and view is not None and view.on and view.unchained:
         view.set_apart(False)  # left open by panels made apart, the chain would open the upper panel without its duo
     for key in keys:
         sections.open_section(key)
@@ -150,7 +153,26 @@ class ReadyDuos(QObject):
 
         # A link to confirm: the card says what « Add » makes without it, then with it once its box is ticked.
         self.page.set_offers([(offer.named(words), offer.reason(words), told(offer.duos),
-                               self._link_text(offer, project), told(offer.plain)) for offer in self._offers])
+                               self._link_text(offer, project), told(offer.plain), self._native_text(offer, project))
+                              for offer in self._offers])
+
+    @staticmethod
+    def _native_text(offer: ready_duos.Offer, project: Any) -> str:
+        """« FILTERING filters Roads, Buildings within 150 m »: what FILTERING does under the upper panel of the offer
+        made above it; "" for an offer it cannot stand for (a key followed), which is not made so."""
+        natives = [ready_duos.native_filter(duo) for duo in offer.duos]
+        if not natives or any(native is None for native in natives) or offer.links:
+            return ""
+        lines, told = [], set()
+        for native in natives:
+            if native["layer"] in told:
+                continue  # FILTERING keeps one setting for a layer: the one of its first duo (``native_settings``)
+            told.add(native["layer"])
+            names = [project.mapLayer(layer_id).name() for layer_id in native["targets"]
+                     if project.mapLayer(layer_id) is not None]
+            lines.append(_tr("FILTERING filters {layers} within {metres} m").format(
+                layers=", ".join(names), metres=int(round(native["metres"]))))
+        return "\n".join(dict.fromkeys(lines))
 
     @staticmethod
     def _link_text(offer: ready_duos.Offer, project: Any) -> str:
@@ -176,10 +198,29 @@ class ReadyDuos(QObject):
             return
         self.close()
 
+    def _ready_filtering(self, layers: Sequence[Dict[str, Any]], project: Any) -> List[str]:
+        """FILTERING made ready under the panels just made above it: its layers to filter, the relation and the
+        distance, kept for the layer chosen in each panel. Each layer by itself: one that cannot be set leaves the
+        others set, and the panels as made (FILTERING is then set by hand, as under any panel).
+
+        Returns:
+            The layers that were not set.
+        """
+        from ...adapters.public_api.panel_options import set_layer_options
+        failed = []
+        for layer in layers:
+            try:
+                set_layer_options(self._panels._dock, [layer], project)
+            except Exception:  # noqa: BLE001 - the panels are made and saved
+                logger.warning("Ready duos: FILTERING was not set for %s", layer.get("layer"), exc_info=True)
+                failed.append(layer.get("layer"))
+        return failed
+
     def create(self, duos: Sequence[ready_duos.Duo], found: Sequence[Any] = (),
                form: str = ready_duos.DUO) -> List[str]:
         """The panels of ``duos`` in one save, the first ones open; ``found``: the links to add to the project first;
-        ``form``: a duo, the two panels apart, or one panel (``ready_duos.FORMS``).
+        ``form``: a duo, the two panels apart, one panel, or the upper panel above FILTERING, which is then set to
+        filter what the lower one would have (``ready_duos.FORMS``).
 
         Returns:
             The id of the first panel of each: the upper one, or the only one.
@@ -208,10 +249,30 @@ class ReadyDuos(QObject):
         except Exception:
             adapter.drop_links(made, project)  # a link is written with its panels, or not at all
             raise
+        new = [module for module in modules if module["id"] not in before]
+        above = [module for module in new if module.get("duo") == FILTERING]
+        unset: List[str] = []
+        if above:
+            try:  # the panels are made and saved: FILTERING that cannot be set is no failure of Add
+                unset = self._ready_filtering(adapter.native_settings(duos, new, project), project)
+            except Exception:  # noqa: BLE001
+                logger.exception("Ready duos: what FILTERING is set to could not be read")
+                unset = [row["layer_id"] for module in above for row in model.widget_rows(module["rows"])
+                         if row.get("layer_id")]
         try:  # the panels are made and saved: one that does not open is no failure of Add
-            show_made(panels, [module for module in modules if module["id"] not in before], uppers, form)
+            show_made(panels, new, uppers, form)
         except Exception:  # noqa: BLE001
             logger.exception("Ready duos: the panel %s could not be opened", uppers[0])
+        if above and uppers[0] == above[0]["id"]:
+            try:  # FILTERING takes its short form under the panel at once, and shows what was just set for its layer
+                panels.open_pair(uppers[0], FILTERING)
+            except Exception:  # noqa: BLE001
+                logger.exception("Ready duos: FILTERING did not open under the panel %s", uppers[0])
+        for module in above:  # the page said what FILTERING would filter: said where the panel says what went wrong
+            tab = panels.tab(module["id"])
+            if tab is not None and any(row.get("layer_id") in unset for row in model.widget_rows(module["rows"])):
+                tab.set_status(_tr("FILTERING could not be set for this panel: choose its layers to filter."),
+                               error=True)
         return uppers
 
     def _by_hand(self) -> None:

@@ -12,6 +12,7 @@ from qgis.PyQt.QtWidgets import (
 from ...core.agent.panel_options import MAX_BUFFER
 from ...core.domain.api_requests import PREDICATES
 from ...core.modules import kinds, model
+from ...core.modules.duos import FILTERING
 from ...core.modules.choosers import PERIOD
 from ...core.modules.spatial import CUSTOM, DEFAULT_SETTINGS, MAX_EXPRESSION, MAX_SEGMENTS, MULTIPLE, SINGLE
 from ...core.modules.clicked_object import CLICKED_OBJECT
@@ -113,16 +114,20 @@ ROWS, GROUPS = "__rows__", "__groups__"  # the two empty models of a panel; any 
 class ModuleEditor(_Editor):
     """Create a panel: its title, what it starts with and its icon.
 
-    Where it goes is not asked: its chip is dragged along the rails. With ``allow_empty`` the panel is
-    created with no widget, for the session that opens on it; without, its first widget is asked here.
-    ``mate``: the panel it will open with; it goes in the other stack.
+    Where it goes is not asked: what it starts with says it, in a line under it (``_where``). As EXPLORING, it
+    stands above and opens with FILTERING (asked by the user on 20/12/2026: « filtering doit venir souvent avec des
+    pannels optimisé spé widgets (mode exploring en haut), donc faciliter duo avec filtering en bas »), below as
+    before in a dock that has no FILTERING to show (``filtering``); as FILTERING, below; a copy, where the panel it
+    copies is. With ``allow_empty`` the panel is created with no widget, for the session that opens on it; without,
+    its first widget is asked here. ``mate``: the panel it will open with; it goes in the other stack.
     """
 
     def __init__(self, modules, icons=None, source_id="", parent=None, project=None, allow_empty=False,
-                 exploring=None, mate=""):
+                 exploring=None, mate="", filtering=True):
         super().__init__(_tr("Create panel"), parent)
         self.setObjectName("dialog_module_editor")
         self._allow_empty = allow_empty
+        self._filtering = filtering  # FILTERING is there to open with: a dock that has it turned off has none
         self.title = QLineEdit(self)
         self.title.setMaxLength(model.MAX_TITLE)
         self.title.setObjectName("lineEdit_module_title")
@@ -139,6 +144,11 @@ class ModuleEditor(_Editor):
         self.icon.setAccessibleName(_tr("Icon"))
         self.form.addRow(_tr("Title"), self.title)
         self.form.addRow(_tr("Start with"), self.source)
+        self.where = QLabel(self)
+        self.where.setObjectName("label_module_place")
+        self.where.setProperty("fm_muted", "true")
+        self.where.setWordWrap(True)
+        self.form.addRow("", self.where)
         self.form.addRow(_tr("Icon"), self.icon)
         self._mate = next((module for module in modules if module["id"] == mate), None)
         if self._mate is not None:
@@ -180,6 +190,8 @@ class ModuleEditor(_Editor):
             if self._pictured and self.icon.currentData() == self._pictured:
                 self.icon.select(model.DEFAULT_ICON)
             self._named = self._pictured = ""
+        self.where.setText(self._where())
+        self.where.setVisible(bool(self.where.text()))
         # The first widget is asked here only where no session can open on an empty panel.
         show_fields = not self._allow_empty and (module is None or not module["rows"])
         self.widget_editor.setVisible(show_fields)
@@ -191,6 +203,26 @@ class ModuleEditor(_Editor):
         ready = self._allow_empty or bool(source and source["rows"]) or self.widget_editor.is_valid()
         self._save.setEnabled(bool(self.title.text().strip()) and ready)
 
+    def _place(self):
+        """``(the stack the panel goes in, what it opens with or "")``: beside its mate; where the panel it copies
+        is; above with FILTERING when it starts as EXPLORING, below when it starts as FILTERING."""
+        chosen = self.source.currentData()
+        source = self._modules.get(chosen)
+        if self._mate is not None:
+            return ("bottom" if self._mate["place"] == "top" else "top"), self._mate["id"]
+        if source is not None:
+            return source["place"], ""
+        return ("top", FILTERING) if chosen == GROUPS and self._filtering else ("bottom", "")
+
+    def _where(self):
+        """The place the panel takes, said under what it starts with; "" beside a mate, which has its own row."""
+        if self._mate is not None:
+            return ""
+        place, mate = self._place()
+        if mate == FILTERING:
+            return _tr("At the top, with FILTERING below.")
+        return _tr("At the top.") if place == "top" else _tr("At the bottom.")
+
     def description(self):
         chosen = self.source.currentData()
         source = self._modules.get(chosen)
@@ -198,14 +230,12 @@ class ModuleEditor(_Editor):
         icon = self.icon.currentData()
         if source is not None and self.icon.shown_name(source["icon"]) == icon:
             icon = source["icon"]  # the copy keeps the name its panel has, where a pair shows one cell
-        place = source["place"] if source is not None else "bottom"
-        if self._mate is not None:
-            place = "bottom" if self._mate["place"] == "top" else "top"
+        place, mate = self._place()
         return dict(title=self.title.text().strip(), source_id=chosen if source is not None else "",
                     icon=icon, place=place,
                     layout=None if source is not None else "groups" if chosen == GROUPS else "rows",
                     widget=self.widget_editor.description() if asked else None,
-                    **({"mate": self._mate["id"]} if self._mate is not None else {}))
+                    **({"mate": mate} if mate else {}))
 
 
 class WidgetEditor(_Editor):

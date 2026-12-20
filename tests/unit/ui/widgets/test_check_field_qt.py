@@ -399,11 +399,91 @@ def test_kept_while_the_layers_hold_the_filters_filter_left_for_the_choice():
     assert not kept(choice)
     duo._launched = (choice, dict(filters), False)  # refused: never running, nothing changed
     native_duo.NativeDuo._settle(duo)
-    assert duo._launched is None and duo._made["Q"][1] == {"Q": '"id" = 1', "P": '"fid" IN (3)'}
+    assert duo._launched is None and duo._made["Q"][1:] == ({"Q": '"id" = 1', "P": '"fid" IN (3)'}, ("Q", "P"))
+    filters.update(Q='"id" = 1', P='"fid" IN (3)')
+    duo._launched = (choice, dict(filters), True)  # the same choice filtered again: the filters are the same
+    native_duo.NativeDuo._settle(duo)
+    assert duo._made["Q"][2] == ("Q", "P"), "what Filter set the time before is still its own"
+    filters.update(Q="", P='"type" = 3')  # the user filters P in QGIS, then Filter is refused on it
+    duo._launched = (choice, dict(filters), False)
+    filters.update(Q='"id" = 1')
+    native_duo.NativeDuo._settle(duo)
+    assert duo._made["Q"][1:] == ({"Q": '"id" = 1', "P": '"type" = 3'}, ("Q",)), "P holds a filter Filter did not set"
+    filters.update(Q="", P="")
     duo._launched = (choice, dict(filters), False)  # over before the band looked
     filters.update(Q='"id" = 1')
     native_duo.NativeDuo._settle(duo)
     assert kept(choice) and duo._made["Q"][1] == {"Q": '"id" = 1', "P": ""}
+
+
+def test_what_filter_left_on_the_layers_to_filter_is_its_own_and_from_the_source_of_now():
+    """Review of 20/12/2026: the band of a panel above FILTERING counted, and its link freed, any filter a layer to
+    filter held (the user's in QGIS, another panel's, the agent's), and those left from another source layer."""
+    filters = {"Q": "", "P": '"q" IN (1,2)', "R": '"q" IN (1,2)', "E": ""}
+    made = ("Q", "multiple_selection", ("Centre",), "", "replace", "Intersect", ("P", "R", "E"))
+    left_by_filter = {"Q": '"id" = 1', "P": '"q" IN (1,2)', "R": '"q" IN (1,2)', "E": ""}
+    duo = types.SimpleNamespace(_dock=types.SimpleNamespace(current_layer=types.SimpleNamespace(id=lambda: "Q")),
+                                _made={"Q": (made, left_by_filter, ("Q", "P", "R"))},
+                                _filters=lambda ids: {layer_id: filters.get(layer_id) for layer_id in ids})
+    left = native_duo.NativeDuo.left_filtered
+    assert left(duo) == ["P", "R"], "the source freed alone: the layers to filter hold what Filter left, E nothing"
+    filters["R"] = '"type" = 3'  # filtered in QGIS since: no longer what Filter left
+    assert left(duo) == ["P"]
+    filters["P"] = ""  # Unfilter
+    assert left(duo) == []
+    filters["P"] = '"q" IN (1,2)'  # Redo
+    assert left(duo) == ["P"]
+    duo._made["Q"] = (made, left_by_filter, ("Q", "P"))  # R held that filter before Filter: left as it was
+    filters["R"] = '"q" IN (1,2)'
+    assert left(duo) == ["P"], "the filter a layer had before is not one Filter left, though it reads the same"
+    duo._dock.current_layer = types.SimpleNamespace(id=lambda: "S")  # another source: Filter left nothing from it
+    assert left(duo) == []
+    duo._dock.current_layer = None
+    assert left(duo) == []
+
+
+def test_a_distance_is_proposed_where_a_duo_proposes_one_and_never_asked_of_a_server(monkeypatch):
+    """Review of 20/12/2026: the extent and the count of a layer of a server were read in the middle of the band, and
+    polygons that touch nothing were proposed a distance no duo of « + » proposes."""
+    asked = []
+    stubs = {"adapters": {}, "adapters.modules": {}, "adapters.qgis": {},
+             "adapters.modules.project_profile": dict(
+                 layer_span=lambda layer: asked.append(layer.id()) or (1150.0, 1060.0)),
+             "adapters.qgis.source_capability_probe": dict(counts_cheaply=lambda layer: layer.cheap,
+                                                           is_remote_layer=lambda layer: layer.remote)}
+    for name, content in stubs.items():
+        module = types.ModuleType(f"{_PKG}.{name}")
+        module.__path__ = []
+        vars(module).update(content)
+        monkeypatch.setitem(sys.modules, module.__name__, module)
+    near_metres = importlib.import_module(_PKG + ".core.modules.ready_duos").near_metres
+
+    def layer(name, kind=0, cheap=True, remote=False, spatial=True):
+        return types.SimpleNamespace(id=lambda: name, source=lambda: name + ".gpkg", geometryType=lambda: kind,
+                                     featureCount=lambda: 272, cheap=cheap, remote=remote, isSpatial=lambda: spatial)
+    relation = types.SimpleNamespace(distance=0, predicates=["Intersect"])
+    counts = types.SimpleNamespace(none=lambda: True)
+    duo = types.SimpleNamespace(filtering=types.SimpleNamespace(relation=lambda: relation), counts=counts, _near={},
+                                _dock=types.SimpleNamespace(current_layer=layer("points")))
+    nearer = native_duo.NativeDuo.nearer
+    expected = int(near_metres((1150.0, 1060.0), 272))  # the amenities of La Valette: 150 m
+    assert expected == 150 and nearer(duo) == expected and nearer(duo) == expected
+    assert asked == ["points"], "read once for a source"
+    for other in (layer("polygons", kind=2), layer("served", remote=True), layer("slow", cheap=False),
+                  layer("table", kind=4, spatial=False)):
+        duo._dock.current_layer = other
+        assert nearer(duo) is None, other.id()
+    assert asked == ["points"], "neither the extent nor the count of those was read"
+    duo._dock.current_layer = layer("lines", kind=1)  # roads, as points: seldom on what is beside them
+    assert nearer(duo) == expected and asked == ["points", "lines"]
+    duo._dock.current_layer = layer("points")
+    counts.none = lambda: False  # something matches
+    assert nearer(duo) is None
+    counts.none = lambda: True
+    relation.distance = 50  # a distance is set already
+    assert nearer(duo) is None
+    relation.distance, relation.predicates = 0, ["Disjoint"]  # a distance narrows it
+    assert nearer(duo) is None
 
 
 def test_clear_empties_the_list_of_several_features_or_the_one_feature_never_an_expression():
@@ -542,8 +622,9 @@ def test_the_band_of_the_panels_says_the_numbers_of_filtering_it_holds():
     duo = types.SimpleNamespace(filtering=cards, counts=types.SimpleNamespace(total=lambda: "12 matching"),
                                 _dock=types.SimpleNamespace(current_layer=shops))
     duo.lends_to_panels = lambda: native_duo.NativeDuo.lends_to_panels(duo)
+    duo.nearer = lambda: None  # something matches: no distance to try
     matching = native_duo.NativeDuo.matching
-    assert matching(duo, ["S", "T"]) == ("12 matching", "shops: 48 → 29\ntrees: 48 → 12")
+    assert matching(duo, ["S", "T"]) == ("12 matching", "shops: 48 → 29\ntrees: 48 → 12", None)
     assert matching(duo, ["T"]) == ("", ""), "the source made another layer since: not the numbers of the panel"
     cards.joined = True  # in the band of EXPLORING, which says them
     assert matching(duo, ["S"]) == ("", "")

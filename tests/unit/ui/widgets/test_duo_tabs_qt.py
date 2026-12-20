@@ -510,6 +510,29 @@ def test_under_a_panel_the_band_says_what_filtering_keeps(band):
     assert band.matching.isHidden() and band.arrow.isHidden() and band.matching.toolTip() == ""
 
 
+def test_nothing_matching_without_a_distance_offers_the_one_to_try(band):
+    """Points chosen, buildings to filter, at 0 m: « → 0 matching », and Filter emptied the layers without a word
+    (20/12/2026). The distance the data suggest is a link after the number."""
+    tried = []
+    band.tried.connect(tried.append)
+    band.say([("m1", "w1", "restaurant", "")], "30 of 272 amenities chosen")
+    band.set_matching("0 matching", "roads: 120 → 0", 150)
+    settled()
+    assert band.nearer.isVisible() and band.nearer.text() == "try 150 m"
+    assert "150 m" in band.nearer.toolTip() and band.nearer.accessibleName() == band.nearer.toolTip()
+    assert band.nearer.geometry().left() > band.matching.geometry().left()
+    band.nearer.click()
+    assert tried == [150.0]
+    band.set_matching("362 matching", "roads: 120 → 115")
+    settled()
+    assert band.nearer.isHidden(), "something matches: nothing to try"
+    band.set_matching("0 matching", "", 150)
+    band.set_matching("")
+    assert band.nearer.isHidden() and band.matching.isHidden()
+    band.nearer.click()
+    assert tried == [150.0], "hidden, it tries nothing"
+
+
 def test_a_sentence_without_room_ends_with_three_dots_and_stays_whole(band):
     long = "29 of 48 shops chosen · 12 of 48 trees chosen · 3 of 9 roads chosen"
     band.say([("m1", "w1", "cafe", "")], long)
