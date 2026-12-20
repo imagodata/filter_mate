@@ -21573,6 +21573,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>FILTERING: {metres} m 이내의 {layers} 필터링</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick, within {metres} m</source>
+        <translation>FILTERING: {metres} m 이내의 체크한 레이어 필터링</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>이 패널의 FILTERING을 설정할 수 없습니다: 필터링할 레이어를 선택하세요.</translation>
@@ -21611,6 +21616,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>키 없음: {} m 이내의 다른 레이어</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the layers you tick, within {} m</source>
+        <translation>키 없음: {} m 이내의 체크한 레이어</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

@@ -21573,6 +21573,11 @@ Den kommer från {1}, kontrolleras mot sin SHA-256 och hamnar i din QGIS-profil.
         <translation>FILTERING filtrerar {layers} inom {metres} m</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick, within {metres} m</source>
+        <translation>FILTERING filtrerar de lager du markerar inom {metres} m</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>FILTERING kunde inte ställas in för den här panelen: välj lagren att filtrera.</translation>
@@ -21611,6 +21616,11 @@ Den kommer från {1}, kontrolleras mot sin SHA-256 och hamnar i din QGIS-profil.
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>Ingen nyckel: de andra lagren inom {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the layers you tick, within {} m</source>
+        <translation>Ingen nyckel: de lager du markerar, inom {} m</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

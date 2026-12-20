@@ -21573,6 +21573,11 @@ Het komt van {1}, wordt gecontroleerd aan de hand van de SHA-256 en komt in uw Q
         <translation>FILTERING filtert {layers} binnen {metres} m</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick, within {metres} m</source>
+        <translation>FILTERING filtert de aangevinkte lagen binnen {metres} m</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>FILTERING kon niet worden ingesteld voor dit paneel: kies de te filteren lagen.</translation>
@@ -21611,6 +21616,11 @@ Het komt van {1}, wordt gecontroleerd aan de hand van de SHA-256 en komt in uw Q
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>Geen sleutel: de andere lagen binnen {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the layers you tick, within {} m</source>
+        <translation>Geen sleutel: de aangevinkte lagen binnen {} m</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

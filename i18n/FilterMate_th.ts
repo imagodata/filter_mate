@@ -21573,6 +21573,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>FILTERING กรอง {layers} ภายในระยะ {metres} m</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick, within {metres} m</source>
+        <translation>FILTERING กรองชั้นข้อมูลที่ติ๊กไว้ ภายในระยะ {metres} m</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>ไม่สามารถตั้งค่า FILTERING สำหรับแผงนี้ได้: เลือกเลเยอร์ที่จะกรอง</translation>
@@ -21611,6 +21616,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>ไม่มีคีย์: ชั้นข้อมูลอื่นภายใน {} ม.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the layers you tick, within {} m</source>
+        <translation>ไม่มีคีย์: ชั้นข้อมูลที่ติ๊กไว้ ภายใน {} ม.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

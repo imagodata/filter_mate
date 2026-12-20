@@ -21573,6 +21573,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>FILTERING {layers} को {metres} m के भीतर फ़िल्टर करता है</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick, within {metres} m</source>
+        <translation>FILTERING आपकी चिह्नित की हुई परतों को {metres} m के भीतर फ़िल्टर करता है</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>इस पैनल के लिए FILTERING सेट नहीं हो सका: फ़िल्टर करने के लिए परतें चुनें।</translation>
@@ -21611,6 +21616,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>कोई कुंजी नहीं: {} मी के भीतर की अन्य परतें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the layers you tick, within {} m</source>
+        <translation>कोई कुंजी नहीं: आपकी चिह्नित की हुई परतें, {} मी के भीतर</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

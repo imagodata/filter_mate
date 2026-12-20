@@ -21573,6 +21573,11 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
         <translation>FILTERING szűri: {layers} – {metres} m-en belül</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick, within {metres} m</source>
+        <translation>FILTERING szűri: az Ön által bejelölt rétegek – {metres} m-en belül</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>A FILTERING nem állítható be ehhez a panelhez: jelölje ki a szűrendő rétegeket.</translation>
@@ -21611,6 +21616,11 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>Nincs kulcs: a többi réteg {} m-en belül</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the layers you tick, within {} m</source>
+        <translation>Nincs kulcs: az Ön által bejelölt rétegek {} m-en belül</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

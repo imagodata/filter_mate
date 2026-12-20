@@ -21573,6 +21573,11 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
         <translation>FILTERING {metres} m ichidagi {layers} ni filtrlaydi</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick, within {metres} m</source>
+        <translation>FILTERING siz belgilagan qatlamlarni {metres} m ichida filtrlaydi</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>Ushbu panel uchun FILTERING sozlab bo'lmadi: filtrlanadigan qatlamlarni tanlang.</translation>
@@ -21611,6 +21616,11 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>Kalit yoʻq: {} m ichidagi boshqa qatlamlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the layers you tick, within {} m</source>
+        <translation>Kalit yoʻq: siz belgilagan qatlamlar, {} m ichida</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

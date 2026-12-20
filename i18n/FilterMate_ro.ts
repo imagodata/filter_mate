@@ -21573,6 +21573,11 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <translation>FILTERING filtrează {layers} la mai puțin de {metres} m</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick, within {metres} m</source>
+        <translation>FILTERING filtrează straturile pe care le bifați, la mai puțin de {metres} m</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>FILTERING nu a putut fi setat pentru acest panou: alegeți straturile de filtrat.</translation>
@@ -21611,6 +21616,11 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>Fără cheie: celelalte straturi pe o rază de {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the layers you tick, within {} m</source>
+        <translation>Fără cheie: straturile pe care le bifați, pe o rază de {} m</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

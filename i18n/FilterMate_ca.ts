@@ -21573,6 +21573,11 @@ Vé de {1}, es comprova amb el seu SHA-256 i va al vostre perfil del QGIS. Despr
         <translation>FILTERING filtra {layers} a menys de {metres} m</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick, within {metres} m</source>
+        <translation>FILTERING filtra les capes que marqueu a menys de {metres} m</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>No s'ha pogut configurar FILTERING per a aquest plafó: trieu les capes a filtrar.</translation>
@@ -21611,6 +21616,11 @@ Vé de {1}, es comprova amb el seu SHA-256 i va al vostre perfil del QGIS. Despr
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>Sense clau: les altres capes a menys de {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the layers you tick, within {} m</source>
+        <translation>Sense clau: les capes que marqueu, a menys de {} m</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

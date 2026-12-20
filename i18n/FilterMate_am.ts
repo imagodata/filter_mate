@@ -21573,6 +21573,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>FILTERING {layers}ን ከ{metres} m ርቀት ውስጥ ያጣራል</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick, within {metres} m</source>
+        <translation>FILTERING ምልክት ያደረጉባቸውን ንብርብሮች ከ{metres} m ርቀት ውስጥ ያጣራል</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>FILTERING ለዚህ ፓነል ሊዘጋጅ አልቻለም፦ የሚጣሩ ንብርብሮቹን ይምረጡ።</translation>
@@ -21611,6 +21616,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>ቁልፍ የለም፦ በ{} ሜ ውስጥ ያሉ ሌሎች ንብርብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the layers you tick, within {} m</source>
+        <translation>ቁልፍ የለም፦ ምልክት ያደረጉባቸው ንብርብሮች፣ በ{} ሜ ውስጥ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

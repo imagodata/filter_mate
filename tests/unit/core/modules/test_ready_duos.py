@@ -231,8 +231,11 @@ def test_filtering_stands_for_the_lower_panel_of_a_duo_around_and_for_no_other()
     assert around.kind == ready.AROUND
     spatial = next(widget for widget in around.duos[0].below if widget["kind"] == "spatial")
     native = ready.native_filter(around.duos[0])
-    assert native == dict(layer="b", targets=spatial["targets"], predicates=["Intersect"],
+    assert native == dict(layer="b", targets=[], predicates=["Intersect"],
                           metres=spatial["settings"]["buffer_value"])
-    assert native["targets"] and "b" not in native["targets"] and native["metres"] > 0
+    # No layer to filter is ticked for the user (decided on 20/12/2026): FILTERING keeps those it has
+    assert spatial["targets"] == [] and native["metres"] > 0
+    named = ready.Duo(("B",), around.duos[0].above, (dict(spatial, targets=["m"]),))
+    assert ready.native_filter(named)["targets"] == ["m"]  # a duo that names its layers still says them
     assert all(ready.native_filter(duo) is None for duo in (*family.duos, *near.duos))
     assert ready.ABOVE in ready.FORMS

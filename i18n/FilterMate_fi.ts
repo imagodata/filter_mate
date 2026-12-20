@@ -21573,6 +21573,11 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <translation>FILTERING suodattaa {layers} enintään {metres} m etäisyydeltä</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick, within {metres} m</source>
+        <translation>FILTERING suodattaa valitsemasi tasot enintään {metres} m etäisyydeltä</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>FILTERING-osiota ei voitu asettaa tälle paneelille: valitse suodatettavat tasot.</translation>
@@ -21611,6 +21616,11 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>Ei avainta: muut tasot {} metrin säteellä</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the layers you tick, within {} m</source>
+        <translation>Ei avainta: valitsemasi tasot {} metrin säteellä</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>
