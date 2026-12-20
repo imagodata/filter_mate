@@ -17,6 +17,11 @@ All notable changes to FilterMate will be documented in this file.
   their places, what their layers held and the pairs kept apart; while a filtering runs or a layer is edited, Undo
   says why and waits. Keep both is kept in the project for the pair. The agent says when it made a panel that has
   such a twin.
+- The spatial filter the band of a duo proposes takes the distance of the ready duo « around »: twice the distance
+  between the features of the layer above (150 m around the 272 amenities of La Valette, 50 m at least; 0 m around
+  polygons), and it keeps the filter the layers below already hold (AND).
+- The agent, making a panel above FILTERING, is told by its first widget how to prepare FILTERING for that layer: the
+  layers to filter, Intersect and that distance (set_layer_options, now among the tools of the skill of panels).
 - The pencil of a duo of panels edits its two panels in one session: each says which half it is, the bar names
   both, Done, Discard, Undo and Redo hold for both. A widget goes from one half to the other where it is dropped,
   by Alt+Up and Alt+Down past the last widget, or by "Move to the lower panel" / "Move to the upper panel" of its
