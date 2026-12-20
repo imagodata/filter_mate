@@ -135,3 +135,30 @@ def test_a_distance_reads_the_same_as_an_integer():
     assert kept(dict(has_buffer_value=True, buffer_value=300.0), dict(has_buffer_value=True, buffer_value=150.0),
                 "tourism", there, carried=taken) == dict(buffer_value=300.0)
 
+
+def test_an_option_turned_off_stays_off_once_the_layers_it_took_left_the_project():
+    """Fourth review of 20/12/2026: the list a layer took, turned off for it by the user, was ticked again with the
+    list of FILTERING once every layer it had taken was gone."""
+    taken = kept(SET, {}, "tourism", there)
+    off = dict(has_layers_to_filter=False, layers_to_filter=list(taken["layers_to_filter"]))
+    left = lambda layer_id: layer_id not in ("gone", "roads", "plots", "shops")  # noqa: E731
+    again = dict(SET, layers_to_filter=["rivers"])
+    assert "layers_to_filter" not in kept(again, off, "tourism", left, carried=taken)
+    # Its box still on, with nothing left in it or no distance: nothing of its own, it takes that of FILTERING
+    emptied = dict(has_layers_to_filter=True, layers_to_filter=["gone"])
+    assert kept(SET, emptied, "tourism", there, carried=dict(layers_to_filter=["roads"]))["layers_to_filter"] == [
+        "roads", "plots", "shops"]
+    zero = dict(has_buffer_value=True, buffer_value=0.0)
+    assert kept(dict(SET, buffer_value=300.0), zero, "tourism", there,
+                carried=dict(buffer_value=150.0))["buffer_value"] == 300.0
+
+
+def test_a_list_that_gives_nothing_to_the_layer_gives_back_the_one_it_took():
+    """A list of FILTERING that holds the layer it goes to alone, or rasters alone, is no list to give: as for a
+    box unticked, the layer no longer shows the one it took (fourth review of 20/12/2026: said, and kept so)."""
+    taken, held = dict(layers_to_filter=["roads"]), dict(has_layers_to_filter=True, layers_to_filter=["roads"])
+    alone = dict(has_layers_to_filter=True, layers_to_filter=["tourism"])
+    assert kept(alone, held, "tourism", there, carried=taken) == dict(has_layers_to_filter=False)
+    vector = lambda layer_id: layer_id not in ("gone", "ortho")  # noqa: E731
+    rasters = dict(has_layers_to_filter=True, layers_to_filter=["ortho"])
+    assert kept(rasters, held, "tourism", vector, carried=taken, there=there) == dict(has_layers_to_filter=False)

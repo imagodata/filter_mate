@@ -21574,8 +21574,8 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="173"/>
-        <source>FILTERING filters the layers you tick, within {metres} m</source>
-        <translation>FILTERING suodattaa valitsemasi tasot enintään {metres} m etäisyydeltä</translation>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING suodattaa valitsemasi tasot</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>

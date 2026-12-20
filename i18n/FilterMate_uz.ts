@@ -21574,8 +21574,8 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="173"/>
-        <source>FILTERING filters the layers you tick, within {metres} m</source>
-        <translation>FILTERING siz belgilagan qatlamlarni {metres} m ichida filtrlaydi</translation>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING siz belgilagan qatlamlarni filtrlaydi</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>

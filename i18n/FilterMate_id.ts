@@ -21574,8 +21574,8 @@ Model berasal dari {1}, diperiksa dengan SHA-256, dan disimpan di profil QGIS An
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="173"/>
-        <source>FILTERING filters the layers you tick, within {metres} m</source>
-        <translation>FILTERING memfilter layer yang Anda centang dalam jarak {metres} m</translation>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING memfilter layer yang Anda centang</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>

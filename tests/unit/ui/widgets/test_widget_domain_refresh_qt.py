@@ -87,6 +87,21 @@ def test_a_different_source_or_field_starts_from_the_fresh_domain(host, monkeypa
     assert saved["values"] == saved["chosen"] == ["c", "d"]
 
 
+def test_a_target_found_by_its_name_in_a_table_without_geometries_is_away_for_the_form(host, monkeypatch):
+    """Fourth review of 20/12/2026: the row keeps such a target for the day its layer comes back; the form, which
+    lists no table, read it as unticked and dropped it."""
+    ctrl = host[0]
+    controller = importlib.import_module(PKG + ".ui.controllers.modules_controller")
+    table = types.SimpleNamespace(id=lambda: "T1", isSpatial=lambda: False)
+    roads = types.SimpleNamespace(id=lambda: "R2", isSpatial=lambda: True)
+    found = {"Gone": table, "Roads": roads, "T1": table}
+    monkeypatch.setattr(controller.store, "layer_of", lambda stored, project=None: found.get(stored["layer_name"]))
+    assert ctrl._stands_for(dict(layer_id="old", layer_name="Gone")) is None
+    assert ctrl._stands_for(dict(layer_id="old", layer_name="Roads")) == "R2"  # taken away and added again
+    assert ctrl._stands_for(dict(layer_id="T1", layer_name="T1")) == "T1"  # the table itself: not asked, it goes
+    assert ctrl._stands_for(dict(layer_id="x", layer_name="Nowhere")) is None
+
+
 def test_saving_a_spatial_filter_keeps_the_place_of_its_targets_and_those_whose_layer_is_away(host, monkeypatch):
     """Review of 20/12/2026: the form lists the layers of the project by name. Saved from it, the targets whose
     layer is away were dropped, the others reordered, and one found by its name was listed unticked."""

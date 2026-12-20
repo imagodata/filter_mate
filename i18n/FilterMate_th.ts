@@ -21574,8 +21574,8 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="173"/>
-        <source>FILTERING filters the layers you tick, within {metres} m</source>
-        <translation>FILTERING กรองชั้นข้อมูลที่ติ๊กไว้ ภายในระยะ {metres} m</translation>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING กรองชั้นข้อมูลที่ติ๊กไว้</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>

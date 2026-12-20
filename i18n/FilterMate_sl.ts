@@ -21574,8 +21574,8 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="173"/>
-        <source>FILTERING filters the layers you tick, within {metres} m</source>
-        <translation>FILTERING filtrira plasti, ki jih označite, znotraj {metres} m</translation>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING filtrira plasti, ki jih označite</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>

@@ -21574,8 +21574,8 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="173"/>
-        <source>FILTERING filters the layers you tick, within {metres} m</source>
-        <translation>FILTERING szűri: az Ön által bejelölt rétegek – {metres} m-en belül</translation>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING az Ön által bejelölt rétegeket szűri</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>

@@ -21574,8 +21574,8 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="173"/>
-        <source>FILTERING filters the layers you tick, within {metres} m</source>
-        <translation>Nagfi-filter ang FILTERING ng mga layer na nilagyan mo ng check sa loob ng {metres} m</translation>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>Nagfi-filter ang FILTERING ng mga layer na nilagyan mo ng check</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>

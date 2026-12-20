@@ -792,3 +792,98 @@ def test_what_something_else_sets_for_a_layer_is_its_own(swapped):
     follower.set_otherwise("V")
     assert follower._carried["V"] == {}
 
+
+def test_a_lead_held_back_is_not_asked_over_what_the_user_chose_since(scene):
+    """Fourth review of 20/12/2026: the user gone to another layer before the choice was handed over, the lead it
+    held back stayed, and was asked much later, after a choice made in another panel."""
+    follower, dock = scene.follower, scene.dock
+    scene.panels._view.explorer = lambda: "module_m2"
+    scene.layers["L"].selected = [3]
+    follower.chosen("module_m1", "L")
+    follower.leads("module_m2", "V")
+    assert follower._lead_later == ("module_m2", "V")
+    scene.shown.clear()  # neither EXPLORING nor FILTERING in view: the choice waits
+    follower._timer.stop()
+    follower._follow()
+    assert follower._lead_later == ("module_m2", "V"), "behind the choice that waits"
+    dock.active = scene.layers["away"]  # the user went to another layer meanwhile
+    scene.shown.add("exploring")
+    follower.look()
+    assert follower._lead_later is None and not follower._timer.isActive()
+    # A lead waits for the choices made before it only
+    follower.chosen("module_m1", "L")
+    follower.leads("module_m2", "V")
+    follower.chosen("module_m5", "L")
+    assert follower._lead_later is None
+    follower._timer.stop()
+    follower._follow()
+    assert dock.current_layer.id() == "L" and not follower._timer.isActive()
+
+
+def test_a_lead_held_back_by_a_choice_that_leads_nowhere_is_asked(scene):
+    """Fourth review of 20/12/2026: behind a table linked to no layer of the map, the lead was never asked, and
+    FILTERING stayed on the layer of the panel of before."""
+    follower, dock = scene.follower, scene.dock
+    scene.panels._view.explorer = lambda: "module_m2"
+    follower.chosen("module_m1", "T")
+    follower.leads("module_m2", "V")
+    follower._timer.stop()
+    follower._follow()
+    assert follower._lead_later is None and follower._asked == ("module_m2", "V") and follower._timer.isActive()
+    follower._timer.stop()
+    follower._follow()
+    assert dock.current_layer.id() == "V"
+
+
+def test_a_lead_held_back_while_a_layer_is_handed_over_waits_for_the_choice_made_meanwhile(scene):
+    """Fourth review of 20/12/2026: a choice then the tab of a panel, both while the dock took a layer: the lead of
+    that panel was thrown away, a choice being on its way."""
+    follower, dock = scene.follower, scene.dock
+    above = ["module_m2"]
+    scene.panels._view.explorer = lambda: above[0]
+    scene.layers["L"].selected = [3]
+    follower.chosen("module_m1", "L")
+    follower.leads("module_m2", "V")
+    shows = dock.current_layer_changed
+
+    def busy(layer, manual_change=False):
+        shows(layer, manual_change=manual_change)
+        follower.chosen("module_m1", "L")  # the events of the dock run: another choice, then another tab
+        above[0] = "module_m3"
+        follower.leads("module_m3", "away")
+    dock.current_layer_changed = busy
+    follower._timer.stop()
+    follower._follow()
+    dock.current_layer_changed = shows
+    assert follower._lead_later == ("module_m3", "away") and follower._asked == ("module_m1", "L")
+    follower._timer.stop()
+    follower._follow()
+    assert follower._lead_later is None and follower._asked == ("module_m3", "away") and follower._timer.isActive()
+    follower._timer.stop()
+    follower._follow()
+    assert dock.current_layer.id() == "away"
+
+
+def test_the_layers_saved_in_another_order_are_not_saved_again(swapped):
+    """Fourth review of 20/12/2026: the same layers to filter, written in another order (by the agent), were saved
+    again at each change of the panel above: a project said modified for a click on a tab."""
+    lead, dock = swapped.lead, swapped.dock
+    role = QtCore.Qt.ItemDataRole.UserRole
+    ticks = {"V": True, "away": True, "L": False}
+    items = [SimpleNamespace(checkState=lambda name=name: QtCore.Qt.CheckState.Checked if ticks[name]
+                             else QtCore.Qt.CheckState.Unchecked,
+                             data=lambda asked, name=name: dict(layer_id=name) if asked == role else None)
+             for name in ticks]
+    dock.checkableComboBoxLayer_filtering_layers_to_filter = SimpleNamespace(model=lambda: SimpleNamespace(
+        rowCount=lambda: len(items), item=lambda row: items[row]))
+    dock.pushButton_checkable_filtering_layers_to_filter = SimpleNamespace(isChecked=lambda: True)
+    saved = []
+    dock.settingLayerVariable = SimpleNamespace(emit=lambda layer, keys: saved.append(layer.id()))
+    swapped.options("L")["layers_to_filter"] = ["away", "V"]
+    lead("module_m1", "L")
+    lead("module_m2", "V")
+    assert saved == [] and swapped.options("L")["layers_to_filter"] == ["away", "V"]
+    ticks["away"] = False  # one unticked since: saved
+    lead("module_m1", "L")
+    lead("module_m2", "V")
+    assert "L" in saved and swapped.options("L")["layers_to_filter"] == ["V"]

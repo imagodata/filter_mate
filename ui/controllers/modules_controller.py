@@ -1043,9 +1043,16 @@ class ModulesController(QObject):
         return modules, row
 
     def _stands_for(self, target):
-        """The id of the layer of the project a target of a spatial filter stands for now, None when it is away."""
+        """The id of the layer of the project a target of a spatial filter stands for now, None when it is away: as
+        well when a layer no list offers (a table without geometries) only bears its name, so that the form keeps it
+        as its row does (``SpatialRow._unlisted``; fourth review of 20/12/2026: the form dropped it)."""
         layer = store.layer_of(target, self._project)
-        return layer.id() if layer is not None else None
+        if layer is None:
+            return None
+        spatial = getattr(layer, "isSpatial", None)
+        if layer.id() != target.get("layer_id") and callable(spatial) and not spatial():
+            return None
+        return layer.id()
 
     def save_widget(self, module_id, description, row_id=""):
         modules, row = self._prepared_widget(module_id, description, row_id)

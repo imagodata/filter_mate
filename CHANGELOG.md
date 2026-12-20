@@ -21,8 +21,8 @@ All notable changes to FilterMate will be documented in this file.
 - An offer of « + » around a layer (« Amenities and the layers around ») no longer ticks three layers for the
   user: they tick the layers to filter themselves, in « Layers to filter » of FILTERING under a panel made above
   it, or in the row of the lower panel of a duo. The offer says « Tick the layers to filter », the
-  note under the forms « FILTERING filters the layers you tick, within 150 m »; the relation and the distance are
-  still set, and the lower panel no longer counts layers it does not filter.
+  note under the forms « FILTERING filters the layers you tick »; the relation and the distance are still set, and
+  the lower panel no longer counts layers it does not filter.
 - The layers a spatial filter of a panel filters are ticked in the panel itself, in a list « Layers to filter »
   under its choice, as in FILTERING: every vector layer of the project that has geometries is listed, but the
   source, with the square of the centroids and the menu of FILTERING (« Select All », by kind of geometry). They

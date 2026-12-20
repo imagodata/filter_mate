@@ -21574,8 +21574,8 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="173"/>
-        <source>FILTERING filters the layers you tick, within {metres} m</source>
-        <translation>FILTERING filtrează straturile pe care le bifați, la mai puțin de {metres} m</translation>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING filtrează straturile pe care le bifați</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>

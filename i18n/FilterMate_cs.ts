@@ -21567,8 +21567,8 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="173"/>
-        <source>FILTERING filters the layers you tick, within {metres} m</source>
-        <translation>FILTERING filtruje vrstvy, které zaškrtnete, do vzdálenosti {metres} m</translation>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING filtruje vrstvy, které zaškrtnete</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
