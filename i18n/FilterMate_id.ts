@@ -10645,6 +10645,16 @@ Aktifkan server MCP?</translation>
         <translation>Lapisan lain yang dihitung</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="521"/>
+        <source>try {metres} m</source>
+        <translation>coba {metres} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="523"/>
+        <source>Nothing matches without a distance. Set it to {metres} m, about twice the distance between the features of the layer.</source>
+        <translation>Tidak ada yang cocok tanpa jarak. Atur ke {metres} m, sekitar dua kali jarak antarfitur pada layer.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="251"/>
         <source>Remove the filter of this layer</source>
         <translation>Hapus filter lapisan ini</translation>
@@ -16632,6 +16642,31 @@ Pastikan tabel PostgreSQL memiliki PRIMARY KEY yang didefinisikan.</translation>
         <translation>Terbuka bersama</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1490"/>
+        <source>Open with {}</source>
+        <translation>Buka dengan {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1490"/>
+        <source>Place above {}</source>
+        <translation>Tempatkan di atas {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="222"/>
+        <source>At the top, with FILTERING below.</source>
+        <translation>Di atas, dengan FILTERING di bawahnya.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="223"/>
+        <source>At the top.</source>
+        <translation>Di atas.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="223"/>
+        <source>At the bottom.</source>
+        <translation>Di bawah.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Tanpa panel lain</translation>
@@ -21481,6 +21516,21 @@ Model berasal dari {1}, diperiksa dengan SHA-256, dan disimpan di profil QGIS An
         <location filename="../ui/controllers/ready_duos.py" line="58"/>
         <source>Duo: opens and filters together</source>
         <translation>Duo: dibuka dan memfilter bersamaan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Above FILTERING: it filters the layers around</source>
+        <translation>Di atas FILTERING: memfilter layer di sekitarnya</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="169"/>
+        <source>FILTERING filters {layers} within {metres} m</source>
+        <translation>FILTERING memfilter {layers} dalam jarak {metres} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="257"/>
+        <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
+        <translation>FILTERING tidak dapat diatur untuk panel ini: pilih layer yang akan difilter.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="59"/>

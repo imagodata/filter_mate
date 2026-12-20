@@ -10645,6 +10645,16 @@ Attivare il server MCP?</translation>
         <translation>Gli altri layer contati</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="521"/>
+        <source>try {metres} m</source>
+        <translation>prova {metres} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="523"/>
+        <source>Nothing matches without a distance. Set it to {metres} m, about twice the distance between the features of the layer.</source>
+        <translation>Senza distanza non corrisponde nulla. Impostala a {metres} m, circa il doppio della distanza tra gli elementi del layer.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="251"/>
         <source>Remove the filter of this layer</source>
         <translation>Rimuovi il filtro di questo layer</translation>
@@ -16632,6 +16642,31 @@ Assicurarsi che la tabella PostgreSQL abbia un PRIMARY KEY definito.</translatio
         <translation>Si apre con</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1490"/>
+        <source>Open with {}</source>
+        <translation>Apri con {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1490"/>
+        <source>Place above {}</source>
+        <translation>Posiziona sopra {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="222"/>
+        <source>At the top, with FILTERING below.</source>
+        <translation>In alto, con FILTERING sotto.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="223"/>
+        <source>At the top.</source>
+        <translation>In alto.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="223"/>
+        <source>At the bottom.</source>
+        <translation>In basso.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Nessun altro pannello</translation>
@@ -21481,6 +21516,21 @@ Proviene da {1}, viene verificato con il suo SHA-256 e va nel tuo profilo QGIS. 
         <location filename="../ui/controllers/ready_duos.py" line="58"/>
         <source>Duo: opens and filters together</source>
         <translation>Duo: si aprono e filtrano insieme</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Above FILTERING: it filters the layers around</source>
+        <translation>Sopra FILTERING: filtra i layer intorno</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="169"/>
+        <source>FILTERING filters {layers} within {metres} m</source>
+        <translation>FILTERING filtra {layers} entro {metres} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="257"/>
+        <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
+        <translation>Impossibile impostare FILTERING per questo pannello: scegli i livelli da filtrare.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="59"/>

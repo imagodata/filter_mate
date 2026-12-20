@@ -10645,6 +10645,16 @@ Turn the MCP server on?</source>
         <translation>统计的其他图层</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="521"/>
+        <source>try {metres} m</source>
+        <translation>试试 {metres} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="523"/>
+        <source>Nothing matches without a distance. Set it to {metres} m, about twice the distance between the features of the layer.</source>
+        <translation>没有距离时没有任何匹配。请将其设为 {metres} m，约为图层要素间距的两倍。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="251"/>
         <source>Remove the filter of this layer</source>
         <translation>移除此图层的筛选</translation>
@@ -16632,6 +16642,31 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>同时打开</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1490"/>
+        <source>Open with {}</source>
+        <translation>与 {} 一起打开</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1490"/>
+        <source>Place above {}</source>
+        <translation>放到 {} 上方</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="222"/>
+        <source>At the top, with FILTERING below.</source>
+        <translation>在顶部，下方为 FILTERING。</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="223"/>
+        <source>At the top.</source>
+        <translation>在顶部。</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="223"/>
+        <source>At the bottom.</source>
+        <translation>在底部。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>无其他面板</translation>
@@ -21481,6 +21516,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="58"/>
         <source>Duo: opens and filters together</source>
         <translation>组合：一起打开、一起筛选</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Above FILTERING: it filters the layers around</source>
+        <translation>FILTERING 之上：筛选周围的图层</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="169"/>
+        <source>FILTERING filters {layers} within {metres} m</source>
+        <translation>FILTERING 筛选 {metres} m 内的 {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="257"/>
+        <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
+        <translation>无法为此面板设置 FILTERING：请选择要过滤的图层。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="59"/>

@@ -1,12 +1,13 @@
 """Two panels that open together: how they are chosen, created and kept (the two stacks of the dock are checked in a
 real QGIS, tests/qgis_headless/check_panel_duos.py); and the rail with more panels than room."""
 import importlib
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 
 from .test_module_tab_qt import (  # noqa: F401 - host, layout_editor and real_qt are fixtures
-    BINDING, PKG, QtWidgets, host, layout_editor, model, real_qt,
+    BINDING, PKG, QtWidgets, View, host, layout_editor, model, real_qt,
 )
 
 pytestmark = pytest.mark.unit
@@ -21,6 +22,7 @@ def three(host):  # noqa: F811
     ctrl.create("Above & on top", source_id="m1", place="top")
     dock._fm_sections.pair = Mock()
     dock._fm_sections.set_duos = Mock()
+    ctrl._view = View()  # the dock has its row of tabs: a panel can stand above FILTERING
     return ctrl, state, dock
 
 
@@ -72,6 +74,101 @@ def test_a_panel_above_takes_the_place_of_exploring(three):
     assert model.explorers(state.data) == [] and model.duos(state.data) == {"m3": "m1"}
 
 
+def test_one_entry_of_the_menu_puts_a_panel_above_filtering(three):
+    """Asked on 20/12/2026: « faciliter duo avec filtering en bas ». One entry where « Opens with » took three
+    gestures, and five for a panel of the lower stack, which is moved above first."""
+    ctrl, state, dock = three
+    followed = []
+    ctrl._follower.leads = lambda host, layer: followed.append((host, layer))
+    menu = QtWidgets.QMenu()
+    above = ctrl.fill_above_filtering(menu, "m3")
+    assert above.objectName() == "action_panel_above_filtering" and above.text() == "Open with FILTERING"
+    above.trigger()
+    assert model.explorers(state.data) == ["m3"] and model.duos(state.data) == {}
+    dock._fm_sections.pair.assert_called_once_with("module_m3")
+    dock._fm_sections.halves_changed.assert_called()  # FILTERING takes its short form at once, not at the first choice
+    assert ctrl.fill_above_filtering(QtWidgets.QMenu(), "m3") is None, "done: the entry is gone"
+    below = ctrl.fill_above_filtering(menu, "m1")
+    assert below.text() == "Place above FILTERING"
+    below.trigger()
+    places = {module["id"]: module["place"] for module in state.data}
+    assert places["m1"] == "top" and sorted(model.explorers(state.data)) == ["m1", "m3"]
+    # The layer its widgets read is the source of FILTERING before any choice: each of the two reads « L » only
+    assert followed == [("module_m3", "L"), ("module_m1", "L")]
+    ctrl._view.on = False  # a dock without its row of tabs: a panel linked to FILTERING filters by itself there
+    assert ctrl.fill_above_filtering(QtWidgets.QMenu(), "m2") is None
+
+
+def test_a_panel_of_below_is_put_above_filtering_in_one_step_or_not_at_all(three, monkeypatch):
+    """Review of 20/12/2026: moved by one save and linked by another, a panel whose link was refused stayed above
+    without FILTERING, and the entry answered while a panel worked. Refused as the chain is (``link``)."""
+    ctrl, state, dock = three
+    ctrl._follower.leads = lambda host, layer: None
+    writes = state.writes
+    ctrl.above_filtering("m1")
+    places = {module["id"]: module["place"] for module in state.data}
+    assert state.writes == writes + 1 and places["m1"] == "top" and model.explorers(state.data) == ["m1"]
+    ctrl.above_filtering("m1")
+    assert state.writes == writes + 1, "it is there already: nothing to write"
+    with monkeypatch.context() as patch:
+        patch.setattr(ctrl, "_zone_left", lambda *_args: ("Second", "Above"))
+        with pytest.raises(model.ModuleError, match="would lose its zone"):
+            ctrl.above_filtering("m2")
+    ctrl._feedback = object()  # a pass under way
+    try:
+        menu = QtWidgets.QMenu()  # kept: its actions go with it
+        entry = ctrl.fill_above_filtering(menu, "m2")
+        assert entry is not None and not entry.isEnabled()
+        with pytest.raises(model.ModuleError):
+            ctrl.above_filtering("m2")
+    finally:
+        ctrl._feedback = None
+    places = {module["id"]: module["place"] for module in state.data}
+    assert state.writes == writes + 1 and places["m2"] == "bottom" and model.explorers(state.data) == ["m1"]
+    dock._fm_sections.shown["filtering"] = False  # FILTERING turned off: nothing to open with
+    assert ctrl.fill_above_filtering(QtWidgets.QMenu(), "m2") is None
+
+
+def test_filtering_takes_the_first_layer_a_panel_above_it_reads_and_keeps_its_source_after(three):
+    """Review of 20/12/2026: each widget added above FILTERING, in a layout session too, took the source of
+    FILTERING, and the active layer of QGIS with it, back to the layer of the panel. And the rule ran for
+    ``save_widget`` only, which the form in place does not call: it is one of ``save``, whoever writes the widget."""
+    ctrl, state, dock = three
+    kinds = importlib.import_module(PKG + ".core.modules.kinds")
+    followed = []
+    ctrl._follower.leads = lambda host, layer: followed.append((host, layer))
+    ctrl._follower.chosen = Mock(side_effect=AssertionError("nothing was chosen in the panel"))
+    ctrl.save([dict(module, rows=[]) if module["id"] == "m3" else module for module in model._copy(state.data)])
+    ctrl.set_mate("m3", "filtering")
+    assert followed == [], "no widget yet: no layer to take"
+
+    def added(module_id, layer_id):
+        """As the form in place writes its widget (``ModuleEditors.commit``): the panels saved with one row more."""
+        modules = ctrl.modules()
+        tab = next(item for item in modules if item["id"] == module_id)
+        row = kinds.get("stat").make(dict(id=model.new_row_id(tab), kind="stat", layer_id=layer_id,
+                                          layer_name=layer_id, title="", field=""))
+        ctrl.save(model.with_row(modules, module_id, row))
+    added("m3", "A")
+    assert followed == [("module_m3", "A")], "its first widget: the layer it reads is the source"
+    added("m3", "A")
+    added("m3", "B")
+    assert followed == [("module_m3", "A")], "a widget more leaves the source where the user has it"
+    del followed[:]
+    ctrl.save([dict(module, rows=[]) if module["id"] == "m2" else module for module in ctrl.modules()])
+    added("m2", "A")
+    assert followed == [], "the first widget of a panel that does not stand above FILTERING takes no source"
+    # The rows of EXPLORING or of FILTERING being rearranged: another layer would rebuild them under the session
+    ctrl.source_follows("m1")
+    assert followed == [("module_m1", "L")]
+    dock._fm_layout_editor = SimpleNamespace(is_editing=lambda key: key == "filtering")
+    try:
+        ctrl.source_follows("m1")
+    finally:
+        del dock._fm_layout_editor
+    assert followed == [("module_m1", "L")]
+
+
 def test_a_panel_that_went_meanwhile_is_not_paired(three):
     ctrl, state, dock = three
     menu, found = offered(ctrl, "m1")
@@ -98,7 +195,40 @@ def test_a_new_panel_made_for_another_goes_in_the_other_stack(three):
     described["widget"], described["source_id"] = None, "m1"
     made = ctrl.create(**described)
     assert model.duos(state.data) == {made: "m1"}
-    assert "mate" not in ctrl.edit_module().description()
+    plain = ctrl.edit_module()  # the mate asked once is not the one of the next dialog
+    assert plain.description().get("mate") in (None, "filtering")
+    plain.source.setCurrentIndex(plain.source.findData("__rows__"))
+    assert "mate" not in plain.description()
+
+
+def test_a_dock_without_filtering_makes_a_panel_of_groups_below_as_before(three):
+    """Review of 20/12/2026: with FILTERING turned off, « Groups » made a panel above, linked to a section that
+    does not show."""
+    ctrl, state, dock = three
+    dialog = ctrl.edit_module()
+    dialog.source.setCurrentIndex(dialog.source.findData("__groups__"))
+    assert (dialog.description()["place"], dialog.description().get("mate")) == ("top", "filtering")
+    dialog.close()
+    dock._fm_sections.shown["filtering"] = False
+    dialog = ctrl.edit_module()
+    dialog.source.setCurrentIndex(dialog.source.findData("__groups__"))
+    described = dialog.description()
+    assert described["place"] == "bottom" and "mate" not in described and dialog.where.text() == "At the bottom."
+    dialog.close()
+
+
+def test_a_panel_made_with_filtering_shows_with_it_at_once(three):
+    """Review of 20/12/2026: made by the dialog, the panel opened above FILTERING left in its long form until the
+    first choice; the entry of the menu gave the short one at once."""
+    ctrl, state, dock = three
+    followed = []
+    ctrl._follower.leads = lambda host, layer: followed.append((host, layer))
+    dock._fm_sections.halves_changed.reset_mock()
+    made = ctrl.create("Types", source_id="m3", place="top", mate="filtering")
+    assert made in model.explorers(state.data)
+    dock._fm_sections.pair.assert_called_with("module_" + made)
+    dock._fm_sections.halves_changed.assert_called()
+    assert followed == [("module_" + made, "L")]
 
 
 def test_the_bar_of_a_session_offers_it_too(layout_editor):  # noqa: F811

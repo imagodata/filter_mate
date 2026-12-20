@@ -10645,6 +10645,16 @@ Turn the MCP server on?</source>
         <translation>Інші враховані шари</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="521"/>
+        <source>try {metres} m</source>
+        <translation>спробувати {metres} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="523"/>
+        <source>Nothing matches without a distance. Set it to {metres} m, about twice the distance between the features of the layer.</source>
+        <translation>Без відстані нічого не відповідає. Задайте {metres} m — приблизно вдвічі більше за відстань між об'єктами шару.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="251"/>
         <source>Remove the filter of this layer</source>
         <translation>Зняти фільтр із цього шару</translation>
@@ -16632,6 +16642,31 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Відкривається разом із</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1490"/>
+        <source>Open with {}</source>
+        <translation>Відкрити разом із {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1490"/>
+        <source>Place above {}</source>
+        <translation>Розмістити над {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="222"/>
+        <source>At the top, with FILTERING below.</source>
+        <translation>Угорі, а FILTERING унизу.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="223"/>
+        <source>At the top.</source>
+        <translation>Угорі.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="223"/>
+        <source>At the bottom.</source>
+        <translation>Внизу.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Без іншої панелі</translation>
@@ -21481,6 +21516,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="58"/>
         <source>Duo: opens and filters together</source>
         <translation>Пара: відкриваються й фільтрують разом</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Above FILTERING: it filters the layers around</source>
+        <translation>Над FILTERING: фільтрує шари навколо</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="169"/>
+        <source>FILTERING filters {layers} within {metres} m</source>
+        <translation>FILTERING фільтрує {layers} у межах {metres} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="257"/>
+        <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
+        <translation>Не вдалося налаштувати FILTERING для цієї панелі: виберіть шари для фільтрації.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="59"/>

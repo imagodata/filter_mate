@@ -223,3 +223,29 @@ def test_panels_that_cannot_be_made_are_said_and_nothing_is_saved(dock, offers, 
     with pytest.raises(ToolFailure, match="None of these panels"):
         tools(dock).create_offered(offers, ("places", "visits", "stops"))
     dock._fm_modules.save.assert_not_called()
+
+
+# --- « Above FILTERING », the form of « + » (20/12/2026): what FILTERING is set to ------------------------------------
+
+def around(layer="places", targets=("roads", "shops")):
+    return ready_duos.Duo(("Around",), (dict(kind="pick", layer=layer, field="name", title="Places"),),
+                          (dict(kind="spatial", layer=layer, targets=list(targets), title="Around",
+                                settings=dict(geometric_predicates=["Intersect"], buffer_value=150.0)),))
+
+
+def test_filtering_is_set_for_the_panels_made_above_it_and_the_layers_the_project_has(made):
+    """Review of 20/12/2026: the options of FILTERING were written for a duo whose panel could not be made, and one
+    layer to filter gone since the offer refused them all."""
+    project = MagicMock()
+    project.mapLayer = lambda layer_id: None if layer_id == "shops" else object()
+    duos = [around(), around("gone"), duo("Visits", "visits"), around("lone", targets=("shops",))]
+    modules, uppers = adapter.panels([], duos, project=project, form=ready_duos.ABOVE)
+    assert len(uppers) == 3 and model.explorers(modules) == [uppers[0], uppers[2]]
+    assert model.duos(modules) == {uppers[1]: next(m["id"] for m in modules if m["place"] == "bottom")}, \
+        "what FILTERING cannot stand for is made a duo"
+    assert adapter.native_settings(duos, modules, project) == [
+        dict(layer="places", filtering=dict(layers_to_filter=["roads"], geometric_predicates=["Intersect"],
+                                            buffer_value=150.0))]
+    assert adapter.native_settings(duos, [], project) == [], "no panel made: nothing is set"
+    apart = adapter.panels([], duos[:1], project=project, form=ready_duos.DUO)[0]
+    assert adapter.native_settings(duos, apart, project) == [], "made a duo: its lower panel filters, not FILTERING"

@@ -4,6 +4,29 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A panel of widgets above FILTERING, in the place of EXPLORING, is one or two gestures away. The menu of a
+  panel starts with « Open with FILTERING » (above) or « Place above FILTERING » (below: it goes up and is
+  linked at once, in one step, refused while a panel works). The dialog that creates a panel says where it
+  goes under « Start with »: started as EXPLORING, at the top with FILTERING below (below as before when
+  FILTERING is turned off). « + » has a form « Above FILTERING », checked for an offer around a layer: one
+  panel is made, and FILTERING is set as the offer said (its layers to filter ticked, the relation, the
+  distance read from the data); the panel says so when it could not be set.
+- Linked by « Opens with › FILTERING », FILTERING took its short form only at the first choice, and kept the
+  layer that happened to be active as its source: a layer to filter ticked meanwhile was lost at that choice.
+  It takes its short form at once, the relation and the distance in the band, and the layer of the panel as its
+  source.
+- In the band above FILTERING: the relation is said in the language of QGIS (« Intersecte »), in its list too,
+  which keeps its names; when what is chosen matches nothing without a distance (« → 0 matching »: points
+  seldom touch the buildings beside them, and Filter emptied those layers), a link « try 150 m » sets the
+  distance the data suggest (for points, on a layer counted at once: not for polygons nor a layer of a
+  server); after Unfilter, which frees the active layer, the band says the layers that still hold the filter
+  Filter left on them (« 247 of 300 Buildings kept + 1 layer ») instead of « Nothing chosen: everything is
+  shown », and its link frees them, and no filter set otherwise.
+- After Undo, Unfilter or « Clear », the band said « Nothing chosen » while EXPLORING, behind the panel, held
+  the features of before: Filter filtered by them all the same. What is no longer selected, and chosen in no
+  panel, is taken back from EXPLORING and FILTERING.
+- The key of a folded card of FILTERING stays in front of its band: it went up against the key before it, 9 px
+  above its band, or 56 px with the card before it left open.
 - At the narrowest dock in French, the words of a choice side by side no longer end alike with « … » (« Rempla…
   Affi… Ajou… Excl… » under QGIS 4.4): the room beside each word shrinks to its frame first, then only the
   longest words are cut, the short ones staying whole. The band of a duo writes « 29 shops chosen », then

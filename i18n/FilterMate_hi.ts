@@ -10645,6 +10645,16 @@ MCP सर्वर चालू करें?</translation>
         <translation>गिनी गई अन्य परतें</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="521"/>
+        <source>try {metres} m</source>
+        <translation>{metres} m आज़माएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="523"/>
+        <source>Nothing matches without a distance. Set it to {metres} m, about twice the distance between the features of the layer.</source>
+        <translation>दूरी के बिना कुछ मेल नहीं खाता। इसे {metres} m पर सेट करें, जो परत के फ़ीचर के बीच की दूरी का लगभग दोगुना है।</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="251"/>
         <source>Remove the filter of this layer</source>
         <translation>इस परत का फ़िल्टर हटाएँ</translation>
@@ -16632,6 +16642,31 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>इसके साथ खुलता है</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1490"/>
+        <source>Open with {}</source>
+        <translation>{} के साथ खोलें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1490"/>
+        <source>Place above {}</source>
+        <translation>{} के ऊपर रखें</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="222"/>
+        <source>At the top, with FILTERING below.</source>
+        <translation>ऊपर, नीचे FILTERING के साथ।</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="223"/>
+        <source>At the top.</source>
+        <translation>ऊपर।</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="223"/>
+        <source>At the bottom.</source>
+        <translation>नीचे।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>कोई दूसरा पैनल नहीं</translation>
@@ -21481,6 +21516,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="58"/>
         <source>Duo: opens and filters together</source>
         <translation>जोड़ी: साथ में खुलते और फ़िल्टर करते हैं</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Above FILTERING: it filters the layers around</source>
+        <translation>FILTERING के ऊपर: आसपास की परतें फ़िल्टर करता है</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="169"/>
+        <source>FILTERING filters {layers} within {metres} m</source>
+        <translation>FILTERING {layers} को {metres} m के भीतर फ़िल्टर करता है</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="257"/>
+        <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
+        <translation>इस पैनल के लिए FILTERING सेट नहीं हो सका: फ़िल्टर करने के लिए परतें चुनें।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="59"/>

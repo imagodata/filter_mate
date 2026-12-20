@@ -392,7 +392,10 @@ class NativeDuo(QObject):
         self._chosen_here = False  # the last choice of the user was made in EXPLORING
         self._follows_targets = False
         self._covered_panels: List[Any] = []  # those of a raster and of a point cloud, followed
-        self._made: Dict[str, tuple] = {}  # {source layer id: (the choice, {layer id: the filter Filter left on it})}
+        # {source layer id: (the choice, {layer id: the filter Filter left on it}, {layer id: its filter before})}
+        self._made: Dict[str, tuple] = {}
+        self._near: Dict[str, tuple] = {}  # {source layer id: (its source, the distance to try around its features)}
+        self._tries: Any = None  # the band of the panels whose link « try 150 m » is followed
         self._launched: Any = None  # (the choice, the filters before, the task seen running) since Filter was clicked
         self._settler = QTimer(self)  # until the task of Filter is over
         self._settler.setInterval(250)
@@ -627,6 +630,9 @@ class NativeDuo(QObject):
             changed = cards.set_joined(panel_band, panel=True) or changed
             if changed:
                 self.counts.schedule()  # what the panel chooses is counted in the layers to filter as well
+            if self._tries is not panel_band and hasattr(panel_band, "tried"):
+                self._tries = panel_band  # it lives as long as the dock
+                panel_band.tried.connect(self.try_distance)
         self._place_strip(extras)
         self._sections.view.show_slot()
         if changed:
@@ -705,11 +711,11 @@ class NativeDuo(QObject):
         cards = self.filtering
         return cards is not None and not cards.joined and cards.holder() is not None
 
-    def matching(self, layer_ids: Any = ()) -> Tuple[str, str]:
-        """``(« 484 matching », what each layer would show)`` for the band of the panels, while it holds the relation
-        and the distance of FILTERING: as the band of EXPLORING says it after the choice. Empty otherwise, and while
-        the source layer is none of ``layer_ids``, those the band counts: another layer made active since (the legend),
-        whose numbers are not those of the choice of the panel."""
+    def matching(self, layer_ids: Any = ()) -> tuple:
+        """``(« 484 matching », what each layer would show, the distance to try or None)`` for the band of the panels,
+        while it holds the relation and the distance of FILTERING: as the band of EXPLORING says it after the choice.
+        Empty otherwise, and while the source layer is none of ``layer_ids``, those the band counts: another layer made
+        active since (the legend), whose numbers are not those of the choice of the panel."""
         if not self.lends_to_panels() or self.counts is None:
             return "", ""
         layer = getattr(self._dock, "current_layer", None)
@@ -720,7 +726,56 @@ class NativeDuo(QObject):
             return "", ""
         from .native_filtering import told
         cards = self.filtering
-        return self.counts.total(), told(cards.outcomes_of(cards.way()))
+        return self.counts.total(), told(cards.outcomes_of(cards.way())), self.nearer()
+
+    def nearer(self) -> Optional[int]:
+        """The distance to try, in metres, when what is chosen keeps nothing in the layers to filter without one:
+        points seldom touch the buildings or the roads beside them, and Filter would empty those layers (20/12/2026).
+        Twice the distance between the features of the source layer, as a duo of « + » around a layer
+        (``ready_duos.near_metres``: 150 m for the 272 amenities of La Valette). None when something matches, when a
+        distance is set, for « Disjoint », that a distance narrows, and where a duo proposes none: polygons, a layer
+        of a server (``PanelCriteria._proposed``)."""
+        cards, counts = self.filtering, self.counts
+        if cards is None or counts is None or not counts.none():
+            return None
+        try:
+            relation = cards.relation()
+            layer = getattr(self._dock, "current_layer", None)
+            if relation is None or relation.distance or "Disjoint" in relation.predicates or layer is None:
+                return None
+            known = self._near.get(layer.id())
+            if known is None or known[0] != layer.source():
+                from ...adapters.modules.project_profile import layer_span
+                from ...adapters.qgis.source_capability_probe import counts_cheaply, is_remote_layer
+                kind = layer.geometryType()  # an int enum before QGIS 3.30, a Python enum under Qt 6
+                if not layer.isSpatial() or getattr(kind, "name", "") in ("Polygon", "PolygonGeometry") or kind == 2:
+                    return None  # a table, or polygons that touch nothing: no distance is proposed, as in a duo
+                if is_remote_layer(layer) or not counts_cheaply(layer):
+                    return None  # its extent and its count would be asked of a server, in the middle of the band
+                from ...core.modules.ready_duos import near_metres
+                count = layer.featureCount()
+                known = self._near[layer.id()] = (layer.source(), int(near_metres(
+                    layer_span(layer), count if count >= 0 else None)))
+            return known[1]
+        except (AttributeError, RuntimeError):  # the layer went away
+            return None
+        except Exception:  # an extent that cannot be read: nothing is proposed
+            logger.debug("The distance to try was not read", exc_info=True)
+            return None
+
+    def try_distance(self, metres: float) -> None:
+        """The link of the band, « try 150 m »: the distance set as when it is typed, its key and the one of the
+        relation turned on."""
+        cards = self.filtering
+        if cards is None or not self.lends_to_panels() or metres <= 0 \
+                or getattr(self._dock, "_filtering_in_progress", False) is True:
+            return
+        from .native_filtering import DISTANCE
+        try:
+            cards.live[1].use()
+            getattr(self._dock, DISTANCE).setValue(float(metres))
+        except (AttributeError, IndexError, RuntimeError):  # the fields went away
+            logger.debug("The distance proposed was not set", exc_info=True)
 
     def lent_rows(self) -> tuple:
         """The rows of FILTERING whose field is in a band: the one of EXPLORING or the one of the panels."""
@@ -945,7 +1000,13 @@ class NativeDuo(QObject):
         self._launched = None
         now = self._filters(before)
         if (seen or now != before) and any(now.values()):
-            self._made[choice[0]] = (choice, now)
+            # The layers whose filter is Filter's: those it changed, and those it left as it had set them the time
+            # before (the same choice filtered again). Not one it skipped or was refused, which holds its own.
+            earlier = self._made.get(choice[0])
+            were = {layer_id: earlier[1].get(layer_id) for layer_id in earlier[2]} if earlier is not None else {}
+            own = tuple(layer_id for layer_id, subset in now.items()
+                        if subset and (subset != before.get(layer_id) or were.get(layer_id) == subset))
+            self._made[choice[0]] = (choice, now, own)
 
     def kept(self, choice: Any, alone: bool = False) -> bool:
         """The layers still hold the filters Filter left for ``choice``: not after Unfilter, Undo, nor a filter set by
@@ -960,6 +1021,24 @@ class NativeDuo(QObject):
             held = made[1].get(source)
             return made[0][:4] == choice[:4] and bool(held) and self._filters((source,)) == {source: held}
         return made[0] == choice and self._filters(made[1]) == made[1]
+
+    def left_filtered(self) -> List[str]:
+        """The layers to filter that still hold the filter Filter left on them, from the layer that is the source
+        now: what the band of a panel above FILTERING says once « Unfilter » freed the source layer alone. Not a
+        filter set by something else (the user in QGIS, another panel, the agent), which is not Filter's to say nor
+        to remove; none after Unfilter or Undo, as ``kept``."""
+        layer = getattr(self._dock, "current_layer", None)
+        try:
+            source = layer.id() if layer is not None else ""
+        except RuntimeError:  # removed meanwhile
+            return []
+        made = self._made.get(source)
+        if made is None:
+            return []
+        # A layer Filter left as it was (skipped, refused) holds the filter it had: not one Filter set (``_settle``)
+        left = {layer_id: made[1][layer_id] for layer_id in made[2] if layer_id != source and made[1].get(layer_id)}
+        now = self._filters(left)
+        return [layer_id for layer_id, subset in left.items() if now.get(layer_id) == subset]
 
     def beside(self) -> bool:
         """FILTERING is beside EXPLORING in the dock, its rows lent or not (edited, shown in a panel of widgets): its

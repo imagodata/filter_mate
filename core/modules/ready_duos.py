@@ -72,9 +72,12 @@ CARDS, NEARBY, WITHIN = "{}: cards", "{} nearby", "Within {} m"
 SAID = {"pick": "choice", "stat": "figures", "compare": "comparison", "record": "card", "results": "results",
         "spatial": "distance"}
 # The forms the panels of an offer take (asked on 18/12/2026: « top and bottom, or duo, or single »): the two panels
-# that open and filter together, the same two each chosen on its own, or their widgets in one panel.
-DUO, APART, SINGLE = "duo", "apart", "single"
-FORMS = (DUO, APART, SINGLE)
+# that open and filter together, the same two each chosen on its own, or their widgets in one panel. And the upper
+# panel alone above FILTERING, which filters the layers around in the place of the lower one (asked on 20/12/2026:
+# « filtering doit venir souvent avec des pannels optimisé spé widgets (mode exploring en haut), donc faciliter duo
+# avec filtering en bas »): only for a duo FILTERING can stand for (``native_filter``).
+DUO, APART, SINGLE, ABOVE = "duo", "apart", "single", "above"
+FORMS = (DUO, APART, SINGLE, ABOVE)
 
 Widget = Dict[str, Any]
 Words = Callable[[str], str]
@@ -102,6 +105,22 @@ class Duo:
     def said(self, words: Words = str) -> Tuple[str, str]:
         """What stands above, and below, in a few words: « Choice, figures », « type, open »."""
         return _parts(self.above, words), _parts(self.below, words)
+
+
+def native_filter(duo: Duo) -> Optional[Dict[str, Any]]:
+    """What FILTERING does in the place of the lower panel of ``duo``, once its upper panel stands above FILTERING:
+    ``{"layer", "targets", "predicates", "metres"}``, the layer chosen in above, the layers filtered around what is
+    chosen, by which relations and how far. None when the lower panel does what FILTERING does not: a key followed,
+    or a filter from another layer than the one chosen in above."""
+    chosen = {widget.get("layer") for widget in duo.above}
+    for widget in duo.below:
+        if widget.get("kind") != "spatial" or not widget.get("targets") or chosen != {widget.get("layer")}:
+            continue
+        settings = widget.get("settings") or {}
+        return dict(layer=widget["layer"], targets=list(widget["targets"]),
+                    predicates=list(settings.get("geometric_predicates") or ["Intersect"]),
+                    metres=float(settings.get("buffer_value") or 0.0))
+    return None
 
 
 @dataclass(frozen=True)

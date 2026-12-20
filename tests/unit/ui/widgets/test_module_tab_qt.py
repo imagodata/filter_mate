@@ -828,7 +828,11 @@ class Sections:
         self.top_rail = types.SimpleNamespace(sections=lambda: [], set_sections=Mock())
         self.bottom_rail = types.SimpleNamespace(sections=lambda: [], set_sections=Mock(),
                                                 add_action=lambda text, tip: QtWidgets.QPushButton(text))
-        self.open_section, self.set_duos, self.pair = Mock(), Mock(), Mock()
+        self.open_section, self.set_duos, self.pair, self.halves_changed = Mock(), Mock(), Mock(), Mock()
+        self.shown = {}
+
+    def section_shown(self, key):
+        return self.shown.get(key, True)
 
     def add_section(self, section, page):
         registry.REGISTRY.add(section)
@@ -842,6 +846,30 @@ class Sections:
         registry.REGISTRY.remove(key)
 
     def refresh_rails(self):
+        pass
+
+
+class View:
+    """The row of tabs and the band as the controller reads them: a dock that has its row (``on``), where a panel
+    can stand above FILTERING. Nothing else differs from a dock without it."""
+    on, apart, band, criteria = True, False, None, None
+
+    def served(self):
+        return []
+
+    def under_agent(self):
+        return False
+
+    def explorer(self):
+        return ""
+
+    def showing(self):
+        return []
+
+    def said(self):
+        return []
+
+    def update_criteria(self):
         pass
 
 

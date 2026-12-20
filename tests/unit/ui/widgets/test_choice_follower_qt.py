@@ -121,6 +121,8 @@ def scene(real_qt, monkeypatch):  # noqa: F811
         def modules(self):
             return [{"id": "m1", "rows": []}, {"id": "m9", "auto": True, "rows": []}]
     panels = Panels()
+    criteria = {}  # {panel: the criteria it holds}, as PanelCriteria.every: none once Undo or « Clear » took them back
+    panels._view = SimpleNamespace(criteria=SimpleNamespace(every=lambda: criteria))
     made = follower.ChoiceFollower(panels)
 
     def choose(layer_id, *selected, host="module_m1"):
@@ -133,7 +135,7 @@ def scene(real_qt, monkeypatch):  # noqa: F811
         made._follow()
         return dock.said()
     yield SimpleNamespace(dock=dock, panels=panels, layers=layers, shown=shown, follower=made, choose=choose,
-                          chosen=chosen)
+                          chosen=chosen, criteria=criteria)
     made.forget()
     _APP.processEvents()
 
@@ -291,3 +293,174 @@ def test_nothing_follows_once_the_project_or_the_plugin_went(scene):
     assert scene.choose("L", 3) == []
     scene.panels._closed, scene.dock.iface = False, SimpleNamespace()
     assert scene.choose("L", 3) == []
+
+
+class _Signal:
+    """``selectionChanged`` of a layer, for the follower to hear."""
+
+    def __init__(self):
+        self.heard = []
+
+    def connect(self, slot):
+        self.heard.append(slot)
+
+    def disconnect(self, slot):
+        self.heard.remove(slot)
+
+    def emit(self):
+        for slot in list(self.heard):
+            slot()
+
+
+def test_a_choice_no_longer_selected_is_taken_back_from_exploring(scene):
+    """Undo, Unfilter or « Clear » empty the selection without a choice in a widget: EXPLORING held the features of
+    before, the band said « nothing chosen » and Filter filtered by them (seen on 20/12/2026)."""
+    layer, follower = scene.layers["L"], scene.follower
+    layer.selectionChanged = _Signal()
+    scene.choose("L", 3, 4)
+    assert layer.selectionChanged.heard, "the layer handed over is followed"
+    layer.selected = [3]
+    layer.selectionChanged.emit()
+    assert not follower._back.isActive(), "still chosen: nothing to take back"
+    layer.selected = []
+    layer.selectionChanged.emit()
+    assert follower._back.isActive() and scene.dock.said() == []
+    follower._back.stop()
+    follower._take_back()
+    assert scene.dock.said() == [("exploring", "L", [], "multiple_selection")]
+    assert not layer.selectionChanged.heard, "taken back: followed no more"
+    layer.selectionChanged.emit()
+    assert not follower._back.isActive()
+
+
+def test_what_is_chosen_again_meanwhile_or_shown_elsewhere_is_not_taken_back(scene):
+    layer, follower = scene.layers["L"], scene.follower
+    layer.selectionChanged = _Signal()
+    scene.choose("L", 3)
+    layer.selected = []
+    layer.selectionChanged.emit()
+    follower._back.stop()
+    layer.selected = [7]  # a filter that selects again what it kept
+    follower._take_back()
+    assert scene.dock.said() == []
+    layer.selected = []
+    scene.dock.current_layer = scene.layers["away"]  # the user went to another layer in EXPLORING
+    follower._take_back()
+    assert scene.dock.said() == []
+
+
+def test_a_filter_under_way_is_waited_for_before_the_choice_is_taken_back(scene):
+    layer, follower = scene.layers["L"], scene.follower
+    layer.selectionChanged = _Signal()
+    scene.choose("L", 3)
+    layer.selected = []
+    scene.dock._filtering_in_progress = True
+    follower._take_back()
+    assert scene.dock.said() == [] and follower._back.isActive()
+    follower._back.stop()
+    scene.dock._filtering_in_progress = False
+    follower._take_back()
+    assert scene.dock.said() == [("exploring", "L", [], "multiple_selection")]
+
+
+def test_a_selection_that_filter_spent_is_not_a_choice_taken_back(scene):
+    """The task of Filter removes the selection of the layers of some providers, the user may empty the map: the
+    panel still holds its criterion, EXPLORING keeps what it was handed and Filter filters by it again."""
+    layer, follower = scene.layers["L"], scene.follower
+    layer.selectionChanged = _Signal()
+    scene.choose("L", 3)
+    scene.criteria["module_m1"] = ["cafe"]
+    layer.selected = []
+    layer.selectionChanged.emit()
+    follower._back.stop()
+    follower._take_back()
+    assert scene.dock.said() == [] and layer.selectionChanged.heard, "still handed over, still followed"
+    scene.criteria.clear()  # Undo, Unfilter or « Clear » since: nothing is chosen in the panels
+    layer.selectionChanged.emit()
+    follower._back.stop()
+    follower._take_back()
+    assert scene.dock.said() == [("exploring", "L", [], "multiple_selection")]
+
+
+def test_a_choice_on_its_way_is_followed_before_anything_is_taken_back(scene):
+    layer, follower = scene.layers["L"], scene.follower
+    layer.selectionChanged = _Signal()
+    scene.choose("L", 3)
+    layer.selected = []
+    follower.chosen("module_m1", "L")  # chosen again in a widget, not followed yet
+    follower._take_back()
+    assert scene.dock.said() == [] and follower._back.isActive(), "asked again once the choice is followed"
+    follower._back.stop()
+    follower._timer.stop()
+    del scene.panels._view  # the panels cannot be read: nothing is taken back
+    follower._take_back()
+    assert scene.dock.said() == []
+
+
+def test_a_choice_that_waits_out_of_view_does_not_hold_the_take_back_for_ever(scene):
+    """Review of 20/12/2026: a layer owed to EXPLORING while neither it nor FILTERING shows stayed owed, and what was
+    taken back was asked again every 400 ms for ten minutes."""
+    layer, follower = scene.layers["L"], scene.follower
+    layer.selectionChanged = _Signal()
+    scene.choose("L", 3)
+    scene.shown.clear()
+    scene.choose("V", 2)  # owed: nothing takes it out of view
+    assert follower._owed == "V"
+    scene.dock.active = layer
+    layer.selected = []
+    follower._take_back()
+    assert not follower._back.isActive()
+    assert scene.dock.said() == [("exploring", "L", [], "multiple_selection")]
+
+
+def test_what_another_panel_chooses_does_not_keep_a_choice_that_went(scene):
+    """Review of 20/12/2026: a criterion in any panel of the project kept what was handed over from this one."""
+    layer, follower = scene.layers["L"], scene.follower
+    layer.selectionChanged = _Signal()
+    scene.choose("L", 3)
+    scene.criteria["module_m2"] = ["museum"]  # chosen in another panel, on another layer
+    layer.selected = []
+    follower._take_back()
+    assert scene.dock.said() == [("exploring", "L", [], "multiple_selection")]
+
+
+def test_the_layer_of_a_panel_above_filtering_leads_without_what_is_selected_on_the_map(scene):
+    """Review of 20/12/2026: the first widget of a panel above FILTERING handed over what happened to be selected in
+    its layer as a choice. The band said nothing chosen, and Filter filtered by it."""
+    layer, follower = scene.layers["L"], scene.follower
+    layer.selectionChanged = _Signal()
+    layer.selected = [3, 4]  # selected on the map before, by the tools of QGIS
+    follower.leads("module_m1", "L")
+    assert follower._timer.isActive()
+    follower._timer.stop()
+    follower._follow()
+    assert scene.dock.said() == ["disconnect", ("active", "L"), "connect", ("layer", "L")]
+    assert follower._given == "" and not layer.selectionChanged.heard, "nothing handed over, nothing to take back"
+    assert layer.selected == [3, 4], "the selection of the map is left as it is"
+    # The panel holds a criterion (it opens above FILTERING with a choice made before): what is chosen is handed over
+    scene.dock.current_layer = scene.layers["away"]
+    scene.criteria["module_m1"] = ["cafe"]
+    follower.leads("module_m1", "L")
+    follower._timer.stop()
+    follower._follow()
+    assert scene.dock.said() == [("layer", "L"), ("exploring", "L", [3, 4], "multiple_selection")]
+    assert follower._given == "L"
+
+
+def test_a_choice_says_more_than_the_layer_of_the_panel(scene):
+    """A choice on its way is not replaced by the layer a panel asks for, and one made after it is a choice."""
+    follower = scene.follower
+    follower.chosen("module_m1", "L")
+    follower.leads("module_m2", "V")
+    assert follower._asked == ("module_m1", "L") and not follower._bare
+    follower._timer.stop()
+    follower.leads("module_m2", "V")
+    assert follower._asked == ("module_m2", "V") and follower._bare
+    follower.leads("module_m1", "L")  # the layer of another panel asked for meanwhile: the last one leads
+    assert follower._asked == ("module_m1", "L") and follower._bare
+    scene.layers["L"].selected = [3]
+    follower.chosen("module_m1", "L")
+    assert not follower._bare
+    follower._timer.stop()
+    follower._follow()
+    assert scene.dock.said()[-1] == ("exploring", "L", [3], "single_selection")

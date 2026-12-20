@@ -3045,6 +3045,11 @@ class SectionPanels:
                 runs[command] = lambda name, cmd=command: modules.menu_command(name[len("module_"):], cmd)
         from qgis.PyQt.QtCore import QCoreApplication
         menu = QMenu(parent)
+        if section is not None and section.custom and modules is not None \
+                and not (editor is not None and editor.is_editing(key)):
+            # First, what a panel of widgets is most often wanted for: above FILTERING, in the place of EXPLORING
+            if modules.fill_above_filtering(menu, key[len("module_"):]) is not None:
+                menu.addSeparator()
         if editor is not None and (key in editor.hosts or key == "exploring"):
             if editor.is_editing(key):
                 for label, name, callback in (("Done", "done", editor.finish),

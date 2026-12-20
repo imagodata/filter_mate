@@ -1003,3 +1003,29 @@ def test_the_cross_of_a_layer_in_the_list_of_the_band_unfilters_it_alone(duo, to
     assert asked == [], "a layer the band does not count is left alone"
     told.unfilter_layer(KEYS, "L")
     assert asked == [["L"]]
+
+
+def test_the_band_of_a_panel_above_filtering_counts_only_what_filter_left_from_its_layer():
+    """Review of 20/12/2026: any filter of a layer to filter was counted and freed by the band, whoever set it, and
+    whatever layer was the source since."""
+    below = importlib.import_module(PKG + ".ui.controllers.panel_criteria").PanelCriteria._below
+    layers = {"R": "roads", "B": "buildings"}
+    view = types.SimpleNamespace(explorer=lambda: "module_m1")
+    native = types.SimpleNamespace(under_panel=lambda: True, left_filtered=lambda: ["R", "B", "gone"],
+                                   _sections=types.SimpleNamespace(view=view))
+    dock = types.SimpleNamespace(_fm_native=native, current_layer=types.SimpleNamespace(id=lambda: "A"))
+    panels = types.SimpleNamespace(
+        _dock=dock, _project=types.SimpleNamespace(mapLayer=layers.get),
+        _facets=types.SimpleNamespace(known=lambda key: None),
+        modules=lambda: [dict(id="m1", rows=[dict(layer_id="A")]), dict(id="m2", rows=[dict(layer_id="Z")])])
+    criteria = types.SimpleNamespace(_panels=panels)
+    assert below(criteria, ["module_m1"]) == ["roads", "buildings"], "a layer gone meanwhile is not said"
+    assert below(criteria, ["module_m2"]) == [], "another panel than the one above FILTERING"
+    dock.current_layer = types.SimpleNamespace(id=lambda: "Z")  # the source is a layer the panel does not read
+    assert below(criteria, ["module_m1"]) == []
+    panels._facets = types.SimpleNamespace(known=lambda key: types.SimpleNamespace(layers=["Z"]))
+    assert below(criteria, ["module_m1"]) == ["roads", "buildings"], "a table of the panel leads to that layer"
+    native.under_panel = lambda: False  # EXPLORING is back above FILTERING
+    assert below(criteria, ["module_m1"]) == []
+    dock._fm_native = None
+    assert below(criteria, ["module_m1"]) == []

@@ -178,6 +178,7 @@ class _Sentence(QLabel):
 class CriteriaBand(QFrame):
     dropped = pyqtSignal(str, str)  # the cross of a criterion: (panel, widget)
     cleared = pyqtSignal()
+    tried = pyqtSignal(float)  # the link « try 150 m »: the distance, in metres
 
     def __init__(self, parent: Any = None) -> None:
         super().__init__(parent)
@@ -249,6 +250,15 @@ class CriteriaBand(QFrame):
         self.matching.setTextFormat(Qt.TextFormat.PlainText)
         self.matching.hide()
         said.addWidget(self.matching)
+        # « try 150 m »: nothing matches without a distance, the one the data suggest is one click away
+        self.nearer = QPushButton(self)
+        self.nearer.setObjectName("pushButton_criteria_nearer")
+        self.nearer.setProperty("fm_criterion", "true")
+        self.nearer.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.nearer.clicked.connect(lambda _checked=False: self._try())
+        self.nearer.hide()
+        self._metres: Optional[float] = None
+        said.addWidget(self.nearer)
         column.addLayout(said)
         # The relation and the distance of FILTERING, while a panel stands above it in the place of EXPLORING
         # (ui/layout/native_duo.py, ``_panel_band``): as in the band of EXPLORING, lent and given back
@@ -479,6 +489,7 @@ class CriteriaBand(QFrame):
             chip.setEnabled(not busy)
         self._clear.setEnabled(not busy)
         self._own.setEnabled(not busy)
+        self.nearer.setEnabled(not busy)
         # Nothing counted while a layer is filtered (a point cloud, a service): not « everything is shown »
         whole = said_text(figures)
         layers = figures.layers if isinstance(figures, Said) else ()
@@ -492,15 +503,32 @@ class CriteriaBand(QFrame):
         self.others.setEnabled(not busy)
         return self._take_height() or before is None or grown
 
-    def set_matching(self, text: str, tip: str = "") -> None:
+    def set_matching(self, text: str, tip: str = "", metres: Optional[float] = None) -> None:
         """``text``: « 484 matching », what the choice of the panel keeps in the layers to filter of FILTERING, then
-        « 484 kept » once filtered (``NativeDuo.matching``); "" for none. ``tip``: what each layer would show."""
-        if (text, tip) == (self.matching.text(), self.matching.toolTip()):
+        « 484 kept » once filtered (``NativeDuo.matching``); "" for none. ``tip``: what each layer would show.
+        ``metres``: the distance to try when nothing matches without one (``NativeDuo.nearer``), a link after the
+        number; None for none."""
+        metres = metres if text and metres and metres > 0 else None
+        if (text, tip, metres) == (self.matching.text(), self.matching.toolTip(), self._metres):
             return
         self.matching.setText(text)
         for part in (self.arrow, self.matching):
             part.setToolTip(tip)
             part.setVisible(bool(text))
+        self._metres = metres
+        if metres is not None:
+            said = f"{metres:g}"
+            # the fields of the catalogues are checked (tests/unit/test_i18n_runtime_contexts.py)
+            self.nearer.setText(_tr("try {metres} m").format(metres=said))
+            self.nearer.setToolTip(
+                _tr("Nothing matches without a distance. Set it to {metres} m, about twice the distance between the "
+                    "features of the layer.").format(metres=said))
+            self.nearer.setAccessibleName(self.nearer.toolTip())
+        self.nearer.setVisible(metres is not None)
+
+    def _try(self) -> None:
+        if self._metres is not None:
+            self.tried.emit(float(self._metres))
 
     def _show_layers(self) -> None:
         """The list of the layers counted under the link, each with its verb, a cross on each the band can unfilter."""

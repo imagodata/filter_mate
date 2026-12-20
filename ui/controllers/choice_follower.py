@@ -32,6 +32,7 @@ logger = logging.getLogger("FilterMate.Modules")
 FOLLOW_MS = 200  # several values ticked in a row are followed once
 AGAIN_MS = 400  # a filter runs, or a layer is being changed: asked again a moment later
 MOST_AGAIN = 50
+MOST_BACK = 1500  # ten minutes: Undo or Unfilter of a large layer is over long after the selection went
 MOST_KEPT = 200  # the features a filter of a panel leaves that EXPLORING takes as chosen; beyond, it shows the layer
 TREE = ["QGIS", "LAYER_TREE_VIEW"]
 
@@ -54,8 +55,12 @@ class ChoiceFollower(QObject):
         self._host = ""  # the panel it was chosen in
         self._given = ""  # the layer whose choice they hold: taken back in the panel, it is taken back there
         self._tries = 0
-        self._timer, self._again = QTimer(self), QTimer(self)
-        for timer, delay, run in ((self._timer, FOLLOW_MS, self._follow), (self._again, AGAIN_MS, self.look)):
+        self._bare = False  # the layer of a panel is asked for, nothing was chosen in it (``leads``)
+        self._watched: Any = None  # the layer of ``_given``, whose selection is followed until it is taken back
+        self._back_tries = 0
+        self._timer, self._again, self._back = QTimer(self), QTimer(self), QTimer(self)
+        for timer, delay, run in ((self._timer, FOLLOW_MS, self._follow), (self._again, AGAIN_MS, self.look),
+                                  (self._back, AGAIN_MS, self._take_back)):
             timer.setSingleShot(True)
             timer.setInterval(delay)
             timer.timeout.connect(run)
@@ -64,11 +69,90 @@ class ChoiceFollower(QObject):
         """Another project, or the plugin unloads."""
         self._timer.stop()
         self._again.stop()
-        self._asked, self._owed, self._host, self._given = ("", ""), "", "", ""
+        self._back.stop()
+        self._watch(None)
+        self._asked, self._owed, self._host, self._given, self._bare = ("", ""), "", "", "", False
+
+    # --- what was handed over and is chosen no more ---------------------------------------------
+
+    def _watch(self, layer: Any) -> None:
+        """The selection of ``layer`` is followed (None: of none): the one EXPLORING and FILTERING hold a choice of."""
+        if self._watched is layer:
+            return
+        if self._watched is not None:
+            try:
+                self._watched.selectionChanged.disconnect(self._selection_changed)
+            except (RuntimeError, TypeError):  # removed since, or never connected
+                pass
+        self._watched = None
+        if layer is not None and hasattr(layer, "selectionChanged"):
+            layer.selectionChanged.connect(self._selection_changed)
+            self._watched = layer
+
+    def _selection_changed(self, *_args: Any) -> None:
+        """Nothing is selected any more in the layer handed over, by another way than a choice in a widget (Undo,
+        Unfilter, « Clear »): EXPLORING held the features of before, the band said « nothing chosen » and Filter
+        filtered by them all the same (seen on 20/12/2026). A choice in a widget is followed as before."""
+        try:
+            if self._watched is not None and not self._watched.selectedFeatureCount():
+                self._back_tries = 0
+                self._back.start()
+        except RuntimeError:  # removed since
+            self._watched = None
+
+    def _chosen_here(self) -> Optional[bool]:
+        """The panel the choice was made in still holds a criterion: what was chosen is chosen. The selection went
+        all the same when Filter spent it (its task removes it from the layers of some providers), when the user
+        emptied the list of EXPLORING or the selection of the map: EXPLORING keeps what it was handed, and Filter
+        filters by it again, with another distance. That panel, not any panel of the project: what another one
+        chooses on another layer says nothing of this one (review of 20/12/2026). None when it cannot be told."""
+        criteria = getattr(getattr(self._panels, "_view", None), "criteria", None)
+        if criteria is None or not self._host:
+            return None
+        try:
+            return bool(criteria.every().get(self._host))
+        except Exception:  # noqa: BLE001 - a panel that cannot be read
+            logger.debug("The criteria of the panel were not read", exc_info=True)
+            return None
+
+    def _take_back(self) -> None:
+        dock, layer = self._dock, self._watched
+        try:
+            if layer is None or self._panels._closed or not self._given or layer.id() != self._given:
+                return
+            if layer.selectedFeatureCount():
+                return  # chosen again since: followed as a choice
+            panels = self._panels
+            if self._timer.isActive() or self._again.isActive() or panels.working() \
+                    or getattr(panels, "_auto", None) or any(getattr(dock, name, False) is True for name in (
+                        "_filtering_in_progress", "_plugin_busy", "_updating_current_layer")):
+                # A choice on its way, an Undo that runs, a layer being changed: asked again once it is over, the
+                # panels say then what is left
+                self._back_tries += 1
+                if self._back_tries < MOST_BACK:
+                    self._back.start()
+                return
+            if _id(dock.current_layer) != self._given:
+                return  # EXPLORING shows another layer: what it holds is not from here
+            if self._chosen_here() is not False:
+                return  # still chosen in its panel, or it cannot be told: nothing is taken back
+            self._hand_over(layer)
+        except (RuntimeError, AttributeError, TypeError):
+            logger.debug("EXPLORING did not take back what was chosen", exc_info=True)
 
     def chosen(self, host_id: str, layer_id: str) -> None:
         """The user chose something in a widget of ``host_id`` that reads ``layer_id``."""
-        self._asked = (host_id, layer_id)
+        self._asked, self._bare = (host_id, layer_id), False
+        self._timer.start()
+
+    def leads(self, host_id: str, layer_id: str) -> None:
+        """The panel ``host_id`` stands above FILTERING and reads ``layer_id``: that layer is the active one and the
+        source of FILTERING before anything is chosen there. The layer only: what happens to be selected in it on the
+        map was not chosen in the panel, and EXPLORING does not take it as a choice (review of 20/12/2026: the band
+        said nothing chosen, and Filter filtered by it). A choice on its way says more: it is not replaced."""
+        if self._timer.isActive() and not self._bare:
+            return
+        self._asked, self._bare = (host_id, layer_id), True
         self._timer.start()
 
     def _layer(self, host_id: str, layer_id: str) -> Optional[Any]:
@@ -136,7 +220,8 @@ class ChoiceFollower(QObject):
                     self._again.start()
                 return
             self._owed = ""
-            self._hand_over(layer)
+            bare, self._bare = self._bare, False
+            self._hand_over(layer, bare)
         except (RuntimeError, AttributeError, TypeError):
             logger.debug("EXPLORING did not take what was chosen", exc_info=True)
 
@@ -164,7 +249,10 @@ class ChoiceFollower(QObject):
             return []
         return found if len(found) <= MOST_KEPT else []
 
-    def _hand_over(self, layer: Any) -> None:
+    def _hand_over(self, layer: Any, bare: bool = False) -> None:
+        """EXPLORING and FILTERING take ``layer`` and what is chosen in it. ``bare``: the layer was asked for by the
+        panel that stands above FILTERING (``leads``), and its selection is handed over only if that panel chose
+        something."""
         from .selection_modes import group_for_count, select_quietly
         dock = self._dock
         features = isinstance(layer, QgsVectorLayer)
@@ -173,6 +261,8 @@ class ChoiceFollower(QObject):
             dock.current_layer_changed(layer, manual_change=True)
             if _id(dock.current_layer) != layer.id():
                 return  # a layer FilterMate does not filter
+        if bare and not self._chosen_here():
+            return  # the layer was asked for, nothing was chosen in the panel: its selection is not handed over
         # Nothing selected: the panel may have filtered the layer by what was chosen instead
         kept = self._kept(layer) if features and not ids else []
         count = len(kept) or len(ids)
@@ -193,6 +283,7 @@ class ChoiceFollower(QObject):
         else:
             explorer._sync_widgets_from_qgis_selection(group=group)
         self._given = layer.id() if count else ""
+        self._watch(layer if count and features else None)
         extras = getattr(dock, "_fm_native", None)
         if extras is not None:
             extras.sync()  # its card and the band say it
