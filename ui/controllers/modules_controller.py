@@ -717,11 +717,13 @@ class ModulesController(QObject):
                 sections.add_section(Section(key, module["title"], module["icon"], module["place"], custom=True), tab)
                 self._driver.add_host(tab)
             elif self._rendered.get(module_id) != module:
+                heights = row_shape.only_heights(self._rendered.get(module_id), module)
                 tab.set_module(module)
                 section = REGISTRY.get(key)
                 if (section.title, section.stack, section.icon) != (module["title"], module["place"], module["icon"]):
                     sections.change_section(key, title=module["title"], stack=module["place"], icon=module["icon"])
-                self._driver.refresh(key)
+                if not heights:  # a widget given a height in a layout session draws taller: nothing to read again
+                    self._driver.refresh(key)
             self._rendered[module_id] = model._copy(module)
         sections.set_duos(pairs, explorers)  # each chip names the other panel: known now, under the titles of now
         self._driver.set_mates(self._duos.mates(modules))
@@ -758,7 +760,7 @@ class ModulesController(QObject):
             return
         self._read_once = None  # what is said from here on is what is saved
         if self._feedback is not None and not getattr(self, "_saving_result", False):
-            raise model.ModuleError("Wait for the filtering operation of this panel to finish.")
+            raise model.ModuleError(_tr("Wait for the filtering operation of this panel to finish."))
         if not store.writable():
             raise model.ModuleError(_tr("This project uses a newer custom panel format."))
         previous = {module["id"]: module for module in self.modules()}
@@ -1374,7 +1376,10 @@ class ModulesController(QObject):
 
     def move(self, module_id, place):
         editor = getattr(self._dock, "_fm_layout_editor", None)
-        if editor is not None and next(item for item in self.modules() if item["id"] == module_id).get("place") != place:
+        module = next((item for item in self.modules() if item["id"] == module_id), None)
+        if module is None:
+            raise model.ModuleError(_tr("This panel no longer exists."))
+        if editor is not None and module.get("place") != place:
             editor.links_change(module_id)  # the other stack parts its duo: the session of the duo ends first
         self.save(model.changed_module(self.modules(), module_id, place=place))
 
@@ -1410,7 +1415,7 @@ class ModulesController(QObject):
             return True
         try:
             if self.working():
-                raise model.ModuleError("Wait for the filtering operation of this panel to finish.")
+                raise model.ModuleError(_tr("Wait for the filtering operation of this panel to finish."))
             wanted = model.with_duo(modules, module_id, mate_id)
             left = self._zone_left(modules, wanted)
             if left is not None:
@@ -1613,7 +1618,9 @@ class ModulesController(QObject):
         edited = (editor is not None and editor.editing and editor.editing_host is not None
                   and editor.is_editing(model.section_key(module_id)))
         if not module.get("applied") and edited:
-            editor.finish()  # its own deletion, asked by the user: no warning that the panel went
+            # Its own deletion, asked by the user: no warning that the panel went. The session of its duo ends as by
+            # Done, and says so: what was done in the other half is kept.
+            editor.finish(say=bool(editor.edited_duo()), leaving=model.section_key(module_id))
         if module.get("applied"):
             from ...adapters.modules import runner
             editor = getattr(self._dock, "_fm_layout_editor", None)
@@ -1628,7 +1635,8 @@ class ModulesController(QObject):
                 refusal = runner.unfilter_refusal(module, self._project)
                 if refusal:
                     raise model.ModuleError(self._words(refusal))
-                editor.finish()  # always ends; a layout not saved is said with Retry
+                # Always ends; a layout not saved is said with Retry
+                editor.finish(say=bool(editor.edited_duo()), leaving=model.section_key(module_id))
                 module = next(item for item in self.modules() if item["id"] == module_id)
             self.leave_preview(module_id)
             result = runner.unfilter(module)

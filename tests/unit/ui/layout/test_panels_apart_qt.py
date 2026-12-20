@@ -411,24 +411,57 @@ def test_nothing_is_linked_while_the_layout_is_edited(dock, linking, monkeypatch
     assert dock.view.apart and linking.asked == [] and dock.shown() == (A, D)
 
 
-def test_the_tabs_stay_in_place_during_the_session_of_a_panel(dock, monkeypatch):
-    """The session of a panel or of a duo: a tab dragged elsewhere is said to wait (asked on 18/12/2026); the session
-    of every panel arranges them too."""
+def test_the_chain_says_the_session_as_soon_as_it_begins_and_ends(dock, linking):
+    words = "Finish editing the layout to link or part the panels."
+    dock.sections.set_duos({A: B})
+    dock.open(A, D)
+    assert dock.view.chain.toolTip() != words
+    editor = dock.sections._dock._fm_layout_editor = types.SimpleNamespace(
+        editing=True, host_of=lambda _row: None, name_rows=lambda: None, sections_changed=lambda: None,
+        sync=lambda: None)
+    dock.view.editing_changed()  # what the layout editor calls at each start and end (LayoutEditor._links_follow)
+    assert dock.view.chain.toolTip() == words
+    editor.editing = False
+    dock.view.editing_changed()
+    assert dock.view.chain.toolTip() != words
+
+
+def test_the_tabs_of_the_duo_being_edited_stay_in_place(dock, monkeypatch):
+    """The session of a duo: a tab of its panels dragged elsewhere, or out of the dock, is said to wait (asked on
+    18/12/2026); the other tabs go, and every tab during the session of one panel, as before."""
+    words = "Finish editing the layout to move the tabs."
     dock.sections.set_duos({A: B})
     dock.open(A, B)
     editor = dock.sections._dock._fm_layout_editor = types.SimpleNamespace(
-        editing=True, editing_host=A, host_of=lambda _row: None, name_rows=lambda: None, sections_changed=lambda: None,
-        sync=lambda: None)
+        editing=True, editing_host=A, edited_duo=lambda: (A, B), host_of=lambda _row: None, name_rows=lambda: None,
+        sections_changed=lambda: None, sync=lambda: None)
     said = []
     monkeypatch.setattr(dock.view, "_say_editing", said.append)
     rails = dock.sections.top_rail.sections(), dock.sections.bottom_rail.sections()
-    dock.view._on_moved([C, 0])
-    assert said == ["Finish editing the layout to move the tabs."]
+    dock.view._on_moved([A, 2])
+    dock.view._on_dropped_out(A, None)
+    assert said == [words, words] and A not in dock.sections.detached
     assert (dock.sections.top_rail.sections(), dock.sections.bottom_rail.sections()) == rails
-    editor.editing_host = None
-    dock.view._on_moved([C, 0])
-    assert said == ["Finish editing the layout to move the tabs."] and dock.sections.top_rail.sections() != rails[0]
+    dock.view._on_moved([C, 0])  # not one of the duo
+    moved = dock.sections.top_rail.sections()
+    assert said == [words, words] and moved != rails[0]
+    editor.edited_duo = lambda: ()  # the session of one panel
+    dock.view._on_moved([A, 0])
+    assert said == [words, words] and dock.sections.top_rail.sections() != moved
 
+
+
+def test_a_chip_of_the_duo_being_edited_dropped_on_a_rail_of_the_dock_stays_apart(dock, monkeypatch):
+    """The rails of the dock itself (the row of tabs off) wait as the row of tabs does, before the chip changes stack."""
+    dock.sections._dock._fm_layout_editor = types.SimpleNamespace(
+        editing=True, editing_host=A, edited_duo=lambda: (A, B), host_of=lambda _row: None, name_rows=lambda: None,
+        sections_changed=lambda: None, sync=lambda: None)
+    said, came = [], []
+    monkeypatch.setattr(dock.view, "_say_editing", said.append)
+    monkeypatch.setattr(dock.sections, "on_dropped", lambda key, _index: came.append(key))
+    dock.sections._on_dropped_in(B, 0, "bottom")
+    dock.sections._on_dropped_in(C, 0, "top")  # not one of the duo: it comes back
+    assert said == ["Finish editing the layout to move the tabs."] and came == [C]
 
 def test_the_panels_that_work_together_are_told_again_once_linked_above_filtering(dock, linking):
     dock.open(A)

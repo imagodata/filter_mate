@@ -15975,6 +15975,36 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
         <translation>“{panel}” กรอง “{field}” ของเลเยอร์นี้อยู่แล้ว: วิดเจ็ตจะอยู่ที่เดิม</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2757"/>
+        <source>Another widget of this panel filters “{field}” already.</source>
+        <translation>วิดเจ็ตอื่นในแผงนี้กรอง “{field}” อยู่แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2772"/>
+        <source>“{field}” has no numbers to choose from: a range needs them.</source>
+        <translation>“{field}” ไม่มีตัวเลขให้เลือก: ช่วงค่าต้องใช้ตัวเลข</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2774"/>
+        <source>Every feature has the same “{field}”: a range would have nothing to choose.</source>
+        <translation>ฟีเจอร์ทั้งหมดมี “{field}” เหมือนกัน: ช่วงค่าจะไม่มีอะไรให้เลือก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2840"/>
+        <source>“{name}” cannot become “{type}” here.</source>
+        <translation>“{name}” เปลี่ยนเป็น “{type}” ที่นี่ไม่ได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2463"/>
+        <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
+        <translation>ทำการตั้งค่าของวิดเจ็ตนี้ให้ครบหรือคืนค่าก่อน: วิดเจ็ตจะอยู่ในแผงเดิม</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>ไม่สามารถบันทึกการตั้งค่าของวิดเจ็ตนี้ในโครงการนี้ได้ วิดเจ็ตจะอยู่ในแผงเดิม</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16895,6 +16925,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="1505"/>
         <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
         <translation>ทุกตัวเลือกจะกรองทันที โดยไม่ต้องกดปุ่ม กรอง: ในแผงต่าง ๆ และใน EXPLORING ขณะที่ FILTERING อยู่ข้างกัน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1337"/>
+        <source>This panel no longer exists.</source>
+        <translation>แผงนี้ไม่มีอยู่แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>รอให้การกรองของแผงนี้เสร็จสิ้น</translation>
     </message>
 </context>
 <context>

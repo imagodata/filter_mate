@@ -68,6 +68,54 @@ def test_a_widget_made_another_type_keeps_its_layer_field_and_name():
     assert row_shape.described(chart, "range") == dict(layer="L", field="kind", title="Kind", kind="range")
 
 
+def test_a_widget_made_another_type_reads_the_layer_found_by_its_name():
+    assert row_shape.described(row(kind="values"), "bars", layer="L2")["layer"] == "L2"  # its own id is stale
+    assert row_shape.described(row(kind="values"), "bars")["layer"] == "L"
+
+
+def test_a_card_of_lists_is_left_by_what_enters_its_lists_from_an_end():
+    district = row(id="m.w1", kind="pick", key="kind", card="Where")
+    place = row(id="m.w2", kind="pick", key="kind", card="Where")
+    shops = row(id="m.w3", kind="values", card="Where")
+    lists = [district, place, shops]
+    assert "card" not in row_shape.described(shops, "pick", rows=lists)  # it would choose under « place »
+    assert row_shape.described(shops, "bars", rows=lists)["card"] == "Where"  # no list: it stays in its card
+    first = [dict(shops, id="m.w0"), district, place]
+    assert "card" not in row_shape.described(first[0], "pick", rows=first)  # « district » would choose under it
+    alone = [row(id="m.w4", kind="pick", key="kind", card="Shops"), row(id="m.w5", kind="values", card="Shops")]
+    assert row_shape.described(alone[0], "values", rows=alone)["card"] == "Shops"  # no other list in its card
+    facts = [row(id="m.w6", kind="values", card="Facts"), row(id="m.w7", kind="range", card="Facts")]
+    assert row_shape.described(facts[0], "pick", rows=facts)["card"] == "Facts"  # the only list of its card
+
+
+def changed(rows, row_id, to):
+    """``rows`` with ``row_id`` made a widget of type ``to``, as « Change to » saves it."""
+    return [dict({key: value for key, value in other.items() if key != "card"},
+                 **row_shape.described(other, to, rows=rows)) if other["id"] == row_id else other for other in rows]
+
+
+@pytest.mark.parametrize("middle, to", [("pick", "values"), ("values", "pick")])
+def test_a_widget_in_the_middle_of_a_card_of_lists_keeps_the_card_whole(middle, to):
+    from core.modules import choosers
+    rows = [row(id="m.1", kind="pick", key="kind", card="Choose"), row(id="m.2", kind=middle, card="Choose"),
+            row(id="m.3", kind="pick", key="kind", card="Choose")]
+    if middle == "pick":
+        rows[1]["key"] = "kind"
+    now = changed(rows, "m.2", to)
+    assert now[1]["card"] == "Choose" and model.shared_cards(now) == [("Choose", ["m.1", "m.2", "m.3"])]
+    under = [other["id"] for other in choosers.under(now[0], now)]
+    assert under == (["m.3"] if to == "values" else ["m.2", "m.3"])  # the last list still chooses under the first
+
+
+def test_a_name_that_only_said_its_type_says_the_new_one():
+    names = {"histogram": ("Histogramme", "Histogram"), "range": ("Plage numérique", "Numeric range")}
+    chart = row(kind="chart", mode="histogram", title="histogram")
+    assert row_shape.described(chart, "range", names=names)["title"] == "Plage numérique"
+    assert row_shape.described(dict(chart, title="Histogramme "), "range", names=names)["title"] == "Plage numérique"
+    assert row_shape.described(dict(chart, title="Stars"), "range", names=names)["title"] == "Stars"  # the user's
+    assert row_shape.described(dict(chart, title=""), "range", names=names)["title"] == ""
+
+
 def test_the_project_keeps_a_height_and_drops_a_damaged_one():
     stored = row(kind="range", minimum=0, maximum=10, low=0, high=10)
     heights = [model._row(dict(stored, height=height), "m1").get("height")
