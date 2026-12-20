@@ -13,18 +13,24 @@ is asked by the settings before the request, as for any provider (``AgentChatCon
 
 A sign-in or a reading ends later than the click, in another moment: it goes on only in the moment of its click
 (``AgentChatController.welcome_moment``: no other provider set up, the dock shown, the same FilterMate Cloud, no
-request sent another way, the settings closed), and never after ``stop`` (the dock closed, another project, another
-provider set up) or ``close``.
+request sent another way, the settings closed), asked again once the settings and the session are through
+(``send_on_cloud``), and never after ``stop`` (the dock closed, another project, another provider set up) or
+``close``. A click while the account is signed in to or read is the same click; after ``SIGN_IN_PATIENCE`` seconds in
+the browser, a click starts the sign-in again.
 """
 from __future__ import annotations
 
 import logging
+import time
 
 from qgis.PyQt.QtCore import QCoreApplication, QTimer
 
-from ...core.agent.cloud_session import SUBSCRIBED, account_usable, remaining_units, trial_units
+from ...core.agent.cloud_session import SUBSCRIBED, account_usable, remaining_units, trial_units, trial_usable
 
 logger = logging.getLogger("FilterMate.agent")
+# Seconds a sign-in in the browser is waited for before a click starts it again (the sign-in itself gives up later):
+# a browser closed, or its page lost, never leaves the button waiting.
+SIGN_IN_PATIENCE = 30
 
 
 def _tr(text):
@@ -49,6 +55,7 @@ class WelcomeCloud:
         self._account = None
         self._turn = 0  # each click, and each stop, starts another: what an earlier one brings later goes nowhere
         self._pending = None  # (turn, moment) of the sign-in a click started, until it ends
+        self._asked_at = 0.0  # time.monotonic() when that sign-in started
         self._reading = False  # the account is being read: a second click meanwhile is the same one
         self._trial = 0  # what the service last said of its trial (cloud_session.trial_units); 0: nothing promised
         self._closed = False
@@ -69,11 +76,21 @@ class WelcomeCloud:
         """The click. Not signed in: the sign-in in the browser, its end goes on. Signed in: the account read again,
         then the duos proposed when it can be used (or the sign-in again when the session is over). True when a
         sign-in or a request started."""
-        if self._closed or self._reading:
+        if self._closed:
             return False
         account = self.account()
         if account.login.active:  # the browser waits for the sign-in this button started: never a second one
-            self._show(_tr("Finish signing in in your browser, then return to QGIS."))
+            if self._pending is None or time.monotonic() - self._asked_at < SIGN_IN_PATIENCE:
+                self._show(_tr("Finish signing in in your browser, then return to QGIS."))
+                return False
+            self._pending = None  # left in the browser: this click signs in again
+            account.cancel()
+        elif self._reading or account.busy:  # the account is being read, after its sign-in or for this button
+            self._show(account.note.text())
+            return False
+        if not self._chat.has_vector_layer():  # the duos are made from them: nobody is asked to sign in for nothing
+            self._show(QCoreApplication.translate("AgentWidgets",
+                                                  "Add a vector layer to the project to create a widget."))
             return False
         self._turn += 1
         turn, moment = self._turn, self._chat.welcome_moment()
@@ -95,7 +112,7 @@ class WelcomeCloud:
                 return self._sign_in(turn, moment)
             self._show(account.note.text())  # never on what an earlier reading said: the button stays
             return False
-        return self._go_on()
+        return self._go_on(turn, moment)
 
     def stop(self) -> None:
         """The dock closes, another project, another provider set up: a sign-in this button started stops, and
@@ -112,7 +129,7 @@ class WelcomeCloud:
 
     def _sign_in(self, turn, moment) -> bool:
         account = self._account
-        self._pending = (turn, moment)
+        self._pending, self._asked_at = (turn, moment), time.monotonic()
         account.sign_in()  # « Finish signing in in your browser, then return to QGIS. », or why it did not start
         if not account.login.active:  # it did not start: its failure has been said (_sign_in_ended)
             self._pending = None
@@ -140,7 +157,7 @@ class WelcomeCloud:
             self._learn_trial()
             self._show(account.note.text())
             return
-        self._go_on()
+        self._go_on(turn, moment)
 
     def _sign_in_ended(self, *_args) -> None:
         """A sign-in that failed or was cancelled: the welcome says what the account page says, the button stays."""
@@ -152,12 +169,15 @@ class WelcomeCloud:
 
     def _learn_trial(self) -> None:
         """What the service last said of its trial: the profile once read (this account's trial), else the public
-        document the last sign-in read (an account created gets it; 0 once it no longer says so)."""
+        document the last sign-in read (an account created gets it; 0 once it no longer says so). Promised only when
+        it makes the account usable (``trial_usable``: not with a payment to check or being confirmed)."""
         status = self._account.status
-        self._trial = trial_units(status if status else {"trial_units": getattr(self._account.login, "trial_units", 0)})
+        status = status if status else {"trial_units": getattr(self._account.login, "trial_units", 0)}
+        self._trial = trial_units(status) if trial_usable(status) else 0
 
-    def _go_on(self) -> bool:
-        """After the account was read: the duos proposed when it can be used, else its words and the way out."""
+    def _go_on(self, turn, moment) -> bool:
+        """After the account was read: the duos proposed when it can be used, else its words and the way out. The
+        click is asked again once the settings and the session are through (``send_on_cloud``)."""
         account, chat = self._account, self._chat
         self._learn_trial()
         status = account.status
@@ -173,15 +193,17 @@ class WelcomeCloud:
             return False
         # The words of a user who asks for a dashboard, in the language of QGIS: the agent reads the project, then
         # shows the card of « + » (asked for whatever the language: send_on_cloud).
-        sent, words = chat.send_on_cloud(chat.cloud_origin(), _tr("Read this project and propose the dashboards that "
-                                                                  "fit it"))
+        sent, words = chat.send_on_cloud(
+            chat.cloud_origin(), _tr("Read this project and propose the dashboards that fit it"),
+            holds=lambda: not self._closed and turn == self._turn and chat.welcome_moment() == moment)
         if not self._closed:
-            self._show(words)
+            self._show(words, offer=not sent)  # sent: the trial is being used, never promised again from this reading
         return sent
 
-    def _show(self, words: str, way_out: str = "") -> None:
+    def _show(self, words: str, way_out: str = "", offer: bool = True) -> None:
+        """Under the button; the panel keeps none of it while a model is set up (``set_cloud_words``)."""
         panel = self._chat.panel
-        panel.set_cloud_offer(self._trial > 0)
+        panel.set_cloud_offer(offer and self._trial > 0)
         panel.set_cloud_words(words, way_out)
 
     def close(self) -> None:
