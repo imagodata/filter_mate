@@ -807,6 +807,9 @@ def test_the_panel_whose_choice_filter_filters_by_is_told(scene):
     assert follower.given_by(layers["L"]) == "", "nothing handed over"
     criteria["module_m1"] = ["Port"]
     scene.choose("L", 3)
+    # A panel shown beside EXPLORING: the user may choose other features in its lists, and Filter filters by them
+    assert follower.given_by(layers["L"]) == "", "the panel does not stand above FILTERING"
+    scene.panels._view.explorer = lambda: "module_m1"
     assert follower.given_by(layers["L"]) == "module_m1"
     assert follower.given_by(layers["V"]) == "" and follower.given_by(None) == ""
     layers["L"].selected = [8]  # picked by hand on the map since

@@ -233,9 +233,9 @@ class WidgetsDriver(QObject):
             return
         known = {}
         for name in back:
-            token = dict(host=host_id, ids=None)
+            token, layer = dict(host=host_id, ids=None), self._layers.get(name)
             known[name] = (token, self._selecting.get(name), self._last_selected.get(name), self._under.get(name),
-                           name in self._through)
+                           name in self._through, self._subset_of(layer) if layer is not None else None)
             self._forget_selected(name)
             self._selecting[name] = token
         done = ()
@@ -244,19 +244,24 @@ class WidgetsDriver(QObject):
         except Exception:  # noqa: BLE001 - the layers keep their filter: the choice waits under it
             logger.warning("The filter of the choice of before was not taken back", exc_info=True)
         finally:
-            for name, (token, previous, last, under, through) in known.items():
+            for name, (token, previous, last, under, through, subset) in known.items():
                 if self._selecting.get(name) is token:
                     if previous is None:
                         self._selecting.pop(name, None)
                     else:
                         self._selecting[name] = previous
-                if name not in done and last is not None and name not in self._last_selected:
-                    # Refused (FilterMate busy, FILTERING being rearranged): its selection is still the one known
+                layer = self._layers.get(name)
+                if name not in done and last is not None and name not in self._last_selected \
+                        and (layer is None or self._subset_of(layer) == subset):
+                    # Refused (FilterMate busy, FILTERING being rearranged), its filter as it was: its selection is
+                    # still the one known
                     self._last_selected[name] = last
                     if under is not None:
                         self._under[name] = under
                     if through:
                         self._through.add(name)
+        if done:
+            self.reselect()  # what the other panels still wait for on the layers given back is selected again
 
     def select_waiting(self, host_id, layer, quiet=False):
         """A list, a range or a zone of a host changed, and waits for its Filter: what it asks of ``layer`` selects

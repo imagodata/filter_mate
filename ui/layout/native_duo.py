@@ -400,6 +400,7 @@ class NativeDuo(QObject):
         # that panel chose then)}: what a panel above FILTERING reads its layer without, and gives back (``left_by``,
         # ``taken_back``). Of one project: another one may hold layers of the same ids, filtered the same.
         self._origin: Dict[str, tuple] = {}
+        self._cut: Dict[str, tuple] = {}  # {source layer id: ((its filter, the one before), what Filter added)}
         try:
             from qgis.core import QgsProject
             QgsProject.instance().cleared.connect(self._forget_origins)
@@ -977,6 +978,13 @@ class NativeDuo(QObject):
 
     def _on_task(self, name: Any) -> None:
         """Filter clicked: what it is asked to filter by, and the filters before it, to tell what it changed."""
+        if self._launched is not None:
+            # Another task asked for while the dock still holds its flag for the Filter of before (Export, Undo, F5
+            # within a second and a half): that Filter is over, what it left is said now. It was dropped, and the
+            # panel kept bars nothing could take back (review of 20/12/2026)
+            busy = getattr(getattr(self._dock, "_unfilter_menu", None), "busy", None)
+            if callable(busy) and busy() is False:
+                self._settle(over=True)
         self._launched = None
         if name != "filter":
             return
@@ -989,32 +997,37 @@ class NativeDuo(QObject):
         if choice is not None:
             self._launched = (choice, self._filters((choice[0], *choice[-1])),
                               getattr(self._dock, "_filtering_in_progress", False) is True)
-            self._launched_in = self._choice_host(group, count)
+            # A raster, a point cloud among the layers to filter: their filter is not given back as the one of a
+            # layer of features is (a raster is clipped, it holds no filter to read): the panel reads its layer as
+            # it is filtered
+            asked = (choice[0], *choice[-1])
+            self._launched_in = self._choice_host(group, count) if self._features_only(asked) else ("", ())
             self._settler.start()
 
     def _choice_host(self, group: str = "", count: Any = None) -> tuple:
-        """``(panel, its choices)``: the panel of widgets what Filter filters by was chosen in, with what it chose
-        (``ModulesController.choice_host``, ``choice_said``); ``("", ())`` when it was chosen in EXPLORING or by hand
-        on the map. ``group`` and ``count``: what EXPLORING is about to filter by."""
+        """``(panel, its choices)``: the panel of widgets above FILTERING what Filter filters by was chosen in, with
+        what it and the panels that choose with it chose on that layer (``ModulesController.choice_host``,
+        ``choice_said``); ``("", ())`` when it was chosen in EXPLORING or by hand on the map. ``group`` and
+        ``count``: what EXPLORING is about to filter by."""
         modules = getattr(self._dock, "_fm_modules", None)
         told, said = getattr(modules, "choice_host", None), getattr(modules, "choice_said", None)
         try:
-            host = told(getattr(self._dock, "current_layer", None), group, count) if callable(told) else ""
-            words = said(host) if host and isinstance(host, str) and callable(said) else None
+            layer = getattr(self._dock, "current_layer", None)
+            host = told(layer, group, count) if callable(told) else ""
+            words = said(host, layer.id()) if host and isinstance(host, str) and callable(said) else None
         except Exception:  # noqa: BLE001 - Filter runs all the same: the panel then reads its layer as filtered
             logger.debug("The panel of the choice of Filter was not read", exc_info=True)
             return "", ()
         return (host, tuple(words)) if isinstance(words, (tuple, list)) and words else ("", ())
 
-    def _said(self, host: str) -> Optional[tuple]:
-        """What the panel ``host`` chooses now, None when it cannot be told."""
-        said = getattr(getattr(self._dock, "_fm_modules", None), "choice_said", None)
+    def _still(self, said: tuple) -> bool:
+        """The panels still choose what a filter was made from (``ModulesController.choice_still``)."""
+        still = getattr(getattr(self._dock, "_fm_modules", None), "choice_still", None)
         try:
-            words = said(host) if callable(said) else None
+            return bool(said) and callable(still) and still(said) is True
         except Exception:  # noqa: BLE001 - read as it is filtered
             logger.debug("The choices of a panel were not read", exc_info=True)
-            return None
-        return tuple(words) if isinstance(words, (tuple, list)) else None
+            return False
 
     def _settle_later(self) -> None:
         self._settle()
@@ -1047,9 +1060,11 @@ class NativeDuo(QObject):
                         if subset and (subset != before.get(layer_id) or were.get(layer_id) == subset))
             self._made[choice[0]] = (choice, now, own)
             source, (host, said), first = choice[0], self._launched_in, self._origin.get(choice[0])
-            if not host or not self._features_only(own):
-                # Chosen in EXPLORING or on the map; or a raster, a point cloud filtered with it, whose filter is not
-                # given back as the one of a layer of features is: the panel reads its layer as it is filtered
+            if now == before:
+                return  # seen running, nothing changed (cancelled, failed): what a panel made before still holds
+            if not host:
+                # Chosen in EXPLORING or on the map, or filtered with a raster or a point cloud (``_on_task``): the
+                # panel reads its layer as it is filtered
                 self._origin.pop(source, None)
                 return
             # The same choice filtered again (another distance): the source layer holds the filter of the first time,
@@ -1065,6 +1080,7 @@ class NativeDuo(QObject):
 
     def _forget_origins(self) -> None:
         self._origin.clear()
+        self._cut.clear()
 
     @staticmethod
     def _features_only(layer_ids: Any) -> bool:
@@ -1099,13 +1115,19 @@ class NativeDuo(QObject):
         try:
             if not held or self._filters((source,)) != {source: held}:
                 return ()
-            was, parts = list(conjuncts(before.get(source) or "")), list(conjuncts(held))
+            # Asked at each reading of a panel, and three times at a click: a filter of thousands of ids is cut once
+            key = (held, before.get(source) or "")
+            cached = self._cut.get(source)
+            if cached is not None and cached[0] == key:
+                return cached[1]
+            was, parts = list(conjuncts(key[1])), list(conjuncts(held))
         except Exception:  # noqa: BLE001 - a layer removed, a filter that is not read: read as it is filtered
             logger.debug("What Filter added to a layer was not read", exc_info=True)
             return ()
         added = tuple(part for part in parts if part not in was)
         if not all(part in parts for part in was) or any(TAKES_AWAY.match(part) for part in added):
-            return ()
+            added = ()
+        self._cut[source] = (key, added)
         return added
 
     def made_by(self, hosts: Any) -> Dict[str, str]:
@@ -1122,20 +1144,21 @@ class NativeDuo(QObject):
         put forward, and another one can be chosen without unfiltering (decided by the user on 20/12/2026, « Toutes
         ses barres »). The map shows the features kept.
 
-        None once the panel chooses something else (Undo of the filter taken back, Redo of Filter after another
-        choice, choices cleared by a selection on the map or by « Clear »: the panel would put forward a choice the
-        map is not filtered by, review of 20/12/2026): the panel reads the layer as it is filtered then (``_added``
-        for the other cases)."""
+        None once the panel, or one that chooses with it, chooses something else on that layer or on one that leads
+        to it (Undo of the filter taken back, Redo of Filter after another choice, choices cleared by a selection on
+        the map or by « Clear »: the panel would put forward a choice the map is not filtered by, review of
+        20/12/2026): the panel reads the layer as it is filtered then (``_added`` for the other cases)."""
         found: Dict[str, Tuple[str, ...]] = {}
-        now: Any = ()
+        still: Dict[tuple, bool] = {}
         for source, (before, chosen_in, said, left, _own) in self._traces().items():
-            if not host or chosen_in != host:
+            if not host or chosen_in != host or not said:
                 continue
             added = self._added(source, before, left)
             if not added:
                 continue
-            now = self._said(host) if now == () else now
-            if said and now == said:
+            if said not in still:
+                still[said] = self._still(said)
+            if still[said]:
                 found[source] = added
         return found
 

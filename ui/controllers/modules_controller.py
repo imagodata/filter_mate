@@ -173,19 +173,35 @@ class ModulesController(QObject):
                    for tab in self._tabs.values())
 
     def choice_host(self, layer, group="", count=None):
-        """The panel what EXPLORING and FILTERING hold of ``layer`` was chosen in, "" for none
+        """The panel above FILTERING what EXPLORING and FILTERING hold of ``layer`` was chosen in, "" for none
         (``ChoiceFollower.given_by``): Filter of FILTERING under that panel filters by its choice. ``group`` and
         ``count``: the group of EXPLORING that chooses and how many features, when they are known."""
         return "" if self._closed or layer is None else self._follower.given_by(layer, group, count)
 
-    def choice_said(self, host_id):
-        """What the panel ``host_id`` chooses now, widget by widget (``criteria``): what tells the choice a filter of
-        FILTERING was made from, from another one made since (``NativeDuo.left_by``). Empty when it chooses nothing,
-        or does not show."""
+    def choice_said(self, host_id, layer_id):
+        """``((panel, widget, what it chooses), …)`` for the widgets of the panel ``host_id`` and of the panels that
+        choose with it (its mate, the tabs that share their choices), on ``layer_id`` or on a layer links lead to it
+        from: the choice a filter of FILTERING is made from, told from another one made since
+        (``NativeDuo.left_by``, ``choice_still``). A widget that chooses nothing is said too: it may choose later.
+        Empty when none of them chooses, or the panel does not show."""
         criteria = getattr(self._view, "criteria", None)
-        if self._closed or criteria is None or not host_id:
+        if self._closed or criteria is None or not host_id or not layer_id:
             return ()
-        return tuple(criteria.every().get(host_id) or ())
+        driver = self._driver
+        facets = getattr(driver, "facets", None)
+        joined = getattr(facets.of(host_id) if facets is not None else None, "joined", None)
+        said = tuple((host, row_id, words)
+                     for (host, row_id), (row_layer, words) in criteria.chosen(driver._together(host_id)).items()
+                     if row_layer == layer_id or (row_layer and callable(joined) and joined(row_layer, layer_id)))
+        return said if any(words for _host, _row_id, words in said) else ()
+
+    def choice_still(self, said):
+        """Whether the widgets of ``said`` (``choice_said``) choose now what they chose then."""
+        criteria = getattr(self._view, "criteria", None)
+        if self._closed or criteria is None or not said:
+            return False
+        now = criteria.chosen(sorted({host for host, _row_id, _words in said}))
+        return all(now.get((host, row_id), ("", None))[1] == words for host, row_id, words in said)
 
     def _take_map(self):
         """The user chose or filtered in a panel: EXPLORING leaves its selection alone (``NativeDuo.selects``)."""

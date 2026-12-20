@@ -423,22 +423,24 @@ def _panel_duo(filters, said, busy=lambda: False):
     menu = types.SimpleNamespace(give_back=lambda back: asked.append(back) or list(back), busy=busy)
     dock = types.SimpleNamespace(_filtering_in_progress=False, _unfilter_menu=menu)
     duo = types.SimpleNamespace(_made={}, _launched=None, _dock=dock, _origin={}, _launched_in=("", ()), asked=asked,
-                                _filters=lambda ids: {layer_id: filters.get(layer_id) for layer_id in ids},
-                                _features_only=lambda own: "raster" not in own, _said=lambda host: said.get(host),
+                                _cut={}, _filters=lambda ids: {layer_id: filters.get(layer_id) for layer_id in ids},
+                                _features_only=lambda asked: "raster" not in asked,
+                                _still=lambda words: said.get(words[0][0]) == words,
                                 _edited=lambda layer_ids: "edited" in layer_ids)
     for name in ("_settle", "_traces", "_added", "made_by", "left_by", "taken_back", "give_back"):
         setattr(duo, name, functools.partial(getattr(native_duo.NativeDuo, name), duo))
 
-    def filtered(choice, host="module_m1", **left):
-        duo._launched = (choice, {layer_id: filters.get(layer_id) for layer_id in (choice[0], *choice[-1])}, False)
-        duo._launched_in = (host, said.get(host, ())) if host else ("", ())
+    def filtered(choice, host="module_m1", seen=False, **left):
+        asked_of = (choice[0], *choice[-1])
+        duo._launched = (choice, {layer_id: filters.get(layer_id) for layer_id in asked_of}, seen)
+        duo._launched_in = (host, said.get(host, ())) if host and duo._features_only(asked_of) else ("", ())
         filters.update(left)
         duo._settle()
     duo.filtered = filtered
     return duo
 
 
-SCHOOL, COLLEGE = (("w1", "école"),), (("w1", "collège"),)
+SCHOOL, COLLEGE = (("module_m1", "w1", "école"),), (("module_m1", "w1", "collège"),)
 
 
 def test_a_panel_reads_its_layer_without_what_filter_added_for_its_choice_and_gives_it_back():
@@ -512,6 +514,9 @@ def test_what_filter_took_away_or_filtered_with_a_raster_is_read_as_it_is_filter
     choice = ("Q", "multiple_selection", (3,), "", "and", "Intersect", ("P",))
     duo.filtered(choice, Q='"open" = 1 AND "fid" IN (3)', P='"g" = 1')
     assert duo.left_by("module_m1") == {"Q": ('"fid" IN (3)',)}
+    # Filter seen running, cancelled: nothing changed, what the panel made before still holds
+    duo.filtered(("Q", "multiple_selection", (9,), "", "and", "Intersect", ("P",)), host="", seen=True)
+    assert duo.left_by("module_m1") == {"Q": ('"fid" IN (3)',)} and duo.made_by(["module_m1"]) == {"Q": "module_m1"}
     filters.update(Q='"open" = 1', P="")
     duo.filtered(choice, host="", Q='"open" = 1 AND "fid" IN (3)', P='"g" = 1')  # the same, chosen in EXPLORING
     assert duo._origin == {} and duo.left_by("module_m1") == {} and duo.made_by(["module_m1"]) == {}
@@ -873,3 +878,52 @@ def test_the_relation_of_a_duo_is_the_one_of_the_spatial_filter_of_its_lower_pan
     assert criteria.relation([key("m2")]) is None, "a distance by an expression is set in its editor"
     assert criteria.set_relation("m2", "", "Intersect", 20.0) is False  # nothing proposed to it: nothing made
     assert len(written) == count
+
+
+def test_a_choice_is_told_from_another_one_whose_words_are_the_same():
+    """Review of 20/12/2026: three bars chosen, then three others, read « Types: 3 » both times. The panel kept its
+    bars over a map filtered by the first three, and gave nothing back. What each widget chooses is told as it is
+    stored; those of the panels that choose together, on the layer of the filter or on one that leads to it."""
+    from importlib import import_module
+    base = native_duo.__name__.rsplit(".ui.", 1)[0]
+    panel_criteria = import_module(base + ".ui.controllers.panel_criteria")
+    controller = import_module(base + ".ui.controllers.modules_controller").ModulesController
+    key = panel_criteria.model.section_key
+    modules = [{"id": "m1", "rows": [{"id": "m1.w1", "kind": "chart", "layer_id": "L", "field": "type"},
+                                     {"id": "m1.w2", "kind": "values", "layer_id": "M", "values": [1, 2],
+                                      "chosen": [1, 2]}]},
+               {"id": "m2", "rows": [{"id": "m2.w1", "kind": "values", "layer_id": "D", "values": ["a", "b"],
+                                      "chosen": ["a", "b"]}]},
+               {"id": "m3", "rows": [{"id": "m3.w1", "kind": "values", "layer_id": "L", "values": [5, 6],
+                                      "chosen": [5]}]}]
+    picks = {"m1": {"m1.w1": {"values": ["bar", "cafe", "pub"]}}}
+    panels = types.SimpleNamespace(
+        modules=lambda: modules, tab=lambda name: name, _closed=False,
+        _picked=lambda module, tab: dict(module, rows=[
+            dict(row, **({"applied_pick": picks[tab][row["id"]]} if row["id"] in picks.get(tab, {}) else {}))
+            for row in module["rows"]]))
+    criteria = panel_criteria.PanelCriteria(panels)
+    reading = types.SimpleNamespace(joined=lambda here, there: {here, there} == {"D", "L"})
+    panels._view = types.SimpleNamespace(criteria=criteria)
+    panels._driver = types.SimpleNamespace(
+        facets=types.SimpleNamespace(of=lambda host: reading),
+        _together=lambda host: [key("m1"), key("m2")] if host in (key("m1"), key("m2")) else [host])
+    said = controller.choice_said(panels, key("m1"), "L")
+    # The chart of the layer, and the list of the mate on a layer that leads to it, which chooses nothing yet: not
+    # the list on another layer, nor the panel that does not choose with them
+    assert [(host, row) for host, row, _words in said] == [(key("m1"), "m1.w1"), (key("m2"), "m2.w1")]
+    assert said[1][2] == "" and "cafe" in said[0][2]
+    assert controller.choice_still(panels, said) is True
+    modules[0]["rows"][1]["chosen"] = [1]  # a choice on another layer of the panel: the filter still holds
+    assert controller.choice_still(panels, said) is True
+    picks["m1"]["m1.w1"] = {"values": ["restaurant", "toilets", "ice_cream"]}  # three others, the same words
+    assert controller.choice_still(panels, said) is False
+    picks["m1"]["m1.w1"] = {"values": ["bar", "cafe", "pub"]}
+    modules[1]["rows"][0]["chosen"] = ["a"]  # the mate chooses, on a layer that leads to it
+    assert controller.choice_still(panels, said) is False
+    assert controller.choice_said(panels, key("m3"), "M") == (), "nothing chosen on that layer"
+    picks.clear()
+    assert controller.choice_said(panels, key("m1"), "L") != (), "the mate chooses"
+    modules[1]["rows"][0]["chosen"] = ["a", "b"]
+    assert controller.choice_said(panels, key("m1"), "L") == () and controller.choice_still(panels, ()) is False
+

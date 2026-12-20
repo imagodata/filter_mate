@@ -2,6 +2,7 @@
 """What the band over the splitter says of the panels, and what its crosses take back (ui/layout/duo_view.py)."""
 from __future__ import annotations
 
+import json
 import logging
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
@@ -46,6 +47,20 @@ class PanelCriteria:
         from ..widgets.period_control import said_period
         return {model.section_key(name): criteria(module, class_name, said_period)
                 for name, module in self._shown().items()}
+
+    def chosen(self, keys: Sequence[str]) -> Dict[Tuple[str, str], Tuple[str, str]]:
+        """``{(section key, row id): (its layer, what it chooses)}`` for the widgets of the panels ``keys``, what
+        each one chooses as it is stored ("" for nothing): what tells a choice from another one, where the words of
+        the band say both the same (« Types: 3 », review of 20/12/2026)."""
+        found: Dict[Tuple[str, str], Tuple[str, str]] = {}
+        for name, module in self._shown(keys).items():
+            for row, still in zip(module["rows"], model.neutral(module)["rows"]):
+                words = ""
+                if row.get("on", True) and row != still:
+                    words = json.dumps({key: value for key, value in row.items() if still.get(key) != value},
+                                       sort_keys=True, default=str)
+                found[(model.section_key(name), row["id"])] = (str(row.get("layer_id") or ""), words)
+        return found
 
     def is_busy(self) -> bool:
         """An operation of a panel under way, or its question on large targets: a cross would be lost."""

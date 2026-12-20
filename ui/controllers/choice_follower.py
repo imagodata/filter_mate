@@ -153,7 +153,8 @@ class ChoiceFollower(QObject):
 
     def given_by(self, layer: Any, group: str = "", count: Any = None) -> str:
         """The panel EXPLORING and FILTERING hold the choice of, for ``layer``: what Filter filters by was chosen in
-        it. "" when they hold no choice of a panel for that layer, when the panel no longer chooses anything, when
+        it, the panel that stands above FILTERING. "" when they hold no choice of such a panel for that layer, when
+        the panel no longer chooses anything, when
         the layer shows another selection than its choices made (features picked by hand on the map since), while a
         choice of a panel is on its way to them, or when EXPLORING is about to filter by something else than what it
         was handed (review of 20/12/2026: an expression typed, a feature unticked in its list, which leave the
@@ -165,6 +166,11 @@ class ChoiceFollower(QObject):
         """
         host = self._given_host if self._given and self._given == _id(layer) else ""
         if not host or self._chosen_here(host) is not True or self._choice_waits():
+            return ""
+        if not self._stands_above(host):
+            # A panel shown beside EXPLORING, in its own panel of QGIS or in the panels window: the user may choose
+            # other features in the lists of EXPLORING, « Select » off, and Filter filters by them (review of
+            # 20/12/2026). Above FILTERING, the panel stands for EXPLORING, which does not show.
             return ""
         # A count of 0 says nothing: the list of EXPLORING may not have told its features yet, and Filter filters by
         # those it was handed all the same (seen in the headless scene of 20/12/2026, at the second Filter)
