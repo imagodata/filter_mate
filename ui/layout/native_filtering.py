@@ -13,6 +13,7 @@ from typing import Any, List, Mapping, Optional, Sequence, Tuple
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, QSettings, QSize, Qt, QTimer
 from qgis.PyQt.QtWidgets import QCheckBox, QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
+from ..widgets.criteria_band import fit_relation_row
 from ..widgets.row_card import BAND, EDGE, RowCard
 from .mockup_layout import fit_group
 from .widget_rows import GRIP
@@ -37,7 +38,6 @@ SOURCE_CENTROID = "checkBox_filtering_use_centroids_source_layer"
 DEFAULT_RELATION = "Intersect"  # what an empty relation means (core/modules/spatial.py)
 FOLDED_KEY = "FilterMate/band_folded"
 OPTION_FIELD = 110  # px: the fields of the options, one under the other (mockup)
-DISTANCE_FIELD = 112  # « 1500.00 m » and its arrows
 MOST_OUTCOMES = 4  # layers said one by one under the word chosen
 # The four words, and the operators (their place in the combo boxes: AND, AND NOT, OR) they set on both sides
 WAYS = (("replace", None), ("refine", 0), ("add", 2), ("exclude", 1))
@@ -565,15 +565,15 @@ class FilteringCards(QObject):
         if holder is not None:
             self._strip = strip
             form = strip.form()
-            for text, field, stretch in ((_tr("Relation"), relation, 1), (_tr("at"), distance, 0)):
-                label = QLabel(text, strip)
-                label.setObjectName("label_band_form")
-                label.setBuddy(field)
-                form.addWidget(label)
-                self._labels.append(label)
-                self._band_loan.take(field, form, stretch)
-            relation.setMinimumWidth(60)
-            distance.setFixedWidth(DISTANCE_FIELD)
+            # « Intersect at 150.00 m », as « Arbres à 150 m » of the mockup (``fit_relation_row``)
+            self._band_loan.take(relation, form, 1)
+            label = QLabel(_tr("at"), strip)
+            label.setObjectName("label_band_form")
+            label.setBuddy(distance)
+            form.addWidget(label)
+            self._labels.append(label)
+            self._band_loan.take(distance, form, 0)
+            fit_relation_row(relation, distance)
             self._clears = distance.showClearButton()
             distance.setShowClearButton(False)  # it hid half of the number
             self._default_text = relation.defaultText()
