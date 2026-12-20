@@ -119,6 +119,12 @@ def zoned(registered):
     _flush()
 
 
+def _settled():
+    """What a widget needs told up to its block, one layout a turn of events, and the blocks given their widths."""
+    for _round in range(3):
+        _flush()
+
+
 def _view(tab, row_id):
     return tab._views[row_id]
 
@@ -1118,6 +1124,47 @@ def test_in_a_duo_the_half_above_shows_the_widgets_lent_to_it_since_whole(zoned)
     area = upper.zone_area
     assert area.widget().sizeHint().height() > 150  # four ranges to choose in
     assert area.verticalScrollBar().maximum() == 0 and upper.height() == upper.maximumHeight() == upper.need()
+
+
+def test_the_half_above_fits_again_when_what_it_holds_grows_later(zoned):
+    """Review of 19/12/2026: in zones only the page of a panel was watched, hidden there: a list filled later, an
+    error line or another font left the half above of a duo at its height of before, what it holds under its edge."""
+    window = zoned.window
+    zoned.dock._fm_sections = types.SimpleNamespace(
+        top_rail=types.SimpleNamespace(sections=lambda: ["module_m1", "module_m3"]),
+        bottom_rail=types.SimpleNamespace(sections=lambda: ["module_m2"]),
+        _mates={"module_m1": "module_m2", "module_m2": "module_m1"})
+    window._arrange()
+    _flush()
+    upper = window.block_of("module_m1").upper
+    before = upper.height()
+    zoned.zones._lent["m1.w1"].control.setMinimumHeight(before + 120)  # as a list filled once its values are read
+    _settled()
+    assert upper.need() > before + 120
+    assert upper.height() == upper.need() and upper.zone_area.verticalScrollBar().maximum() == 0
+
+
+def test_a_block_is_never_narrower_than_the_widest_widget_of_its_zones_the_blocks_scroll_across(zoned):
+    """Review of 19/12/2026: the least width of a block left out the widgets lent to its halves, four blocks in
+    1000 px cut a list or a range wider than 225 px. A block stops at its widest widget; narrower still, the blocks
+    scroll across."""
+    window = zoned.window
+    lent = zoned.zones._lent["m1.w1"]
+    lent.control.setMinimumWidth(560)
+    _settled()
+    block, area = window.block_of("module_m1"), window.column("module_m1").zone_area
+
+    def whole():
+        edge = lent.control.mapTo(area.viewport(), QtCore.QPoint(lent.control.width(), 0)).x()
+        return lent.control.width() >= 560 and edge <= area.viewport().width()
+    assert block.minimumSizeHint().width() > 560 and whole()
+    window.resize(1000, 700)
+    _settled()
+    assert window.shows_zones() and whole()
+    assert window.splitter.width() > window.columns_scroll.viewport().width()  # they scroll across, none is cut
+    lent.control.setMinimumWidth(0)
+    _settled()
+    assert window.splitter.width() == window.columns_scroll.viewport().width()  # room enough again: filled
 
 
 # --- a tile with nothing to show -----------------------------------------------------------------------------------

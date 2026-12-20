@@ -469,6 +469,27 @@ def test_the_band_of_a_block_has_the_relation_of_its_duo_and_what_is_set_there_i
     assert events == [("written", "module_m2", "m2.w9", None, 40.0, True), ("run", "m1", "filter")]
 
 
+def test_the_line_of_the_relation_of_a_band_is_never_crushed_the_block_stops_there(blocked):
+    """Review of 19/12/2026: its chips fit any width, so the band gave the block no width of its own, and its line of
+    the relation and the distance was crushed in a narrow block. The block keeps that line whole."""
+    window = _fill(blocked)
+    spatial = dict(id="m2.w9", kind="spatial", on=True,
+                   settings=dict(geometric_predicates=["intersects"], buffer_value=25.0))
+    blocked.criteria.relation = lambda keys, propose=True: ("module_m2", spatial) if "module_m2" in keys else None
+    blocked.criteria.set_relation = lambda *args: True
+    _said(window)
+    block, other = window.block_of("module_m1"), window.block_of("module_m3")
+    line = block.band.form().parentWidget()
+    assert block.band.holds_relation() and line.isVisible()
+    assert block.band.minimumWidth() > line.minimumSizeHint().width() and other.band.minimumWidth() == 1
+    window.resize(600, 700)
+    _flush()
+    assert block.width() >= block.band.minimumWidth() and line.width() >= line.minimumSizeHint().width()
+    blocked.criteria.relation = lambda keys, propose=True: None
+    _said(window)
+    assert block.band.minimumWidth() == 1  # no line: its chips fit any width again
+
+
 def test_the_controller_of_the_panels_says_the_bands_of_the_window_with_that_of_the_dock(blocked):
     controller = importlib.import_module(PKG + ".ui.controllers.modules_controller").ModulesController
     told = []

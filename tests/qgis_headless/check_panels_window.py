@@ -34,9 +34,9 @@ three custom panels (the filters, a count, a pie):
   with the project, which holds no view of it; in columns, its handle held a column away; 1280, 900, 760 and 600 px
   wide; Escape and F11 with the focus in it; let go when the window closes and when the plugin unloads;
 - three duos alone in the window (lists, charts and statistics, nothing to show): a block each under one title, as
-  wide as they ask, wide, narrow, beside the map; moved and sized from the menu, the keys and the title of a block,
-  reset; the band of a duo grey, the colour of the selection, blue, the same in the dock; that of another block,
-  on its own layer, grey all along, its « Clear » leaving the choices of the first;
+  wide as they ask, wide, narrow (four in 1000 px: no widget cut), beside the map; moved and sized from the menu,
+  the keys and the title of a block, reset; the band of a duo grey, the colour of the selection, blue, the same in
+  the dock; that of another block, on its own layer, grey all along, its « Clear » leaving the choices of the first;
 - the plugin unloaded with the window open leaves nothing behind; loaded again (as at the next start of QGIS), the
   window comes back with its panels.
 
@@ -1177,6 +1177,20 @@ def blocks_checks(scope):
             holder.splitter.width() <= holder.columns_scroll.viewport().width()
             or all(block.width() <= floor + 2 for block, floor in zip(blocks, floors)))
 
+    def cut():
+        """The widgets lent to the zones that do not show whole in their half (none: the blocks scroll across)."""
+        out = []
+        for lent in zones._lent.values():
+            column = holder.column(lent.member)
+            if column is None or not lent.control.isVisible():
+                continue
+            viewport = column.zone_area.viewport()
+            edge = lent.control.mapTo(viewport, QPoint(lent.control.width(), 0)).x()
+            if edge > viewport.width() + 1 or lent.control.width() < lent.control.minimumSizeHint().width():
+                out.append((lent.row_id, lent.control.width(), lent.control.minimumSizeHint().width(), edge,
+                            viewport.width()))
+        return out
+
     def duo(title, above, below):
         lower = modules.create(title + " below", widget=below[0])
         for widget in below[1:]:
@@ -1255,6 +1269,17 @@ def blocks_checks(scope):
     check("900 px: zones still, the blocks give way to fit or scroll across, none narrower than what it shows",
           zones.active and given_way(), ([block.width() for block in blocks], holder.splitter.width(), room))
     shot("31_blocks_900.png")
+    # Four blocks in 1000 px (review of 19/12/2026): the lists and the ranges lent to the zones were cut under the
+    # edge of a block narrower than they need
+    panels.to_window(keys[0])
+    holder.resize(1000, 800)
+    settle(1500)
+    check("four blocks in 1000 px: each widget of the zones whole, the blocks scroll across rather than cut one",
+          zones.active and len(holder.block_names()) == 4 and not cut(),
+          (holder.block_names(), cut(), [block.width() for block in blocks], holder.splitter.width()))
+    shot("31b_four_blocks_1000.png")
+    holder.block_of(keys[0]).back.click()
+    settle(600)
     holder.resize(1600, 900)
     settle(800)
     QTest.mouseClick(holder.map_button, Qt.MouseButton.LeftButton)

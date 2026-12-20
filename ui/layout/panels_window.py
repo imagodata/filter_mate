@@ -251,10 +251,23 @@ class _Column(QWidget):
         if need > 0:
             self.area.setMinimumWidth(need + self.area.verticalScrollBar().sizeHint().width())
 
+    def _fit_zone_width(self) -> None:
+        """In zones, never narrower than its widest widget (``_Half.least_width``): the splitter stops there, and the
+        blocks scroll across, rather than cut a list or a range under its edge (no scroll bar across a half)."""
+        least = getattr(self.zone_area.widget(), "least_width", None) if self.zoned else None
+        need = least() if callable(least) else 0
+        self.zone_area.setMinimumWidth(need + self.zone_area.verticalScrollBar().sizeHint().width() if need > 0 else 0)
+
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
-        if watched is self.page and event.type() == QEvent.Type.LayoutRequest:
-            self._fit_width()
-            self._window.fit_soon()  # its block may ask another width, its half another height
+        if event.type() == QEvent.Type.LayoutRequest:
+            # Its rows change (a widget added, a panel edited), or in zones what its half holds (a list filled, an
+            # error line, another font): its block may ask another width, the half above of a duo another height
+            if watched is self.page:
+                self._fit_width()
+                self._window.fit_soon()
+            elif watched is self.zone_area.widget():
+                self._fit_zone_width()
+                self._window.fit_soon()
         return False
 
     def retitle(self) -> None:
@@ -289,13 +302,17 @@ class _Column(QWidget):
     def show_zone(self, zone: Optional[QWidget]) -> None:
         """Its widgets by what they do (``zone``, made by the zones, which drop it), or its page again (None)."""
         if self.zone_area.widget() is not zone:
-            self.zone_area.takeWidget()  # not deleted: the zones drop it once its controls are back in their rows
+            before = self.zone_area.takeWidget()  # kept: the zones drop it once its controls are back in their rows
+            if before is not None:
+                before.removeEventFilter(self)
             if zone is not None:
                 self.zone_area.setWidget(zone)
+                zone.installEventFilter(self)  # what it holds changes: the width and the height its block needs
                 zone.show()
         self.zoned = zone is not None
         self.zone_area.setVisible(self.zoned)
         self.area.setVisible(not self.zoned)
+        self._fit_zone_width()
 
     def sizeHint(self) -> QSize:  # noqa: N802 - Qt name
         """The half above of a duo: as high as what it holds needs (``need``), the height its block gives it. Its
@@ -321,7 +338,9 @@ class _Column(QWidget):
         page.removeEventFilter(self)
         if self.area.widget() is page:
             self.area.takeWidget()
-        self.zone_area.takeWidget()
+        zone = self.zone_area.takeWidget()
+        if zone is not None:
+            zone.removeEventFilter(self)
         layout = self.layout()
         for index in reversed(range(layout.count())):
             widget = layout.itemAt(index).widget()
@@ -356,7 +375,7 @@ class _Head(QWidget):
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
-        window = self.block.window
+        window = self.block.owner
         if window.moving is self.block:
             window.follow_block(self.mapToGlobal(event.pos()))
             return
@@ -373,8 +392,8 @@ class _Head(QWidget):
             super().mouseReleaseEvent(event)
             return
         self._press = None
-        if self.block.window.moving is self.block:
-            self.block.window.end_block_move(True)
+        if self.block.owner.moving is self.block:
+            self.block.owner.end_block_move(True)
             return
         super().mouseReleaseEvent(event)
 
@@ -384,9 +403,9 @@ class _Head(QWidget):
         if (step is not None and modifiers & Qt.KeyboardModifier.AltModifier
                 and not modifiers & Qt.KeyboardModifier.ControlModifier):
             if modifiers & Qt.KeyboardModifier.ShiftModifier:
-                self.block.window.widen_block(self.block, step * BLOCK_STEP)
+                self.block.owner.widen_block(self.block, step * BLOCK_STEP)
             else:
-                self.block.window.move_block(self.block, step)
+                self.block.owner.move_block(self.block, step)
             event.accept()
             return
         super().keyPressEvent(event)
@@ -399,7 +418,7 @@ class _Block(QFrame):
 
     def __init__(self, name: str, window: "PanelsWindow") -> None:
         super().__init__(None)  # into the splitter at once (``PanelsWindow._arrange``)
-        self.name, self.window = name, window
+        self.name, self.owner = name, window  # its PanelsWindow (never ``window``: that of QWidget)
         self.upper: Optional[_Column] = None
         self.lower: Optional[_Column] = None
         self.setObjectName("widget_panels_window_column")  # the look of the columns of before: one card a block
@@ -448,6 +467,8 @@ class _Block(QFrame):
         self.band = CriteriaBand(self.band_slot)
         self.band.setMinimumWidth(1)  # its chips fit the width it is given: it never holds its block wider
         slot.addWidget(self.band)
+        self._form = self.band.form().parentWidget()  # its line of the relation and the distance of the duo
+        self._form.installEventFilter(self)  # shown, hidden, another width: that of the block (``_fit_band``)
         self.band.dropped.connect(lambda key, widget: window.drop_criterion(key, widget))
         self.band.cleared.connect(lambda: window.clear_criteria(self.keys()))
         self.halves = QVBoxLayout()
@@ -458,6 +479,29 @@ class _Block(QFrame):
 
     def keys(self) -> List[str]:
         return [column.key for column in (self.upper, self.lower) if column is not None]
+
+    def event(self, event: Any) -> bool:
+        if event.type() == QEvent.Type.LayoutRequest:
+            # What it needs changed below it (a widget of its halves, the line of its band): told here once its
+            # layouts are made again, the widths are given again then, never from the sizes of before
+            self.owner.fit_soon()
+        return super().event(event)
+
+    def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
+        if watched is self._form and event.type() in (QEvent.Type.ShowToParent, QEvent.Type.HideToParent,
+                                                      QEvent.Type.LayoutRequest):
+            self._fit_band()
+        return False
+
+    def _fit_band(self) -> None:
+        """Its band never narrower than its line of the relation and the distance, while it shows one: the block stops
+        there, and the blocks scroll across, rather than crush it (its chips fit any width)."""
+        form, band = self._form, self.band
+        margins = band.layout().contentsMargins()
+        need = 1 if form.isHidden() else (form.minimumSizeHint().width() + margins.left() + margins.right()
+                                          + 2 * band.frameWidth())
+        if band.minimumWidth() != need:
+            band.setMinimumWidth(need)
 
     def pair(self) -> Tuple[str, str]:
         return (self.upper.key if self.upper is not None else "", self.lower.key if self.lower is not None else "")

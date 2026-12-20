@@ -432,7 +432,9 @@ def test_its_layout_is_said_and_put_back(setup):
     assert panels.windowed() == () and not window.isVisible()
     came = panels.restore_window(state)
     assert came == ["module_m3", "module_m1", "module_m2"] and window.members == came
-    assert window.isVisible()
+    assert window.isVisible() and window.adjustments["widths"] == {"module_m3": 520, "module_m1": 300}
+    window.resize(1600, 700)  # room enough for them (narrower, a width set gives way)
+    _flush()
     assert [window.block_of(key).width() for key in ("module_m3", "module_m1")] == [520, 300]
     # A layout without the window: its panels back in the dock.
     assert panels.restore_window(None) == [] and panels.windowed() == ()

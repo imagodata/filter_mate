@@ -417,6 +417,15 @@ class _Half(QWidget):
     def columns_now(self) -> Tuple[int, int]:
         return figure_columns(self.figures.width()), tile_columns(self.tiles.width())
 
+    def least_width(self) -> int:
+        """The narrowest it shows each of its widgets whole: the widest one, in a column of its own (its figures and
+        its tiles take as many columns as its width holds, ``Zones._lay_out_half``)."""
+        widths = [] if self.group.isHidden() else [self.group.minimumSizeHint().width()]
+        for grid in (self.figures_grid, self.tiles_grid):
+            widths += [grid.itemAt(index).minimumSize().width() for index in range(grid.count())]
+        margins = self.layout().contentsMargins()
+        return max(widths, default=0) + margins.left() + margins.right()
+
 
 class Zones(QWidget):
     """The zones of the panels window: what each half of its blocks shows in zones, and what its banner says and does.
