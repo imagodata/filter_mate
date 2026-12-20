@@ -728,6 +728,26 @@ def test_a_change_of_the_configuration_reaches_the_margins_open_as_a_right_click
     assert tab.actions.tools() == FEATURES
 
 
+def test_a_choice_that_cannot_be_kept_holds_in_the_choices_in_use_not_in_a_stale_copy(world, monkeypatch):
+    """The write fails (the configuration cannot be saved now): the margins still follow the choice, in this session;
+    the choices read again meanwhile (a change of the configuration) are the ones it lands in."""
+    defaults = importlib.import_module(PKG + ".adapters.modules.margin_defaults")
+
+    def refuse(kind, choice, dock=None):
+        world.actions.kind_choices_changed()  # the configuration changed meanwhile: the choices are read again
+        raise OSError("config.json is read only")
+
+    monkeypatch.setattr(defaults, "write", refuse)
+    tab = world.ctrl.tab("m1")
+    tab.isVisible = lambda: True
+    world.actions._say(tab, world.ctrl.modules()[0])
+    world.actions._show_kind("features", "layer", False)
+    assert world.actions._kind_choices() == {"features": {"layer": False}}
+    assert tab.actions.tools() == ("flash", "zoom", "follow", "pick", "zone")
+    world.actions._show_kind("features", "layer", True)
+    assert world.actions._kind_choices() == {} and tab.actions.tools() == FEATURES
+
+
 def test_a_button_hidden_while_its_tool_is_held_puts_the_tool_away(world):
     world.actions.act("m1", "pick", True)
     assert world.tools["actionSelect"].isChecked() and world.actions._tool is not None

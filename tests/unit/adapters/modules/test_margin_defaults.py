@@ -1,5 +1,6 @@
 """The buttons of the margin chosen for every panel of a kind of layer (adapters/modules/margin_defaults.py): kept in
-config.json, like the buttons of the EXPLORING rail, and moved there from the settings of QGIS once."""
+config.json, like the buttons of the EXPLORING rail. Their move from the settings of QGIS is in
+tests/unit/test_config_margin_move.py."""
 import importlib
 import json
 from pathlib import Path
@@ -16,23 +17,6 @@ ROOT = Path(__file__).resolve().parents[4]
 DEFAULT = json.loads((ROOT / "config" / "config.default.json").read_text(encoding="utf-8"))
 
 
-class Settings:
-    """The settings of QGIS as far as the module reads them."""
-
-    def __init__(self, **held):
-        self.held = {margin_tools_key(kind): text for kind, text in held.items()}
-
-    def value(self, key, default="", type=str):  # noqa: A002 - QGIS name
-        return self.held.get(key, default)
-
-    def remove(self, key):
-        self.held.pop(key, None)
-
-
-def margin_tools_key(kind):
-    return "filter_mate/panels/margin/" + kind
-
-
 @pytest.fixture
 def subject(monkeypatch, tmp_path):
     for suffix in ("", ".adapters", ".adapters.modules", ".core", ".core.agent", ".core.modules", ".config",
@@ -44,9 +28,7 @@ def subject(monkeypatch, tmp_path):
     config = importlib.import_module(_PKG + ".config.config")
     path = tmp_path / "config.json"
     monkeypatch.setattr(config, "get_config_json_path", lambda: str(path))
-    settings = Settings()
-    monkeypatch.setattr(module, "_settings", lambda: settings)
-    yield types.SimpleNamespace(module=module, path=path, settings=settings, tmp=tmp_path)
+    yield types.SimpleNamespace(module=module, path=path, tmp=tmp_path)
     for name in [name for name in sys.modules if name.startswith(_PKG)]:
         sys.modules.pop(name, None)
 
@@ -146,71 +128,21 @@ def test_with_the_dock_open_the_choice_goes_through_its_configuration_tree(subje
         subject.module.write("cloud", {"cut": False}, dock)
 
 
-# --- the move from the settings of QGIS -------------------------------------------------------------------------
-
-def test_a_choice_kept_in_the_settings_of_qgis_is_moved_once_to_config_json(subject):
-    start_with(subject)
-    subject.settings.held.update({margin_tools_key("features"): json.dumps({"layer": False, "zoom": True}),
-                                  margin_tools_key("cloud"): json.dumps({"cut": False})})
-    assert subject.module.read_all() == {"features": {"layer": False}, "cloud": {"cut": False}}
-    data = saved(subject)
-    assert leaf(data, "features")["value"] == "layer" and leaf(data, "cloud")["value"] == "cut"
-    assert leaf(data, "raster")["value"] == "" and data["APP"]["DOCKWIDGET"]["SECTION_HEIGHT"]["value"] == "fit"
-    assert subject.settings.held == {}  # removed from the settings of QGIS once kept
-    # once: a choice made later in the configuration is not undone by what the settings of QGIS held
-    subject.module.write("features", {})
-    assert subject.module.read_all() == {"cloud": {"cut": False}}
-
-
-def test_the_move_never_replaces_what_config_json_already_holds(subject):
-    start_with(subject, features="follow")
-    subject.settings.held[margin_tools_key("features")] = json.dumps({"layer": False})
-    subject.settings.held[margin_tools_key("raster")] = json.dumps({"zone": False})
-    assert subject.module.read_all() == {"features": {"follow": False}, "raster": {"zone": False}}
-    assert leaf(saved(subject), "features")["value"] == "follow"
-    assert subject.settings.held == {}  # the configuration is what counts now: the old value does not come back
-
-
-def test_an_unreadable_value_is_dropped_and_what_hides_nothing_is_not_written(subject, caplog):
-    start_with(subject)
-    subject.settings.held.update({margin_tools_key("features"): "{not json",
-                                  margin_tools_key("raster"): json.dumps({"zoom": True}),
-                                  margin_tools_key("cloud"): json.dumps(["zoom"])})
-    before = subject.path.read_text(encoding="utf-8")
-    with caplog.at_level("DEBUG", logger="FilterMate.Modules"):
-        assert subject.module.read_all() == {}
-    assert subject.settings.held == {} and subject.path.read_text(encoding="utf-8") == before
-    assert any("dropped" in record.getMessage() for record in caplog.records)
-
-
-def test_nothing_is_forgotten_before_it_is_kept(subject):
-    """config.json cannot be read now: the settings of QGIS keep their choice, which the margins show meanwhile."""
-    subject.path.write_text("{not json", encoding="utf-8")
-    subject.settings.held[margin_tools_key("features")] = json.dumps({"layer": False})
+def test_reading_never_touches_the_settings_of_qgis(subject, monkeypatch):
+    """The move is made when the configuration loads (config/config.py), not by the margins that read it."""
+    start_with(subject, features="layer")
+    assert not hasattr(subject.module, "_settings") and not hasattr(subject.module, "migrate")
     assert subject.module.read_all() == {"features": {"layer": False}}
-    assert subject.settings.held == {margin_tools_key("features"): json.dumps({"layer": False})}
-    assert subject.path.read_text(encoding="utf-8") == "{not json"
-    start_with(subject)  # the file is back: it is moved at the next read
+
+
+def test_a_file_that_cannot_be_written_is_an_error_not_a_loss(subject, monkeypatch):
+    start_with(subject, features="layer")
+    config = sys.modules[_PKG + ".config.config"]
+
+    def refuse(path, data):
+        raise OSError("read only")
+
+    monkeypatch.setattr(config, "_write_config_json", refuse)
+    with pytest.raises(RuntimeError):
+        subject.module.write("features", {"zoom": False})
     assert subject.module.read_all() == {"features": {"layer": False}}
-    assert subject.settings.held == {} and leaf(saved(subject), "features")["value"] == "layer"
-
-
-def test_with_the_dock_open_the_move_goes_through_its_tree_too(subject):
-    applied = []
-    config = json.loads(json.dumps(DEFAULT))
-    manager = types.SimpleNamespace(apply_settings=lambda values: applied.append(values))
-    dock = types.SimpleNamespace(CONFIG_DATA=config, _config_model_manager=manager)
-    subject.settings.held[margin_tools_key("raster")] = json.dumps({"object": False, "alike": False})
-    subject.module.read_all(dock)
-    assert applied == [{margin_tools.SETTING_PATHS["raster"]: "object, alike"}]
-    assert subject.settings.held == {}
-    assert not subject.path.exists()
-    # the dock is not ready: kept where it was, shown meanwhile, moved when it can
-    subject.settings.held[margin_tools_key("raster")] = json.dumps({"alike": False})
-
-    def refuse(values):
-        raise RuntimeError("the FilterMate panel is not ready")
-
-    manager.apply_settings = refuse
-    assert subject.module.read_all(dock) == {"raster": {"alike": False}}
-    assert margin_tools_key("raster") in subject.settings.held

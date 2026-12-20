@@ -695,17 +695,18 @@ class PanelActions(QObject):
     def _show_kind(self, kind: str, name: str, on: bool) -> None:
         """A button of the margin shown or hidden for every panel of a kind of layer. Only what is hidden is kept: a
         button shown is as one no choice speaks of."""
-        choices = self._kind_choices()
-        choice = {key: value for key, value in dict(choices.get(kind, {}), **{name: bool(on)}).items() if not value}
+        choice = {key: value for key, value in dict(self._kind_choices().get(kind, {}), **{name: bool(on)}).items()
+                  if not value}
         try:
             margin_defaults.write(kind, choice, self._panels._dock)
             self._kind_choice = None  # read again from the configuration, which the write changed
-        except (ValueError, RuntimeError, ImportError):
+        except (ValueError, RuntimeError, ImportError, OSError):
             logger.debug("The buttons of the panels of a kind of layer were not kept", exc_info=True)
-            if choice:  # not kept: it holds until the next start
-                choices[kind] = choice
+            held = self._kind_choices()  # not kept: it holds in this session, in the choices in use now
+            if choice:
+                held[kind] = choice
             else:
-                choices.pop(kind, None)
+                held.pop(kind, None)
         self.refresh()
 
     def _shape_menu(self, module_id: str, menu: QMenu) -> None:
