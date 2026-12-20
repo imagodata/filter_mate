@@ -128,19 +128,23 @@ def _tr(text: str) -> str:
 
 
 def breakable(text: str, longest: int = 24) -> str:
-    """``text`` with places to wrap in each word longer than ``longest`` characters (an e-mail address, a path): after
-    its « @ . - _ / », as zero-width spaces. A label wraps between words only, and one long address made the welcome
-    wider than a dock of 300 px. Never inside a word of letters, nor before a combining mark (Thai, Hindi: a mark cut
-    from its letter is read apart by a screen reader)."""
+    """``text`` with places to wrap in each word longer than ``longest`` characters, as zero-width spaces: after its
+    « @ . - _ / » (an e-mail address, a path), else every ``longest`` characters (a long word of a translation, a Thai
+    sentence written without spaces). A label wraps between words only, and one long word made the welcome wider than
+    a dock of 300 px. Never before a combining mark (Thai, Hindi: a mark cut from its letter is read apart by a screen
+    reader): the place moves on to the end of the marks."""
     def cut(word: str) -> str:
         if len(word) <= longest:
             return word
-        out = []
+        out, run = [], 0
         for index, char in enumerate(word):
             out.append(char)
+            run += 1
             following = word[index + 1:index + 2]
-            if char in "@./-_" and following and not unicodedata.category(following).startswith("M"):
+            if (following and (char in "@./-_" or run >= longest)
+                    and not unicodedata.category(following).startswith("M")):
                 out.append("\u200b")
+                run = 0
         return "".join(out)
     return re.sub(r"\S+", lambda match: cut(match.group(0)), text)
 
@@ -2374,16 +2378,18 @@ class AgentPanel(QFrame):
 
     def set_cloud_offer(self, available: bool) -> None:
         """Whether FilterMate Cloud said it offers a trial (core/agent/cloud_session.trial_units): only then does the
-        welcome without a model say « One analysis and one duo free. »."""
-        self._cloud_offer = bool(available)
+        welcome without a model say « One analysis and one duo free. ». Never kept while a model is set up: it would
+        come back when the model goes (set_ready)."""
+        self._cloud_offer = bool(available) and not self._ready
         self._say_cloud()
 
     def set_cloud_words(self, text: str = "", way_out: str = "") -> None:
         """What the account says under « Try it on this project » (signing in, a failure, why it cannot be used yet),
         and where it leads: ``plans`` (the offers of the Cloud account page), ``account`` (that page, for its billing)
-        or nothing (« Build a duo by hand » is under it, and the button can be clicked again). "" says nothing."""
-        self._cloud_words = str(text or "").strip()
-        self._cloud_way_out = way_out if way_out in ("plans", "account") else ""
+        or nothing (« Build a duo by hand » is under it, and the button can be clicked again). "" says nothing.
+        Never kept while a model is set up, as ``set_cloud_offer``."""
+        self._cloud_words = "" if self._ready else str(text or "").strip()
+        self._cloud_way_out = way_out if way_out in ("plans", "account") and not self._ready else ""
         self._say_cloud()
 
     def _say_cloud(self) -> None:
