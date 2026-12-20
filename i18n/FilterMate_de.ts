@@ -16000,6 +16000,11 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
         <translation>Zuerst die Einstellungen dieses Widgets vervollständigen oder wiederherstellen: Es bleibt in seinem Bedienfeld.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>Die Einstellungen dieses Widgets konnten nicht in diesem Projekt gespeichert werden: Es bleibt in seinem Bedienfeld.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16925,6 +16930,11 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <location filename="../ui/controllers/modules_controller.py" line="1337"/>
         <source>This panel no longer exists.</source>
         <translation>Dieses Bedienfeld existiert nicht mehr.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>Warten Sie, bis das Filtern dieses Bedienfelds abgeschlossen ist.</translation>
     </message>
 </context>
 <context>

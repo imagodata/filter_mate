@@ -16000,6 +16000,11 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
         <translation>Completează sau restabilește mai întâi setările acestui widget: rămâne în panoul său.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>Setările acestui widget nu au putut fi salvate în acest proiect: rămâne în panoul său.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16925,6 +16930,11 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="1337"/>
         <source>This panel no longer exists.</source>
         <translation>Acest panou nu mai există.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>Așteptați finalizarea filtrării acestui panou.</translation>
     </message>
 </context>
 <context>

@@ -16000,6 +16000,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
         <translation>ทำการตั้งค่าของวิดเจ็ตนี้ให้ครบหรือคืนค่าก่อน: วิดเจ็ตจะอยู่ในแผงเดิม</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>ไม่สามารถบันทึกการตั้งค่าของวิดเจ็ตนี้ในโครงการนี้ได้ วิดเจ็ตจะอยู่ในแผงเดิม</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16925,6 +16930,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="1337"/>
         <source>This panel no longer exists.</source>
         <translation>แผงนี้ไม่มีอยู่แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>รอให้การกรองของแผงนี้เสร็จสิ้น</translation>
     </message>
 </context>
 <context>

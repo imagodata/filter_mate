@@ -16000,6 +16000,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
         <translation>Hãy hoàn tất hoặc khôi phục cài đặt của tiện ích này trước: tiện ích vẫn ở trong bảng của nó.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>Không thể lưu các cài đặt của tiện ích này trong dự án này: tiện ích vẫn nằm trong bảng của nó.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16925,6 +16930,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="1337"/>
         <source>This panel no longer exists.</source>
         <translation>Bảng này không còn tồn tại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>Hãy chờ thao tác lọc của bảng này hoàn tất.</translation>
     </message>
 </context>
 <context>

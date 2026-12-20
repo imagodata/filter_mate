@@ -16000,6 +16000,11 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
         <translation>Voltooi of herstel eerst de instellingen van deze widget: hij blijft in zijn paneel.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>De instellingen van deze widget konden niet in dit project worden opgeslagen: de widget blijft in zijn paneel.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16925,6 +16930,11 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="1337"/>
         <source>This panel no longer exists.</source>
         <translation>Dit paneel bestaat niet meer.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>Wacht tot het filteren van dit paneel is voltooid.</translation>
     </message>
 </context>
 <context>

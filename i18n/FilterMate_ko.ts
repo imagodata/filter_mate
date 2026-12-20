@@ -16000,6 +16000,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
         <translation>먼저 이 위젯의 설정을 완료하거나 되돌리세요: 위젯은 패널에 그대로 남습니다.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>이 프로젝트에 이 위젯의 설정을 저장할 수 없습니다. 위젯은 원래 패널에 남습니다.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16925,6 +16930,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <location filename="../ui/controllers/modules_controller.py" line="1337"/>
         <source>This panel no longer exists.</source>
         <translation>이 패널은 더 이상 존재하지 않습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>이 패널의 필터링이 끝날 때까지 기다리세요.</translation>
     </message>
 </context>
 <context>

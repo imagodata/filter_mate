@@ -15796,6 +15796,11 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
         <translation>Complétez ou rétablissez d’abord les réglages de ce widget : il reste dans son panneau.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>Les réglages de ce widget n’ont pas pu être enregistrés dans ce projet : il reste dans son panneau.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16721,6 +16726,11 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="1337"/>
         <source>This panel no longer exists.</source>
         <translation>Ce panneau n’existe plus.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>Attendez la fin du filtrage de ce panneau.</translation>
     </message>
 </context>
 <context>

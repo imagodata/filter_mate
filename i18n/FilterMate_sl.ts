@@ -16000,6 +16000,11 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
         <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
         <translation>Najprej dokončajte ali povrnite nastavitve tega gradnika: ostane na svoji plošči.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>Nastavitev tega gradnika ni bilo mogoče shraniti v ta projekt: ostaja na svoji plošči.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16925,6 +16930,11 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="1337"/>
         <source>This panel no longer exists.</source>
         <translation>Te plošče ni več.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>Počakajte, da se filtriranje te plošče konča.</translation>
     </message>
 </context>
 <context>

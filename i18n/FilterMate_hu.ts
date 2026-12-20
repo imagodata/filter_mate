@@ -16000,6 +16000,11 @@ Győződjön meg róla, hogy a PostgreSQL tábla rendelkezik definiált PRIMARY 
         <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
         <translation>Először egészítse ki vagy állítsa vissza ennek a vezérlőnek a beállításait: a panelében marad.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>Ennek a vezérlőnek a beállításait nem sikerült menteni ebbe a projektbe: a panelében marad.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16925,6 +16930,11 @@ Győződjön meg róla, hogy a PostgreSQL tábla rendelkezik definiált PRIMARY 
         <location filename="../ui/controllers/modules_controller.py" line="1337"/>
         <source>This panel no longer exists.</source>
         <translation>Ez a panel már nem létezik.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>Várja meg, amíg a panel szűrése befejeződik.</translation>
     </message>
 </context>
 <context>

@@ -16000,6 +16000,11 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
         <translation>Täydennä tai palauta ensin tämän widgetin asetukset: se pysyy paneelissaan.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>Tämän widgetin asetuksia ei voitu tallentaa tähän projektiin: se pysyy paneelissaan.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16925,6 +16930,11 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="1337"/>
         <source>This panel no longer exists.</source>
         <translation>Tätä paneelia ei ole enää olemassa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>Odota, että tämän paneelin suodatus päättyy.</translation>
     </message>
 </context>
 <context>

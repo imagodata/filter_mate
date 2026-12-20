@@ -15993,6 +15993,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
         <translation>Nejprve dokončete nebo obnovte nastavení tohoto widgetu: zůstane ve svém panelu.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>Nastavení tohoto widgetu se nepodařilo uložit do tohoto projektu: zůstává ve svém panelu.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16918,6 +16923,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="1337"/>
         <source>This panel no longer exists.</source>
         <translation>Tento panel už neexistuje.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>Počkejte na dokončení filtrování tohoto panelu.</translation>
     </message>
 </context>
 <context>

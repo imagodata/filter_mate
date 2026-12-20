@@ -16000,6 +16000,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
         <translation>መጀመሪያ የዚህን ዊጅት ቅንብሮች ያጠናቅቁ ወይም ይመልሱ፦ በፓነሉ ውስጥ ይቆያል።</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>የዚህ ዊጅት ቅንብሮች በዚህ ፕሮጀክት ውስጥ ሊቀመጡ አልቻሉም፦ በፓነሉ ውስጥ ይቆያል።</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16925,6 +16930,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <location filename="../ui/controllers/modules_controller.py" line="1337"/>
         <source>This panel no longer exists.</source>
         <translation>ይህ ፓነል ከአሁን በኋላ የለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>የዚህ ፓነል የማጣራት ሥራ እስኪጠናቀቅ ይጠብቁ።</translation>
     </message>
 </context>
 <context>

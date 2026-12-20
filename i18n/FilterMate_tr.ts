@@ -16000,6 +16000,11 @@ PostgreSQL tablosunun tanımlı bir PRIMARY KEY içerdiğinden emin olun.</trans
         <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
         <translation>Önce bu bileşenin ayarlarını tamamlayın veya geri alın: bileşen panelinde kalır.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>Bu bileşenin ayarları bu projeye kaydedilemedi: bileşen panelinde kalır.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16925,6 +16930,11 @@ PostgreSQL tablosunun tanımlı bir PRIMARY KEY içerdiğinden emin olun.</trans
         <location filename="../ui/controllers/modules_controller.py" line="1337"/>
         <source>This panel no longer exists.</source>
         <translation>Bu panel artık yok.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>Bu panelin filtreleme işleminin bitmesini bekleyin.</translation>
     </message>
 </context>
 <context>

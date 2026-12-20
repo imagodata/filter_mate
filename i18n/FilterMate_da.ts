@@ -16000,6 +16000,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
         <translation>Udfyld eller gendan først indstillingerne for dette widget: det bliver i sit panel.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>Indstillingerne for denne widget kunne ikke gemmes i dette projekt: den bliver i sit panel.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16925,6 +16930,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="1337"/>
         <source>This panel no longer exists.</source>
         <translation>Dette panel findes ikke længere.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>Vent på, at filtreringen af dette panel er færdig.</translation>
     </message>
 </context>
 <context>

@@ -16000,6 +16000,11 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
         <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
         <translation>Completeu o restabliu primer els paràmetres d'aquest giny: es queda al seu plafó.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>No s’han pogut desar els paràmetres d’aquest giny en aquest projecte: es queda al seu plafó.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16925,6 +16930,11 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
         <location filename="../ui/controllers/modules_controller.py" line="1337"/>
         <source>This panel no longer exists.</source>
         <translation>Aquest plafó ja no existeix.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>Espereu que acabi el filtratge d’aquest plafó.</translation>
     </message>
 </context>
 <context>

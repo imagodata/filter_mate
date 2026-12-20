@@ -16000,6 +16000,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
         <translation>Avval bu vidjetning sozlamalarini to‘ldiring yoki qaytaring: u o‘z panelida qoladi.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>Ushbu vidjet sozlamalarini bu loyihada saqlab bo‘lmadi: u o‘z panelida qoladi.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16925,6 +16930,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <location filename="../ui/controllers/modules_controller.py" line="1337"/>
         <source>This panel no longer exists.</source>
         <translation>Bu panel endi mavjud emas.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>Ushbu panelni filtrlash tugashini kuting.</translation>
     </message>
 </context>
 <context>

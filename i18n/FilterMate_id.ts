@@ -16000,6 +16000,11 @@ Pastikan tabel PostgreSQL memiliki PRIMARY KEY yang didefinisikan.</translation>
         <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
         <translation>Lengkapi atau pulihkan dulu pengaturan widget ini: widget tetap berada di panelnya.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>Pengaturan widget ini tidak dapat disimpan dalam proyek ini: widget tetap berada di panelnya.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16925,6 +16930,11 @@ Pastikan tabel PostgreSQL memiliki PRIMARY KEY yang didefinisikan.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="1337"/>
         <source>This panel no longer exists.</source>
         <translation>Panel ini sudah tidak ada.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>Tunggu hingga proses pemfilteran panel ini selesai.</translation>
     </message>
 </context>
 <context>

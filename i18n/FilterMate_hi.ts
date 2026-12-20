@@ -16000,6 +16000,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
         <translation>पहले इस विजेट की सेटिंग्स पूरी करें या पुनर्स्थापित करें: यह अपने पैनल में ही रहेगा।</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>इस विजेट की सेटिंग्स इस प्रोजेक्ट में सहेजी नहीं जा सकीं: यह अपने पैनल में ही रहेगा।</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16925,6 +16930,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="1337"/>
         <source>This panel no longer exists.</source>
         <translation>यह पैनल अब मौजूद नहीं है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>इस पैनल की फ़िल्टरिंग पूरी होने तक प्रतीक्षा करें।</translation>
     </message>
 </context>
 <context>
