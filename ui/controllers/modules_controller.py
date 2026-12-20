@@ -172,6 +172,11 @@ class ModulesController(QObject):
         return any(tab.isVisible() or any(view[1].isVisible() for view in tab._views.values())
                    for tab in self._tabs.values())
 
+    def choice_host(self, layer):
+        """The panel what EXPLORING and FILTERING hold of ``layer`` was chosen in, "" for none
+        (``ChoiceFollower.given_by``): Filter of FILTERING under that panel filters by its choice."""
+        return "" if self._closed or layer is None else self._follower.given_by(layer)
+
     def _take_map(self):
         """The user chose or filtered in a panel: EXPLORING leaves its selection alone (``NativeDuo.selects``)."""
         native = getattr(self._dock, "_fm_native", None)

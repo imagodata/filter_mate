@@ -792,3 +792,26 @@ def test_what_something_else_sets_for_a_layer_is_its_own(swapped):
     follower.set_otherwise("V")
     assert follower._carried["V"] == {}
 
+
+def test_the_panel_whose_choice_filter_filters_by_is_told(scene):
+    """What Filter of FILTERING filters by under a panel was chosen in that panel: the panel then reads its layer
+    without the filter it made, and keeps all its bars (decided on 20/12/2026). Not what was chosen by hand on the
+    map since, nor once the panel chooses nothing."""
+    follower, layers = scene.follower, scene.layers
+    criteria = scene.panels._view.criteria.every()
+    selected = {"L": ("module_m1", [3])}
+    scene.panels._driver = SimpleNamespace(
+        facets=None, _together=lambda host: [host],
+        _selected_by=lambda layer, hosts: selected.get(layer.id(), ("", None))[0] in hosts
+        and selected[layer.id()][1] == layer.selectedFeatureIds())
+    assert follower.given_by(layers["L"]) == "", "nothing handed over"
+    criteria["module_m1"] = ["Port"]
+    scene.choose("L", 3)
+    assert follower.given_by(layers["L"]) == "module_m1"
+    assert follower.given_by(layers["V"]) == "" and follower.given_by(None) == ""
+    layers["L"].selected = [8]  # picked by hand on the map since
+    assert follower.given_by(layers["L"]) == ""
+    layers["L"].selected = []  # Filter spent the selection: EXPLORING holds what it was handed
+    assert follower.given_by(layers["L"]) == "module_m1"
+    criteria.clear()  # « Clear », Undo: the panel chooses nothing
+    assert follower.given_by(layers["L"]) == ""

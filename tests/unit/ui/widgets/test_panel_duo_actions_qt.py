@@ -964,7 +964,7 @@ def apart(duo, monkeypatch):
         apart, shown = True, ("", "")
         _sections = types.SimpleNamespace(detached=set(), _is_custom=lambda key: str(key).startswith("module_"))
         working, on = view_module.DuoView.working, True
-        explorer = view_module.DuoView.explorer
+        explorer, _above_filtering = view_module.DuoView.explorer, view_module.DuoView._above_filtering
 
         def _open_keys(self):
             return tuple(key or None for key in self.shown)
@@ -1102,3 +1102,21 @@ def test_the_band_of_a_panel_above_filtering_counts_only_what_filter_left_from_i
     assert below(criteria, ["module_m1"]) == []
     dock._fm_native = None
     assert below(criteria, ["module_m1"]) == []
+
+
+def test_a_panel_is_read_without_what_filter_of_filtering_added_for_its_choice(duo):
+    """Decided by the user on 20/12/2026 (« Toutes ses barres »): its charts keep all their bars once its choice
+    filters, whether its own Filter applied it or the one of FILTERING under it."""
+    ctrl = duo.ctrl
+    facets, modules = ctrl._facets, {module["id"]: module for module in ctrl.modules()}
+    ctrl._dock._fm_native = types.SimpleNamespace(left_by=lambda host: (
+        {"L": ('"fid" IN (3, 5)',)} if host == model.section_key("m1") else {}))
+    held = {"L": dict(conditions=['"n" > 2'], base="")}
+    own = dict(modules["m1"], applied=held)
+    assert facets._applied(own) == {"L": dict(conditions=['"n" > 2', '"fid" IN (3, 5)'], base="")}
+    assert held == {"L": dict(conditions=['"n" > 2'], base="")}, "what the panel holds is not changed"
+    assert facets._applied(dict(modules["m1"], applied={})) == {"L": dict(conditions=['"fid" IN (3, 5)'])}
+    assert facets._applied(dict(modules["m2"], applied=held)) is held, "the other panel: as it is"
+    assert [panel.applied for panel in facets._shown([own])] == [facets._applied(own)]
+    ctrl._dock._fm_native = None
+    assert facets._applied(own) is held

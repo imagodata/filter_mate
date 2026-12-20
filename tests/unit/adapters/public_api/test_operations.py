@@ -725,6 +725,19 @@ class TestHomonymsEverywhere:
         assert report.done == {"T": "batiment"}
         assert report.skipped == {"batiment (T2)": "not filtered"}
 
+    def test_clear_filters_gives_back_the_filter_a_layer_held(self, vector_world):
+        """A filter of FILTERING taken back when the choice it was made from changes (20/12/2026): each layer gets
+        back the filter it held before, not none."""
+        service = MagicMock()
+        service.unfilter.return_value = ["T"]
+        project = _Project(vector_world.source, vector_world.target)
+        operations.clear_filters(["S", "T"], project=project, service=service, history_key="k", said="Unfilter: a",
+                                 subsets={"S": "", "T": '"kind" = 2'})
+        assert service.unfilter.call_args.kwargs == dict(project=project, description="Unfilter: a",
+                                                         subsets={"S": "", "T": '"kind" = 2'})
+        operations.clear_filters(["S", "T"], project=project, service=service, subsets={"S": "", "T": ""})
+        assert "subsets" not in service.unfilter.call_args.kwargs, "none to give back: a plain Unfilter"
+
 
 class TestCacheTidied:
     """The derived files of automation runs are removed (the dock only tidied after its own runs)."""

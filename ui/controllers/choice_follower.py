@@ -150,6 +150,22 @@ class ChoiceFollower(QObject):
         except (RuntimeError, AttributeError, TypeError):
             logger.debug("EXPLORING did not take back what was chosen", exc_info=True)
 
+    def given_by(self, layer: Any) -> str:
+        """The panel EXPLORING and FILTERING hold the choice of, for ``layer``: what Filter filters by was chosen in
+        it. "" when they hold no choice of a panel for that layer, when the panel no longer chooses anything, or
+        when the layer shows another selection than its choices made (features picked by hand on the map since)."""
+        host = self._given_host if self._given and self._given == _id(layer) else ""
+        if not host or self._chosen_here(host) is not True:
+            return ""
+        driver = getattr(self._panels, "_driver", None)
+        try:
+            # Nothing selected: Filter spent it (some providers), EXPLORING holds what it was handed
+            if layer.selectedFeatureCount() and not driver._selected_by(layer, driver._together(host)):
+                return ""
+        except (RuntimeError, AttributeError, TypeError):
+            return ""
+        return host
+
     def chosen(self, host_id: str, layer_id: str) -> None:
         """The user chose something in a widget of ``host_id`` that reads ``layer_id``."""
         self._asked, self._bare = (host_id, layer_id), False

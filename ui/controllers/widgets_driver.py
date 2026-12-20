@@ -191,8 +191,42 @@ class WidgetsDriver(QObject):
             return
         row = next((row for row in self._rows(host) if row.get("id") == row_id and row.get("kind") == CHART), None)
         if row is not None:
+            self._free(host_id, row.get("layer_id"))
             self._select_choices(host_id, agent_widgets.widget_layer(row), row.get("layer_id"))
             self.worked.emit(host_id, row.get("layer_id") or "")
+
+    def _free(self, host_id, layer_id):
+        """The choice of a host changes on a layer that holds the filter Filter of FILTERING made from its choice of
+        before (``NativeDuo.left_by``): that filter is taken back first, in one step of Undo, so that what is chosen
+        now is selected, and filtered in its turn (decided by the user on 20/12/2026: the chart keeps all its bars
+        after Filter, to choose another one without unfiltering).
+
+        The layer loses its filter and QGIS its selection: neither is a choice taken back by the user, the charts of
+        the host keep theirs (``_on_subset_changed``, ``_on_selection_changed``)."""
+        native = getattr(self._dock, "_fm_native", None)
+        left_by, give_back = getattr(native, "left_by", None), getattr(native, "give_back", None)
+        if self._closed or not layer_id or not callable(left_by) or not callable(give_back):
+            return
+        try:
+            left = left_by(host_id)
+            if not isinstance(left, dict) or layer_id not in left:
+                return
+        except Exception:  # noqa: BLE001 - a dock half made: the choice is selected as it can be
+            logger.debug("What Filter left under a panel was not read", exc_info=True)
+            return
+        token, previous = dict(host=host_id, ids=None), self._selecting.get(layer_id)
+        self._forget_selected(layer_id)
+        self._selecting[layer_id] = token
+        try:
+            give_back(host_id)
+        except Exception:  # noqa: BLE001 - the layer keeps its filter: the choice waits under it
+            logger.warning("The filter of the choice of before was not taken back", exc_info=True)
+        finally:
+            if self._selecting.get(layer_id) is token:
+                if previous is None:
+                    self._selecting.pop(layer_id, None)
+                else:
+                    self._selecting[layer_id] = previous
 
     def select_waiting(self, host_id, layer, quiet=False):
         """A list, a range or a zone of a host changed, and waits for its Filter: what it asks of ``layer`` selects
@@ -206,6 +240,8 @@ class WidgetsDriver(QObject):
         if not self._closed and layer is not None and host_id in self._hosts and layer_filter.has_features(layer):
             was, self._quiet = self._quiet, self._quiet or quiet
             try:
+                if not quiet:
+                    self._free(host_id, layer.id())
                 self._select_choices(host_id, layer, layer.id(), own=True)
             finally:
                 self._quiet = was

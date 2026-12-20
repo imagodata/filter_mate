@@ -4,6 +4,13 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- After Filter of FILTERING under a panel of widgets, the charts of that panel keep all their bars, the one chosen
+  put forward, with the figures they showed before Filter: the map alone shows the features kept. Another bar
+  clicked, or any other choice changed in the panel, first takes back the filter made from the choice of before,
+  in one step of Undo, so that it is selected and filtered in its turn without unfiltering. The chart kept the
+  bar chosen alone, and another one could be chosen only after Unfilter. Not for a filter that replaced the one
+  the layer held, nor for a layer the panels cannot read aside from its filter (a web service, too many features):
+  the chart then shows what the layer holds, as before.
 - The panel above FILTERING is replaced by another one, and FILTERING below stays as it was set: under a panel on
   another layer it keeps its layers to filter (but that layer), its relation and its distance, each where the new
   layer has none of its own; what a layer took this way follows FILTERING again at the next change, what is set

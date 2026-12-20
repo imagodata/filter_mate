@@ -394,6 +394,10 @@ class NativeDuo(QObject):
         self._covered_panels: List[Any] = []  # those of a raster and of a point cloud, followed
         # {source layer id: (the choice, {layer id: the filter Filter left on it}, {layer id: its filter before})}
         self._made: Dict[str, tuple] = {}
+        # {source layer id: ({layer id: its filter before Filter}, the panel of widgets the choice was made in)}:
+        # what a panel above FILTERING reads its layer without, and gives back (``left_by``, ``give_back``)
+        self._origin: Dict[str, tuple] = {}
+        self._launched_in = ""  # the panel of widgets what Filter filters by was chosen in, "" for none
         self._near: Dict[str, tuple] = {}  # {source layer id: (its source, the distance to try around its features)}
         self._tries: Any = None  # the band of the panels whose link « try 150 m » is followed
         self._launched: Any = None  # (the choice, the filters before, the task seen running) since Filter was clicked
@@ -976,7 +980,20 @@ class NativeDuo(QObject):
         if choice is not None:
             self._launched = (choice, self._filters((choice[0], *choice[-1])),
                               getattr(self._dock, "_filtering_in_progress", False) is True)
+            self._launched_in = self._choice_host()
             self._settler.start()
+
+    def _choice_host(self) -> str:
+        """The panel of widgets what Filter filters by was chosen in, "" when it was chosen in EXPLORING or by hand
+        on the map (``ModulesController.choice_host``)."""
+        modules = getattr(self._dock, "_fm_modules", None)
+        told = getattr(modules, "choice_host", None)
+        try:
+            host = told(getattr(self._dock, "current_layer", None)) if callable(told) else ""
+        except Exception:  # noqa: BLE001 - Filter runs all the same: the panel then reads its layer as filtered
+            logger.debug("The panel of the choice of Filter was not read", exc_info=True)
+            return ""
+        return host if isinstance(host, str) else ""
 
     def _settle_later(self) -> None:
         self._settle()
@@ -1007,6 +1024,59 @@ class NativeDuo(QObject):
             own = tuple(layer_id for layer_id, subset in now.items()
                         if subset and (subset != before.get(layer_id) or were.get(layer_id) == subset))
             self._made[choice[0]] = (choice, now, own)
+            # The same choice filtered again (another distance): the source layer holds the filter of the first time,
+            # which was not there before it
+            source, host, first = choice[0], self._launched_in, self._origin.get(choice[0])
+            again = (first is not None and earlier is not None and first[1] == host
+                     and before.get(source) == earlier[1].get(source) == now.get(source))
+            self._origin[source] = (dict(before, **first[0]) if again else dict(before), host)
+
+    def left_by(self, host: str) -> Dict[str, Tuple[str, ...]]:
+        """``{source layer: the conditions Filter added to its filter}`` for what was chosen in the panel of widgets
+        ``host``, while the layer holds its filter as Filter left it: what the panel reads its layer without, so that
+        its charts keep all their bars, the one chosen put forward, and another one can be chosen without
+        unfiltering (decided by the user on 20/12/2026, « Toutes ses barres »). The map shows the features kept.
+
+        None for a filter that replaced the one the layer held (the panel would count features it never showed), nor
+        once anything else wrote the filter of the layer (Unfilter, Undo, the agent, the user in QGIS): the panel
+        reads the layer as it is filtered then."""
+        from ...core.agent.widgets import conjuncts
+        found: Dict[str, Tuple[str, ...]] = {}
+        for source, (before, chosen_in) in self._origin.items():
+            made = self._made.get(source)
+            if not host or chosen_in != host or made is None or source not in made[2]:
+                continue
+            held = made[1].get(source)
+            try:
+                if not held or self._filters((source,)) != {source: held}:
+                    continue
+                was, parts = list(conjuncts(before.get(source) or "")), list(conjuncts(held))
+            except Exception:  # noqa: BLE001 - a layer removed, a filter that is not read: read as it is filtered
+                logger.debug("What Filter added to a layer was not read", exc_info=True)
+                continue
+            added = tuple(part for part in parts if part not in was)
+            if added and all(part in parts for part in was):
+                found[source] = added
+        return found
+
+    def give_back(self, host: str) -> List[str]:
+        """What Filter left for a choice of the panel of widgets ``host`` is taken back, in one step of Undo: its
+        source layer and the layers it filtered get the filter they had before. Asked when that choice changes in the
+        panel (``WidgetsDriver._free``): its features hidden by the filter of the choice of before, another bar
+        could be neither selected nor filtered by without unfiltering first (decided on 20/12/2026, « Toutes ses
+        barres »). A layer something else filtered since keeps its filter.
+
+        Returns:
+            The layers that changed.
+        """
+        menu, back = getattr(self._dock, "_unfilter_menu", None), {}
+        for source in self.left_by(host):
+            before, (_choice, left, own) = self._origin[source][0], self._made[source][:3]
+            now = self._filters(own)
+            back.update({layer_id: before.get(layer_id) or "" for layer_id in own
+                         if left.get(layer_id) and now.get(layer_id) == left[layer_id]})
+        give = getattr(menu, "give_back", None)
+        return list(give(back)) if back and callable(give) else []
 
     def kept(self, choice: Any, alone: bool = False) -> bool:
         """The layers still hold the filters Filter left for ``choice``: not after Unfilter, Undo, nor a filter set by

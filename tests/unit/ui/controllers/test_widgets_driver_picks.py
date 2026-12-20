@@ -100,3 +100,35 @@ def test_another_host_does_not_constrain_the_clicked_host(env, selection):
     selection.host.choices = {"c1": picked("école")}
     selection.host.picks_changed.emit("c1")
     assert env.layer.selected_expression == '("type" IN (\'école\'))'
+
+
+def test_a_choice_that_changes_takes_back_first_the_filter_filtering_made_from_the_one_of_before(env, selection):
+    """Decided by the user on 20/12/2026 (« Toutes ses barres »): the chart keeps all its bars after Filter of
+    FILTERING under its panel. Another bar clicked, its features are hidden by the filter of the choice of before:
+    that filter is taken back first, as the choice of this host, whose charts keep what was just clicked."""
+    driver, asked = env.driver, []
+    left = {"L": ('"fid" IN (1)',)}
+
+    def give_back(host):
+        asked.append((host, driver._selecting.get("L", {}).get("host"), "L" in driver._last_selected,
+                      len(selection.calls)))
+        left.clear()
+        return ["L"]
+    driver._dock._fm_native = types.SimpleNamespace(
+        left_by=lambda host: dict(left) if host == "module" else {}, give_back=give_back)
+    driver._last_selected["L"] = ("module", frozenset({1}))
+    driver._under["L"] = ""
+    selection.host.choices = {"c1": picked("école")}
+    selection.host.picks_changed.emit("c1")
+    # Before anything is selected, under the name of the host, the selection of before forgotten
+    assert asked == [("module", "module", False, 0)]
+    assert env.layer.selected_expression == '("type" IN (\'école\'))' and "L" not in driver._selecting
+    selection.host.picks_changed.emit("c1")
+    assert len(asked) == 1, "nothing left by Filter: nothing to take back"
+    left["L"] = ('"fid" IN (1)',)
+    selection.host.choices = {"c3": picked("elsewhere")}
+    selection.host.picks_changed.emit("c3")
+    assert len(asked) == 1, "a choice on another layer"
+    driver._dock._fm_native = None
+    selection.host.picks_changed.emit("c1")
+    assert len(asked) == 1

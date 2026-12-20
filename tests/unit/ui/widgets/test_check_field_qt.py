@@ -375,7 +375,7 @@ def test_kept_while_the_layers_hold_the_filters_filter_left_for_the_choice():
     """Not after Unfilter, Undo nor a filter set by something else; again after Redo; never for another choice."""
     filters = {"Q": "", "P": ""}
     dock = types.SimpleNamespace(_filtering_in_progress=False)
-    duo = types.SimpleNamespace(_made={}, _launched=None, _dock=dock,
+    duo = types.SimpleNamespace(_made={}, _launched=None, _dock=dock, _origin={}, _launched_in="",
                                 _filters=lambda ids: {layer_id: filters.get(layer_id) for layer_id in ids})
 
     def kept(choice):
@@ -414,6 +414,51 @@ def test_kept_while_the_layers_hold_the_filters_filter_left_for_the_choice():
     filters.update(Q='"id" = 1')
     native_duo.NativeDuo._settle(duo)
     assert kept(choice) and duo._made["Q"][1] == {"Q": '"id" = 1', "P": ""}
+
+
+def test_a_panel_reads_its_layer_without_what_filter_added_for_its_choice_and_gives_it_back():
+    """Decided by the user on 20/12/2026 (« Toutes ses barres »): after Filter, the chart of the panel above
+    FILTERING keeps all its bars, to choose another one without unfiltering. The panel reads its layer without the
+    conditions Filter added for its choice, and a choice that changes takes that filter back first."""
+    filters = {"Q": '"open" = 1', "P": "", "R": '"kind" = 2'}
+    dock = types.SimpleNamespace(_filtering_in_progress=False, _unfilter_menu=None)
+    duo = types.SimpleNamespace(_made={}, _launched=None, _dock=dock, _origin={}, _launched_in="module_m1",
+                                _filters=lambda ids: {layer_id: filters.get(layer_id) for layer_id in ids})
+    duo.left_by = lambda host: native_duo.NativeDuo.left_by(duo, host)
+    choice = ("Q", "multiple_selection", (3, 5), "", "and", "Intersect", ("P", "R"))
+
+    def filtered(**left):
+        duo._launched = (choice, dict(filters), False)
+        filters.update(left)
+        native_duo.NativeDuo._settle(duo)
+    filtered(Q='"open" = 1 AND "fid" IN (3, 5)', P='"g" = 1', R='"kind" = 2 AND "g" = 1')
+    assert duo.left_by("module_m1") == {"Q": ('"fid" IN (3, 5)',)}
+    assert duo.left_by("module_m2") == {} and duo.left_by("") == {}, "chosen in another panel, or in EXPLORING"
+    # The same choice filtered again, with another distance: what it added the first time is still what it added
+    filtered(P='"g" = 2', R='"kind" = 2 AND "g" = 1 AND "g" = 2')
+    assert duo.left_by("module_m1") == {"Q": ('"fid" IN (3, 5)',)}
+    asked = []
+    dock._unfilter_menu = types.SimpleNamespace(give_back=lambda back: asked.append(back) or list(back))
+    assert native_duo.NativeDuo.give_back(duo, "module_m2") == [] and asked == []
+    filters["P"] = '"mine" = 1'  # filtered by something else since: not given back
+    assert native_duo.NativeDuo.give_back(duo, "module_m1") == ["Q", "R"]
+    assert asked == [{"Q": '"open" = 1', "R": '"kind" = 2'}], "the filter each held before the first Filter"
+    filters["Q"] = '"open" = 1'  # given back, Unfilter, Undo, the agent: the panel reads the layer as it is
+    assert duo.left_by("module_m1") == {}
+    assert native_duo.NativeDuo.give_back(duo, "module_m1") == [] and len(asked) == 1
+    filters["Q"] = '"open" = 1 AND "fid" IN (3, 5)'  # Redo
+    assert duo.left_by("module_m1") == {"Q": ('"fid" IN (3, 5)',)}
+    # A filter that replaced the one the layer held: the panel would count features it never showed
+    filters.update(Q='"open" = 1', P="", R="")
+    duo._made.clear()
+    duo._origin.clear()
+    filtered(Q='"fid" IN (3, 5)')
+    assert duo.left_by("module_m1") == {}
+    # Chosen in EXPLORING, or by hand on the map: no panel reads its layer without it
+    filters.update(Q="")
+    duo._launched_in = ""
+    filtered(Q='"fid" IN (3, 5)')
+    assert duo._origin["Q"] == ({"Q": "", "P": "", "R": ""}, "") and duo.left_by("module_m1") == {}
 
 
 def test_what_filter_left_on_the_layers_to_filter_is_its_own_and_from_the_source_of_now():
