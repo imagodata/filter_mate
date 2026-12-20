@@ -142,6 +142,10 @@ from ..widgets.agent_panel import (
 )
 
 logger = logging.getLogger("FilterMate.agent")
+
+# « Try it on this project » of the welcome asks for the card of the duos in any language: its words are read in French
+# and English only (core/agent/preoffer.py)
+WELCOME_RULES = ("dashboard_asked",)
 # What on a layer changes the requests of the welcome: its selection, its filter, its source (a raster or a point cloud
 # is filtered by a source cut for the purpose).
 FACTS_SIGNALS = ("selectionChanged", "subsetStringChanged", "dataSourceChanged", "nameChanged", "updatedFields")
@@ -431,6 +435,7 @@ class AgentChatController(QObject):
         self._connectors: Optional[ConnectorLoader] = None  # of the conversation: what it loaded, the room left
         self._connectors_shown = set()  # the connectors whose loading is in the thread of this conversation
         self._building = False
+        self._settings_open = False  # the settings dialog is open: nothing opens a second one (_build_engine)
         self._transcript = []
         self._seen = None  # project_state when the last answer ended
         self._suggested = set()  # the keys of the map suggestions offered in this conversation (core/agent/map_advice.py)
@@ -496,6 +501,7 @@ class AgentChatController(QObject):
         self.panel.settings_tab_requested.connect(lambda tab: self.open_settings(tab=tab))
         self.panel.setup_requested.connect(self.start_setup)
         self._welcome_cloud = None  # « Try it on this project » (agent_welcome_cloud.py): nothing of it before a click
+        self._cloud_before = None  # the provider of before it, while its request is not sent (use_cloud)
         self.panel.try_cloud_requested.connect(self.try_cloud)
         self.panel.panels_requested.connect(self.build_by_hand)
         self.panel.tour_requested.connect(self.show_tour)
@@ -695,6 +701,9 @@ class AgentChatController(QObject):
         self.panel.set_ready(values.ready, "" if self._header_label is not None else destination,
                              local=runs_on_this_computer(getattr(values, "preset", ""), getattr(values, "base_url", ""),
                                                          getattr(values, "model", "")))
+        welcome = getattr(self, "_welcome_cloud", None)
+        if welcome is not None and values.ready and values.preset != 'filtermate_cloud':
+            welcome.stop()  # another provider is set up: a sign-in of « Try it on this project » goes no further
         self.panel.set_by_hand(self._panels() is not None)
         self.panel.set_effort_options(effort_levels(values.preset, values.model) if values.ready else (),
                                       read_effort(values))
@@ -735,6 +744,9 @@ class AgentChatController(QObject):
         abort_active(CHAT_WAITS)  # not the call of another application the MCP server is answering
         self._replay_stop = True
         self._recipe_after = None  # a recipe the agent was asked to run does not start either
+        welcome = getattr(self, "_welcome_cloud", None)
+        if welcome is not None:
+            welcome.stop()  # a sign-in of « Try it on this project » ends with the dock: nothing is sent behind it
         try:
             self.panel.pause_queued()  # the dock closes: a request waiting does not go by itself
         except RuntimeError:  # the panel is gone
@@ -793,6 +805,9 @@ class AgentChatController(QObject):
 
     def _on_project_read(self, *_args) -> None:
         """Another project is open: its own transcript comes back."""
+        welcome = getattr(self, "_welcome_cloud", None)
+        if welcome is not None:
+            welcome.stop()  # « Try it on this project » was for the project before
         self.panel.hold_examples()  # its active layer is set after it is read: the requests wait for it
         self._restore_transcript()
         self._offer_setup_again()
@@ -1248,6 +1263,9 @@ class AgentChatController(QObject):
     def _on_project_cleared(self) -> None:
         """What was said is about the layers of the project that just went away. What is stored stays."""
         self._look.cancel()  # a look at the map of the project that went: nothing is shown of it
+        welcome = getattr(self, "_welcome_cloud", None)
+        if welcome is not None:
+            welcome.stop()  # « Try it on this project » was for the project that went
         self._save_session()
         self._archive_conversation()
         self._conversation_project, self._conversation_id, self._conversation_path = '', '', ''
@@ -1557,26 +1575,105 @@ class AgentChatController(QObject):
         values = load_settings()
         return values.target if values.preset == 'filtermate_cloud' else PRESETS['filtermate_cloud'][1]
 
-    def use_cloud(self, origin: str) -> None:
-        """FilterMate Cloud at ``origin`` becomes where the requests go (« Try it on this project » of the welcome).
+    def welcome_moment(self) -> tuple:
+        """What a click of « Try it on this project » is made in (agent_welcome_cloud.py): its sign-in or its reading
+        goes on only while it stays the same. Another provider set up (FilterMate Cloud ready is the click's own end),
+        the dock closed, another FilterMate Cloud, a request sent another way, the settings open. Another project stops
+        it outright (``WelcomeCloud.stop``)."""
+        values = load_settings()
+        try:
+            shown = bool(self._parent_widget.isVisible()) if self._parent_widget is not None else True
+        except (AttributeError, RuntimeError):  # no dock, or the dock is gone
+            shown = False
+        return (values.ready and values.preset != 'filtermate_cloud', shown, self.cloud_origin(), self._memory_request,
+                self._settings_open)
 
-        Its model and its consent come back when it was set up before (the list of the providers keeps those agreed
-        to); otherwise its first model, and no consent: the settings ask for it before the first request
-        (``_build_engine``). The provider before was not ready (the welcome offers this only then): another
-        conversation with the model, under the same thread, and what was allowed is asked again."""
+    def has_vector_layer(self) -> bool:
+        """A vector layer is in the project: the duos the agent proposes are made from them (``propose_panels``)."""
+        from ...adapters.public_api.operations import layer_kind
+        for layer in QgsProject.instance().mapLayers().values():
+            try:
+                if layer_kind(layer).value == "vector":
+                    return True
+            except Exception:  # a layer that cannot be read is not one the duos are made from
+                logger.debug("Agent: kind of a layer not read", exc_info=True)
+        return False
+
+    def send_on_cloud(self, origin: str, text: str) -> Tuple[bool, str]:
+        """« Try it on this project » once its account can be used: ``text`` sent to FilterMate Cloud at ``origin``,
+        with the card of the duos offered whatever the language (the rule ``dashboard_asked`` of
+        core/agent/preoffer.py; the thread shows the words as they are). ``(True, "")`` when sent.
+
+        Otherwise nothing is sent and the provider of before is back: ``(False, words)`` for the welcome (a request
+        under way, a project without a vector layer, the consent refused), or ``(False, "")`` when the line under the
+        thread already says why (``_build_engine``) or another provider is set up (never replaced from here). Nothing
+        changes before a request under way is known not to be."""
+        if self.chat_busy() or self._mcp.busy or self._settings_open:
+            return False, QCoreApplication.translate("AgentChat", "Wait for the end of the request, then try again.")
+        values = load_settings()
+        if values.ready and (values.preset, values.target) != ('filtermate_cloud', origin):
+            return False, ""  # another provider is set up: never replaced from the welcome (it no longer shows)
+        if not self.has_vector_layer():
+            return False, QCoreApplication.translate("AgentWidgets",
+                                                     "Add a vector layer to the project to create a widget.")
+        self.use_cloud(origin)
+        if self._on_send(text, rules=WELCOME_RULES):
+            self._cloud_before = None  # FilterMate Cloud stays; the provider of before is in the list of the providers
+            return True, ""
+        values = load_settings()
+        refused = values.preset == 'filtermate_cloud' and values.target == origin and not values.has_consent
+        self.put_back_provider()
+        return False, _tr("Choose a model and agree to send your data to use the agent.") if refused else ""
+
+    def use_cloud(self, origin: str) -> None:
+        """FilterMate Cloud at ``origin`` becomes where the requests go, just before « Try it on this project » sends
+        (``send_on_cloud``: an account that can be used, nothing under way).
+
+        The provider of before joins the list of the providers, its key with it, even without its consent (its key is
+        never left without a provider that knows it), and is kept here to be put back when the request is not sent
+        (``put_back_provider``). FilterMate Cloud comes back with its model and its consent when it was set up before;
+        otherwise its first model, and no consent: the settings ask for it before the request (``_build_engine``)."""
         values = load_settings()
         if values.preset == 'filtermate_cloud' and values.target == origin:
             return
+        from ...core.agent.agent_options import remember
+        if values.model:
+            write_providers(remember(read_providers(), current_provider(values)))
         entry = next((entry for entry in read_providers() if entry.preset == 'filtermate_cloud'
                       and target_of(entry.preset, entry.base_url) == origin), None)
         consent = entry is not None and entry.consent_target == origin
         usual = origin == PRESETS['filtermate_cloud'][1]
-        save_settings(replace(values, preset='filtermate_cloud',
-                              model=(entry.model if entry is not None else '') or MODEL_SUGGESTIONS['filtermate_cloud'][0],
-                              base_url=entry.base_url if entry is not None else '' if usual else origin,
-                              consent=consent, consent_target=origin if consent else '', authcfg='', key_target=''))
+        cloud = replace(values, preset='filtermate_cloud',
+                        model=(entry.model if entry is not None else '') or MODEL_SUGGESTIONS['filtermate_cloud'][0],
+                        base_url=entry.base_url if entry is not None else '' if usual else origin,
+                        consent=consent, consent_target=origin if consent else '', authcfg='', key_target='')
+        save_settings(cloud)
+        self._cloud_before = (values, cloud)
+        self._provider_changed()
+
+    def put_back_provider(self) -> bool:
+        """The provider of before « Try it on this project », back when its request was not sent (the consent
+        refused); not when the settings changed since (another provider chosen in the settings). True when put back."""
+        kept, self._cloud_before = self._cloud_before, None
+        if kept is None:
+            return False
+        before, cloud = kept
+        values = load_settings()
+        if (values.preset, values.target, values.model, values.has_consent) != (
+                cloud.preset, cloud.target, cloud.model, cloud.has_consent):
+            return False
+        save_settings(replace(values, preset=before.preset, model=before.model, base_url=before.base_url,
+                              consent=before.consent, consent_target=before.consent_target, authcfg=before.authcfg,
+                              key_target=before.key_target))
+        self._provider_changed()
+        return True
+
+    def _provider_changed(self) -> None:
+        """Another provider from the welcome: another conversation with the model under the same thread, not told what
+        came before, and what was allowed is asked again (as ``apply_agent_options``)."""
         self._restart_engine()
         self._policy.forget()
+        self._recap_from = len(self._transcript)
         self._refresh_ready()
 
     def show_tour(self) -> bool:
@@ -1832,6 +1929,7 @@ class AgentChatController(QObject):
         if source_draft is not None:
             dialog.prefill_source(source_draft)
         try:
+            self._settings_open = True
             if dialog.exec() != QDialog.DialogCode.Accepted:
                 return False
             cloud = dialog.chosen_preset() == 'filtermate_cloud'
@@ -1900,6 +1998,7 @@ class AgentChatController(QObject):
             self.panel.refresh_accent()  # at once, in the thread that is open
             designer = dialog.chosen_designer()
         finally:
+            self._settings_open = False
             dialog.key.clear()
             dialog.deleteLater()
         if not same_provider:
@@ -3738,6 +3837,8 @@ class AgentChatController(QObject):
         """A conversation from the settings; None, after saying why, when they are not complete."""
         values = load_settings()
         if not values.has_consent or not values.model:
+            if getattr(self, "_settings_open", False):  # a request that comes while they are open: never a second box
+                return None
             if not self._settings_dialog():  # asked by the request being sent: not refused as open_settings is
                 return None
             values = load_settings()
@@ -3829,11 +3930,12 @@ class AgentChatController(QObject):
                 return None
         return text
 
-    def _preoffer(self, text: str, posture: str) -> Tuple[str, ...]:
+    def _preoffer(self, text: str, posture: str, rules: Tuple[str, ...] = ()) -> Tuple[str, ...]:
         """The tools and the skill the words of ``text`` and the project call for, offered before the first request of
         the model (``core/agent/preoffer.py``): the tools now, the skill returned to be joined by the engine. ()
         when the families are off, a local model has the filtering tools only, use_tools is turned off or set to ask
-        (what it offers is then asked first), or the words say nothing."""
+        (what it offers is then asked first), or the words say nothing. ``rules``: those the request calls for whatever
+        its words (``preoffer.decide``)."""
         later = getattr(self, "_later", None)
         engine = self._engine
         if not later or engine is None or self._needs_a_question(USE_TOOLS):
@@ -3849,7 +3951,7 @@ class AgentChatController(QObject):
                         and set(skill.requires) <= set(self._by_name)} if not self._skill_needs_a_question() else {}
             loaded = set(skill_registry.loaded_skills(engine.session.messages))
             held = {name: spec for name, spec in later.items() if not self._policy.turned_off(name)}
-            offer = preoffer.decide(text, facts, held, skills=joinable, loaded=loaded, weigh=tool_weight)
+            offer = preoffer.decide(text, facts, held, skills=joinable, loaded=loaded, weigh=tool_weight, rules=rules)
             if not offer:
                 return ()
             now = [later.pop(name) for name in offer.tools if name in later]
@@ -4324,12 +4426,13 @@ class AgentChatController(QObject):
         return True
 
     def _on_send(self, text: str, mode: str = "", queued: bool = False, preoffer: bool = True,
-                 continues: bool = False) -> bool:
+                 continues: bool = False, rules: Tuple[str, ...] = ()) -> bool:
         """Send ``text`` in the mode picked under the line, or in ``mode``: a posture (that of a message queued, of a
         request sent again) or a legacy mode (the Go of a plan runs in Act).
 
         ``preoffer=False`` sends the request without the tools and the skill its words call for (``_preoffer``): for a turn
-        of its own, which brings its own tools."""
+        of its own, which brings its own tools. ``rules``: the rules of core/agent/preoffer.py the request calls for
+        whatever its words (« Try it on this project » of the welcome, in the language of QGIS)."""
         if self.chat_busy():
             return False
         if self._mcp.busy:
@@ -4394,7 +4497,7 @@ class AgentChatController(QObject):
         self._outcomes_sent = []
         # ``preoffer=False``: a turn of its own (a read-only look at the map) brings its own tools and skills, and the words of
         # its request must not add to them (core/agent/preoffer.py).
-        joined = self._preoffer(text, self._request_posture) if preoffer else ()
+        joined = self._preoffer(text, self._request_posture, rules) if preoffer else ()
         self._engine.send(text, lambda full: "\n\n".join(part for part in (self._project_context(full), recap) if part),
                           preload=joined)
         self._show_undo_state()  # Undo of the action bar and Ctrl+Z wait for the end of the turn
