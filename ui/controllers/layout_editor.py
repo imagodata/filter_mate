@@ -928,7 +928,7 @@ class LayoutEditor(QObject):
         if not live:
             return False
         gone = set()
-        for key, (row_live, _module_live) in live.items():
+        for key, (row_live, _module_live, _own_link) in live.items():
             kept = {row["id"] for row in after[key].get("rows", ())}
             gone |= {row["id"] for row in before[key].get("rows", ())
                      if row["id"] not in kept and live[key][1] and row_live(row["id"])}

@@ -488,7 +488,9 @@ def test_arrows_held_down_make_one_step_and_read_nothing_again(duo, monkeypatch)
     QTest.mousePress(grip, QtCore.Qt.MouseButton.LeftButton)
     grip.dragged.emit(40)
     assert tab.control("m1.w2")._grown == 4 * row_shape.HEIGHT_STEP
-    grip.hide()  # hidden while it is pulled: the widget shows its own height again
+    # hidden while it is pulled: the widget shows its own height again (the event itself, as Qt sends it to a grip on
+    # screen; hide() sends none to a widget never shown, as the dock of this test)
+    QtWidgets.QApplication.sendEvent(grip, QtGui.QHideEvent())
     assert tab.control("m1.w2")._grown == 3 * row_shape.HEIGHT_STEP and not grip.pulling()
     editor.finish()
 
@@ -505,12 +507,14 @@ def test_a_panel_gone_is_refused_in_words(duo):
 def test_a_widget_whose_settings_were_not_kept_stays_in_its_half(duo, monkeypatch):
     editor, ctrl, state = duo.editor, duo.ctrl, duo.state
     assert editor.begin_panel(duo.lower)
-    monkeypatch.setattr(ctrl._inline, "flush", lambda say=False: False)  # incomplete: not kept
-    monkeypatch.setitem(ctrl._inline.forms, "m1.w2", types.SimpleNamespace(_dirty=True))
-    assert not editor.move_row("m1.w2", duo.upper, 0)
+    with monkeypatch.context() as patched:  # the form of the widget is gone before the controller closes its forms
+        patched.setattr(ctrl._inline, "flush", lambda say=False: False)  # incomplete: not kept
+        patched.setitem(ctrl._inline.forms, "m1.w2", types.SimpleNamespace(_dirty=True))
+        assert not editor.move_row("m1.w2", duo.upper, 0)
     assert "m1.w2" in rows_of(state, "m1")
     assert ctrl.tab("m1").status() == (
         "Complete or put back the settings of this widget first: it stays in its panel.", True)
+    editor.finish()
 
 
 def test_the_menus_of_the_two_halves_have_names_of_their_own(duo):
