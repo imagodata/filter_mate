@@ -690,6 +690,33 @@ def test_in_columns_the_map_is_at_their_right_and_their_widths_stay_their_own(lo
     assert window_map.isHidden() and window.columns_scroll.width() == page.width()
 
 
+def test_the_side_of_the_map_is_said_in_one_place(window_module, registered, monkeypatch):
+    """At the right of the blocks until Simon chooses (19/12/2026): ``MAP_AT_LEFT`` puts it at their left, its width
+    and its handle as at their right."""
+    monkeypatch.setattr(window_module, "MAP_AT_LEFT", True)
+    window = window_module.PanelsWindow(None, None)
+    page = QtWidgets.QWidget()
+    fake_map(window)
+    window.add("module_m1", page)
+    window.resize(1200, 600)
+    window.show()
+    _flush()
+    window.set_map_shown(True)
+    _flush()
+    area, window_map = window.columns_area, window.window_map
+    assert area.indexOf(window_map) == 0 and window_map.x() < window.columns_scroll.x()
+    room = area.width() - area.handleWidth()
+    assert abs(window_map.width() - round(room / 2)) <= 1
+    area.moveSplitter(300, 1)  # the user drags the handle between the map and the blocks
+    _flush()
+    assert window.map_width == window_map.width() and abs(window_map.width() - 300) <= area.handleWidth()
+    window.take("module_m1")
+    window.hide()
+    window.deleteLater()
+    page.deleteLater()
+    _flush()
+
+
 def test_narrower_than_a_column_and_the_map_the_map_hides_and_the_banner_says_why(lone_window):
     window, pages = lone_window
     fake_map(window)

@@ -58,6 +58,9 @@ logger = logging.getLogger("FilterMate")
 WINDOW_NAME = "FilterMatePanelsWindow"
 CONTENTS_NAME = "dockWidgetContents"  # the rules of the style sheets of the dock all start from this name
 MARGIN = 2  # as the contents of the dock and of its panels
+# The side of the blocks the map goes on (at their right until Simon chooses, 19/12/2026): said here only, the order
+# of the two sides of the page of the dashboard (``PanelsWindow._sides``).
+MAP_AT_LEFT = False
 GAP = 6  # between two blocks: the handle of the splitter
 ACTIONS = ("filter", "undo", "redo", "unfilter")  # of the banner, as the buttons of the dock it takes its icons from
 DASHBOARD, RELATIONS = "dashboard", "relations"  # its two tabs
@@ -643,7 +646,6 @@ class PanelsWindow(QWidget):
         self.splitter.splitterMoved.connect(self._blocks_moved)
         self.columns_scroll.setWidget(self.splitter)
         self.columns_scroll.viewport().installEventFilter(self)  # its width: that the blocks share
-        self.columns_area.addWidget(self.columns_scroll)
         self.stack.addWidget(self.columns_area)
         from .panels_zones import Zones
         self.zones = Zones(self)
@@ -651,10 +653,10 @@ class PanelsWindow(QWidget):
         self.window_map.hide()  # until the user shows it (``place_map``)
         # Its canvas could not be made: hidden, « Map » greyed (once the show that tried it is over).
         self.window_map.unavailable.connect(self._map_unavailable, Qt.ConnectionType.QueuedConnection)
-        self.columns_area.addWidget(self.window_map)
+        for index, side in enumerate(self._sides()):
+            self.columns_area.insertWidget(index, side)
+            self.columns_area.setStretchFactor(index, 0 if side is self.window_map else 1)
         self._watch_map_handle()
-        self.columns_area.setStretchFactor(0, 1)
-        self.columns_area.setStretchFactor(1, 0)
         self.columns_area.splitterMoved.connect(self._map_moved)
         self.columns_area.installEventFilter(self)  # its width says whether the map has room beside the blocks
         # The two tabs: the dashboard (the blocks above), and the map of the relations
@@ -933,8 +935,9 @@ class PanelsWindow(QWidget):
         if not shown:
             return
         width, rest = map_split(room, self.map_width, round(room * MAP_SHARE), COLUMN_WIDTH)
-        if page.sizes() != [rest, width]:
-            page.setSizes([rest, width])
+        sizes = [width if side is window_map else rest for side in self._sides()]
+        if page.sizes() != sizes:
+            page.setSizes(sizes)
 
     def _map_moved(self, _pos: int, _index: int) -> None:
         """The user moved the handle between the blocks and the map: its width is kept (not a step of the layout).
@@ -951,9 +954,13 @@ class PanelsWindow(QWidget):
     def _watch_map_handle(self) -> None:
         """The handle between the blocks and the map: its double click gives the map its automatic width again
         (``eventFilter``), as « Reset the layout of the window » does."""
-        handle = self.columns_area.handle(self.columns_area.indexOf(self.window_map))
+        handle = self.columns_area.handle(1)  # between its two sides (``_sides``)
         handle.setToolTip(_tr("Drag to size the map. Double-click: its automatic width again"))
         handle.installEventFilter(self)
+
+    def _sides(self) -> Tuple[QWidget, QWidget]:
+        """The two sides of the page of the dashboard, from the left: the blocks and the map (``MAP_AT_LEFT``)."""
+        return (self.window_map, self.columns_scroll) if MAP_AT_LEFT else (self.columns_scroll, self.window_map)
 
     def _map_unavailable(self) -> None:
         self.set_map_shown(False)  # hidden, « Map » greyed saying why (``_say_map``)
@@ -1484,8 +1491,7 @@ class PanelsWindow(QWidget):
                 self._fit_columns_map()
             elif watched is self.columns_scroll.viewport():
                 self._fit_blocks()  # the room the blocks share
-        elif event.type() == QEvent.Type.MouseButtonDblClick and watched is self.columns_area.handle(
-                self.columns_area.indexOf(self.window_map)):
+        elif event.type() == QEvent.Type.MouseButtonDblClick and watched is self.columns_area.handle(1):
             self.set_map_width(None, by_user=True)
             return True
         return False
