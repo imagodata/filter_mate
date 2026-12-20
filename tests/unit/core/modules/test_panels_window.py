@@ -305,6 +305,17 @@ def test_a_widget_removed_takes_what_was_set_for_it_along():
     assert rules.pruned({"order": ["gone"], "tiles": {"gone": {"span": 2}}}, ["a"]) == {}
 
 
+def test_a_panel_removed_takes_the_place_and_the_width_of_its_block_along():
+    """Review of 19/12/2026: a panel made again under the name of one deleted took its width and its place."""
+    kept = {"blocks": ["module_m3", "module_m1"], "widths": {"module_m3": 520, "module_m1": 300}, "order": ["a"]}
+    assert rules.forgotten(kept, ["module_m3"]) == {"blocks": ["module_m1"], "widths": {"module_m1": 300},
+                                                    "order": ["a"]}
+    assert rules.forgotten(kept, ["module_m3", "module_m1"]) == {"order": ["a"]}
+    assert rules.pruned(kept, ["a"], ["module_m1", "module_m2"]) == {"blocks": ["module_m1"],
+                                                                      "widths": {"module_m1": 300}, "order": ["a"]}
+    assert rules.pruned(kept, ["a"]) == kept  # the panels not known yet: their blocks are kept
+
+
 def test_the_layout_of_the_project_keeps_what_the_user_set_in_zones():
     zones = {"order": ["m1.w2", "m1.w1"], "tiles": {"m1.w2": {"span": 2, "height": 288}},
              "blocks": ["module_m2", "module_m1"], "widths": {"module_m1": 520}}

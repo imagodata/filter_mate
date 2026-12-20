@@ -440,6 +440,24 @@ def test_its_layout_is_said_and_put_back(setup):
     assert panels.restore_window(None) == [] and panels.windowed() == ()
 
 
+def test_a_panel_deleted_takes_the_place_and_the_width_of_its_block_along(setup):
+    """Review of 19/12/2026: the places and the widths of the blocks were never pruned, a panel deleted then made
+    again under the same name (the first free one) took those of the one before; past 512 widths, a new one was
+    lost."""
+    panels, dock, _main, _remembered = setup
+    panels.all_to_window()
+    window = panels._panels_window
+    window.set_adjustments({"blocks": ["module_m3", "module_m1"], "widths": {"module_m3": 520, "module_m1": 300},
+                            "order": ["m3.w1"]}, by_user=True)
+    panels.forget_panels(["module_m3"])
+    assert window.adjustments == {"blocks": ["module_m1"], "widths": {"module_m1": 300}, "order": ["m3.w1"]}
+    assert panels.window_state()["zones"] == window.adjustments  # what the project keeps follows it
+    window.set_adjustments(dict(window.adjustments, widths={"module_m1": 300, "module_m2": 400}), by_user=True)
+    # Written with the project: of the panels and the widgets it still has
+    dock._fm_modules = types.SimpleNamespace(_tabs={"m1": types.SimpleNamespace(_rows={"m1.w1": {}})})
+    assert panels.window_state()["zones"] == {"blocks": ["module_m1"], "widths": {"module_m1": 300}}
+
+
 def test_a_layout_naming_a_panel_the_dock_has_not_moves_the_others(setup):
     panels, _dock, _main, _remembered = setup
     state = {"members": ["module_m9", "module_m2", "module_m2", "exploring"], "sizes": [], "geometry": [0, 0, 600, 400]}

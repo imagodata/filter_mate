@@ -762,6 +762,9 @@ class ModulesController(QObject):
             room = getattr(self._dock._fm_sections, "room", None)
             if room is not None:
                 room.forget(model.section_key(module_id) for module_id in retired)
+        forget_blocks = getattr(getattr(self._dock, "_fm_panels", None), "forget_panels", None)
+        if retired and callable(forget_blocks):  # their blocks in the panels window: no history to keep them for
+            forget_blocks(model.section_key(module_id) for module_id in retired)
         self._sync(checked)
         return checked
 

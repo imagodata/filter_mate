@@ -1275,14 +1275,15 @@ class SectionPanels:
             if "layout" in state:
                 self._window_memory["layout"] = layout_of(state["layout"])
             self._window_memory.pop("zones", None)
-            if state.get("zones"):
-                self._window_memory["zones"] = state["zones"]
+            zones = self._known_adjustments(state.get("zones"))  # read: of the panels and widgets still there
+            if zones:
+                self._window_memory["zones"] = zones
             self._window_memory.pop("map", None)
             if state.get("map"):
                 self._window_memory["map"] = state["map"]
             if window is not None:
                 window.set_layout(state.get("layout"))
-                window.set_adjustments(state.get("zones"))
+                window.set_adjustments(zones)
                 window.set_map_state(state.get("map"))
         sizes = state.get("sizes") or []
         if len(sizes) == len(named):
@@ -1520,7 +1521,8 @@ class SectionPanels:
             self._window_memory.pop("map", None)
 
     def _known_adjustments(self, adjustments: Any) -> Dict[str, Any]:
-        """``adjustments`` of the widgets the project still has: a widget removed takes what was set for it along."""
+        """``adjustments`` of the widgets and the panels the project still has: a widget or a panel removed takes what
+        was set for it along."""
         from ...core.modules.panels_window import clean_adjustments, pruned
         adjustments = clean_adjustments(adjustments)
         modules = getattr(self._dock, "_fm_modules", None)
@@ -1528,7 +1530,20 @@ class SectionPanels:
         if not isinstance(tabs, dict) or not tabs:  # its panels not read yet: nothing is known gone
             return adjustments
         known = [row_id for tab in tabs.values() for row_id in getattr(tab, "_rows", {})]
-        return pruned(adjustments, known)
+        return pruned(adjustments, known, ["module_" + module_id for module_id in tabs])
+
+    def forget_panels(self, keys: Iterable[str]) -> None:
+        """Panels deleted: the place and the width the user gave their blocks in the window go with them, never
+        inherited by a panel made later under the same name (ModulesController.save)."""
+        from ...core.modules.panels_window import forgotten
+        keys = list(keys)
+        window = self._panels_window
+        if window is not None:
+            window.set_adjustments(forgotten(window.adjustments, keys), by_user=True)  # the memory follows it
+        elif self._window_memory.get("zones"):
+            self._window_memory["zones"] = forgotten(self._window_memory["zones"], keys)
+            if not self._window_memory["zones"]:
+                del self._window_memory["zones"]
 
     def _attach_window_closed(self) -> None:
         window, main = self._panels_window, self._main_window()

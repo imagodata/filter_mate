@@ -307,6 +307,14 @@ def test_a_panel_deleted_takes_its_selection_and_its_place_with_it(duo):
     assert gone == ["module_m2"] and room is duo.ctrl._dock._fm_sections.room
 
 
+def test_a_panel_deleted_takes_its_block_in_the_panels_window_along(duo):
+    """Its place and its width there: a panel made later under the same name starts automatic."""
+    forgotten = []
+    duo.ctrl._dock._fm_panels = types.SimpleNamespace(forget_panels=lambda keys: forgotten.extend(keys))
+    duo.ctrl.save([module for module in duo.ctrl.modules() if module["id"] != "m2"])
+    assert forgotten == ["module_m2"]
+
+
 # --- what the band says -------------------------------------------------------------------------------------------
 
 @pytest.fixture

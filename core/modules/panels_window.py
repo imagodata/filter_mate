@@ -309,10 +309,16 @@ def clean_adjustments(value: object) -> Dict[str, object]:
     return out
 
 
-def pruned(adjustments: Dict[str, object], known: Sequence[str]) -> Dict[str, object]:
-    """``adjustments`` without the widgets that are not in ``known`` (removed from the project)."""
+def pruned(adjustments: Dict[str, object], known: Sequence[str],
+           panels: Optional[Sequence[str]] = None) -> Dict[str, object]:
+    """``adjustments`` without the widgets that are not in ``known`` (removed from the project), nor the blocks of
+    the panels that are not in ``panels`` (None: the panels are not known yet, their blocks are kept)."""
     names = set(known)
     out = dict(adjustments)
+    if panels is not None:
+        listed = set(panels)
+        out = forgotten(out, [name for name in (*out.get("blocks", ()), *out.get("widths", {}))  # type: ignore
+                              if name not in listed])
     if "order" in out:
         out["order"] = [name for name in out["order"] if name in names]  # type: ignore[union-attr]
         if not out["order"]:
@@ -321,6 +327,22 @@ def pruned(adjustments: Dict[str, object], known: Sequence[str]) -> Dict[str, ob
         out["tiles"] = {name: sizes for name, sizes in out["tiles"].items() if name in names}  # type: ignore
         if not out["tiles"]:
             del out["tiles"]
+    return out
+
+
+def forgotten(adjustments: Dict[str, object], panels: Sequence[str]) -> Dict[str, object]:
+    """``adjustments`` without the place and the width of the blocks named by ``panels`` (deleted): a panel made later
+    under the same name (core/modules/model.make_module gives the first free one) starts at the automatic layout."""
+    gone = set(panels)
+    out = dict(adjustments)
+    if "blocks" in out:
+        out["blocks"] = [name for name in out["blocks"] if name not in gone]  # type: ignore[union-attr]
+        if not out["blocks"]:
+            del out["blocks"]
+    if "widths" in out:
+        out["widths"] = {name: width for name, width in out["widths"].items() if name not in gone}  # type: ignore
+        if not out["widths"]:
+            del out["widths"]
     return out
 
 
