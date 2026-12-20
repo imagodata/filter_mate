@@ -233,3 +233,20 @@ def test_show_error_reaches_the_message_bar_with_the_message_first(controller_cl
 
     assert shown == [("something broke", "FilterMate")]
     assert logged and "something broke" in logged[0]  # also in the log, whatever the message bar shows
+
+
+@pytest.mark.parametrize("path, margins, rail", [
+    (["APP", "Margin buttons", "features_margin_hidden"], 1, 0),
+    (["APP", "Margin buttons", "cloud_margin_hidden"], 1, 0),
+    (["APP", "EXPLORING tools", "vector_hidden"], 0, 1),
+    (["APP", "Interface", "SECTION_HEIGHT"], 0, 0),
+])
+def test_a_margin_setting_applies_to_the_margins_and_not_to_the_rail(controller_class, path, margins, rail):
+    """The tree shows translated names: the settings are told by their own names (``*_margin_hidden``, ``*_hidden``)."""
+    controller = _controller(controller_class, [])
+    summary = []
+    controller._apply_margin_tools_change(path, summary)
+    controller._apply_exploring_tools_change(path, summary)
+    assert controller.dockwidget.apply_margin_tools.call_count == margins
+    assert controller.dockwidget.apply_exploring_tools.call_count == rail
+    assert summary == (["margin buttons"] if margins else []) + (["EXPLORING tools"] if rail else [])

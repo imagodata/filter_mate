@@ -608,6 +608,9 @@ class ConfigModelManager:
         apply_tools = getattr(self.dockwidget, 'apply_exploring_tools', None)
         if callable(apply_tools):
             apply_tools()  # the tools of the EXPLORING rail, as the configuration put back says
+        apply_margins = getattr(self.dockwidget, 'apply_margin_tools', None)
+        if callable(apply_margins):
+            apply_margins()  # the buttons of the margins of the panels, as it says
         panels = getattr(self.dockwidget, '_fm_panels', None)
         # Sized again only when what they show changed (a section turned on or off, the headers, PANEL_SIZING): the
         # configuration read again as it was leaves the sizes the user set (SECTION_HEIGHT alone changes no need).

@@ -2285,6 +2285,16 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             except Exception as e:
                 logger.warning(f"EXPLORING tools not applied: {e}")
 
+    def apply_margin_tools(self):
+        """The buttons of the margins of the panels as APP.DOCKWIDGET.MARGIN_TOOLS says (ui/controllers/panel_actions.py)."""
+        modules = getattr(self, '_fm_modules', None)
+        margin = getattr(modules, '_margin', None)
+        if margin is not None:
+            try:
+                margin.kind_choices_changed()
+            except Exception as e:
+                logger.warning(f"Margin buttons not applied: {e}")
+
     def _connect_initial_widget_signals(self):
         """
         FIX 2026-01-14: Connect critical widget signals after configuration.
