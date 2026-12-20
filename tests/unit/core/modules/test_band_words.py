@@ -1,5 +1,5 @@
 """The sentence of the band over the splitter (core/modules/band_words.py): « N of M », a verb for each state."""
-from core.modules.band_words import CHOSEN, KEPT, REST, WORDS, Counted, Said, aspect, each, first, sentence, told
+from core.modules.band_words import CHOSEN, KEPT, REST, WORDS, Counted, Said, aspect, brief, each, first, sentence, told
 
 
 def test_nothing_is_said_of_no_layer():
@@ -93,3 +93,13 @@ def test_a_layer_of_the_list_whose_filter_went_elsewhere_is_not_said_kept():
     assert [sentence(one) for one in each(said)] == ["57 of 300 places kept", "46 of 800 trees"]
     waits = told(CHOSEN, [Counted("L", "places", "57", "300"), Counted("T", "trees", "46", "800", held=True)])
     assert [sentence(one) for one in each(waits)] == ["57 of 300 places chosen", "46 of 800 trees chosen"]
+
+
+def test_the_brief_sentence_says_the_first_layer_without_its_total():
+    """« 29 shops chosen » where « 29 of 48 shops chosen » does not fit (20/12/2026)."""
+    said = told(CHOSEN, [Counted("L", "shops", "29", "48"), Counted("T", "trees", "24", "48")])
+    assert sentence(brief(said)) == "29 shops chosen"
+    by = told(KEPT, [Counted("L", "shops", "29", "48", by="Walk", held=True)], filtered=True)
+    assert sentence(brief(by)) == "29 shops kept by « Walk »" and brief(by).filtered
+    assert sentence(brief(Said())) == ""
+    assert sentence(brief(said, verb=False)) == "29 shops" and sentence(brief(by, verb=False)) == "29 shops by « Walk »"
