@@ -559,12 +559,30 @@ def main():
     settle(600)
     check("emptied in the configuration: every button is back", actions.tools()[:3] == ("flash", "zoom", "follow"),
           actions.tools())
-    # a choice kept by the version that used the settings of QGIS is moved once
+    # a choice kept by the version that used the settings of QGIS is moved once, when the configuration loads: here by
+    # what the Configuration tab does when it opens (load_migrated_config, then the margins are said again)
+    def reopen_configuration():
+        dock._config_model_manager.manage_configuration_model()
+        settle(600)
+
+    def on_disk():
+        return json.loads(profile_config.read_text(encoding="utf-8"))["APP"]["DOCKWIDGET"]
+
+    old = json.loads(profile_config.read_text(encoding="utf-8"))
+    del old["APP"]["DOCKWIDGET"]["MARGIN_TOOLS_MOVED"]  # a configuration written before the marker
+    profile_config.write_text(json.dumps(old), encoding="utf-8")
     QSettings().setValue("filter_mate/panels/margin/features", json.dumps({"zone": False}))
-    modules._margin.kind_choices_changed()
-    settle(600)
-    check("a choice of the settings of QGIS is moved to the configuration, then removed from them",
+    reopen_configuration()
+    check("a choice of the settings of QGIS is moved to config.json when the configuration loads",
           "zone" not in actions.tools() and in_config() == ("zone", "zone")
+          and on_disk()["MARGIN_TOOLS_MOVED"]["value"] is True, (actions.tools(), in_config()))
+    check("and removed from the settings of QGIS once it is written",
+          not QSettings().value("filter_mate/panels/margin/features", "", type=str))
+    # the configuration has the marker now: a key of the settings of QGIS is removed without being read
+    QSettings().setValue("filter_mate/panels/margin/features", json.dumps({"layer": False}))
+    reopen_configuration()
+    check("a configuration that has the marker ignores the settings of QGIS and removes them",
+          "layer" in actions.tools() and in_config() == ("zone", "zone")
           and not QSettings().value("filter_mate/panels/margin/features", "", type=str),
           (actions.tools(), in_config()))
     dock._config_model_manager.apply_settings({"APP.DOCKWIDGET.MARGIN_TOOLS." + path: ""})
