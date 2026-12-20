@@ -17082,6 +17082,124 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
 </context>
 <context>
+    <name>PanelTwins</name>
+    <message>
+        <location filename="../ui/widgets/twin_note.py" line="45"/>
+        <source>Keep both</source>
+        <translation>الإبقاء على الاثنتين</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/twin_note.py" line="45"/>
+        <source>Merge</source>
+        <translation>دمج</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="182"/>
+        <source>Two “{title}” duos. Merge them, top with top and bottom with bottom?</source>
+        <translation>ثنائيان «{title}». هل تريد دمجهما، الأعلى مع الأعلى والأسفل مع الأسفل؟</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="184"/>
+        <source>Two “{title}” panels at the top. Merge them?</source>
+        <translation>لوحتان «{title}» في الأعلى. هل تريد دمجهما؟</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="186"/>
+        <source>Two “{title}” panels at the bottom. Merge them?</source>
+        <translation>لوحتان «{title}» في الأسفل. هل تريد دمجهما؟</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="188"/>
+        <source>“{panel}” would then open alone.</source>
+        <translation>ستُفتح «{panel}» عندئذٍ وحدها.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="221"/>
+        <source>Finish editing the layout (Done), then merge these panels.</source>
+        <translation>أنهِ تعديل التخطيط (تم)، ثم ادمج هذه اللوحات.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="242"/>
+        <source>Not merged: “{title}” would hold {count} widgets, {most} at most.</source>
+        <translation>لم يتم الدمج: ستضم «{title}» {count} ودجت، بحدٍّ أقصى {most}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="245"/>
+        <source>These panels changed meanwhile: nothing was merged.</source>
+        <translation>تغيّرت هذه اللوحات في الأثناء: لم يتم دمج شيء.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="265"/>
+        <source>Merged: {added} widget(s) added, {same} already here.</source>
+        <translation>تم الدمج: أُضيف {added} ودجت، و{same} موجودة بالفعل.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="267"/>
+        <source>Merged: {added} widget(s) added.</source>
+        <translation>تم الدمج: أُضيف {added} ودجت.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="269"/>
+        <source>Not kept, the choice made for: {names}.</source>
+        <translation>لم يُحتفَظ به، الاختيار المُجرى لـ: {names}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="272"/>
+        <source>The filter of the other panel was taken off the layers: Filter applies it here.</source>
+        <translation>أُزيل مرشح اللوحة الأخرى من الطبقات: تصفية تطبّقه هنا.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="273"/>
+        <source>“{panel}” opens alone now.</source>
+        <translation>«{panel}» تُفتح وحدها الآن.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="350"/>
+        <source>Nothing to undo: these panels changed since.</source>
+        <translation>لا شيء للتراجع عنه: تغيّرت هذه اللوحات منذ ذلك الحين.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="357"/>
+        <source>Nothing to undo: a layer changed since.</source>
+        <translation>لا شيء للتراجع عنه: تغيّرت طبقة منذ ذلك الحين.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="392"/>
+        <source>Merge with “{title}” (duo with “{mate}”)</source>
+        <translation>دمج مع «{title}» (ثنائي مع «{mate}»)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="393"/>
+        <source>Merge with “{title}” (alone)</source>
+        <translation>دمج مع «{title}» (وحدها)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="398"/>
+        <source>Both duos become one: top with top, bottom with bottom.</source>
+        <translation>يصبح الثنائيان واحدًا: الأعلى مع الأعلى، والأسفل مع الأسفل.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="386"/>
+        <source>The filter of “{layer}” could not be put back.</source>
+        <translation>تعذّرت إعادة تصفية «{layer}».</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="278"/>
+        <source>Not merged: “{title}” would hold {count} choices made on the map, {most} at most.</source>
+        <translation>لم يتم الدمج: ستضم «{title}» {count} اختيارًا على الخريطة، بحدٍّ أقصى {most}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="282"/>
+        <source>Not merged: one of them opens with {filtering}, the other with “{mate}”.</source>
+        <translation>لم يتم الدمج: أحدهما يُفتح مع {filtering}، والآخر مع «{mate}».</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="317"/>
+        <source>“{panel}” now opens with {filtering}.</source>
+        <translation>«{panel}» تُفتح الآن مع {filtering}.</translation>
+    </message>
+</context>
+<context>
     <name>PipInstallTask</name>
     <message>
         <location filename="../adapters/qgis/python_dependencies.py" line="99"/>

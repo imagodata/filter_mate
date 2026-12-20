@@ -17082,6 +17082,124 @@ Assicurarsi che la tabella PostgreSQL abbia un PRIMARY KEY definito.</translatio
     </message>
 </context>
 <context>
+    <name>PanelTwins</name>
+    <message>
+        <location filename="../ui/widgets/twin_note.py" line="45"/>
+        <source>Keep both</source>
+        <translation>Tieni entrambi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/twin_note.py" line="45"/>
+        <source>Merge</source>
+        <translation>Unisci</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="182"/>
+        <source>Two “{title}” duos. Merge them, top with top and bottom with bottom?</source>
+        <translation>Due duo «{title}». Unirli, in alto con in alto e in basso con in basso?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="184"/>
+        <source>Two “{title}” panels at the top. Merge them?</source>
+        <translation>Due pannelli «{title}» in alto. Unirli?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="186"/>
+        <source>Two “{title}” panels at the bottom. Merge them?</source>
+        <translation>Due pannelli «{title}» in basso. Unirli?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="188"/>
+        <source>“{panel}” would then open alone.</source>
+        <translation>«{panel}» si aprirebbe quindi da solo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="221"/>
+        <source>Finish editing the layout (Done), then merge these panels.</source>
+        <translation>Termina la modifica della disposizione (Fine), poi unisci questi pannelli.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="242"/>
+        <source>Not merged: “{title}” would hold {count} widgets, {most} at most.</source>
+        <translation>Non unito: «{title}» avrebbe {count} widget, al massimo {most}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="245"/>
+        <source>These panels changed meanwhile: nothing was merged.</source>
+        <translation>Questi pannelli sono cambiati nel frattempo: non è stato unito nulla.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="265"/>
+        <source>Merged: {added} widget(s) added, {same} already here.</source>
+        <translation>Uniti: {added} widget aggiunti, {same} già presenti.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="267"/>
+        <source>Merged: {added} widget(s) added.</source>
+        <translation>Uniti: {added} widget aggiunti.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="269"/>
+        <source>Not kept, the choice made for: {names}.</source>
+        <translation>Non mantenuta, la scelta fatta per: {names}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="272"/>
+        <source>The filter of the other panel was taken off the layers: Filter applies it here.</source>
+        <translation>Il filtro dell’altro pannello è stato rimosso dai layer: Filtra lo applica qui.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="273"/>
+        <source>“{panel}” opens alone now.</source>
+        <translation>«{panel}» ora si apre da solo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="350"/>
+        <source>Nothing to undo: these panels changed since.</source>
+        <translation>Niente da annullare: questi pannelli sono cambiati da allora.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="357"/>
+        <source>Nothing to undo: a layer changed since.</source>
+        <translation>Niente da annullare: un layer è cambiato da allora.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="392"/>
+        <source>Merge with “{title}” (duo with “{mate}”)</source>
+        <translation>Unisci con «{title}» (duo con «{mate}»)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="393"/>
+        <source>Merge with “{title}” (alone)</source>
+        <translation>Unisci con «{title}» (da solo)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="398"/>
+        <source>Both duos become one: top with top, bottom with bottom.</source>
+        <translation>I due duo diventano uno: in alto con in alto, in basso con in basso.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="386"/>
+        <source>The filter of “{layer}” could not be put back.</source>
+        <translation>Non è stato possibile ripristinare il filtro di «{layer}».</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="278"/>
+        <source>Not merged: “{title}” would hold {count} choices made on the map, {most} at most.</source>
+        <translation>Non unito: «{title}» avrebbe {count} scelte fatte sulla mappa, al massimo {most}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="282"/>
+        <source>Not merged: one of them opens with {filtering}, the other with “{mate}”.</source>
+        <translation>Non unito: uno si apre con {filtering}, l'altro con «{mate}».</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="317"/>
+        <source>“{panel}” now opens with {filtering}.</source>
+        <translation>«{panel}» ora si apre con {filtering}.</translation>
+    </message>
+</context>
+<context>
     <name>PipInstallTask</name>
     <message>
         <location filename="../adapters/qgis/python_dependencies.py" line="99"/>

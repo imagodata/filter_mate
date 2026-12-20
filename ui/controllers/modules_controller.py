@@ -99,6 +99,8 @@ class ModulesController(QObject):
         self._duos = DuoActions(self)  # the buttons of the bar, for both panels of a duo
         from .ready_duos import ReadyDuos
         self.ready = ReadyDuos(self)  # « + »: the duos read in the links of the project
+        from .panel_twins import PanelTwins
+        self.twins = PanelTwins(self)  # two panels of one title in one stack: merged, or both kept
         from .panel_actions import PanelActions
         from .panel_facets import PanelFacets
         self._facets = PanelFacets(self)  # what the choices of the panels leave: their figures, the links Filter writes
@@ -648,6 +650,7 @@ class ModulesController(QObject):
             if editor is not None:
                 editor.modules_changed()
             self._inline.refresh()
+            self.twins.changed()
 
     def _need_changed(self, host, folded):
         """Another height suits the panel: its widgets are others, or one of its groups was folded."""
@@ -728,7 +731,8 @@ class ModulesController(QObject):
             rail.set_sections(plugin + [model.section_key(m["id"]) for m in modules if m["place"] == stack])
         sections.refresh_rails()
 
-    def save(self, modules):
+    def save(self, modules, exact=False):
+        """``exact``: the panels as they are given, none stamped with what it applied (Undo of a merge of twins)."""
         if self._closed or self._loading:
             return
         self._read_once = None  # what is said from here on is what is saved
@@ -740,7 +744,8 @@ class ModulesController(QObject):
         checked = []
         for module in modules:
             before = previous.get(module["id"])
-            if before is not None and "applied_settings" not in module and settings(before) != settings(module):
+            if not exact and before is not None and "applied_settings" not in module \
+                    and settings(before) != settings(module):
                 module = dict(module, applied_settings=settings(before))
             checked = model.with_module(checked, module)
         checked = model.settled(checked)
@@ -2468,6 +2473,7 @@ class ModulesController(QObject):
         self._auto_timer.stop()
         self._duos.forget()
         self.ready.shutdown()
+        self.twins.shutdown()
         self._driver.facets = None
         self._facets.forget()
         self._margin.teardown()

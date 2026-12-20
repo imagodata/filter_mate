@@ -140,6 +140,8 @@ SOURCES = \
     ../ui/layout/window_map.py \
     ../ui/controllers/link_undo.py \
     ../ui/widgets/undo_line.py \
+    ../ui/controllers/panel_twins.py \
+    ../ui/widgets/twin_note.py \
     ../ui/styles/mockup_design.py \
     ../ui/widgets/agent_panel.py \
     ../ui/widgets/agent_processing.py \

@@ -63,6 +63,24 @@ def test_a_refusal_is_said_in_the_line_without_undo(page):
     assert line.text() == "Nothing to undo."
 
 
+def test_a_refusal_for_now_keeps_undo_and_its_time(page):
+    asked = []
+
+    def undo():
+        asked.append(True)
+        return lines.Later("Wait for filtering to finish.") if len(asked) == 1 else ""
+    line = lines.offer_undo(page, "Done.", undo, seconds=0.6)
+    wait(350)
+    line.button.click()
+    settle()
+    assert line.text() == "Wait for filtering to finish." and line.button.isVisible() and line.offers()
+    wait(350)
+    assert line.offers()  # its time started again at the click
+    line.button.click()
+    settle()
+    assert asked == [True, True] and not line.offers() and lines.shown_line(page) is None
+
+
 def test_an_error_in_undo_is_said_and_not_raised(page):
     def fails():
         raise RuntimeError("boom")
@@ -245,7 +263,13 @@ def test_undo_waits_for_a_panel_at_work(three, monkeypatch):  # noqa: F811 - fix
     line = lines.shown_line(ctrl.tab("m3"))
     monkeypatch.setattr(ctrl, "working", lambda: True)
     line.button.click()
+    settle()
     assert line.text() == "Wait for filtering to finish." and model.duos(state.data) == {"m3": "m2"}
+    assert line.offers() and not line.button.isHidden()  # a refusal for now: « Undo » stays
+    monkeypatch.setattr(ctrl, "working", lambda: False)
+    line.button.click()
+    settle()
+    assert model.duos(state.data) == {"m3": "m1"} and not line.offers()
 
 
 def test_a_link_that_undoes_nothing_says_nothing(three):  # noqa: F811 - fixtures

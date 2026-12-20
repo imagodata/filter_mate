@@ -15,7 +15,7 @@ from qgis.PyQt.QtCore import QCoreApplication
 from ...core.modules import duo_links, model
 from ...core.modules.duos import FILTERING
 from ..layout.section_registry import REGISTRY
-from ..widgets.undo_line import not_undone, offer_undo
+from ..widgets.undo_line import Later, not_undone, offer_undo
 
 logger = logging.getLogger("FilterMate")
 
@@ -51,10 +51,10 @@ def offer(controller: Any, module_id: str, before: List[Dict[str, Any]], after: 
 
     def undo() -> str:
         if controller.working():
-            return _tr("Wait for filtering to finish.")
+            return Later(_tr("Wait for filtering to finish."))
         editor = getattr(controller._dock, "_fm_layout_editor", None)
         if editor is not None and editor.editing:
-            return _tr("Finish editing the panel first.")
+            return Later(_tr("Finish editing the panel first."))
         current = controller.modules()
         # A panel removed, moved to the other stack or made again under a freed id: the duos of then mean other panels
         if duo_links.links(current) != made or _panels(current) != panels:
