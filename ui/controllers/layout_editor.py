@@ -4,6 +4,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import logging
+import weakref
 
 from qgis.core import QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QMimeData, QObject, QPoint, QRect, QSize, Qt, QTimer, pyqtSignal
@@ -75,6 +76,15 @@ def _style_pencil(button, icons):
 
 
 WINDOW_PENCIL = "pushButton_panels_window_edit"
+# The pencils of the heads of the panels window: each session tells them (``_pencils_follow``), whichever was made first,
+# the pencil or the layout editor.
+_PENCILS = weakref.WeakSet()
+
+
+def _pencils_follow(dock):
+    for pencil in list(_PENCILS):
+        if pencil._dock is dock:
+            pencil.follow()
 
 
 def window_pencil(dock, key, parent):
@@ -103,9 +113,7 @@ class _WindowPencil(QPushButton):
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.clicked.connect(self._clicked)
         _style_pencil(self, getattr(dock, "_icon_manager", None))
-        editor = self._editor()
-        if editor is not None:
-            editor.session_changed.connect(self.follow)
+        _PENCILS.add(self)
         self.follow()
 
     def _editor(self):
@@ -334,6 +342,11 @@ class LayoutEditor(QObject):
         self.session = 0  # counts the sessions: what opened one can tell it from a later one
         self._edited_hosts = set()
         self._pending_place = None  # (row, panel, index): where the row a move gives the other half of a duo goes
+        # The two panels the session of a duo began with: Discard puts back the link between them, even once an agent
+        # undid it; Undo and Redo do not (``_carry_live_changes``).
+        self._halves = ()
+        self.session_changed.connect(self._links_follow)
+        self.session_changed.connect(lambda: _pencils_follow(self.dock))
         self.restoring = False
         self.closed = False
         self._generation = 0
@@ -829,6 +842,7 @@ class LayoutEditor(QObject):
             # goes on alone; Discard still puts both back.
             self._duo = ()
             self._tag_halves()
+            self._quietly(self.session_changed.emit)  # the pencils of the panels window, the chain, the zones
         state = copy.deepcopy(self._state)
         # ModulesController reconstructs its default rails. Keep the project's mixed order around new tabs.
         for zone, rail in (("top", self.dock._fm_sections.top_rail), ("bottom", self.dock._fm_sections.bottom_rail)):
@@ -920,7 +934,11 @@ class LayoutEditor(QObject):
         for snapshot in [self._baseline] + self.history.undo_stack + self.history.redo_stack:
             if snapshot is None:
                 continue
-            snapshot["modules"] = [self._carried(module, before[module["id"]], after[module["id"]], *live[module["id"]])
+            # The start of the session of a duo keeps the link of its two halves: Discard puts it back. Undo and Redo
+            # do not, they would give back a duo the session no longer edits (``modules_changed`` parted it).
+            start = snapshot is self._baseline
+            snapshot["modules"] = [self._carried(module, before[module["id"]], after[module["id"]], *live[module["id"]],
+                                                 keep_link=start and model_section_key(module["id"]) in self._halves)
                                    if module["id"] in live else module for module in snapshot["modules"]]
             for names in snapshot["layout"]["rows"].values():
                 names[:] = [name for name in names if name not in gone]
@@ -929,10 +947,13 @@ class LayoutEditor(QObject):
         return True
 
     @staticmethod
-    def _carried(module, before, now, row_live, module_live):
-        """``module`` as a snapshot holds it, with the live part of what changed from ``before`` to ``now``."""
+    def _carried(module, before, now, row_live, module_live, keep_link=False):
+        """``module`` as a snapshot holds it, with the live part of what changed from ``before`` to ``now``.
+        ``keep_link``: its link stays as ``module`` holds it (a half of a duo, at the start of the session of the duo)."""
         out = copy.deepcopy(module)
         for key in (set(before) | set(now)) - {"rows"}:
+            if key == "duo" and keep_link:
+                continue
             # What the panel filtered (its stamps) is no layout: no session puts it back. Nor does one part two panels
             # that open together: the link is written on one of them, which may not be the one edited.
             if (module_live or key in ("applied", "applied_settings", "duo")) and before.get(key) != now.get(key):
@@ -1005,6 +1026,7 @@ class LayoutEditor(QObject):
             self._tool_dialog.close()
         self._generation += 1
         self._stop_drag()
+        self._drop_steps()  # a height still waiting belongs to the project that leaves
         self._sync_timer.stop()
         self._busy_timer.stop()
         self._thaw()
@@ -1013,7 +1035,7 @@ class LayoutEditor(QObject):
         self._place(self.owners())
         self._lines.clear()
         self.editing = False
-        self.editing_host, self._duo = None, ()
+        self.editing_host, self._duo, self._halves = None, (), ()
         modules = getattr(self.dock, "_fm_modules", None)
         if modules is not None:
             self._quietly(modules.close_widget_editors)
@@ -1409,6 +1431,16 @@ class LayoutEditor(QObject):
     def is_editing(self, host):
         return self.editing and (self.editing_host is None or self.editing_host == host or host in self._duo)
 
+    def edited_duo(self):
+        """The two panels of the session of a duo, the upper one first; () for any other session, and without one."""
+        return self._duo if self.editing else ()
+
+    def _links_follow(self):
+        """A session began or ended: the chain of the splitter says again what a click on it does."""
+        view = getattr(getattr(self.dock, "_fm_sections", None), "view", None)
+        if view is not None:
+            view.editing_changed()
+
     def duo_of(self, host):
         """The two panels of the duo ``host`` is in, the upper one first: what its pencil edits together. () for a
         panel alone, for one that opens with FILTERING, for a section of FilterMate, and when the other one has no
@@ -1422,8 +1454,9 @@ class LayoutEditor(QObject):
         return ()
 
     def _primary(self, duo):
-        """The half of ``duo`` that holds the bar of its session: the one in the panels window when the other one is in
-        the dock (the window then shows its panels in columns, ui/layout/panels_zones.py), else the upper one."""
+        """The half of ``duo`` that holds the bar of its session: the one in the panels window when the other one is not
+        (the window then shows its panels in columns, ui/layout/panels_zones.py); else the one in a panel of QGIS of
+        its own when the other one is in the dock; else the upper one."""
         panels = getattr(self.dock, "_fm_panels", None)
         in_window = getattr(panels, "in_window", None)
         windowed = [key for key in duo if callable(in_window) and in_window(key)]
@@ -1479,8 +1512,9 @@ class LayoutEditor(QObject):
             modules.section_opened(primary)
         self.editing_host, self._duo = primary, duo
         if not self.begin():
-            self.editing_host, self._duo = None, ()
+            self.editing_host, self._duo, self._halves = None, (), ()
             return False
+        self._halves = duo
         if callable(shown):
             for key in duo or (host,):
                 shown(key)  # in the panels window, its rows in view: not under the map of the relations
@@ -1535,7 +1569,7 @@ class LayoutEditor(QObject):
                     steps.append(snapshot)
                     beside = snapshot
             stack[:] = reversed(steps)
-        self.editing_host, self._duo = None, ()
+        self.editing_host, self._duo, self._halves = None, (), ()
         self._set_editing(True)
         return True
 
@@ -1547,11 +1581,11 @@ class LayoutEditor(QObject):
             return None
         menu = QMenu(parent if parent is not None else self.toolbar)
         if self._duo:
-            for half in self._duo:
+            for half, place in zip(self._duo, ("top", "bottom")):
                 section = REGISTRY.get(half)
                 commands = menu.addMenu(section.title.replace("&", "&&") if section is not None else half)
                 commands.setObjectName("menu_layout_panel_" + half)
-                self._panel_commands(commands, half)
+                self._panel_commands(commands, half, root=menu, suffix="_" + place)
             menu.addSeparator()
         else:
             self._panel_commands(menu, key)
@@ -1560,8 +1594,10 @@ class LayoutEditor(QObject):
         every.triggered.connect(lambda _checked=False: self.widen())
         return menu
 
-    def _panel_commands(self, menu, key):
-        """The commands of the custom panel ``key`` in ``menu``; none for a section of FilterMate."""
+    def _panel_commands(self, menu, key, root=None, suffix=""):
+        """The commands of the custom panel ``key`` in ``menu``; none for a section of FilterMate. ``root``: the menu
+        ``menu`` is a submenu of, closed with it; ``suffix``: what tells the menus of the two halves of a duo apart."""
+        root = root or menu
         section = REGISTRY.get(key)
         modules = getattr(self.dock, "_fm_modules", None)
         tab = modules.tab(key[len("module_"):]) if modules is not None and key.startswith("module_") else None
@@ -1592,7 +1628,7 @@ class LayoutEditor(QObject):
                 entry(menu, "split", menu_label("split", section.stack),
                       lambda: modules.menu_command(module_id, "split"))
             mates = menu.addMenu(QCoreApplication.translate("Modules", "Opens with"))
-            mates.setObjectName("menu_layout_panel_mates")
+            mates.setObjectName("menu_layout_panel_mates" + suffix)
             modules.fill_mates(mates, module_id)
             presentation = menu.addMenu(QCoreApplication.translate("SetupWizard", "Layout"))
             shown = next((model.layout_of(module) for module in modules.modules()
@@ -1611,7 +1647,7 @@ class LayoutEditor(QObject):
             zoom.setCheckable(True)
             zoom.setChecked(any(module["id"] == module_id and module.get("zoom") for module in modules.modules()))
             pictures = menu.addMenu(QCoreApplication.translate("Modules", "Icon"))
-            pictures.setObjectName("menu_layout_panel_icon")
+            pictures.setObjectName("menu_layout_panel_icon" + suffix)
             from ..widgets.icon_grid import IconGrid, shown_icons
             grid = IconGrid(getattr(self.dock, "_icon_manager", None), pictures,
                             rows=-(-len(shown_icons()) // 8), columns=8)
@@ -1621,6 +1657,7 @@ class LayoutEditor(QObject):
 
             def set_icon(name):
                 menu.close()
+                root.close()  # the whole menu, as a click on any other command
                 page = modules.tab(module_id)  # looked up when asked, as Add widget
                 if page is None or generation != modules._generation or grid.shown_name(section.icon) == name:
                     return  # the panel went, or its icon is this one already (its pair shows the same cell)
@@ -1869,6 +1906,7 @@ class LayoutEditor(QObject):
         the session deleted with its panel, or any step that fails, is logged and skipped: a session that could
         not end left Filter, Export and Undo greyed for good.
         """
+        self._drop_steps()  # Done made them already; the panel gone or another project: never on what comes
         with self._steady_panels():
             self._run_end(reason)
 
@@ -1887,7 +1925,7 @@ class LayoutEditor(QObject):
     def _run_end(self, reason):
         logger.debug("Layout session ends: %s", reason)
         self.editing = False
-        self.editing_host, self._duo = None, ()
+        self.editing_host, self._duo, self._halves = None, (), ()
         steps = (
             self._busy_timer.stop,
             self._edited_hosts.clear,
@@ -2127,20 +2165,22 @@ class LayoutEditor(QObject):
         self._say_mode(self.toolbar.width() if self._pinned is None and self.toolbar.isVisible() else 0)
         self._pin_bar()  # the words wrap: the bar may need another height
 
-    def finish(self, *_signal, say=False):
+    def finish(self, *_signal, say=False, leaving=""):
         """Done: end the session and keep what it did; always True (audit of 2026-12-07).
 
         A layout that cannot be saved no longer holds the session: it stays on screen, and a warning offers
         Retry; it is also written again before the project is saved. ``say``: the session ends because
         something else happened (another panel edited, the dock hidden or closed, its section turned off): it says
         its changes are kept, once they are written (a layout that could not be saved says so instead).
+        ``leaving``: a panel of the session the user deletes, not named among those whose changes are kept.
         """
         kept = []
         modules = getattr(self.dock, "_fm_modules", None)
         if modules is not None and self.editing:
+            self._rest_steps()
             self._quietly(lambda: modules._inline.flush(say=True))
         if say and self.editing:
-            self._quietly(lambda: self.changed() and kept.append(self._session_panels()))
+            self._quietly(lambda: self.changed(but=leaving) and kept.append(self._session_panels(leaving)))
         try:
             self._stop_drag()
             if self._save_error and not self._write():
@@ -2243,13 +2283,14 @@ class LayoutEditor(QObject):
         self._write()
         self._buttons()
 
-    def changed(self):
-        """Whether the session moved, added or removed anything Discard would put back."""
+    def changed(self, but=""):
+        """Whether the session moved, added or removed anything Discard would put back. ``but``: a panel of the
+        session left out, the one the user deletes: whether the others changed."""
         if not self.editing or self._baseline is None:
             return False
         now = self._snapshot()
         return (self._layout_effect(now["layout"]) != self._layout_effect(self._baseline["layout"])
-                or self._session_modules(now) != self._session_modules(self._baseline))
+                or self._session_modules(now, but) != self._session_modules(self._baseline, but))
 
     def _layout_effect(self, layout):
         """``layout`` with the orders of EXPLORING as they are applied.
@@ -2274,7 +2315,7 @@ class LayoutEditor(QObject):
             effect["window"] = list(window["members"])
         return effect
 
-    def _session_modules(self, snapshot):
+    def _session_modules(self, snapshot, but=""):
         """The tabs a snapshot puts back: all of them for the whole dock, those of the edited panels otherwise.
 
         The tab of another panel renamed, or a value kept by a live tab, is no change of this session:
@@ -2282,7 +2323,7 @@ class LayoutEditor(QObject):
         """
         if self.editing_host is None:
             return snapshot["modules"]
-        targets = {host[7:] for host in self._edited_hosts if host.startswith("module_")}
+        targets = {host[7:] for host in self._edited_hosts if host.startswith("module_") and host != but}
         return [module for module in snapshot["modules"] if module["id"] in targets]
 
     def abandon(self, confirm=False):
@@ -2295,6 +2336,7 @@ class LayoutEditor(QObject):
         self._stop_drag()
         if not self.editing:
             return True
+        self._drop_steps()  # Discard puts back the start of the session: a step still waiting is no change to ask about
         if self.changed():
             if not self.can_discard():
                 from ...infrastructure.feedback import show_warning
@@ -2329,12 +2371,13 @@ class LayoutEditor(QObject):
             self._quietly(lambda: set_dirty(False))
         return True
 
-    def _session_panels(self):
-        """The titles of the panels of the session, as the rails name them; None for every panel."""
+    def _session_panels(self, leaving=""):
+        """The titles of the panels of the session, as the rails name them, but ``leaving``; None for every panel."""
         if self.editing_host is None:
             return None
-        keys = list(self._duo) + [key for key in list(self.hosts) + ["exploring"]
-                                  if key in self._edited_hosts and key not in self._duo]
+        keys = [key for key in list(self._duo) + [key for key in list(self.hosts) + ["exploring"]
+                                                  if key in self._edited_hosts and key not in self._duo]
+                if key != leaving]
         return ", ".join(REGISTRY.get(key).title if REGISTRY.get(key) is not None else key for key in keys)
 
     def discard_question(self):
@@ -2371,6 +2414,7 @@ class LayoutEditor(QObject):
     def undo(self):
         modules = getattr(self.dock, "_fm_modules", None)
         if self.editing and modules is not None and not self._busy():
+            self._rest_steps()
             modules._inline.flush()
         if self.editing and self.history.undo_stack and not self._busy():
             self._restore_snapshot(self.history.undo(self._snapshot()))
@@ -2378,9 +2422,28 @@ class LayoutEditor(QObject):
     def redo(self):
         modules = getattr(self.dock, "_fm_modules", None)
         if self.editing and modules is not None and not self._busy():
+            self._rest_steps()
             modules._inline.flush()
         if self.editing and self.history.redo_stack and not self._busy():
             self._restore_snapshot(self.history.redo(self._snapshot()))
+
+    def _rest_steps(self):
+        """The heights the arrows of a grip wait to keep (``ModuleTab.rest_steps``), kept now: one step each. Silent
+        about incomplete settings: Done says it once after them, Undo and Redo never did."""
+        modules = getattr(self.dock, "_fm_modules", None)
+        self._resting = True
+        try:
+            for tab in list(getattr(modules, "_tabs", {}).values()):
+                self._quietly(tab.rest_steps)
+        finally:
+            self._resting = False
+
+    def _drop_steps(self):
+        """The heights the arrows of a grip wait to keep, forgotten (``ModuleTab.drop_steps``): Discard, and a session
+        ended by its panel gone or by another project."""
+        modules = getattr(self.dock, "_fm_modules", None)
+        for tab in list(getattr(modules, "_tabs", {}).values()):
+            self._quietly(tab.drop_steps)
 
     def move_row(self, row_id, destination, index):
         if (not self.is_editing(self.host_of(row_id)) or self._busy() or row_id not in self.rows or destination not in self.hosts
@@ -2389,11 +2452,13 @@ class LayoutEditor(QObject):
         if destination in self._hidden_hosts() or (self._duo and destination not in self._duo):
             return False  # the session of a duo moves the rows of its two panels between them, nowhere else
         modules = getattr(self.dock, "_fm_modules", None)
-        if modules is not None:
-            modules._inline.flush(say=True)  # a scoped session follows the row: keep pending edits in the panel left
+        # A scoped session follows the row: keep pending edits in the panel left
+        ready = modules._inline.flush() if modules is not None else True
         owner = self.rows[row_id].owner
         if self._duo and owner in self._duo and destination != owner and destination != self.host_of(row_id):
-            return self._give_to_mate(row_id, destination, index)
+            return self._give_to_mate(row_id, destination, index, ready)
+        if not ready:
+            modules._inline.say_unsaved()
         owners = self.owners()
         # The index is where the row is shown; the layout may still hold a row sent home (M2) elsewhere.
         shown = [name for name in self.positions().get(destination, ()) if name != row_id]
@@ -2414,20 +2479,35 @@ class LayoutEditor(QObject):
         QTimer.singleShot(0, self._reveal_selected)
         return True
 
-    def _give_to_mate(self, row_id, destination, index):
+    def _give_to_mate(self, row_id, destination, index, ready=True):
         """Move a widget of one half of the duo of the session to the other half, where the user put it: it is that
         panel's from now on (top chooses, bottom filters), under a new id. One step of the session: Undo gives it back
         to the panel it came from. Refused, and said, when that panel has no room for it, or filters its field
-        already."""
+        already, or when the settings of the widget could not be kept. ``ready``: ``move_row`` kept the settings
+        typed in every widget; else this says why, once."""
         modules = self.dock._fm_modules
         target_id = destination[len("module_"):]
+        inline = modules._inline
+        # Settings typed that could not be kept (``move_row`` tried): under its new id they would be lost
+        if any(key[1] == row_id for key in inline._pending):  # valid, the project did not take them (Retry)
+            self._say_row(row_id, tr(
+                "The settings of this widget could not be saved in this project: it stays in its panel."))
+            return False
+        form = inline.form(row_id)
+        if form is not None and form._dirty:  # not complete
+            self._say_row(row_id, tr("Complete or put back the settings of this widget first: it stays in its panel."))
+            return False
+        if not ready:
+            inline.say_unsaved()  # those of another widget, as any move says them
         modules._flush_tabs()  # before the place is kept for the move: a choice saved now is no move
         current = modules.modules()
         refusal = self._mate_refusal(current, row_id, target_id)
         if refusal:
             self._say_row(row_id, refusal)
             return False
-        target = next(module for module in current if module["id"] == target_id)
+        target = next((module for module in current if module["id"] == target_id), None)
+        if target is None:
+            return False  # the panel went meanwhile: the session ends with it (``modules_changed``)
         new_id = module_model.new_row_id(target)
         before = [name for name in self.positions().get(destination, ()) if name != row_id][:max(0, index)]
         position = sum(1 for name in before if name in self.rows and self.rows[name].owner == destination)
@@ -2521,7 +2601,8 @@ class LayoutEditor(QObject):
             return
         self._selected = row_id
         self._update_inspector()
-        menu = QMenu(self.rows[row_id].holder)
+        # Not the row as parent: « Change to » and « Move to the lower panel » build it again under the open menu
+        menu = QMenu(self.dock)
         for label, delta in (("Move up", -1), ("Move down", 1)):
             action = menu.addAction(QCoreApplication.translate("Modules", label))
             action.setEnabled(self._step_target(row_id, delta) is not None)
@@ -2650,13 +2731,16 @@ class LayoutEditor(QObject):
         if options:
             types = menu.addMenu(tr("Change to"))
             types.setObjectName("menu_layout_row_type")
+            types.setToolTipsVisible(True)
             current = row_shape.type_of(row)
             for name in options:
                 action = types.addAction(_type_name(name))
                 action.setObjectName("action_layout_row_type_" + name)
                 action.setCheckable(True)
                 action.setChecked(name == current)
-                action.setEnabled(name != current)
+                refusal = "" if name == current else self._type_refusal(row, name)
+                action.setEnabled(name != current and not refusal)
+                action.setToolTip(refusal)
                 action.triggered.connect(lambda _checked=False, to=name: run(lambda: self.retype_row(row_id, to)))
 
     def _edited_row(self, row_id):
@@ -2688,12 +2772,60 @@ class LayoutEditor(QObject):
         numeric = self._numeric(row)
         return [] if numeric is None else row_shape.changes(row, numeric)
 
+    def _panel_rows(self, row_id):
+        try:
+            return module_model.find_row(self.dock._fm_modules.modules(), row_id)[0]["rows"]
+        except ValueError:
+            return []
+
+    def _type_refusal(self, row, to):
+        """Why ``row`` cannot become a widget of type ``to``, in words; "" when it can. A widget that filters its field
+        cannot where another one of its panel filters that field already (``rows.create_row`` refuses it)."""
+        kind = kinds.get(row_shape.described(row, to)["kind"])
+        if kind is None or kind.role != kinds.FIELD:
+            return ""
+        from ...adapters.modules import store
+        layer = store.layer_of(row)
+        layer_id = layer.id() if layer is not None else row.get("layer_id")
+        if any(other["id"] != row["id"] and kinds.get(other.get("kind")) is not None
+               and kinds.get(other["kind"]).role == kinds.FIELD
+               and (other.get("layer_id"), other.get("field")) == (layer_id, row["field"])
+               for other in self._panel_rows(row["id"])):
+            return tr("Another widget of this panel filters “{field}” already.").format(field=row["field"])
+        return ""
+
+    @staticmethod
+    def _range_refusal(layer, field):
+        """Why the values of ``field`` make no range, in words; "" when they make one (``widget_types.make_range``)."""
+        index = layer.fields().lookupField(field)
+
+        def number(value):
+            try:
+                return float(value)
+            except (TypeError, ValueError):  # NULL, a text
+                return None
+        low, high = (number(value(index)) for value in (layer.minimumValue, layer.maximumValue))
+        if low is None or high is None:
+            return tr("“{field}” has no numbers to choose from: a range needs them.").format(field=field)
+        if low == high:
+            return tr("Every feature has the same “{field}”: a range would have nothing to choose.").format(field=field)
+        return ""
+
+    @staticmethod
+    def _type_names():
+        """Each type of the menu as it is named, then as the editor of widgets names it in English: a widget named
+        so is named after its new type (``row_shape.described``)."""
+        english = {row_shape.BARS: "Horizontal bars", row_shape.HISTOGRAM: "Histogram", row_shape.VALUES: "Values",
+                   row_shape.PICK: "Choice in a list", row_shape.RANGE: "Numeric range"}
+        return {name: (_type_name(name), english[name]) for name in row_shape.SHOWN + row_shape.NUMBERS}
+
     def size_row(self, row_id, size=None, steps=0):
         """Make a widget being edited taller or shorter: to ``size`` (pixels beyond its own, lines of the results), or
         by ``steps`` clicks (core/modules/row_shape.py). One step of the session; False when nothing changed."""
         if self._edited_row(row_id) is None or self._busy():
             return False
-        self.dock._fm_modules._inline.flush(say=True)  # what is typed in its settings first: not lost with them
+        # What is typed in its settings first: not lost with them (said once by Done, not by a step it rests first)
+        self.dock._fm_modules._inline.flush(say=not getattr(self, "_resting", False))
         row = self._edited_row(row_id)
         if row is None or not row_shape.resizable(row):
             return False
@@ -2729,9 +2861,24 @@ class LayoutEditor(QObject):
         row = self._edited_row(row_id)
         if row is None:
             return False
+        from ...adapters.modules import store
+        from ...core.modules.errors import WidgetError
+        layer = store.layer_of(row)  # found by its name when its id is stale: the new widget takes the id of now
+        refusal = self._type_refusal(row, to) or (
+            self._range_refusal(layer, row["field"]) if to == row_shape.RANGE and layer is not None else "")
+        if refusal:
+            self._say_row(row_id, refusal)
+            return False
+        description = row_shape.described(row, to, layer=layer.id() if layer is not None else "",
+                                          rows=self._panel_rows(row_id), names=self._type_names())
         try:
-            modules.save_widget(self.rows[row_id].owner[len("module_"):], row_shape.described(row, to), row_id)
-        except ValueError as exc:  # a ModuleError, a WidgetError
+            modules.save_widget(self.rows[row_id].owner[len("module_"):], description, row_id)
+        except WidgetError as exc:  # what the factory of widgets says is for the agent, in English
+            logger.info("A widget could not become %s: %s", to, exc)
+            self._say_row(row_id, tr("“{name}” cannot become “{type}” here.").format(
+                name=row.get("title") or row["field"], type=_type_name(to)))
+            return False
+        except ValueError as exc:  # a ModuleError: said in the words of the panels
             self._say_row(row_id, str(exc))
             return False
         self._selected = row_id
@@ -3361,7 +3508,7 @@ class LayoutEditor(QObject):
         self._rules_due = False  # the dock goes: no rule to run on it
         self._thaw()
         self._place(self.owners())
-        self.editing, self.editing_host, self._duo = False, None, ()
+        self.editing, self.editing_host, self._duo, self._halves = False, None, (), ()
         self.closed = True
         for watched in self._watched:
             try:

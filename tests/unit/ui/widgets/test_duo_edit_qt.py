@@ -2,6 +2,7 @@
 other, are made taller or of another type from their menu, and what links the panels waits for the session. On a real
 duo of the controller of panels; in a real QGIS, tests/qgis_headless/check_duo_edit.py."""
 import importlib
+import sys
 import types
 
 import pytest
@@ -224,6 +225,9 @@ def test_the_foot_of_a_widget_that_grows_sets_its_height_while_it_is_edited(duo)
     assert grip.toolTip() == "Height of the widget: drag, or arrows"
     QTest = importlib.import_module(BINDING + ".QtTest").QTest
     QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    assert tab.control("m1.w2")._grown == row_shape.HEIGHT_STEP  # shown at once, kept once the arrows rest
+    assert "height" not in model.find_row(state.data, "m1.w2")[1] and tab._step_timer.isActive()
+    tab._steps_rest()
     assert model.find_row(state.data, "m1.w2")[1]["height"] == row_shape.HEIGHT_STEP
     grip.dragged.emit(30)  # pulled: shown taller at once, kept once let go
     assert tab.control("m1.w2")._grown == row_shape.HEIGHT_STEP + 30
@@ -289,7 +293,89 @@ def test_a_type_the_project_refuses_is_said_at_the_foot_of_the_panel(duo, monkey
     assert not editor.retype_row("m1.w2", "columns")  # none the menu offers
 
 
+def with_values(ctrl, field, title):
+    """m1 given a list of values of ``field``: a widget that filters it."""
+    module = next(module for module in ctrl.modules() if module["id"] == "m1")
+    row = model.kinds.get("values").make(dict(id=model.new_row_id(module), kind="values", layer_id="L", field=field,
+                                              title=title), values=[1, 2])
+    ctrl.save(model.with_row(ctrl.modules(), "m1", row))
+    return row["id"]
+
+
+def layer_found(monkeypatch, layer_id="L", low=1, high=5):
+    """The layer the store finds for every row: its id, and the least and the greatest value of its field."""
+    store = importlib.import_module(PKG + ".adapters.modules.store")
+    fields = types.SimpleNamespace(lookupField=lambda _name: 0)
+    layer = types.SimpleNamespace(id=lambda: layer_id, fields=lambda: fields, minimumValue=lambda _index: low,
+                                  maximumValue=lambda _index: high)
+    monkeypatch.setattr(store, "layer_of", lambda _row, project=None: layer)
+
+
+def test_a_type_another_widget_of_the_panel_filters_is_grey_and_said(duo, monkeypatch):
+    editor, ctrl = duo.editor, duo.ctrl
+    monkeypatch.setattr(editors().LayoutEditor, "_numeric", staticmethod(lambda row: True))
+    asked = []
+    monkeypatch.setattr(ctrl, "save_widget", lambda *args: asked.append(args))
+    layer_found(monkeypatch)
+    with_values(ctrl, "n", "Kinds")  # m1.w2 is the range of n: the list filters n too
+    assert editor.begin_panel(duo.lower)
+    menu = QtWidgets.QMenu()
+    editor.add_shape_commands(menu, "m1.w2")
+    found = actions(menu)
+    words = "Another widget of this panel filters “n” already."
+    for name in ("values", "pick"):
+        assert not found["action_layout_row_type_" + name].isEnabled()
+        assert found["action_layout_row_type_" + name].toolTip() == words
+    assert found["action_layout_row_type_histogram"].isEnabled() and found["action_layout_row_type_bars"].isEnabled()
+    assert not editor.retype_row("m1.w2", "values") and asked == []
+    assert ctrl.tab("m1").status() == (words, True)
+
+
+def test_a_range_without_two_numbers_and_what_the_factory_refuses_are_said_in_words(duo, monkeypatch):
+    editor, ctrl = duo.editor, duo.ctrl
+    monkeypatch.setattr(editors().LayoutEditor, "_numeric", staticmethod(lambda row: True))
+    row_id = with_values(ctrl, "v", "Kinds")
+    assert editor.begin_panel(duo.lower)
+    layer_found(monkeypatch, low=None, high=None)
+    assert not editor.retype_row(row_id, "range")
+    assert ctrl.tab("m1").status() == ("“v” has no numbers to choose from: a range needs them.", True)
+    layer_found(monkeypatch, low=3, high=3)
+    assert not editor.retype_row(row_id, "range")
+    assert ctrl.tab("m1").status() == ("Every feature has the same “v”: a range would have nothing to choose.", True)
+    errors = importlib.import_module(PKG + ".core.modules.errors")
+
+    def refuse(*_args):
+        raise errors.WidgetError("A row of this panel already filters 'v' of this layer.")
+    monkeypatch.setattr(ctrl, "save_widget", refuse)
+    layer_found(monkeypatch)
+    assert not editor.retype_row(row_id, "histogram")
+    assert ctrl.tab("m1").status() == ("“Kinds” cannot become “Histogram” here.", True)
+
+
+def test_a_new_type_reads_the_layer_found_by_its_name_and_is_named_after_it(duo, monkeypatch):
+    editor, ctrl = duo.editor, duo.ctrl
+    monkeypatch.setattr(editors().LayoutEditor, "_numeric", staticmethod(lambda row: True))
+    asked = []
+    monkeypatch.setattr(ctrl, "save_widget", lambda module_id, described, row_id="": asked.append(described))
+    row_id = with_values(ctrl, "v", "Values")  # named after its type, by the editor of widgets
+    layer_found(monkeypatch, layer_id="L2")  # its id is stale: the layer has another one now
+    assert editor.begin_panel(duo.lower)
+    assert editor.retype_row(row_id, "bars")
+    assert asked[-1]["layer"] == "L2" and asked[-1]["title"] == "Horizontal bars"
+
+
 # --- what links the panels waits for the session ----------------------------------------------------------------------
+
+def test_the_chain_is_told_when_a_session_begins_and_ends(duo, monkeypatch):
+    editor = duo.editor
+    told = []
+    monkeypatch.setattr(duo.dock._fm_sections, "view", types.SimpleNamespace(
+        editing_changed=lambda: told.append(editor.editing)), raising=False)
+    assert editor.begin_panel(duo.upper)
+    assert told and told[-1] is True
+    editor.finish()
+    assert told[-1] is False
+
 
 def test_parting_the_duo_ends_its_session_and_keeps_what_was_done(duo):
     editor, ctrl, state = duo.editor, duo.ctrl, duo.state
@@ -346,3 +432,244 @@ def test_the_pencil_of_a_column_of_the_panels_window_opens_the_session_of_its_du
     assert editor.editing_host == "filtering" and alone.isChecked() and not below.isChecked()
     editor.finish()
     holder.deleteLater()
+
+
+def test_a_pencil_made_before_the_editor_follows_and_one_of_a_duo_undone_lets_go(duo):
+    editor, dock, ctrl = duo.editor, duo.dock, duo.ctrl
+    editor_module = editors()
+    holder = QtWidgets.QWidget()
+    dock._fm_layout_editor = None
+    below = editor_module.window_pencil(dock, duo.lower, holder)  # the window restored before the layout editor
+    dock._fm_layout_editor = editor
+    assert editor.begin_panel(duo.upper)
+    assert below.isChecked()
+    ctrl.save(model.with_duo(ctrl.modules(), duo.upper_id, ""))  # as an agent parts them (modules_tools.set_module)
+    assert editor.editing and editor.edited_duo() == () and not below.isChecked()
+    editor.finish()
+    holder.deleteLater()
+
+
+def test_discard_gives_back_the_link_an_agent_undid_during_the_session(duo):
+    editor, ctrl, state = duo.editor, duo.ctrl, duo.state
+    assert editor.begin_panel(duo.upper)
+    ctrl.save(model.with_duo(ctrl.modules(), duo.upper_id, ""))
+    assert model.duos(state.data) == {} and editor.editing
+    assert editor.abandon()
+    assert not editor.editing and model.duos(state.data) == {duo.upper_id: "m1"}
+
+
+def test_undo_and_redo_after_an_agent_undid_the_link_leave_it_undone(duo):
+    editor, ctrl, state = duo.editor, duo.ctrl, duo.state
+    assert editor.begin_panel(duo.upper)
+    assert editor.size_row("m1.w2", steps=1)
+    steps = len(editor.history.undo_stack)
+    ctrl.save(model.with_duo(ctrl.modules(), duo.upper_id, ""))  # as an agent parts them
+    assert len(editor.history.undo_stack) == steps  # no step of the session: Undo would join them, the session alone
+    assert editor._duo == () and not editor.is_editing(duo.lower)
+    editor.undo()  # the height goes, the link stays undone, as the session edits it
+    assert model.duos(state.data) == {} and "height" not in model.find_row(state.data, "m1.w2")[1]
+    editor.redo()
+    assert model.duos(state.data) == {} and model.find_row(state.data, "m1.w2")[1]["height"] == row_shape.HEIGHT_STEP
+    assert editor.abandon()  # Discard puts back the start of the session, the link with it
+    assert model.duos(state.data) == {duo.upper_id: "m1"} and "height" not in model.find_row(state.data, "m1.w2")[1]
+
+
+def test_deleting_a_half_ends_the_session_of_the_duo_and_says_what_is_kept(duo, monkeypatch):
+    editor, ctrl = duo.editor, duo.ctrl
+    said = []
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    monkeypatch.setattr(feedback, "show_info", lambda text, *args: said.append(text))
+    assert editor.begin_panel(duo.upper)
+    assert editor.size_row("m1.w2", steps=1)
+    ctrl.delete(duo.upper_id)
+    assert not editor.editing and said == ["Editing of Zones ended: its changes are kept."]  # not the panel gone
+    assert model.find_row(ctrl.modules(), "m1.w2")[1]["height"] == row_shape.HEIGHT_STEP
+
+
+def test_arrows_held_down_make_one_step_and_read_nothing_again(duo, monkeypatch):
+    editor, ctrl, state = duo.editor, duo.ctrl, duo.state
+    tab = ctrl.tab("m1")
+    grip = tab._grips["m1.w2"]
+    assert grip.focusPolicy() == QtCore.Qt.FocusPolicy.ClickFocus  # not in the order of Tab
+    assert editor.begin_panel(duo.lower)
+    read = []
+    monkeypatch.setattr(ctrl._driver, "refresh", lambda key, *args, **kwargs: read.append(key))
+    steps = len(editor.history.undo_stack)
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    for _ in range(3):
+        QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    assert tab.control("m1.w2")._grown == 3 * row_shape.HEIGHT_STEP
+    tab._steps_rest()
+    assert model.find_row(state.data, "m1.w2")[1]["height"] == 3 * row_shape.HEIGHT_STEP
+    assert len(editor.history.undo_stack) == steps + 1 and "module_m1" not in read
+    QTest.mousePress(grip, QtCore.Qt.MouseButton.LeftButton)
+    grip.dragged.emit(40)
+    assert tab.control("m1.w2")._grown == 4 * row_shape.HEIGHT_STEP
+    # hidden while it is pulled: the widget shows its own height again (the event itself, as Qt sends it to a grip on
+    # screen; hide() sends none to a widget never shown, as the dock of this test)
+    QtWidgets.QApplication.sendEvent(grip, QtGui.QHideEvent())
+    assert tab.control("m1.w2")._grown == 3 * row_shape.HEIGHT_STEP and not grip.pulling()
+    editor.finish()
+
+
+@pytest.mark.parametrize("end", ["done", "escape"])
+def test_arrows_that_wait_are_kept_by_the_end_of_the_session(duo, end):
+    editor, ctrl, state = duo.editor, duo.ctrl, duo.state
+    tab = ctrl.tab("m1")
+    grip = tab._grips["m1.w2"]
+    assert editor.begin_panel(duo.lower)
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    if end == "done":
+        editor.finish()  # within the rest of the arrows
+    else:
+        QTest.keyClick(grip, QtCore.Qt.Key.Key_Escape)  # not the grip's, out of a pull: the panel ends the session
+    assert not editor.editing and not tab._step_timer.isActive()
+    assert model.find_row(state.data, "m1.w2")[1]["height"] == 2 * row_shape.HEIGHT_STEP
+    assert tab.control("m1.w2")._grown == 2 * row_shape.HEIGHT_STEP
+
+
+def test_arrows_that_wait_come_before_undo_redo_and_discard(duo):
+    editor, ctrl, state = duo.editor, duo.ctrl, duo.state
+    tab = ctrl.tab("m1")
+    grip = tab._grips["m1.w2"]
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+
+    def height():
+        return model.find_row(state.data, "m1.w2")[1].get("height")
+    assert editor.begin_panel(duo.lower)
+    assert editor.size_row("m1.w2", steps=1)
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    editor.undo()  # the arrow first, then Undo takes it back
+    assert height() == row_shape.HEIGHT_STEP and len(editor.history.redo_stack) == 1
+    tab._steps_rest()  # the timer, had it been left: nothing waits
+    assert height() == row_shape.HEIGHT_STEP and len(editor.history.redo_stack) == 1
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Up)
+    editor.redo()  # the arrow is a step after which there is nothing to redo
+    assert height() is None and not editor.history.redo_stack
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    assert editor.abandon()
+    assert height() is None and tab.control("m1.w2")._grown == 0 and not tab._step_timer.isActive()
+
+
+def test_discard_forgets_the_arrows_that_wait_and_asks_nothing_for_them(duo, monkeypatch):
+    """Second review: a step that waits is no change of the session to ask about; Discard drops it."""
+    editor, ctrl, state = duo.editor, duo.ctrl, duo.state
+    tab = ctrl.tab("m1")
+    grip = tab._grips["m1.w2"]
+    asked = []
+    monkeypatch.setattr(editor, "_confirm_discard", lambda: asked.append(True) or True)
+    assert editor.begin_panel(duo.lower)
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    assert tab.control("m1.w2")._grown == row_shape.HEIGHT_STEP  # shown at once
+    assert editor.abandon(confirm=True)
+    assert not asked and not editor.editing and not tab._step_timer.isActive() and not tab._stepped
+    assert model.find_row(state.data, "m1.w2")[1].get("height") is None and tab.control("m1.w2")._grown == 0
+
+
+def test_the_arrows_that_wait_say_nothing_of_the_settings_before_done(duo, monkeypatch):
+    """Second review: Done said « Incomplete widget settings were not saved. » twice, Undo once where it said
+    nothing: the steps kept first flush the settings without a word."""
+    editor, ctrl = duo.editor, duo.ctrl
+    tab = ctrl.tab("m1")
+    grip = tab._grips["m1.w2"]
+    flushed = []
+    flush = ctrl._inline.flush
+    monkeypatch.setattr(ctrl._inline, "flush", lambda *args, **kwargs: flushed.append(kwargs.get("say", False))
+                        or flush(*args, **kwargs))
+    assert editor.begin_panel(duo.lower)
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    editor.undo()
+    assert flushed and not any(flushed)  # Undo: never said, as before the steps waited
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    flushed.clear()
+    editor.finish()
+    assert flushed.count(True) == 1  # Done says it once, after the step
+
+
+def test_a_session_ended_otherwise_forgets_the_arrows_that_wait(duo):
+    """Second review: the panel gone or another project ended the session while the timer of the arrows went on."""
+    editor, ctrl = duo.editor, duo.ctrl
+    tab = ctrl.tab("m1")
+    grip = tab._grips["m1.w2"]
+    assert editor.begin_panel(duo.lower)
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    assert tab._step_timer.isActive()
+    editor._end_session("panel_removed")
+    assert not tab._step_timer.isActive() and not tab._stepped and tab.control("m1.w2")._grown == 0
+
+
+def test_deleting_the_only_half_that_changed_names_no_other(duo):
+    """Second review: « Editing of Zones ended: its changes are kept » when only the half deleted had changed."""
+    editor = duo.editor
+    assert editor.begin_panel(duo.lower)
+    assert editor.size_row("m1.w2", steps=1)  # a change of the lower half alone
+    assert editor.changed() and not editor.changed(but=duo.lower) and editor.changed(but=duo.upper)
+    editor.finish()
+
+
+def test_a_grip_held_while_its_row_is_drawn_again_lets_go_quietly(duo, monkeypatch):
+    editor, ctrl, dock = duo.editor, duo.ctrl, duo.dock
+    caught = []
+    monkeypatch.setattr(sys, "excepthook", lambda *exc: caught.append(exc[1]))
+    tab = ctrl.tab("m1")
+    assert editor.begin_panel(duo.lower)
+    dock.resize(600, 900)
+    dock.show()
+    settle()
+    grip = tab._grips["m1.w2"]
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    QTest.mousePress(grip, QtCore.Qt.MouseButton.LeftButton)
+    assert grip.pulling()
+    row = model.find_row(ctrl.modules(), "m1.w2")[1]
+    ctrl.save(model.replaced_row(ctrl.modules(), dict(row, title="Other name")))  # as an agent renames it meanwhile
+    settle()
+    dock.hide()
+    editor.finish()
+    assert not caught  # the grip hidden with its row gave nothing back to a row gone (a KeyError reached QGIS)
+
+def test_a_panel_gone_is_refused_in_words(duo):
+    editor, ctrl = duo.editor, duo.ctrl
+    with pytest.raises(model.ModuleError, match="This panel no longer exists."):
+        ctrl.move("gone", "top")
+    assert editor.begin_panel(duo.upper)
+    assert editor._give_to_mate("m1.w2", "module_gone", 0) is False
+    editor.finish()
+
+
+@pytest.mark.parametrize("cause, words", [
+    ("incomplete", "Complete or put back the settings of this widget first: it stays in its panel."),
+    ("not written", "The settings of this widget could not be saved in this project: it stays in its panel."),
+])
+def test_a_widget_whose_settings_were_not_kept_stays_in_its_half_and_says_why_once(duo, monkeypatch, cause, words):
+    editor, ctrl, state = duo.editor, duo.ctrl, duo.state
+    warned = []
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    monkeypatch.setattr(feedback, "show_warning", lambda text, *args: warned.append(text))
+    monkeypatch.setattr(feedback, "show_warning_with_action", lambda text, *args: warned.append(text))
+    assert editor.begin_panel(duo.lower)
+    with monkeypatch.context() as patched:  # the form of the widget is gone before the controller closes its forms
+        patched.setattr(ctrl._inline, "commit", lambda form, *args, **kwargs: False)  # not kept
+        patched.setitem(ctrl._inline.forms, "m1.w2", types.SimpleNamespace(_dirty=True))
+        if cause == "not written":  # valid settings the project refused: they wait for Retry
+            patched.setitem(ctrl._inline._pending, ("m1", "m1.w2"), {})
+        assert not editor.move_row("m1.w2", duo.upper, 0)
+    assert "m1.w2" in rows_of(state, "m1")
+    assert ctrl.tab("m1").status() == (words, True) and warned == []  # one message, by the widget
+    editor.finish()
+
+
+def test_the_menus_of_the_two_halves_have_names_of_their_own(duo):
+    editor = duo.editor
+    assert editor.begin_panel(duo.upper)
+    menu = editor.panel_menu()
+    for name in ("mates", "icon"):
+        assert menu.findChild(QtWidgets.QMenu, "menu_layout_panel_" + name) is None
+        assert menu.findChild(QtWidgets.QMenu, "menu_layout_panel_" + name + "_top") is not None
+        assert menu.findChild(QtWidgets.QMenu, "menu_layout_panel_" + name + "_bottom") is not None
+    menu.deleteLater()
+    editor.finish()

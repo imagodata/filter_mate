@@ -31,7 +31,9 @@ class HeightGrip(QWidget):
         self.setFixedHeight(HEIGHT)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setCursor(Qt.CursorShape.SizeVerCursor)
-        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        # Clicked, it takes the arrows; not in the order of Tab, where it showed the widget and hid it again: the
+        # keyboard has « Taller » and « Shorter » of its menu
+        self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         words = QCoreApplication.translate("LayoutEditor", "Height of the widget: drag, or arrows")
         self.setToolTip(words)
         self.setAccessibleName(words)
@@ -96,7 +98,9 @@ class HeightGrip(QWidget):
         super().keyPressEvent(event)
 
     def hideEvent(self, event):  # noqa: N802 - Qt
-        self._from = None  # hidden while it was pulled (the session ended): nothing is let go
+        if self._from is not None:  # hidden while it was pulled (the session ended): nothing is let go, and the
+            self._from = None  # widget shows its own height again, as by Escape
+            self.dragged.emit(0)
         self._shown = False
         super().hideEvent(event)
 
