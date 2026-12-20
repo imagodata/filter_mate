@@ -17082,6 +17082,124 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
 </context>
 <context>
+    <name>PanelTwins</name>
+    <message>
+        <location filename="../ui/widgets/twin_note.py" line="45"/>
+        <source>Keep both</source>
+        <translation>เก็บไว้ทั้งสอง</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/twin_note.py" line="45"/>
+        <source>Merge</source>
+        <translation>รวม</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="182"/>
+        <source>Two “{title}” duos. Merge them, top with top and bottom with bottom?</source>
+        <translation>ดูโอ “{title}” สองชุด รวมกันไหม โดยรวมบนกับบน ล่างกับล่าง?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="184"/>
+        <source>Two “{title}” panels at the top. Merge them?</source>
+        <translation>แผง “{title}” สองแผงด้านบน รวมกันไหม?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="186"/>
+        <source>Two “{title}” panels at the bottom. Merge them?</source>
+        <translation>แผง “{title}” สองแผงด้านล่าง รวมกันไหม?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="188"/>
+        <source>“{panel}” would then open alone.</source>
+        <translation>ถ้ารวม “{panel}” จะเปิดแผงเดียว</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="221"/>
+        <source>Finish editing the layout (Done), then merge these panels.</source>
+        <translation>แก้ไขเค้าโครงให้เสร็จ (เสร็จสิ้น) ก่อน แล้วจึงรวมแผงเหล่านี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="242"/>
+        <source>Not merged: “{title}” would hold {count} widgets, {most} at most.</source>
+        <translation>ไม่ได้รวม: “{title}” จะมีวิดเจ็ต {count} รายการ มากสุดได้ {most}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="245"/>
+        <source>These panels changed meanwhile: nothing was merged.</source>
+        <translation>แผงเหล่านี้เปลี่ยนไประหว่างนั้น: ยังไม่ได้รวมอะไร</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="265"/>
+        <source>Merged: {added} widget(s) added, {same} already here.</source>
+        <translation>รวมแล้ว: เพิ่มวิดเจ็ต {added} รายการ มีอยู่แล้ว {same} รายการ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="267"/>
+        <source>Merged: {added} widget(s) added.</source>
+        <translation>รวมแล้ว: เพิ่มวิดเจ็ต {added} รายการ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="269"/>
+        <source>Not kept, the choice made for: {names}.</source>
+        <translation>ไม่ได้เก็บ ตัวเลือกที่ทำไว้สำหรับ: {names}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="272"/>
+        <source>The filter of the other panel was taken off the layers: Filter applies it here.</source>
+        <translation>ตัวกรองของอีกแผงถูกถอดออกจากเลเยอร์แล้ว: กรอง จะใช้ตัวกรองนั้นที่นี่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="273"/>
+        <source>“{panel}” opens alone now.</source>
+        <translation>ตอนนี้ “{panel}” เปิดแผงเดียว</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="350"/>
+        <source>Nothing to undo: these panels changed since.</source>
+        <translation>ไม่มีอะไรให้เลิกทำ: แผงเหล่านี้เปลี่ยนไปแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="357"/>
+        <source>Nothing to undo: a layer changed since.</source>
+        <translation>ไม่มีอะไรให้เลิกทำ: เลเยอร์เปลี่ยนไปแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="392"/>
+        <source>Merge with “{title}” (duo with “{mate}”)</source>
+        <translation>รวมกับ “{title}” (ดูโอกับ “{mate}”)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="393"/>
+        <source>Merge with “{title}” (alone)</source>
+        <translation>รวมกับ “{title}” (เดี่ยว)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="398"/>
+        <source>Both duos become one: top with top, bottom with bottom.</source>
+        <translation>ดูโอทั้งสองจะรวมเป็นหนึ่ง: บนกับบน ล่างกับล่าง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="386"/>
+        <source>The filter of “{layer}” could not be put back.</source>
+        <translation>ไม่สามารถคืนตัวกรองของ “{layer}” ได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="278"/>
+        <source>Not merged: “{title}” would hold {count} choices made on the map, {most} at most.</source>
+        <translation>ไม่ได้รวม: “{title}” จะมีการเลือกบนแผนที่ {count} รายการ มากสุดได้ {most}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="282"/>
+        <source>Not merged: one of them opens with {filtering}, the other with “{mate}”.</source>
+        <translation>ไม่ได้รวม: แผงหนึ่งเปิดพร้อม {filtering} อีกแผงเปิดพร้อม “{mate}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_twins.py" line="317"/>
+        <source>“{panel}” now opens with {filtering}.</source>
+        <translation>ตอนนี้ “{panel}” เปิดพร้อม {filtering}</translation>
+    </message>
+</context>
+<context>
     <name>PipInstallTask</name>
     <message>
         <location filename="../adapters/qgis/python_dependencies.py" line="99"/>

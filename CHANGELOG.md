@@ -7,6 +7,19 @@ All notable changes to FilterMate will be documented in this file.
 - The bar a chart of a panel applied stays chosen through the next Filtrer, and its condition in the filter: a
   pass of the panel first writes its layers without the conditions of the panel, QGIS emptied their selection,
   the bar went from the chart and the Filtrer after took it out of the filter without a word.
+- Two custom panels of one title in one stack (made by « + », by the agent or by hand, or read with the project) say
+  it at their top, « Two “Aménités” panels at the top. Merge them? », with Keep both and Merge; the menu of each
+  offers « Merge with “Aménités” » as long as the other stands. Merge keeps the older panel (or the one whose menu
+  asked), its title, icon, options and duo, and adds the widgets of the other after its own, in the order shown, a
+  card whole (a list under the list it depends on), those it has already left out; the filter of the panel merged
+  away is taken off its layers as its deletion would, its widgets keep their choices (a bar a chart filtered by
+  too), and Filter applies them, by itself in a panel that applies automatically. A choice that cannot be kept (a
+  feature the results chose while the card of the duo shows another one) is said. Two duos alike are merged whole,
+  top with top; otherwise the mate of the panel merged away opens alone, and the note says so; a panel in the place
+  of EXPLORING hands it over. The panel kept says what was done with « Undo », which gives back both panels at
+  their places, what their layers held and the pairs kept apart; while a filtering runs or a layer is edited, Undo
+  says why and waits. Keep both is kept in the project for the pair. The agent says when it made a panel that has
+  such a twin.
 - The spatial filter the band of a duo proposes takes the distance of the ready duo « around »: twice the distance
   between the features of the layer above (150 m around the 272 amenities of La Valette, 50 m at least; 0 m around
   polygons), and it keeps the filter the layers below already hold (AND).
