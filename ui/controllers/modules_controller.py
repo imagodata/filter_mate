@@ -748,7 +748,7 @@ class ModulesController(QObject):
             return
         self._read_once = None  # what is said from here on is what is saved
         if self._feedback is not None and not getattr(self, "_saving_result", False):
-            raise model.ModuleError("Wait for the filtering operation of this panel to finish.")
+            raise model.ModuleError(_tr("Wait for the filtering operation of this panel to finish."))
         if not store.writable():
             raise model.ModuleError(_tr("This project uses a newer custom panel format."))
         previous = {module["id"]: module for module in self.modules()}
@@ -1383,7 +1383,7 @@ class ModulesController(QObject):
             return True
         try:
             if self.working():
-                raise model.ModuleError("Wait for the filtering operation of this panel to finish.")
+                raise model.ModuleError(_tr("Wait for the filtering operation of this panel to finish."))
             wanted = model.with_duo(modules, module_id, mate_id)
             left = self._zone_left(modules, wanted)
             if left is not None:
