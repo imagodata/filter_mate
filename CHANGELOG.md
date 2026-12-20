@@ -10,14 +10,22 @@ All notable changes to FilterMate will be documented in this file.
   "Reset the layout of the window"; a project of before shows its blocks in their order, the map in their middle.
   The map takes half the room unless the blocks of both sides would no longer show whole beside it: it gives way
   first, down to 240 px, then the row scrolls across. Either of its handles sets its width (the block beside it keeps
-  the width it shows), and a double click gives it its automatic width again. Narrower than a column and the map,
-  the window hides it as before; hidden, the blocks join.
+  the width it shows: in Zones a tile whole, the width kept is the one shown), and a double click gives it, and the
+  blocks beside it, their automatic widths again. Narrower than a column and the map, the window hides it as before;
+  hidden, the blocks join. A block moved among those of one side keeps no place of the map. In Columns a width set
+  by a handle is no longer raised to that of a tile (280 px).
 - A layer filtered by two blocks of the window of panels: the band of a block that did not filter it names the block
   that did, as the window names it (« 57 of 300 places kept by « Sites » »), in grey, not the blue of a filter of its
-  own; a block that filtered it too says « kept, also by « Sites » ». Its « Unfilter », or the cross of that layer,
-  asks once: « Remove it too », « Keep the filter of “Sites” » (the default: only what this block filtered is taken
-  back, and the filter the layers had before the panels stays) or Cancel; one step of Undo either way. The band of
-  the dock does not change.
+  own; a block that filtered it too says « kept, also by « Sites » ». Two blocks of one name are two; a panel of the
+  dock named as the block itself is said « Sites (dock) ». A spatial filter counts as long as what it left is on the
+  layer, under the conditions another block added since. Its « Unfilter », or the cross of that layer, asks once:
+  « Remove it too », « Keep the filter of “Sites” » (the default: on that layer only what this block filtered is
+  taken back, and the filter the layer had before the panels stays; its other layers lose their whole filter as
+  before) or Cancel; a block that filtered none of them itself asks only « Remove the filter of “Sites” » or Cancel.
+  One step of Undo either way; nothing asked while a panel works. The band of the dock does not change.
+- Unfilter of a panel whose spatial filter another panel, FILTERING or the agent added to since took nothing back
+  (« Changed since, left as is »): what its spatial filter left is taken out while the layer holds all of it, what
+  it replaced comes back, the rest stays.
 - A panel of widgets above FILTERING, in the place of EXPLORING, is one or two gestures away. The menu of a
   panel starts with « Open with FILTERING » (above) or « Place above FILTERING » (below: it goes up and is
   linked at once, in one step, refused while a panel works). The dialog that creates a panel says where it
