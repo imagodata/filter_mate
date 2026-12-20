@@ -16891,6 +16891,11 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
         <source>Nothing to undo: the duos changed since.</source>
         <translation>Ni česa razveljaviti: dvojice so se medtem spremenile.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1505"/>
+        <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
+        <translation>Vsaka izbira filtrira takoj, brez gumba Filtriraj: v ploščah ter v EXPLORING, dokler je ob njem FILTERING.</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

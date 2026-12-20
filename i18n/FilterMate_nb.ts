@@ -16891,6 +16891,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY definert.</translation>
         <source>Nothing to undo: the duos changed since.</source>
         <translation>Ingenting å angre: duoene er endret siden.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1505"/>
+        <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
+        <translation>Hvert valg filtrerer med en gang, uten Filtrer-knappen: i panelene, og i EXPLORING når FILTERING står ved siden av.</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

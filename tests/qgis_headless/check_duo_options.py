@@ -5,7 +5,8 @@ Same harness as check_panel_tabs.py (a disposable --profiles-path, FM_LAYOUT_GUI
 
 What it holds (the mockup « Option : filtrer directement, sans barre » and the audit of 2026-12-18):
 
-- the menu of either panel of a duo has « Filter directly » under « Opens with », unticked in a new duo;
+- the menu of either panel of a duo has « Filter directly » under « Opens with », unticked in a new project: one option
+  for the whole dock (Simon, 18/12/2026), EXPLORING and FILTERING with it (tests/qgis_headless/check_native_direct.py);
 - ticked while a choice waits in each panel, both are filtered at once and one Undo takes both back; from then on a
   choice in either panel filters by itself, without a click on Filter;
 - unticked, a choice selects on the map and waits for Filter again; the layers keep the filter they have;
@@ -220,11 +221,14 @@ def main():
           direct is not None and direct.isCheckable() and not direct.isChecked() and direct.isEnabled(), names)
     check("it follows « Opens with »", direct is not None
           and names.index("action_panel_direct") == names.index("action_section_mates") + 1, names)
-    check("it names both panels", direct is not None and "Places" in direct.toolTip() and "Quality" in direct.toolTip(),
+    whole = QCoreApplication.translate("Modules", "Each choice filters at once, without the Filter button: in the "
+                                                  "panels, and in EXPLORING while FILTERING is beside it.")
+    check("it says it is the option of the whole dock", direct is not None and direct.toolTip() == whole,
           direct and direct.toolTip())
     print("« Filter directly »:", direct.text(), "|", direct.toolTip(), flush=True)
-    check("its words are in the language of QGIS", (direct.text() != "Filter directly") == translated
-          and ("without the Filter button" not in direct.toolTip()) == translated, (direct.text(), direct.toolTip()))
+    # Its tooltip is new on 18/12/2026: in the catalogues once i18n_direct_dock.json is in them
+    check("its words are in the language of QGIS", (direct.text() != "Filter directly") == translated,
+          (direct.text(), direct.toolTip()))
     menu.ensurePolished()
     menu.adjustSize()
     shot("01_menu_of_the_panel.png", menu)

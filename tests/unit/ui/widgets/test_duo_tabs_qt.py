@@ -906,6 +906,44 @@ def test_the_band_of_a_duo_sets_the_relation_and_the_distance_of_its_spatial_fil
     assert not band.holds_relation() and band._form.isHidden() and band.maximumHeight() == low
 
 
+def test_a_narrow_band_shows_the_relation_whole_and_the_distance_gives_way():
+    """At 306 px under QGIS 4.4 a distance fixed at 112 px left 80 px to the relation: « nters… » (18/12/2026)."""
+    module = importlib.import_module(PKG + ".ui.widgets.criteria_band")
+    row = QtWidgets.QWidget()
+    line = QtWidgets.QHBoxLayout(row)
+    line.setContentsMargins(0, 0, 0, 0)
+    line.setSpacing(6)
+    font = QtGui.QFont(row.font())
+    font.setPixelSize(10)  # the fonts of the machine aside: about those of the dock
+    row.setFont(font)
+    relation, distance = QtWidgets.QComboBox(row), QtWidgets.QDoubleSpinBox(row)
+    relation.addItems(["Intersect", "Touch", "Are within"])
+    distance.setDecimals(2)
+    distance.setRange(-1_000_000, 1_000_000)
+    distance.setSuffix(" m")
+    distance.setFixedWidth(module.DISTANCE_FIELD)
+    line.addWidget(QtWidgets.QLabel("Relation", row))
+    line.addWidget(relation, 1)
+    line.addWidget(QtWidgets.QLabel("at", row))
+    line.addWidget(distance)
+    module.fit_relation_row(relation, distance)
+    whole = min(relation.minimumSizeHint().width(), module.RELATION_MOST)
+    assert relation.minimumWidth() >= whole and distance.maximumWidth() == module.DISTANCE_FIELD
+    assert distance.minimumWidth() < module.DISTANCE_FIELD
+    least = row.minimumSizeHint().width()
+    row.resize(least + 4, 30)
+    row.show()
+    settled()
+    assert relation.width() >= whole, "its words whole"
+    assert distance.minimumWidth() <= distance.width() < module.DISTANCE_FIELD, "the distance gave way"
+    row.resize(least + 300, 30)
+    settled()
+    # wide: as before, its own width up to 112 px (159 px asked in the dock, for « -1000000.00 m »)
+    assert distance.width() == min(module.DISTANCE_FIELD, distance.sizeHint().width()) > distance.minimumWidth()
+    row.close()
+    row.deleteLater()
+
+
 def test_the_band_of_a_duo_proposes_a_spatial_filter_with_a_choice_never_at_rest(band):
     """« pour encart dans panel type exploring ou duo doit faire apparaître la proposition de filtre intersect par
     défaut et buffer » (asked on 18/12/2026), the band hidden at rest all the same: proposed with a choice, unchecked,

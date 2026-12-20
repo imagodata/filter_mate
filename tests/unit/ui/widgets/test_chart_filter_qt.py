@@ -365,7 +365,7 @@ def test_undo_of_a_panel_that_applies_by_itself_gives_back_its_rows_with_the_cho
         steps.append(dict(applied=applied, settings=settings(run.module), rows=run.module["rows"],
                           charts=[row for row in run.module["rows"] if row["kind"] == "chart"]))
         run.finish(applied=applied, settings=steps[-1]["settings"])
-    passes.ctrl.save(support.model.changed_module(passes.ctrl.modules(), "m1", auto=True))
+    passes.ctrl.set_direct(True)  # « Filter directly » of the dock
     runner = importlib.import_module(support.PKG + ".adapters.modules.runner")
     monkeypatch.setattr(runner, "undo", lambda module_id, project=None: runner.RunReport(stages=None, **steps[0]))
     passes.ctrl.run("m1", "undo")
@@ -382,7 +382,7 @@ def automatic(passes, monkeypatch, **change):
     runner = importlib.import_module(support.PKG + ".adapters.modules.runner")
     monkeypatch.setattr(runner, "state_of", lambda module, project=None: "applied" if module.get("applied") else "none")
     tab = panel(passes, **change)
-    passes.ctrl.save(support.model.changed_module(passes.ctrl.modules(), "m1", auto=True))
+    passes.ctrl.set_direct(True)  # « Filter directly » of the dock
     return tab
 
 

@@ -236,8 +236,8 @@ def main():
                    dict(kind="stat", aggregate="mean", field="stars", title="Mean")):
         widget = dict(widget, layer=layer.id())
         if panel is None:
+            modules.set_direct(True)  # « Filter directly » of the dock: the panel filters at each choice
             panel = modules.create("Big", widget=widget)
-            modules.save(model.changed_module(modules.modules(), panel, auto=True))
         else:
             modules.save_widget(panel, widget)
         settle(150)

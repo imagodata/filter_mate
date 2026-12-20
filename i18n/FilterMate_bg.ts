@@ -16891,6 +16891,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Nothing to undo: the duos changed since.</source>
         <translation>Няма какво да се отмени: дуетите са се променили междувременно.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1505"/>
+        <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
+        <translation>Всеки избор филтрира веднага, без бутона Филтър: в панелите, както и в EXPLORING, докато FILTERING е до него.</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

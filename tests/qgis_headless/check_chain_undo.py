@@ -256,6 +256,8 @@ def main():
     check("Undo gives back the two duos", duos() == two, duos())
     check("and the line goes", shown_line(tab) is None)
     check("the panels in view stay", shown() == (the_shops, species), shown())
+    check("and each half has its row again, as before the chain", view.apart and view.lower_row.isVisible(),
+          (view.apart, view.lower_row.isVisible()))
     shot("04_undone.png")
 
     # --- Undo once the duos changed again ---------------------------------------------------------------------------

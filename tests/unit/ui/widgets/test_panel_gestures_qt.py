@@ -700,7 +700,7 @@ def test_reset_all_takes_back_the_layers_and_the_choices_in_one_step_that_undo_t
 
 def test_reset_all_in_a_panel_that_applies_by_itself_runs_no_pass(passes, monkeypatch):
     ctrl, state, tab = passes.ctrl, passes.state, passes.ctrl.tab("m1")
-    ctrl.save(model.changed_module(ctrl.modules(), "m1", auto=True))
+    ctrl.set_direct(True)  # « Filter directly » of the dock
     steps(monkeypatch)
     choose(tab, 5)
     _APP.processEvents()
@@ -715,7 +715,7 @@ def test_reset_all_in_a_panel_that_applies_by_itself_runs_no_pass(passes, monkey
 
 def test_reset_all_right_after_a_choice_drops_the_pass_the_choice_asked(passes, monkeypatch):
     ctrl, state, tab = passes.ctrl, passes.state, passes.ctrl.tab("m1")
-    ctrl.save(model.changed_module(ctrl.modules(), "m1", auto=True))
+    ctrl.set_direct(True)  # « Filter directly » of the dock
     steps(monkeypatch)
     choose(tab, 5)
     _APP.processEvents()

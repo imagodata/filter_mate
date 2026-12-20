@@ -10586,9 +10586,11 @@ def s_charts_filter_auto():
     from qgis.PyQt.QtTest import QTest
     model = importlib.import_module(f'{PACKAGE}.core.modules.model')
     kinds = importlib.import_module(f'{PACKAGE}.core.modules.kinds')
+    store = importlib.import_module(f'{PACKAGE}.adapters.modules.store')
     d, source = dock(), layer('zones')
     controller, sections = d._fm_modules, d._fm_sections
     previous = copy.deepcopy(controller.modules())
+    was_direct = store.direct()
     previous_open = [key for key in sections.top_rail.sections() + sections.bottom_rail.sections()
                      if sections.is_open(key)]
     previous_subset, previous_selection = source.subsetString(), source.selectedFeatureIds()
@@ -10598,7 +10600,9 @@ def s_charts_filter_auto():
         base = dict(id=row_id, kind='chart', layer_id=source.id(), layer_name=source.name(), title='name',
                     field='name')
         module = model.with_row([module], module['id'], kinds.get('chart').make(base))[0]
-        controller.save(model.changed_module(previous + [module], module['id'], auto=True))
+        # « Filter directly » of the dock, as a project that says it on: the panel applies by itself
+        store.set_direct(True)
+        controller.save(previous + [module])
         sections.open_section(model.section_key(module['id']))
         tab = controller.tab(module['id'])
         chart = tab.control(row_id).chart
@@ -10659,6 +10663,7 @@ def s_charts_filter_auto():
         check('charts auto: a reload with the same filter is a change of the data', data_changes() > data,
               (data, data_changes()))
     finally:
+        store.set_direct(was_direct)
         controller.save(previous)
         source.setSubsetString(previous_subset)
         source.selectByIds(previous_selection)

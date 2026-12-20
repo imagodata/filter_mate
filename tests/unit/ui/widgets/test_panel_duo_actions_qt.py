@@ -291,7 +291,7 @@ def test_what_still_waits_is_selected_again_after_an_undo(duo, monkeypatch):
     duo.ctrl._driver.select_waiting.reset_mock()
     duo.ctrl.show_waiting(["m1", "m2"])
     duo.ctrl._driver.select_waiting.assert_called_once_with("module_m2", layer, quiet=True)  # no map follows it
-    duo.ctrl.save(model.changed_module(duo.ctrl.modules(), "m2", auto=True))
+    duo.ctrl.set_direct(True)  # « Filter directly » of the dock: m2 applies by itself
     duo.ctrl._driver.select_waiting.reset_mock()
     duo.ctrl.show_waiting(["m1", "m2"])
     duo.ctrl._driver.select_waiting.assert_not_called()
@@ -650,8 +650,7 @@ def test_a_panel_that_applies_by_itself_waits_for_nothing(duo, told, places):
     """Its pass is on the way: nothing is selected meanwhile, the band does not flash the selection colour."""
     choose(duo, "m1", 3)
     assert told.figures(KEYS).waiting
-    for name in ("m1", "m2"):
-        duo.ctrl.save(model.changed_module(duo.ctrl.modules(), name, auto=True))
+    duo.ctrl.set_direct(True)  # « Filter directly » of the dock
     assert not told.figures(KEYS).waiting
 
 

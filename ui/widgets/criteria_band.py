@@ -30,12 +30,30 @@ CHIP_MOST = 170  # px: a criterion longer is elided
 GAP = 4
 REPLAY = 0.3  # s: the click on the link that closed its list is given to the link again by Qt: not opened again
 DEFAULT_RELATION = "Intersect"  # what an empty relation means (core/modules/spatial.py)
-DISTANCE_FIELD = 112  # px: « 1500.00 m » and its arrows, as in the band of EXPLORING
+DISTANCE_FIELD = 112  # px: « 1500.00 m » and its arrows, as in the band of EXPLORING: the most a distance takes
+DISTANCE_LEAST = 150.0  # the number a distance shows whole when the band is narrow
+FIELD_CHROME = 34  # px: the padding, the frame and the arrows of a spin box of the dock (mockup.qss)
+RELATION_MOST = 120  # px: the most a relation asks to show its words whole
 RELATION_DELAY = 400  # ms: the relation or the distance written once the arrows are let go
 
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("DockChrome", text)
+
+
+def fit_relation_row(predicate: Any, distance: Any) -> None:
+    """The relation of a band shows its words whole; the distance gives way first, down to « 150.00 m ».
+
+    A distance fixed at 112 px left 80 px to the relation at 306 px under QGIS 4.4, which showed « nters… » of
+    Intersect (seen on 18/12/2026). The line says no « Relation » before them, as « Arbres à 150 m » of the mockup:
+    this line sets the narrowest width of the dock, which stays the same. Their minimum and maximum only: the band of
+    FILTERING gives them back (``Loan``)."""
+    predicate.ensurePolished()
+    distance.ensurePolished()
+    predicate.setMinimumWidth(max(60, min(predicate.minimumSizeHint().width(), RELATION_MOST)))
+    shown = distance.textFromValue(DISTANCE_LEAST) + distance.suffix()
+    distance.setMinimumWidth(min(DISTANCE_FIELD, distance.fontMetrics().horizontalAdvance(shown) + FIELD_CHROME))
+    distance.setMaximumWidth(DISTANCE_FIELD)
 
 
 def _there(row: Dict[str, Any]) -> bool:
@@ -239,10 +257,12 @@ class CriteriaBand(QFrame):
         self._distance.setObjectName("doubleSpinBox_criteria_distance")
         self._distance.setDecimals(2)
         self._distance.setSuffix(" m")
-        self._distance.setFixedWidth(DISTANCE_FIELD)
-        # Checked: the spatial filter is on; unchecked, it is off, or proposed and made once checked
-        self._use = QCheckBox(_tr("Relation"), self._own)
+        self._distance.setFixedWidth(DISTANCE_FIELD)  # until its words are known (``_fill_relation``)
+        # Checked: the spatial filter is on; unchecked, it is off, or proposed and made once checked. Without a word,
+        # as « Arbres à 150 m » of the mockup: at 306 px « Relation » left « nters… » of Intersect (18/12/2026)
+        self._use = QCheckBox(self._own)
         self._use.setObjectName("checkBox_criteria_relation")
+        self._use.setAccessibleName(_tr("Relation"))
         own.addWidget(self._use)
         own.addWidget(self._predicate, 1)
         label = QLabel(_tr("at"), self._own)
@@ -346,10 +366,11 @@ class CriteriaBand(QFrame):
             self._use.setChecked(_on(row))
         finally:
             self._filling = False
+        fit_relation_row(self._predicate, self._distance)
         self._touched = set()
         tip = row.get("tip") or (summary_text(row) if summary_text is not None and row.get("id") else "")
         for widget in (self._own, self._use, self._predicate):
-            widget.setToolTip(tip)
+            widget.setToolTip(tip or _tr("Relation"))
 
     def _relation_changed(self, *_args: Any) -> None:
         """Written when it is on; off or proposed, kept here until it is checked."""

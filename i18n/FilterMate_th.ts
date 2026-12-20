@@ -16891,6 +16891,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Nothing to undo: the duos changed since.</source>
         <translation>ไม่มีอะไรให้เลิกทำ: ดูโอเปลี่ยนไปแล้ว</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1505"/>
+        <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
+        <translation>ทุกตัวเลือกจะกรองทันที โดยไม่ต้องกดปุ่ม กรอง: ในแผงต่าง ๆ และใน EXPLORING ขณะที่ FILTERING อยู่ข้างกัน</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

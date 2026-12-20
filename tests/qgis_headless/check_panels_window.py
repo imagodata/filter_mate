@@ -23,11 +23,11 @@ three custom panels (the filters, a count, a pie):
   gives them all back;
 - what the window holds, its order, its widths and where it stands come back after the panels are read again and
   after the project is opened again, on the screen when the one it stood on is gone; full screen and back;
-- in zones, with a fourth panel that waits for Filter (a chart, statistics, a list): each widget in its zone of the
-  half of its block, the same controls; a choice in a list updates a tile and a figure; the Filter of the banner
-  applies that panel and no other; a layout session shows columns, its end zones; a widget added, removed, moved, a
-  split and a panel deleted; columns kept with the project; 1600, 900 and 600 px wide; a tile, its order and a block
-  sized, kept, reset; back to the dock with every row in its place;
+- in zones, with a fourth panel that waits for Filter (« Filter directly » of the dock unticked; a chart, statistics,
+  a list): each widget in its zone of the half of its block, the same controls; a choice in a list updates a tile and
+  a figure; the Filter of the banner applies that panel and no other; a layout session shows columns, its end zones; a
+  widget added, removed, moved, a split and a panel deleted; columns kept with the project; 1600, 900 and 600 px wide;
+  a tile, its order and a block sized, kept, reset; back to the dock with every row in its place;
 - its map, hidden until « Map » shows it: at the right of the blocks, the visible layers of the project on the view
   of QGIS, drawn filtered as the panels filter; a view of its own, kept as the layers shown go to none and come
   back, then « Same view as QGIS », the map of QGIS turned too; the time and the heights the map of QGIS shows; kept
@@ -275,12 +275,11 @@ def main():
         window().grab().save(str(SHOTS / name))
 
     # --- three custom panels -------------------------------------------------------------------------------------
+    modules.set_direct(True)  # « Filter directly » of the dock: the panels filter at each choice
     filters = modules.create("Filters", widget=dict(kind="values", layer=layer.id(), field="type", title="Types"))
     modules.save_widget(filters, dict(kind="values", layer=layer.id(), field="old", title="Old"))
     counter = modules.create("Figures", widget=dict(kind="stat", layer=layer.id(), aggregate="count", title="Count"))
     pie = modules.create("Pie", widget=dict(kind="chart", layer=layer.id(), field="type", shape="pie", title="Pie"))
-    for module_id in (filters, counter, pie):
-        modules.save(model.changed_module(modules.modules(), module_id, auto=True))
     settle(1500)
     keys = [model.section_key(module_id) for module_id in (filters, counter, pie)]
     f_key, c_key, p_key = keys
@@ -569,8 +568,6 @@ def zones_checks(scope):
     mixed = modules.create("Mixed", widget=dict(kind="chart", layer=layer.id(), field="type", title="Bars"))
     modules.save_widget(mixed, dict(kind="summary", layer=layer.id(), field="stars", title="Stars"))
     modules.save_widget(mixed, dict(kind="values", layer=layer.id(), field="old", title="Old ones"))
-    modules.menu_command(mixed, "auto_off")  # this one waits for Filter
-    modules.menu_command(filters, "auto_on")
     settle(1200)
     if editor.editing:  # a panel made with its widgets may open its session: done
         editor.finish()
@@ -623,7 +620,10 @@ def zones_checks(scope):
     check("the tile of the pie follows", until(lambda: [bar["value"] for bar in control(pie, "Pie").chart.bars if bar["count"]]
                                                == ["cafe"], 15), control(pie, "Pie").chart.bars)
 
-    # The Filter of the banner names its panel.
+    # The Filter of the banner names its panel. « Filter directly » of the dock unticked: the fourth panel waits for
+    # Filter (nothing waits in the others).
+    until(done, 30)
+    modules.set_direct(False)
     applied = {module_id: (stored(module_id) or {}).get("applied") for module_id in (filters, counter, pie)}
     tick(mixed, "Old ones", (0, "0"), False)
     zones.refresh_banner()
@@ -796,6 +796,8 @@ def zones_checks(scope):
         (view[0].objectName(), view[0].isHidden()) for view in m_tab._views.values()])
     modules.delete(mixed)
     settle(1000)
+    until(done, 30)
+    modules.set_direct(True)  # the map: the panels filter at each choice again
 
 
 def map_canvases():
@@ -1211,8 +1213,9 @@ def blocks_checks(scope):
     empty = duo("Nothing", dict(kind="stat", layer=nothing.id(), aggregate="count", title="Count left"), [
         dict(kind="results", layer=nothing.id(), field="type", fields=["stars"], title="List")])
     duos = (lively, lists, empty)
-    for module_id in lively:  # its choices wait for Filter: the band says them in the colour of the selection
-        modules.save(model.changed_module(modules.modules(), module_id, auto=False))
+    direct = modules.direct()
+    # « Filter directly » of the dock unticked: a choice waits for Filter, the band in the colour of the selection
+    modules.set_direct(False)
     settle(600)
     pairs = [tuple(model.section_key(module_id) for module_id in pair) for pair in duos]
     moved = [panels.to_window(key) for pair in pairs for key in pair]
@@ -1407,6 +1410,7 @@ def blocks_checks(scope):
         lambda: band.state == band_words.REST and not band.criteria(), 10), (band.state, band.criteria()))
     shot("39_band_rest.png")
 
+    modules.set_direct(direct)
     # The duos go, the three panels of before come back.
     for pair in duos:
         for module_id in pair:

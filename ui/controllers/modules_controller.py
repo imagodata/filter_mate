@@ -145,7 +145,9 @@ class ModulesController(QObject):
         self._status_timer.start()
 
     def modules(self):
-        return store.read_modules() if self._read_once is None else self._read_once
+        modules = store.read_modules() if self._read_once is None else self._read_once
+        # Each panel filters by itself as « Filter directly » of the dock says: one truth, whatever it was given
+        return store.with_direct(modules, store.direct(modules=modules))
 
     def _inline_layers_changed(self, *_args):
         if not self._closed and not self._loading:
@@ -419,10 +421,13 @@ class ModulesController(QObject):
 
     def direct_idle(self):
         """Whether Filter is off because the panels that have the bar filter at each choice and none waits: what its
-        tooltip then says (ui/controllers/action_tips.py)."""
+        tooltip then says (ui/controllers/action_tips.py). EXPLORING and FILTERING when they have it."""
         module_id = self.active_id()
-        if self._closed or self._loading or module_id is None:
+        if self._closed or self._loading:
             return False
+        if module_id is None:
+            native = getattr(self._dock, "_fm_direct", None)  # ui/controllers/native_direct.py
+            return native is not None and native.idle()
         modules = self.modules()
         held = {item["id"]: item for item in modules}
         if module_id not in held:
@@ -460,6 +465,10 @@ class ModulesController(QObject):
     def update_actions(self):
         states = self.action_states()
         if states is None:
+            # EXPLORING and FILTERING have the bar, set by the dock: Filter off there too while nothing waits for it
+            native = getattr(self._dock, "_fm_direct", None)  # ui/controllers/native_direct.py
+            if native is not None:
+                native.sync_filter()
             return False
         for command, name in MODULE_ACTIONS.items():
             button = getattr(self._dock, name, None)
@@ -760,6 +769,9 @@ class ModulesController(QObject):
                     and settings(before) != settings(module):
                 module = dict(module, applied_settings=settings(before))
             checked = model.with_module(checked, module)
+        # A panel does what « Filter directly » of the dock says (a panel made later too): written so, an agent, a
+        # session undone or a version of before reads it as it is
+        checked = store.with_direct(checked, store.direct())
         checked = model.settled(checked)
         if not store.write_modules(checked) and store.read_modules() != checked:
             raise model.ModuleError(_tr("The custom panels could not be saved in this project."))
@@ -805,8 +817,8 @@ class ModulesController(QObject):
             raise model.ModuleError(_tr("This project uses a newer custom panel format."))
         self._flush_tabs()
         modules = self.modules()
-        # In a new panel a choice selects on the map and Filter filters (2026-12-16); « Apply automatically » of its
-        # menu makes each choice filter by itself. A copy keeps what its source does.
+        # A new panel does what « Filter directly » of the dock says (``save``): a choice selects on the map and Filter
+        # filters (2026-12-16), or each choice filters by itself.
         module = (model.copy_module(modules, source_id, title, place, icon, self._shown_order(source_id)) if source_id
                   else model.make_module(modules, title, place, icon, layout or model.DEFAULT_LAYOUT))
         if layout is not None:
@@ -1474,57 +1486,60 @@ class ModulesController(QObject):
         except (model.ModuleError, WidgetError) as exc:
             tab.set_status(str(exc), error=True)
 
-    # --- « Filter directly », in the options of a panel -----------------------------------------------------------
+    # --- « Filter directly », one option for the whole dock ---------------------------------------------------------
 
-    def direct(self, module_id):
-        """``(the panels « Filter directly » sets from module_id, whether it is on)``. The panels: it and the one the
-        project says it opens with, the two of a duo working on one choice. On: each choice filters by itself
-        (``auto``) in all of them."""
-        modules = self.modules()
-        held = {module["id"]: module for module in modules}
-        names = [name for name in (module_id, model.mate(modules, module_id)) if name in held]
-        return names, bool(names) and all(held[name].get("auto") for name in names)
+    def direct(self):
+        """``(the panels of widgets, whether « Filter directly » is on)``. One option for the dock, as the mockup has it
+        (Simon, 18/12/2026): on, each choice filters by itself (``auto``) in every panel of widgets, and in EXPLORING
+        while FILTERING is beside it (ui/controllers/native_direct.py). It is the project's; a project of before, whose
+        panels had it one by one, says on when one of them had it (``store.direct``), and then all of them have it."""
+        return [module["id"] for module in self.modules()], store.direct()
 
-    def _direct_refusal(self, names):
-        """Why « Filter directly » cannot change now for the panels ``names``, "" when it can."""
+    def _direct_refusal(self):
+        """Why « Filter directly » cannot change now, "" when it can."""
         if not store.writable():
             return _tr("This project uses a newer custom panel format.")
         if self.working():
             return _tr("Wait for filtering to finish.")
-        held = {module["id"]: module for module in self.modules()}
-        hosts = {self._widget_host(name, row["id"]) for name in names for row in held[name]["rows"]}
-        if any(self._panel_editing(host) for host in hosts | {model.section_key(name) for name in names}):
-            # A value changed in a layout session is never applied by itself, at its end either (``_resume_auto``)
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is not None and editor.editing:
+            # A value changed in a layout session is never applied by itself, at its end either (``_resume_auto``);
+            # and the option is the one of every panel
             return _tr("Finish editing the panel first.")
         return ""
 
-    def can_set_direct(self, module_id):
-        names, _on = self.direct(module_id)
-        return bool(names) and not self._direct_refusal(names)
+    def can_set_direct(self):
+        return not self._closed and not self._loading and not self._direct_refusal()
 
-    def set_direct(self, module_id, on):
-        """« Filter directly » ticked or not in the options of a panel (the mockup of 2026-12-16): from now on each
-        choice in it and in the panel it opens with filters by itself, without the Filter button; unticked, a choice
-        selects on the map again and waits for Filter.
+    def set_direct(self, on):
+        """« Filter directly » ticked or not, in the options of a panel or of EXPLORING and FILTERING (the mockup of
+        2026-12-16): from now on each choice in every panel filters by itself, without the Filter button, and so does a
+        choice in a panel made later or in EXPLORING; unticked, a choice selects on the map again and waits for Filter.
 
-        Ticked while choices wait, they are filtered now, in one step of Undo: the panels say what their layers hold,
-        as after each choice from then on. Unticked, the layers keep the filter they have. It is the « Apply
-        automatically » of the bar of a layout session, for the two panels at once and without a session.
+        Ticked while choices of the panels wait, they are filtered now, in one step of Undo: the panels say what their
+        layers hold, as after each choice from then on. What waits in EXPLORING waits for the next choice made there,
+        or for Filter: nobody chose it there since (it may be the feature EXPLORING fell on). Unticked, the layers keep
+        the filter they have. It took the place of « Apply automatically » of the bar of a layout session, that was the
+        option of one panel.
 
         Raises:
-            ModuleError: While a panel works or is edited, or in a project that cannot be written.
+            ModuleError: While a panel works or a layout is edited, or in a project that cannot be written.
         """
-        names, _was = self.direct(module_id)
-        if not names or self._closed or self._loading:
+        if self._closed or self._loading:
             return
-        refusal = self._direct_refusal(names)
+        refusal = self._direct_refusal()
         if refusal:
             raise model.ModuleError(refusal)
         self._flush_tabs()
-        modules = self.modules()
-        for name in names:
-            modules = model.changed_module(modules, name, auto=bool(on))
-        self.save(modules)
+        names, was = self.direct()
+        if not store.set_direct(bool(on)):
+            raise model.ModuleError(_tr("The custom panels could not be saved in this project."))
+        if names:
+            try:
+                self.save(self.modules())  # what they do is written too, for a version of before
+            except model.ModuleError:
+                store.set_direct(was)
+                raise
         for name in names:
             if on:
                 self._driver.drop_selection(model.section_key(name))  # its choices filter, they select no more
@@ -1555,28 +1570,34 @@ class ModulesController(QObject):
         self.refresh_status()
         self.update_actions()
 
-    def fill_direct(self, menu, module_id):
-        """« Filter directly » in ``menu``, the options of the panel ``module_id``: ticked when it is on for it and
-        for the panel it opens with; greyed, with the reason as its tooltip, while it cannot change."""
-        names, on = self.direct(module_id)
-        if not names:
-            return None
+    def fill_direct(self, menu, module_id=""):
+        """« Filter directly » in ``menu``, the options of the panel ``module_id``, or of EXPLORING and FILTERING
+        without one: the same option everywhere, ticked while it is on; greyed, with the reason as its tooltip, while
+        it cannot change."""
+        _names, on = self.direct()
         action = menu.addAction(_tr("Filter directly"))
         action.setObjectName("action_panel_direct")
         action.setCheckable(True)
         action.setChecked(on)
-        refusal = self._direct_refusal(names)
-        action.setEnabled(not refusal)
-        held = {module["id"]: module["title"] for module in self.modules()}
-        both = len(names) > 1
-        action.setToolTip(refusal or (
-            _tr("Each choice in “{panel}” and “{mate}” filters at once, without the Filter button.").format(
-                panel=held[names[0]], mate=held[names[1]]) if both else
-            _tr("Each choice in “{panel}” filters at once, without the Filter button.").format(panel=held[names[0]])))
+        refusal = self._direct_refusal()
+        action.setEnabled(not refusal and not self._closed and not self._loading)
+        action.setToolTip(refusal or _tr("Each choice filters at once, without the Filter button: in the panels, and in "
+                                         "EXPLORING while FILTERING is beside it."))
         menu.setToolTipsVisible(True)
-        action.triggered.connect(lambda checked=False: self._ask_mate(module_id,
-                                                                     lambda: self.set_direct(module_id, checked)))
+        action.triggered.connect(lambda checked=False: self._ask_direct(module_id, checked))
         return action
+
+    def _ask_direct(self, module_id, on):
+        """A click on « Filter directly »: a refusal met then (the menu was opened before a pass started) is said by
+        the panel whose menu it was, in the message bar from EXPLORING and FILTERING."""
+        if module_id:
+            self._ask_mate(module_id, lambda: self.set_direct(on))
+            return
+        try:
+            self.set_direct(on)
+        except model.ModuleError as exc:
+            from ...infrastructure.feedback import show_warning
+            show_warning(str(exc))
 
     def can_move_section(self, key):
         return (not self._closed and not self._loading and self._feedback is None and store.writable()
@@ -2403,7 +2424,7 @@ class ModulesController(QObject):
         tab = self.tab(module_id)
         if tab is None:
             return
-        if command in ("layout_rows", "layout_groups", "auto_on", "auto_off", "zoom_on", "zoom_off"):
+        if command in ("layout_rows", "layout_groups", "zoom_on", "zoom_off"):
             editor = getattr(self._dock, "_fm_layout_editor", None)
             if editor is not None and not editor.begin_panel(tab.host_id()):
                 return
@@ -2414,10 +2435,6 @@ class ModulesController(QObject):
                 change = {command.split("_")[0]: command.endswith("_on")}
             try:
                 self.save(model.changed_module(self.modules(), module_id, **change))
-                if command == "auto_on":
-                    self._driver.drop_selection(tab.host_id())  # its choices filter from now on, they select no more
-                if command == "auto_off":
-                    self._slow.pop(module_id, None)  # Filter is clicked again as before: no word of its own
             except model.ModuleError as exc:
                 tab.set_status(str(exc), error=True)
             return
@@ -2514,6 +2531,9 @@ class ModulesController(QObject):
         self._closed, self._loading = True, True
         self._action_timer.stop()
         self._auto_timer.stop()
+        native = getattr(self._dock, "_fm_direct", None)  # « Filter directly » of EXPLORING: its ties to the project
+        if native is not None:
+            native.retire()
         self._duos.forget()
         self.ready.shutdown()
         self.twins.shutdown()
