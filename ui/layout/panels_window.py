@@ -1003,7 +1003,8 @@ class PanelsWindow(QWidget):
 
     def _map_automatic(self) -> None:
         """A double click on a handle of the map: the map at its automatic width again, and the blocks either side of
-        it, whose widths a drag of its handles set with its own (``_blocks_moved``)."""
+        it at theirs: the widths they were given are dropped, whether a drag of a handle of the map set them with its
+        own (``_blocks_moved``) or another gesture did."""
         splitter = self.splitter
         at = splitter.indexOf(self.window_map)
         shown = [index for index in range(splitter.count()) if not splitter.widget(index).isHidden()]
