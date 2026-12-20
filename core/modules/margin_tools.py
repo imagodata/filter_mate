@@ -3,9 +3,9 @@
 
 The buttons a duo can have go by what its layers are (``PanelActions._tools``). Of those, the user hides some, for one
 panel (``margin`` of the panel, kept in the project with it) or for every panel that reads a kind of layer (kept in the
-settings of QGIS, ``adapters/modules/margin_defaults.py``). The choice of the panel wins over that of the kind; a button
-no choice speaks of shows, so that a button of a later version comes in shown. A duo that reads two kinds of layers
-shows a button one of them shows. One button at least always shows: the margin is where its menu is opened.
+configuration of FilterMate, ``APP.DOCKWIDGET.MARGIN_TOOLS`` in config.json, ``adapters/modules/margin_defaults.py``).
+The choice of the panel wins over that of the kind; a button no choice speaks of shows, so that a button of a later
+version comes in shown. A duo that reads two kinds of layers shows a button one of them shows. One button at least always shows: the margin is where its menu is opened.
 
 No Qt here: the names are those of the margin, as strings.
 """
@@ -23,6 +23,11 @@ OF_KIND = {
     CLOUD: ("zoom", "follow", "drop", "object", "zone", "cut"),
 }
 MOST = 16  # names kept in one choice: more is no choice of the user
+# The choice of a kind in config.json, as the EXPLORING rail keeps its own (``core/domain/exploring_tools.py``): the
+# names of the buttons to hide, as text (``"flash, zoom"``). The hidden ones, not the shown ones, so that a button of a
+# later version comes in shown.
+SECTION = "APP.DOCKWIDGET.MARGIN_TOOLS"
+SETTING_PATHS = {kind: f"{SECTION}.{kind}_margin_hidden" for kind in KINDS}
 _NAME = re.compile(r"^[a-z_]{1,24}$")
 
 
@@ -75,3 +80,34 @@ def toggled(choice: Optional[Mapping[str, bool]], name: str, on: bool) -> Dict[s
     result = dict(choice or {})
     result[name] = bool(on)
     return clean(result, strict=True)
+
+
+_SEPARATORS = ",;|\n\r\t"
+_QUOTES = "\"'[](){}`"
+
+
+def hidden_names(kind: str, raw: Any) -> Tuple[str, ...]:
+    """The buttons of ``kind`` a setting hides, in the order of the margin: ``"flash, Zoom"``, ``["flash"]``. A name no
+    button of the kind has hides nothing; so does anything that is not text or a list."""
+    if isinstance(raw, str):
+        text = raw
+        for separator in _SEPARATORS[1:]:
+            text = text.replace(separator, _SEPARATORS[0])
+        parts: Iterable[Any] = text.split(_SEPARATORS[0])
+    elif isinstance(raw, (list, tuple, set, frozenset)):
+        parts = raw
+    else:
+        return ()
+    words = {"_".join(part.strip(_QUOTES + " ").lower().replace("-", " ").split())
+             for part in parts if isinstance(part, str)}
+    return tuple(name for name in OF_KIND.get(kind, ()) if name in words)
+
+
+def choice_of_text(kind: str, raw: Any) -> Dict[str, bool]:
+    """The choice of a kind a setting holds: ``{name: False}`` for each button it hides."""
+    return {name: False for name in hidden_names(kind, raw)}
+
+
+def text_of_choice(kind: str, choice: Optional[Mapping[str, bool]]) -> str:
+    """The setting of a kind for ``choice``: the buttons it hides, in the order of the margin."""
+    return ", ".join(name for name in OF_KIND.get(kind, ()) if (choice or {}).get(name) is False)

@@ -233,6 +233,72 @@ def _sync_metadata(user, ref):
     return dirty
 
 
+# The buttons of the margin of the panels chosen for every panel of a kind of layer were kept in the settings of QGIS
+# (``filter_mate/panels/margin/<kind>``) before ``APP.DOCKWIDGET.MARGIN_TOOLS`` held them (18/12/2026).
+# ``_migrate_config`` moves them, once, when the configuration has no ``MARGIN_TOOLS_MOVED`` marker yet.
+MARGIN_MOVED = "MARGIN_TOOLS_MOVED"
+_MARGIN_SETTINGS_KEY = "filter_mate/panels/margin/{kind}"
+# The keys of the settings of QGIS ``_migrate_config`` read and that config.json does not hold on disk yet: they are
+# removed by ``_forget_moved_margin_settings`` once a write of config.json succeeded, never before.
+_margin_keys_to_clear = set()
+
+
+def _margin_settings():
+    """The settings of QGIS (replaced by the tests)."""
+    from qgis.core import QgsSettings
+    return QgsSettings()
+
+
+def _margin_setting_keys():
+    from ..core.modules import margin_tools
+    return {kind: _MARGIN_SETTINGS_KEY.format(kind=kind) for kind in margin_tools.KINDS}
+
+
+def _remove_margin_settings(keys):
+    """The keys of the settings of QGIS forgotten; what cannot be is left for the next start."""
+    try:
+        settings = _margin_settings()
+        for key in keys:
+            settings.remove(key)
+    except Exception as error:  # noqa: BLE001 - the settings of QGIS are not worth a start
+        import logging
+        logging.getLogger("FilterMate.Config").debug("Settings of QGIS not cleared: %s", error)
+
+
+def _forget_moved_margin_settings():
+    """Call it once config.json, with the choices ``_migrate_config`` moved into it, was written."""
+    keys = set(_margin_keys_to_clear)
+    _margin_keys_to_clear.clear()
+    if keys:
+        _remove_margin_settings(keys)
+
+
+def _read_margin_settings():
+    """The choice kept in the settings of QGIS for each kind: ``{kind: names hidden, as text}``. A value that is not
+    readable, or hides no button, is none. The keys read are noted in ``_margin_keys_to_clear``."""
+    import logging
+    from ..core.modules import margin_tools
+    found = {}
+    try:
+        settings = _margin_settings()
+        for kind, key in _margin_setting_keys().items():
+            raw = settings.value(key, "", type=str) or ""
+            if not isinstance(raw, str) or not raw:
+                continue
+            _margin_keys_to_clear.add(key)
+            try:
+                text = margin_tools.text_of_choice(kind, margin_tools.clean(json.loads(raw)))
+            except ValueError:
+                logging.getLogger("FilterMate.Config").debug(
+                    "The buttons of the margins of %s kept in the settings of QGIS were dropped", kind, exc_info=True)
+                continue
+            if text:
+                found[kind] = text
+    except Exception as error:  # noqa: BLE001 - the settings of QGIS are not worth a start
+        logging.getLogger("FilterMate.Config").debug("Settings of QGIS not read: %s", error)
+    return found
+
+
 def _migrate_config(config_data, default_data):
     """Migrate user config to latest structure.
 
@@ -326,6 +392,30 @@ def _migrate_config(config_data, default_data):
                 elif isinstance(leaf, str) and not leaf.strip():
                     user_tools[key] = wanted
                     dirty = True
+
+    # 0e) The buttons of the margin of the panels, chosen for every panel of a kind of layer, were kept in the settings
+    # of QGIS: moved here once. The merge below adds the marker, so a configuration that has it (read again, or shared
+    # with another profile of QGIS that moved its own) never reads them: their keys are only removed. Removed after
+    # config.json is written (``_forget_moved_margin_settings``): the marker is on disk or the start recommences.
+    user_app = config_data.get("APP") if isinstance(config_data, dict) else None
+    if (isinstance(default_dock, dict) and MARGIN_MOVED in default_dock and isinstance(user_app, dict)
+            and (user_dock is None or isinstance(user_dock, dict))):
+        if user_dock is not None and MARGIN_MOVED in user_dock:
+            _remove_margin_settings(_margin_setting_keys().values())
+        else:
+            from ..core.modules import margin_tools
+            for kind, text in _read_margin_settings().items():
+                tools = user_app.setdefault("DOCKWIDGET", {}).setdefault("MARGIN_TOOLS", {})
+                name = margin_tools.SETTING_PATHS[kind].rsplit(".", 1)[1]
+                leaf = tools.get(name)
+                held = leaf.get("value") if isinstance(leaf, dict) else leaf
+                if margin_tools.hidden_names(kind, held):
+                    continue  # a choice already there is never replaced
+                if isinstance(leaf, dict):
+                    leaf["value"] = text
+                else:
+                    tools[name] = {"value": text}
+                dirty = True
 
     # 1) Merge new keys from default into user config (recursive, non-destructive)
     if _merge_missing_keys(config_data, default_data):
@@ -618,6 +708,7 @@ def load_migrated_config(path, default_path=None):
             default_data = json.load(f)
         if _migrate_config(data, default_data):
             _write_config_json(path, data)
+            _forget_moved_margin_settings()  # kept in config.json now
     except (OSError, ValueError, TypeError, AttributeError) as error:
         QgsMessageLog.logMessage(
             f"FilterMate: {path} not migrated: {error}",
@@ -720,6 +811,7 @@ def init_env_vars():
                 default_data = json.load(f)
             if _migrate_config(CONFIG_DATA, default_data):
                 _write_config_json(config_json_path, CONFIG_DATA)
+                _forget_moved_margin_settings()  # kept in config.json now
                 QgsMessageLog.logMessage(
                     "FilterMate: Configuration migrated to latest structure",
                     "FilterMate",
@@ -902,6 +994,7 @@ def init_env_vars():
     if config_dirty:
         try:
             _write_config_json(config_json_path, CONFIG_DATA)
+            _forget_moved_margin_settings()  # a migration whose first write failed: kept in config.json now
         except Exception as e:
             QgsMessageLog.logMessage(
                 f"Could not update config.json: {e}",
