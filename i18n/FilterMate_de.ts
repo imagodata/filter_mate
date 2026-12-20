@@ -22165,6 +22165,46 @@ Es stammt von {1}, wird anhand seiner SHA-256-Prüfsumme geprüft und kommt in I
         <source>No map here: QGIS could not make it</source>
         <translation>Hier keine Karte: QGIS konnte sie nicht erstellen</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="258"/>
+        <source>Top · what you choose</source>
+        <translation>Oben · was Sie wählen</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="260"/>
+        <source>Bottom · what filters · {}</source>
+        <translation>Unten · was filtert · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1207"/>
+        <source>Move left</source>
+        <translation>Nach links verschieben</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1208"/>
+        <source>Move right</source>
+        <translation>Nach rechts verschieben</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1210"/>
+        <source>Wider</source>
+        <translation>Breiter</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1211"/>
+        <source>Narrower</source>
+        <translation>Schmaler</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1213"/>
+        <source>Automatic width</source>
+        <translation>Automatische Breite</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="677"/>
+        <source>In each block, every widget by what it does: the figures, what chooses, what shows in tiles</source>
+        <translation>In jedem Block jedes Widget nach seiner Funktion: die Zahlen, was auswählt, was in Kacheln angezeigt wird</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

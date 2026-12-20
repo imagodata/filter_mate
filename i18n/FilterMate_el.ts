@@ -22165,6 +22165,46 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>No map here: QGIS could not make it</source>
         <translation>Δεν υπάρχει χάρτης εδώ: το QGIS δεν μπόρεσε να τον δημιουργήσει</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="258"/>
+        <source>Top · what you choose</source>
+        <translation>Πάνω · αυτό που επιλέγετε</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="260"/>
+        <source>Bottom · what filters · {}</source>
+        <translation>Κάτω · αυτό που φιλτράρει · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1207"/>
+        <source>Move left</source>
+        <translation>Μετακίνηση αριστερά</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1208"/>
+        <source>Move right</source>
+        <translation>Μετακίνηση δεξιά</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1210"/>
+        <source>Wider</source>
+        <translation>Πλατύτερο</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1211"/>
+        <source>Narrower</source>
+        <translation>Στενότερο</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1213"/>
+        <source>Automatic width</source>
+        <translation>Αυτόματο πλάτος</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="677"/>
+        <source>In each block, every widget by what it does: the figures, what chooses, what shows in tiles</source>
+        <translation>Σε κάθε μπλοκ, κάθε γραφικό στοιχείο ανάλογα με το τι κάνει: τα νούμερα, ό,τι επιλέγει, ό,τι εμφανίζεται σε πλακίδια</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

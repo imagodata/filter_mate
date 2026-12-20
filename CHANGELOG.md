@@ -14,19 +14,36 @@ All notable changes to FilterMate will be documented in this file.
 - Linked by « Opens with › FILTERING », FILTERING took its short form only at the first choice, and kept the
   layer that happened to be active as its source: a layer to filter ticked meanwhile was lost at that choice.
   It takes its short form at once, the relation and the distance in the band, and the layer of the panel as its
-  source.
+  source: when the panel opens with it, and at its first widget, whoever writes it; a widget more leaves the
+  source where it is. What happens to be selected in that layer on the map is not taken as a choice of the
+  panel.
 - In the band above FILTERING: the relation is said in the language of QGIS (« Intersecte »), in its list too,
   which keeps its names; when what is chosen matches nothing without a distance (« → 0 matching »: points
   seldom touch the buildings beside them, and Filter emptied those layers), a link « try 150 m » sets the
   distance the data suggest (for points, on a layer counted at once: not for polygons nor a layer of a
   server); after Unfilter, which frees the active layer, the band says the layers that still hold the filter
   Filter left on them (« 247 of 300 Buildings kept + 1 layer ») instead of « Nothing chosen: everything is
-  shown », and its link frees them, and no filter set otherwise.
+  shown », and its link frees them, and no filter set otherwise (nor one a layer held before Filter).
 - After Undo, Unfilter or « Clear », the band said « Nothing chosen » while EXPLORING, behind the panel, held
-  the features of before: Filter filtered by them all the same. What is no longer selected, and chosen in no
-  panel, is taken back from EXPLORING and FILTERING.
+  the features of before: Filter filtered by them all the same. What is no longer selected, and no longer
+  chosen in the panel it came from, is taken back from EXPLORING and FILTERING.
 - The key of a folded card of FILTERING stays in front of its band: it went up against the key before it, 9 px
   above its band, or 56 px with the card before it left open.
+- The window of panels shows a duo as one block, in Columns and in Zones: its name once, the panel above ("Top ·
+  what you choose"), the band of the duo (grey at rest, the selection colour while a choice waits for Filter, blue
+  once filtered, with « Clear » or « Unfilter », and the relation and the distance of its spatial filter, as in the
+  dock), then the panel below ("Bottom · what filters"). The band of a block speaks of its own panels alone, and its
+  « Clear » and « Unfilter » leave the layers and the choices of the other blocks as they are.
+  The blocks follow the order of the tabs of the dock; each is as wide as what it shows asks (a chart wider than a
+  list), and they fill the window; in a narrower one they give way down to what they need, then scroll across, the
+  map at their right. In Zones a block is never narrower than its widest widget. A tile with nothing to show is one
+  line that says why, and unfolds. Drag the handle between two blocks, drag a block by its title, or use its "⋯"
+  menu and Alt+arrows to move it or make it wider: kept with the project, until "Reset the layout of the window";
+  a width set on a wide screen gives way on a smaller one. A panel deleted takes its place and its width
+  along. Short of room in the banner (words on its buttons, a narrow window), its notes go on a line of their own:
+  what waits for Filter is never cut away.
+- The button of the panels window goes to the list of the row when the open panel would be cut beside it and
+  whole without it (« Sh… » at 306 px under QGIS 4.4, beside two other panels).
 - At the narrowest dock in French, the words of a choice side by side no longer end alike with « … » (« Rempla…
   Affi… Ajou… Excl… » under QGIS 4.4): the room beside each word shrinks to its frame first, then only the
   longest words are cut, the short ones staying whole. The band of a duo writes « 29 shops chosen », then

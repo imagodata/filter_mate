@@ -137,3 +137,28 @@ def test_whole_names_before_it(row):
         gave.append(width)
         assert whole() == without or any(bar.chip(key).isVisible() for key, _name in tabs), width
     assert gave and max(gave) < 560, "in the row with room, in the list once names are cut"
+
+
+def test_the_open_panel_whole_before_it(row):
+    """Several panels, the open one cut beside the button and whole without it (« Sh… » at 306 pixels under QGIS 4.4,
+    20/12/2026): the button is in the list."""
+    names = ["Shops", "Shop types", "Tree species"]
+    bar = row(560, names, current="module_t0")
+    rows.narrowed(bar, 560)
+
+    def whole():
+        chip = bar.chip("module_t0")
+        return chip.isVisible() and chip.text() == "Shops"
+    gave = []
+    for width in range(560, 120, -4):
+        bar.set_window(None)
+        bar.around.resize(width, bar.height())
+        bar.setGeometry(0, 0, width, bar.height())
+        rows.settled()
+        without = whole()
+        bar.set_window(False, lambda: None)
+        rows.settled()
+        assert whole() or not without, width
+        if without and not window_of(bar).isVisible():
+            gave.append(width)
+    assert gave, "a width where the button gave its place to the open panel"

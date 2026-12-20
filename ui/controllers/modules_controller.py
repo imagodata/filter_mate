@@ -224,6 +224,7 @@ class ModulesController(QObject):
         band = getattr(self._view, "band", None)
         if band is not None and hasattr(band, "flush"):
             band.flush()  # the distance just set in the band is in this pass
+        self._tell_window("flush_bands")  # and that set in the band of a block of the panels window
         return self._duos.act(module_id, command)
 
     def release(self, layer_ids, whole=False, names=None):
@@ -660,6 +661,17 @@ class ModulesController(QObject):
                 editor.modules_changed()
             self._inline.refresh()
             self.twins.changed()
+            self._tell_window("follow_panels")  # its blocks follow a duo made or undone, once the change is over
+
+    def _tell_window(self, name):
+        """``name`` of the panels window (ui/layout/panels_window.py) called, when there is one: nothing once it went
+        with the main window of QGIS, before the plugin unloads."""
+        window = getattr(getattr(self._dock, "_fm_panels", None), "_panels_window", None)
+        if window is not None:
+            try:
+                getattr(window, name)()
+            except RuntimeError:
+                pass
 
     def _need_changed(self, host, folded):
         """Another height suits the panel: its widgets are others, or one of its groups was folded."""
@@ -764,16 +776,20 @@ class ModulesController(QObject):
         if not store.write_modules(checked) and store.read_modules() != checked:
             raise model.ModuleError(_tr("The custom panels could not be saved in this project."))
         retired = set(previous) - {module["id"] for module in checked}
+        came = {module["id"] for module in checked} - set(previous)
         editor = getattr(self._dock, "_fm_layout_editor", None)
         if editor is not None:
-            editor.panels_came({module["id"] for module in checked} - set(previous))
-        if retired and not (editor is not None and editor.forget_later(retired)):
+            editor.panels_came(came)
+        later = bool(retired) and editor is not None and editor.forget_later(retired)
+        if retired and not later:
             from ...adapters.modules.runner import forget
             for module_id in retired:
                 forget(module_id)
             room = getattr(self._dock._fm_sections, "room", None)
             if room is not None:
                 room.forget(model.section_key(module_id) for module_id in retired)
+        self._forget_in_window(previous, checked, set() if later else retired,
+                               () if exact or getattr(editor, "restoring", False) else came)
         self._sync(checked)
         if not exact:
             self._lead_first(previous, checked)
@@ -789,6 +805,22 @@ class ModulesController(QObject):
             if (before is not None and not self._read_layers([before], module_id)
                     and len(self._read_layers(modules, module_id)) == 1):
                 self.source_follows(module_id)
+
+    def _forget_in_window(self, previous, checked, gone, came):
+        """What the user set in the panels window goes with the panels ``gone`` (deleted, their history going too),
+        and is never inherited by the panels ``came`` and their widgets, made anew under the name of one deleted (the
+        first free one): not those that Undo or Discard brings back."""
+        forget = getattr(getattr(self._dock, "_fm_panels", None), "forget_panels", None)
+        if not callable(forget):
+            return
+        rows = set()
+        if came:
+            def rows_of(modules):
+                return {row.get("id") for module in modules for row in module.get("rows", ())}
+            rows = rows_of(checked) - rows_of(previous.values()) - {None}
+        panels = set(gone) | set(came)
+        if panels or rows:
+            forget([model.section_key(module_id) for module_id in sorted(panels)], sorted(rows))
 
     def create(self, title, source_id="", place="bottom", icon=model.DEFAULT_ICON, widget=None, layout=None,
                allow_empty=False, mate=""):
@@ -1833,9 +1865,32 @@ class ModulesController(QObject):
         self.update_actions()
 
     def _say_criteria(self):
-        """The numbers of the tabs of the dock and the band over its splitter, as the panels are now."""
+        """The numbers of the tabs of the dock and the band over its splitter, as the panels are now; the band of each
+        duo of the panels window at the same time (``say_window_bands``)."""
         if self._view is not None and not self._closed and not self._loading:
             self._view.update_criteria()
+            self.say_window_bands()
+
+    def say_window_bands(self):
+        """The band of each duo of the panels window (ui/layout/panels_window.py), said and set by the dock as its own
+        (DuoView.say_bands): twice a second, and as soon as the window shows, makes or undoes a block."""
+        window = getattr(getattr(self._dock, "_fm_panels", None), "_panels_window", None)
+        if window is None or self._view is None or self._closed or self._loading:
+            return
+        once = False
+        try:
+            bands = window.bands()
+            if not bands:  # hidden, minimized, under the map of the relations: nothing read for it
+                return
+            once = self._read_once is None  # out of ``refresh_status``: the project read once for all the blocks too
+            if once:
+                self._read_once = self.modules()
+            self._view.say_bands(bands)
+        except RuntimeError:  # the window gone with the main window of QGIS, before the plugin unloads
+            pass
+        finally:
+            if once:
+                self._read_once = None
 
     def run(self, module_id, command, confirmed=False, auto=False, only=None, whole=(), lot=None):
         """Filter, Unfilter, Undo, Redo or « Reset all » (``reset``) of a panel.

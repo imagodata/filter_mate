@@ -1499,6 +1499,15 @@
     color: {fm_text};
     font-weight: 600;
 }
+/* A duo is one block: the line of each half (what is chosen above, what filters below), discreet; the block
+   dragged by its title, outlined. */
+#dockWidgetContents QLabel#label_panels_window_half {
+    background: transparent;
+    color: {fm_text_muted};
+}
+#dockWidgetContents QWidget#widget_panels_window_column[fm_moving="true"] {
+    border: 1px dashed {fm_accent};
+}
 /* The banner: a band of the header colour over the whole width, under a rule. */
 #dockWidgetContents QWidget#widget_panels_window_bar {
     background-color: {fm_header};

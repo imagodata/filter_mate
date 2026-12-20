@@ -307,6 +307,30 @@ def test_a_panel_deleted_takes_its_selection_and_its_place_with_it(duo):
     assert gone == ["module_m2"] and room is duo.ctrl._dock._fm_sections.room
 
 
+def test_a_panel_deleted_takes_its_block_in_the_panels_window_along(duo, monkeypatch):
+    """Its place and its width there, the tiles of its widgets: a panel or a widget made later under the same name
+    starts automatic; not one that Undo or Discard of a session of the layout brings back (review of 20/12/2026)."""
+    forgotten = []
+    duo.ctrl._dock._fm_panels = types.SimpleNamespace(
+        forget_panels=lambda keys, rows=(): forgotten.append((list(keys), list(rows))))
+    before = duo.ctrl.modules()
+    rows = sorted(row["id"] for row in next(module for module in before if module["id"] == "m2")["rows"])
+    duo.ctrl.save([module for module in before if module["id"] != "m2"])
+    assert forgotten == [(["module_m2"], [])]
+    forgotten.clear()
+    session = types.SimpleNamespace(panels_came=lambda ids: None, forget_later=lambda ids: True, restoring=False)
+    monkeypatch.setattr(duo.ctrl._dock, "_fm_layout_editor", session, raising=False)
+    monkeypatch.setattr(duo.ctrl, "_sync", lambda modules: None)  # the tabs as they were: what is saved is enough
+    duo.ctrl.save(before)  # made anew under its name: nothing inherited
+    assert forgotten == [(["module_m2"], rows)]
+    forgotten.clear()
+    duo.ctrl.save([module for module in before if module["id"] != "m2"])
+    assert forgotten == []  # in a session: Discard or Undo may bring it back
+    session.restoring = True
+    duo.ctrl.save(before)
+    assert forgotten == []  # brought back: what was set for it stays
+
+
 # --- what the band says -------------------------------------------------------------------------------------------
 
 @pytest.fixture
@@ -534,6 +558,55 @@ def test_a_filtered_layer_that_is_not_counted_is_unfiltered_by_the_link_too(duo,
     _applied(duo, "L")
     said = told.figures(KEYS)
     assert said.layers == () and said.filtered and told.filtered(KEYS) == ["L"]
+
+
+def test_a_block_of_the_panels_window_reads_and_takes_back_its_own_panels_alone(duo, told, places, monkeypatch):
+    """The band of a block of the panels window (``only``, review of 19/12/2026): what waits and what is kept by the
+    other panels, on their own layers, is not said there; its « Unfilter » and « Clear » touch its panels alone. The
+    band of the dock still says every panel: one choice for all of them."""
+    from core.modules.band_words import sentence
+    roads = Layer("roads", 80, key="R", path=places.path)
+    monkeypatch.setattr(duo.ctrl._project, "mapLayer", {"L": places, "R": roads}.get, raising=False)
+    modules = duo.ctrl.modules()
+    modules = [dict(module, rows=[dict(row, layer_id="R") for row in module["rows"]]) if module["id"] == "m2"
+               else module for module in modules]
+    duo.ctrl.save(model.with_module(modules, model.copy_module(modules, "m1", "Third")))
+    places.chosen = 36
+    choose(duo, "m1", 3)
+    assert _said(told, ["module_m2"]) == "36 of 300 places chosen"
+    alone = told.figures(["module_m2"], only=True)
+    assert sentence(alone) == "" and not alone.waiting and not alone.filtered
+    assert told.figures(["module_m1"], only=True).waiting
+    places.filter('"type" = 1', 36)
+    _applied(duo, "L")
+    assert told.filtered(["module_m2"]) == ["L"] and told.filtered(["module_m2"], only=True) == []
+    assert not told.figures(["module_m2"], only=True).filtered and told.figures(["module_m1"], only=True).filtered
+    # The choice the panels of the project share is read with theirs (PanelFacets.of, review of 20/12/2026): the
+    # layers of the others read there are not said in the band of a block
+    known = duo.ctrl._facets.known
+    monkeypatch.setattr(duo.ctrl._facets, "known", lambda key: types.SimpleNamespace(layers=("L", "R"), told=("L", "R")))
+    assert not told.figures(["module_m2"], only=True).filtered and told.filtered(["module_m2"], only=True) == []
+    assert told.figures(["module_m2"]).filtered  # the band of the dock: every layer read together
+    monkeypatch.setattr(duo.ctrl._facets, "known", known)
+    asked = []
+    monkeypatch.setattr(duo.ctrl._dock, "_unfilter_menu", types.SimpleNamespace(unfilter=asked.append), raising=False)
+    told.unfilter(["module_m2"], only=True)
+    told.unfilter_layer(["module_m2"], "L", only=True)
+    assert asked == []
+    told.unfilter(["module_m1"], only=True)
+    assert asked == [["L"]]
+    reset = []
+    monkeypatch.setattr(duo.ctrl, "act", lambda name, command: reset.append((name, command)))
+    monkeypatch.setattr(duo.ctrl, "run", lambda name, command: reset.append(("alone", name, command)))
+    monkeypatch.setattr(told, "every", lambda: {"module_m1": [1], "module_m2": [], "module_m3": [1]})
+    told.clear("module_m2", among=["module_m2"])
+    assert reset == [("alone", "m2", "reset")]  # its mate in the dock is left as it is
+    reset.clear()
+    told.clear("module_m1", among=["module_m1", "module_m2"])  # the duo in its block: both, one step
+    assert reset == [("m1", "reset")]
+    reset.clear()
+    told.clear("module_m2")  # the band of the dock: the others that choose too (the mate of m2 is reset with it)
+    assert reset == [("m2", "reset"), ("m3", "reset")]
 
 
 def test_a_choice_made_over_a_filter_keeps_the_link_that_removes_it(duo, told, places):
