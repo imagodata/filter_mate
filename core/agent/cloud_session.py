@@ -165,8 +165,8 @@ def trial_units(value):
     - A JSON number above 0 (an integer or a decimal; not a boolean, not a string) offers the trial: the welcome of
       AGENT says « One analysis and one duo free. », and in the profile the account can be used for the agent
       (``account_usable``) while its subscription is in good standing: none, or ``active`` / ``trialing``, and no
-      ``checkout_pending``. A payment to check (``past_due``, ``unpaid``, ``incomplete``…) or a state this plugin does
-      not know comes first: the trial never covers it.
+      ``checkout_pending`` (``trial_usable``); the welcome promises it only then. A payment to check (``past_due``,
+      ``unpaid``, ``incomplete``…) or a state this plugin does not know comes first: the trial never covers it.
     - Absent, null, 0, negative, a string, a boolean, or a number that is not finite: no trial, nothing promised.
     """
     units = value.get('trial_units') if isinstance(value, dict) else None
@@ -196,14 +196,24 @@ def remaining_units(status):
 SUBSCRIBED = ('active', 'trialing')
 
 
-def account_usable(status):
-    """Whether the hosted agent answers for the profile ``status`` (``GET /v1/me``): a subscription to a plan
-    (``SUBSCRIBED``) with units left, or units of a trial left (``trial_units``) with no subscription or a sound one.
-    Not with no subscription and no trial, a payment to check or being confirmed, sales closed or the quota reached."""
+def trial_usable(status):
+    """Whether units of a trial left (``trial_units``) are enough for the hosted agent to answer for ``status``, a
+    profile ``GET /v1/me`` or the public document read when a sign-in starts: no subscription or a sound one
+    (``SUBSCRIBED``), and no payment being confirmed. The welcome promises the trial only then."""
     if not isinstance(status, dict):
         return False
     state = status.get('subscription_status')
-    units = remaining_units(status)
-    if state in SUBSCRIBED and status.get('plan') and units is not None and units > 0:
-        return True
     return bool(trial_units(status)) and state in (None, 'none') + SUBSCRIBED and not status.get('checkout_pending')
+
+
+def account_usable(status):
+    """Whether the hosted agent answers for the profile ``status`` (``GET /v1/me``): a subscription to a plan
+    (``SUBSCRIBED``) with units left, or units of a trial left with no subscription or a sound one
+    (``trial_usable``). Not with no subscription and no trial, a payment to check or being confirmed, sales closed or
+    the quota reached."""
+    if not isinstance(status, dict):
+        return False
+    units = remaining_units(status)
+    if status.get('subscription_status') in SUBSCRIBED and status.get('plan') and units is not None and units > 0:
+        return True
+    return trial_usable(status)

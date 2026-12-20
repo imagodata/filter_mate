@@ -240,3 +240,19 @@ def test_a_trial_is_offered_only_by_a_finite_number_above_zero(value, units):
 def test_the_account_can_be_used_with_units_of_a_trial_or_of_an_active_plan(status, usable):
     from core.agent.cloud_session import account_usable
     assert account_usable(status) is usable
+
+
+@pytest.mark.parametrize('status, promised', [
+    ({'trial_units': 25}, True),  # the public document read when a sign-in starts
+    ({'subscription_status': 'none', 'trial_units': 25}, True),
+    ({'subscription_status': 'trialing', 'trial_units': 25}, True),
+    ({'subscription_status': 'none', 'trial_units': 0}, False),
+    # A trial that cannot be used is never promised
+    ({'subscription_status': 'past_due', 'trial_units': 25}, False),
+    ({'subscription_status': 'none', 'checkout_pending': True, 'trial_units': 25}, False),
+    ({'subscription_status': 'canceled', 'trial_units': 25}, False),
+    ({}, False), (None, False),
+])
+def test_a_trial_is_promised_only_when_it_makes_the_account_usable(status, promised):
+    from core.agent.cloud_session import trial_usable
+    assert trial_usable(status) is promised
