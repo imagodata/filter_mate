@@ -22145,6 +22145,46 @@ Den kommer från {1}, kontrolleras mot sin SHA-256 och hamnar i din QGIS-profil.
         <source>No map here: QGIS could not make it</source>
         <translation>Ingen karta här: QGIS kunde inte skapa den</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="258"/>
+        <source>Top · what you choose</source>
+        <translation>Överst · det du väljer</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="260"/>
+        <source>Bottom · what filters · {}</source>
+        <translation>Nederst · det som filtrerar · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1207"/>
+        <source>Move left</source>
+        <translation>Flytta åt vänster</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1208"/>
+        <source>Move right</source>
+        <translation>Flytta åt höger</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1210"/>
+        <source>Wider</source>
+        <translation>Bredare</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1211"/>
+        <source>Narrower</source>
+        <translation>Smalare</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1213"/>
+        <source>Automatic width</source>
+        <translation>Automatisk bredd</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="677"/>
+        <source>In each block, every widget by what it does: the figures, what chooses, what shows in tiles</source>
+        <translation>I varje block, varje widget efter vad den gör: siffrorna, det som väljer, det som visas som rutor</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

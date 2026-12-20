@@ -22145,6 +22145,46 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>No map here: QGIS could not make it</source>
         <translation>此处没有地图：QGIS 无法创建它</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="258"/>
+        <source>Top · what you choose</source>
+        <translation>顶部 · 用来选择</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="260"/>
+        <source>Bottom · what filters · {}</source>
+        <translation>底部 · 用来过滤 · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1207"/>
+        <source>Move left</source>
+        <translation>左移</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1208"/>
+        <source>Move right</source>
+        <translation>右移</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1210"/>
+        <source>Wider</source>
+        <translation>加宽</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1211"/>
+        <source>Narrower</source>
+        <translation>变窄</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1213"/>
+        <source>Automatic width</source>
+        <translation>自动宽度</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="677"/>
+        <source>In each block, every widget by what it does: the figures, what chooses, what shows in tiles</source>
+        <translation>每个区块中，每个控件按其作用排列：数字、用于选择的、以磁贴显示的</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

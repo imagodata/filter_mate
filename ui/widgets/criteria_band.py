@@ -20,7 +20,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget, QWidgetAction,
 )
 
-from ...core.modules.band_words import CHOSEN, KEPT, REST, Said, aspect, each, first, sentence
+from ...core.modules.band_words import CHOSEN, KEPT, REST, Said, aspect, brief, each, first, sentence
 
 HEIGHT = 62  # px, as the mockup; more with a larger font
 SIGN = 16  # px: the sign of the state, before the sentence (the size its icon is drawn at: sharp)
@@ -30,12 +30,30 @@ CHIP_MOST = 170  # px: a criterion longer is elided
 GAP = 4
 REPLAY = 0.3  # s: the click on the link that closed its list is given to the link again by Qt: not opened again
 DEFAULT_RELATION = "Intersect"  # what an empty relation means (core/modules/spatial.py)
-DISTANCE_FIELD = 112  # px: « 1500.00 m » and its arrows, as in the band of EXPLORING
+DISTANCE_FIELD = 112  # px: « 1500.00 m » and its arrows, as in the band of EXPLORING: the most a distance takes
+DISTANCE_LEAST = 150.0  # the number a distance shows whole when the band is narrow
+FIELD_CHROME = 34  # px: the padding, the frame and the arrows of a spin box of the dock (mockup.qss)
+RELATION_MOST = 120  # px: the most a relation asks to show its words whole
 RELATION_DELAY = 400  # ms: the relation or the distance written once the arrows are let go
 
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("DockChrome", text)
+
+
+def fit_relation_row(predicate: Any, distance: Any) -> None:
+    """The relation of a band shows its words whole; the distance gives way first, down to « 150.00 m ».
+
+    A distance fixed at 112 px left 80 px to the relation at 306 px under QGIS 4.4, which showed « nters… » of
+    Intersect (seen on 18/12/2026). The line says no « Relation » before them, as « Arbres à 150 m » of the mockup:
+    this line sets the narrowest width of the dock, which stays the same. Their minimum and maximum only: the band of
+    FILTERING gives them back (``Loan``)."""
+    predicate.ensurePolished()
+    distance.ensurePolished()
+    predicate.setMinimumWidth(max(60, min(predicate.minimumSizeHint().width(), RELATION_MOST)))
+    shown = distance.textFromValue(DISTANCE_LEAST) + distance.suffix()
+    distance.setMinimumWidth(min(DISTANCE_FIELD, distance.fontMetrics().horizontalAdvance(shown) + FIELD_CHROME))
+    distance.setMaximumWidth(DISTANCE_FIELD)
 
 
 def _there(row: Dict[str, Any]) -> bool:
@@ -119,8 +137,27 @@ def chosen_look(selection: QColor, ground: QColor, dark: bool, frame: str = "fra
 
 
 class _Sentence(QLabel):
-    """The sentence of the figures: cut with « … » where the room ends, its text whole (its tooltip says it). « → 484
-    matching » after it keeps its room under a panel above FILTERING."""
+    """The sentence of the figures: where it does not fit, its brief form (``band_words.brief``), then cut with « … »
+    where the room ends; its text stays whole (its tooltip says it). « → 484 matching » after it keeps its room under
+    a panel above FILTERING."""
+
+    _briefs: Tuple[str, ...] = ()
+
+    def set_brief(self, *texts: str) -> None:
+        """What it writes when its text does not fit, the longest first; none: its text cut."""
+        texts = tuple(text for text in texts if text)
+        if texts != self._briefs:
+            self._briefs = texts
+            self.update()
+
+    def shown(self) -> str:
+        """What it writes in the room it has: its text, else the first brief form that fits, else the last one, which
+        « … » cuts."""
+        text, room = self.text(), self.contentsRect().width()
+        metrics = self.fontMetrics()
+        if not text or metrics.horizontalAdvance(text) <= room or not self._briefs:
+            return text
+        return next((brief for brief in self._briefs if metrics.horizontalAdvance(brief) <= room), self._briefs[-1])
 
     def paintEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         rect = self.contentsRect()
@@ -130,7 +167,7 @@ class _Sentence(QLabel):
             return
         painter = QPainter(self)
         try:
-            cut = self.fontMetrics().elidedText(text, Qt.TextElideMode.ElideRight, rect.width())
+            cut = self.fontMetrics().elidedText(self.shown(), Qt.TextElideMode.ElideRight, rect.width())
             flags = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
             self.style().drawItemText(painter, rect, int(getattr(flags, "value", flags)), self.palette(),
                                       self.isEnabled(), cut, QPalette.ColorRole.WindowText)
@@ -239,10 +276,12 @@ class CriteriaBand(QFrame):
         self._distance.setObjectName("doubleSpinBox_criteria_distance")
         self._distance.setDecimals(2)
         self._distance.setSuffix(" m")
-        self._distance.setFixedWidth(DISTANCE_FIELD)
-        # Checked: the spatial filter is on; unchecked, it is off, or proposed and made once checked
-        self._use = QCheckBox(_tr("Relation"), self._own)
+        self._distance.setFixedWidth(DISTANCE_FIELD)  # until its words are known (``_fill_relation``)
+        # Checked: the spatial filter is on; unchecked, it is off, or proposed and made once checked. Without a word,
+        # as « Arbres à 150 m » of the mockup: at 306 px « Relation » left « nters… » of Intersect (18/12/2026)
+        self._use = QCheckBox(self._own)
         self._use.setObjectName("checkBox_criteria_relation")
+        self._use.setAccessibleName(_tr("Relation"))
         own.addWidget(self._use)
         own.addWidget(self._predicate, 1)
         label = QLabel(_tr("at"), self._own)
@@ -346,10 +385,11 @@ class CriteriaBand(QFrame):
             self._use.setChecked(_on(row))
         finally:
             self._filling = False
+        fit_relation_row(self._predicate, self._distance)
         self._touched = set()
         tip = row.get("tip") or (summary_text(row) if summary_text is not None and row.get("id") else "")
         for widget in (self._own, self._use, self._predicate):
-            widget.setToolTip(tip)
+            widget.setToolTip(tip or _tr("Relation"))
 
     def _relation_changed(self, *_args: Any) -> None:
         """Written when it is on; off or proposed, kept here until it is checked."""
@@ -444,6 +484,7 @@ class CriteriaBand(QFrame):
         layers = figures.layers if isinstance(figures, Said) else ()
         self.figures.setText((said_text(first(figures)) if len(layers) > 1 else whole)
                              or ("" if said[0] or filtered else _tr("Nothing chosen: everything is shown")))
+        self.figures.set_brief(*((said_text(brief(figures)), said_text(brief(figures, verb=False))) if layers else ()))
         self._say_sign()
         self.figures.setToolTip(whole or self.figures.text())
         self.others.setText(others_text(len(layers) - 1) if len(layers) > 1 else "")

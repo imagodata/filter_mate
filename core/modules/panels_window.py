@@ -1,15 +1,17 @@
 """The panels window: custom panels side by side in a window of their own, for another screen.
 
 Plain rules, no Qt (ui/layout/panels_window.py shows the window, ui/layout/panels_zones.py its zones,
-ui/layout/section_panels.py moves the panels): the widths its columns get back, where it opens, in zones where each
-widget of its panels goes, and where the map of the project goes when the user shows it. What it holds is kept with
-the layout of the project, under ``window`` (core/modules/panel_layout.py checks it).
+ui/layout/section_panels.py moves the panels): which panels make one block (a duo, under one title), how wide each
+block is, where the window opens, in zones where each widget of a panel goes in its half of the block, and where the
+map of the project goes when the user shows it. What it holds is kept with the layout of the project, under
+``window`` (core/modules/panel_layout.py checks it).
 """
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 from . import kinds
+from . import tabs as dock_tabs
 
 Rect = Tuple[int, int, int, int]  # left, top, width, height
 COLUMN_WIDTH = 380  # what a column gets when the window opens the first time
@@ -17,29 +19,36 @@ MIN_WIDTH = 480  # the window opened the first time, with one panel
 HEIGHT_SHARE = 0.8  # of the height of its screen, the first time
 WIDTH_SHARE = 0.9  # at most, of the width of its screen, the first time
 
-# Two ways to lay its panels out: side by side as in the dock (columns), or every widget of every panel by what it
-# does (zones): the figures in a row at the top, what chooses in a rail at the left, what shows in tiles.
+# Two ways to show a block: its panels as in the dock (columns), or every widget of its panels by what it does
+# (zones): in each half, the figures first, then what chooses, then what shows, in tiles.
 COLUMNS, ZONES = "columns", "zones"
 LAYOUTS = (COLUMNS, ZONES)
 ZONES_FROM = 700  # narrower than this, the window shows its columns
-FIGURES, RAIL, TILES = "figures", "rail", "tiles"
-TILE_WIDTH = 280  # the narrowest a tile is: two columns beside the rail in a window 900 px wide
+FIGURES, RAIL, TILES = "figures", "rail", "tiles"  # RAIL: what chooses (in a rail at the left before the blocks)
+TILE_WIDTH = 280  # the narrowest a tile is
 FIGURE_WIDTH = 200  # the width of a figure, about: a row of cards, as many as fit
-FIGURE_MOST_WIDTH = 320  # a few figures share the row, each this wide at most (then from the left): no banner of one
+FIGURE_MOST_WIDTH = 320  # a few figures share a row, each this wide at most (then from the left): no banner of one
 GAP = 12  # between two tiles, two figures
 MOST_TILES = 4  # tiles side by side, at most
-# What the user sets in zones, with the mouse or the keys, kept with the window (``clean_adjustments``): the order
-# of the widgets in their zone, the columns a tile spans, its height, the width of the rail.
-RAIL_LIMITS = (220, 480)
+# What the user sets, with the mouse or the keys, kept with the window (``clean_adjustments``): the order of the
+# blocks and their widths; in zones, the order of the widgets in their half, the columns a tile spans, its height.
 HEIGHT_STEP = 24  # a tile is made higher or lower by this much
 HEIGHT_LIMITS = (48, 1200)
 MAX_NAMES = 512
 MOST_PIXELS = 10000  # a height or a width read larger is no setting (and a huge integer is never made a float)
 # The map of the project in the window (ui/layout/window_map.py), hidden until the user shows it: with one screen,
-# the map of QGIS is beside the dock already. Between the rail and the tiles in zones, at the right of the columns.
-MAP_LEAST = 240  # the narrowest the map is beside the tiles or the columns
-MAP_TILES = 320  # the tiles beside the map while the user has not set its width: one column of them
-MAP_SHARE = 0.5  # of the room beside the columns, the map while the user has not set its width
+# the map of QGIS is beside the dock already. At the right of the blocks, in columns as in zones.
+MAP_LEAST = 240  # the narrowest the map is beside the blocks
+MAP_SHARE = 0.5  # of the room beside the blocks, the map while the user has not set its width
+
+# A duo is one block (asked on 18/12/2026): the panel above, what is chosen, then the band of the duo, then the panel
+# below, what filters; side by side in the order of the tabs of the dock. A block is as wide as what it shows asks:
+# a chart, a card or a list of results wider than a list to choose in, or as the user set it.
+TOP, BOTTOM = "top", "bottom"
+BLOCK_LEAST = 300  # the narrowest width a block asks (short of room, it gives way down to what it needs)
+BLOCK_LIMITS = (TILE_WIDTH, 2400)  # a width the user sets; in zones, the narrowest a block is (a tile whole)
+BLOCK_STEP = 40  # a block made wider or narrower by the keys
+WANTS = {RAIL: 320, FIGURES: 240, TILES: 440}  # the width a widget asks, by its zone
 
 
 def column_sizes(members: Sequence[str], saved_members: Sequence[str], saved_sizes: Sequence[int]) -> List[int]:
@@ -97,11 +106,93 @@ def on_its_screen(geometry: Optional[Sequence[int]], areas: Sequence[Rect]) -> b
     return any(_holds(area, left + width // 2, top + height // 2) for area in areas)
 
 
+# --- blocks ------------------------------------------------------------------------------------------------------
+
+def block_key(block: Tuple[str, str]) -> str:
+    """The name of a block: that of its upper panel, of its lower one when it has none (core/modules/tabs.Tab.key)."""
+    return block[0] or block[1]
+
+
+def blocks(members: Sequence[str], top: Sequence[str], bottom: Sequence[str], mates: Mapping[str, str],
+           order: Sequence[str] = ()) -> List[Tuple[str, str]]:
+    """``(upper, lower)`` of each block of the window: a duo whose two panels are in the window is one block; a panel
+    whose mate is not here is a block alone ("" for the half it has not). In the order of the tabs of the dock
+    (core/modules/tabs.tabs: ``top``, ``bottom`` the custom panels of each stack in the order of the project,
+    ``mates`` their duos); the blocks the user moved first, in the order he gave them (``order``: their names). A
+    panel neither stack names comes last, alone."""
+    here = set(members)
+    listed = dock_tabs.tabs([key for key in top if key in here], [key for key in bottom if key in here], mates, here)
+    found = [(tab.top, tab.bottom) for tab in listed]
+    held = {key for pair in found for key in pair if key}
+    found += [(key, "") for key in members if key not in held]
+    named = {block_key(pair): pair for pair in found}
+    return [named[name] for name in ordered(list(named), order)]
+
+
+def block_want(zones: Sequence[str]) -> int:
+    """The width a block asks for what it shows (``zones``: the zone of each of its widgets): that of the widest, a
+    chart, a card or a list of results wider than a list to choose in; with more than two tiles, two side by side."""
+    widest = max([WANTS.get(zone, WANTS[RAIL]) for zone in zones] or [BLOCK_LEAST])
+    if sum(1 for zone in zones if zone == TILES) > 2:
+        widest = 2 * widest + GAP
+    return max(BLOCK_LEAST, widest)
+
+
+def block_width(width: float) -> int:
+    """A width the user sets: within ``BLOCK_LIMITS``."""
+    return int(max(BLOCK_LIMITS[0], min(BLOCK_LIMITS[1], round(float(width)))))
+
+
+def block_widths(wants: Sequence[int], room: int, wanted: Sequence[Optional[int]] = (),
+                 least: Sequence[int] = ()) -> List[int]:
+    """The width of each block in ``room``: as the user set it (``wanted``, None for automatic), else as what it shows
+    asks (``wants``); never narrower than what it needs (``least``). What is left of the room goes to the automatic
+    ones in proportion to their width, to all of them when the user set every width: the window is filled. Short of
+    room, the automatic ones give way in proportion down to what they need, then those the user set (a width set on a
+    wide screen, the project opened on a small one); narrower still, the blocks scroll across rather than cut a
+    widget."""
+    count = len(wants)
+    wanted = list(wanted)[:count] + [None] * (count - len(wanted))
+    least = [int(width) for width in list(least)[:count]] + [0] * (count - len(least))
+    out = [max(least[index], int(wanted[index] or wants[index])) for index in range(count)]
+    spare = int(room) - sum(out)
+    if spare < 0:
+        spare = _give_way(out, least, [index for index in range(count) if not wanted[index]], spare)
+        _give_way(out, least, [index for index in range(count) if wanted[index]], spare)
+        return out
+    growing = [index for index in range(count) if not wanted[index]] or list(range(count))
+    weight = sum(out[index] for index in growing)
+    if spare == 0 or weight <= 0:
+        return out
+    given = 0
+    for place, index in enumerate(growing):
+        share = spare - given if place == len(growing) - 1 else spare * out[index] // weight
+        out[index] += share
+        given += share
+    return out
+
+
+def _give_way(out: List[int], least: Sequence[int], giving: Sequence[int], spare: int) -> int:
+    """The blocks of ``giving`` narrower by ``-spare`` in all, each in proportion to what it has beyond what it needs
+    (``least``), never under it: what is still lacking then (0 when they gave enough)."""
+    giving = [index for index in giving if out[index] > least[index]]
+    slack = sum(out[index] - least[index] for index in giving)
+    if spare >= 0 or slack <= 0:
+        return spare
+    keep, kept = max(0, slack + spare), 0  # what they keep beyond what they need
+    for place, index in enumerate(giving):
+        extra = keep - kept if place == len(giving) - 1 else keep * (out[index] - least[index]) // slack
+        out[index] = least[index] + extra
+        kept += extra
+    return min(0, slack + spare)
+
+
 # --- zones ------------------------------------------------------------------------------------------------------
 
 def zone_of(kind: Optional[str]) -> str:
-    """Where a widget goes in zones: a count in the row of figures; what only shows, or shows and picks (a chart,
-    statistics), in a tile; anything that chooses (a list, a range, a spatial filter, an unknown kind) in the rail."""
+    """Where a widget goes in its half of a block, in zones: a count with the figures; what only shows, or shows and
+    picks (a chart, statistics, a card), in a tile; anything that chooses (a list, a range, a spatial filter, an
+    unknown kind) with what chooses (``RAIL``: the rail it stood in before the blocks)."""
     if kind == "stat":
         return FIGURES
     found = kinds.get(kind) if kind is not None else None
@@ -110,29 +201,12 @@ def zone_of(kind: Optional[str]) -> str:
     return RAIL
 
 
-def arrange(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]],
-            order: Sequence[str] = ()) -> Dict[str, list]:
-    """Every widget of ``panels`` (``(panel, [(widget, kind)])``, in the order of the window, each panel its widgets
-    in their order) in its zone, in that order. The rail is grouped by panel: ``(panel, [widget])``, a group for a
-    panel that has something to choose with, or has no widget at all (it offers to add one there). The figures and
-    the tiles are ``(panel, widget)``. A zone with nothing in it is empty: it is not shown.
-
-    ``order``: the order the user gave widgets in their zone (``ordered``); the filters of the rail stay in the
-    group of their panel."""
-    out: Dict[str, list] = {FIGURES: [], RAIL: [], TILES: []}
-    for panel, rows in panels:
-        chooses = []
-        for row, kind in rows:
-            zone = zone_of(kind)
-            if zone == RAIL:
-                chooses.append(row)
-            else:
-                out[zone].append((panel, row))
-        if chooses or not rows:
-            out[RAIL].append((panel, ordered(chooses, order)))
-    for zone in (FIGURES, TILES):
-        panel_of = {row: panel for panel, row in out[zone]}
-        out[zone] = [(panel_of[row], row) for row in ordered(list(panel_of), order)]
+def half_rows(rows: Sequence[Tuple[str, Optional[str]]], order: Sequence[str] = ()) -> List[Tuple[str, str]]:
+    """The widgets of a panel in its half of a block, ``(widget, zone)``: the figures first, what chooses next, what
+    shows last, in tiles; each zone in the order the user gave it (``order``, ``ordered``), then in theirs."""
+    out: List[Tuple[str, str]] = []
+    for zone in (FIGURES, RAIL, TILES):
+        out += [(row, zone) for row in ordered([row for row, kind in rows if zone_of(kind) == zone], order)]
     return out
 
 
@@ -149,6 +223,21 @@ def moved(rows: Sequence[str], row: str, index: int) -> List[str]:
     rest = [name for name in rows if name != row]
     index = max(0, min(int(index), len(rest)))
     return rest[:index] + [row] + rest[index:]
+
+
+def kept_order(shown: Sequence[str], kept: Sequence[str]) -> List[str]:
+    """The order of the blocks ``shown``, as the user just gave it, with those of the order ``kept`` that are not shown
+    (their panels in the dock) where they were: each after the one before it there. A block back from the dock finds
+    its place again."""
+    out = list(shown)
+    previous: Optional[str] = None
+    for name in kept:
+        if name in shown:
+            previous = name
+        elif name not in out:
+            out.insert(out.index(previous) + 1 if previous is not None else 0, name)
+            previous = name
+    return out
 
 
 def reordered(order: Sequence[str], zone_rows: Sequence[str]) -> List[str]:
@@ -184,27 +273,37 @@ def stepped(height: float, minimum: int = 0) -> int:
     return int(max(HEIGHT_LIMITS[0], minimum, min(HEIGHT_LIMITS[1], steps)))
 
 
-def rail_width(width: float) -> int:
-    return int(max(RAIL_LIMITS[0], min(RAIL_LIMITS[1], round(float(width)))))
-
-
 def _number(value: object) -> bool:
     """A whole number of pixels as a layout may hold it: 1 to ``MOST_PIXELS``."""
     return isinstance(value, int) and not isinstance(value, bool) and 0 < value <= MOST_PIXELS
 
 
+def _names(value: object) -> List[str]:
+    """Names of widgets or of blocks, each once."""
+    if not isinstance(value, (list, tuple)):
+        return []
+    return list(dict.fromkeys(name for name in value[:MAX_NAMES] if isinstance(name, str) and 0 < len(name) <= 256))
+
+
 def clean_adjustments(value: object) -> Dict[str, object]:
-    """What the user set in zones, well formed: ``order`` (widgets named once), ``tiles`` (``{widget: {"span": 2 to
-    MOST_TILES, "height": whole steps}}``), ``rail`` (a width within ``RAIL_LIMITS``). A part that is wrong, or says
-    the automatic, is left out; the widgets the project no longer has go when they are pruned (``pruned``)."""
+    """What the user set over the automatic layout, well formed: ``blocks`` (the order of the blocks, by their names),
+    ``widths`` (``{block: a width within BLOCK_LIMITS}``), and in zones ``order`` (widgets named once), ``tiles``
+    (``{widget: {"span": 2 to MOST_TILES, "height": whole steps}}``). A part that is wrong, or says the automatic, is
+    left out (the width of the rail of before the blocks with it); the widgets the project no longer has go when they
+    are pruned (``pruned``)."""
     out: Dict[str, object] = {}
     if not isinstance(value, dict):
         return out
-    raw = value.get("order")
-    if isinstance(raw, (list, tuple)):
-        names = list(dict.fromkeys(name for name in raw[:MAX_NAMES] if isinstance(name, str) and 0 < len(name) <= 256))
+    for name in ("blocks", "order"):
+        names = _names(value.get(name))
         if names:
-            out["order"] = names
+            out[name] = names
+    widths = value.get("widths")
+    if isinstance(widths, dict):
+        sized = {name: block_width(width) for name, width in list(widths.items())[:MAX_NAMES]
+                 if isinstance(name, str) and 0 < len(name) <= 256 and _number(width)}
+        if sized:
+            out["widths"] = sized
     tiles = value.get("tiles")
     if isinstance(tiles, dict):
         kept: Dict[str, Dict[str, int]] = {}
@@ -222,16 +321,19 @@ def clean_adjustments(value: object) -> Dict[str, object]:
                 kept[name] = entry
         if kept:
             out["tiles"] = kept
-    rail = value.get("rail")
-    if _number(rail):
-        out["rail"] = rail_width(rail)
     return out
 
 
-def pruned(adjustments: Dict[str, object], known: Sequence[str]) -> Dict[str, object]:
-    """``adjustments`` without the widgets that are not in ``known`` (removed from the project)."""
+def pruned(adjustments: Dict[str, object], known: Sequence[str],
+           panels: Optional[Sequence[str]] = None) -> Dict[str, object]:
+    """``adjustments`` without the widgets that are not in ``known`` (removed from the project), nor the blocks of
+    the panels that are not in ``panels`` (None: the panels are not known yet, their blocks are kept)."""
     names = set(known)
     out = dict(adjustments)
+    if panels is not None:
+        listed = set(panels)
+        out = forgotten(out, [name for name in (*out.get("blocks", ()), *out.get("widths", {}))  # type: ignore
+                              if name not in listed])
     if "order" in out:
         out["order"] = [name for name in out["order"] if name in names]  # type: ignore[union-attr]
         if not out["order"]:
@@ -243,21 +345,41 @@ def pruned(adjustments: Dict[str, object], known: Sequence[str]) -> Dict[str, ob
     return out
 
 
+def forgotten(adjustments: Dict[str, object], panels: Sequence[str], rows: Sequence[str] = ()) -> Dict[str, object]:
+    """``adjustments`` without the place and the width of the blocks named by ``panels``, nor the tile and the place
+    of the widgets ``rows``: deleted, or made anew under the name of one deleted (core/modules/model gives the first
+    free one), they start at the automatic layout."""
+    gone, dropped = set(panels), set(rows)
+    out = dict(adjustments)
+    if dropped:
+        out = pruned(out, [name for name in (*out.get("order", ()), *out.get("tiles", {}))  # type: ignore[misc]
+                           if name not in dropped])
+    if "blocks" in out:
+        out["blocks"] = [name for name in out["blocks"] if name not in gone]  # type: ignore[union-attr]
+        if not out["blocks"]:
+            del out["blocks"]
+    if "widths" in out:
+        out["widths"] = {name: width for name, width in out["widths"].items() if name not in gone}  # type: ignore
+        if not out["widths"]:
+            del out["widths"]
+    return out
+
+
 def columns_for(width: int, minimum: int, gap: int = GAP, most: int = 0) -> int:
     """How many of ``minimum`` wide, ``gap`` apart, fit in ``width``: one at least, ``most`` at most (0: no limit)."""
     count = max(1, (max(0, int(width)) + gap) // (minimum + gap))
     return min(count, most) if most > 0 else count
 
 
-def tile_columns(width: int) -> int:
-    """The columns of the tiles in ``width``: one to ``MOST_TILES``, each ``TILE_WIDTH`` at least."""
-    return columns_for(width, TILE_WIDTH, GAP, MOST_TILES)
-
-
 def figure_columns(width: int) -> int:
     """The columns of the row of figures in ``width``: cards of about ``FIGURE_WIDTH``, from the left; more figures
     than that, the row wraps."""
     return columns_for(width, FIGURE_WIDTH, GAP)
+
+
+def tile_columns(width: int) -> int:
+    """The columns of the tiles in ``width``: one to ``MOST_TILES``, each ``TILE_WIDTH`` at least."""
+    return columns_for(width, TILE_WIDTH, GAP, MOST_TILES)
 
 
 def layout_of(value: object) -> str:
@@ -273,20 +395,15 @@ def use_zones(layout: str, editing: bool, width: int) -> bool:
 
 # --- the map ----------------------------------------------------------------------------------------------------
 
-def map_beside(room: int, tiles: bool) -> bool:
-    """Whether the map goes beside the tiles in zones, in ``room`` (the width at the right of the rail, less the
-    handles): when both fit at their narrowest. Narrower, it goes over the tiles; with no tile, beside the rail."""
-    return not tiles or int(room) >= MAP_LEAST + TILE_WIDTH
-
-
 def map_beside_columns(room: int) -> bool:
-    """Whether the map shows at the right of the columns, in ``room`` (the width of the window, less the handle): when
-    it fits beside a column at its first width. Narrower, it hides: the columns scroll across already."""
+    """Whether the map shows at the right of the blocks, in columns as in zones, in ``room`` (the width of the window,
+    less the handle): when it fits beside a column at its first width. Narrower, it hides: the blocks scroll across
+    already."""
     return int(room) >= MAP_LEAST + COLUMN_WIDTH
 
 
 def map_split(room: int, wanted: Optional[int], automatic: int, least: int) -> Tuple[int, int]:
-    """The width of the map and of what is beside it (the tiles, the columns) in ``room``: as wide as the user set it
+    """The width of the map and of what is beside it (the blocks) in ``room``: as wide as the user set it
     (``wanted``), else ``automatic``; never narrower than ``MAP_LEAST``, nor so wide that the other is narrower than
     ``least``. A room too narrow for both goes to the map first."""
     room = max(0, int(room))

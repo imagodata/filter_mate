@@ -1208,6 +1208,14 @@ class SectionPanels:
             self._remember()
         return back
 
+    def back_from_window(self, keys: Sequence[str]) -> List[str]:
+        """The button of a block of the window: its panels back in the dock, one step of the layout for both halves
+        of a duo, as ``all_from_window``. Those that came back."""
+        back = [key for key in keys if self.attach(key, remember=False)]
+        if back:
+            self._remember()
+        return back
+
     def toggle_window(self) -> None:
         """The button of the panels window: every panel of widgets into the window, in front; with all of them
         there, back to the dock."""
@@ -1275,14 +1283,15 @@ class SectionPanels:
             if "layout" in state:
                 self._window_memory["layout"] = layout_of(state["layout"])
             self._window_memory.pop("zones", None)
-            if state.get("zones"):
-                self._window_memory["zones"] = state["zones"]
+            zones = self._known_adjustments(state.get("zones"))  # read: of the panels and widgets still there
+            if zones:
+                self._window_memory["zones"] = zones
             self._window_memory.pop("map", None)
             if state.get("map"):
                 self._window_memory["map"] = state["map"]
             if window is not None:
                 window.set_layout(state.get("layout"))
-                window.set_adjustments(state.get("zones"))
+                window.set_adjustments(zones)
                 window.set_map_state(state.get("map"))
         sizes = state.get("sizes") or []
         if len(sizes) == len(named):
@@ -1335,7 +1344,7 @@ class SectionPanels:
             window.contents.setAttribute(styled, contents.testAttribute(styled))
         window.closed_by_user.connect(self._on_window_closed)
         window.closed_by_application.connect(self._on_window_closed_by_application)
-        window.back_asked.connect(lambda key: self.attach(key))
+        window.back_asked.connect(self.back_from_window)
         window.menu_asked.connect(lambda key, place: self._popup(key, window, place))
         window.menu_builder = self.build_menu
         window.layout_chosen.connect(self._note_window_layout)
@@ -1520,7 +1529,8 @@ class SectionPanels:
             self._window_memory.pop("map", None)
 
     def _known_adjustments(self, adjustments: Any) -> Dict[str, Any]:
-        """``adjustments`` of the widgets the project still has: a widget removed takes what was set for it along."""
+        """``adjustments`` of the widgets and the panels the project still has: a widget or a panel removed takes what
+        was set for it along."""
         from ...core.modules.panels_window import clean_adjustments, pruned
         adjustments = clean_adjustments(adjustments)
         modules = getattr(self._dock, "_fm_modules", None)
@@ -1528,7 +1538,24 @@ class SectionPanels:
         if not isinstance(tabs, dict) or not tabs:  # its panels not read yet: nothing is known gone
             return adjustments
         known = [row_id for tab in tabs.values() for row_id in getattr(tab, "_rows", {})]
-        return pruned(adjustments, known)
+        return pruned(adjustments, known, ["module_" + module_id for module_id in tabs])
+
+    def forget_panels(self, keys: Iterable[str], rows: Iterable[str] = ()) -> None:
+        """Panels and widgets deleted, or made anew under the name of one deleted: the place and the width the user
+        gave the blocks of ``keys`` in the window, the tile and the place of the widgets ``rows``, never inherited by
+        one made later under the same name (ModulesController.save)."""
+        from ...core.modules.panels_window import forgotten
+        keys, rows = list(keys), list(rows)
+        window = self._panels_window
+        if window is not None:
+            try:
+                window.set_adjustments(forgotten(window.adjustments, keys, rows), by_user=True)  # the memory follows
+            except RuntimeError:  # the window gone with the main window of QGIS, before the plugin unloads
+                pass
+        elif self._window_memory.get("zones"):
+            self._window_memory["zones"] = forgotten(self._window_memory["zones"], keys, rows)
+            if not self._window_memory["zones"]:
+                del self._window_memory["zones"]
 
     def _attach_window_closed(self) -> None:
         window, main = self._panels_window, self._main_window()

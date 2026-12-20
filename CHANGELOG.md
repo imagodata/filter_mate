@@ -13,6 +13,30 @@ All notable changes to FilterMate will be documented in this file.
   again; Tab no longer stops on the grip. Deleting a half says the session ended and kept the changes of the other
   one; Discard gives back the link an agent undid meanwhile, Undo does not; a widget whose settings could not be kept
   stays in its half and says why, once.
+- The window of panels shows a duo as one block, in Columns and in Zones: its name once, the panel above ("Top ·
+  what you choose"), the band of the duo (grey at rest, the selection colour while a choice waits for Filter, blue
+  once filtered, with « Clear » or « Unfilter », and the relation and the distance of its spatial filter, as in the
+  dock), then the panel below ("Bottom · what filters"). The band of a block speaks of its own panels alone, and its
+  « Clear » and « Unfilter » leave the layers and the choices of the other blocks as they are.
+  The blocks follow the order of the tabs of the dock; each is as wide as what it shows asks (a chart wider than a
+  list), and they fill the window; in a narrower one they give way down to what they need, then scroll across, the
+  map at their right. In Zones a block is never narrower than its widest widget. A tile with nothing to show is one
+  line that says why, and unfolds. Drag the handle between two blocks, drag a block by its title, or use its "⋯"
+  menu and Alt+arrows to move it or make it wider: kept with the project, until "Reset the layout of the window";
+  a width set on a wide screen gives way on a smaller one. A panel deleted takes its place and its width
+  along. Short of room in the banner (words on its buttons, a narrow window), its notes go on a line of their own:
+  what waits for Filter is never cut away.
+- The button of the panels window goes to the list of the row when the open panel would be cut beside it and
+  whole without it (« Sh… » at 306 px under QGIS 4.4, beside two other panels).
+- At the narrowest dock in French, the words of a choice side by side no longer end alike with « … » (« Rempla…
+  Affi… Ajou… Excl… » under QGIS 4.4): the room beside each word shrinks to its frame first, then only the
+  longest words are cut, the short ones staying whole. The band of a duo writes « 29 shops chosen », then
+  « 29 shops », where « 29 of 48 shops chosen » does not fit beside « + 1 layer → 29 matching » (its tooltip
+  says the whole sentence).
+- The relation of the band of a duo reads whole at the narrowest dock (« Intersect », no longer « nters… » at
+  306 px under QGIS 4.4): « Intersect at 150.00 m », as « Arbres à 150 m » of the mockup, without « Relation »
+  before it (the tooltip and the accessible name of the box of a duo of panels say it); the distance gives way
+  first, down to « 150.00 m », and the dock is no wider.
 - "Filter directly" is one option for the whole dock, kept with the project: in the menu of each panel and in those
   of EXPLORING (after "Follow the active layer") and FILTERING. Ticked, every panel filters at each choice, a panel
   made later too, and with FILTERING beside it in the row of tabs a feature chosen in EXPLORING filters after a short

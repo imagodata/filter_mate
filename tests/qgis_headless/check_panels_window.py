@@ -24,15 +24,19 @@ three custom panels (the filters, a count, a pie):
 - what the window holds, its order, its widths and where it stands come back after the panels are read again and
   after the project is opened again, on the screen when the one it stood on is gone; full screen and back;
 - in zones, with a fourth panel that waits for Filter (« Filter directly » of the dock unticked; a chart, statistics,
-  a list): each widget in its zone, the
-  same controls; a choice in the rail updates a tile and a figure; the Filter of the banner applies that panel and
-  no other; a layout session shows columns, its end zones; a widget added, removed, moved, a split and a panel
-  deleted; columns kept with the project; 1600, 900 and 600 px wide; back to the dock with every row in its place;
-- its map, hidden until « Map » shows it: between the rail and the tiles, the visible layers of the project on the
-  view of QGIS, drawn filtered as the panels filter; a view of its own, kept as the layers shown go to none and come
+  a list): each widget in its zone of the half of its block, the same controls; a choice in a list updates a tile and
+  a figure; the Filter of the banner applies that panel and no other; a layout session shows columns, its end zones; a
+  widget added, removed, moved, a split and a panel deleted; columns kept with the project; 1600, 900 and 600 px wide;
+  a tile, its order and a block sized, kept, reset; back to the dock with every row in its place;
+- its map, hidden until « Map » shows it: at the right of the blocks, the visible layers of the project on the view
+  of QGIS, drawn filtered as the panels filter; a view of its own, kept as the layers shown go to none and come
   back, then « Same view as QGIS », the map of QGIS turned too; the time and the heights the map of QGIS shows; kept
   with the project, which holds no view of it; in columns, its handle held a column away; 1280, 900, 760 and 600 px
   wide; Escape and F11 with the focus in it; let go when the window closes and when the plugin unloads;
+- three duos alone in the window (lists, charts and statistics, nothing to show): a block each under one title, as
+  wide as they ask, wide, narrow (four in 1000 px: no widget cut), beside the map; moved and sized from the menu,
+  the keys and the title of a block, reset; the band of a duo grey, the colour of the selection, blue, the same in
+  the dock; that of another block, on its own layer, grey all along, its « Clear » leaving the choices of the first;
 - the plugin unloaded with the window open leaves nothing behind; loaded again (as at the next start of QGIS), the
   window comes back with its panels.
 
@@ -55,7 +59,7 @@ from qgis.core import (
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import (QCoreApplication, QDate, QDateTime, QEvent, QPoint, QPointF, QRect, QSettings, Qt,
                               QTime, QTimer)
-from qgis.PyQt.QtGui import QCloseEvent, QGuiApplication, QImage, QMouseEvent, QWheelEvent
+from qgis.PyQt.QtGui import QCloseEvent, QGuiApplication, QIcon, QImage, QMouseEvent, QWheelEvent
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QApplication, QMenu, QWidget
 import qgis.utils
@@ -119,8 +123,9 @@ def settle(wait=150):
     QCoreApplication.processEvents()
 
 
-def places(name="places"):
-    """A GeoPackage of 48 places: a type (24 cafe, 12 bar, 8 museum, 4 atm), stars 1 to 48, half of each type old."""
+def places(name="places", empty=False):
+    """A GeoPackage of 48 places: a type (24 cafe, 12 bar, 8 museum, 4 atm), stars 1 to 48, half of each type old;
+    with the same fields and no place at all (``empty``)."""
     memory = QgsVectorLayer("Point?crs=EPSG:2154&field=id:integer&field=type:string(20)&field=stars:integer"
                             "&field=old:integer", name, "memory")
     features, number = [], 0
@@ -131,7 +136,8 @@ def places(name="places"):
             item.setAttributes([number, kind, number, index % 2])
             item.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(650000 + number, 6860000)))
             features.append(item)
-    memory.dataProvider().addFeatures(features)
+    if not empty:
+        memory.dataProvider().addFeatures(features)
     options = QgsVectorFileWriter.SaveVectorOptions()
     options.driverName, options.fileEncoding = "GPKG", "UTF-8"
     path = str(WORK / f"{name}.gpkg")
@@ -140,6 +146,14 @@ def places(name="places"):
     layer = QgsVectorLayer(path, name, "ogr")
     assert layer.isValid(), layer.error().message()
     return layer
+
+
+def arranged(zones, zone, key=None):
+    """The widgets of ``zone`` (« figures », « rail »: what chooses, « tiles ») in zones: of the half of ``key``, or
+    half after half in the order of the blocks."""
+    holder = zones.window
+    keys = [key] if key else [name for block in holder.block_names() for name in holder.block_of(block).keys()]
+    return [row for name in keys for row, where in zones._arranged.get(name, ()) if where == zone]
 
 
 def ratios(sizes):
@@ -393,12 +407,12 @@ def main():
     # the dock has its width.
     dock_width = dock.width()
     for key in (f_key, c_key):
-        holder.column(key).back.click()
+        holder.block_of(key).back.click()
         settle(600)
     check("back by its button, each panel is in the dock again", panels.windowed() == (p_key,)
           and all(dock.isAncestorOf(pages[key]) and key not in sections.detached for key in (f_key, c_key)),
           panels.windowed())
-    holder.column(p_key).back.click()
+    holder.block_of(p_key).back.click()
     settle(800)
     check("with no panel left, the window closes", not holder.isVisible() and panels.windowed() == ())
     check("the dock has them again at their places", toolbox_order() == dock_order, (toolbox_order(), dock_order))
@@ -491,6 +505,9 @@ def main():
     # --- its map ----------------------------------------------------------------------------------------------------
     map_checks(locals())
 
+    # --- three duos, a block each -----------------------------------------------------------------------------------
+    blocks_checks(locals())
+
     # --- closed, then unloaded ------------------------------------------------------------------------------------
     holder = window()
     holder.activateWindow()
@@ -569,22 +586,29 @@ def zones_checks(scope):
                 values.itemAt(index).widget().objectName() if values.itemAt(index).widget() else "")
              for index in range(values.count())]
             for values in (holder.page(key)._values for key in holder.members)]))
-    figures = [row for _panel, row in zones._arranged["figures"]]
-    rail = [(panel, list(rows)) for panel, rows in zones._arranged["rail"]]
-    tiles = [row for _panel, row in zones._arranged["tiles"]]
+    figures = arranged(zones, "figures")
+    chooses = {key: arranged(zones, "rail", key) for key in holder.members if arranged(zones, "rail", key)}
+    tiles = {key: arranged(zones, "tiles", key) for key in holder.members if arranged(zones, "tiles", key)}
     check("the count is a figure", figures == [row_id(counter, "Count")], figures)
-    check("the lists are in the rail, by panel in the order of the window",
-          rail == [(f_key, [row_id(filters, "Types")]), (m_key, [row_id(mixed, "Old ones")])], rail)
-    check("the charts and the statistics are tiles", tiles == [row_id(pie, "Pie"), row_id(mixed, "Bars"),
-                                                               row_id(mixed, "Stars")], tiles)
+    check("the lists choose in the half of their panel",
+          chooses == {f_key: [row_id(filters, "Types")], m_key: [row_id(mixed, "Old ones")]}, chooses)
+    check("the charts and the statistics are tiles of their panel", tiles == {
+        p_key: [row_id(pie, "Pie")], m_key: [row_id(mixed, "Bars"), row_id(mixed, "Stars")]}, tiles)
+    check("a panel alone, one block each, in the order of the tabs of the dock",
+          sorted(holder.block_names()) == sorted(holder.members)
+          and all(holder.block_of(key).keys() == [key] for key in holder.members), holder.block_names())
     tab_of = {key: modules.tab(key[len("module_"):]) for key in panels.windowed()}
-    lent_ok = all(lent.control is lent.owner._views[row][1] and zones.isAncestorOf(lent.control)
+    lent_ok = all(lent.control is lent.owner._views[row][1] and zones._halves[lent.member].isAncestorOf(lent.control)
+                  and holder.block_of(lent.member).isAncestorOf(lent.control)
                   and not lent.holder.isAncestorOf(lent.control) for row, lent in zones._lent.items())
-    check("the same controls as in the rows, lent to the zones", lent_ok and len(zones._lent) == 6, sorted(zones._lent))
+    check("the same controls as in the rows, lent to the half of their block", lent_ok and len(zones._lent) == 6,
+          sorted(zones._lent))
     check("the margin buttons stay in their panels", all(
         tab.keys.isAncestorOf(view[0]) for tab in tab_of.values() for view in tab._views.values()))
-    group = zones._groups[f_key]
-    check("a group of the rail is titled by its panel", group.title.text() == "Filters", group.title.text())
+    group = zones._halves[f_key].group
+    check("what chooses is in one group, under the title of its block",
+          group.isAncestorOf(zones._lent[row_id(filters, "Types")].frame)
+          and holder.block_of(f_key).title.full() == "Filters", holder.block_of(f_key).title.full())
     shot("10_zones_1600.png")
 
     # A choice in the rail: a tile and a figure follow.
@@ -621,8 +645,30 @@ def zones_checks(scope):
                                                     or note.shown_text().endswith("…") for note in notes.values()),
           [(note.width(), note.shown_text(), note.text()) for note in notes.values()])
     shot("13_zones_900_waiting.png")
+    # A dock whose buttons have no icon: words on the buttons of the banner leave the notes no room at 900 px. They go
+    # on a line of their own under the actions, what waits for Filter whole.
+    kept = {name: (button.icon(), button.text()) for name, button in holder.action_buttons.items()}
+    for name, button in holder.action_buttons.items():
+        button.setIcon(QIcon())
+        button.setText(QCoreApplication.translate("SectionPanels", name.capitalize()))
+    settle(400)
+    zones.refresh_banner()
+    settle(300)
+    waits = next((note for note in holder.notes.findChildren(type(holder.heading), "label_panels_window_note")
+                  if note.property("fm_note") == "pending"), None)
+    check("words on its buttons, the notes go under them, what waits whole", holder.notes_below and waits is not None
+          and waits.shown_text() == waits.text() and waits.width() >= waits.minimumSizeHint().width()
+          and holder.notes.geometry().top() > filter_button.geometry().bottom(),
+          (holder.notes_below, waits and (waits.width(), waits.shown_text()), holder.notes.geometry().getRect()))
+    shot("13b_zones_900_words.png")
+    for name, (icon, text) in kept.items():
+        holder.action_buttons[name].setIcon(icon)
+        holder.action_buttons[name].setText(text)
     holder.resize(size)
     settle(800)
+    zones.refresh_banner()
+    settle(300)
+    check("wide again, beside them", not holder.notes_below, holder.width())
     filter_button.click()
     check("its Filter applies that panel", until(lambda: done() and bool((stored(mixed) or {}).get("applied")), 30),
           stored(mixed))
@@ -653,14 +699,14 @@ def zones_checks(scope):
     modules.save_widget(mixed, dict(kind="stat", layer=layer.id(), aggregate="count", title="Mixed count"))
     settle(1000)
     added = row_id(mixed, "Mixed count")
-    check("a figure added is lent to the figures, last", [row for _p, row in zones._arranged["figures"]][-1] == added
-          and added in zones._lent, zones._arranged["figures"])
+    check("a figure added is lent to the figures of its half, last", arranged(zones, "figures", m_key)[-1:] == [added]
+          and added in zones._lent, zones._arranged.get(m_key))
     added_control = zones._lent[added].control
     added_control.setObjectName("bench_removed_figure")
     tab_of[m_key].widget_command.emit("remove", added)
     settle(1000)
-    check("removed, it leaves the zones", added not in zones._lent and not any(
-        row == added for _p, row in zones._arranged["figures"]), zones._arranged["figures"])
+    check("removed, it leaves the zones", added not in zones._lent and added not in arranged(zones, "figures"),
+          zones._arranged.get(m_key))
     check("and its control is gone", not [widget for widget in QApplication.allWidgets()
                                           if widget.objectName() == "bench_removed_figure"])
     stars = row_id(mixed, "Stars")
@@ -669,7 +715,7 @@ def zones_checks(scope):
     editor.move_row(stars, m_key, 0)
     settle(400)
     check("Done after a widget moved", editor.finish() is not False and until(lambda: zones.active, 5))
-    tiles = [row for _panel, row in zones._arranged["tiles"]]
+    tiles = arranged(zones, "tiles", m_key)
     check("moved first in its panel, it moves among the tiles",
           tiles.index(stars) < tiles.index(row_id(mixed, "Bars")), tiles)
     created = modules.split(mixed, parts=[{"title": "Stars apart", "widgets": [stars]}])
@@ -705,13 +751,19 @@ def zones_checks(scope):
     zones = holder.zones
     holder.setGeometry(QRect(0, 0, 1600, 900))
     settle(1200)
-    columns = {}
+    shapes = {}
     for width in (1600, 900, 600):
         holder.resize(width, 800)
         settle(800)
-        columns[width] = zones._grid_columns[1] if zones.active else "columns"
-    check("1600, 900, 600 px wide: 3 or 4 columns of tiles, 2, then the columns of the panels",
-          columns[1600] in (3, 4) and columns[900] == 2 and columns[600] == "columns", columns)
+        room = holder.columns_scroll.viewport().width()
+        least = all(holder.block_of(name).width() >= holder.block_of(name).minimumSizeHint().width()
+                    for name in holder.block_names())
+        shapes[width] = ("zones" if zones.active else "columns",
+                         "filled" if holder.splitter.width() == room else "across" if holder.splitter.width() > room
+                         else "short", least)
+    check("1600 px: zones, the blocks fill the window; 900 px: they scroll across, none cut; 600 px: columns",
+          shapes[1600] == ("zones", "filled", True) and shapes[900] == ("zones", "across", True)
+          and shapes[600][0] == "columns" and shapes[600][2], shapes)
     holder.resize(1280, 720)
     settle(800)
     check("wide again, zones", zones.active, holder.width())
@@ -755,9 +807,9 @@ def map_canvases():
 
 
 def map_checks(scope):
-    """The map of the window: hidden until asked, between the rail and the tiles, the visible layers of the project
-    on the view of QGIS, drawn filtered; a view of its own, then that of QGIS again; kept with the project; in
-    columns; 1280, 900, 760 and 600 px wide. Left shown, for the window closed and the plugin unloaded after."""
+    """The map of the window: hidden until asked, at the right of the blocks, the visible layers of the project on
+    the view of QGIS, drawn filtered; a view of its own, then that of QGIS again; kept with the project; in columns;
+    1280, 900, 760 and 600 px wide. Left shown, for the window closed and the plugin unloaded after."""
     import numpy
     names = ("project", "project_path", "panels", "window", "saved_window", "tick", "filters", "done", "shot")
     project, project_path, panels, window, saved_window, tick, filters, done, shot = (scope[name] for name in names)
@@ -814,10 +866,9 @@ def map_checks(scope):
         color = canvas.canvasColor()  # B, G, R in memory
         return int(numpy.count_nonzero((pixels != (color.blue(), color.green(), color.red())).any(axis=2)))
 
-    check("in zones, between the rail and the tiles, beside them", zones.active
-          and window_map.parentWidget() is zones.right and zones.right.orientation() == Qt.Orientation.Horizontal
-          and x_of(zones.rail_area) < x_of(window_map) < x_of(zones.tiles_area),
-          (x_of(zones.rail_area), x_of(window_map), x_of(zones.tiles_area)))
+    check("in zones, at the right of the blocks", zones.active and window_map.parentWidget() is holder.columns_area
+          and x_of(window_map) > x_of(holder.columns_scroll) + holder.columns_scroll.width() - 1,
+          (x_of(holder.columns_scroll), holder.columns_scroll.width(), x_of(window_map)))
     tree = sorted(one.id() for one in project.layerTreeRoot().checkedLayers())
     check("it holds the visible layers of the project", until(
         lambda: sorted(one.id() for one in canvas.layers()) == tree, 10) and hidden.id() not in tree,
@@ -975,13 +1026,13 @@ def map_checks(scope):
     until(done, 30)
     settle(1000)  # what the plugin writes of the layer removed, before the project is said saved
     project.setDirty(False)
-    room = zones.right.contentsRect()
-    zones.right.moveSplitter(room.x() + room.width() - zones.right.handleWidth() - 360, 1)  # the tiles 360 px wide
+    page = holder.columns_area
+    room = page.contentsRect()
+    page.moveSplitter(room.x() + room.width() - page.handleWidth() - 420, 1)  # the map 420 px wide
     settle(600)
     width = window_map.width()
     check("its handle sets its width, kept with the window", holder.map_state() == {"shown": True, "width": width}
-          and abs(zones.tiles_area.width() - 360) <= 2,
-          (holder.map_state(), width, zones.tiles_area.width(), zones.right.width(), zones.right.sizes()))
+          and abs(width - 420) <= 2, (holder.map_state(), width, page.sizes()))
     check("a width set is no change of the project to save", not project.isDirty())
     require("the project is saved with the map shown", project.write(project_path))
     with zipfile.ZipFile(project_path) as archive:
@@ -1040,22 +1091,22 @@ def map_checks(scope):
         zones.refresh_banner()
         settle(200)
         notes = [note.text() for note in holder.notes.findChildren(type(holder.heading), "label_panels_window_note")]
-        shapes[wide] = ("columns" if not zones.active else "beside" if zones.right.orientation()
-                        == Qt.Orientation.Horizontal else "over", window_map.isVisible(),
+        shapes[wide] = ("zones" if zones.active else "columns", window_map.isVisible(),
                         QCoreApplication.translate("SectionPanels", "Map hidden: the window is too narrow") in notes)
         shot(f"2{2 + (900, 760, 600).index(wide)}_map_{wide}.png")
-    check("900 px: beside the tiles; 760 px: over them; 600 px: columns, the map hidden and the banner says why",
-          shapes == {900: ("beside", True, False), 760: ("over", True, False), 600: ("columns", False, True)}, shapes)
+    check("900 and 760 px: zones, the map at the right of the blocks; 600 px: columns, the map hidden and the banner "
+          "says why",
+          shapes == {900: ("zones", True, False), 760: ("zones", True, False), 600: ("columns", False, True)}, shapes)
     holder.resize(1280, 720)
     settle(800)
-    check("wide again, beside the tiles", zones.active and window_map.isVisible()
-          and zones.right.orientation() == Qt.Orientation.Horizontal)
-    full = (window_map.width(), zones.tiles_area.width())
+    check("wide again, at the right of the blocks", zones.active and window_map.isVisible()
+          and x_of(window_map) > x_of(holder.columns_scroll))
+    full = (window_map.width(), holder.columns_scroll.width())
     holder.resize(1500, 720)  # no window manager here: full screen keeps its size, a wider window does not
     settle(800)
-    check("wider: the map keeps the width its handle gave it, the tiles take what the window gains",
-          window_map.width() == full[0] and zones.tiles_area.width() > full[1],
-          (window_map.width(), zones.tiles_area.width(), full))
+    check("wider: the map keeps the width its handle gave it, the blocks take what the window gains",
+          window_map.width() == full[0] and holder.columns_scroll.width() > full[1],
+          (window_map.width(), holder.columns_scroll.width(), full))
     holder.more_button.click()
     menu = holder.more_button.findChild(QMenu, "menu_panels_window_more")
     reset = next((action for action in (menu.actions() if menu else []) if action.objectName()
@@ -1064,9 +1115,9 @@ def map_checks(scope):
     reset.trigger()
     menu.close()
     settle(600)
-    check("reset: the map takes what the window gains, the tiles keep a column", holder.map_width is None
-          and window_map.width() > full[0] and abs(zones.tiles_area.width() - 320) <= 2,
-          (holder.map_state(), window_map.width(), zones.tiles_area.width()))
+    room = page.contentsRect().width() - page.handleWidth()
+    check("reset: the map takes half the room again", holder.map_width is None and window_map.width() > full[0]
+          and abs(window_map.width() - round(room / 2)) <= 2, (holder.map_state(), window_map.width(), room))
     shot("25_map_1500_reset.png")
     holder.full_button.click()
     entered = until(lambda: holder.isFullScreen(), 5) and window_map.isVisible() and not window_map.canvas.isFrozen()
@@ -1095,13 +1146,297 @@ def map_checks(scope):
     settle(600)
 
 
+def blocks_checks(scope):
+    """Three duos in the window, alone in it: each one block under one title, the panel above, its band, the panel
+    below; as wide as their widgets ask (charts wider than lists that choose), the tile of a duo with nothing to show
+    folded to one line; wide, narrow, beside the map; moved and sized from the menu, the keys and the title of a
+    block, reset; one column of buttons at most per block; the band grey at rest, the colour of the selection while
+    a choice waits for Filter, blue once filtered, the same in the dock. The three panels of before come back after."""
+    from filter_mate.core.modules import band_words
+    from filter_mate.core.modules.panels_window import BLOCK_LIMITS
+    names = ("project", "modules", "panels", "sections", "editor", "window", "keys", "model", "done", "tick", "shot",
+             "row_id")
+    (project, modules, panels, sections, editor, window, keys, model, done, tick, shot, row_id) = (
+        scope[name] for name in names)
+
+    def said(text):
+        return QCoreApplication.translate("SectionPanels", text)
+
+    def send(widget, kind, place, button, buttons):
+        QApplication.sendEvent(widget, QMouseEvent(kind, QPointF(place), QPointF(widget.mapToGlobal(place)), button,
+                                                   buttons, Qt.KeyboardModifier.NoModifier))
+
+    until(done, 30)
+    sites, nothing = places("sites"), places("nothing", empty=True)
+    project.addMapLayers([sites, nothing])
+    settle(600)
+
+    def given_way():
+        """Short of room, the blocks fill it, each down to what it needs (``block_widths``); narrower still, each
+        there, they scroll across. Never narrower than what they show."""
+        floors = [max(block.minimumSizeHint().width(), BLOCK_LIMITS[0]) for block in blocks]
+        return all(block.width() >= block.minimumSizeHint().width() for block in blocks) and (
+            holder.splitter.width() <= holder.columns_scroll.viewport().width()
+            or all(block.width() <= floor + 2 for block, floor in zip(blocks, floors)))
+
+    def cut():
+        """The widgets lent to the zones that do not show whole in their half (none: the blocks scroll across)."""
+        out = []
+        for lent in zones._lent.values():
+            column = holder.column(lent.member)
+            if column is None or not lent.control.isVisible():
+                continue
+            viewport = column.zone_area.viewport()
+            edge = lent.control.mapTo(viewport, QPoint(lent.control.width(), 0)).x()
+            if edge > viewport.width() + 1 or lent.control.width() < lent.control.minimumSizeHint().width():
+                out.append((lent.row_id, lent.control.width(), lent.control.minimumSizeHint().width(), edge,
+                            viewport.width()))
+        return out
+
+    def duo(title, above, below):
+        lower = modules.create(title + " below", widget=below[0])
+        for widget in below[1:]:
+            modules.save_widget(lower, widget)
+        upper = modules.create(title, place="top", mate=lower, widget=above)
+        settle(800)
+        if editor.editing:  # a panel made with its widgets may open its session: done
+            editor.finish()
+            settle(400)
+        return upper, lower
+
+    lively = duo("Sites", dict(kind="values", layer=sites.id(), field="type", title="Kinds"), [
+        dict(kind="chart", layer=sites.id(), field="type", shape="bars", title="Spread"),
+        dict(kind="summary", layer=sites.id(), field="stars", title="Stars")])
+    lists = duo("Ratings", dict(kind="range", layer=sites.id(), field="stars", title="Stars range"), [
+        dict(kind="values", layer=sites.id(), field="old", title="Old")])
+    # A list to choose in needs values: on a layer with no feature, a count above (0) and a list of results below
+    empty = duo("Nothing", dict(kind="stat", layer=nothing.id(), aggregate="count", title="Count left"), [
+        dict(kind="results", layer=nothing.id(), field="type", fields=["stars"], title="List")])
+    duos = (lively, lists, empty)
+    direct = modules.direct()
+    # « Filter directly » of the dock unticked: a choice waits for Filter, the band in the colour of the selection
+    modules.set_direct(False)
+    settle(600)
+    pairs = [tuple(model.section_key(module_id) for module_id in pair) for pair in duos]
+    moved = [panels.to_window(key) for pair in pairs for key in pair]
+    holder = window()
+    for key in keys:  # the three panels of before back in the dock: the duos alone in the window
+        holder.block_of(key).back.click()
+        settle(400)
+    require("three duos in the window, alone", all(moved) and sorted(panels.windowed()) == sorted(
+        key for pair in pairs for key in pair), (moved, panels.windowed()))
+    if holder.map_shown:
+        QTest.mouseClick(holder.map_button, Qt.MouseButton.LeftButton)
+    holder.layout_buttons["zones"].click()
+    holder.setGeometry(QRect(0, 0, 1600, 900))
+    settle(1500)
+    zones = holder.zones
+    blocks = [holder.block_of(upper) for upper, _lower in pairs]
+    check("each duo is one block: its panel above, its band, its panel below", zones.active and all(
+        block is not None and block is holder.block_of(lower) and block.keys() == [upper, lower]
+        and block.halves.indexOf(holder.column(upper)) < block.halves.indexOf(block.band_slot)
+        < block.halves.indexOf(holder.column(lower)) for block, (upper, lower) in zip(blocks, pairs)),
+        [block and block.keys() for block in blocks])
+    names = holder.block_names()
+    check("the blocks in the order of the tabs of the dock", len(names) == 3
+          and [names.index(block.name) for block in blocks] == [0, 1, 2], names)
+    upper, lower = (holder.column(key) for key in pairs[0])
+    check("its name once, each half said by a line", blocks[0].title.full() == "Sites"
+          and upper.title.full() == said("Top · what you choose")
+          and lower.title.full() == said("Bottom · what filters · {}").format("Sites below")
+          and upper.header.isVisible() and lower.header.isVisible(),
+          (blocks[0].title.full(), upper.title.full(), lower.title.full()))
+    room = holder.columns_scroll.viewport().width()
+    widths = [block.width() for block in blocks]
+    check("as wide as they ask: a chart and statistics wider than lists that choose, the window filled",
+          widths[0] > widths[1] and holder.splitter.width() == room, (widths, holder.splitter.width(), room))
+    folded = zones._lent.get(row_id(empty[1], "List"))
+    check("a tile with nothing to show is one line that says why", folded is not None and until(
+        lambda: folded.folded, 10) and folded.control.isHidden() and folded.frame.fold_button.isVisible()
+        and folded.frame.title.text() == "List · " + folded.control.note.text(),
+        folded and (folded.folded, folded.frame.title.text(), folded.frame.height()))
+    margins = {block.name: [modules.tab(key[len("module_"):]).actions.isVisible() for key in block.keys()]
+               for block in blocks}
+    check("in zones, no column of buttons in a block", not any(any(shown) for shown in margins.values()), margins)
+    check("its band between the halves, grey at rest", all(
+        block.band.isVisible() and block.band.state == band_words.REST for block in blocks),
+        [block.band.state for block in blocks])
+    tops = [block.upper for block in blocks]
+    check("the half above of each duo shows what chooses whole, nothing under its edge", all(
+        top.zone_area.verticalScrollBar().maximum() == 0 and top.height() >= top.need() for top in tops),
+        [(top.height(), top.need(), top.zone_area.verticalScrollBar().maximum()) for top in tops])
+    shot("30_blocks_1600.png")
+    holder.resize(900, 800)
+    settle(1000)
+    room = holder.columns_scroll.viewport().width()
+    check("900 px: zones still, the blocks give way to fit or scroll across, none narrower than what it shows",
+          zones.active and given_way(), ([block.width() for block in blocks], holder.splitter.width(), room))
+    shot("31_blocks_900.png")
+    # Four blocks in 1000 px (review of 19/12/2026): the lists and the ranges lent to the zones were cut under the
+    # edge of a block narrower than they need
+    panels.to_window(keys[0])
+    holder.resize(1000, 800)
+    settle(1500)
+    check("four blocks in 1000 px: each widget of the zones whole, the blocks scroll across rather than cut one",
+          zones.active and len(holder.block_names()) == 4 and not cut(),
+          (holder.block_names(), cut(), [block.width() for block in blocks], holder.splitter.width()))
+    shot("31b_four_blocks_1000.png")
+    holder.block_of(keys[0]).back.click()
+    settle(600)
+    holder.resize(1600, 900)
+    settle(800)
+    QTest.mouseClick(holder.map_button, Qt.MouseButton.LeftButton)
+    settle(1200)
+    page, window_map = holder.columns_area, holder.window_map
+    room = page.contentsRect().width() - page.handleWidth()
+    check("the map at their right keeps half the room, the blocks give way beside it", window_map.isVisible()
+          and abs(window_map.width() - round(room / 2)) <= 2 and given_way(),
+          (window_map.width(), room, [block.width() for block in blocks], holder.splitter.width()))
+    shot("32_blocks_map.png")
+    QTest.mouseClick(holder.map_button, Qt.MouseButton.LeftButton)
+    settle(800)
+
+    # Moved and sized: its menu, its keys, its title dragged; kept with the window, reset from its menu.
+    menu = holder.menu_of(blocks[0])
+    actions = {action.objectName(): action for action in menu.actions()}
+    check("its menu moves it, widens it, brings it back, resets the window",
+          {"action_panels_window_move_left", "action_panels_window_move_right", "action_panels_window_wider",
+           "action_panels_window_narrower", "action_panels_window_automatic_width", "action_panels_window_back",
+           "action_panels_window_reset_layout"} <= set(actions)
+          and actions["action_panels_window_move_right"].text() == said("Move right"), sorted(actions))
+    actions["action_panels_window_move_right"].trigger()
+    menu.deleteLater()
+    settle(400)
+    check("« Move right »: after the next one, kept with the window",
+          holder.block_names() == [blocks[1].name, blocks[0].name, blocks[2].name]
+          and (panels._window_memory.get("zones") or {}).get("blocks") == holder.block_names(), holder.block_names())
+    QTest.keyClick(blocks[0].header, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+    settle(400)
+    check("Alt+Left on its title: back in front", holder.block_names()[0] == blocks[0].name, holder.block_names())
+    narrow = blocks[1].width()
+    for _step in range(2):
+        menu = holder.menu_of(blocks[1])
+        next(action for action in menu.actions() if action.objectName() == "action_panels_window_wider").trigger()
+        menu.deleteLater()
+        settle(300)
+    check("« Wider » twice: 80 px wider, kept", abs(blocks[1].width() - (narrow + 80)) <= 2
+          and (panels._window_memory.get("zones") or {}).get("widths", {}).get(blocks[1].name) == narrow + 80,
+          (narrow, blocks[1].width(), holder.adjustments, splitter_said(holder)))
+    head = blocks[2].header
+    start = QPoint(20, head.height() // 2)
+    target = head.mapFrom(holder.splitter, QPoint(blocks[0].geometry().left() + 10, 5))
+    send(head, QEvent.Type.MouseButtonPress, start, Qt.MouseButton.LeftButton, Qt.MouseButton.LeftButton)
+    send(head, QEvent.Type.MouseMove, start + QPoint(30, 0), Qt.MouseButton.NoButton, Qt.MouseButton.LeftButton)
+    send(head, QEvent.Type.MouseMove, target, Qt.MouseButton.NoButton, Qt.MouseButton.LeftButton)
+    line = holder._drop_line
+    dragged = holder.moving is blocks[2] and line is not None and line.isVisible()
+    shot("33_block_dragged.png")
+    send(head, QEvent.Type.MouseButtonRelease, target, Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton)
+    settle(400)
+    check("its title dragged: a line shows where it lands, it lands there", dragged
+          and holder.block_names()[0] == blocks[2].name and holder.moving is None, holder.block_names())
+    shot("34_blocks_moved.png")
+    menu = holder.menu_of(blocks[0])
+    next(action for action in menu.actions() if action.objectName() == "action_panels_window_reset_layout").trigger()
+    menu.deleteLater()
+    settle(600)
+    check("« Reset the layout of the window »: the order of the tabs, their widths again", holder.adjustments == {}
+          and holder.block_names() == [block.name for block in blocks] and abs(blocks[1].width() - narrow) <= 2,
+          (holder.block_names(), blocks[1].width(), narrow))
+
+    # Columns: one column of buttons at most per block, that of the panel above.
+    holder.layout_buttons["columns"].click()
+    settle(1000)
+    margins = {block.name: [modules.tab(key[len("module_"):]).actions.isVisible() for key in block.keys()]
+               for block in blocks}
+    check("in columns, one column of buttons at most per block, never in the panel below", not zones.active
+          and all(not shown[1] for shown in margins.values()), margins)
+    shot("35_blocks_columns.png")
+    holder.layout_buttons["zones"].click()
+    settle(1000)
+
+    # The band of the duo: grey, the colour of the selection, blue; the same in the dock.
+    band = blocks[0].band
+    tick(lively[0], "Kinds", ("cafe",), True)
+    tick(lively[0], "Kinds", ("bar", "museum", "atm"), False)
+    check("a choice waits for Filter: the band in the colour of the selection, with its sign",
+          until(lambda: band.state == band_words.CHOSEN, 10) and band.sign.isVisible() and bool(band.criteria()),
+          (band.state, band.criteria(), band.figures.text()))
+    # The band of a block says its own panels (review of 19/12/2026): « Nothing », on a layer of its own, is not told
+    # what waits or what is kept in « Sites », and its « Clear » takes back none of the choices there.
+    other = blocks[2].band
+    settle(600)
+    check("another block, on its own layer, stays grey while a choice waits in the first", until(
+        lambda: other.state == band_words.REST, 5) and not other.criteria(), (other.state, other.criteria()))
+    shot("36_band_chosen.png")
+    other._clear.click()
+    settle(800)
+    check("its « Clear » leaves the choice of the first block waiting", band.state == band_words.CHOSEN
+          and bool(band.criteria()), (band.state, band.criteria()))
+    zones.refresh_banner()
+    settle(600)
+    holder.action_buttons["filter"].click()
+    check("Filter: the band blue, its link removes the filter", until(
+        lambda: done() and "cafe" in sites.subsetString() and band.state == band_words.KEPT, 30)
+        and band.filtered and band._clear.text() == QCoreApplication.translate("DockChrome", "Unfilter"),
+        (band.state, sites.subsetString(), band._clear.text()))
+    settle(600)
+    check("two blocks, one filtered: the other stays grey, its link « Clear », not « Unfilter »",
+          other.state == band_words.REST and not other.filtered
+          and other._clear.text() == QCoreApplication.translate("DockChrome", "Clear"),
+          (other.state, other.filtered, other._clear.text(), other.figures.text()))
+    shot("37_band_kept.png")
+    told = band.criteria()
+    blocks[0].back.click()  # the duo back in the dock, open there: its band says the same
+    settle(800)
+    sections.open_section(pairs[0][0])
+    dock_band = sections.view.band
+    check("back in the dock, its band says the same", until(
+        lambda: dock_band.isVisible() and dock_band.state == band_words.KEPT, 10) and dock_band.criteria() == told,
+        (dock_band.state, dock_band.criteria(), told))
+    scope["dock"].grab().save(str(SHOTS / "38_band_kept_dock.png"))
+    for key in pairs[0]:
+        panels.to_window(key)
+    settle(800)
+    band = holder.block_of(pairs[0][0]).band
+    check("in the window again, the same", until(lambda: band.state == band_words.KEPT, 10)
+          and band.criteria() == told, (band.state, band.criteria()))
+    band._clear.click()
+    check("its link « Unfilter »: the layer whole again, the choice still waits", until(
+        lambda: done() and not sites.subsetString() and band.state == band_words.CHOSEN, 30),
+        (band.state, sites.subsetString()))
+    band._clear.click()
+    check("« Clear »: nothing chosen, grey again", until(
+        lambda: band.state == band_words.REST and not band.criteria(), 10), (band.state, band.criteria()))
+    shot("39_band_rest.png")
+
+    modules.set_direct(direct)
+    # The duos go, the three panels of before come back.
+    for pair in duos:
+        for module_id in pair:
+            modules.delete(module_id)
+            settle(500)
+    project.removeMapLayers([sites.id(), nothing.id()])
+    settle(600)
+    for key in keys:
+        panels.to_window(key)
+    settle(800)
+    holder = window()
+    if not holder.map_shown:
+        QTest.mouseClick(holder.map_button, Qt.MouseButton.LeftButton)
+    holder.resize(1280, 720)
+    settle(800)
+    require("the three panels of before in the window again", sorted(panels.windowed()) == sorted(keys)
+            and holder.map_shown, panels.windowed())
+
+
 def relations_checks(scope):
     """The second tab of the window: the map of what the panels of the project read, which changes nothing."""
     from filter_mate.ui.widgets.row_controls import number_text
     names = ("project", "modules", "holder", "zones", "shot", "filters", "counter", "pie", "mixed", "row_id")
     project, modules, holder, zones, shot, filters, counter, pie, mixed, row_id = (scope[name] for name in names)
     layer = project.mapLayersByName("places")[0]  # the one of the project opened last
-    tiles = [row for _panel, row in zones._arranged["tiles"]]
+    tiles = arranged(zones, "tiles")
     subset = layer.subsetString()
     panels, lender = scope["dock"]._fm_panels, zones.lenders()[0]
     check("what holds the two tabs takes no room from the dashboard", holder.stack.geometry() == holder.pages.rect(),
@@ -1183,7 +1518,7 @@ def relations_checks(scope):
     settle(800)
     check("back on the dashboard, the zones are as they were", holder.tab() == "dashboard" and zones.active
           and holder.shows_zones() and holder.stack.isVisible() and not page.isVisible()
-          and [row for _panel, row in zones._arranged["tiles"]] == tiles, holder.tab())
+          and arranged(zones, "tiles") == tiles, holder.tab())
     check("with the actions of the banner and the layout of the zones", not holder.legend.isVisible()
           and all(button.isVisible() for button in banner.values()) and holder.notes.isVisible()
           and all(button.isVisible() for button in holder.layout_buttons.values()) and holder.more_button.isVisible())
@@ -1258,8 +1593,8 @@ def review_checks(scope):
     finally:
         QApplication.focusWidget = focus
 
-    # A drag of a tile: the keyboard stays QGIS's; the window deactivated (Alt+Tab), it is cancelled.
-    tiles = [row for _panel, row in zones._arranged["tiles"]]
+    # A drag of a tile in its half: the keyboard stays QGIS's; the window deactivated (Alt+Tab), it is cancelled.
+    tiles = arranged(zones, "tiles", m_key)
     first, second = (zones._lent[row].frame for row in tiles[:2])
     start = first.title.geometry().center()
     for kind, place, buttons in ((QEvent.Type.MouseButtonPress, start, Qt.MouseButton.LeftButton),
@@ -1277,7 +1612,7 @@ def review_checks(scope):
     QApplication.sendEvent(holder, QEvent(QEvent.Type.WindowDeactivate))
     settle(300)
     check("the window deactivated: the drag is cancelled, nothing kept",
-          zones.gesture is None and [row for _panel, row in zones._arranged["tiles"]] == tiles
+          zones.gesture is None and arranged(zones, "tiles", m_key) == tiles
           and "order" not in holder.adjustments, (zones.gesture, holder.adjustments))
 
     # The chip of a panel of the window: a click brings the window in front; a section opened by the program not.
@@ -1293,43 +1628,73 @@ def review_checks(scope):
         del holder.bring_forward
 
 
+def splitter_said(holder):
+    """What the splitter of the blocks has: its width, its least, its sizes, its handles, the room of its view."""
+    splitter = holder.splitter
+    return (splitter.width(), splitter.contentsRect().width(), splitter.minimumWidth(), splitter.sizes(),
+            [splitter.handle(index).width() for index in range(1, splitter.count())], splitter.handleWidth(),
+            holder.columns_scroll.viewport().width(), [splitter.widget(index).minimumSizeHint().width()
+                                                        for index in range(splitter.count())])
+
+
+WIDE = 1600  # the window of ``adjust_checks``
+
+
 def adjust_checks(scope):
-    """A tile wider and higher, the tiles in another order, the rail wider: kept, saved, read again, reset."""
-    project, project_path, modules, panels, window, row_id, pie, mixed, shot = (scope[name] for name in (
-        "project", "project_path", "modules", "panels", "window", "row_id", "pie", "mixed", "shot"))
+    """A tile wider and higher, the tiles of a half in another order, a block wider: kept, saved, read again, reset."""
+    project, project_path, modules, panels, window, row_id, mixed, shot = (scope[name] for name in (
+        "project", "project_path", "modules", "panels", "window", "row_id", "mixed", "shot"))
     holder, zones = scope["holder"], scope["zones"]
-    pie_row, bars = row_id(pie, "Pie"), row_id(mixed, "Bars")
+    m_key = "module_" + mixed
+    layer = project.mapLayersByName("places")[0]
+    # A second tile in the half of the mixed panel: a pie, that draws larger in a taller tile (bars do not)
+    modules.save_widget(mixed, dict(kind="chart", layer=layer.id(), field="type", shape="pie", title="Spread"))
+    settle(1200)
+    bars, spread = row_id(mixed, "Bars"), row_id(mixed, "Spread")
     project.setDirty(False)
-    tiles = [row for _panel, row in zones._arranged["tiles"]]
-    zones.key(zones._lent[pie_row].frame, "Alt+Right")  # the keys move the tile after the next one
-    zones._set_sizes(pie_row, span=2, height=336)  # where an edge dragged lands (unit tests drag them)
-    zones.body.moveSplitter(360, 1)
+    # Four blocks of a tile at least each (280 px): wide enough for the block set wider to hold two tiles side by side.
+    # Narrower, a width set gives way to what the others need (review of 19/12/2026)
+    holder.resize(WIDE, 720)
     settle(1000)
-    order = [row for _panel, row in zones._arranged["tiles"]]
-    frame = zones._lent[pie_row].frame
-    grid = zones._tiles
-    chart = zones._lent[pie_row].control.chart
-    check("the keys moved the tile after the next one", order.index(pie_row) == tiles.index(pie_row) + 1
-          and bars in order, (tiles, order))
-    check("the tile spans two columns, as high as set, its pie larger",
+    tiles = arranged(zones, "tiles", m_key)
+    block = holder.block_of(m_key)
+    automatic = block.width()
+    wider = Qt.KeyboardModifier.AltModifier | Qt.KeyboardModifier.ShiftModifier
+    steps = 0  # Alt+Shift+Right on the title of the block: 40 px wider each time, until its tiles have two columns
+    while steps < 5 or zones._halves[m_key].columns[1] < 2 and steps < 12:
+        QTest.keyClick(block.header, Qt.Key.Key_Right, wider)
+        settle(100)
+        steps += 1
+    grown = automatic + steps * 40
+    zones.key(zones._lent[bars].frame, "Alt+Right")  # the keys move the tile after the next one
+    zones._set_sizes(spread, span=2, height=336)  # where an edge dragged lands (unit tests drag them)
+    settle(1000)
+    order = arranged(zones, "tiles", m_key)
+    frame = zones._lent[spread].frame
+    grid = zones._halves[m_key].tiles_grid
+    chart = zones._lent[spread].control.chart
+    check("the keys moved the tile after the next one in its half", len(tiles) == 2
+          and order.index(bars) == tiles.index(bars) + 1, (tiles, order))
+    check(f"the keys on its title made the block {steps * 40} px wider", abs(block.width() - grown) <= 2
+          and holder.adjustments.get("widths", {}).get(m_key) == grown,
+          (automatic, block.width(), holder.adjustments.get("widths"), splitter_said(holder)))
+    check("the tile spans two columns, as high as set, its chart larger",
           grid.getItemPosition(grid.indexOf(frame))[3] == 2 and frame.height() >= 336 and chart.offered > 0,
-          (grid.getItemPosition(grid.indexOf(frame)), frame.height(), chart.offered))
-    rail = zones.rail_area.width()  # the handle at 360 in the splitter: the rail about as wide (its frame, its style)
-    check("the rail as wide as its handle left it", 340 <= rail <= 370, rail)
+          (grid.getItemPosition(grid.indexOf(frame)), frame.height(), chart.offered, zones._halves[m_key].columns))
     kept = dict(holder.adjustments)
-    check("all three kept with the window", kept.get("rail") == rail and kept.get("tiles", {}).get(pie_row) == {
-        "span": 2, "height": 336} and pie_row in kept.get("order", []), kept)
+    check("all three kept with the window", kept.get("widths", {}).get(m_key) == grown
+          and kept.get("tiles", {}).get(spread) == {"span": 2, "height": 336} and bars in kept.get("order", []), kept)
     check("a size set is not a change of the project to save", not project.isDirty())
     shot("12_zones_adjusted.png")
     holder.resize(600, 720)
     settle(800)
     check("narrow, columns: no chart keeps the height of its tile, its panel shares what it has left",
           not zones.active and chart.offered <= 96, chart.offered)
-    holder.resize(1280, 720)
+    holder.resize(WIDE, 720)
     settle(1000)
     check("wide again: what the user set is back", zones.active and holder.adjustments == kept
-          and [row for _panel, row in zones._arranged["tiles"]] == order and zones.rail_area.width() == rail
-          and chart.offered > 0, (holder.adjustments, zones.rail_area.width()))
+          and arranged(zones, "tiles", m_key) == order and abs(block.width() - (grown)) <= 2
+          and chart.offered > 0, (holder.adjustments, block.width()))
     require("the project is saved with what was set in zones", project.write(project_path))
     project.clear()
     settle(1500)
@@ -1338,13 +1703,16 @@ def adjust_checks(scope):
     settle(1500)
     holder = window()
     zones = holder.zones
-    holder.setGeometry(QRect(0, 0, 1280, 720))
+    holder.setGeometry(QRect(0, 0, WIDE, 720))
     settle(1200)
-    frame = zones._lent.get(pie_row).frame if pie_row in zones._lent else None
-    check("read again: the order, the span, the height, the rail", holder.adjustments == kept and zones.active
-          and [row for _panel, row in zones._arranged["tiles"]] == order and zones.rail_area.width() == rail
-          and frame is not None and zones._tiles.getItemPosition(zones._tiles.indexOf(frame))[3] == 2
-          and frame.height() >= 336, (holder.adjustments, zones.rail_area.width(), sorted(zones._lent)))
+    frame = zones._lent.get(spread).frame if spread in zones._lent else None
+    grid = zones._halves[m_key].tiles_grid if m_key in zones._halves else None
+    block = holder.block_of(m_key)
+    check("read again: the order, the span, the height, the width of the block", holder.adjustments == kept
+          and zones.active and arranged(zones, "tiles", m_key) == order
+          and block is not None and abs(block.width() - (grown)) <= 2
+          and frame is not None and grid.getItemPosition(grid.indexOf(frame))[3] == 2 and frame.height() >= 336,
+          (holder.adjustments, block and block.width(), sorted(zones._lent)))
     holder.more_button.click()
     menu = holder.more_button.findChild(QMenu, "menu_panels_window_more")
     reset = next((action for action in (menu.actions() if menu else []) if action.objectName()
@@ -1353,9 +1721,9 @@ def adjust_checks(scope):
     reset.trigger()
     menu.close()
     settle(1000)
-    check("reset: the automatic arrangement again", holder.adjustments == {} and 260 <= zones.rail_area.width() <= 300
-          and [row for _panel, row in zones._arranged["tiles"]] == tiles
-          and zones._lent[pie_row].control.chart.offered == 0, (holder.adjustments, zones.rail_area.width()))
+    check("reset: the automatic arrangement again", holder.adjustments == {} and abs(block.width() - automatic) <= 2
+          and arranged(zones, "tiles", m_key) == tiles and zones._lent[spread].control.chart.offered == 0,
+          (holder.adjustments, block.width(), automatic))
     modules.tab(mixed)  # still there
     return zones, holder
 

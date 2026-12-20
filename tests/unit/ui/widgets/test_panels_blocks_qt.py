@@ -1,0 +1,738 @@
+"""The panels window in blocks: a duo is one block under one title, the panel above, its band, the panel below; the
+blocks in the order of the tabs of the dock, as wide as what they show asks, moved and sized by the user."""
+import importlib
+import sys
+import types
+
+import pytest
+
+from .test_module_tab_qt import PKG, QtCore, QtGui, QtWidgets, real_qt  # noqa: F401 - fixture
+
+pytestmark = pytest.mark.unit
+# Two duos (places + roads, trees + parks) and a panel alone, each stack in the order of its rail.
+STACKS = {"module_m1": "top", "module_m2": "bottom", "module_m3": "top", "module_m4": "bottom", "module_m5": "top"}
+TITLES = {"module_m1": "Places", "module_m2": "Roads", "module_m3": "Trees", "module_m4": "Parks",
+          "module_m5": "Notes"}
+MATES = {"module_m1": "module_m2", "module_m2": "module_m1", "module_m3": "module_m4", "module_m4": "module_m3"}
+
+
+def _flush():
+    app = QtWidgets.QApplication.instance()
+    for _round in range(3):
+        app.processEvents()
+        app.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+
+
+class _Rail:
+    def __init__(self, keys):
+        self.keys = list(keys)
+
+    def sections(self):
+        return list(self.keys)
+
+
+class FakeCriteria:
+    """What the band of the dock reads (PanelCriteria), as the window asks it: what the layers of each panel keep
+    (``kept``), said of the panels asked alone (``only``, a block), or of every one, those asked first (the dock)."""
+
+    def __init__(self, words):
+        self.words = words
+        self.found = {}
+        self.kept = {}
+        self.asked = []
+
+    def every(self):
+        return self.found
+
+    def figures(self, keys, only=False):
+        self.asked.append(("figures", tuple(keys), only))
+        told = [self.kept[key] for key in (keys if only else dict.fromkeys((*keys, *self.kept))) if key in self.kept]
+        return told[0] if told else self.words.Said()
+
+    def is_busy(self):
+        return False
+
+    def title(self, key):
+        return TITLES.get(key, key)
+
+    def unfilter(self, keys, only=False):
+        self.asked.append(("unfilter", tuple(keys), only))
+
+    def unfilter_layer(self, keys, layer_id, only=False):
+        self.asked.append(("unfilter_layer", tuple(keys), layer_id, only))
+
+    def drop(self, key, row_id):
+        self.asked.append(("drop", key, row_id))
+
+    def clear(self, key, among=None):
+        self.asked.append(("clear", key, None if among is None else tuple(among)))
+
+
+@pytest.fixture
+def words():
+    return importlib.import_module(PKG + ".core.modules.band_words")
+
+
+@pytest.fixture
+def blocked(words):
+    registry = sys.modules[PKG + ".ui.layout.section_registry"]
+    for key, stack in STACKS.items():
+        registry.REGISTRY.add(registry.Section(key, TITLES[key], "filter_multi.png", stack, custom=True))
+    window_module = importlib.import_module(PKG + ".ui.layout.panels_window")
+    criteria = FakeCriteria(words)
+    sections = types.SimpleNamespace(top_rail=_Rail(["module_m1", "module_m3", "module_m5"]),
+                                     bottom_rail=_Rail(["module_m2", "module_m4"]), _mates=dict(MATES))
+    # The bands of the window are said by the dock, its controller and its view, as its own: those code paths here
+    duo_view = importlib.import_module(PKG + ".ui.layout.duo_view").DuoView
+    controller = importlib.import_module(PKG + ".ui.controllers.modules_controller").ModulesController
+    view = types.SimpleNamespace(criteria=criteria)
+    for name in ("_criteria", "say_bands"):
+        setattr(view, name, getattr(duo_view, name).__get__(view))
+    modules = types.SimpleNamespace(_view=view, _closed=False, _loading=False, _read_once=None, read=[])
+    modules.modules = lambda: modules.read.append("project") or []
+    modules.say_window_bands = controller.say_window_bands.__get__(modules)
+    dock = types.SimpleNamespace(_fm_sections=sections, _fm_modules=modules)
+    window = window_module.PanelsWindow(None, dock)
+    modules._dock = types.SimpleNamespace(_fm_panels=types.SimpleNamespace(_panels_window=window))
+    pages = {key: QtWidgets.QWidget() for key in STACKS}
+    yield types.SimpleNamespace(window=window, pages=pages, criteria=criteria, sections=sections, module=window_module)
+    for key in list(window.members):
+        window.take(key)
+    window.hide()
+    window.deleteLater()
+    for page in pages.values():
+        if page.parent() is None:
+            page.deleteLater()
+    _flush()
+    for key in STACKS:
+        registry.REGISTRY.remove(key)
+
+
+def _fill(blocked, keys=("module_m4", "module_m2", "module_m5", "module_m1", "module_m3"), width=1500):
+    for key in keys:  # in any order: the blocks follow the tabs of the dock
+        blocked.window.add(key, blocked.pages[key])
+    blocked.window.resize(width, 700)
+    blocked.window.show()
+    _flush()
+    return blocked.window
+
+
+def _said(window):
+    """Its bands said, as they are once its events are done: ``say_bands`` says them after all that comes together."""
+    window.say_bands()
+    _flush()
+
+
+def _key(widget, key, modifiers):
+    for kind in (QtCore.QEvent.Type.KeyPress, QtCore.QEvent.Type.KeyRelease):
+        QtWidgets.QApplication.sendEvent(widget, QtGui.QKeyEvent(kind, key, modifiers))
+
+
+def _mouse(widget, kind, place, buttons, button):
+    place = QtCore.QPoint(place)
+    QtWidgets.QApplication.sendEvent(widget, QtGui.QMouseEvent(
+        kind, QtCore.QPointF(place), QtCore.QPointF(widget.mapToGlobal(place)), button, buttons,
+        QtCore.Qt.KeyboardModifier.NoModifier))
+
+
+LEFT, NONE = QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.MouseButton.NoButton
+
+
+# --- a duo, one block ---------------------------------------------------------------------------------------------
+
+def test_a_duo_is_one_block_under_one_title_in_the_order_of_the_tabs(blocked):
+    window = _fill(blocked)
+    assert window.block_names() == ["module_m1", "module_m3", "module_m5"]
+    block = window.block_of("module_m2")
+    assert block is window.block_of("module_m1") and block.keys() == ["module_m1", "module_m2"]
+    assert block.title.full() == "Places" and block.title.toolTip() == "Places + Roads"  # the name once
+    upper, lower = window.column("module_m1"), window.column("module_m2")
+    # Above, what is chosen; the band of the duo; below, what filters, named
+    assert [block.halves.itemAt(index).widget() for index in range(block.halves.count())] == [
+        upper, block.band_slot, lower]
+    assert upper.header.isVisible() and upper.title.full() == "Top · what you choose"
+    assert lower.title.full() == "Bottom · what filters · Roads" and lower.title.toolTip() == "Roads"
+    assert upper.y() < block.band.mapTo(block, QtCore.QPoint(0, 0)).y() < lower.y()
+    alone = window.block_of("module_m5")
+    assert alone.keys() == ["module_m5"] and window.column("module_m5").header.isHidden()
+    assert alone.title.full() == "Notes"
+    # one place for the tools of a block (the pencil that edits its panels), before its menu
+    assert block.tools.count() == 0 and block.header.layout().indexOf(block.menu_button) > 0
+
+
+def test_a_half_that_leaves_leaves_the_other_alone_and_a_duo_undone_parts_the_blocks(blocked):
+    window = _fill(blocked)
+    window.take("module_m1")
+    assert window.block_names() == ["module_m3", "module_m5", "module_m2"]  # a panel below alone after the duos
+    assert window.column("module_m2").header.isHidden() and window.block_of("module_m2").title.full() == "Roads"
+    blocked.sections._mates = {}  # the duo of trees and parks undone in the dock
+    _said(window)
+    assert window.block_names() == ["module_m3", "module_m5", "module_m2", "module_m4"]
+    blocked.sections._mates = dict(MATES)
+    window.add("module_m1", blocked.pages["module_m1"])
+    _said(window)
+    assert window.block_names() == ["module_m1", "module_m3", "module_m5"]
+
+
+def test_the_button_of_a_block_brings_both_halves_back_to_the_dock(blocked):
+    window = _fill(blocked)
+    back = []
+    window.back_asked.connect(back.append)
+    window.block_of("module_m3").back.click()
+    assert back == [["module_m3", "module_m4"]]  # together: one step of the layout
+
+
+# --- its width, its place -------------------------------------------------------------------------------------------
+
+def test_a_block_is_as_wide_as_what_it_shows_asks_and_the_window_is_filled(blocked):
+    blocked.pages["module_m4"]._rows = {"w1": {"kind": "chart"}, "w2": {"kind": "summary"}}
+    window = _fill(blocked)
+    sizes = dict(zip(window.block_names(), (window.block_of(key).width() for key in ("module_m1", "module_m3",
+                                                                                     "module_m5"))))
+    assert sizes["module_m3"] > sizes["module_m1"]  # a chart asks more than a list to choose in
+    handles = 2 * window.splitter.handleWidth()
+    assert sum(sizes.values()) + handles == window.columns_scroll.viewport().width()
+    keys = ("module_m1", "module_m3", "module_m5")
+    window.resize(800, 700)  # narrower than they ask: they give way, each in proportion, the window still filled
+    _flush()
+    narrow = [window.block_of(key).width() for key in keys]
+    assert sum(narrow) + handles == window.columns_scroll.viewport().width() and narrow[1] > narrow[0]
+    for key in keys:  # what they need held: narrower still, they scroll across, none cut
+        window.block_of(key).setMinimumWidth(300)
+    window.fit_soon()  # as a panel that needs another width says it (``_Column.eventFilter``)
+    _flush()
+    assert window.splitter.width() > window.columns_scroll.viewport().width()
+    assert all(window.block_of(key).width() >= 300 for key in keys)
+
+
+def test_a_block_moves_and_widens_from_its_menu_and_its_keys(blocked):
+    window = _fill(blocked)
+    said = []
+    window.adjusted.connect(lambda: said.append(dict(window.adjustments)))
+    block = window.block_of("module_m1")
+    menu = window.menu_of(block)
+    actions = {action.objectName(): action for action in menu.actions()}
+    assert not actions["action_panels_window_move_left"].isEnabled()  # the first: nothing at its left
+    assert actions["action_panels_window_move_right"].text() == "Move right"
+    assert actions["action_panels_window_move_right"].shortcut().toString() == "Alt+Right"
+    actions["action_panels_window_move_right"].trigger()
+    assert window.block_names() == ["module_m3", "module_m1", "module_m5"]
+    assert window.adjustments["blocks"] == ["module_m3", "module_m1", "module_m5"] and len(said) == 1
+    # With the focus on its title, the keys
+    block.header.setFocus()
+    alt = QtCore.Qt.KeyboardModifier.AltModifier
+    _key(block.header, QtCore.Qt.Key.Key_Right, alt)
+    assert window.block_names() == ["module_m3", "module_m5", "module_m1"]
+    width = block.width()
+    _key(block.header, QtCore.Qt.Key.Key_Right, alt | QtCore.Qt.KeyboardModifier.ShiftModifier)
+    _flush()
+    assert window.adjustments["widths"]["module_m1"] == width + 40 and abs(block.width() - (width + 40)) <= 1
+    block.width = lambda: width + 36  # a few pixels less shown than given (a style sheet, under Qt 6)
+    window.widen_block(block, 40)
+    del block.width
+    assert window.adjustments["widths"]["module_m1"] == width + 80  # from the width given: the steps never drift
+    automatic = next(action for action in window.menu_of(block).actions()
+                     if action.objectName() == "action_panels_window_automatic_width")
+    assert automatic.isEnabled()
+    automatic.trigger()
+    assert "widths" not in window.adjustments
+
+
+def test_a_frame_of_the_splitter_takes_nothing_from_the_widths_given(blocked):
+    """A style may give the splitter of the blocks a frame (6 px each side in QGIS 4.4): a block keeps the width the
+    user gave it all the same, and the blocks still fill the window."""
+    window = _fill(blocked)
+    window.splitter.setFrameShape(QtWidgets.QFrame.Shape.Box)
+    window.splitter.setLineWidth(6)
+    block = window.block_of("module_m3")
+    window.widen_block(block, 40)
+    _flush()
+    window.fit_soon()
+    _flush()
+    splitter = window.splitter
+    assert splitter.width() - splitter.contentsRect().width() == 12
+    assert block.width() == window.adjustments["widths"]["module_m3"]
+    assert splitter.width() == window.columns_scroll.viewport().width()
+
+
+def test_a_block_dragged_by_its_title_lands_where_the_line_shows_and_escape_cancels(blocked):
+    window = _fill(blocked)
+    block, last = window.block_of("module_m1"), window.block_of("module_m5")
+    head = block.header
+    start = QtCore.QPoint(20, head.height() // 2)
+    _mouse(head, QtCore.QEvent.Type.MouseButtonPress, start, LEFT, LEFT)
+    beyond = head.mapFrom(window.splitter, QtCore.QPoint(last.geometry().center().x() + 10, 5))
+    _mouse(head, QtCore.QEvent.Type.MouseMove, QtCore.QPoint(start.x() + 30, start.y()), LEFT, NONE)
+    _mouse(head, QtCore.QEvent.Type.MouseMove, beyond, LEFT, NONE)
+    assert window.moving is block and block.property("fm_moving") is True
+    line = window._drop_line
+    assert line is not None and line.isVisible()
+    assert line.geometry().left() > window.splitter.mapTo(window.columns_scroll.viewport(),
+                                                          last.geometry().topLeft()).x()  # after the last one
+    assert window.adjustments == {}  # nothing kept before it is let go
+    _mouse(head, QtCore.QEvent.Type.MouseButtonRelease, beyond, NONE, LEFT)
+    _flush()
+    assert window.moving is None and window._drop_line is None and not block.property("fm_moving")
+    assert window.block_names() == ["module_m3", "module_m5", "module_m1"]
+    # Again, and Escape: where it was, nothing more kept
+    _mouse(head, QtCore.QEvent.Type.MouseButtonPress, start, LEFT, LEFT)
+    _mouse(head, QtCore.QEvent.Type.MouseMove, QtCore.QPoint(start.x() - 200, start.y()), LEFT, NONE)
+    window._escape.activated.emit()
+    _mouse(head, QtCore.QEvent.Type.MouseButtonRelease, QtCore.QPoint(start.x() - 200, start.y()), NONE, LEFT)
+    assert window.moving is None and window.block_names() == ["module_m3", "module_m5", "module_m1"]
+
+
+def test_a_block_moved_ends_with_its_button_and_where_it_was_once_the_window_is_left_or_hidden(blocked):
+    window = _fill(blocked)
+    block = window.block_of("module_m1")
+    head = block.header
+    start = QtCore.QPoint(20, head.height() // 2)
+    far = QtCore.QPoint(start.x() + 600, start.y())
+    press, move, release = (QtCore.QEvent.Type.MouseButtonPress, QtCore.QEvent.Type.MouseMove,
+                            QtCore.QEvent.Type.MouseButtonRelease)
+
+    def drag():
+        _mouse(head, press, start, LEFT, LEFT)
+        _mouse(head, move, QtCore.QPoint(start.x() + 30, start.y()), LEFT, NONE)
+        _mouse(head, move, far, LEFT, NONE)
+        assert window.moving is block
+    drag()
+    _mouse(head, release, far, LEFT, QtCore.Qt.MouseButton.RightButton)  # another button let go: still moving
+    assert window.moving is block and window._drop_line is not None
+    other = QtWidgets.QWidget()  # Alt+Tab: its button will be let go elsewhere
+    other.show()
+    other.activateWindow()
+    _flush()
+    if window.moving is block:  # a platform with no activation (offscreen): as Qt says it there
+        QtWidgets.QApplication.sendEvent(window, QtCore.QEvent(QtCore.QEvent.Type.ActivationChange))
+    assert window.moving is None and window._drop_line is None and not block.property("fm_moving")
+    _mouse(head, release, far, NONE, LEFT)
+    assert window.block_names() == ["module_m1", "module_m3", "module_m5"] and window.adjustments == {}
+    other.close()
+    other.deleteLater()
+    window.activateWindow()
+    _flush()
+    drag()
+    window.hide()  # closed, minimised: where it was
+    assert window.moving is None and window.block_names() == ["module_m1", "module_m3", "module_m5"]
+    window.show()
+
+
+def test_the_menu_of_a_block_gone_meanwhile_does_nothing(blocked):
+    window = _fill(blocked)
+    actions = {action.objectName(): action for action in window.menu_of(window.block_of("module_m1")).actions()}
+    for key in ("module_m1", "module_m2"):  # its duo leaves the window while its menu is open
+        blocked.pages[key] = window.take(key)
+    _flush()
+    for name in ("move_right", "wider", "back"):
+        actions["action_panels_window_" + name].trigger()
+    assert window.block_names() == ["module_m3", "module_m5"] and window.adjustments == {}
+
+
+def test_the_half_above_is_as_high_as_its_panel_needs_not_as_what_its_lists_were_offered(blocked):
+    page = blocked.pages["module_m1"]
+    QtWidgets.QVBoxLayout(page).addWidget(QtWidgets.QWidget())
+    page.layout().itemAt(0).widget().setMinimumHeight(500)  # its list, given the whole height alone in its block
+    page.natural_height = lambda: 150  # ModuleTab: what it needs, nothing offered to its lists
+    window = _fill(blocked)
+    upper = window.block_of("module_m1").upper
+    assert upper.maximumHeight() == max(upper.minimumSizeHint().height(), 150 + upper.header.sizeHint().height() + 2)
+    assert upper.maximumHeight() < 500
+
+
+def test_the_handle_between_two_blocks_keeps_their_widths_and_reset_puts_back_the_automatic_layout(blocked):
+    window = _fill(blocked)
+    said = []
+    window.adjusted.connect(lambda: said.append(True))
+    first = window.block_of("module_m1")
+    window.splitter.moveSplitter(first.width(), 1)  # clicked, not dragged: nothing set
+    assert "widths" not in window.adjustments and not said
+    window.splitter.moveSplitter(first.width() + 120, 1)  # the user drags the handle between the first two
+    _flush()
+    widths, second = window.adjustments["widths"], window.block_of("module_m3")
+    shown = [first.width(), second.width()]
+    # The two blocks the handle moved, as the user left them; not the third, whose width the room gives it
+    assert set(widths) == {"module_m1", "module_m3"} and said and [widths["module_m1"], widths["module_m3"]] == shown
+    window.fit_soon()  # given again (a title cut again, the zones laid out again): the handle stays where let go
+    _flush()
+    assert [first.width(), second.width()] == shown
+    window.resize(1700, 700)
+    _flush()
+    assert [first.width(), second.width()] == shown  # kept: the automatic one takes what the window gains
+    window.set_adjustments(dict(window.adjustments, blocks=["module_m5"]), by_user=True)
+    assert window.block_names()[0] == "module_m5"
+    reset = next(action for action in window.menu_of(first).actions()
+                 if action.objectName() == "action_panels_window_reset_layout")
+    assert reset.isEnabled() and reset.text() == "Reset the layout of the window"
+    reset.trigger()
+    _flush()
+    assert window.adjustments == {} and window.block_names() == ["module_m1", "module_m3", "module_m5"]
+
+
+def test_a_width_set_on_a_wide_window_gives_way_in_a_narrow_one_and_comes_back(blocked):
+    """Review of 19/12/2026: a handle dragged by a pixel in a window of 1800 px kept the widths the room gave both
+    blocks, and held them 1566 px wide in a window of 1000. The widths the handle gave are kept, and give way, down
+    to what each block needs, when the window is narrower than the blocks ask."""
+    window = _fill(blocked, width=1800)
+    first = window.block_of("module_m1")
+    window.splitter.moveSplitter(first.width() + 1, 1)
+    _flush()
+    set_width = window.adjustments["widths"]["module_m1"]
+    assert set(window.adjustments["widths"]) == {"module_m1", "module_m3"}
+    for key in ("module_m3", "module_m5"):  # what the others need: the room left is short of the width set
+        window.block_of(key).setMinimumWidth(300)
+    window.resize(1000, 700)
+    _flush()
+    room = window.columns_scroll.viewport().width()
+    assert window.splitter.width() == room  # filled, no scrolling
+    assert window.block_of("module_m1").minimumSizeHint().width() <= first.width() < set_width
+    window.resize(1800, 700)
+    _flush()
+    assert first.width() == set_width  # wide again: the width set
+
+
+def test_what_the_user_set_of_the_blocks_is_read_with_the_layout(blocked):
+    window = _fill(blocked)
+    window.set_adjustments({"blocks": ["module_m5", "module_m3"], "widths": {"module_m3": 700}})
+    _flush()
+    assert window.block_names() == ["module_m5", "module_m3", "module_m1"]
+    assert window.block_of("module_m3").width() == 700
+
+
+# --- the band of each block ----------------------------------------------------------------------------------------
+
+def test_the_band_of_each_block_says_its_duo_grey_at_rest_yellow_chosen_blue_filtered(blocked, words):
+    window = _fill(blocked)
+    criteria = blocked.criteria
+    _said(window)
+    bands = {key: window.block_of(key).band for key in ("module_m1", "module_m3", "module_m5")}
+    assert all(band.isVisible() and band.state == words.REST for band in bands.values())  # shown at rest here
+    assert ("figures", ("module_m1", "module_m2"), True) in criteria.asked  # what the duo keeps, of its panels alone
+    criteria.found = {"module_m2": [types.SimpleNamespace(row_id="m2.w1", text="Type = road")]}
+    criteria.kept = {"module_m2": words.Said(words.CHOSEN, (words.Counted("L", "roads", "3", "10"),), waiting=True)}
+    _said(window)
+    assert bands["module_m1"].state == words.CHOSEN
+    assert bands["module_m1"].criteria()[0] == ("module_m2", "m2.w1", "Type = road")
+    criteria.kept = {"module_m4": words.Said(words.KEPT, (words.Counted("P", "parks", "3", "10"),), filtered=True)}
+    _said(window)
+    assert bands["module_m3"].state == words.KEPT and bands["module_m3"].filtered
+    block = window.block_of("module_m1")
+    least = block.minimumSizeHint().width()
+    criteria.found = {"module_m2": [types.SimpleNamespace(row_id="m2.w{}".format(index), text="Type = road " * 3)
+                                    for index in range(12)]}
+    _said(window)
+    assert block.minimumSizeHint().width() == least  # its chips fit the block: they never hold it wider
+    bands["module_m3"]._on_link()  # its link says « Unfilter »: the layers of its duo
+    assert ("unfilter", ("module_m3", "module_m4"), True) in criteria.asked
+    bands["module_m1"].dropped.emit("module_m2", "m2.w1")
+    bands["module_m5"].cleared.emit()
+    assert ("drop", "module_m2", "m2.w1") in criteria.asked
+    assert ("clear", "module_m5", ("module_m5",)) in criteria.asked
+
+
+def test_the_band_of_a_block_says_and_takes_back_its_own_panels_never_those_of_another_block(blocked, words):
+    """Two blocks, places + roads and trees + parks (review of 19/12/2026): a choice that waits in the first, then its
+    filter, leave the band of the second at rest; « Unfilter » and « Clear » of the second touch its panels alone."""
+    window = _fill(blocked)
+    criteria = blocked.criteria
+    places, trees = window.block_of("module_m1").band, window.block_of("module_m3").band
+    criteria.found = {"module_m2": [types.SimpleNamespace(row_id="m2.w1", text="Type = road")]}
+    criteria.kept = {"module_m2": words.Said(words.CHOSEN, (words.Counted("L", "roads", "3", "10"),), waiting=True)}
+    _said(window)
+    assert places.state == words.CHOSEN and places.criteria() == [("module_m2", "m2.w1", "Type = road")]
+    assert trees.state == words.REST and trees.criteria() == []
+    criteria.found = {}
+    criteria.kept = {"module_m2": words.Said(words.KEPT, (words.Counted("L", "roads", "3", "10"),), filtered=True)}
+    _said(window)
+    assert places.state == words.KEPT and places.filtered
+    assert trees.state == words.REST and not trees.filtered
+    criteria.asked.clear()
+    trees._on_link()  # its link says « Clear », its own choices: those of the other block stay
+    trees._unfilter()  # once its own layers hold a filter, « Unfilter » removes theirs alone
+    assert criteria.asked == [("clear", "module_m3", ("module_m3", "module_m4")),
+                              ("unfilter", ("module_m3", "module_m4"), True)]
+
+
+def test_the_band_of_a_block_has_the_relation_of_its_duo_and_what_is_set_there_is_in_the_next_filter(blocked):
+    """The relation and the distance of the spatial filter of a duo, on a line of the band of its block as in the
+    dock; a distance just set there is written before the Filter of the window runs (ModulesController.act does the
+    same for the band of the dock)."""
+    window = _fill(blocked)
+    criteria, events = blocked.criteria, []
+    spatial = dict(id="m2.w9", kind="spatial", on=True,
+                   settings=dict(geometric_predicates=["intersects"], buffer_value=25.0))
+    criteria.relation = lambda keys, propose=True: ("module_m2", spatial) if "module_m2" in keys else None
+    criteria.set_relation = lambda *args: events.append(("written",) + args)
+    window.dock._fm_modules.run = lambda module_id, command: events.append(("run", module_id, command))
+    _said(window)
+    band = window.block_of("module_m1").band
+    assert band.holds_relation() and not window.block_of("module_m3").band.holds_relation()
+    band._distance.setValue(40.0)  # its arrows: written once let go, or before Filter
+    assert events == []
+    window.zones.run("module_m1", "filter")
+    assert events == [("written", "module_m2", "m2.w9", None, 40.0, True), ("run", "m1", "filter")]
+
+
+def test_the_line_of_the_relation_of_a_band_is_never_crushed_the_block_stops_there(blocked):
+    """Review of 19/12/2026: its chips fit any width, so the band gave the block no width of its own, and its line of
+    the relation and the distance was crushed in a narrow block. The block keeps that line whole."""
+    window = _fill(blocked)
+    spatial = dict(id="m2.w9", kind="spatial", on=True,
+                   settings=dict(geometric_predicates=["intersects"], buffer_value=25.0))
+    blocked.criteria.relation = lambda keys, propose=True: ("module_m2", spatial) if "module_m2" in keys else None
+    blocked.criteria.set_relation = lambda *args: True
+    _said(window)
+    block, other = window.block_of("module_m1"), window.block_of("module_m3")
+    line = block.band.form().parentWidget()
+    assert block.band.holds_relation() and line.isVisible()
+    assert block.band.minimumWidth() > line.minimumSizeHint().width() and other.band.minimumWidth() == 1
+    window.resize(600, 700)
+    _flush()
+    assert block.width() >= block.band.minimumWidth() and line.width() >= line.minimumSizeHint().width()
+    blocked.criteria.relation = lambda keys, propose=True: None
+    _said(window)
+    assert block.band.minimumWidth() == 1  # no line: its chips fit any width again
+
+
+def test_the_controller_of_the_panels_says_the_bands_of_the_window_with_that_of_the_dock(blocked):
+    controller = importlib.import_module(PKG + ".ui.controllers.modules_controller").ModulesController
+    told = []
+    window = types.SimpleNamespace(bands=lambda: [(["module_m1"], "band")])
+    view = types.SimpleNamespace(update_criteria=lambda: told.append("dock"), say_bands=told.append)
+    fake = types.SimpleNamespace(_view=view, _closed=False, _loading=False, _read_once=None, modules=lambda: [],
+                                 _dock=types.SimpleNamespace(_fm_panels=types.SimpleNamespace(_panels_window=window)))
+    fake.say_window_bands = controller.say_window_bands.__get__(fake)
+    controller._say_criteria(fake)
+    assert told == ["dock", [(["module_m1"], "band")]]
+    fake._dock = types.SimpleNamespace()  # no window yet
+    controller._say_criteria(fake)
+    fake._loading = True  # a project read: neither
+    controller._say_criteria(fake)
+    fake.say_window_bands()
+    assert told == ["dock", [(["module_m1"], "band")], "dock"]
+
+
+def test_a_hidden_window_hands_no_band_and_none_is_said_without_a_controller(blocked):
+    window = _fill(blocked)
+    assert [keys for keys, _band in window.bands()] == [["module_m1", "module_m2"], ["module_m3", "module_m4"],
+                                                         ["module_m5"]]
+    window.hide()
+    assert window.bands() == []
+    window.show()
+    blocked.criteria.asked.clear()
+    window.dock._fm_modules = None  # the plugin ends
+    _said(window)
+    assert blocked.criteria.asked == []
+
+
+def test_the_bands_are_said_once_after_panels_that_come_together_and_not_while_minimized(blocked):
+    """Review of 19/12/2026: each panel that came or went said every band, the project read again each time; and the
+    bands were read twice a second with the window minimized."""
+    window, criteria, modules = blocked.window, blocked.criteria, blocked.window.dock._fm_modules
+    window.resize(1500, 700)
+    window.show()
+    _flush()
+    modules.read.clear()
+    criteria.asked.clear()
+    for key in ("module_m4", "module_m2", "module_m5", "module_m1", "module_m3"):  # « All to the window »
+        window.add(key, blocked.pages[key])
+    _flush()
+    assert modules.read == ["project"]
+    assert [entry[1] for entry in criteria.asked if entry[0] == "figures"] == [
+        ("module_m1", "module_m2"), ("module_m3", "module_m4"), ("module_m5",)]
+    window.showMinimized()
+    _flush()
+    criteria.asked.clear()
+    assert window.bands() == []
+    _said(window)
+    assert criteria.asked == []
+    window.showNormal()
+    _flush()
+    assert len([entry for entry in criteria.asked if entry[0] == "figures"]) == 3  # said again, once shown
+
+
+# --- review of 19/12/2026, the simple points ------------------------------------------------------------------------
+
+def test_wider_and_narrower_are_greyed_where_they_would_change_nothing(blocked):
+    window = blocked.window
+    window.add("module_m5", blocked.pages["module_m5"])
+    window.resize(1500, 700)
+    window.show()
+    _flush()
+
+    def able(block):
+        actions = {action.objectName(): action for action in window.menu_of(block).actions()}
+        return [actions["action_panels_window_" + name].isEnabled() for name in ("wider", "narrower")]
+    alone = window.block_of("module_m5")
+    assert able(alone) == [False, False]  # a block alone: the window fills it whatever its width
+    window.widen_block(alone, 40)  # nor its keys: no width set that would show later, unasked
+    assert "widths" not in window.adjustments
+    for key in ("module_m1", "module_m2", "module_m3", "module_m4"):
+        window.add(key, blocked.pages[key])
+    _flush()
+    assert able(alone) == [True, True]
+    alone.setMinimumWidth(320)
+    window.set_adjustments({"widths": {"module_m5": 320}})  # set down to what it needs: narrower changes nothing
+    _flush()
+    assert alone.width() == 320 and able(alone) == [True, False]
+
+
+def test_a_block_back_from_the_dock_finds_the_place_the_user_gave_it(blocked):
+    window = _fill(blocked)
+    window.set_adjustments({"blocks": ["module_m5", "module_m1", "module_m3"]}, by_user=True)
+    for key in ("module_m1", "module_m2"):  # the duo back in the dock
+        window.take(key)
+    _flush()
+    window.move_block(window.block_of("module_m3"), -1)
+    assert window.block_names() == ["module_m3", "module_m5"]
+    assert window.adjustments["blocks"] == ["module_m3", "module_m5", "module_m1"]
+    for key in ("module_m1", "module_m2"):
+        window.add(key, blocked.pages[key])
+    _flush()
+    assert window.block_names() == ["module_m3", "module_m5", "module_m1"]
+
+
+def test_any_filter_writes_first_what_was_just_set_in_the_band_of_a_block_and_a_band_that_goes_too(blocked):
+    """Review of 19/12/2026: only the Filter of the window wrote the distance just set in the band of a block; F5,
+    the Filter of a page or of the bar of the dock left it out (ModulesController.act wrote that of the dock)."""
+    window = _fill(blocked)
+    criteria, events = blocked.criteria, []
+    spatial = dict(id="m2.w9", kind="spatial", on=True,
+                   settings=dict(geometric_predicates=["intersects"], buffer_value=25.0))
+    criteria.relation = lambda keys, propose=True: ("module_m2", spatial) if "module_m2" in keys else None
+    where = []  # the panel of the band still in the window when it is written: never in the middle of its move
+    criteria.set_relation = lambda *args: events.append(("written",) + args) or where.append(
+        window.column("module_m1") is not None)
+    _said(window)
+    band = window.block_of("module_m1").band
+    band._distance.setValue(40.0)
+    controller = importlib.import_module(PKG + ".ui.controllers.modules_controller").ModulesController
+    fake = types.SimpleNamespace(_view=types.SimpleNamespace(band=None),
+                                 _dock=types.SimpleNamespace(_fm_panels=types.SimpleNamespace(_panels_window=window)),
+                                 _duos=types.SimpleNamespace(act=lambda module_id, command: events.append(
+                                     ("act", module_id, command))))
+    fake._tell_window = controller._tell_window.__get__(fake)
+    controller.act(fake, "m3", "filter")  # F5, with the panel of another block open
+    assert events == [("written", "module_m2", "m2.w9", None, 40.0, True), ("act", "m3", "filter")]
+    events.clear()
+    band._distance.setValue(60.0)
+    window.take("module_m1")  # its block goes, the band with it
+    assert events == [("written", "module_m2", "m2.w9", None, 60.0, True)] and where == [True, True]
+
+
+def test_the_blocks_follow_a_duo_undone_once_the_panels_changed(blocked):
+    """Review of 19/12/2026: only the saying of the bands made the blocks follow the duos, twice a second and never
+    during a pass."""
+    window = _fill(blocked)
+    blocked.sections._mates = {}
+    controller = importlib.import_module(PKG + ".ui.controllers.modules_controller").ModulesController
+    fake = types.SimpleNamespace(
+        _dock=types.SimpleNamespace(_fm_layout_editor=None,
+                                    _fm_panels=types.SimpleNamespace(_panels_window=window)),
+        _drawing=False, _sync_modules=lambda modules: None, _inline=types.SimpleNamespace(refresh=lambda: None),
+        twins=types.SimpleNamespace(changed=lambda: None))
+    fake._tell_window = controller._tell_window.__get__(fake)
+    blocked.criteria.asked.clear()
+    controller._sync(fake, [])
+    assert len(window.block_names()) == 3  # once the change is over
+    _flush()
+    assert window.block_names() == ["module_m1", "module_m3", "module_m5", "module_m2", "module_m4"]
+    assert [entry[1] for entry in blocked.criteria.asked if entry[0] == "figures"] == [
+        ("module_m1",), ("module_m3",), ("module_m5",), ("module_m2",), ("module_m4",)]  # their bands said at once
+
+
+def test_a_block_asked_for_moved_or_sized_is_scrolled_to_and_its_title_keeps_the_arrows(blocked):
+    window = _fill(blocked, width=800)
+    for key in ("module_m1", "module_m3", "module_m5"):
+        window.block_of(key).setMinimumWidth(500)
+    window.fit_soon()
+    _flush()
+    bar = window.columns_scroll.horizontalScrollBar()
+    assert bar.maximum() > 0 and bar.value() == 0
+    window.open("module_m5")
+    _flush()
+    assert bar.value() == bar.maximum()
+    head = window.block_of("module_m1").header
+    assert head.focusPolicy() == QtCore.Qt.FocusPolicy.ClickFocus  # not a stop of Tab
+    bar.setValue(0)
+    _key(head, QtCore.Qt.Key.Key_Right, QtCore.Qt.KeyboardModifier.NoModifier)
+    assert bar.value() == 0  # Left and Right alone on a title: the blocks do not scroll under it
+    _key(head, QtCore.Qt.Key.Key_Right, QtCore.Qt.KeyboardModifier.AltModifier)
+    _flush()
+    assert window.block_names()[1] == "module_m1" and bar.value() > 0  # moved, and in view
+
+
+def test_a_block_asks_the_width_of_its_wider_half_its_menu_is_one_of_the_plugin(blocked):
+    words = importlib.import_module(PKG + ".core.modules.panels_window")
+    for key in ("module_m3", "module_m4"):  # two tiles each: not four side by side
+        blocked.pages[key]._rows = {"w1": {"kind": "chart"}, "w2": {"kind": "summary"}}
+    window = _fill(blocked)
+    assert window.block_of("module_m3").want() == words.WANTS[words.TILES]
+    assert words.BLOCK_LIMITS[0] == words.TILE_WIDTH  # in zones, never narrower than a tile
+    block = window.block_of("module_m3")
+    block.lower.setMaximumHeight(50)  # held as the half above of another block before
+    block.fit_heights()
+    assert block.lower.maximumHeight() == window.block_of("module_m5").upper.maximumHeight()
+    window.block_menu(block, QtCore.QPoint(5, 5))
+    menu = window.zones.findChild(QtWidgets.QMenu, "menu_panels_window_block")
+    looks = importlib.import_module(PKG + ".ui.widgets.bubble_menu")
+    assert menu is not None and looks.look_of(menu) is not None  # its parent and its bubble, as those of its tiles
+    menu.close()
+
+
+# --- review of 20/12/2026 -------------------------------------------------------------------------------------------
+
+def test_narrower_starts_from_the_width_a_block_gave_way_to_on_a_smaller_screen(blocked):
+    """A width set on a wide screen gives way on a smaller one: « Narrower » from there, not from the width set, else
+    it was greyed, and its keys did nothing for a dozen presses."""
+    window = _fill(blocked, width=1000)
+    first = window.block_of("module_m1")
+    window.set_adjustments({"widths": {"module_m1": 1200}})
+    _flush()
+    shown = first.width()
+    assert shown < 1200
+    actions = {action.objectName(): action for action in window.menu_of(first).actions()}
+    assert actions["action_panels_window_narrower"].isEnabled()
+    window.widen_block(first, -40)
+    _flush()
+    assert window.adjustments["widths"]["module_m1"] == shown - 40 and abs(first.width() - (shown - 40)) <= 1
+
+
+def test_a_distance_just_set_is_written_when_its_block_holds_another_duo(blocked):
+    """The block of a duo undone keeps its name (its panel above): what was just set in its band, the relation of
+    the panel that leaves it, is written before the band says another one."""
+    window = _fill(blocked)
+    events = []
+    spatial = dict(id="m2.w9", kind="spatial", on=True,
+                   settings=dict(geometric_predicates=["intersects"], buffer_value=25.0))
+    blocked.criteria.relation = lambda keys, propose=True: ("module_m2", spatial) if "module_m2" in keys else None
+    blocked.criteria.set_relation = lambda *args: events.append(args)
+    _said(window)
+    window.block_of("module_m1").band._distance.setValue(40.0)
+    blocked.sections._mates = {}
+    window.follow_panels()
+    _flush()
+    assert window.block_of("module_m1").pair() == ("module_m1", "")
+    assert events == [("module_m2", "m2.w9", None, 40.0, True)]
+
+
+def test_no_band_is_read_under_the_map_of_the_relations(blocked):
+    window = _fill(blocked)
+    window.show_tab("relations")
+    assert window.bands() == []
+    blocked.criteria.asked.clear()
+    window.show_tab("dashboard")
+    _flush()
+    assert len([entry for entry in blocked.criteria.asked if entry[0] == "figures"]) == 3  # said again, in view
+
+
+def test_a_width_or_a_place_of_a_block_leaves_the_zones_as_they_are(blocked):
+    window = _fill(blocked)
+    told = []
+    window.zones.adjusted = lambda rows=None: told.append(rows)
+    window.set_adjustments({"widths": {"module_m1": 400}})
+    window.set_adjustments({"widths": {"module_m1": 400}, "blocks": ["module_m5"]})
+    assert told == [] and window.block_names()[0] == "module_m5"
+    window.set_adjustments({"widths": {"module_m1": 400}, "blocks": ["module_m5"], "order": ["m1.w1"]})
+    assert told == [None]
+    del window.zones.adjusted
