@@ -4,6 +4,13 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The session of a duo, after its review: "Change to" greys a type another widget of the panel filters already, and
+  says a refusal in words; the new widget reads the layer found by its name, keeps a name the user wrote, and leaves
+  the lists of its card when it would enter or leave them. Only the tabs of the duo being edited wait for its session;
+  the chain says the session as soon as it begins and ends. The arrows of a grip keep the height once they rest, one
+  step of Undo, without reading the layers again; Tab no longer stops on the grip. Deleting a half says the session
+  ended and kept its changes; Discard gives back the link an agent undid meanwhile; a widget whose settings could not
+  be kept stays in its half.
 - Two custom panels of one title in one stack (made by « + », by the agent or by hand, or read with the project) say
   it at their top, « Two “Aménités” panels at the top. Merge them? », with Keep both and Merge; the menu of each
   offers « Merge with “Aménités” » as long as the other stands. Merge keeps the older panel (or the one whose menu
