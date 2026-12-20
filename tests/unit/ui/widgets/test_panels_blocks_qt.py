@@ -32,20 +32,22 @@ class _Rail:
 
 
 class FakeCriteria:
-    """What the band of the dock reads (PanelCriteria), as the window asks it."""
+    """What the band of the dock reads (PanelCriteria), as the window asks it: what the layers of each panel keep
+    (``kept``), said of the panels asked alone (``only``, a block), or of every one, those asked first (the dock)."""
 
     def __init__(self, words):
         self.words = words
         self.found = {}
-        self.said = words.Said()
+        self.kept = {}
         self.asked = []
 
     def every(self):
         return self.found
 
-    def figures(self, keys):
-        self.asked.append(("figures", tuple(keys)))
-        return self.said
+    def figures(self, keys, only=False):
+        self.asked.append(("figures", tuple(keys), only))
+        told = [self.kept[key] for key in (keys if only else dict.fromkeys((*keys, *self.kept))) if key in self.kept]
+        return told[0] if told else self.words.Said()
 
     def is_busy(self):
         return False
@@ -53,17 +55,17 @@ class FakeCriteria:
     def title(self, key):
         return TITLES.get(key, key)
 
-    def unfilter(self, keys):
-        self.asked.append(("unfilter", tuple(keys)))
+    def unfilter(self, keys, only=False):
+        self.asked.append(("unfilter", tuple(keys), only))
 
-    def unfilter_layer(self, keys, layer_id):
-        self.asked.append(("unfilter_layer", tuple(keys), layer_id))
+    def unfilter_layer(self, keys, layer_id, only=False):
+        self.asked.append(("unfilter_layer", tuple(keys), layer_id, only))
 
     def drop(self, key, row_id):
         self.asked.append(("drop", key, row_id))
 
-    def clear(self, key):
-        self.asked.append(("clear", key))
+    def clear(self, key, among=None):
+        self.asked.append(("clear", key, None if among is None else tuple(among)))
 
 
 @pytest.fixture
@@ -371,13 +373,13 @@ def test_the_band_of_each_block_says_its_duo_grey_at_rest_yellow_chosen_blue_fil
     window.say_bands()
     bands = {key: window.block_of(key).band for key in ("module_m1", "module_m3", "module_m5")}
     assert all(band.isVisible() and band.state == words.REST for band in bands.values())  # shown at rest here
-    assert ("figures", ("module_m1", "module_m2")) in criteria.asked  # what the duo keeps, read for its keys
+    assert ("figures", ("module_m1", "module_m2"), True) in criteria.asked  # what the duo keeps, of its panels alone
     criteria.found = {"module_m2": [types.SimpleNamespace(row_id="m2.w1", text="Type = road")]}
-    criteria.said = words.Said(words.CHOSEN, (words.Counted("L", "roads", "3", "10"),), waiting=True)
+    criteria.kept = {"module_m2": words.Said(words.CHOSEN, (words.Counted("L", "roads", "3", "10"),), waiting=True)}
     window.say_bands()
     assert bands["module_m1"].state == words.CHOSEN
     assert bands["module_m1"].criteria()[0] == ("module_m2", "m2.w1", "Type = road")
-    criteria.said = words.Said(words.KEPT, (words.Counted("L", "roads", "3", "10"),), filtered=True)
+    criteria.kept = {"module_m4": words.Said(words.KEPT, (words.Counted("P", "parks", "3", "10"),), filtered=True)}
     window.say_bands()
     assert bands["module_m3"].state == words.KEPT and bands["module_m3"].filtered
     block = window.block_of("module_m1")
@@ -387,10 +389,34 @@ def test_the_band_of_each_block_says_its_duo_grey_at_rest_yellow_chosen_blue_fil
     window.say_bands()
     assert block.minimumSizeHint().width() == least  # its chips fit the block: they never hold it wider
     bands["module_m3"]._on_link()  # its link says « Unfilter »: the layers of its duo
-    assert ("unfilter", ("module_m3", "module_m4")) in criteria.asked
+    assert ("unfilter", ("module_m3", "module_m4"), True) in criteria.asked
     bands["module_m1"].dropped.emit("module_m2", "m2.w1")
     bands["module_m5"].cleared.emit()
-    assert ("drop", "module_m2", "m2.w1") in criteria.asked and ("clear", "module_m5") in criteria.asked
+    assert ("drop", "module_m2", "m2.w1") in criteria.asked
+    assert ("clear", "module_m5", ("module_m5",)) in criteria.asked
+
+
+def test_the_band_of_a_block_says_and_takes_back_its_own_panels_never_those_of_another_block(blocked, words):
+    """Two blocks, places + roads and trees + parks (review of 19/12/2026): a choice that waits in the first, then its
+    filter, leave the band of the second at rest; « Unfilter » and « Clear » of the second touch its panels alone."""
+    window = _fill(blocked)
+    criteria = blocked.criteria
+    places, trees = window.block_of("module_m1").band, window.block_of("module_m3").band
+    criteria.found = {"module_m2": [types.SimpleNamespace(row_id="m2.w1", text="Type = road")]}
+    criteria.kept = {"module_m2": words.Said(words.CHOSEN, (words.Counted("L", "roads", "3", "10"),), waiting=True)}
+    window.say_bands()
+    assert places.state == words.CHOSEN and places.criteria() == [("module_m2", "m2.w1", "Type = road")]
+    assert trees.state == words.REST and trees.criteria() == []
+    criteria.found = {}
+    criteria.kept = {"module_m2": words.Said(words.KEPT, (words.Counted("L", "roads", "3", "10"),), filtered=True)}
+    window.say_bands()
+    assert places.state == words.KEPT and places.filtered
+    assert trees.state == words.REST and not trees.filtered
+    criteria.asked.clear()
+    trees._on_link()  # its link says « Clear », its own choices: those of the other block stay
+    trees._unfilter()  # once its own layers hold a filter, « Unfilter » removes theirs alone
+    assert criteria.asked == [("clear", "module_m3", ("module_m3", "module_m4")),
+                              ("unfilter", ("module_m3", "module_m4"), True)]
 
 
 def test_the_band_of_a_block_has_the_relation_of_its_duo_and_what_is_set_there_is_in_the_next_filter(blocked):

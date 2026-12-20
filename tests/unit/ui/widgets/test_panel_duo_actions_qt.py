@@ -536,6 +536,44 @@ def test_a_filtered_layer_that_is_not_counted_is_unfiltered_by_the_link_too(duo,
     assert said.layers == () and said.filtered and told.filtered(KEYS) == ["L"]
 
 
+def test_a_block_of_the_panels_window_reads_and_takes_back_its_own_panels_alone(duo, told, places, monkeypatch):
+    """The band of a block of the panels window (``only``, review of 19/12/2026): what waits and what is kept by the
+    other panels, on their own layers, is not said there; its « Unfilter » and « Clear » touch its panels alone. The
+    band of the dock still says every panel: one choice for all of them."""
+    from core.modules.band_words import sentence
+    roads = Layer("roads", 80, key="R", path=places.path)
+    monkeypatch.setattr(duo.ctrl._project, "mapLayer", {"L": places, "R": roads}.get, raising=False)
+    modules = duo.ctrl.modules()
+    modules = [dict(module, rows=[dict(row, layer_id="R") for row in module["rows"]]) if module["id"] == "m2"
+               else module for module in modules]
+    duo.ctrl.save(model.with_module(modules, model.copy_module(modules, "m1", "Third")))
+    places.chosen = 36
+    choose(duo, "m1", 3)
+    assert _said(told, ["module_m2"]) == "36 of 300 places chosen"
+    alone = told.figures(["module_m2"], only=True)
+    assert sentence(alone) == "" and not alone.waiting and not alone.filtered
+    assert told.figures(["module_m1"], only=True).waiting
+    places.filter('"type" = 1', 36)
+    _applied(duo, "L")
+    assert told.filtered(["module_m2"]) == ["L"] and told.filtered(["module_m2"], only=True) == []
+    assert not told.figures(["module_m2"], only=True).filtered and told.figures(["module_m1"], only=True).filtered
+    asked = []
+    monkeypatch.setattr(duo.ctrl._dock, "_unfilter_menu", types.SimpleNamespace(unfilter=asked.append), raising=False)
+    told.unfilter(["module_m2"], only=True)
+    told.unfilter_layer(["module_m2"], "L", only=True)
+    assert asked == []
+    told.unfilter(["module_m1"], only=True)
+    assert asked == [["L"]]
+    reset = []
+    monkeypatch.setattr(duo.ctrl, "act", lambda name, command: reset.append((name, command)))
+    monkeypatch.setattr(told, "every", lambda: {"module_m1": [1], "module_m2": [], "module_m3": [1]})
+    told.clear("module_m2", among=["module_m2"])
+    assert reset == [("m2", "reset")]
+    reset.clear()
+    told.clear("module_m2")  # the band of the dock: the others that choose too (the mate of m2 is reset with it)
+    assert reset == [("m2", "reset"), ("m3", "reset")]
+
+
 def test_a_choice_made_over_a_filter_keeps_the_link_that_removes_it(duo, told, places):
     """« Clear » while nothing is filtered: with a filter in place the link unfilters, whatever waits over it."""
     places.filter('"type" = 1', 57)

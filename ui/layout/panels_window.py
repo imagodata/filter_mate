@@ -1295,10 +1295,10 @@ class PanelsWindow(QWidget):
             criteria.drop(key, widget)
 
     def clear_criteria(self, keys: Sequence[str]) -> None:
-        """« Clear » of a band: every choice of the panels taken back, as from the band of the dock."""
+        """« Clear » of the band of a block: every choice of its panels taken back, those of the others kept."""
         criteria = self._criteria()
         if criteria is not None and keys:
-            criteria.clear(keys[0])
+            criteria.clear(keys[0], among=keys)
 
     # --- the widths of the columns of before -------------------------------------------
 

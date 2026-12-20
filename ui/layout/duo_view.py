@@ -39,12 +39,13 @@ def _tr(text: str) -> str:
     return QCoreApplication.translate("DockChrome", text)
 
 
-def _band_said(criteria: Any, keys: List[str], found: Dict[str, list]) -> Tuple[list, Any]:
+def _band_said(criteria: Any, keys: List[str], found: Dict[str, list], only: bool = False) -> Tuple[list, Any]:
     """What a band says of the panels ``keys``: their criteria, then those of the other panels with the name of their
-    panel, and what they keep (``PanelCriteria.figures``): the band of the dock and those of the panels window."""
+    panel, and what they keep (``PanelCriteria.figures``): the band of the dock. ``only``: theirs alone, and what they
+    keep of their own layers (a block of the panels window: never the state of another block)."""
     said = [(key, criterion.row_id, criterion.text, "" if key in keys else criteria.title(key))
-            for key in dict.fromkeys((*keys, *found)) for criterion in found.get(key, ())]
-    return said, criteria.figures(keys)
+            for key in (keys if only else dict.fromkeys((*keys, *found))) for criterion in found.get(key, ())]
+    return said, criteria.figures(keys, only=True) if only else criteria.figures(keys)
 
 
 class DuoView(QObject):
@@ -634,16 +635,18 @@ class DuoView(QObject):
 
     def say_bands(self, bands: List[Tuple[List[str], Any]]) -> None:
         """The band of each duo of the panels window, ``(its panels, its band)`` (``PanelsWindow.bands``), said and set
-        here as that of the dock, at the same time: a duo that goes from one to the other says the same. Seen at rest
-        too, grey: the window has the room."""
+        here as that of the dock, at the same time. Each says its block alone: its choices, what its layers keep, and
+        its « Unfilter » and « Clear » take back theirs, never those of another block (``only``). Seen at rest too,
+        grey: the window has the room."""
         if self.criteria is None or not bands:
             return
         criteria, found = self.criteria, self._criteria()
         busy, relation = criteria.is_busy(), getattr(criteria, "relation", None)
         for keys, band in bands:
-            said, figures = _band_said(criteria, keys, found)
-            band.set_unfilter(lambda chosen=tuple(keys): criteria.unfilter(list(chosen)),
-                              lambda layer_id, chosen=tuple(keys): criteria.unfilter_layer(list(chosen), layer_id))
+            said, figures = _band_said(criteria, keys, found, only=True)
+            band.set_unfilter(lambda chosen=tuple(keys): criteria.unfilter(list(chosen), only=True),
+                              lambda layer_id, chosen=tuple(keys): criteria.unfilter_layer(list(chosen), layer_id,
+                                                                                         only=True))
             if relation is not None and hasattr(band, "set_relation"):  # its spatial filter, as in ``_say_criteria``
                 offer = bool(said) or bool(getattr(figures, "filtered", False))
                 band.set_relation(relation(keys, propose=offer), criteria.set_relation, offer=offer)

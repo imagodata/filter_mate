@@ -35,7 +35,8 @@ three custom panels (the filters, a count, a pie):
   wide; Escape and F11 with the focus in it; let go when the window closes and when the plugin unloads;
 - three duos alone in the window (lists, charts and statistics, nothing to show): a block each under one title, as
   wide as they ask, wide, narrow, beside the map; moved and sized from the menu, the keys and the title of a block,
-  reset; the band of a duo grey, the colour of the selection, blue, the same in the dock;
+  reset; the band of a duo grey, the colour of the selection, blue, the same in the dock; that of another block,
+  on its own layer, grey all along, its « Clear » leaving the choices of the first;
 - the plugin unloaded with the window open leaves nothing behind; loaded again (as at the next start of QGIS), the
   window comes back with its panels.
 
@@ -1333,7 +1334,17 @@ def blocks_checks(scope):
     check("a choice waits for Filter: the band in the colour of the selection, with its sign",
           until(lambda: band.state == band_words.CHOSEN, 10) and band.sign.isVisible() and bool(band.criteria()),
           (band.state, band.criteria(), band.figures.text()))
+    # The band of a block says its own panels (review of 19/12/2026): « Nothing », on a layer of its own, is not told
+    # what waits or what is kept in « Sites », and its « Clear » takes back none of the choices there.
+    other = blocks[2].band
+    settle(600)
+    check("another block, on its own layer, stays grey while a choice waits in the first", until(
+        lambda: other.state == band_words.REST, 5) and not other.criteria(), (other.state, other.criteria()))
     shot("36_band_chosen.png")
+    other._clear.click()
+    settle(800)
+    check("its « Clear » leaves the choice of the first block waiting", band.state == band_words.CHOSEN
+          and bool(band.criteria()), (band.state, band.criteria()))
     zones.refresh_banner()
     settle(600)
     holder.action_buttons["filter"].click()
@@ -1341,6 +1352,11 @@ def blocks_checks(scope):
         lambda: done() and "cafe" in sites.subsetString() and band.state == band_words.KEPT, 30)
         and band.filtered and band._clear.text() == QCoreApplication.translate("DockChrome", "Unfilter"),
         (band.state, sites.subsetString(), band._clear.text()))
+    settle(600)
+    check("two blocks, one filtered: the other stays grey, its link « Clear », not « Unfilter »",
+          other.state == band_words.REST and not other.filtered
+          and other._clear.text() == QCoreApplication.translate("DockChrome", "Clear"),
+          (other.state, other.filtered, other._clear.text(), other.figures.text()))
     shot("37_band_kept.png")
     told = band.criteria()
     blocks[0].back.click()  # the duo back in the dock, open there: its band says the same
