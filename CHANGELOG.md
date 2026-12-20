@@ -8,7 +8,9 @@ All notable changes to FilterMate will be documented in this file.
   after a choice filtered it, not only the one it left (and NULL): another feature chosen takes the place of the
   first one at once, without Unfilter (« Several » reads the layer the same way). As for « Add », they read the layer
   without its filter; with the option off, and with « Refine » or « Exclude », they show what the filter left, as
-  before.
+  before. In a GeoPackage, the copy they read no longer keeps the layer from counting its features: it was a clone,
+  and while it lived the layer said « -1 » after each filter (« Add » did it too); it is now opened on the source
+  without the filter, with the joins, virtual fields, aliases and widgets of the layer.
 - The window of panels shows a duo as one block, in Columns and in Zones: its name once, the panel above ("Top ·
   what you choose"), the band of the duo (grey at rest, the selection colour while a choice waits for Filter, blue
   once filtered, with « Clear » or « Unfilter », and the relation and the distance of its spatial filter, as in the
