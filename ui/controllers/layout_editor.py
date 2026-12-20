@@ -2174,6 +2174,7 @@ class LayoutEditor(QObject):
         kept = []
         modules = getattr(self.dock, "_fm_modules", None)
         if modules is not None and self.editing:
+            self._rest_steps()
             self._quietly(lambda: modules._inline.flush(say=True))
         if say and self.editing:
             self._quietly(lambda: self.changed() and kept.append(self._session_panels()))
@@ -2331,6 +2332,7 @@ class LayoutEditor(QObject):
         self._stop_drag()
         if not self.editing:
             return True
+        self._rest_steps()  # the start of the session puts them back with the rest
         if self.changed():
             if not self.can_discard():
                 from ...infrastructure.feedback import show_warning
@@ -2407,6 +2409,7 @@ class LayoutEditor(QObject):
     def undo(self):
         modules = getattr(self.dock, "_fm_modules", None)
         if self.editing and modules is not None and not self._busy():
+            self._rest_steps()
             modules._inline.flush()
         if self.editing and self.history.undo_stack and not self._busy():
             self._restore_snapshot(self.history.undo(self._snapshot()))
@@ -2414,9 +2417,16 @@ class LayoutEditor(QObject):
     def redo(self):
         modules = getattr(self.dock, "_fm_modules", None)
         if self.editing and modules is not None and not self._busy():
+            self._rest_steps()
             modules._inline.flush()
         if self.editing and self.history.redo_stack and not self._busy():
             self._restore_snapshot(self.history.redo(self._snapshot()))
+
+    def _rest_steps(self):
+        """The heights the arrows of a grip wait to keep (``ModuleTab.rest_steps``), kept now: one step each."""
+        modules = getattr(self.dock, "_fm_modules", None)
+        for tab in list(getattr(modules, "_tabs", {}).values()):
+            self._quietly(tab.rest_steps)
 
     def move_row(self, row_id, destination, index):
         if (not self.is_editing(self.host_of(row_id)) or self._busy() or row_id not in self.rows or destination not in self.hosts

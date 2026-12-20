@@ -511,6 +511,47 @@ def test_arrows_held_down_make_one_step_and_read_nothing_again(duo, monkeypatch)
     editor.finish()
 
 
+@pytest.mark.parametrize("end", ["done", "escape"])
+def test_arrows_that_wait_are_kept_by_the_end_of_the_session(duo, end):
+    editor, ctrl, state = duo.editor, duo.ctrl, duo.state
+    tab = ctrl.tab("m1")
+    grip = tab._grips["m1.w2"]
+    assert editor.begin_panel(duo.lower)
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    if end == "done":
+        editor.finish()  # within the rest of the arrows
+    else:
+        QTest.keyClick(grip, QtCore.Qt.Key.Key_Escape)  # not the grip's, out of a pull: the panel ends the session
+    assert not editor.editing and not tab._step_timer.isActive()
+    assert model.find_row(state.data, "m1.w2")[1]["height"] == 2 * row_shape.HEIGHT_STEP
+    assert tab.control("m1.w2")._grown == 2 * row_shape.HEIGHT_STEP
+
+
+def test_arrows_that_wait_come_before_undo_redo_and_discard(duo):
+    editor, ctrl, state = duo.editor, duo.ctrl, duo.state
+    tab = ctrl.tab("m1")
+    grip = tab._grips["m1.w2"]
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+
+    def height():
+        return model.find_row(state.data, "m1.w2")[1].get("height")
+    assert editor.begin_panel(duo.lower)
+    assert editor.size_row("m1.w2", steps=1)
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    editor.undo()  # the arrow first, then Undo takes it back
+    assert height() == row_shape.HEIGHT_STEP and len(editor.history.redo_stack) == 1
+    tab._steps_rest()  # the timer, had it been left: nothing waits
+    assert height() == row_shape.HEIGHT_STEP and len(editor.history.redo_stack) == 1
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Up)
+    editor.redo()  # the arrow is a step after which there is nothing to redo
+    assert height() is None and not editor.history.redo_stack
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Down)
+    assert editor.abandon()
+    assert height() is None and tab.control("m1.w2")._grown == 0 and not tab._step_timer.isActive()
+
+
 def test_a_panel_gone_is_refused_in_words(duo):
     editor, ctrl = duo.editor, duo.ctrl
     with pytest.raises(model.ModuleError, match="This panel no longer exists."):

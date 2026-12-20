@@ -837,6 +837,13 @@ class ModuleTab(QWidget):
             self._grow(row_id, row_shape.size_of(shown))
         self._step_timer.start()
 
+    def rest_steps(self):
+        """The steps the arrows of a grip wait to make (``_step``), made now: Done, Discard, Undo and Redo of the
+        session come after them. Left to the timer, one was lost when the session ended first, and another one was
+        made on the state Undo had put back."""
+        self._step_timer.stop()
+        self._steps_rest()
+
     def _steps_rest(self):
         stepped, self._stepped = self._stepped, {}
         for row_id, shown in stepped.items():
