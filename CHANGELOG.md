@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Undoing a turn of the agent that ticked or unticked « Filter directly » (asked as `auto` of a panel) puts the
+  option back as it was, after the panels, unless it was set again since; applied again, the turn sets it again. No
+  pass starts in the middle of the undo. The panels of a turn are no longer kept as « changed since » because the
+  option was ticked in between: the `auto` it writes on each of them is not a change of theirs.
 - With « Filter directly » on and « Replace » in FILTERING, the lists of EXPLORING offer every feature of the layer
   after a choice filtered it, not only the one it left (and NULL): another feature chosen takes the place of the
   first one at once, without Unfilter (« Several » reads the layer the same way). As for « Add », they read the layer

@@ -2606,6 +2606,19 @@ def check_modules(chat, provider, settings, ask, layer):
         check("modules agent: rename and placement", changed[0]["title"] == "Population" and changed[0]["place"] == "top")
         chat._on_undo()
         check("modules agent: rename undone", store.read_modules() == tabs)
+        # « Filter directly » is one option of the dock, an entry beside the panels: undone with the turn that set it
+        host._fm_modules.set_direct = lambda on, quiet=False: store.set_direct(on)
+        host._fm_modules.direct = lambda: ([tab["id"] for tab in store.read_modules()], store.direct())
+        store.set_direct(False)
+        provider.reset((200, {}, tool_turn("set_module", {"module_id": "m1", "auto": True})), (200, {}, text_turn("ok")))
+        ask("Fais filtrer cet onglet directement.")
+        check("modules agent: « Filter directly » set by the turn", store.direct() is True)
+        chat._on_undo()
+        check("modules agent: turn undo unticks « Filter directly »", store.direct() is False)
+        chat._on_redo()
+        check("modules agent: turn redo ticks it again", store.direct() is True)
+        chat._on_undo()
+        check("modules agent: the panels as before the option", store.read_modules() == tabs, store.read_modules())
         provider.reset((200, {}, tool_turn("remove_module", {"module_id": "m1"})), (200, {}, text_turn("ok")))
         ask("Supprime cet onglet personnalisé.")
         check("modules agent: tab removed", not store.read_modules())
@@ -2614,6 +2627,7 @@ def check_modules(chat, provider, settings, ask, layer):
         check("modules agent: context has tab descriptions", "Custom tabs of the project" in chat._project_context(True))
     finally:
         store.write_modules([])
+        store.set_direct(False)
         host._fm_modules = old_controller
         QgsProject.instance().removeMapLayer(target.id())
 

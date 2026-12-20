@@ -1511,7 +1511,7 @@ class ModulesController(QObject):
     def can_set_direct(self):
         return not self._closed and not self._loading and not self._direct_refusal()
 
-    def set_direct(self, on):
+    def set_direct(self, on, quiet=False):
         """« Filter directly » ticked or not, in the options of a panel or of EXPLORING and FILTERING (the mockup of
         2026-12-16): from now on each choice in every panel filters by itself, without the Filter button, and so does a
         choice in a panel made later or in EXPLORING; unticked, a choice selects on the map again and waits for Filter.
@@ -1520,7 +1520,8 @@ class ModulesController(QObject):
         layers hold, as after each choice from then on. What waits in EXPLORING waits for the next choice made there,
         or for Filter: nobody chose it there since (it may be the feature EXPLORING fell on). Unticked, the layers keep
         the filter they have. It took the place of « Apply automatically » of the bar of a layout session, that was the
-        option of one panel.
+        option of one panel. ``quiet``: an undo or a redo of a turn of the agent puts it back, and what waits keeps
+        waiting, no pass in the middle of it (``adapters/agent/turn_effects.py``).
 
         Raises:
             ModuleError: While a panel works or a layout is edited, or in a project that cannot be written.
@@ -1546,7 +1547,7 @@ class ModulesController(QObject):
             else:
                 self._slow.pop(name, None)  # Filter is clicked again as before: no word of its own
                 self._auto.pop(name, None)  # a pass that waited its turn: its choice waits for Filter now
-        if on:
+        if on and not quiet:
             held = {module["id"]: module for module in self.modules()}
             waiting = [name for name in names if self._tabs.get(name) is not None and self._duos._waits(held[name])]
             # A spatial filter takes its targets over: first, the conditions of the other panel are added to it, as
@@ -1565,7 +1566,7 @@ class ModulesController(QObject):
                 self._auto[name] = lot
             if waiting:
                 self._auto_timer.start(0)
-        else:
+        elif not on and not quiet:  # an undo puts back the selection of the map itself
             self._driver.reselect()  # what waits for Filter again is selected on the map again
         whole = getattr(self._dock, "_fm_whole", None)
         if whole is not None:
