@@ -15975,6 +15975,36 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
         <translation>”{panel}” suodattaa jo kenttää ”{field}” tästä tasosta: widget pysyy paikallaan.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2757"/>
+        <source>Another widget of this panel filters “{field}” already.</source>
+        <translation>Toinen tämän paneelin widget suodattaa jo kenttää ”{field}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2772"/>
+        <source>“{field}” has no numbers to choose from: a range needs them.</source>
+        <translation>Kentässä ”{field}” ei ole lukuja, joista valita: lukuväli tarvitsee niitä.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2774"/>
+        <source>Every feature has the same “{field}”: a range would have nothing to choose.</source>
+        <translation>Kaikilla kohteilla on sama arvo kentässä ”{field}”: lukuvälillä ei olisi mitään valittavaa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2840"/>
+        <source>“{name}” cannot become “{type}” here.</source>
+        <translation>”{name}” ei voi tässä muuttua tyypiksi ”{type}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2463"/>
+        <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
+        <translation>Täydennä tai palauta ensin tämän widgetin asetukset: se pysyy paneelissaan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>Tämän widgetin asetuksia ei voitu tallentaa tähän projektiin: se pysyy paneelissaan.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16895,6 +16925,16 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="1505"/>
         <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
         <translation>Jokainen valinta suodattaa heti, ilman Suodata-painiketta: paneeleissa sekä EXPLORING-osiossa, kun FILTERING on sen vieressä.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1337"/>
+        <source>This panel no longer exists.</source>
+        <translation>Tätä paneelia ei ole enää olemassa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>Odota, että tämän paneelin suodatus päättyy.</translation>
     </message>
 </context>
 <context>

@@ -15975,6 +15975,36 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
         <translation>“{panel}” इस परत के “{field}” को पहले से फ़िल्टर करता है: विजेट अपनी जगह पर ही रहेगा।</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2757"/>
+        <source>Another widget of this panel filters “{field}” already.</source>
+        <translation>इस पैनल का एक और विजेट “{field}” को पहले से फ़िल्टर करता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2772"/>
+        <source>“{field}” has no numbers to choose from: a range needs them.</source>
+        <translation>“{field}” में चुनने के लिए कोई संख्या नहीं है: सीमा के लिए संख्याएँ चाहिए।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2774"/>
+        <source>Every feature has the same “{field}”: a range would have nothing to choose.</source>
+        <translation>सभी फ़ीचर में “{field}” का मान एक ही है: सीमा के पास चुनने के लिए कुछ नहीं होगा।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2840"/>
+        <source>“{name}” cannot become “{type}” here.</source>
+        <translation>“{name}” यहाँ “{type}” नहीं बन सकता।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2463"/>
+        <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
+        <translation>पहले इस विजेट की सेटिंग्स पूरी करें या पुनर्स्थापित करें: यह अपने पैनल में ही रहेगा।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>इस विजेट की सेटिंग्स इस प्रोजेक्ट में सहेजी नहीं जा सकीं: यह अपने पैनल में ही रहेगा।</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16895,6 +16925,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="1505"/>
         <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
         <translation>हर चयन फ़िल्टर बटन के बिना तुरंत फ़िल्टर करता है: पैनलों में, और EXPLORING में जब तक FILTERING उसके बगल में हो।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1337"/>
+        <source>This panel no longer exists.</source>
+        <translation>यह पैनल अब मौजूद नहीं है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>इस पैनल की फ़िल्टरिंग पूरी होने तक प्रतीक्षा करें।</translation>
     </message>
 </context>
 <context>

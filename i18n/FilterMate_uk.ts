@@ -15975,6 +15975,36 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
         <translation>«{panel}» уже фільтрує «{field}» цього шару: віджет залишається на місці.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2757"/>
+        <source>Another widget of this panel filters “{field}” already.</source>
+        <translation>Інший віджет цієї панелі вже фільтрує «{field}».</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2772"/>
+        <source>“{field}” has no numbers to choose from: a range needs them.</source>
+        <translation>У «{field}» немає чисел для вибору: вони потрібні діапазону.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2774"/>
+        <source>Every feature has the same “{field}”: a range would have nothing to choose.</source>
+        <translation>В усіх об'єктів однакове значення «{field}»: у діапазоні не було б що вибирати.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2840"/>
+        <source>“{name}” cannot become “{type}” here.</source>
+        <translation>«{name}» тут не може стати «{type}».</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2463"/>
+        <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
+        <translation>Спершу завершіть або поверніть налаштування цього віджета: він залишається у своїй панелі.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2479"/>
+        <source>The settings of this widget could not be saved in this project: it stays in its panel.</source>
+        <translation>Не вдалося зберегти налаштування цього віджета в цьому проєкті: він залишається у своїй панелі.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16895,6 +16925,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="1505"/>
         <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
         <translation>Кожен вибір фільтрує одразу, без кнопки Фільтрувати: у панелях, а також у EXPLORING, поки поруч FILTERING.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1337"/>
+        <source>This panel no longer exists.</source>
+        <translation>Цієї панелі більше немає.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="751"/>
+        <source>Wait for the filtering operation of this panel to finish.</source>
+        <translation>Дочекайтеся завершення фільтрування цієї панелі.</translation>
     </message>
 </context>
 <context>
