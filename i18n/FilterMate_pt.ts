@@ -16477,6 +16477,11 @@ Certifique-se de que a tabela PostgreSQL tem um PRIMARY KEY definido.</translati
         <translation>Nenhuma das suas camadas de destino está no projeto.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>Marque as camadas a filtrar.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>substituir</translation>

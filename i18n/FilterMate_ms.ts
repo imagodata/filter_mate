@@ -16477,6 +16477,11 @@ Pastikan jadual PostgreSQL mempunyai PRIMARY KEY yang ditakrifkan.</translation>
         <translation>Tiada satu pun lapisan sasarannya masih ada dalam projek.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>Tandakan lapisan untuk ditapis.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>ganti</translation>

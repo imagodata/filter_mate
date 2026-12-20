@@ -16477,6 +16477,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>لا توجد أي من طبقاته المستهدفة في المشروع بعد الآن.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>حدّد الطبقات المراد تصفيتها.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>استبدال</translation>

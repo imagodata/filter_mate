@@ -49,7 +49,8 @@ from qgis.PyQt.QtGui import (
     QIcon,
     QPalette,
     QPixmap,
-    QStandardItem
+    QStandardItem,
+    QStandardItemModel
 )
 try:
     from qgis.PyQt.QtGui import QAction
@@ -371,7 +372,8 @@ class QgsCheckableComboBoxLayer(QComboBox):
         self._populated_timer.setSingleShot(True)
         self._populated_timer.setInterval(0)
         self._populated_timer.timeout.connect(self.populated.emit)
-        self.setModel(QtGui.QStandardItemModel(self))
+        # Imported by name: the tests of the panels give ``qgis.PyQt.QtGui`` its real classes, not the package
+        self.setModel(QStandardItemModel(self))
         self.setItemDelegate(ItemDelegate(self))
         self.createMenuContext()
 

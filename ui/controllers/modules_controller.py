@@ -14,7 +14,7 @@ from ...core.modules.similar_objects import CHOICES as ALIKE_CHOICES, SHOWN as A
 from ...core.modules.cloud_cut import CLOUD_CUT
 from ...core.modules.criteria import criteria
 from ...core.modules.errors import WidgetError
-from ...core.modules.spatial import chooses, takes_over
+from ...core.modules.spatial import chooses, takes_over, ticks_only
 from ...core.modules.widget_types import pick_criterion, pick_refusal
 from ..layout.section_registry import REGISTRY, Section
 from ..layout.action_context import MODULE_ACTIONS, take_module_action
@@ -1099,9 +1099,10 @@ class ModulesController(QObject):
         before = next((module for module in self.modules() if module["id"] == module_id), None)
         result = getattr(self, "_saving_result", False) or self._drawing
         saved = next((item for item in before["rows"] if item.get("id") == row.get("id")), None) if before else None
-        # The handle of a section, a segment of the values of a zone: saved, but no choice made in this panel. The
-        # selection of EXPLORING and the shared bar stay where they are.
-        if not result and not (saved is not None and model.shows_only(saved, row)):
+        # The handle of a section, a segment of the values of a zone, the layers to filter ticked in a spatial filter
+        # that holds no choice: saved, but no choice made in this panel. The selection of EXPLORING and the shared
+        # bar stay where they are.
+        if not result and not (saved is not None and (model.shows_only(saved, row) or ticks_only(saved, row))):
             self._take_map()
             self._take_bar(tab)
         if self._feedback is not None and not result and before is not None and before.get("auto"):

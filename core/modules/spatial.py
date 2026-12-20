@@ -59,10 +59,29 @@ def chooses(row):
     return bool(row.get("chosen")) and bool(row.get("key"))
 
 
+def acts(row):
+    """Whether a spatial row is a step of the pass: it holds a choice (``chooses``) and a layer to filter is ticked.
+
+    With none ticked it filters nothing, its source neither, and reads as a filter without a choice everywhere a
+    step counts (the plan, the order of two panels, the stages, the figures of a duo): its row says to tick them
+    (decided on 20/12/2026: a duo filters the layers the user ticks, none by default). What is chosen in it stays a
+    choice (``chooses``): its chip, the selection on the map."""
+    return chooses(row) and bool(row.get("targets"))
+
+
+def ticks_only(old, new):
+    """Whether ``new`` is ``old`` with other layers to filter, ticked in its row, and nothing chosen: what its filter
+    will reach is prepared, no choice is made in its panel."""
+    def rest(row):
+        return {key: value for key, value in row.items() if key != "targets"}
+    return (new.get("kind") == SPATIAL and old.get("targets") != new.get("targets") and rest(old) == rest(new)
+            and not chooses(new))
+
+
 def takes_over(rows):
-    """Whether the panel of ``rows`` has a spatial filter that is on and chooses: its pass takes its targets over, so
+    """Whether the panel of ``rows`` has a spatial filter that is on and acts: its pass takes its targets over, so
     it goes before the pass of the panel it works with, whose conditions are then added to it."""
-    return any(row.get("kind") == "spatial" and row.get("on", True) and chooses(row) for row in rows or ())
+    return any(row.get("kind") == "spatial" and row.get("on", True) and acts(row) for row in rows or ())
 
 
 def make_spatial(entry, *, mode=MULTIPLE, expression="", key="", key_numeric=True, targets=(), settings=None,
@@ -71,7 +90,7 @@ def make_spatial(entry, *, mode=MULTIPLE, expression="", key="", key_numeric=Tru
                targets=list(targets), settings=dict(settings or {}), filter_source=filter_source, by_layer={})
     result = clean_spatial(row, entry)
     if result is None:
-        raise WidgetError("A spatial filter needs a known mode, 1–50 other vector targets, valid predicates, "
+        raise WidgetError("A spatial filter needs a known mode, 50 other vector targets at most, valid predicates, "
                           "operators, buffer (type, 1–100 segments) and a true or false filter_source.")
     return result
 
@@ -120,7 +139,10 @@ def _clean_settings(stored):
 
 
 def _clean_targets(targets, source):
-    if not isinstance(targets, (list, tuple)) or not 1 <= len(targets) <= MAX_TARGETS:
+    """The targets of a spatial filter, each once: ``MAX_TARGETS`` at most, and none while the user has ticked no
+    layer to filter in its row (a duo of « + » starts so, as FILTERING does: decided on 20/12/2026). The row then
+    says to tick them, and is no step of the pass (``acts``)."""
+    if not isinstance(targets, (list, tuple)) or len(targets) > MAX_TARGETS:
         return None
     clean, seen = [], set()
     for target in targets:

@@ -16470,6 +16470,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Žádná z jeho cílových vrstev už není v projektu.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>Zaškrtněte vrstvy k filtrování.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>nahradit</translation>

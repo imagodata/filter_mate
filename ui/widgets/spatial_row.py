@@ -1,7 +1,12 @@
 """The spatial filter of a panel at use time: its choice of source features, and what it filters in one line.
 
-Every setting (targets, predicates, combination, buffer, display) is set in the editing session of the panel:
-at use time the row shows the choice, by mode, and a locked summary of what the filter does with it.
+The predicates, the combination, the buffer and the display are set in the editing session of the panel: at use time
+the row shows the choice, by mode, the layers to filter, and a locked summary of what the filter does with them.
+
+The layers to filter are ticked in the row itself, as in FILTERING: every vector layer of the project that has
+geometries is listed, but the source, and none is ticked until the user ticks it (asked on 20/12/2026: « proposer
+dans les duo, liste des calques distants par defaut comme ds filtering »). They were chosen in the form of the
+widget only, behind the pencil, and a duo made by « + » filtered three layers nobody had chosen.
 
 The choice of one feature has the gestures of one who replays the same filter all day: the feature before or after
 by name (two buttons, Up and Down at the picker), and a name typed then Enter. Both read the features of the layer in
@@ -14,24 +19,27 @@ from collections import namedtuple
 
 from qgis.core import (
     QgsApplication, QgsExpression, QgsExpressionContext, QgsExpressionContextUtils, QgsFeatureRequest, QgsProject,
+    QgsVectorLayer,
 )
 from qgis.gui import QgsFeaturePickerWidget, QgsFieldExpressionWidget
 from qgis.PyQt.QtCore import (
-    QAbstractItemModel, QCoreApplication, QEvent, QLocale, QModelIndex, QObject, Qt, QTimer, pyqtSignal,
+    QAbstractItemModel, QCoreApplication, QEvent, QLocale, QModelIndex, QObject, QSize, Qt, QTimer, pyqtSignal,
 )
+from qgis.PyQt.QtGui import QIcon, QPalette
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView, QApplication, QComboBox, QCompleter, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSizePolicy,
-    QVBoxLayout, QWidget,
+    QStyle, QStyleOptionComboBox, QStylePainter, QVBoxLayout, QWidget,
 )
 
 from ...adapters.modules.rows import WEB_SERVICE_SOURCE
 from ...adapters.modules.store import layer_of
 from ...adapters.native_filter.choice import key_expression
-from ...core.modules.cross import MAX_CHOSEN
+from ...core.modules.cross import MAX_CHOSEN, MAX_TARGETS
 from ...core.modules.spatial import CUSTOM, SINGLE, is_display_expression, neighbour, typed_match
 from ..layout.mockup_layout import GAP
 from .custom_widgets import (
-    QgsCheckableComboBoxFeaturesListPickerWidget, apply_feature_picker_fetch_limit, clear_feature_picker_feature,
+    QgsCheckableComboBoxFeaturesListPickerWidget, QgsCheckableComboBoxLayer, apply_feature_picker_fetch_limit,
+    clear_feature_picker_feature,
 )
 from .wheel_guard import guard_input_wheel
 
@@ -94,18 +102,20 @@ def _catalog_rank(name):
     return PREDICATE_LABELS.index(name) if name in PREDICATE_LABELS else len(PREDICATE_LABELS)
 
 
-def summary_text(row):
+def summary_text(row, targets=True):
     """What the filter of ``row`` does, in one line: its targets, predicates, combination and buffer.
 
     Args:
         row: A row of kind ``spatial``.
+        targets: False where the targets are said beside the line (the row of a panel, that lists them ticked).
 
     Returns:
         ``"{targets} · {predicates} · {operator} · {buffer}"`` with the labels of the catalog, a part left out
         when there is nothing to say of it, and ``source kept`` last when the source is not filtered on the choice.
     """
     settings = row.get("settings") or {}
-    names = [str(target.get("layer_name") or target.get("layer_id") or "") for target in row.get("targets", ())]
+    names = [str(target.get("layer_name") or target.get("layer_id") or "")
+             for target in (row.get("targets", ()) if targets else ())]
     parts = [", ".join(name for name in names if name)]
     predicates = sorted(set(settings.get("geometric_predicates") or ["Intersect"]), key=_catalog_rank)
     parts.append(", ".join(predicate_word(name) for name in predicates))
@@ -224,6 +234,81 @@ def display_name(layer, expression, fid):
     return _text(display.evaluate(context))
 
 
+def target_layers(project, source_id):
+    """The layers a spatial filter can filter, as FILTERING lists its own: every vector layer of the project that has
+    geometries, but the source; by name."""
+    layers = [layer for layer in project.mapLayers().values()
+              if isinstance(layer, QgsVectorLayer) and layer.isValid() and layer.isSpatial()
+              and layer.id() != source_id]
+    return sorted(layers, key=lambda layer: (layer.name().casefold(), layer.id()))
+
+
+def target_entry(layer):
+    """(its icon, its kind of geometry as FILTERING names it: the list reads it for its hints and its menu)."""
+    try:
+        from qgis.core import QgsIconUtils
+        from ...infrastructure.utils import geometry_type_to_string
+        return QgsIconUtils.iconForLayer(layer), geometry_type_to_string(layer)
+    except Exception:  # noqa: BLE001 - a layer that cannot say its geometry is listed all the same, without them
+        logger.debug("No icon or geometry for a layer to filter", exc_info=True)
+        return QIcon(), ""
+
+
+class _TargetList(QgsCheckableComboBoxLayer):
+    """The layers to filter of a spatial filter, ticked in its row: the list of FILTERING (its check boxes, its
+    square of the centroids, its menu), in the font of the panel; it says what it is for while nothing is ticked."""
+
+    closed = pyqtSignal()  # its list was open and is no more, however it closed
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFont(parent.font() if parent is not None else QApplication.font())
+        self.setIconSize(QSize(16, 16))
+        self.set_target_hints(True)
+        # The window Qt opens the list in: hidden by a click outside, Escape, or another window taking over, not
+        # all of which go through hidePopup()
+        self._popup = self.view().parentWidget()
+        if self._popup is not None:
+            self._popup.installEventFilter(self)
+
+    def tr(self, text, *_args):
+        """Its menu, its hints and its tooltips in the language of the user: PyQt looks a text of ``self.tr`` up
+        under the class of the object, this one, where the catalogs have none of them."""
+        return QCoreApplication.translate("QgsCheckableComboBoxLayer", text)
+
+    def is_open(self):
+        return self._popup is not None and self._popup.isVisible()
+
+    def eventFilter(self, watched, event):  # noqa: N802 - Qt name
+        if watched is self._popup:
+            if event.type() == QEvent.Type.Hide:
+                self.closed.emit()
+            return False
+        return super().eventFilter(watched, event)
+
+    def paintEvent(self, event):  # noqa: N802 - Qt name
+        """The names of the layers ticked, or what the list is for; no icon beside them: the one Qt draws there is
+        that of the first layer listed, ticked or not."""
+        names = self.checkedItems()
+        painter = QStylePainter(self)
+        option = QStyleOptionComboBox()
+        self.initStyleOption(option)
+        option.currentIcon = QIcon()
+        if names:
+            option.currentText = ", ".join(names)
+            painter.setPen(self.palette().color(QPalette.ColorRole.Text))
+        else:
+            option.currentText = QCoreApplication.translate("FilterMateDockWidget", "Layers to filter")
+            faded = self.palette().color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text)
+            palette = QPalette(option.palette)
+            palette.setColor(QPalette.ColorRole.Text, faded)
+            palette.setColor(QPalette.ColorRole.ButtonText, faded)
+            option.palette = palette
+            painter.setPen(faded)
+        painter.drawComplexControl(QStyle.ComplexControl.CC_ComboBox, option)
+        painter.drawControl(QStyle.ControlElement.CE_ComboBoxLabel, option)
+
+
 class _SummaryLabel(QLabel):
     """A locked line of text, cut with an ellipsis to the room it has; the whole text is its tooltip."""
 
@@ -267,11 +352,17 @@ class _PopupEvents(QObject):
 
 
 class SpatialRow(QWidget):
-    """The choice of a spatial filter, made at use time, and its locked summary.
+    """The choice of a spatial filter, made at use time, the layers it filters, and its locked summary.
 
     Its control follows the mode of the choice: one feature (a picker), several (a list to tick) or an expression
     that selects. After a pass the list proposes the source as it was before the step of this filter
     (:meth:`set_stage`), read through a clone of the layer that the row owns.
+
+    Under it, the layers to filter (``self.targets``): ticked there, they are the targets of the row as soon as
+    the list closes (several are ticked in a row: one row written, one pass of a panel that filters by itself). A
+    target is the layer the pass finds for it (``layer_of``: by its id, else by its name), whatever id it bears
+    now; one whose layer is no longer in the project is not listed and stays a target, for the day the layer comes
+    back. With none ticked the row says so and filters nothing, its source neither (``spatial.acts``).
     """
 
     changed = pyqtSignal(dict)
@@ -307,6 +398,21 @@ class SpatialRow(QWidget):
         self._timer.setSingleShot(True)
         self._timer.setInterval(APPLY_DELAY_MS)
         self._timer.timeout.connect(self._commit)
+        self._filling = False  # the list of the layers to filter is being filled: its ticks are not the user's
+        self._ticks_wait = False  # layers were ticked in the list while it is open: written when it closes
+        self.targets = _TargetList(self)
+        self.targets.setObjectName("comboBox_spatial_targets")
+        self._targets_timer = QTimer(self)  # « Select All » ticks each layer in turn: one row written for them all
+        self._targets_timer.setSingleShot(True)
+        self._targets_timer.setInterval(0)
+        self._targets_timer.timeout.connect(self._commit_targets)
+        self.targets.model().itemChanged.connect(self._targets_ticked)
+        self.targets.centroidsChanged.connect(self._targets_ticked)
+        self.targets.closed.connect(self._list_closed)
+        self._layers_timer = QTimer(self)  # a project that loads says its layers lot after lot: listed once
+        self._layers_timer.setSingleShot(True)
+        self._layers_timer.setInterval(0)
+        self._layers_timer.timeout.connect(self._layers_changed)
         self.summary = _SummaryLabel(self)
         self.summary.setObjectName("label_spatial_summary")
         # The reason the panel cannot filter with this row (its key field, its targets or its source kind).
@@ -316,12 +422,15 @@ class SpatialRow(QWidget):
         self.error.setWordWrap(True)
         self.error.hide()
         self._build_control()
+        self._column.addWidget(self.targets)
         self._column.addWidget(self.summary)
         self._column.addWidget(self.error)
+        guard_input_wheel(self)  # the list of the layers to filter: the wheel over it scrolls the panel
         self._project = QgsProject.instance()
-        self._project.layersAdded.connect(self._check_targets)
-        self._project.layersRemoved.connect(self._check_targets)
+        self._project.layersAdded.connect(self._layers_moved)
+        self._project.layersRemoved.connect(self._layers_moved)
         self._show_summary()
+        self._fill_targets()
         self.refill()
 
     @property
@@ -358,23 +467,165 @@ class SpatialRow(QWidget):
         if row.get("mode") != mode:
             self._build_control()
         self._show_summary()
+        self._fill_targets()
         self.refill()
 
     def is_valid(self):
         return self._valid
 
     def flush(self):
-        """Apply now what waits: the expression typed, the feature stepped to, a name typed at the picker (an exact one
-        only, as when the field is left); True when something was."""
+        """Apply now what waits: the layers just ticked, the expression typed, the feature stepped to, a name typed
+        at the picker (an exact one only, as when the field is left); True when something was."""
+        ticked = self._targets_timer.isActive() or self._ticks_wait
+        if ticked:
+            self._targets_timer.stop()
+            ticked = self._commit_targets()
         typed = self._typed and self._settle_typed(exact=True)
         if not self._timer.isActive():
-            return bool(typed)
+            return bool(typed or ticked)
         self._timer.stop()
         self._commit()
         return True
 
     def _show_summary(self):
-        self.summary.set_full_text(summary_text(self.widget))
+        # Without the layers to filter: the list above the line says them, ticked
+        self.summary.set_full_text(summary_text(self.widget, targets=False))
+
+    # --- The layers it filters ---------------------------------------------------------------------------------
+
+    def _standing(self):
+        """``{id of a layer of the project: the target of the row it stands for}``, in the order of the targets.
+
+        As the pass finds them (``layer_of``): by its id, else by its name when one layer bears it. A layer taken
+        away and added again bears another id: it was listed unticked while the pass filtered it, and ticked a
+        second time it was a target twice (review of 20/12/2026)."""
+        standing = {}
+        for target in self.widget.get("targets", ()):
+            layer = layer_of(target, self._project)
+            if layer is not None:
+                standing.setdefault(layer.id(), target)
+        return standing
+
+    def _fill_targets(self):
+        """List the layers of the project the row can filter, its targets ticked, each with its square of the
+        centroids as the row keeps it. What was ticked and not written yet goes with the list that goes: the list
+        says what the row holds."""
+        self._targets_timer.stop()
+        self._ticks_wait = False
+        try:
+            source = layer_of(self.widget, self._project)  # the source as the pass finds it: never a target of itself
+            layers = target_layers(self._project, source.id() if source is not None else self.widget.get("layer_id"))
+            standing = self._standing()
+        except Exception:  # noqa: BLE001 - a row that cannot list them still opens, with the targets it has
+            logger.warning("The layers to filter of a spatial filter could not be listed", exc_info=True)
+            layers, standing = [], {}
+        self._filling = True
+        try:
+            self.targets.clear()
+            for layer in layers:
+                icon, geometry = target_entry(layer)
+                self.targets.addItem(icon, layer.name(), dict(layer_id=layer.id(), layer_geometry_type=geometry))
+                item = self.targets.model().item(self.targets.count() - 1)
+                if layer.id() in standing:
+                    item.setCheckState(Qt.CheckState.Checked)
+            self.targets.set_centroid_layer_ids(
+                [layer_id for layer_id, target in standing.items() if target.get("centroid")])
+        finally:
+            self._filling = False
+        self._say_targets()
+
+    def _say_targets(self):
+        names = self.targets.checkedItems()
+        self.targets.setToolTip(QCoreApplication.translate("FilterMateDockWidget", "Layers to filter")
+                                + (": " + ", ".join(names) if names else ""))
+        self.targets.update()
+
+    def _layers_moved(self, *_args):
+        self._layers_timer.start()
+
+    def _layers_changed(self, *_args):
+        """A layer came into the project or left it: the list follows, what is ticked stays."""
+        self._layers_timer.stop()
+        try:
+            if self._targets_timer.isActive() or self._ticks_wait:
+                self._targets_timer.stop()
+                self._commit_targets()
+            self._fill_targets()
+        except Exception:  # noqa: BLE001 - said by the project while it loads or closes: the row keeps its targets
+            logger.warning("The layers to filter of a spatial filter were not listed again", exc_info=True)
+        self._check_targets()
+
+    def _targets_ticked(self, *_args):
+        if self._filling:
+            return
+        if self.targets.is_open():
+            # Several layers are ticked in a row: written together when the list closes (``_list_closed``). Each
+            # one written as it was ticked, a panel that filters by itself ran a pass per tick, and drew its row
+            # again under the hand (review of 20/12/2026).
+            self._ticks_wait = True
+        else:
+            self._targets_timer.start()
+
+    def _list_closed(self):
+        if self._ticks_wait:
+            self._ticks_wait = False
+            self._targets_timer.start()
+
+    def _commit_targets(self):
+        """The layers ticked become the targets of the row; True when they changed.
+
+        The targets the row had keep their order, each said by the layer that stands for it now (its id, its name);
+        the layers just ticked come after them, in the order of the list: a tick moves no other target, so that
+        the row is written, and a panel that filters by itself runs its pass, only for what changed. A target whose
+        layer is not in the project is not listed: it is kept where it is. ``MAX_TARGETS`` at most: a layer ticked
+        beyond is unticked, so that the list never says more than the filter does."""
+        self._ticks_wait = False
+        listed = {}
+        for item in self.targets._items():
+            layer_id = self.targets._item_layer_id(item)
+            if layer_id:
+                listed[layer_id] = item
+        centroids = set(self.targets.centroid_layer_ids())
+
+        def ticked(layer_id):
+            return listed[layer_id].checkState() == Qt.CheckState.Checked
+
+        def target(layer_id):
+            return dict(layer_id=layer_id, layer_name=listed[layer_id].text(), centroid=layer_id in centroids)
+
+        try:
+            standing = {id(stored): layer_id for layer_id, stored in self._standing().items()}
+        except Exception:  # noqa: BLE001 - a project that closes: the targets stay as they are
+            logger.warning("The layers ticked of a spatial filter were not read", exc_info=True)
+            return False
+        targets, taken = [], set()
+        for stored in self.widget.get("targets", ()):
+            layer_id = standing.get(id(stored))
+            if layer_id is None and layer_of(stored, self._project) is not None:
+                continue  # the same layer twice (by its id, then by its name): once
+            if layer_id not in listed:
+                targets.append(dict(stored))  # its layer is away, or is none the list offers: kept as it is
+            elif ticked(layer_id):
+                targets.append(target(layer_id))
+                taken.add(layer_id)
+        self._filling = True
+        try:
+            for layer_id, item in listed.items():
+                if layer_id in taken or not ticked(layer_id):
+                    continue
+                if len(targets) >= MAX_TARGETS:
+                    item.setCheckState(Qt.CheckState.Unchecked)
+                    continue
+                targets.append(target(layer_id))
+        finally:
+            self._filling = False
+        self._say_targets()
+        if targets == list(self.widget.get("targets", ())):
+            return False
+        self.widget = dict(self.widget, targets=targets)
+        self._check_targets()
+        self._emit()
+        return True
 
     def _emit(self):
         self.applied = dict(self.widget)
@@ -1174,6 +1425,10 @@ class SpatialRow(QWidget):
             return False, QCoreApplication.translate("Modules", WEB_SERVICE_SOURCE)
         if self.widget.get("mode") != CUSTOM and self._key_index(layer) < 0:
             return False, _tr("Its key field is no longer in the layer: edit the widget to choose another.")
+        if not self.widget.get("targets"):
+            # No layer to filter ticked: the row filters nothing (``spatial.acts``) and says what it waits for. The
+            # panel can filter all the same, with its other rows, and to take off what it held.
+            return True, _tr("Tick the layers to filter.")
         if not any(layer_of(target, self._project) is not None for target in self.widget.get("targets", ())):
             return False, _tr("None of its target layers is in the project any more.")
         expression = (self.widget.get("expression") or "").strip()

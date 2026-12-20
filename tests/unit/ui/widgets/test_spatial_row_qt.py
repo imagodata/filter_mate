@@ -11,6 +11,7 @@ from .test_module_tab_qt import (  # noqa: F401 - host, passes and real_qt are f
 )
 
 pytestmark = pytest.mark.unit
+QtGui = importlib.import_module(BINDING + ".QtGui")
 IDS = range(1, 13)  # the twelve features of the source
 
 
@@ -290,6 +291,14 @@ def world(monkeypatch):
     monkeypatch.setattr(module, "clear_feature_picker_feature", lambda picker: setattr(picker, "fid", None))
     monkeypatch.setattr(module, "classify_layer", lambda layer: types.SimpleNamespace(
         is_remote_service=getattr(layer, "remote", False)))
+    # The layers to filter the row lists: those of the project but its source, by name (``target_layers``)
+    monkeypatch.setattr(module, "target_layers", lambda project, source_id: sorted(
+        (layer for layer in project.layers.values() if layer.id() != source_id),
+        key=lambda layer: layer.name().casefold()))
+    icon = QtGui.QPixmap(4, 4)
+    icon.fill(QtCore.Qt.GlobalColor.black)
+    monkeypatch.setattr(module, "target_entry", lambda layer: (
+        QtGui.QIcon(icon), "GeometryType.Point" if layer.name() == "Poles" else "GeometryType.Polygon"))
     # The features by name, as QGIS reads them: their ids under the stage, by the name of each (``name_of``)
     names = {}
 
@@ -365,11 +374,13 @@ def test_the_summary_names_targets_predicates_operator_and_buffer(world):
                     other_layers_combine_operator="AND", source_layer_combine_operator="AND", buffer_value=50.0)
     control = world.build(make_row(settings=settings))
     text = control.summary.full_text()
-    assert text == "Roads, Plots · Intersect, Are within · AND · buffer 50 m"
+    # The layers to filter are said by the list above the line, ticked: not twice
+    assert text == "Intersect, Are within · AND · buffer 50 m" and control.targets.checkedItems() == ["Plots", "Roads"]
+    assert world.module.summary_text(control.widget) == "Roads, Plots · " + text  # where no list says them
     assert control.summary.toolTip() == text
     assert control.summary.objectName() == "label_spatial_summary"
     plain = world.build(make_row(filter_source=False))
-    assert plain.summary.full_text() == "Roads, Plots · Intersect · source kept"
+    assert plain.summary.full_text() == "Intersect · source kept"
     assert world.build(make_row(settings=dict(settings, buffer_value=0.0, buffer_value_expression="1 + 1"))
                        ).summary.full_text().endswith("buffer by expression")
 
@@ -380,18 +391,19 @@ def test_the_summary_names_each_side_when_one_replaces_and_the_other_combines(wo
         settings = dict(make_row()["settings"], source_layer_combine_operator=source,
                         other_layers_combine_operator=others)
         return world.build(make_row(settings=settings, **more)).summary.full_text()
-    assert summary("", "AND") == "Roads, Plots · Intersect · other layers: AND, source: replace"
-    assert summary("OR", "") == "Roads, Plots · Intersect · other layers: replace, source: OR"
-    assert summary("", "") == "Roads, Plots · Intersect"
-    assert summary("AND", "OR") == "Roads, Plots · Intersect · OR / AND"
+    assert summary("", "AND") == "Intersect · other layers: AND, source: replace"
+    assert summary("OR", "") == "Intersect · other layers: replace, source: OR"
+    assert summary("", "") == "Intersect"
+    assert summary("AND", "OR") == "Intersect · OR / AND"
     # The source kept: its operator does nothing, the summary says how the other layers combine only.
-    assert summary("", "AND", filter_source=False) == "Roads, Plots · Intersect · AND · source kept"
-    assert summary("OR", "", filter_source=False) == "Roads, Plots · Intersect · source kept"
+    assert summary("", "AND", filter_source=False) == "Intersect · AND · source kept"
+    assert summary("OR", "", filter_source=False) == "Intersect · source kept"
 
 
 def test_the_summary_is_one_line_cut_to_the_room_it_has(world):
-    many = targets(*("Layer number %d" % n for n in range(30)))
-    control = world.build(make_row(targets=many))
+    settings = dict(make_row()["settings"], geometric_predicates=list(world.module.PREDICATE_LABELS),
+                    other_layers_combine_operator="AND", buffer_value=50.0)
+    control = world.build(make_row(settings=settings))
     control.resize(200, 30)
     control.show()
     settle()
@@ -529,13 +541,16 @@ def test_every_target_gone_cannot_filter_and_a_new_one_can(world):
     assert control.is_valid() and control.error.isHidden()
     gone = {name: world.layers.pop(name) for name in ("Roads", "Plots")}
     world.project.layersRemoved.emit(list(gone))
+    settle()  # the project says its layers lot after lot: the row reads them once, at the next turn
     assert not control.is_valid() and states == [False] and not control.error.isHidden()
     assert "target" in control.error.text()
     world.layers.update(gone)
     world.project.layersAdded.emit(list(gone.values()))
+    settle()
     assert control.is_valid() and states == [False, True] and control.error.isHidden()
     world.layers.pop("Roads")  # one target left is enough
     world.project.layersRemoved.emit(["Roads"])
+    settle()
     assert control.is_valid()
 
 
@@ -543,6 +558,7 @@ def test_a_source_gone_cannot_filter(world):
     control = world.build(make_row())
     world.layers.pop("Z")
     world.project.layersRemoved.emit(["Z"])
+    settle()
     assert not control.is_valid()
     control.refill()  # nothing to read: no exception
     control.set_stage('"id" < 10')
@@ -932,3 +948,256 @@ def test_an_expression_typed_for_a_control_that_goes_is_not_read_from_the_next(w
     assert control._timer.isActive()
     control.set_widget(make_row("single_selection"))
     assert not control._timer.isActive() and control.flush() is False
+
+
+# --- The layers to filter, ticked in the row (20/12/2026) --------------------------------------------------------
+
+
+def ticks(control):
+    """What the list of the layers to filter shows: ``{name: ticked}`` in its order."""
+    listed = control.targets.model()
+    return {listed.item(n).text(): listed.item(n).checkState() == QtCore.Qt.CheckState.Checked
+            for n in range(listed.rowCount())}
+
+
+def tick(control, name, on=True):
+    """What the user does: tick or untick a layer of the list."""
+    listed = control.targets.model()
+    item = next(listed.item(n) for n in range(listed.rowCount()) if listed.item(n).text() == name)
+    item.setCheckState(QtCore.Qt.CheckState.Checked if on else QtCore.Qt.CheckState.Unchecked)
+
+
+def test_the_layers_to_filter_are_listed_as_filtering_lists_its_own_and_the_targets_ticked(world):
+    """Asked on 20/12/2026: « proposer dans les duo, liste des calques distants par defaut comme ds filtering ».
+    They were chosen behind the pencil only, in the form of the widget."""
+    world.layers["Lakes"] = FakeLayer("Lakes", "Lakes")
+    control = world.build(make_row())
+    assert control.targets.objectName() == "comboBox_spatial_targets"
+    assert ticks(control) == {"Lakes": False, "Plots": True, "Roads": True}  # every layer but the source, by name
+    assert control.targets.toolTip() == "Layers to filter: Plots, Roads"
+    layout = control.layout()
+    assert [layout.itemAt(n).widget() for n in range(1, layout.count())] == [
+        control.targets, control.summary, control.error]  # under the choice, above the line that says the rest
+    control.set_widget(make_row(targets=targets("Lakes")))
+    assert ticks(control) == {"Lakes": True, "Plots": False, "Roads": False}
+    settle()
+    assert control.flush() is False, "ticked by the row it shows, not by the user: nothing to write"
+
+
+def test_a_layer_ticked_is_a_target_at_once_and_one_unticked_no_more(world):
+    world.layers["Lakes"] = FakeLayer("Lakes", "Lakes")
+    control = world.build(make_row())
+    sent = collected(control)
+    tick(control, "Lakes")
+    assert sent == [] and control.flush() is True  # written with what waits, before a Filter reads the row
+    # After the targets it had, which do not move: a tick writes what it changes only
+    assert sent[-1]["targets"] == targets("Roads", "Plots", "Lakes") and control.applied == control.widget
+    assert control.flush() is False and len(sent) == 1
+    tick(control, "Roads", False)
+    settle()
+    assert len(sent) == 2 and sent[-1]["targets"] == targets("Plots", "Lakes")
+    assert control.targets.toolTip() == "Layers to filter: Lakes, Plots"
+    assert control.is_valid() and control.error.isHidden()
+
+
+def test_the_layers_ticked_in_the_open_list_are_written_when_it_closes(world):
+    """Review of 20/12/2026: each tick written at once, a panel that filters by itself ran a pass per layer, and
+    drew its row again, closing the list under the hand."""
+    world.layers["Lakes"] = FakeLayer("Lakes", "Lakes")
+    control = world.build(make_row(targets=[]))
+    control.show()
+    sent = collected(control)
+    control.targets.showPopup()
+    settle()
+    assert control.targets.is_open()
+    tick(control, "Lakes")
+    tick(control, "Roads")
+    settle()
+    assert sent == [], "the list is still open: nothing written"
+    control.targets.hidePopup()
+    settle()
+    assert not control.targets.is_open()
+    assert len(sent) == 1 and sent[0]["targets"] == targets("Lakes", "Roads")
+    control.targets.showPopup()
+    settle()
+    tick(control, "Plots")
+    assert control.flush() is True and len(sent) == 2, "Filter reads the row: what waits is written first"
+    assert sent[-1]["targets"] == targets("Lakes", "Roads", "Plots")
+    control.targets.hidePopup()
+    settle()
+    assert len(sent) == 2, "written once"
+
+
+def test_every_layer_ticked_at_once_writes_the_row_once(world):
+    world.layers["Lakes"] = FakeLayer("Lakes", "Lakes")
+    control = world.build(make_row(targets=targets("Roads")))
+    sent = collected(control)
+    control.targets.select_all()  # the menu of the list, as in FILTERING
+    settle()
+    assert len(sent) == 1 and sent[0]["targets"] == targets("Roads", "Lakes", "Plots")
+
+
+def test_no_layer_ticked_is_said_and_the_row_filters_once_one_is(world):
+    """Decided on 20/12/2026: a duo filters the layers the user ticks, none by default. With none the row filters
+    nothing (``spatial.acts``) and says what it waits for; the panel filters all the same, with its other rows and
+    to take off what it held: the last layer unticked, its filter stayed on the layers, and Filter was refused."""
+    control = world.build(make_row(targets=[]))
+    states = []
+    control.validity_changed.connect(states.append)
+    assert ticks(control) == {"Plots": False, "Roads": False}
+    assert control.is_valid() and control.error.text() == "Tick the layers to filter."
+    assert not control.error.isHidden() and control.targets.toolTip() == "Layers to filter"
+    sent = collected(control)
+    tick(control, "Plots")
+    settle()
+    assert sent[-1]["targets"] == targets("Plots") and control.is_valid() and control.error.isHidden()
+    tick(control, "Plots", False)
+    settle()
+    assert sent[-1]["targets"] == [] and control.is_valid() and states == []
+    assert control.error.text() == "Tick the layers to filter." and not control.error.isHidden()
+
+
+def test_the_square_of_the_centroids_is_kept_with_the_target(world):
+    control = world.build(make_row(targets=[dict(layer_id="Roads", layer_name="Roads", centroid=True),
+                                            dict(layer_id="Plots", layer_name="Plots", centroid=False)]))
+    assert control.targets.centroid_layer_ids() == ["Roads"]
+    sent = collected(control)
+    control.targets.set_centroid_layer_ids(["Plots"], emit=True)
+    settle()
+    assert sent[-1]["targets"] == [dict(layer_id="Roads", layer_name="Roads", centroid=False),
+                                   dict(layer_id="Plots", layer_name="Plots", centroid=True)]
+
+
+def test_a_target_whose_layer_is_away_stays_one_and_the_list_follows_the_project(world):
+    control = world.build(make_row(targets=targets("Roads", "Gone")))
+    sent = collected(control)
+    assert ticks(control) == {"Plots": False, "Roads": True}
+    tick(control, "Plots")
+    settle()
+    assert sent[-1]["targets"] == targets("Roads", "Gone", "Plots")  # kept, where it is, for the day it comes back
+    world.layers["Gone"] = FakeLayer("Gone", "Gone")
+    world.layers["Lakes"] = FakeLayer("Lakes", "Lakes")
+    world.project.layersAdded.emit([world.layers["Gone"]])
+    world.project.layersAdded.emit([world.layers["Lakes"]])
+    settle()
+    assert ticks(control) == {"Gone": True, "Lakes": False, "Plots": True, "Roads": True} and len(sent) == 1
+    tick(control, "Lakes")  # ticked, and a layer leaves before the row is written: its tick is not lost
+    world.layers.pop("Gone")
+    control._layers_changed()
+    assert sent[-1]["targets"] == targets("Roads", "Gone", "Plots", "Lakes")
+    assert ticks(control) == {"Lakes": True, "Plots": True, "Roads": True}
+
+
+def test_the_list_is_read_once_for_the_layers_a_project_says_lot_after_lot(world, monkeypatch):
+    control = world.build(make_row())
+    read = []
+    listing = world.module.target_layers
+    monkeypatch.setattr(world.module, "target_layers",
+                        lambda project, source_id: read.append(source_id) or listing(project, source_id))
+    for name in ("Lakes", "Poles", "Paths"):
+        world.layers[name] = FakeLayer(name, name)
+        world.project.layersAdded.emit([world.layers[name]])
+    settle()
+    assert read == ["Z"] and list(ticks(control)) == ["Lakes", "Paths", "Plots", "Poles", "Roads"]
+
+
+def by_id_then_name(world):
+    """``layer_of`` as the pass resolves a row or a target: by its id, else by its name when one layer bears it."""
+    def found(row, project=None):
+        layer = world.layers.get(row.get("layer_id"))
+        if layer is not None:
+            return layer
+        named = [each for each in world.layers.values() if each.name() == row.get("layer_name")]
+        return named[0] if len(named) == 1 else None
+    return found
+
+
+def test_a_target_is_the_layer_the_pass_finds_for_it_whatever_its_id(world, monkeypatch):
+    """Review of 20/12/2026: a layer taken away and added again bears another id. Matched by its id alone, it was
+    listed unticked while the pass filtered it by its name, a tick made it a target twice, and the source added
+    again was offered as a target of itself."""
+    monkeypatch.setattr(world.module, "layer_of", by_id_then_name(world))
+    stored = [dict(layer_id="roads-before", layer_name="Roads", centroid=True),
+              dict(layer_id="Roads", layer_name="Roads", centroid=False),  # the same layer, by its id
+              dict(layer_id="gone", layer_name="Gone", centroid=False)]
+    control = world.build(make_row(layer_id="zones-before", targets=stored))
+    assert ticks(control) == {"Plots": False, "Roads": True}, "the source is not a target of itself"
+    assert control.targets.centroid_layer_ids() == ["Roads"] and control.is_valid()
+    settle()
+    assert control.flush() is False and control.widget["targets"] == stored, "nothing written until the user ticks"
+    sent = collected(control)
+    tick(control, "Plots")
+    settle()
+    assert sent[-1]["targets"] == [dict(layer_id="Roads", layer_name="Roads", centroid=True),  # once, by its id now
+                                   dict(layer_id="gone", layer_name="Gone", centroid=False),
+                                   dict(layer_id="Plots", layer_name="Plots", centroid=False)]
+    tick(control, "Roads", False)
+    settle()
+    assert [target["layer_id"] for target in sent[-1]["targets"]] == ["gone", "Plots"]
+
+
+def test_no_more_layers_are_ticked_than_a_filter_takes(world, monkeypatch):
+    monkeypatch.setattr(world.module, "MAX_TARGETS", 2)
+    world.layers["Lakes"] = FakeLayer("Lakes", "Lakes")
+    control = world.build(make_row(targets=targets("Roads")))
+    sent = collected(control)
+    control.targets.select_all()
+    settle()
+    assert sent[-1]["targets"] == targets("Roads", "Lakes")  # the targets it had stay: the ticks beyond go
+    assert ticks(control) == {"Lakes": True, "Plots": False, "Roads": True}, "the list says what the filter does"
+    assert control.flush() is False and len(sent) == 1, "unticking the one too many is no tick of the user"
+
+
+def test_the_menu_and_the_hints_of_the_list_are_in_the_language_of_the_user(world, monkeypatch):
+    """PyQt looks a text of ``self.tr`` up under the class of the object: the list of the row is a class of its own,
+    under which the catalogs have nothing."""
+    control = world.build(make_row())
+    asked = []
+    monkeypatch.setattr(world.module, "QCoreApplication", types.SimpleNamespace(
+        translate=lambda context, text: asked.append(context) or text.upper(),
+        instance=QtCore.QCoreApplication.instance))
+    assert control.targets.tr("Select All") == "SELECT ALL" and asked == ["QgsCheckableComboBoxLayer"]
+
+
+def test_a_project_that_cannot_list_its_layers_leaves_the_row_open(world, monkeypatch):
+    def broken(project, source_id):
+        raise RuntimeError("wrapped C/C++ object has been deleted")
+    monkeypatch.setattr(world.module, "target_layers", broken)
+    control = world.build(make_row())
+    assert ticks(control) == {} and control.widget["targets"] == targets("Roads", "Plots") and control.is_valid()
+    world.project.layersAdded.emit([])
+    settle()
+    assert control.widget["targets"] == targets("Roads", "Plots")
+    assert control.flush() is False, "nothing listed is nothing unticked"
+
+
+def test_the_layers_offered_are_the_vector_layers_with_geometries_but_the_source(monkeypatch):
+    module = importlib.import_module(PKG + ".ui.widgets.spatial_row")
+
+    class Layer:
+        def __init__(self, name, spatial=True, valid=True):
+            self._name, self._spatial, self._valid = name, spatial, valid
+
+        def id(self):
+            return self._name.lower()
+
+        def name(self):
+            return self._name
+
+        def isValid(self):  # noqa: N802 - QGIS name
+            return self._valid
+
+        def isSpatial(self):  # noqa: N802 - QGIS name
+            return self._spatial
+
+    class Vector(Layer):
+        pass
+
+    class Raster(Layer):
+        pass
+
+    monkeypatch.setattr(module, "QgsVectorLayer", Vector)
+    layers = [Vector("roads"), Vector("Zones"), Vector("Table", spatial=False), Vector("Broken", valid=False),
+              Vector("Lakes"), Raster("Ortho")]
+    project = types.SimpleNamespace(mapLayers=lambda: {str(n): layer for n, layer in enumerate(layers)})
+    assert [layer.name() for layer in module.target_layers(project, "zones")] == ["Lakes", "roads"]

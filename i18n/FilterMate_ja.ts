@@ -16477,6 +16477,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <translation>対象レイヤはどれももうプロジェクトにありません。</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>フィルタするレイヤにチェックを入れます。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>置換</translation>

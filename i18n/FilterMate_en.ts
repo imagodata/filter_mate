@@ -16472,6 +16472,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
         <translation>None of its target layers is in the project any more.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>Tick the layers to filter.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>replace</translation>

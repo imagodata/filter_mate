@@ -1000,6 +1000,75 @@ def s_memory_source():
     yield settled(1.0)
 
 
+def s_targets_ticked():
+    """The layers to filter are ticked in the row of the panel, as FILTERING lists its own: every layer but the
+    source, none ticked for a filter made without one (asked on 20/12/2026)."""
+    pop, mro, bat = STATE['stores']['GeoPackage']
+    panel_id = panel('Ticked', [spatial(pop, [], ['west'])])
+    yield settled(1.0)
+    row = control_of(panel_id)
+    listed = row.targets.model()
+    shown = [listed.item(n).text() for n in range(listed.rowCount())]
+    offered = sorted((item.name() for item in project.mapLayers().values()
+                      if isinstance(item, QgsVectorLayer) and item.isSpatial() and item.id() != layer(pop).id()),
+                     key=str.casefold)
+    check('targets: the row lists every vector layer with geometries but its source, none ticked',
+          shown == offered and bat in shown and mro in shown and not row.targets.checkedItems(), (shown, offered))
+    check('targets: with none ticked the row says to tick them',
+          row.is_valid() and row.error.isVisible() and bool(row.error.text()) and row_of(panel_id)['targets'] == [],
+          (row.is_valid(), row.error.text(), row_of(panel_id)['targets']))
+    dock().grab().save(os.path.join(os.environ.get('FM_LAYOUT_GUI_WORK', tempfile.gettempdir()), 'targets_none.png'))
+    run(panel_id, 'filter')
+    yield settled(1.5, over)
+    check('targets: with none ticked Filter filters nothing, the source neither',
+          not layer(pop).subsetString() and not layer(bat).subsetString() and not layer(mro).subsetString(),
+          (status(panel_id), subsets(pop, bat, mro)))
+    view = row.targets.view()
+
+    def click(name):
+        box = view.visualRect(listed.index(shown.index(name), 0))
+        QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=QPoint(box.left() + 8, box.center().y()))
+
+    row.targets.showPopup()
+    yield settled(0.6)
+    click(bat)
+    yield settled(0.6)
+    check('targets: while its list is open, what is ticked in it is not written yet',
+          row.targets.checkedItems() == [bat] and row_of(panel_id)['targets'] == [], row_of(panel_id)['targets'])
+    row.targets.hidePopup()
+    yield settled(0.6)
+    check('targets: the list closed, the layer ticked with the mouse is a target of the row, the row left as it is',
+          [target['layer_id'] for target in row_of(panel_id)['targets']] == [layer(bat).id()]
+          and control_of(panel_id) is row and row.is_valid() and not row.error.isVisible()
+          and row.targets.checkedItems() == [bat],
+          (row_of(panel_id)['targets'], control_of(panel_id) is row, row.error.text()))
+    dock().grab().save(os.path.join(os.environ.get('FM_LAYOUT_GUI_WORK', tempfile.gettempdir()), 'targets_one.png'))
+    run(panel_id, 'filter')
+    yield settled(1.5, over)
+    check('targets: Filter filters the source and the layer ticked, and no other',
+          names(pop) == {'west'} and names(bat) == touching(['west'], 'pop', 'bat')
+          and not layer(mro).subsetString(), (status(panel_id), names(pop), names(bat), layer(mro).subsetString()))
+    row = control_of(panel_id)
+    listed, view = row.targets.model(), row.targets.view()
+    row.targets.showPopup()
+    yield settled(0.6)
+    click(bat)
+    yield settled(0.6)
+    row.targets.hidePopup()
+    yield settled(0.6)
+    check('targets: the last layer unticked, the row says again to tick them',
+          row_of(panel_id)['targets'] == [] and control_of(panel_id).error.isVisible(),
+          (row_of(panel_id)['targets'], control_of(panel_id).error.text()))
+    run(panel_id, 'filter')
+    yield settled(1.5, over)
+    check('targets: and Filter takes off what the row held: nothing stays filtered behind a row that filters nothing',
+          not layer(pop).subsetString() and not layer(bat).subsetString(), (status(panel_id), subsets(pop, bat)))
+    run(panel_id, 'unfilter')
+    yield settled(1.0, over)
+    remove(panel_id)
+    yield settled(0.5)
+
+
 def s_agent_panel():
     """The panel the agent builds with its tools alone filters once a feature is chosen, and gives the layers back
     (from check_modules_workflow.py, test_agent_builds)."""
@@ -1251,13 +1320,13 @@ def s_open_plugin():
 
 def s_plan():
     only = {'editor': [s_editor_height], 'switch': [s_project_changed_during_pass],
-            'switch-filtering': [s_filtering_changed_during_task]}
+            'switch-filtering': [s_filtering_changed_during_task], 'targets': [s_targets_ticked]}
     steps = only.get(ONLY, [])
     if not ONLY:
         for label, (pop, mro, bat) in STATE['stores'].items():
             steps += store_steps(label, pop, mro, bat)
-        steps += [s_single_picker, s_list_and_expression, s_memory_source, s_agent_panel, s_runner_checks,
-                  s_editor_height]
+        steps += [s_single_picker, s_list_and_expression, s_memory_source, s_targets_ticked, s_agent_panel,
+                  s_runner_checks, s_editor_height]
         if not CRASHES_833 or os.environ.get('FM_SWITCH'):
             steps.append(s_project_changed_during_pass)
         else:

@@ -4,6 +4,16 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The layers a spatial filter of a panel filters are ticked in the panel itself, in a list « Layers to filter »
+  under its choice, as in FILTERING: every vector layer of the project that has geometries is listed, but the
+  source, with the square of the centroids and the menu of FILTERING (« Select All », by kind of geometry). They
+  were chosen behind the pencil only, in the form of the widget. The layers ticked are written when the list
+  closes: one pass of a panel that filters by itself, however many were ticked; Undo and Redo give them back with
+  the choice. A layer taken away and added again is ticked as the filter finds it, by its name. A spatial filter
+  can be kept with no layer ticked (the form no longer asks for one): its row says « Tick the layers to
+  filter. », and it filters nothing, its source neither, until one is; Filter then takes off what it held. The
+  locked line under the list no longer repeats the names of the layers, and the form no longer offers a table
+  without geometries as a layer to filter.
 - A panel of widgets above FILTERING, in the place of EXPLORING, is one or two gestures away. The menu of a
   panel starts with « Open with FILTERING » (above) or « Place above FILTERING » (below: it goes up and is
   linked at once, in one step, refused while a panel works). The dialog that creates a panel says where it
