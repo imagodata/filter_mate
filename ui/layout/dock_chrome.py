@@ -912,8 +912,10 @@ class DockSections(QObject):
         return bool(modules is not None and modules.can_move_section(key))
 
     def _on_dropped_in(self, key: str, index: int, stack=None) -> None:
-        """The chip of a section apart was dropped on the rail of its stack: the section comes back, there."""
-        if self.on_dropped is None:
+        """The chip of a section apart was dropped on the rail of its stack: the section comes back, there. Not one of
+        the duo being edited (``DuoView._waits``, which says so)."""
+        view = getattr(self, "view", None)
+        if self.on_dropped is None or (view is not None and view._waits(key)):
             return
         section = REGISTRY.get(key)
         if section is not None and section.custom and stack is not None and section.stack != stack:

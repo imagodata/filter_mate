@@ -223,8 +223,8 @@ class DuoView(QObject):
     def _waits(self, *keys: str) -> bool:
         """A tab dragged waits for the session of a duo when it moves one of its two panels, and says so; any other
         session lets it go, as before 18/12/2026 (``sections_changed`` follows the order)."""
-        editor = getattr(self._sections._dock, "_fm_layout_editor", None)
-        duo = editor.edited_duo() if editor is not None and self._editing() else ()
+        edited = getattr(getattr(self._sections._dock, "_fm_layout_editor", None), "edited_duo", None)
+        duo = edited() if callable(edited) and self._editing() else ()
         if not any(key in duo for key in keys if key):
             return False
         self._say_editing(_tr("Finish editing the layout to move the tabs."))

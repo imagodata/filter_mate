@@ -1701,9 +1701,9 @@ class SectionPanels:
             panel.widget().setAttribute(styled, contents.testAttribute(styled))
         self._style(panel)
         panel.closed_by_user.connect(self._on_panel_closed)
-        panel.section_dropped.connect(lambda key, target: self.move(key, target))
+        panel.section_dropped.connect(lambda key, target: self._waits(key) or self.move(key, target))
         panel.rail.reordered.connect(lambda order, target=panel: self._on_reordered(target, order))
-        panel.rail.dropped_in.connect(lambda key, index, target=panel: self.move(key, target, index))
+        panel.rail.dropped_in.connect(lambda key, index, target=panel: self._waits(key) or self.move(key, target, index))
         panel.rail.dropped_out.connect(self._on_dropped_out)
         panel.rail.menu_requested.connect(lambda key, place, target=panel: self._popup(key, target, place))
         # Dropped as a tab of another FilterMate panel, or of the dock (visibilityChanged: see the dock above).
@@ -2908,9 +2908,24 @@ class SectionPanels:
         if modules is not None:
             modules.reorder(order)
 
+    def _waits(self, key: str) -> bool:
+        """A chip of the duo whose layout is edited stays where it is, dragged from a rail of the dock or of a panel
+        apart (``DuoView._waits``), and says so."""
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        edited = getattr(editor, "edited_duo", None)
+        if not callable(edited) or key not in edited():
+            return False
+        from qgis.PyQt.QtCore import QCoreApplication
+        from ...infrastructure.feedback import show_info
+        show_info(QCoreApplication.translate("DockChrome", "Finish editing the layout to move the tabs."))
+        return True
+
     def _on_dropped_out(self, key: str, place: Any) -> None:
         """A chip was dropped where no rail and no panel took it: its section gets a new panel there. Not within
-        the dock or the panel it was dragged from: a drop that missed the rail changes nothing."""
+        the dock or the panel it was dragged from: a drop that missed the rail changes nothing. Not a chip of the
+        duo being edited (``_waits``)."""
+        if self._waits(key):
+            return
         try:
             dock = self._dock
             home = self._home.get(key)

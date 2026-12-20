@@ -450,6 +450,19 @@ def test_the_tabs_of_the_duo_being_edited_stay_in_place(dock, monkeypatch):
     assert said == [words, words] and dock.sections.top_rail.sections() != moved
 
 
+
+def test_a_chip_of_the_duo_being_edited_dropped_on_a_rail_of_the_dock_stays_apart(dock, monkeypatch):
+    """The rails of the dock itself (the row of tabs off) wait as the row of tabs does, before the chip changes stack."""
+    dock.sections._dock._fm_layout_editor = types.SimpleNamespace(
+        editing=True, editing_host=A, edited_duo=lambda: (A, B), host_of=lambda _row: None, name_rows=lambda: None,
+        sections_changed=lambda: None, sync=lambda: None)
+    said, came = [], []
+    monkeypatch.setattr(dock.view, "_say_editing", said.append)
+    monkeypatch.setattr(dock.sections, "on_dropped", lambda key, _index: came.append(key))
+    dock.sections._on_dropped_in(B, 0, "bottom")
+    dock.sections._on_dropped_in(C, 0, "top")  # not one of the duo: it comes back
+    assert said == ["Finish editing the layout to move the tabs."] and came == [C]
+
 def test_the_panels_that_work_together_are_told_again_once_linked_above_filtering(dock, linking):
     dock.open(A)
     assert dock.shown() == (A, "filtering")
