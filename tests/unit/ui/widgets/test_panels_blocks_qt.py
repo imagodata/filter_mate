@@ -349,12 +349,16 @@ def test_the_handle_between_two_blocks_keeps_their_widths_and_reset_puts_back_th
     assert "widths" not in window.adjustments and not said
     window.splitter.moveSplitter(first.width() + 120, 1)  # the user drags the handle between the first two
     _flush()
-    widths = window.adjustments["widths"]
-    # The block at the left of the handle alone: the width of the other one is what the room gave it
-    assert set(widths) == {"module_m1"} and said and widths["module_m1"] == first.width()
+    widths, second = window.adjustments["widths"], window.block_of("module_m3")
+    shown = [first.width(), second.width()]
+    # The two blocks the handle moved, as the user left them; not the third, whose width the room gives it
+    assert set(widths) == {"module_m1", "module_m3"} and said and [widths["module_m1"], widths["module_m3"]] == shown
+    window.fit_soon()  # given again (a title cut again, the zones laid out again): the handle stays where let go
+    _flush()
+    assert [first.width(), second.width()] == shown
     window.resize(1700, 700)
     _flush()
-    assert first.width() == widths["module_m1"]  # kept: the automatic ones take what the window gains
+    assert [first.width(), second.width()] == shown  # kept: the automatic one takes what the window gains
     window.set_adjustments(dict(window.adjustments, blocks=["module_m5"]), by_user=True)
     assert window.block_names()[0] == "module_m5"
     reset = next(action for action in window.menu_of(first).actions()
@@ -367,14 +371,14 @@ def test_the_handle_between_two_blocks_keeps_their_widths_and_reset_puts_back_th
 
 def test_a_width_set_on_a_wide_window_gives_way_in_a_narrow_one_and_comes_back(blocked):
     """Review of 19/12/2026: a handle dragged by a pixel in a window of 1800 px kept the widths the room gave both
-    blocks, and held them 1566 px wide in a window of 1000. One width is kept, and it gives way, down to what the
-    block needs, when the window is narrower than the blocks ask."""
+    blocks, and held them 1566 px wide in a window of 1000. The widths the handle gave are kept, and give way, down
+    to what each block needs, when the window is narrower than the blocks ask."""
     window = _fill(blocked, width=1800)
     first = window.block_of("module_m1")
     window.splitter.moveSplitter(first.width() + 1, 1)
     _flush()
     set_width = window.adjustments["widths"]["module_m1"]
-    assert set(window.adjustments["widths"]) == {"module_m1"}
+    assert set(window.adjustments["widths"]) == {"module_m1", "module_m3"}
     for key in ("module_m3", "module_m5"):  # what the others need: the room left is short of the width set
         window.block_of(key).setMinimumWidth(300)
     window.resize(1000, 700)
@@ -561,6 +565,8 @@ def test_wider_and_narrower_are_greyed_where_they_would_change_nothing(blocked):
         return [actions["action_panels_window_" + name].isEnabled() for name in ("wider", "narrower")]
     alone = window.block_of("module_m5")
     assert able(alone) == [False, False]  # a block alone: the window fills it whatever its width
+    window.widen_block(alone, 40)  # nor its keys: no width set that would show later, unasked
+    assert "widths" not in window.adjustments
     for key in ("module_m1", "module_m2", "module_m3", "module_m4"):
         window.add(key, blocked.pages[key])
     _flush()
@@ -672,3 +678,61 @@ def test_a_block_asks_the_width_of_its_wider_half_its_menu_is_one_of_the_plugin(
     looks = importlib.import_module(PKG + ".ui.widgets.bubble_menu")
     assert menu is not None and looks.look_of(menu) is not None  # its parent and its bubble, as those of its tiles
     menu.close()
+
+
+# --- review of 20/12/2026 -------------------------------------------------------------------------------------------
+
+def test_narrower_starts_from_the_width_a_block_gave_way_to_on_a_smaller_screen(blocked):
+    """A width set on a wide screen gives way on a smaller one: « Narrower » from there, not from the width set, else
+    it was greyed, and its keys did nothing for a dozen presses."""
+    window = _fill(blocked, width=1000)
+    first = window.block_of("module_m1")
+    window.set_adjustments({"widths": {"module_m1": 1200}})
+    _flush()
+    shown = first.width()
+    assert shown < 1200
+    actions = {action.objectName(): action for action in window.menu_of(first).actions()}
+    assert actions["action_panels_window_narrower"].isEnabled()
+    window.widen_block(first, -40)
+    _flush()
+    assert window.adjustments["widths"]["module_m1"] == shown - 40 and abs(first.width() - (shown - 40)) <= 1
+
+
+def test_a_distance_just_set_is_written_when_its_block_holds_another_duo(blocked):
+    """The block of a duo undone keeps its name (its panel above): what was just set in its band, the relation of
+    the panel that leaves it, is written before the band says another one."""
+    window = _fill(blocked)
+    events = []
+    spatial = dict(id="m2.w9", kind="spatial", on=True,
+                   settings=dict(geometric_predicates=["intersects"], buffer_value=25.0))
+    blocked.criteria.relation = lambda keys, propose=True: ("module_m2", spatial) if "module_m2" in keys else None
+    blocked.criteria.set_relation = lambda *args: events.append(args)
+    _said(window)
+    window.block_of("module_m1").band._distance.setValue(40.0)
+    blocked.sections._mates = {}
+    window.follow_panels()
+    _flush()
+    assert window.block_of("module_m1").pair() == ("module_m1", "")
+    assert events == [("module_m2", "m2.w9", None, 40.0, True)]
+
+
+def test_no_band_is_read_under_the_map_of_the_relations(blocked):
+    window = _fill(blocked)
+    window.show_tab("relations")
+    assert window.bands() == []
+    blocked.criteria.asked.clear()
+    window.show_tab("dashboard")
+    _flush()
+    assert len([entry for entry in blocked.criteria.asked if entry[0] == "figures"]) == 3  # said again, in view
+
+
+def test_a_width_or_a_place_of_a_block_leaves_the_zones_as_they_are(blocked):
+    window = _fill(blocked)
+    told = []
+    window.zones.adjusted = lambda rows=None: told.append(rows)
+    window.set_adjustments({"widths": {"module_m1": 400}})
+    window.set_adjustments({"widths": {"module_m1": 400}, "blocks": ["module_m5"]})
+    assert told == [] and window.block_names()[0] == "module_m5"
+    window.set_adjustments({"widths": {"module_m1": 400}, "blocks": ["module_m5"], "order": ["m1.w1"]})
+    assert told == [None]
+    del window.zones.adjusted

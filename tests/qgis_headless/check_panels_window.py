@@ -1633,6 +1633,9 @@ def splitter_said(holder):
                                                         for index in range(splitter.count())])
 
 
+WIDE = 1600  # the window of ``adjust_checks``
+
+
 def adjust_checks(scope):
     """A tile wider and higher, the tiles of a half in another order, a block wider: kept, saved, read again, reset."""
     project, project_path, modules, panels, window, row_id, mixed, shot = (scope[name] for name in (
@@ -1645,6 +1648,10 @@ def adjust_checks(scope):
     settle(1200)
     bars, spread = row_id(mixed, "Bars"), row_id(mixed, "Spread")
     project.setDirty(False)
+    # Four blocks of a tile at least each (280 px): wide enough for the block set wider to hold two tiles side by side.
+    # Narrower, a width set gives way to what the others need (review of 19/12/2026)
+    holder.resize(WIDE, 720)
+    settle(1000)
     tiles = arranged(zones, "tiles", m_key)
     block = holder.block_of(m_key)
     automatic = block.width()
@@ -1679,7 +1686,7 @@ def adjust_checks(scope):
     settle(800)
     check("narrow, columns: no chart keeps the height of its tile, its panel shares what it has left",
           not zones.active and chart.offered <= 96, chart.offered)
-    holder.resize(1280, 720)
+    holder.resize(WIDE, 720)
     settle(1000)
     check("wide again: what the user set is back", zones.active and holder.adjustments == kept
           and arranged(zones, "tiles", m_key) == order and abs(block.width() - (grown)) <= 2
@@ -1692,7 +1699,7 @@ def adjust_checks(scope):
     settle(1500)
     holder = window()
     zones = holder.zones
-    holder.setGeometry(QRect(0, 0, 1280, 720))
+    holder.setGeometry(QRect(0, 0, WIDE, 720))
     settle(1200)
     frame = zones._lent.get(spread).frame if spread in zones._lent else None
     grid = zones._halves[m_key].tiles_grid if m_key in zones._halves else None

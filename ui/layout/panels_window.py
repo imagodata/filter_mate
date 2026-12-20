@@ -895,7 +895,9 @@ class PanelsWindow(QWidget):
             self._arrange()
         elif adjustments.get("widths") != before.get("widths"):
             self._fit_blocks()
-        self.zones.adjusted(rows)
+        if any(adjustments.get(name) != before.get(name)
+               for name in set(adjustments) | set(before) if name not in ("blocks", "widths")):
+            self.zones.adjusted(rows)  # the tiles, the order of the widgets: the halves move with their blocks
         if by_user:
             self.adjusted.emit()
 
@@ -1205,16 +1207,20 @@ class PanelsWindow(QWidget):
                 handles, frame)
 
     def _blocks_moved(self, _pos: int, index: int) -> None:
-        """The user moved the handle at the right of a block: it keeps the width he gave it (kept with the window, not
-        a step of the layout). Not the one at its right, whose width the room gave it: on a smaller screen it would
-        hold the blocks wider than the window."""
+        """The user moved the handle between two blocks: both keep the widths he gave them, the handle stays where he
+        let it go (kept with the window, not a step of the layout). Not the others, whose widths the room gives them:
+        they still fill the window. On a smaller screen the widths set give way too (block_widths)."""
         sizes = self.splitter.sizes()
         if not 0 < index < len(sizes) or sizes == self._fitted:  # clicked, not dragged: nothing set
             return
-        widget = self.splitter.widget(index - 1)
-        if not isinstance(widget, _Block):
+        given = {}
+        for at in (index - 1, index):
+            widget = self.splitter.widget(at)
+            if isinstance(widget, _Block):
+                given[widget.name] = sizes[at]
+        if not given:
             return
-        widths = dict(self.adjustments.get("widths", {}), **{widget.name: sizes[index - 1]})
+        widths = dict(self.adjustments.get("widths", {}), **given)
         self.adjustments = clean_adjustments(dict(self.adjustments, widths=widths))
         self.adjusted.emit()
 
@@ -1239,17 +1245,22 @@ class PanelsWindow(QWidget):
             self.show_block(block)
 
     def widen_block(self, block: _Block, step: int) -> None:
-        """``block`` wider or narrower by ``step`` pixels, as the user set it from then on."""
+        """``block`` wider or narrower by ``step`` pixels, as the user set it from then on. Nothing where that would
+        change nothing shown (its menu greys it; its keys too): no width set that shows later, unasked."""
+        if not self.widens(block, step):
+            return
         widths = dict(self.adjustments.get("widths", {}), **{block.name: self._stepped(block, step)})
         self.set_adjustments(dict(self.adjustments, widths=widths), by_user=True)
         if _alive(block):
             self.show_block(block)
 
     def _stepped(self, block: _Block, step: int) -> int:
-        """The width ``block`` is set to ``step`` pixels wider or narrower: from the width it was given (what is shown
-        may be a few pixels less), steps never drift."""
-        base = max(self.adjustments.get("widths", {}).get(block.name) or block.width(), block.minimumSizeHint().width())
-        return block_width(base + step)
+        """The width ``block`` is set to ``step`` pixels wider or narrower: from the width the layout gives it now (what
+        is shown may be a few pixels less, steps never drift), as it was set or as it gave way on a smaller screen."""
+        names = self.block_names()
+        base = (self._block_sizes(self.adjustments.get("widths", {}))[0][names.index(block.name)]
+                if block.name in names else block.width())
+        return block_width(max(base, block.minimumSizeHint().width()) + step)
 
     def widens(self, block: _Block, step: int) -> bool:
         """« Wider » or « Narrower » would change what is shown: not for a block alone, that the window fills, nor
