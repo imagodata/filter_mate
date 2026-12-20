@@ -196,37 +196,67 @@ class WidgetsDriver(QObject):
             self.worked.emit(host_id, row.get("layer_id") or "")
 
     def _free(self, host_id, layer_id):
-        """The choice of a host changes on a layer that holds the filter Filter of FILTERING made from its choice of
-        before (``NativeDuo.left_by``): that filter is taken back first, in one step of Undo, so that what is chosen
-        now is selected, and filtered in its turn (decided by the user on 20/12/2026: the chart keeps all its bars
-        after Filter, to choose another one without unfiltering).
+        """The choice of a host changes on ``layer_id``, while a layer holds the filter Filter of FILTERING made from
+        its choice of before (``NativeDuo.made_by``): that filter is taken back first, in one step of Undo, so that
+        what is chosen now is selected, and filtered in its turn (decided by the user on 20/12/2026: the chart keeps
+        all its bars after Filter, to choose another one without unfiltering).
 
-        The layer loses its filter and QGIS its selection: neither is a choice taken back by the user, the charts of
-        the host keep theirs (``_on_subset_changed``, ``_on_selection_changed``)."""
+        The filter of that layer, or of one the choice leads to by a link (a table of visits, the places a list of
+        districts keeps), with the layers Filter filtered with it: not the one made from a choice on another layer
+        of the panel, which still holds (review of 20/12/2026). The panels that choose with the host count as it.
+        Nothing is taken back while the host still chooses what the filter was made from (a widget folded, a field
+        changed: nothing new is chosen).
+
+        The layers lose their filter and QGIS their selection: neither is a choice taken back by the user, the
+        charts of the host keep theirs (``_on_subset_changed``, ``_on_selection_changed``). A layer whose filter was
+        not given back keeps what was known of its selection."""
         native = getattr(self._dock, "_fm_native", None)
-        left_by, give_back = getattr(native, "left_by", None), getattr(native, "give_back", None)
-        if self._closed or not layer_id or not callable(left_by) or not callable(give_back):
+        made_by, left_by, taken_back, give_back = (getattr(native, name, None) for name in (
+            "made_by", "left_by", "taken_back", "give_back"))
+        if self._closed or not layer_id or not all(map(callable, (made_by, left_by, taken_back, give_back))):
             return
         try:
-            left = left_by(host_id)
-            if not isinstance(left, dict) or layer_id not in left:
+            hosts = self._together(host_id) or [host_id]
+            made = made_by(hosts)
+            if not isinstance(made, dict) or not made:
+                return
+            reading = self.facets.of(host_id) if self.facets is not None else None
+            joined = getattr(reading, "joined", None)
+            sources = [source for source, origin in made.items()
+                       if (source == layer_id or (callable(joined) and joined(layer_id, source)))
+                       and source not in (left_by(origin) or {})]
+            back = taken_back(hosts, sources) if sources else {}
+            if not isinstance(back, dict) or not back:
                 return
         except Exception:  # noqa: BLE001 - a dock half made: the choice is selected as it can be
             logger.debug("What Filter left under a panel was not read", exc_info=True)
             return
-        token, previous = dict(host=host_id, ids=None), self._selecting.get(layer_id)
-        self._forget_selected(layer_id)
-        self._selecting[layer_id] = token
+        known = {}
+        for name in back:
+            token = dict(host=host_id, ids=None)
+            known[name] = (token, self._selecting.get(name), self._last_selected.get(name), self._under.get(name),
+                           name in self._through)
+            self._forget_selected(name)
+            self._selecting[name] = token
+        done = ()
         try:
-            give_back(host_id)
-        except Exception:  # noqa: BLE001 - the layer keeps its filter: the choice waits under it
+            done = tuple(give_back(back) or ())
+        except Exception:  # noqa: BLE001 - the layers keep their filter: the choice waits under it
             logger.warning("The filter of the choice of before was not taken back", exc_info=True)
         finally:
-            if self._selecting.get(layer_id) is token:
-                if previous is None:
-                    self._selecting.pop(layer_id, None)
-                else:
-                    self._selecting[layer_id] = previous
+            for name, (token, previous, last, under, through) in known.items():
+                if self._selecting.get(name) is token:
+                    if previous is None:
+                        self._selecting.pop(name, None)
+                    else:
+                        self._selecting[name] = previous
+                if name not in done and last is not None and name not in self._last_selected:
+                    # Refused (FilterMate busy, FILTERING being rearranged): its selection is still the one known
+                    self._last_selected[name] = last
+                    if under is not None:
+                        self._under[name] = under
+                    if through:
+                        self._through.add(name)
 
     def select_waiting(self, host_id, layer, quiet=False):
         """A list, a range or a zone of a host changed, and waits for its Filter: what it asks of ``layer`` selects

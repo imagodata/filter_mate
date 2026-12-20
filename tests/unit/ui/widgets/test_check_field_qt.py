@@ -4,6 +4,7 @@ import importlib
 import os
 import pathlib
 import sys
+import functools
 import types
 
 import pytest
@@ -375,7 +376,7 @@ def test_kept_while_the_layers_hold_the_filters_filter_left_for_the_choice():
     """Not after Unfilter, Undo nor a filter set by something else; again after Redo; never for another choice."""
     filters = {"Q": "", "P": ""}
     dock = types.SimpleNamespace(_filtering_in_progress=False)
-    duo = types.SimpleNamespace(_made={}, _launched=None, _dock=dock, _origin={}, _launched_in="",
+    duo = types.SimpleNamespace(_made={}, _launched=None, _dock=dock, _origin={}, _launched_in=("", ()),
                                 _filters=lambda ids: {layer_id: filters.get(layer_id) for layer_id in ids})
 
     def kept(choice):
@@ -416,49 +417,121 @@ def test_kept_while_the_layers_hold_the_filters_filter_left_for_the_choice():
     assert kept(choice) and duo._made["Q"][1] == {"Q": '"id" = 1', "P": ""}
 
 
+def _panel_duo(filters, said, busy=lambda: False):
+    """A duo that knows the filters of its layers and what the panels choose, with the menu that gives back."""
+    asked = []
+    menu = types.SimpleNamespace(give_back=lambda back: asked.append(back) or list(back), busy=busy)
+    dock = types.SimpleNamespace(_filtering_in_progress=False, _unfilter_menu=menu)
+    duo = types.SimpleNamespace(_made={}, _launched=None, _dock=dock, _origin={}, _launched_in=("", ()), asked=asked,
+                                _filters=lambda ids: {layer_id: filters.get(layer_id) for layer_id in ids},
+                                _features_only=lambda own: "raster" not in own, _said=lambda host: said.get(host),
+                                _edited=lambda layer_ids: "edited" in layer_ids)
+    for name in ("_settle", "_traces", "_added", "made_by", "left_by", "taken_back", "give_back"):
+        setattr(duo, name, functools.partial(getattr(native_duo.NativeDuo, name), duo))
+
+    def filtered(choice, host="module_m1", **left):
+        duo._launched = (choice, {layer_id: filters.get(layer_id) for layer_id in (choice[0], *choice[-1])}, False)
+        duo._launched_in = (host, said.get(host, ())) if host else ("", ())
+        filters.update(left)
+        duo._settle()
+    duo.filtered = filtered
+    return duo
+
+
+SCHOOL, COLLEGE = (("w1", "école"),), (("w1", "collège"),)
+
+
 def test_a_panel_reads_its_layer_without_what_filter_added_for_its_choice_and_gives_it_back():
     """Decided by the user on 20/12/2026 (« Toutes ses barres »): after Filter, the chart of the panel above
     FILTERING keeps all its bars, to choose another one without unfiltering. The panel reads its layer without the
     conditions Filter added for its choice, and a choice that changes takes that filter back first."""
-    filters = {"Q": '"open" = 1', "P": "", "R": '"kind" = 2'}
-    dock = types.SimpleNamespace(_filtering_in_progress=False, _unfilter_menu=None)
-    duo = types.SimpleNamespace(_made={}, _launched=None, _dock=dock, _origin={}, _launched_in="module_m1",
-                                _filters=lambda ids: {layer_id: filters.get(layer_id) for layer_id in ids})
-    duo.left_by = lambda host: native_duo.NativeDuo.left_by(duo, host)
+    filters, said = {"Q": '"open" = 1', "P": "", "R": '"kind" = 2'}, {"module_m1": SCHOOL}
+    duo = _panel_duo(filters, said)
     choice = ("Q", "multiple_selection", (3, 5), "", "and", "Intersect", ("P", "R"))
-
-    def filtered(**left):
-        duo._launched = (choice, dict(filters), False)
-        filters.update(left)
-        native_duo.NativeDuo._settle(duo)
-    filtered(Q='"open" = 1 AND "fid" IN (3, 5)', P='"g" = 1', R='"kind" = 2 AND "g" = 1')
+    duo.filtered(choice, Q='"open" = 1 AND "fid" IN (3, 5)', P='"g" = 1', R='"kind" = 2 AND "g" = 1')
     assert duo.left_by("module_m1") == {"Q": ('"fid" IN (3, 5)',)}
     assert duo.left_by("module_m2") == {} and duo.left_by("") == {}, "chosen in another panel, or in EXPLORING"
+    assert duo.made_by(["module_m9", "module_m1"]) == {"Q": "module_m1"} and duo.made_by(["module_m2"]) == {}
     # The same choice filtered again, with another distance: what it added the first time is still what it added
-    filtered(P='"g" = 2', R='"kind" = 2 AND "g" = 1 AND "g" = 2')
+    duo.filtered(choice, P='"g" = 2', R='"kind" = 2 AND "g" = 1 AND "g" = 2')
     assert duo.left_by("module_m1") == {"Q": ('"fid" IN (3, 5)',)}
-    asked = []
-    dock._unfilter_menu = types.SimpleNamespace(give_back=lambda back: asked.append(back) or list(back))
-    assert native_duo.NativeDuo.give_back(duo, "module_m2") == [] and asked == []
-    filters["P"] = '"mine" = 1'  # filtered by something else since: not given back
-    assert native_duo.NativeDuo.give_back(duo, "module_m1") == ["Q", "R"]
-    assert asked == [{"Q": '"open" = 1', "R": '"kind" = 2'}], "the filter each held before the first Filter"
-    filters["Q"] = '"open" = 1'  # given back, Unfilter, Undo, the agent: the panel reads the layer as it is
+    # The panel chooses something else (Undo of the filter taken back, « Clear », a selection on the map): its chart
+    # would put forward a choice the map is not filtered by. Read as filtered; the filter is still the one it made
+    said["module_m1"] = COLLEGE
+    assert duo.left_by("module_m1") == {} and duo.made_by(["module_m1"]) == {"Q": "module_m1"}
+    said["module_m1"] = ()
     assert duo.left_by("module_m1") == {}
-    assert native_duo.NativeDuo.give_back(duo, "module_m1") == [] and len(asked) == 1
+    said["module_m1"] = SCHOOL
+    assert duo.taken_back(["module_m2"], ["Q"]) == {} and duo.taken_back(["module_m1"], ["P"]) == {}
+    filters["P"] = '"mine" = 1'  # filtered by something else since: not given back
+    back = duo.taken_back(["module_m1"], ["Q"])
+    assert back == {"Q": '"open" = 1', "R": '"kind" = 2'}, "the filter each held before the first Filter"
+    assert duo.give_back(back) == ["Q", "R"] and duo.asked == [back]
+    filters["Q"] = '"open" = 1'  # given back, Unfilter, Undo, the agent: the panel reads the layer as it is
+    assert duo.left_by("module_m1") == {} and duo.made_by(["module_m1"]) == {}
+    assert duo.taken_back(["module_m1"], ["Q"]) == {} and duo.give_back({}) == [] and len(duo.asked) == 1
     filters["Q"] = '"open" = 1 AND "fid" IN (3, 5)'  # Redo
     assert duo.left_by("module_m1") == {"Q": ('"fid" IN (3, 5)',)}
-    # A filter that replaced the one the layer held: the panel would count features it never showed
-    filters.update(Q='"open" = 1', P="", R="")
-    duo._made.clear()
-    duo._origin.clear()
-    filtered(Q='"fid" IN (3, 5)')
-    assert duo.left_by("module_m1") == {}
-    # Chosen in EXPLORING, or by hand on the map: no panel reads its layer without it
-    filters.update(Q="")
-    duo._launched_in = ""
-    filtered(Q='"fid" IN (3, 5)')
-    assert duo._origin["Q"] == ({"Q": "", "P": "", "R": ""}, "") and duo.left_by("module_m1") == {}
+
+
+def test_the_filter_of_a_panel_is_read_as_soon_as_its_layer_holds_it():
+    """Seen in the headless scene of 20/12/2026: the panels read their layer when its filter changes, and the dock
+    says its task running a moment longer. The chart was read with one bar, and nothing read it again."""
+    filters, said, busy = {"Q": "", "P": ""}, {"module_m1": SCHOOL}, [True]
+    duo = _panel_duo(filters, said, busy=lambda: busy[0])
+    duo._launched = (("Q", "multiple_selection", (3,), "", "replace", "Intersect", ("P",)), dict(filters), False)
+    duo._launched_in = ("module_m1", SCHOOL)
+    duo._dock._filtering_in_progress = True
+    duo._settle()
+    assert duo.left_by("module_m1") == {} and duo.made_by(["module_m1"]) == {}, "nothing filtered yet"
+    filters.update(Q='"fid" IN (3)', P='"g" = 1')
+    assert duo.left_by("module_m1") == {"Q": ('"fid" IN (3)',)} and duo._made == {}
+    assert duo.made_by(["module_m1"]) == {"Q": "module_m1"}
+    assert duo.taken_back(["module_m1"], ["Q"]) == {} and duo._launched is not None, "not while its task runs"
+    busy[0] = False  # the task is over, the dock still holds its flag: another bar is clicked at once
+    assert duo.taken_back(["module_m1"], ["Q"]) == {"Q": "", "P": ""}
+    assert duo._launched is None and duo._made["Q"][2] == ("Q", "P")
+    assert duo.left_by("module_m1") == {"Q": ('"fid" IN (3)',)}
+
+
+def test_what_filter_took_away_or_filtered_with_a_raster_is_read_as_it_is_filtered():
+    """Review of 20/12/2026. « AND NOT »: what is chosen is what the map hides, the chart would put it forward
+    among all its bars. A raster or a point cloud filtered with the layer: its filter is not given back as the one
+    of a layer of features is. Chosen in EXPLORING: the panel made nothing of it."""
+    filters, said = {"Q": '"open" = 1', "P": "", "raster": ""}, {"module_m1": SCHOOL}
+    duo = _panel_duo(filters, said)
+    duo.filtered(("Q", "multiple_selection", (3,), "", "and not", "Intersect", ("P",)),
+                 Q='"open" = 1 AND NOT "fid" IN (3)', P='"g" = 1')
+    assert duo.left_by("module_m1") == {} and duo.made_by(["module_m1"]) == {}
+    assert duo.taken_back(["module_m1"], ["Q"]) == {}
+    filters.update(Q='"open" = 1', P="")
+    duo.filtered(("Q", "multiple_selection", (3,), "", "and", "Intersect", ("raster",)),
+                 Q='"open" = 1 AND "fid" IN (3)', raster="clipped")
+    assert duo._origin == {} and duo.left_by("module_m1") == {}
+    filters.update(Q='"open" = 1', raster="")
+    choice = ("Q", "multiple_selection", (3,), "", "and", "Intersect", ("P",))
+    duo.filtered(choice, Q='"open" = 1 AND "fid" IN (3)', P='"g" = 1')
+    assert duo.left_by("module_m1") == {"Q": ('"fid" IN (3)',)}
+    filters.update(Q='"open" = 1', P="")
+    duo.filtered(choice, host="", Q='"open" = 1 AND "fid" IN (3)', P='"g" = 1')  # the same, chosen in EXPLORING
+    assert duo._origin == {} and duo.left_by("module_m1") == {} and duo.made_by(["module_m1"]) == {}
+
+
+def test_a_layer_something_else_filtered_between_two_filters_keeps_what_it_was_given():
+    """Review of 20/12/2026: the same choice filtered twice, the layer to filter given a filter by the user between
+    the two. It was given back the filter of before the first time, and lost the one of the user."""
+    filters, said = {"Q": "", "T": ""}, {"module_m1": SCHOOL}
+    duo = _panel_duo(filters, said)
+    choice = ("Q", "multiple_selection", (3,), "", "and", "Intersect", ("T",))
+    duo.filtered(choice, Q='"fid" IN (3)', T='"g" = 1')
+    filters["T"] = '"mine" = 1'
+    duo.filtered(choice, T='"mine" = 1 AND "g" = 2')
+    assert duo.taken_back(["module_m1"], ["Q"]) == {"Q": "", "T": '"mine" = 1'}
+    # A layer being edited: QGIS would refuse its filter, the others would be given back alone
+    filters.update(Q="", T="", edited="")
+    duo.filtered(("Q", "multiple_selection", (3,), "", "and", "Intersect", ("edited",)), Q='"fid" IN (3)', edited='"g" = 1')
+    assert duo.taken_back(["module_m1"], ["Q"]) == {} and duo.made_by(["module_m1"]) == {"Q": "module_m1"}
+
 
 
 def test_what_filter_left_on_the_layers_to_filter_is_its_own_and_from_the_source_of_now():

@@ -2,7 +2,7 @@
 """What the choices of a duo leave on the layers of its project (core/modules/facets.py)."""
 import pytest
 
-from core.modules.facets import Criterion, Facets, Follow, Link, crossed, from_the_top, holding, subject_of
+from core.modules.facets import Criterion, Facets, Follow, Link, crossed, from_the_top, holding, linked, subject_of
 
 pytestmark = pytest.mark.unit
 
@@ -134,3 +134,12 @@ def test_each_panel_asks_its_own_question_of_the_visits():
     assert crossed([upper, lower], "l") == {10}  # its place has one of each, as their two filters will say
     assert crossed([upper, lower], "l", without=["u"]) == lower.kept("l")
     assert crossed([upper, lower], "q") is None and crossed([], "l") is None
+
+
+def test_links_lead_from_a_layer_to_another_up_and_down():
+    """A choice on the visits changes what is kept of the districts, through the places; not of a layer no link
+    reaches (what Filter made of a choice on it is not taken back with theirs, review of 20/12/2026)."""
+    links = (Link("districts", "id", "places", "district"), Link("places", "id", "visits", "place"))
+    assert linked(links, "visits", "districts") and linked(links, "districts", "visits")
+    assert linked(links, "places", "places") and linked((), "places", "places")
+    assert not linked(links, "visits", "roads") and not linked((), "places", "visits")

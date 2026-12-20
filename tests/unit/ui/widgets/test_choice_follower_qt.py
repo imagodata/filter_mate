@@ -813,5 +813,15 @@ def test_the_panel_whose_choice_filter_filters_by_is_told(scene):
     assert follower.given_by(layers["L"]) == ""
     layers["L"].selected = []  # Filter spent the selection: EXPLORING holds what it was handed
     assert follower.given_by(layers["L"]) == "module_m1"
+    # What EXPLORING is about to filter by is not what it was handed (review of 20/12/2026): an expression typed, a
+    # feature unticked in its list. « Select » off, the selection of the map is still the one of the panel
+    assert follower.given_by(layers["L"], "multiple_selection", follower._given_count) == "module_m1"
+    assert follower.given_by(layers["L"], "custom_selection", None) == ""
+    assert follower.given_by(layers["L"], "multiple_selection", follower._given_count + 1) == ""
+    assert follower.given_by(layers["L"], "multiple_selection", 0) == "module_m1", "its list has not told yet"
+    follower.chosen("module_m1", "L")  # another choice on its way: EXPLORING still holds the one of before
+    assert follower.given_by(layers["L"]) == ""
+    follower._timer.stop()
+    assert follower.given_by(layers["L"]) == "module_m1"
     criteria.clear()  # « Clear », Undo: the panel chooses nothing
     assert follower.given_by(layers["L"]) == ""

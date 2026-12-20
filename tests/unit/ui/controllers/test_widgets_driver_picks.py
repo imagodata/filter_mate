@@ -102,33 +102,95 @@ def test_another_host_does_not_constrain_the_clicked_host(env, selection):
     assert env.layer.selected_expression == '("type" IN (\'école\'))'
 
 
+class _Native:
+    """What Filter of FILTERING left under panels, as ``NativeDuo`` tells it."""
+
+    def __init__(self, driver, made, back, kept=(), refused=()):
+        self.driver, self.made, self.back, self.kept, self.refused = driver, dict(made), dict(back), set(kept), refused
+        self.asked = []
+
+    def made_by(self, hosts):
+        return {source: host for source, host in self.made.items() if host in hosts}
+
+    def left_by(self, host):
+        return {source: ("x",) for source, origin in self.made.items() if origin == host and source in self.kept}
+
+    def taken_back(self, hosts, sources):
+        return {layer: before for source in sources if self.made.get(source) in hosts
+                for layer, before in self.back[source].items()}
+
+    def give_back(self, filters):
+        driver = self.driver
+        self.asked.append((dict(filters), {name: driver._selecting.get(name, {}).get("host") for name in filters},
+                           sorted(name for name in filters if name in driver._last_selected)))
+        done = [name for name in filters if name not in self.refused]
+        for source in list(self.made):
+            if source in done:
+                del self.made[source]
+        return done
+
+
 def test_a_choice_that_changes_takes_back_first_the_filter_filtering_made_from_the_one_of_before(env, selection):
     """Decided by the user on 20/12/2026 (« Toutes ses barres »): the chart keeps all its bars after Filter of
     FILTERING under its panel. Another bar clicked, its features are hidden by the filter of the choice of before:
     that filter is taken back first, as the choice of this host, whose charts keep what was just clicked."""
-    driver, asked = env.driver, []
-    left = {"L": ('"fid" IN (1)',)}
-
-    def give_back(host):
-        asked.append((host, driver._selecting.get("L", {}).get("host"), "L" in driver._last_selected,
-                      len(selection.calls)))
-        left.clear()
-        return ["L"]
-    driver._dock._fm_native = types.SimpleNamespace(
-        left_by=lambda host: dict(left) if host == "module" else {}, give_back=give_back)
-    driver._last_selected["L"] = ("module", frozenset({1}))
-    driver._under["L"] = ""
+    driver = env.driver
+    native = driver._dock._fm_native = _Native(driver, {"L": "module", "L2": "module"},
+                                               {"L": {"L": "", "T": '"mine" = 1'}, "L2": {"L2": ""}})
+    driver._last_selected.update(L=("module", frozenset({1})), T=("module", frozenset({4})))
+    driver._under.update(L="", T="")
     selection.host.choices = {"c1": picked("école")}
     selection.host.picks_changed.emit("c1")
-    # Before anything is selected, under the name of the host, the selection of before forgotten
-    assert asked == [("module", "module", False, 0)]
-    assert env.layer.selected_expression == '("type" IN (\'école\'))' and "L" not in driver._selecting
+    # Before anything is selected, under the name of the host, the selections of before forgotten. The filter made
+    # from a choice on another layer of the panel still holds (review of 20/12/2026: it went with it)
+    assert native.asked == [({"L": "", "T": '"mine" = 1'}, {"L": "module", "T": "module"}, [])]
+    assert env.layer.selected_expression == '("type" IN (\'école\'))'
+    assert "L" not in driver._selecting and "T" not in driver._selecting and "L2" in native.made
     selection.host.picks_changed.emit("c1")
-    assert len(asked) == 1, "nothing left by Filter: nothing to take back"
-    left["L"] = ('"fid" IN (1)',)
+    assert len(native.asked) == 1, "nothing left by Filter on that layer: nothing to take back"
     selection.host.choices = {"c3": picked("elsewhere")}
     selection.host.picks_changed.emit("c3")
-    assert len(asked) == 1, "a choice on another layer"
+    assert len(native.asked) == 1, "a choice on a layer Filter made nothing from"
     driver._dock._fm_native = None
     selection.host.picks_changed.emit("c1")
-    assert len(asked) == 1
+    assert len(native.asked) == 1
+
+
+def test_nothing_is_taken_back_while_the_host_still_chooses_what_the_filter_was_made_from(env, selection):
+    """Review of 20/12/2026: a widget folded, a field changed ask for the selection again; nothing new is chosen."""
+    driver = env.driver
+    native = driver._dock._fm_native = _Native(driver, {"L": "module"}, {"L": {"L": ""}}, kept={"L"})
+    selection.host.choices = {"c1": picked("école")}
+    selection.host.picks_changed.emit("c1")
+    assert native.asked == []
+    native.kept.clear()
+    selection.host.picks_changed.emit("c1")
+    assert len(native.asked) == 1
+
+
+def test_a_filter_that_is_not_given_back_leaves_the_selection_as_it_was_known(env, selection):
+    """Review of 20/12/2026: FilterMate busy, FILTERING being rearranged. The selection of the panel was forgotten
+    all the same: a list taken back to nothing left it on the map, as one made by hand."""
+    driver = env.driver
+    native = driver._dock._fm_native = _Native(driver, {"L": "module"}, {"L": {"L": "", "T": ""}}, refused=("L", "T"))
+    driver._last_selected.update(L=("module", frozenset({1})), T=("module", frozenset({4})))
+    driver._under.update(L="", T='"g" = 1')
+    driver._through.add("T")
+    driver._free("module", "L")
+    assert len(native.asked) == 1
+    assert driver._last_selected == {"L": ("module", frozenset({1})), "T": ("module", frozenset({4}))}
+    assert driver._under == {"L": "", "T": '"g" = 1'} and driver._through == {"T"} and not driver._selecting
+
+
+def test_a_choice_on_a_layer_that_leads_to_the_filtered_one_takes_its_filter_back(env, selection):
+    """Review of 20/12/2026: a chart on the visits, a list of districts change what is selected of the places.
+    The filter Filter made from the places chosen before hid them."""
+    driver = env.driver
+    native = driver._dock._fm_native = _Native(driver, {"L": "module", "L2": "module"},
+                                               {"L": {"L": ""}, "L2": {"L2": ""}})
+    reading = types.SimpleNamespace(joined=lambda here, there: (here, there) == ("M", "L"),
+                                    covers=lambda layer_id: False, layers=(), apart=())
+    driver.facets = types.SimpleNamespace(of=lambda host_id: reading, turn=lambda: None)
+    selection.host.choices = {"c3": picked("elsewhere")}
+    selection.host.picks_changed.emit("c3")
+    assert [asked[0] for asked in native.asked] == [{"L": ""}]

@@ -439,6 +439,13 @@ class UnfilterMenuController(QObject):
         button (the link of the band of the panels, ui/widgets/criteria_band.py)."""
         self._unfilter(layer_ids, None, whole=True)
 
+    def busy(self) -> bool:
+        """FilterMate runs an operation or a task: no filter is given back meanwhile."""
+        try:
+            return bool(_operations().busy_reason())
+        except Exception:  # noqa: BLE001 - not told: as busy
+            return True
+
     def give_back(self, filters) -> List[str]:
         """These layers get back the filter each held, ``{layer id: its filter}`` ("" for none), in one step of Undo,
         as a click on Unfilter: asked when the choice a filter of FILTERING was made from changes in its panel

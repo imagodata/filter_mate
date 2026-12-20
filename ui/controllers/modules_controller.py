@@ -172,10 +172,20 @@ class ModulesController(QObject):
         return any(tab.isVisible() or any(view[1].isVisible() for view in tab._views.values())
                    for tab in self._tabs.values())
 
-    def choice_host(self, layer):
+    def choice_host(self, layer, group="", count=None):
         """The panel what EXPLORING and FILTERING hold of ``layer`` was chosen in, "" for none
-        (``ChoiceFollower.given_by``): Filter of FILTERING under that panel filters by its choice."""
-        return "" if self._closed or layer is None else self._follower.given_by(layer)
+        (``ChoiceFollower.given_by``): Filter of FILTERING under that panel filters by its choice. ``group`` and
+        ``count``: the group of EXPLORING that chooses and how many features, when they are known."""
+        return "" if self._closed or layer is None else self._follower.given_by(layer, group, count)
+
+    def choice_said(self, host_id):
+        """What the panel ``host_id`` chooses now, widget by widget (``criteria``): what tells the choice a filter of
+        FILTERING was made from, from another one made since (``NativeDuo.left_by``). Empty when it chooses nothing,
+        or does not show."""
+        criteria = getattr(self._view, "criteria", None)
+        if self._closed or criteria is None or not host_id:
+            return ()
+        return tuple(criteria.every().get(host_id) or ())
 
     def _take_map(self):
         """The user chose or filtered in a panel: EXPLORING leaves its selection alone (``NativeDuo.selects``)."""
