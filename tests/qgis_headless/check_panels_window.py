@@ -53,8 +53,8 @@ from xml.etree import ElementTree
 import zipfile
 
 from qgis.core import (
-    Qgis, QgsApplication, QgsDateTimeRange, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorFileWriter,
-    QgsVectorLayer,
+    Qgis, QgsApplication, QgsDateTimeRange, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsRectangle,
+    QgsVectorFileWriter, QgsVectorLayer,
 )
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import (QCoreApplication, QDate, QDateTime, QEvent, QPoint, QPointF, QRect, QSettings, Qt,
@@ -138,6 +138,26 @@ def places(name="places", empty=False):
             features.append(item)
     if not empty:
         memory.dataProvider().addFeatures(features)
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName, options.fileEncoding = "GPKG", "UTF-8"
+    path = str(WORK / f"{name}.gpkg")
+    result = QgsVectorFileWriter.writeAsVectorFormatV3(memory, path, QgsProject.instance().transformContext(), options)
+    assert result[0] == QgsVectorFileWriter.WriterError.NoError, result
+    layer = QgsVectorLayer(path, name, "ogr")
+    assert layer.isValid(), layer.error().message()
+    return layer
+
+
+def zones_of(name, spans):
+    """A GeoPackage of districts, one rectangle each across the line of the places: ``{name: (west, east)}`` in x."""
+    memory = QgsVectorLayer("Polygon?crs=EPSG:2154&field=id:integer&field=name:string(20)", name, "memory")
+    features = []
+    for number, (named, (west, east)) in enumerate(spans.items(), start=1):
+        item = QgsFeature(memory.fields())
+        item.setAttributes([number, named])
+        item.setGeometry(QgsGeometry.fromRect(QgsRectangle(west, 6859990, east, 6860010)))
+        features.append(item)
+    memory.dataProvider().addFeatures(features)
     options = QgsVectorFileWriter.SaveVectorOptions()
     options.driverName, options.fileEncoding = "GPKG", "UTF-8"
     path = str(WORK / f"{name}.gpkg")
@@ -823,13 +843,13 @@ def map_middle(holder):
 def map_given(holder, wanted=None):
     """How wide the map shows when it is ``wanted`` that wide (None: half the room): never so wide that the blocks of
     both sides lack what they need, never narrower than its least (core/modules/panels_window.map_split)."""
-    from filter_mate.core.modules.panels_window import BLOCK_LIMITS, MAP_LEAST, MAP_SHARE
+    from filter_mate.core.modules.panels_window import MAP_LEAST, MAP_SHARE, ZONE_LEAST
     splitter = holder.splitter
     blocks = [holder._blocks[name] for name in holder.block_names()]
     frame = splitter.width() - splitter.contentsRect().width()
     room = holder.columns_scroll.viewport().width() - frame - splitter.handleWidth() * len(blocks)
     least = sum(max(block.minimumSizeHint().width(), block.minimumWidth(),
-                    BLOCK_LIMITS[0] if holder.zones.active else 0) for block in blocks)
+                    ZONE_LEAST if holder.zones.active else 0) for block in blocks)
     width = wanted if wanted else round(room * MAP_SHARE)
     return max(min(width, room - least), min(MAP_LEAST, room))
 
@@ -1059,6 +1079,19 @@ def map_checks(scope):
     # Its width from its handle, kept with the project: not a step of the layout.
     until(done, 30)
     settle(1000)  # what the plugin writes of the layer removed, before the project is said saved
+    # In zones a block keeps a tile whole, the splitter lets it go narrower (review of 20/12/2026: 709 px kept for a
+    # map shown 438 px wide): what is kept is what shows
+    splitter = holder.splitter
+    splitter.moveSplitter(0, splitter.indexOf(window_map))  # as far as the blocks at its left would be nothing
+    settle(600)
+    beside = holder._blocks[map_row(holder)[map_row(holder).index("map") - 1]]
+    check("in zones, its handle dragged as far as it goes: the width kept is the one shown, the block beside it too",
+          zones.active and holder.map_width == window_map.width()
+          and holder.adjustments.get("widths", {}).get(beside.name) == beside.width(),
+          (holder.map_width, window_map.width(), holder.adjustments, beside.width(), splitter_said(holder)))
+    shot("20e_map_zones_widest.png")
+    holder.zones.reset_layout()
+    settle(600)
     project.setDirty(False)
     from filter_mate.core.modules.panels_window import MAP_LEAST
     splitter = holder.splitter
@@ -1129,12 +1162,14 @@ def map_checks(scope):
           and all(block.width() >= block.minimumSizeHint().width() - 1 for block in blocks)
           and splitter.width() <= holder.columns_scroll.viewport().width(),
           (window_map.width(), holder.map_width, [block.width() for block in blocks], splitter_said(holder)))
+    set_before = dict(holder.adjustments.get("widths", {}))
     handle = splitter.handle(splitter.indexOf(window_map))
     QTest.mouseDClick(handle, Qt.MouseButton.LeftButton)
     settle(400)
-    check("a double click on its handle gives it its automatic width again", holder.map_width is None
-          and abs(window_map.width() - map_given(holder)) <= 2, (holder.map_width, window_map.width(),
-                                                                  map_given(holder)))
+    check("a double click on its handle gives it, and the block beside it, their automatic widths again",
+          holder.map_width is None and bool(set_before) and not holder.adjustments.get("widths")
+          and abs(window_map.width() - map_given(holder)) <= 2,
+          (holder.map_width, set_before, holder.adjustments, window_map.width(), map_given(holder)))
     holder.set_map_width(width, by_user=True)
     settle(400)
     holder.layout_buttons["zones"].click()
@@ -1208,7 +1243,7 @@ def blocks_checks(scope):
     block, reset; one column of buttons at most per block; the band grey at rest, the colour of the selection while
     a choice waits for Filter, blue once filtered, the same in the dock. The three panels of before come back after."""
     from filter_mate.core.modules import band_words
-    from filter_mate.core.modules.panels_window import BLOCK_LIMITS
+    from filter_mate.core.modules.panels_window import ZONE_LEAST
     names = ("project", "modules", "panels", "sections", "editor", "window", "keys", "model", "done", "tick", "shot",
              "row_id")
     (project, modules, panels, sections, editor, window, keys, model, done, tick, shot, row_id) = (
@@ -1229,7 +1264,7 @@ def blocks_checks(scope):
     def given_way():
         """Short of room, the blocks fill it, each down to what it needs (``block_widths``); narrower still, each
         there, they scroll across. Never narrower than what they show."""
-        floors = [max(block.minimumSizeHint().width(), BLOCK_LIMITS[0]) for block in blocks]
+        floors = [max(block.minimumSizeHint().width(), ZONE_LEAST) for block in blocks]
         return all(block.width() >= block.minimumSizeHint().width() for block in blocks) and (
             holder.splitter.width() <= holder.columns_scroll.viewport().width()
             or all(block.width() <= floor + 2 for block, floor in zip(blocks, floors)))
@@ -1485,10 +1520,10 @@ def blocks_checks(scope):
         box.grab().save(str(SHOTS / "37c_unfilter_asked_{}.png".format(len(asked))))
         next((button for button in box.buttons() if button.text() == text), box.button(cancel)).click()
 
-    def unfilter(text):
-        """« Unfilter » of the band of « Ratings », its question answered by ``text``."""
+    def unfilter(text, band=None):
+        """« Unfilter » of the band of « Ratings » (or ``band``), its question answered by ``text``."""
         QTimer.singleShot(200, lambda: answer(text))
-        ratings._clear.click()
+        (band or ratings)._clear.click()
         settle(800)
         until(done, 30)
         settle(600)
@@ -1508,12 +1543,12 @@ def blocks_checks(scope):
           (ratings.state, ratings.filtered, ratings.figures.toolTip(), ratings._clear.text()))
     shot("37b_band_named.png")
     keep = said("Keep the filter of “{other}”").format(other="Sites")
-    unfilter(keep)
-    check("its « Unfilter » asks once, in the window: remove the filter of « Sites » too, or keep it (the default)",
-          asked == [(True, said("“{other}” filters {layers} too.").format(other="Sites", layers="sites"),
-                     said("Remove its filter too, or only what “{block}” filtered?").format(block="Ratings"),
-                     sorted([said("Remove it too"), keep]), keep)], asked)
-    check("« Keep »: it filtered nothing itself, the filter of « Sites » stays", "cafe" in sites.subsetString()
+    remove = said("Remove the filter of “{other}”").format(other="Sites")
+    unfilter(None)
+    check("its « Unfilter » asks once, in the window: it filtered nothing itself, remove the filter of « Sites » (the "
+          "default)?", asked == [(True, said("“{other}” filters {layers}.").format(other="Sites", layers="sites"),
+                                  said("Remove its filter?"), [remove], remove)], asked)
+    check("cancelled: the filter of « Sites » stays", "cafe" in sites.subsetString()
           and sites_band.state == band_words.KEPT, (sites.subsetString(), sites_band.state))
     tick(lists[1], "Old", (1, "1"), False)  # « Ratings » keeps the places of before only
     settle(600)
@@ -1542,13 +1577,71 @@ def blocks_checks(scope):
     check("« Remove it too »: the layer whole again", len(asked) == 4 and until(
         lambda: done() and not sites.subsetString(), 30), (len(asked), sites.subsetString()))
 
+    # A spatial filter (review of 20/12/2026): « Areas », a block alone, keeps the sites within 5 m of the west
+    # district, as the panel below a duo does (intersection and a distance); « Ratings » adds its own on them since.
+    # The filter of « Areas » counts as long as what it left is there: each block names the other « also », and
+    # « Keep » of either takes back its own filter alone.
+    def shown():
+        return sum(1 for _feature in sites.getFeatures())
+
+    districts = zones_of("districts", {"west": (650000.5, 650010.5), "east": (650030.5, 650048.5)})
+    project.addMapLayer(districts)
+    settle(600)
+    from filter_mate.adapters.modules import rows as row_kinds
+    made = model.make_module(modules.modules(), "Areas")
+    listed = model.with_module(modules.modules(), made)
+    row = row_kinds.create_row(listed, made["id"], "spatial", layer=districts.id(), mode="multiple_selection",
+                               expression='"name"', targets=[sites.id()], filter_source=False,
+                               settings=dict(geometric_predicates=["Intersect"], buffer_value=5.0))
+    west = next(districts.getFeatures("\"name\" = 'west'"))[row["key"]]
+    modules.save(model.with_row(listed, made["id"], dict(row, chosen=[west])))
+    areas = made["id"]
+    sections.open_section(model.section_key(areas))
+    settle(800)
+    panels.to_window(model.section_key(areas))
+    settle(1000)
+    areas_band = holder.block_of(model.section_key(areas)).band
+    modules.act(areas, "filter")
+    require("« Areas » filters « sites » within 5 m of the west district", until(
+        lambda: done() and 0 < shown() < 48, 30) and "old" not in sites.subsetString(),
+        (shown(), sites.subsetString()[:300]))
+    around = shown()
+    tick(lists[1], "Old", (1, "1"), False)  # its choice of before: the places of before only
+    settle(600)
+    modules.act(lists[0], "filter")
+    check("« Ratings » filters them too: each block names the other « also », in blue, the spatial one too", until(
+        lambda: done() and "old" in sites.subsetString() and areas_band.state == ratings.state == band_words.KEPT,
+        30) and 0 < shown() < around and "« Areas »" in ratings.figures.toolTip()
+        and "« Ratings »" in areas_band.figures.toolTip(),
+        (shown(), around, areas_band.state, ratings.state, areas_band.figures.toolTip(), ratings.figures.toolTip()))
+    shot("37e_spatial_also.png")
+    unfilter(keep.replace("Sites", "Areas"))
+    check("« Unfilter » of « Ratings » asks about « Areas »; « Keep »: the spatial filter stays, its own goes",
+          len(asked) == 5 and asked[-1][1] == said("“{other}” filters {layers} too.").format(other="Areas",
+                                                                                            layers="sites")
+          and until(lambda: shown() == around, 10) and "old" not in sites.subsetString(),
+          (asked[4:], shown(), around, sites.subsetString()[:300]))
+    modules.act(lists[0], "undo")
+    require("one step of Undo puts the filter of « Ratings » back on the spatial one", until(
+        lambda: done() and "old" in sites.subsetString() and shown() < around, 30), sites.subsetString()[:300])
+    settle(600)
+    unfilter(keep.replace("Sites", "Ratings"), areas_band)
+    check("« Unfilter » of « Areas » asks about « Ratings »; « Keep »: what its spatial filter left is taken out, the "
+          "filter of « Ratings » stays", len(asked) == 6 and asked[-1][1] == said(
+              "“{other}” filters {layers} too.").format(other="Ratings", layers="sites")
+          and until(lambda: shown() == 24, 10) and "old" in sites.subsetString(),
+          (asked[5:], shown(), sites.subsetString()[:300]))
+    shot("37f_spatial_taken_back.png")
+    unfilter(None)  # nothing shared any more: no question, the layer whole
+    check("« Areas » holds nothing there any more: « Unfilter » of « Ratings » asks nothing", len(asked) == 6
+          and until(lambda: done() and not sites.subsetString(), 30), (asked[6:], sites.subsetString()))
+
     modules.set_direct(direct)
     # The duos go, the three panels of before come back.
-    for pair in duos:
-        for module_id in pair:
-            modules.delete(module_id)
-            settle(500)
-    project.removeMapLayers([sites.id(), nothing.id()])
+    for module_id in [areas] + [module_id for pair in duos for module_id in pair]:
+        modules.delete(module_id)
+        settle(500)
+    project.removeMapLayers([sites.id(), nothing.id(), districts.id()])
     settle(600)
     for key in keys:
         panels.to_window(key)
