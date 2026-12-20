@@ -15,7 +15,7 @@ from typing import (Any, Callable, Collection, Dict, FrozenSet, Iterable, List, 
 
 from . import facet_rows, kinds
 from .facets import Link, ancestors, from_the_top, subject_of
-from .spatial import chooses
+from .spatial import acts
 
 TOP, BOTTOM = "top", "bottom"
 Rect = Tuple[int, int, int, int]  # x, y, width, height
@@ -185,7 +185,7 @@ def build(modules: Sequence[Mapping[str, Any]], pairs: Mapping[str, str], names:
         subjects.update({band.panel: subject for band in pair if band is not None})
         # A spatial filter that chooses: the duo is read by QGIS alone (adapters/modules/facets.py ``read``)
         if any(kind is not None and kind.role == kinds.SPATIAL and row.get("layer_id") and row.get("on", True)
-               and chooses(dict(row)) for row, kind in rows):
+               and acts(dict(row)) for row, kind in rows):
             apart.update(band.panel for band in pair if band is not None)
     linked = {frozenset((link.parent, link.child)) for link in links}
     guessed: Dict[FrozenSet[str], Link] = {}

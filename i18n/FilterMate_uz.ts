@@ -16477,6 +16477,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <translation>Uning maqsadli qatlamlaridan hech biri endi loyihada yo‘q.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>Filtrlanadigan qatlamlarni belgilang.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>almashtirish</translation>
@@ -21568,6 +21573,11 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
         <translation>FILTERING {metres} m ichidagi {layers} ni filtrlaydi</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING siz belgilagan qatlamlarni filtrlaydi</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>Ushbu panel uchun FILTERING sozlab bo'lmadi: filtrlanadigan qatlamlarni tanlang.</translation>
@@ -21606,6 +21616,11 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>Kalit yoʻq: {} m ichidagi boshqa qatlamlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>Tick the layers to filter</source>
+        <translation>Filtrlanadigan qatlamlarni belgilang</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

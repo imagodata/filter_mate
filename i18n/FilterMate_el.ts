@@ -16477,6 +16477,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Κανένα από τα επίπεδα στόχου δεν υπάρχει πλέον στο έργο.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>Επιλέξτε τα επίπεδα προς φιλτράρισμα.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>αντικατάσταση</translation>
@@ -21568,6 +21573,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>FILTERING φιλτράρει {layers} σε απόσταση έως {metres} m</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING φιλτράρει τα επίπεδα που επιλέγετε</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>Δεν ήταν δυνατή η ρύθμιση του FILTERING για αυτό το πάνελ: επιλέξτε τα επίπεδα προς φιλτράρισμα.</translation>
@@ -21606,6 +21616,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>Χωρίς κλειδί: τα άλλα επίπεδα σε απόσταση έως {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>Tick the layers to filter</source>
+        <translation>Επιλέξτε τα επίπεδα προς φιλτράρισμα</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

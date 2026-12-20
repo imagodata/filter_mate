@@ -335,6 +335,25 @@ def test_rows_take_back_the_choices_of_an_earlier_step_only_where_their_definiti
     assert model.with_choices(edited, earlier["rows"])["rows"][0] == edited["rows"][0]
 
 
+def test_a_spatial_filter_takes_back_the_layers_ticked_at_an_earlier_step():
+    """The layers to filter are ticked in the row, as a choice is made in it (20/12/2026). Kept as ticked since, Undo
+    in a panel that filters by itself left the row on layers it no longer filtered: the next choice filtered them
+    again."""
+    from core.modules.spatial import make_spatial
+    base = dict(id="m1.w1", kind="spatial", layer_id="Z", layer_name="Zones", title="Zones", field="")
+    one = [dict(layer_id="roads", layer_name="Roads", centroid=False)]
+    two = one + [dict(layer_id="plots", layer_name="Plots", centroid=True)]
+    earlier = dict(make_spatial(base, key="id", targets=one), chosen=[3])
+    now = dict(tab(), rows=[dict(make_spatial(base, key="id", targets=two), chosen=[3, 4], title="Around")])
+    back = model.with_choices(now, [earlier])["rows"][0]
+    assert back["targets"] == one and back["chosen"] == [3] and back["title"] == "Around"
+    assert now["rows"][0]["targets"] == two  # a copy
+    none = dict(earlier, targets=[])
+    assert model.with_choices(now, [none])["rows"][0]["targets"] == []  # none ticked then: none now
+    edited = dict(now, rows=[dict(now["rows"][0], key="name")])  # edited since: keeps what it holds
+    assert model.with_choices(edited, [earlier])["rows"][0]["targets"] == two
+
+
 def test_zooming_to_the_result_is_project_data_older_versions_still_read():
     plain = tab()
     assert "zoom" not in plain and "zoom" not in model.dumps([plain])  # a panel that never asked: written as before

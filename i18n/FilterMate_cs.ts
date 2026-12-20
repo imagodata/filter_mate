@@ -16470,6 +16470,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Žádná z jeho cílových vrstev už není v projektu.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>Zaškrtněte vrstvy k filtrování.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>nahradit</translation>
@@ -21561,6 +21566,11 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <translation>FILTERING filtruje {layers} do vzdálenosti {metres} m</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING filtruje vrstvy, které zaškrtnete</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>FILTERING se pro tento panel nepodařilo nastavit: vyberte vrstvy k filtrování.</translation>
@@ -21599,6 +21609,11 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>Žádný klíč: ostatní vrstvy do {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>Tick the layers to filter</source>
+        <translation>Zaškrtněte vrstvy k filtrování</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

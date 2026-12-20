@@ -16477,6 +16477,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>ከዒላማ ንብርብሮቹ አንዳቸውም ከአሁን በኋላ በፕሮጀክቱ ውስጥ የሉም።</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>የሚጣሩ ንብርብሮችን ምልክት ያድርጉ።</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>ተካ</translation>
@@ -21568,6 +21573,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>FILTERING {layers}ን ከ{metres} m ርቀት ውስጥ ያጣራል</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING ምልክት ያደረጉባቸውን ንብርብሮች ያጣራል</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>FILTERING ለዚህ ፓነል ሊዘጋጅ አልቻለም፦ የሚጣሩ ንብርብሮቹን ይምረጡ።</translation>
@@ -21606,6 +21616,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>ቁልፍ የለም፦ በ{} ሜ ውስጥ ያሉ ሌሎች ንብርብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>Tick the layers to filter</source>
+        <translation>የሚጣሩ ንብርብሮችን ምልክት ያድርጉ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

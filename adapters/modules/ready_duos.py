@@ -319,8 +319,10 @@ def _filled(candidates: List[Dict[str, Any]], name: str, widgets: Sequence[Dict[
 def native_settings(duos: Sequence[ready_duos.Duo], made: Sequence[Dict[str, Any]],
                     project: Any = None) -> List[Dict[str, Any]]:
     """What FILTERING is set to under the panels of ``duos`` made ``ABOVE``, as ``panel_options.set_layer_options``
-    takes it: for the layer chosen in each upper panel, the layers to filter, the relation and the distance its lower
-    panel would have filtered by. The first duo of a layer says it; a duo FILTERING cannot stand for says nothing.
+    takes it: for the layer chosen in each upper panel, the relation and the distance its lower panel would have
+    filtered by, and its layers to filter when it names some: a duo around a layer names none since 20/12/2026
+    (« Celles que je coche »), and those of FILTERING stay as the user has them. The first duo of a layer says it; a
+    duo FILTERING cannot stand for says nothing.
 
     Args:
         made: The panels ``panels`` made of them: a duo it left out (no widget its layer could have) has no panel
@@ -336,9 +338,10 @@ def native_settings(duos: Sequence[ready_duos.Duo], made: Sequence[Dict[str, Any
         if native is None or native["layer"] not in read:
             continue
         targets = [layer_id for layer_id in native["targets"] if project.mapLayer(layer_id) is not None]
-        if targets:
+        if targets or not native["targets"]:
             found.setdefault(native["layer"], dict(native, targets=targets))
-    return [dict(layer=layer, filtering=dict(layers_to_filter=native["targets"],
+    # A duo that names no layer to filter leaves those of FILTERING as the user has them: they tick their own
+    return [dict(layer=layer, filtering=dict(dict(layers_to_filter=native["targets"]) if native["targets"] else {},
                                              geometric_predicates=native["predicates"],
                                              buffer_value=native["metres"]))
             for layer, native in found.items()]
