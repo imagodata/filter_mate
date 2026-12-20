@@ -222,9 +222,7 @@ class ModulesController(QObject):
         band = getattr(self._view, "band", None)
         if band is not None and hasattr(band, "flush"):
             band.flush()  # the distance just set in the band is in this pass
-        window = getattr(getattr(self._dock, "_fm_panels", None), "_panels_window", None)
-        if window is not None:
-            window.flush_bands()  # and that set in the band of a block of the panels window
+        self._tell_window("flush_bands")  # and that set in the band of a block of the panels window
         return self._duos.act(module_id, command)
 
     def release(self, layer_ids, whole=False, names=None):
@@ -654,9 +652,17 @@ class ModulesController(QObject):
                 editor.modules_changed()
             self._inline.refresh()
             self.twins.changed()
-            window = getattr(getattr(self._dock, "_fm_panels", None), "_panels_window", None)
-            if window is not None:
-                window.follow_panels()  # its blocks follow a duo made or undone, once the change is over
+            self._tell_window("follow_panels")  # its blocks follow a duo made or undone, once the change is over
+
+    def _tell_window(self, name):
+        """``name`` of the panels window (ui/layout/panels_window.py) called, when there is one: nothing once it went
+        with the main window of QGIS, before the plugin unloads."""
+        window = getattr(getattr(self._dock, "_fm_panels", None), "_panels_window", None)
+        if window is not None:
+            try:
+                getattr(window, name)()
+            except RuntimeError:
+                pass
 
     def _need_changed(self, host, folded):
         """Another height suits the panel: its widgets are others, or one of its groups was folded."""
@@ -1728,17 +1734,22 @@ class ModulesController(QObject):
         """The band of each duo of the panels window (ui/layout/panels_window.py), said and set by the dock as its own
         (DuoView.say_bands): twice a second, and as soon as the window shows, makes or undoes a block."""
         window = getattr(getattr(self._dock, "_fm_panels", None), "_panels_window", None)
-        if window is not None and self._view is not None and not self._closed and not self._loading:
+        if window is None or self._view is None or self._closed or self._loading:
+            return
+        once = False
+        try:
+            bands = window.bands()
+            if not bands:  # hidden, minimized, under the map of the relations: nothing read for it
+                return
             once = self._read_once is None  # out of ``refresh_status``: the project read once for all the blocks too
             if once:
                 self._read_once = self.modules()
-            try:
-                self._view.say_bands(window.bands())
-            except RuntimeError:  # the window gone with the main window of QGIS, before the plugin unloads
-                pass
-            finally:
-                if once:
-                    self._read_once = None
+            self._view.say_bands(bands)
+        except RuntimeError:  # the window gone with the main window of QGIS, before the plugin unloads
+            pass
+        finally:
+            if once:
+                self._read_once = None
 
     def run(self, module_id, command, confirmed=False, auto=False, only=None, whole=(), lot=None):
         """Filter, Unfilter, Undo, Redo or « Reset all » (``reset``) of a panel.

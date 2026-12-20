@@ -1384,6 +1384,8 @@ class Zones(QWidget):
         their order. Unfilter: the active layer, as the button of the dock (UnfilterMenuController), and a right click
         the choice of the layers; without it, every panel that filters. Undo, Redo: in the one panel that can; with
         several, the user chooses the panel (each keeps its own history)."""
+        if command == "filter":
+            self._flush_bands()  # first: a distance just set there makes its panel wait for this Filter too
         states = self._states()
         if command == "filter":
             self._queue = [key for key, state in states if state["pending"] and state["valid"]]

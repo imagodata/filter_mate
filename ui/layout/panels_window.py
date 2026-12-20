@@ -840,6 +840,8 @@ class PanelsWindow(QWidget):
         on = name == RELATIONS
         if on == (self.tab() == RELATIONS):
             return
+        if not on:
+            self.say_bands()  # not read under the map of the relations (``bands``): said again once in view
         self.tab_buttons[RELATIONS if on else DASHBOARD].setChecked(True)
         for widget in (self.notes, *self.action_buttons.values(), *self.layout_buttons.values(), self.map_button):
             widget.setVisible(not on)
@@ -1005,6 +1007,7 @@ class PanelsWindow(QWidget):
     def add(self, key: str, page: QWidget, index: Optional[int] = None) -> None:
         """``page`` as the panel ``key``, at ``index`` of its panels (last without one); in the block of its duo
         when its mate is here."""
+        self.flush_bands()  # what was just set in a band written while every panel is still in its place
         members = [name for name in self.members if name != key]
         at = len(members) if index is None else max(0, min(index, len(members)))
         self._columns[key] = _Column(key, page, self)
@@ -1021,6 +1024,7 @@ class PanelsWindow(QWidget):
         column = self._columns.get(key)
         if column is None:
             return None
+        self.flush_bands()  # what was just set in a band written while every panel is still in its place
         self.zones.forget(key)  # its controls back in its rows before it leaves
         self._columns.pop(key, None)
         block = self.block_of(key, column)
@@ -1134,10 +1138,10 @@ class PanelsWindow(QWidget):
             return
         self._arranging = True
         try:
-            going = {block_key(pair) for pair in self._pairs()}
+            coming = {block_key(pair): pair for pair in self._pairs()}
             for name, block in list(self._blocks.items()):
-                if name not in going:
-                    block.band.flush()  # what was just set in its band, written before it goes (the panels after)
+                if coming.get(name) != block.pair():  # it goes, or holds another duo: its band says another relation
+                    block.band.flush()  # what was just set there written first (the panels after)
             pairs = self._pairs()
             names = [block_key(pair) for pair in pairs]
             if self.moving is not None and self.moving.name not in names:
@@ -1412,7 +1416,7 @@ class PanelsWindow(QWidget):
         """``(its panels, its band)`` of each block, that the dock says and sets as its own (DuoView.say_bands): none
         while the window is hidden or minimized, nothing is read for them then. A duo made or undone in the dock
         meanwhile: the blocks follow it first."""
-        if not self._blocks or not self.isVisible() or self.isMinimized():
+        if not self._blocks or not self.isVisible() or self.isMinimized() or self.tab() == RELATIONS:
             return []
         if self._blocks_behind():
             self._arrange()

@@ -594,7 +594,9 @@ def test_any_filter_writes_first_what_was_just_set_in_the_band_of_a_block_and_a_
     spatial = dict(id="m2.w9", kind="spatial", on=True,
                    settings=dict(geometric_predicates=["intersects"], buffer_value=25.0))
     criteria.relation = lambda keys, propose=True: ("module_m2", spatial) if "module_m2" in keys else None
-    criteria.set_relation = lambda *args: events.append(("written",) + args)
+    where = []  # the panel of the band still in the window when it is written: never in the middle of its move
+    criteria.set_relation = lambda *args: events.append(("written",) + args) or where.append(
+        window.column("module_m1") is not None)
     _said(window)
     band = window.block_of("module_m1").band
     band._distance.setValue(40.0)
@@ -603,12 +605,13 @@ def test_any_filter_writes_first_what_was_just_set_in_the_band_of_a_block_and_a_
                                  _dock=types.SimpleNamespace(_fm_panels=types.SimpleNamespace(_panels_window=window)),
                                  _duos=types.SimpleNamespace(act=lambda module_id, command: events.append(
                                      ("act", module_id, command))))
+    fake._tell_window = controller._tell_window.__get__(fake)
     controller.act(fake, "m3", "filter")  # F5, with the panel of another block open
     assert events == [("written", "module_m2", "m2.w9", None, 40.0, True), ("act", "m3", "filter")]
     events.clear()
     band._distance.setValue(60.0)
     window.take("module_m1")  # its block goes, the band with it
-    assert events == [("written", "module_m2", "m2.w9", None, 60.0, True)]
+    assert events == [("written", "module_m2", "m2.w9", None, 60.0, True)] and where == [True, True]
 
 
 def test_the_blocks_follow_a_duo_undone_once_the_panels_changed(blocked):
@@ -622,6 +625,7 @@ def test_the_blocks_follow_a_duo_undone_once_the_panels_changed(blocked):
                                     _fm_panels=types.SimpleNamespace(_panels_window=window)),
         _drawing=False, _sync_modules=lambda modules: None, _inline=types.SimpleNamespace(refresh=lambda: None),
         twins=types.SimpleNamespace(changed=lambda: None))
+    fake._tell_window = controller._tell_window.__get__(fake)
     blocked.criteria.asked.clear()
     controller._sync(fake, [])
     assert len(window.block_names()) == 3  # once the change is over

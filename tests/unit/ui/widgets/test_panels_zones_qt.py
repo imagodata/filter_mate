@@ -386,6 +386,17 @@ def test_filter_leaves_a_panel_that_applies_by_itself_and_a_choice_not_valid(zon
     assert modules.runs == [("m3", "filter")]
 
 
+def test_filter_of_the_banner_writes_the_bands_of_the_blocks_first_the_panel_that_waits_then_in_the_pass(zoned):
+    """Review of 20/12/2026: the panels that wait were read before what was just set in the band of a block was
+    written: the panel that it made wait was left out of that Filter."""
+    modules = zoned.modules
+    modules.states = {"m1": dict(), "m2": dict(), "m3": dict()}
+    zoned.window.flush_bands = lambda: modules.states["m3"].update(pending=True)
+    zoned.zones.act("filter")
+    del zoned.window.flush_bands
+    assert modules.runs == [("m3", "filter")]
+
+
 def _notes(zoned):
     return zoned.window.notes.findChildren(QtWidgets.QLabel, "label_panels_window_note")
 

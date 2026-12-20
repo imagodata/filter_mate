@@ -565,6 +565,13 @@ def test_a_block_of_the_panels_window_reads_and_takes_back_its_own_panels_alone(
     _applied(duo, "L")
     assert told.filtered(["module_m2"]) == ["L"] and told.filtered(["module_m2"], only=True) == []
     assert not told.figures(["module_m2"], only=True).filtered and told.figures(["module_m1"], only=True).filtered
+    # The choice the panels of the project share is read with theirs (PanelFacets.of, review of 20/12/2026): the
+    # layers of the others read there are not said in the band of a block
+    known = duo.ctrl._facets.known
+    monkeypatch.setattr(duo.ctrl._facets, "known", lambda key: types.SimpleNamespace(layers=("L", "R"), told=("L", "R")))
+    assert not told.figures(["module_m2"], only=True).filtered and told.filtered(["module_m2"], only=True) == []
+    assert told.figures(["module_m2"]).filtered  # the band of the dock: every layer read together
+    monkeypatch.setattr(duo.ctrl._facets, "known", known)
     asked = []
     monkeypatch.setattr(duo.ctrl._dock, "_unfilter_menu", types.SimpleNamespace(unfilter=asked.append), raising=False)
     told.unfilter(["module_m2"], only=True)
@@ -574,9 +581,13 @@ def test_a_block_of_the_panels_window_reads_and_takes_back_its_own_panels_alone(
     assert asked == [["L"]]
     reset = []
     monkeypatch.setattr(duo.ctrl, "act", lambda name, command: reset.append((name, command)))
+    monkeypatch.setattr(duo.ctrl, "run", lambda name, command: reset.append(("alone", name, command)))
     monkeypatch.setattr(told, "every", lambda: {"module_m1": [1], "module_m2": [], "module_m3": [1]})
     told.clear("module_m2", among=["module_m2"])
-    assert reset == [("m2", "reset")]
+    assert reset == [("alone", "m2", "reset")]  # its mate in the dock is left as it is
+    reset.clear()
+    told.clear("module_m1", among=["module_m1", "module_m2"])  # the duo in its block: both, one step
+    assert reset == [("m1", "reset")]
     reset.clear()
     told.clear("module_m2")  # the band of the dock: the others that choose too (the mate of m2 is reset with it)
     assert reset == [("m2", "reset"), ("m3", "reset")]
