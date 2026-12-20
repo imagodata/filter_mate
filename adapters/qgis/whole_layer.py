@@ -27,7 +27,7 @@ def whole_copy(layer: Any) -> Any:
     try:
         if not keeps_ids(layer):
             return None
-        copy = layer.clone()
+        copy = _bare_ogr(layer) if layer.providerType() == "ogr" else layer.clone()
         if copy is None or not copy.isValid():
             return None
         if copy.subsetString():
@@ -36,6 +36,38 @@ def whole_copy(layer: Any) -> Any:
     except (RuntimeError, AttributeError, TypeError) as error:
         logger.debug("%s", error)
         return None
+
+
+def _bare_ogr(layer: Any) -> Any:
+    """An OGR layer on the source of ``layer`` without its filter, shown as it is: its joins, its virtual fields, its
+    aliases, its widgets and its display expression, those a list reads. Not a clone: a clone opens the source with
+    the filter of the layer first, and while it lives the layer of the project could no longer count its features in a
+    GeoPackage (``featureCount()`` -1 after each filter, bench of 20/12/2026). OGR keeps the ids of a file."""
+    from qgis.core import QgsProviderRegistry, QgsVectorLayer
+    registry = QgsProviderRegistry.instance()
+    parts = dict(registry.decodeUri("ogr", layer.source()))
+    parts.pop("subset", None)
+    copy = QgsVectorLayer(registry.encodeUri("ogr", parts), layer.name(), "ogr", QgsVectorLayer.LayerOptions(False, False))
+    if not copy.isValid():
+        return None
+    auxiliary = layer.auxiliaryLayer()
+    for join in layer.vectorJoins():
+        if auxiliary is None or join.joinLayerId() != auxiliary.id():  # as a clone: not the auxiliary storage
+            copy.addJoin(join)
+    fields = layer.fields()
+    for index in range(fields.count()):
+        expression = layer.expressionField(index)  # "" for a field of the source or of a join
+        if expression:
+            copy.addExpressionField(expression, fields.at(index))
+    for index in range(fields.count()):
+        at = copy.fields().indexOf(fields.at(index).name())
+        if at < 0:
+            continue
+        if layer.attributeAlias(index):
+            copy.setFieldAlias(at, layer.attributeAlias(index))
+        copy.setEditorWidgetSetup(at, layer.editorWidgetSetup(index))
+    copy.setDisplayExpression(layer.displayExpression())
+    return copy
 
 
 def among(ids: Iterable[int]) -> Any:

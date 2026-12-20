@@ -29,6 +29,17 @@ All notable changes to FilterMate will be documented in this file.
   chosen in the panel it came from, is taken back from EXPLORING and FILTERING.
 - The key of a folded card of FILTERING stays in front of its band: it went up against the key before it, 9 px
   above its band, or 56 px with the card before it left open.
+- Undoing a turn of the agent that ticked or unticked « Filter directly » (asked as `auto` of a panel) puts the
+  option back as it was, after the panels, unless it was set again since; applied again, the turn sets it again. No
+  pass starts in the middle of the undo. The panels of a turn are no longer kept as « changed since » because the
+  option was ticked in between: the `auto` it writes on each of them is not a change of theirs.
+- With « Filter directly » on and « Replace » in FILTERING, the lists of EXPLORING offer every feature of the layer
+  after a choice filtered it, not only the one it left (and NULL): another feature chosen takes the place of the
+  first one at once, without Unfilter (« Several » reads the layer the same way). As for « Add », they read the layer
+  without its filter; with the option off, and with « Refine » or « Exclude », they show what the filter left, as
+  before. In a GeoPackage, the copy they read no longer keeps the layer from counting its features: it was a clone,
+  and while it lived the layer said « -1 » after each filter (« Add » did it too); it is now opened on the source
+  without the filter, with the joins, virtual fields, aliases and widgets of the layer.
 - The session of a duo, after its review: "Change to" greys a type another widget of the panel filters already, and
   says a refusal in words; the new widget reads the layer found by its name, keeps a name the user wrote, and stands
   beside its card when it would enter its lists from one end of it (in the middle of the card it stays: a card is

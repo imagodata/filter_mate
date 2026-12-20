@@ -344,7 +344,7 @@ class TargetCounts(QObject):
                     # The layer read without its filter is its bare source: neither its joins nor its virtual fields.
                     return None
                 # The features that filter the other layers are read where the dock reads them: in the whole layer
-                # for « Add » alone (``WholeChoices.of``); the three other words read what is shown.
+                # for « Add », and « Replace » while each choice filters (``WholeChoices.of``); else what is shown.
                 return Choice(("custom", text, everywhere), request=request, whole=whole,
                               read_from=whole if everywhere else None,
                               without=reads.read_request(layer, f"NOT ({text})"))

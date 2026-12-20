@@ -17,6 +17,8 @@ What it holds (Simon, 18/12/2026: « Une seule pour le dock », as the mockup ha
 - another group chosen (One, Several, Expression) filters nothing; an expression typed filters nothing until Enter,
   which keeps it in its field, and Enter on the same one again nothing more (the review of 18/12/2026);
 - two features of the same name are two choices: the second one filters too.
+- with « Replace », the list of One still offers every feature after a choice filtered: another one takes its place,
+  without Unfilter (the bench of 20/12/2026: it offered only the feature the filter left, and NULL).
 """
 import faulthandler
 import json
@@ -389,8 +391,6 @@ def main():
             (native.joined, store.direct()))
 
     # --- « Centroids instead of outlines » after a filter -----------------------------------------------------------
-    # Before the streets are the source: back on the quarters, the list of one feature shows only the feature it
-    # was left on (and NULL) in this bench
     require("the quarters are the source layer", dock.current_layer == quarters())
     require("the streets are a layer to filter too", pick(cards.field, "Rues"))
     settle(600)
@@ -414,6 +414,24 @@ def main():
     check("« Centroids » as they were: what the layers hold, Filter off again",
           until(lambda: not bar["filter"].isEnabled() and strip.state() == "kept", 5),
           (bar["filter"].isEnabled(), strip.state()))
+    press(bar["unfilter"])
+
+    # --- « Replace »: the next choice takes the place of the last one, without Unfilter ----------------------------
+    # Before an expression is typed: while the lists are linked, it filters the list of One too (asked on 24/11/2026)
+    press(cards.ways.button("replace"))
+    count = filters()
+    choose("Centre")
+    check("« Replace »: a choice filters", landed_on(count + 1, lambda: names() == ["Centre"]),
+          (launched[count:], names()))
+
+    def offered():
+        return [box().itemText(row) for row in range(box().count())]
+    check("the list of One still offers every quarter, not only the one the filter left",
+          until(lambda: all(name in offered() for name in NAMES), 10), offered())
+    shot("08b_replace_offers_every_quarter.png")
+    choose("Port")
+    check("another quarter chosen takes the place of the first one, without Unfilter",
+          landed_on(count + 2, lambda: names() == ["Port"]), (launched[count:], names()))
     press(bar["unfilter"])
 
     # --- another group, an expression typed (the review of 18/12/2026) -------------------------------------------
