@@ -94,13 +94,24 @@ def starting_point(current: str, entry: Optional[Mapping], words: Optional[str] 
         return subset, (), False
     own = _own(entry)
     if entry.get("spatial"):
-        prints = left_prints(entry.get("left"))
-        left = _found(current, prints) if prints else None
-        if left is not None:
-            base = entry["base"] if isinstance(entry.get("base"), str) else ""
-            return recomposed(current, left, conjuncts(base), unique=True), (), False
+        subset = without_spatial(current, entry)
+        if subset is not None:
+            return subset, (), False
         return words, own, True
     return words, own, not _holds(words, own)
+
+
+def without_spatial(current: str, entry: Mapping) -> Optional[str]:
+    """``current``, the subset of a layer a spatial pass of the panel filtered (``entry``, of its ``applied``) and that
+    changed since, without what that pass left there: its conditions taken out by their fingerprints (``left``), what
+    it replaced (its ``base``) back in their place, what others added since kept. None when the layer no longer holds
+    all it left, or the entry is not one of a spatial pass."""
+    prints = left_prints(entry.get("left")) if entry.get("spatial") else None
+    left = _found(current, prints) if prints else None
+    if left is None:
+        return None
+    base = entry["base"] if isinstance(entry.get("base"), str) else ""
+    return recomposed(current, left, conjuncts(base), unique=True)
 
 
 def derived_stages(module: Mapping, quote_field, quote_value, carried, order: Optional[Sequence[str]] = None,

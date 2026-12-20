@@ -116,6 +116,29 @@ def test_unfilter_leaves_a_layer_changed_since_as_it_is(runner):
     assert report.skipped == {"Layer L": "Changed since, left as is."} and layer.writes == []
 
 
+def test_what_a_spatial_list_left_is_taken_out_from_under_what_another_panel_added_since(runner):
+    """A layer filtered by two blocks of the panels window (20/12/2026), the first with a spatial list, the second
+    with its conditions added on it since: the first is still seen filtering it (``standing``, not ``carried``), and
+    its Unfilter takes out what its list left, puts back what it replaced, leaves the conditions of the other. Gone in
+    part, the layer is left as it is."""
+    from core.agent.widgets import conjuncts
+    spatial, other = '"fid" IN (1,2,3)', '"old" = 0'
+    left = f"({USER}) AND ({spatial})"
+    stored = {"L": {"print": fingerprint(left), "conditions": [], "spatial": True, "base": USER,
+                    "left": [fingerprint(part) for part in conjuncts(left)]}}
+    layer = FakeLayer("L", f"{left} AND ({other})")
+    project = FakeProject(layer)
+    assert runner.carried(module_with(stored), project) == set()
+    assert runner.standing(module_with(stored), project) == {"L"}
+    report = runner.unfilter(module_with(stored), project)
+    assert report.error == "" and report.skipped == {} and layer.subset == f"({USER}) AND ({other})"
+    assert runner.standing(module_with(stored), project) == set()
+    layer.subset, layer.writes = f"({spatial}) AND ({other})", []  # what it replaced, gone since
+    assert runner.standing(module_with(stored), project) == set()
+    report = runner.unfilter(module_with(stored), project)
+    assert report.skipped == {"Layer L": "Changed since, left as is."} and layer.writes == []
+
+
 def test_unfilter_of_an_entry_of_5_1_5_still_recomposes(runner):
     printed = f'({USER}) AND ("pop" >= 10) AND ("pop" <= 20)'
     layer = FakeLayer("L", printed)
