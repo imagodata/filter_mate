@@ -20,7 +20,7 @@
 
 Which buttons a duo shows goes by what its layers are (``_tools``), and by what the user hid of them from the menu of a
 button (right click): for the panel, kept with it in the project, or for every panel of a kind of layer, kept in the
-settings of QGIS (``core/modules/margin_tools.py``).
+configuration of FilterMate (``core/modules/margin_tools.py``).
 """
 from __future__ import annotations
 
@@ -418,8 +418,14 @@ class PanelActions(QObject):
 
     def _kind_choices(self) -> dict:
         if self._kind_choice is None:
-            self._kind_choice = margin_defaults.read_all()
+            self._kind_choice = margin_defaults.read_all(self._panels._dock)
         return self._kind_choice
+
+    def kind_choices_changed(self) -> None:
+        """The configuration says other buttons for the kinds of layers (edited in its tab, or put back from the
+        file): the margins in view say them."""
+        self._kind_choice = None
+        self.refresh()
 
     def _say(self, tab: Any, module: Any) -> None:
         margin, shown, layers = tab.actions, self.shown(module["id"]), self.layers(module["id"])
@@ -692,13 +698,14 @@ class PanelActions(QObject):
         choices = self._kind_choices()
         choice = {key: value for key, value in dict(choices.get(kind, {}), **{name: bool(on)}).items() if not value}
         try:
-            margin_defaults.write(kind, choice)
+            margin_defaults.write(kind, choice, self._panels._dock)
+            self._kind_choice = None  # read again from the configuration, which the write changed
         except (ValueError, RuntimeError, ImportError):
             logger.debug("The buttons of the panels of a kind of layer were not kept", exc_info=True)
-        if choice:
-            choices[kind] = choice
-        else:
-            choices.pop(kind, None)
+            if choice:  # not kept: it holds until the next start
+                choices[kind] = choice
+            else:
+                choices.pop(kind, None)
         self.refresh()
 
     def _shape_menu(self, module_id: str, menu: QMenu) -> None:
