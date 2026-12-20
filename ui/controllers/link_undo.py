@@ -3,7 +3,8 @@
 
 Simon, 18/12/2026 (question 10 of the audit of the hybrid panels): no question before the link, the click stays one
 click; when the new duo takes a panel from the duo it was in, the upper panel says so with « Undo », which gives back
-the duos as they were (``core/modules/duo_links.py``). The Undo of the bar stays for filters.
+the duos as they were (``core/modules/duo_links.py``), and each half its row of tabs when the chain had joined
+them (20/12/2026). The Undo of the bar stays for filters.
 """
 from __future__ import annotations
 
@@ -40,6 +41,14 @@ def said(broken: Sequence[duo_links.Pair], titles: Dict[str, str]) -> str:
                     for upper, lower in broken)
 
 
+def _parted(view: Any) -> bool:
+    """Each half of the dock has its own row of tabs (``DuoView.apart``)."""
+    try:
+        return view is not None and bool(view.apart)
+    except RuntimeError:  # the dock went away
+        return False
+
+
 def offer(controller: Any, module_id: str, before: List[Dict[str, Any]], after: Optional[List[Dict[str, Any]]],
           broken: Sequence[duo_links.Pair]) -> Any:
     """The line over the panel ``module_id`` once the chain made it a duo: ``before`` and ``after`` the panels as they
@@ -48,6 +57,11 @@ def offer(controller: Any, module_id: str, before: List[Dict[str, Any]], after: 
     if not broken or not isinstance(after, list) or tab is None:
         return None
     made, panels = duo_links.links(after), _panels(after)
+    sections = getattr(controller._dock, "_fm_sections", None)
+    view = getattr(sections, "view", None)
+    # Each half had its row: the chain that links them joins the halves just after (``DuoView.pull``). Undo parts them
+    # again, as they were (Simon, 20/12/2026)
+    parted = _parted(view)
 
     def undo() -> str:
         if controller.working():
@@ -70,11 +84,15 @@ def offer(controller: Any, module_id: str, before: List[Dict[str, Any]], after: 
             return str(exc)
         if saved is None:  # the project loads or closes: nothing was written
             return not_undone()
-        sections = getattr(controller._dock, "_fm_sections", None)
         if sections is not None:
             try:
                 sections.refresh_rails()
             except Exception:  # the duos are back: a rail drawn late is not a failed Undo
                 logger.warning("Rails not refreshed after the Undo of a duo", exc_info=True)
+        if parted and not _parted(view):
+            try:
+                view.set_apart(True)  # what shows stays, each half with its row again
+            except Exception:  # the duos are back: halves joined still are not a failed Undo
+                logger.warning("Halves not parted again after the Undo of a duo", exc_info=True)
         return ""
     return offer_undo(tab, said(broken, {module["id"]: module["title"] for module in before}), undo)
