@@ -407,6 +407,8 @@ class UnfilterMenuController(QObject):
         modules = getattr(self._dock, "_fm_modules", None)
         if modules is None:
             return set()
+        if kept and modules.working():
+            return set(modules.release(layer_ids, False, list(panels)))  # nothing taken: said once, by the panels
         if kept:
             cleared = [layer_id for layer_id in layer_ids if layer_id not in kept]
             marks = modules.marks()

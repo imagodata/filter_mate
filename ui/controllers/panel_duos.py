@@ -355,8 +355,9 @@ class DuoActions(QObject):
                 if result is None or result.error and not entire:
                     # Being edited, or it failed where its own conditions were asked for: it said why, and its layers
                     # stay as they are. So do those of the panels left when the filter that was there before them was
-                    # to stay: the button would clear it too
-                    done |= set().union(*(held[other] for other in ([name] if entire else names[index:])))
+                    # to stay: the button would clear it too; not those to be left with no filter, it clears them
+                    stay = set().union(*(held[other] for other in ([name] if entire else names[index:])))
+                    done |= stay if result is None else stay - wholes
                     break
                 if result.error:
                     break  # nothing was to be left on them: the button takes its layers, and says how that went

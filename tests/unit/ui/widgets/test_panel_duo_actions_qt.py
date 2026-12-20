@@ -815,6 +815,18 @@ def test_some_layers_are_left_with_no_filter_the_others_with_what_was_there_befo
     assert duo.told == {"m2": {"m1": {"L": held, "V": held}}, "m1": {"m2": {"L": held}}}
 
 
+def test_a_panel_that_fails_leaves_its_kept_layers_as_they_are_and_the_others_to_the_button(duo):
+    """Review of 20/12/2026: the panel failed where its own conditions were asked for; its layers to keep the filter
+    of another block stay as they are (``done``), not those to be left with no filter: the button clears them."""
+    _filters(duo, m1="LV", m2="L")
+    duo.history.add("m1")
+    duo.history.add("m2")
+    duo.failing["m2"] = "refused"
+    assert duo.ctrl.release(["L", "V"], ["V"], ["m1", "m2"]) == {"L"}
+    duo.ctrl.run = lambda *args, **kwargs: None  # being edited: all they hold stays as it is, as before
+    assert duo.ctrl.release(["L", "V"], ["V"], ["m1", "m2"]) == {"L", "V"}
+
+
 def test_a_layer_is_released_by_the_panels_that_filter_it_and_no_other_layer_is(duo):
     _filters(duo, m1="LV", m2="L")
     duo.history.add("m1")

@@ -282,6 +282,10 @@ class _Blocks(_PanelsWithSteps):
     def __init__(self):
         super().__init__({"id1", "id2"})
         self.applied = {"m1": {"id1", "id2"}, "m2": {"id1"}, "m3": {"id2"}}
+        self.busy = False
+
+    def working(self):
+        return self.busy
 
     def holding(self, layer_ids):
         return [name for name, held in self.applied.items() if held & set(layer_ids)]
@@ -302,6 +306,18 @@ def test_a_block_that_keeps_the_filter_of_another_takes_back_its_own_there_and_t
     assert panels.asked == [(["id1", "id2", "id3"], ["id2", "id3"], ["m1"]), (["id2", "id3"], True, ["m3"])]
     assert _cleared(ops, ["id3"])  # « id1 » keeps the filter of m2: never cleared
     assert panels.together == [({"m1": 3}, None), ({"m1": 3}, {module.UNFILTER_KEY: 9})]
+
+
+def test_a_block_that_keeps_while_a_panel_works_asks_the_panels_once(ctrl, ops, dock):
+    """Review of 20/12/2026: a panel at work, the panels said « Wait for filtering to finish. » twice (the block's,
+    then those holding the rest): asked once, they say it once, and nothing is cleared."""
+    dock._fm_modules = panels = _Blocks()
+    panels.busy = True
+    panels.release = lambda layer_ids, whole=False, names=None: panels.asked.append(
+        (list(layer_ids), whole, names)) or set(layer_ids)  # as DuoActions.release while busy: said, all left
+    ctrl.unfilter(["id1", "id2", "id3"], kept=["id1"], panels=["m1"])
+    assert panels.asked == [(["id1", "id2", "id3"], False, ["m1"])]
+    ops.clear_filters.assert_not_called()
 
 
 def test_a_panel_shown_gives_back_the_layer_it_filters(ctrl, ops, dock):
