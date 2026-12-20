@@ -15975,6 +15975,31 @@ Asegúrese de que la tabla PostgreSQL tenga un PRIMARY KEY definido.</translatio
         <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
         <translation>«{panel}» ya filtra «{field}» de esta capa: el widget se queda donde está.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2757"/>
+        <source>Another widget of this panel filters “{field}” already.</source>
+        <translation>Otro widget de este panel ya filtra «{field}».</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2772"/>
+        <source>“{field}” has no numbers to choose from: a range needs them.</source>
+        <translation>«{field}» no tiene números entre los que elegir: un intervalo los necesita.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2774"/>
+        <source>Every feature has the same “{field}”: a range would have nothing to choose.</source>
+        <translation>Todas las entidades tienen el mismo valor de «{field}»: un intervalo no tendría nada que elegir.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2840"/>
+        <source>“{name}” cannot become “{type}” here.</source>
+        <translation>«{name}» no puede convertirse en «{type}» aquí.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2463"/>
+        <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
+        <translation>Complete o restablezca primero los ajustes de este widget: se queda en su panel.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16895,6 +16920,11 @@ Asegúrese de que la tabla PostgreSQL tenga un PRIMARY KEY definido.</translatio
         <location filename="../ui/controllers/modules_controller.py" line="1505"/>
         <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
         <translation>Cada elección filtra al instante, sin el botón Filtrar: en los paneles, y en EXPLORING mientras FILTERING está al lado.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1337"/>
+        <source>This panel no longer exists.</source>
+        <translation>Este panel ya no existe.</translation>
     </message>
 </context>
 <context>

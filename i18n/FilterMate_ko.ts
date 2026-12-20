@@ -15975,6 +15975,31 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
         <translation>“{panel}” 패널이 이 레이어의 “{field}”을(를) 이미 필터링합니다: 위젯은 제자리에 그대로 있습니다.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2757"/>
+        <source>Another widget of this panel filters “{field}” already.</source>
+        <translation>이 패널의 다른 위젯이 이미 “{field}”을(를) 필터링합니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2772"/>
+        <source>“{field}” has no numbers to choose from: a range needs them.</source>
+        <translation>“{field}”에는 선택할 숫자가 없습니다: 범위에는 숫자가 필요합니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2774"/>
+        <source>Every feature has the same “{field}”: a range would have nothing to choose.</source>
+        <translation>모든 객체의 “{field}” 값이 같습니다: 범위에서 선택할 것이 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2840"/>
+        <source>“{name}” cannot become “{type}” here.</source>
+        <translation>여기서는 “{name}”을(를) “{type}”(으)로 바꿀 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2463"/>
+        <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
+        <translation>먼저 이 위젯의 설정을 완료하거나 되돌리세요: 위젯은 패널에 그대로 남습니다.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16895,6 +16920,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <location filename="../ui/controllers/modules_controller.py" line="1505"/>
         <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
         <translation>선택할 때마다 필터 버튼 없이 즉시 필터링됩니다. 패널에서, 그리고 FILTERING이 옆에 있는 동안 EXPLORING에서 적용됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1337"/>
+        <source>This panel no longer exists.</source>
+        <translation>이 패널은 더 이상 존재하지 않습니다.</translation>
     </message>
 </context>
 <context>

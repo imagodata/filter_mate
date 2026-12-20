@@ -15975,6 +15975,31 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
         <translation>“{panel}” filtrerer allerede “{field}” i dette lag: widgetten bliver, hvor den er.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2757"/>
+        <source>Another widget of this panel filters “{field}” already.</source>
+        <translation>Et andet widget i dette panel filtrerer allerede “{field}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2772"/>
+        <source>“{field}” has no numbers to choose from: a range needs them.</source>
+        <translation>“{field}” har ingen tal at vælge imellem: et interval kræver dem.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2774"/>
+        <source>Every feature has the same “{field}”: a range would have nothing to choose.</source>
+        <translation>Alle objekter har samme værdi i “{field}”: et interval ville ikke have noget at vælge imellem.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2840"/>
+        <source>“{name}” cannot become “{type}” here.</source>
+        <translation>“{name}” kan ikke blive til “{type}” her.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2463"/>
+        <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
+        <translation>Udfyld eller gendan først indstillingerne for dette widget: det bliver i sit panel.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16895,6 +16920,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="1505"/>
         <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
         <translation>Hvert valg filtrerer med det samme, uden knappen Filtrér: i panelerne, og i EXPLORING når FILTERING står ved siden af.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1337"/>
+        <source>This panel no longer exists.</source>
+        <translation>Dette panel findes ikke længere.</translation>
     </message>
 </context>
 <context>

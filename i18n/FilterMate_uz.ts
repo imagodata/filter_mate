@@ -15975,6 +15975,31 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
         <translation>“{panel}” bu qatlamning “{field}” maydonini allaqachon filtrlayapti: vidjet joyida qoladi.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2757"/>
+        <source>Another widget of this panel filters “{field}” already.</source>
+        <translation>Bu paneldagi boshqa vidjet “{field}” maydonini allaqachon filtrlayapti.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2772"/>
+        <source>“{field}” has no numbers to choose from: a range needs them.</source>
+        <translation>“{field}” maydonida tanlash uchun sonlar yo‘q: oraliqqa ular kerak.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2774"/>
+        <source>Every feature has the same “{field}”: a range would have nothing to choose.</source>
+        <translation>Barcha obyektlarda “{field}” bir xil: oraliqda tanlash uchun hech narsa bo‘lmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2840"/>
+        <source>“{name}” cannot become “{type}” here.</source>
+        <translation>“{name}” bu yerda “{type}” bo‘la olmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2463"/>
+        <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
+        <translation>Avval bu vidjetning sozlamalarini to‘ldiring yoki qaytaring: u o‘z panelida qoladi.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16895,6 +16920,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <location filename="../ui/controllers/modules_controller.py" line="1505"/>
         <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
         <translation>Har bir tanlov Filtr tugmasini bosmasdan darhol filtrlaydi: panellarda, shuningdek yonida FILTERING turganda EXPLORING ichida.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1337"/>
+        <source>This panel no longer exists.</source>
+        <translation>Bu panel endi mavjud emas.</translation>
     </message>
 </context>
 <context>

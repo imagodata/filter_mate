@@ -15975,6 +15975,31 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
         <translation>Το «{panel}» φιλτράρει ήδη το «{field}» αυτού του επιπέδου: το γραφικό στοιχείο μένει εκεί που είναι.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2757"/>
+        <source>Another widget of this panel filters “{field}” already.</source>
+        <translation>Ένα άλλο γραφικό στοιχείο αυτού του πάνελ φιλτράρει ήδη το «{field}».</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2772"/>
+        <source>“{field}” has no numbers to choose from: a range needs them.</source>
+        <translation>Το «{field}» δεν έχει αριθμούς για επιλογή: το εύρος τους χρειάζεται.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2774"/>
+        <source>Every feature has the same “{field}”: a range would have nothing to choose.</source>
+        <translation>Όλες οι οντότητες έχουν την ίδια τιμή στο «{field}»: ένα εύρος δεν θα είχε τι να επιλέξει.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2840"/>
+        <source>“{name}” cannot become “{type}” here.</source>
+        <translation>Το «{name}» δεν μπορεί να γίνει «{type}» εδώ.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2463"/>
+        <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
+        <translation>Συμπληρώστε ή επαναφέρετε πρώτα τις ρυθμίσεις αυτού του γραφικού στοιχείου: παραμένει στο πάνελ του.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16895,6 +16920,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="1505"/>
         <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
         <translation>Κάθε επιλογή φιλτράρει αμέσως, χωρίς το κουμπί Φίλτρο: στα πάνελ, και στο EXPLORING όσο το FILTERING είναι δίπλα του.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1337"/>
+        <source>This panel no longer exists.</source>
+        <translation>Αυτό το πάνελ δεν υπάρχει πλέον.</translation>
     </message>
 </context>
 <context>

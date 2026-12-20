@@ -15975,6 +15975,31 @@ Győződjön meg róla, hogy a PostgreSQL tábla rendelkezik definiált PRIMARY 
         <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
         <translation>„{panel}” már szűri a réteg „{field}” mezőjét: a vezérlő marad, ahol van.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2757"/>
+        <source>Another widget of this panel filters “{field}” already.</source>
+        <translation>Ennek a panelnek egy másik vezérlője már szűri a(z) „{field}” mezőt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2772"/>
+        <source>“{field}” has no numbers to choose from: a range needs them.</source>
+        <translation>A(z) „{field}” mezőben nincs szám, amelyből választani lehetne: a tartományhoz szükség van rájuk.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2774"/>
+        <source>Every feature has the same “{field}”: a range would have nothing to choose.</source>
+        <translation>Minden elemnél azonos a(z) „{field}” értéke: a tartományban nem lenne mit választani.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2840"/>
+        <source>“{name}” cannot become “{type}” here.</source>
+        <translation>A(z) „{name}” itt nem alakítható át „{type}” típusúra.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2463"/>
+        <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
+        <translation>Először egészítse ki vagy állítsa vissza ennek a vezérlőnek a beállításait: a panelében marad.</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16895,6 +16920,11 @@ Győződjön meg róla, hogy a PostgreSQL tábla rendelkezik definiált PRIMARY 
         <location filename="../ui/controllers/modules_controller.py" line="1505"/>
         <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
         <translation>Minden választás azonnal szűr, a Szűrés gomb nélkül: a paneleken, és az EXPLORING részben, amíg mellette van a FILTERING.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1337"/>
+        <source>This panel no longer exists.</source>
+        <translation>Ez a panel már nem létezik.</translation>
     </message>
 </context>
 <context>

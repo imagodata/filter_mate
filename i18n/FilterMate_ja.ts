@@ -15975,6 +15975,31 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
         <translation>「{panel}」はこのレイヤーの「{field}」をすでにフィルタしています: ウィジェットは元の位置に残ります。</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2757"/>
+        <source>Another widget of this panel filters “{field}” already.</source>
+        <translation>このパネルの別のウィジェットが、すでに「{field}」をフィルタしています。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2772"/>
+        <source>“{field}” has no numbers to choose from: a range needs them.</source>
+        <translation>「{field}」には選択できる数値がありません: 範囲には数値が必要です。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2774"/>
+        <source>Every feature has the same “{field}”: a range would have nothing to choose.</source>
+        <translation>すべての地物で「{field}」の値が同じです: 範囲には選択する対象がありません。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2840"/>
+        <source>“{name}” cannot become “{type}” here.</source>
+        <translation>「{name}」はここでは「{type}」に変更できません。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2463"/>
+        <source>Complete or put back the settings of this widget first: it stays in its panel.</source>
+        <translation>先にこのウィジェットの設定を完了するか元に戻してください: ウィジェットはパネル内に残ります。</translation>
+    </message>
 </context>
 <context>
     <name>ModelDownloadTask</name>
@@ -16895,6 +16920,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <location filename="../ui/controllers/modules_controller.py" line="1505"/>
         <source>Each choice filters at once, without the Filter button: in the panels, and in EXPLORING while FILTERING is beside it.</source>
         <translation>選択するたびに、フィルタボタンを使わずにすぐにフィルタされます。対象はパネルと、FILTERING が隣にあるときの EXPLORING です。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1337"/>
+        <source>This panel no longer exists.</source>
+        <translation>このパネルはもう存在しません。</translation>
     </message>
 </context>
 <context>
