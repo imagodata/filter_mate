@@ -151,3 +151,52 @@ class Login:
         self.used = True
         return {'grant_type': 'authorization_code', 'client_id': self.discovery.client_id,
                 'redirect_uri': self.redirect_uri, 'code': query['code'][0], 'code_verifier': self.verifier}
+
+
+def trial_units(value):
+    """The units of the trial the service says it offers, in a JSON object it sent; 0 when it offers none.
+
+    The contract with FilterMate Cloud (2026-12-20; the service has no trial yet, nothing promises one before it says
+    so). The trial is a credit of units given when the account is created, never a period:
+
+    - ``trial_units`` is optional, in the public document ``/.well-known/filtermate-agent`` read when a sign-in
+      starts (the units an account gets when it is created) and in the profile ``GET /v1/me`` (the units of the trial
+      this account still has; 0 or absent once spent or never given).
+    - A JSON number above 0 (an integer or a decimal; not a boolean, not a string) offers the trial: the welcome of
+      AGENT says « One analysis and one duo free. », and in the profile the account can be used for the agent
+      (``account_usable``).
+    - Absent, null, 0, negative, a string, a boolean, or a number that is not finite: no trial, nothing promised.
+    """
+    units = value.get('trial_units') if isinstance(value, dict) else None
+    if isinstance(units, bool) or not isinstance(units, (int, float)):
+        return 0
+    try:
+        return units if math.isfinite(units) and units > 0 else 0
+    except OverflowError:  # an integer too large for a float: no reading to promise anything on
+        return 0
+
+
+def remaining_units(status):
+    """The units of the subscription left in the profile ``GET /v1/me`` (``remaining_units``, as the account page
+    reads it); None when it says none or nothing readable."""
+    units = status.get('remaining_units') if isinstance(status, dict) else None
+    if isinstance(units, bool):
+        return None
+    try:
+        units = float(units)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return units if math.isfinite(units) else None
+
+
+def account_usable(status):
+    """Whether the hosted agent answers for the profile ``status`` (``GET /v1/me``): units of a trial left
+    (``trial_units``), or an active subscription to a plan with units left. Not with no subscription, a payment to
+    check, sales closed or the quota reached."""
+    if not isinstance(status, dict):
+        return False
+    if trial_units(status):
+        return True
+    units = remaining_units(status)
+    return status.get('subscription_status') == 'active' and bool(status.get('plan')) and units is not None \
+        and units > 0

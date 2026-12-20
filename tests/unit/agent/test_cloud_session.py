@@ -201,3 +201,32 @@ def test_an_unexpected_failure_of_the_token_source_is_not_dressed_as_a_session_p
     provider.set_access_token_source(source)
     with pytest.raises(RuntimeError):
         session.next_request()
+
+
+@pytest.mark.parametrize('value, units', [
+    ({'trial_units': 25}, 25), ({'trial_units': 0.5}, 0.5), ({}, 0), ({'trial_units': None}, 0),
+    ({'trial_units': 0}, 0), ({'trial_units': -3}, 0), ({'trial_units': '25'}, 0), ({'trial_units': True}, 0),
+    ({'trial_units': float('nan')}, 0), ({'trial_units': float('inf')}, 0), ({'trial_units': 10 ** 400}, 0),
+    (None, 0), (['trial_units'], 0),
+])
+def test_a_trial_is_offered_only_by_a_finite_number_above_zero(value, units):
+    from core.agent.cloud_session import trial_units
+    assert trial_units(value) == units
+
+
+@pytest.mark.parametrize('status, usable', [
+    ({'subscription_status': 'active', 'plan': 'essential', 'remaining_units': 12.5}, True),
+    ({'subscription_status': 'active', 'plan': 'essential', 'remaining_units': '3'}, True),
+    ({'subscription_status': 'active', 'plan': 'essential', 'remaining_units': 0}, False),  # the quota reached
+    ({'subscription_status': 'active', 'plan': 'essential'}, False),  # nothing readable left
+    ({'subscription_status': 'active', 'remaining_units': 12}, False),  # no plan
+    ({'subscription_status': 'past_due', 'plan': 'pro', 'remaining_units': 40}, False),  # a payment to check
+    ({'subscription_status': 'none', 'checkout_available': True}, False),  # no subscription
+    ({'subscription_status': 'none', 'checkout_available': False}, False),  # sales closed
+    ({'subscription_status': 'none', 'trial_units': 25}, True),  # the credit given with the account
+    ({'subscription_status': 'none', 'trial_units': 0}, False),  # spent
+    ({}, False), (None, False),
+])
+def test_the_account_can_be_used_with_units_of_a_trial_or_of_an_active_plan(status, usable):
+    from core.agent.cloud_session import account_usable
+    assert account_usable(status) is usable
