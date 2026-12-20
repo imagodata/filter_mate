@@ -9,9 +9,10 @@ merged into one): one line for each place, the last offer taking the place of th
 
 * ``host``: the widget the line stands over, at its bottom edge (a panel, a page), across its width.
 * ``text``: what was done, one short sentence, already translated.
-* ``undo``: called once, by « Undo ». It returns "" (or None) when it took the gesture back: the line goes. Any other
+* ``undo``: called by « Undo ». It returns "" (or None) when it took the gesture back: the line goes. Any other
   text is why it did not, said in the line for a few seconds, « Undo » gone. An exception is logged and said as
-  « It could not be undone. » (``not_undone()``).
+  « It could not be undone. » (``not_undone()``). A ``Later`` (a text too) is why not now, a filtering under way or a
+  layout edited: said in the line, « Undo » stays, and its time starts again.
 
 The line stands at the bottom of what shows of the host: a page that scrolls in an area keeps it at the foot of the
 area, over the foot of a panel (``PanelFooter``) when that one shows, and right of its margin of actions
@@ -47,6 +48,11 @@ def _tr(text: str) -> str:
 def not_undone() -> str:
     """What the line says when ``undo`` could not take the gesture back and has no reason of its own."""
     return _tr("It could not be undone.")
+
+
+class Later(str):
+    """What ``undo`` returns when it cannot take the gesture back now, but may in a moment: the line says why and keeps
+    « Undo ». A plain text is a refusal for good."""
 
 
 def _viewport_of(host: Any) -> Any:
@@ -124,10 +130,13 @@ class UndoLine(QFrame):
         if not refusal:
             self.dismiss()
             return
+        later = isinstance(refusal, Later)
+        self._used = not later  # not now: « Undo » can be clicked again, its time starts again
         self.label.setText(str(refusal))
-        self.button.hide()
+        if not later:
+            self.button.hide()
+            self._time = int(SAID_SECONDS * 1000)
         self.place()
-        self._time = int(SAID_SECONDS * 1000)
         if not self.underMouse():  # the mouse that clicked is still over it: its time starts when it leaves
             self._timer.start(self._time)
 
