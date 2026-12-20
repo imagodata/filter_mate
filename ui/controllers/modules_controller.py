@@ -1567,6 +1567,9 @@ class ModulesController(QObject):
                 self._auto_timer.start(0)
         else:
             self._driver.reselect()  # what waits for Filter again is selected on the map again
+        whole = getattr(self._dock, "_fm_whole", None)
+        if whole is not None:
+            whole.schedule()  # « Replace » reads what the filter hides while each choice filters (whole_choices.py)
         self.refresh_status()
         self.update_actions()
 
