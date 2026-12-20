@@ -11,7 +11,7 @@ from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtNetwork import QHostAddress, QNetworkAccessManager, QNetworkRequest, QTcpServer
 from qgis.PyQt.QtWidgets import QApplication, QDialog, QHBoxLayout, QLabel, QTreeWidget, QTreeWidgetItem, QPushButton, QVBoxLayout, QWidget
 
-from ...core.agent.cloud_session import DEFAULT_URL, Discovery, Login, Session, service_url
+from ...core.agent.cloud_session import DEFAULT_URL, Discovery, Login, Session, service_url, trial_units
 from .bounded_http import HttpFailure, _qgis_proxy_factory, fetch
 from .settings import KeyStoreError, cloud_ref, delete_own_key, read_key, set_cloud_ref, store_key
 
@@ -134,6 +134,7 @@ class CloudLogin(QObject):
         self.active = False
         self.flow = None
         self.buffers = {}
+        self.trial_units = 0  # what the public document of the service offers an account created (cloud_session.trial_units)
 
     def start(self, origin, prompt=''):
         self.cancel()
@@ -208,6 +209,7 @@ class CloudLogin(QObject):
 
     def _discovered(self, value):
         discovery = Discovery.read(value, self.origin)
+        self.trial_units = trial_units(value)
         if not self.server.listen(QHostAddress('127.0.0.1'), 0):
             self._fail(_tr('The local sign-in callback could not start.'))
             return
@@ -306,7 +308,7 @@ class CloudAccountWidget(QWidget):
         for button in (self.essential_button, self.pro_button, self.manage_button):
             offers.addWidget(button)
         layout.addLayout(offers)
-        self.connect_button.clicked.connect(lambda: self._connect('login' if cloud_ref(self._origin()) else ''))
+        self.connect_button.clicked.connect(self.sign_in)
         self.register_button.clicked.connect(lambda: self._connect('create'))
         self.cancel_button.clicked.connect(self._cancel_sign_in)
         self.refresh_button.clicked.connect(self.refresh)
@@ -387,6 +389,28 @@ class CloudAccountWidget(QWidget):
                         str(label['name'])[:32], int(label['monthly_eur_cents_ex_tax']) / 100))
                 except (KeyError, ValueError, TypeError):
                     button.hide()
+
+    # What the welcome of AGENT reads of the account (ui/controllers/agent_welcome_cloud.py): it signs in and reads the
+    # account through this widget, never shown there, and says its words in the welcome.
+
+    @property
+    def signed_in(self):
+        """A session is kept for this service; it may have expired (``expired``)."""
+        return bool(cloud_ref(self._origin()))
+
+    @property
+    def expired(self):
+        """The service said the session is over: sign in again."""
+        return self._expired
+
+    @property
+    def status(self):
+        """The profile the service sent at the last refresh (``GET /v1/me``); empty before, or after a sign-out."""
+        return dict(self._status)
+
+    def sign_in(self):
+        """Connect FilterMate: the sign-in in the browser, the session kept in the QGIS authentication database."""
+        self._connect('login' if cloud_ref(self._origin()) else '')
 
     def _initial_note(self):
         self.note.setText(_tr('Cloud session saved. Refresh your account.') if cloud_ref(self._origin())
@@ -489,6 +513,8 @@ class CloudAccountWidget(QWidget):
             pass
 
     def refresh(self):
+        """Read the profile again (``GET /v1/me``) and say it; True when it was read and said, False after the words of
+        a failure (``status`` may then still hold the profile read before)."""
         try:
             value = self._account_request('/v1/me')
             self._status, self._expired = value, False
@@ -511,9 +537,11 @@ class CloudAccountWidget(QWidget):
                 words += '\n' + _tr('Test billing. No real payment is collected.')
             self.note.setText((_tr('Signed in as {}').format(str(email)[:254]) + '\n' if email else '') + words)
             self._actions()
+            return True
         except (ValueError, KeyStoreError, TypeError, KeyError, OSError) as exc:
             self.note.setText(str(exc) if getattr(exc, 'cloud_public', False) else
                               _tr('The Cloud account could not be refreshed. Try again.'))
+            return False
 
     def refresh_when_open(self):
         if self.isVisible() and not self._detached and not self._busy and not self._status and self.refresh_button.isEnabled():
