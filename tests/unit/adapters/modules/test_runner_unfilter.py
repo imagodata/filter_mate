@@ -119,8 +119,9 @@ def test_unfilter_leaves_a_layer_changed_since_as_it_is(runner):
 def test_what_a_spatial_list_left_is_taken_out_from_under_what_another_panel_added_since(runner):
     """A layer filtered by two blocks of the panels window (20/12/2026), the first with a spatial list, the second
     with its conditions added on it since: the first is still seen filtering it (``standing``, not ``carried``), and
-    its Unfilter takes out what its list left, puts back what it replaced, leaves the conditions of the other. Gone in
-    part, the layer is left as it is."""
+    its Unfilter takes out what its list left, leaves the conditions of the other and what its operator kept under
+    its list. That one gone since, the list still stands and goes alone; the list gone in part, the layer is left as
+    it is."""
     from core.agent.widgets import conjuncts
     spatial, other = '"fid" IN (1,2,3)', '"old" = 0'
     left = f"({USER}) AND ({spatial})"
@@ -133,10 +134,76 @@ def test_what_a_spatial_list_left_is_taken_out_from_under_what_another_panel_add
     report = runner.unfilter(module_with(stored), project)
     assert report.error == "" and report.skipped == {} and layer.subset == f"({USER}) AND ({other})"
     assert runner.standing(module_with(stored), project) == set()
-    layer.subset, layer.writes = f"({spatial}) AND ({other})", []  # what it replaced, gone since
+    layer.subset = f"({spatial}) AND ({other})"  # what it kept under its list, taken out since by its owner
+    assert runner.standing(module_with(stored), project) == {"L"}
+    report = runner.unfilter(module_with(stored), project)
+    assert report.skipped == {} and layer.subset == other
+    layer.subset, layer.writes = f"({USER}) AND ({other})", []  # its list gone
     assert runner.standing(module_with(stored), project) == set()
     report = runner.unfilter(module_with(stored), project)
     assert report.skipped == {"Layer L": "Changed since, left as is."} and layer.writes == []
+
+
+def _spatial(base, held):
+    from core.agent.widgets import conjuncts
+    return {"print": fingerprint(held), "conditions": [], "spatial": True, "base": base,
+            "left": [fingerprint(part) for part in conjuncts(held)]}
+
+
+def test_a_base_no_panel_holds_any_more_is_never_put_back_and_said(runner, monkeypatch):
+    """Review of 20/12/2026: « Areas » replaced the old places of « Ratings » by its zone, « Ratings » filtered the new
+    ones on it since. Keeping the filter of « Ratings », Unfilter of « Areas » wrote (old) AND (new): an empty layer.
+    The old places are no panel's any more: the layer is left as it is, and said. Still those of « Ratings », they go
+    back."""
+    zone, old, new = '"fid" IN (1,2,3)', "\"rating\" IN ('old')", "\"rating\" IN ('new')"
+    layer = FakeLayer("L", f"({zone}) AND ({new})")
+    ratings = dict(model.make_module([], "Ratings"), id="m2",
+                   applied={"L": {"print": fingerprint(layer.subset), "conditions": [new], "base": zone}})
+    monkeypatch.setattr(runner, "read_modules", lambda project=None: [ratings, module_with({})])
+    report = runner.unfilter(module_with({"L": _spatial(old, zone)}), FakeProject(layer))
+    assert report.error == "" and report.skipped == {"Layer L": "Changed since, left as is."} and layer.writes == []
+    ratings["applied"] = {"L": {"print": fingerprint(old), "conditions": [old], "base": ""}}
+    layer.subset = f'({zone}) AND ("x" = 1)'
+    report = runner.unfilter(module_with({"L": _spatial(old, zone)}), FakeProject(layer))
+    assert report.skipped == {} and layer.subset == f'({old}) AND ("x" = 1)'
+
+
+def test_what_the_panels_of_the_same_click_held_goes_with_them(runner, monkeypatch):
+    """The duo of a block unfiltered by « Keep »: the panel above, run again on the zone of the panel below that had
+    replaced its parks, has taken them back first; below, Unfilter does not put them back (``released``)."""
+    zone, park = '"fid" IN (1,2,3)', "\"kind\" = 'park'"
+    layer = FakeLayer("L", f'({zone}) AND ("old" = 0)')
+    monkeypatch.setattr(runner, "read_modules", lambda project=None: [])
+    above = {"L": {"print": fingerprint(f"({zone}) AND ({park})"), "conditions": [park], "base": zone}}
+    report = runner.unfilter(module_with({"L": _spatial(park, zone)}), FakeProject(layer), released={"m2": above})
+    assert report.skipped == {} and layer.subset == '"old" = 0'
+    layer.subset = zone  # as the panel above left it, nothing added: Unfilter of the bar
+    report = runner.unfilter(module_with({"L": _spatial(park, zone)}), FakeProject(layer), released={"m2": above})
+    assert report.skipped == {} and layer.subset == ""
+
+
+def test_a_base_the_provider_refuses_leaves_the_layer_as_it_is(runner, monkeypatch):
+    """Deleting a filtered panel unfilters it first (ModulesController): what the provider refuses there is left as it
+    was, as before, and the panel goes all the same."""
+    zone, park = '"fid" IN (1,2,3)', "\"kind\" = 'park'"
+    layer = FakeLayer("L", f'({zone}) AND ("old" = 0)')
+    layer.setSubsetString = lambda value: False
+    monkeypatch.setattr(runner, "read_modules", lambda project=None: [
+        {"id": "m2", "applied": {"L": {"print": fingerprint(park), "conditions": [park], "base": ""}}}])
+    report = runner.unfilter(module_with({"L": _spatial(park, zone)}), FakeProject(layer))
+    assert report.error == "" and report.skipped == {"Layer L": "Changed since, left as is."}
+    assert layer.subset == f'({zone}) AND ("old" = 0)'
+
+
+def test_a_filter_too_long_to_cut_twice_a_second_is_not_read_standing(runner):
+    """The bands read who filters twice a second: a filter longer than ``STATUS_CUTS`` (thousands of ids) is not cut
+    at its ANDs there, that froze the dock."""
+    zone = '"fid" IN (' + ",".join(str(index) for index in range(runner.STATUS_CUTS // 4)) + ")"
+    layer = FakeLayer("L", f'({zone}) AND ("old" = 0)')
+    assert len(layer.subset) > runner.STATUS_CUTS
+    assert runner.standing(module_with({"L": _spatial("", zone)}), FakeProject(layer)) == set()
+    layer.subset = '("fid" IN (1,2)) AND ("old" = 0)'
+    assert runner.standing(module_with({"L": _spatial("", '"fid" IN (1,2)')}), FakeProject(layer)) == {"L"}
 
 
 def test_unfilter_of_an_entry_of_5_1_5_still_recomposes(runner):

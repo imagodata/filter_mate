@@ -293,7 +293,7 @@ class DuoActions(QObject):
             try:
                 for name in names:
                     before = self._last(name)
-                    result = panels.run(name, command)
+                    result = panels.run(name, command, released=self._released(held, names, name))
                     if self._last(name) not in (None, before):
                         made[name] = self._last(name)
                     if result is None or result.error:
@@ -336,7 +336,8 @@ class DuoActions(QObject):
             from ...infrastructure.feedback import show_warning
             show_warning(_tr("Wait for filtering to finish."))  # nothing unfiltered: said, not silent
             return asked
-        held = {module["id"]: asked & set(module.get("applied") or ()) for module in panels.modules()}
+        modules = {module["id"]: module for module in panels.modules()}
+        held = {name: asked & set(module.get("applied") or ()) for name, module in modules.items()}
         # A panel without its page takes nothing back: its layers are left to the button
         names = self._latest_first([name for name in names if held.get(name) and panels.tab(name) is not None])
         last = {layer_id: name for name in names for layer_id in held[name]}  # it clears what the others leave
@@ -346,7 +347,8 @@ class DuoActions(QObject):
             for index, name in enumerate(names):
                 before = self._last(name)
                 result = panels.run(name, "unfilter", only=held[name], whole=[
-                    layer_id for layer_id in held[name] if layer_id in wholes and last[layer_id] == name])
+                    layer_id for layer_id in held[name] if layer_id in wholes and last[layer_id] == name],
+                    released=self._released(modules, names, name))
                 if self._last(name) not in (None, before):
                     made[name] = self._last(name)
                 entire = held[name] <= wholes
@@ -379,6 +381,12 @@ class DuoActions(QObject):
         from ...adapters.modules import runner
         step = runner.steps(name)[0]
         return step.op_id if step is not None else None
+
+    @staticmethod
+    def _released(modules, names, name):
+        """What the other panels of one click (``names``) held before it, read before the first of them: Unfilter of
+        ``name`` never puts back what they take back with it, whichever goes first (``runner.unfilter``)."""
+        return {other: model._copy(modules[other].get("applied") or {}) for other in names if other != name}
 
     def _latest_first(self, names):
         """A spatial filter holds its layers alone: what the other panel added since goes first."""

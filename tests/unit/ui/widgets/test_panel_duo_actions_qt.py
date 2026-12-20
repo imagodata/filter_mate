@@ -39,12 +39,17 @@ def duo(passes, monkeypatch):
     ctrl.save(model.with_duo(modules, "m1", "m2"))
     runner = importlib.import_module(PKG + ".adapters.modules.runner")
     history, ran, states = Histories(), [], {"m1": "none", "m2": "none"}
+    told, failing = {}, {}  # what each panel was told the others of its click held; {panel: its error}
     monkeypatch.setattr(runner, "steps", history.steps)
     monkeypatch.setattr(runner, "stacks", history.stacks)
     monkeypatch.setattr(runner, "state_of", lambda module, _project: states.get(module["id"], "none"))
 
-    def run(module_id, command, confirmed=False, only=None, whole=()):
+    def run(module_id, command, confirmed=False, only=None, whole=(), released=None):
         ran.append((module_id, command) if only is None else (module_id, command, sorted(only), sorted(whole)))
+        if released is not None:
+            told[module_id] = released
+        if module_id in failing:
+            return types.SimpleNamespace(error=failing[module_id])
         if command == "filter":
             history.add(module_id)
         elif command == "unfilter":
@@ -54,7 +59,8 @@ def duo(passes, monkeypatch):
             other.setdefault(module_id, []).append(source[module_id].pop())
         return types.SimpleNamespace(error="")
     monkeypatch.setattr(ctrl, "run", run)
-    return types.SimpleNamespace(ctrl=ctrl, ran=ran, history=history, states=states, passes=passes)
+    return types.SimpleNamespace(ctrl=ctrl, ran=ran, history=history, states=states, passes=passes, told=told,
+                                 failing=failing)
 
 
 def choose(duo, module_id, low):
@@ -255,7 +261,7 @@ def test_reset_takes_both_panels_back_in_one_step(duo):
         duo.history.add(name)
     plain = duo.ctrl.run
 
-    def run(module_id, command, confirmed=False):
+    def run(module_id, command, confirmed=False, released=None):
         result = plain(module_id, "unfilter" if command == "reset" else command)
         if command == "reset":
             duo.ran[-1] = (module_id, "reset")
@@ -804,6 +810,9 @@ def test_some_layers_are_left_with_no_filter_the_others_with_what_was_there_befo
     assert duo.ctrl.release(["L", "V"], ["V"], ["m1", "m2"]) == {"L", "V"}
     assert duo.ran == [("m2", "unfilter", ["L"], []), ("m1", "unfilter", ["L", "V"], ["V"])]
     assert [set(group) for group in duo.ctrl._duos._groups] == [{"m1", "m2"}]
+    # Each was told what the other held before the click, whichever went first (runner.unfilter, ``released``)
+    held = {"print": "p", "conditions": ["x"], "base": ""}
+    assert duo.told == {"m2": {"m1": {"L": held, "V": held}}, "m1": {"m2": {"L": held}}}
 
 
 def test_a_layer_is_released_by_the_panels_that_filter_it_and_no_other_layer_is(duo):
@@ -882,7 +891,7 @@ def test_clear_of_the_band_is_one_step_of_undo_however_many_panels_it_resets(duo
     choose(duo, "m2", 5)
     choose(duo, "m3", 4)
     plain = duo.ctrl.run
-    monkeypatch.setattr(duo.ctrl, "run", lambda module_id, command, confirmed=False: plain(
+    monkeypatch.setattr(duo.ctrl, "run", lambda module_id, command, confirmed=False, released=None: plain(
         module_id, "unfilter" if command == "reset" else command))
     told.clear("module_m2")
     assert sorted(name for name, _command in duo.ran) == ["m1", "m2", "m3"]

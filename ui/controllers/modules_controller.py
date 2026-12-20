@@ -1922,7 +1922,7 @@ class ModulesController(QObject):
             if once:
                 self._read_once = None
 
-    def run(self, module_id, command, confirmed=False, auto=False, only=None, whole=(), lot=None):
+    def run(self, module_id, command, confirmed=False, auto=False, only=None, whole=(), lot=None, released=None):
         """Filter, Unfilter, Undo, Redo or « Reset all » (``reset``) of a panel.
 
         « Reset all » is Unfilter and the choices of the rows taken back (``model.neutral``), with the bars its charts
@@ -1931,6 +1931,8 @@ class ModulesController(QObject):
 
         Args:
             only, whole: Of Unfilter: some of its layers, and those left without any filter (``runner.unfilter``).
+            released: Of Unfilter and « Reset all »: the other panels unfiltered in the same click, as they were
+                before it (``runner.unfilter``).
             auto: Asked by the panel itself (``auto``): no dialog ever. A pass on large targets is not started, and the
                 panel says to click Filter.
             lot: Of such a pass: the steps of the passes the same gesture asked (``DuoActions.asked``).
@@ -1979,9 +1981,10 @@ class ModulesController(QObject):
             if command == "reset":
                 self._slow.pop(module_id, None)
                 result = runner.unfilter(module, rows=model.neutral(module)["rows"], picks=tab.picks(),
-                                         said=f"{module['title']}: {_tr('Reset all')}")
+                                         said=f"{module['title']}: {_tr('Reset all')}", released=released)
             else:
-                result = (runner.unfilter(module, only=only, whole=whole, said=self._said_unfilter(module, only))
+                result = (runner.unfilter(module, only=only, whole=whole, said=self._said_unfilter(module, only),
+                                          released=released)
                           if command == "unfilter" else getattr(runner, command)(module_id))
             if self._closed or generation != self._generation or self.tab(module_id) is not tab:
                 return result
