@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The relation of the band of a duo reads whole at the narrowest dock (« Intersect », no longer « nters… » at
+  306 px under QGIS 4.4): « Intersect at 150.00 m », as « Arbres à 150 m » of the mockup, without « Relation »
+  before it (the tooltip and the accessible name of the box of a duo of panels say it); the distance gives way
+  first, down to « 150.00 m », and the dock is no wider.
 - "Filter directly" is one option for the whole dock, kept with the project: in the menu of each panel and in those
   of EXPLORING (after "Follow the active layer") and FILTERING. Ticked, every panel filters at each choice, a panel
   made later too, and with FILTERING beside it in the row of tabs a feature chosen in EXPLORING filters after a short
