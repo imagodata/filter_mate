@@ -807,6 +807,7 @@ def main():
     # --- the pipette of the margin ----------------------------------------------------------------------------------
     margin.refresh()
     tools = modules.tab(margin.holder(above)).actions
+    said = modules.tab(margin.holder(above))._status  # what a tool taken at the margin says, it says in its panel
     check("the margin of a raster: zoom, follow, the pipette, the object, the zone and the layer", tools.tools() == (
         "zoom", "follow", "drop", "object", "zone", "layer"), tools.tools())
     drop = tools.buttons["drop"]
@@ -832,7 +833,7 @@ def main():
     settle(500)
     span = control(below, "range", height)[1]
     check("where the raster has no value, the panel says so and keeps its range", (span["low"], span["high"]) == (
-        5.52, 6.48) and status.text() == "Nothing to read under the click in Hauteurs.", (span, status.text()))
+        5.52, 6.48) and said.text() == "Nothing to read under the click in Hauteurs.", (span, said.text()))
     shot("10b_pipette.png")
     QTest.mouseClick(drop, Qt.MouseButton.LeftButton)
     settle(300)
@@ -888,7 +889,7 @@ def main():
           and np.count_nonzero(kept) == 500 and (heights()[kept] >= 3).all(), (alike, np.count_nonzero(kept)))
     click_at(650002.75, 6860097.25)  # the corner without a value
     check("where the raster has no value, the panel says so and keeps the zone", np.count_nonzero(roof_pixels()) == 500
-          and status.text() == "No object under the click in Hauteurs.", (status.text(), zones()))
+          and said.text() == "No object under the click in Hauteurs.", (said.text(), zones()))
 
     class Sam:
         """SAM as the task reads it: the window drawn and encoded, a square of 10 by 10 cells around the click."""
