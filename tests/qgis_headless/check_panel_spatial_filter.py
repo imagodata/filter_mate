@@ -59,7 +59,7 @@ from qgis.core import (
 )
 from qgis.PyQt.QtCore import QPoint, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QApplication, QComboBox, QDialogButtonBox, QMessageBox, QPushButton
+from qgis.PyQt.QtWidgets import QApplication, QComboBox, QDialogButtonBox, QMessageBox
 from qgis.utils import iface
 import qgis.utils
 
@@ -1088,7 +1088,7 @@ def s_targets_ticked():
 
 def s_reads_the_list():
     """A spatial filter beside the list of its layer, in its panel, starts from what the list chooses and shows no
-    selector of its own; what the row chose stays in the project, and is its choice again once the list is off
+    selector of its own; what the row chose stays in the project, and is its choice again once the list is gone
     (lot 4 of the 21/12/2026 plan, core/modules/shared_choice.py)."""
     pop, mro, bat = STATE['stores']['GeoPackage']
     model = module('core.modules.model')
@@ -1116,15 +1116,14 @@ def s_reads_the_list():
     check('reads: every value unticked, the list shows nothing and the filter has nothing to start from: its '
           'target is given back', names(pop) == set() and not layer(bat).subsetString(),
           (status(panel_id), names(pop), layer(bat).subsetString()))
-    tab = controller().tab(panel_id)
-    button = tab.findChild(QPushButton, module('ui.widgets.module_tab').ROW_BUTTON_PREFIX
-                           + row_of(panel_id)['id'].replace('.', '_'))
-    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+    # A list has no button to turn it off (model.keyed): it goes when it is removed from the panel.
+    controller().save(model.without_row(controller().modules(), row_of(panel_id)['id']))
     yield settled(1.0)
-    row = control_of(panel_id, 1)
-    check('reads: the list turned off with the mouse, the filter shows its own selector again',
-          not row_of(panel_id)['on'] and not row.reads.isVisible() and row._slot.isVisible(),
-          (row_of(panel_id)['on'], row.reads.isVisible(), row._slot.isVisible()))
+    row = control_of(panel_id)
+    check('reads: the list removed from the panel, the filter shows its own selector again',
+          [item['kind'] for item in stored(panel_id)['rows']] == ['spatial'] and not row.reads.isVisible()
+          and row._slot.isVisible(),
+          ([item['kind'] for item in stored(panel_id)['rows']], row.reads.isVisible(), row._slot.isVisible()))
     dock().grab().save(os.path.join(work, 'reads_own.png'))
     run(panel_id, 'filter')
     yield settled(1.5, over)
