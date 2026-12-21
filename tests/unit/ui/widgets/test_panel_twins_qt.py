@@ -316,7 +316,8 @@ def test_a_merge_that_cannot_be_saved_puts_the_filter_back_and_its_step_goes(fil
     assert layer.held == "filtered" and len(state.data) == 2 and runner.stacks("m2") == ((), ())
 
 
-def test_a_panel_kept_that_applies_by_itself_applies_what_came(pair):
+def directly(pair):
+    """Both panels filter directly, m2 by a bar of its chart; nothing waits. It returns the panels as they are."""
     ctrl, state = pair.ctrl, pair.state
     state.direct = True  # « Filter directly » of the dock: every panel applies by itself, one option for all of them
     modules = model.changed_module(state.data, "m1", auto=True)
@@ -326,11 +327,81 @@ def test_a_panel_kept_that_applies_by_itself_applies_what_came(pair):
     settle()
     ctrl._auto.clear()  # what waited before the merge: only what the merge brings is told below
     ctrl._auto_timer.stop()
+    return json.loads(json.dumps(state.data))
+
+
+def test_a_panel_kept_that_applies_by_itself_applies_what_came(pair):
+    ctrl, state = pair.ctrl, pair.state
+    directly(pair)
     ctrl.twins.merge("m1", "m2")
     settle()
     moved = next(row for row in state.data[0]["rows"] if row["kind"] == "chart")
     assert moved["applied_pick"] == {"values": ["a"], "named": [], "others": False}
+    # Audit of 21/12/2026: its pass started 400 ms after the merge, stamped the panel and filtered the layers, and
+    # « Undo », offered for eight seconds, answered « Nothing to undo: these panels changed since ». It waits for the
+    # line: while that one offers Undo, what the merge left is as it left it.
+    line = lines.shown_line(ctrl.tab("m1"))
+    assert line is not None and line.offers()
+    assert "m1" not in ctrl._auto and not ctrl._auto_timer.isActive()
+    line.dismiss()  # its eight seconds, or its cross
+    settle()
     assert "m1" in ctrl._auto and ctrl._auto_timer.isActive()  # Filter of the panel kept, by itself
+    ctrl._auto.clear()
+    ctrl._auto_timer.stop()
+
+
+def test_a_merge_of_panels_that_filter_directly_is_undone_as_any_other(pair):
+    ctrl, state = pair.ctrl, pair.state
+    before = directly(pair)
+    ctrl.twins.merge("m1", "m2")
+    settle()
+    assert len(state.data) == 1
+    lines.shown_line(ctrl.tab("m1")).button.click()
+    settle()
+    assert state.data == before  # both panels back, as they were
+    assert not ctrl._auto and not ctrl._auto_timer.isActive()  # and nothing left for a pass to apply
+
+
+def test_a_second_merge_into_the_same_panel_keeps_its_pass_for_its_own_line(pair, monkeypatch):
+    """Review of 21/12/2026: the line of a second merge takes the place of the first one, which goes. The pass of
+    the first merge started then, and Undo of the second one was refused as before the fix."""
+    ctrl, state = pair.ctrl, pair.state
+    monkeypatch.setattr(ctrl, "_has_to_filter", lambda module: False)  # no layer here to tell what a chart filters
+    third = with_row(model.make_module(state.data, "Zones"), "chart", "u")
+    third["rows"][-1]["applied_pick"] = {"values": ["b"], "named": [], "others": False}
+    ctrl.save(model.with_module(state.data, third))
+    settle()
+    directly(pair)
+    assert ctrl.twins.merge("m1", "m2") == ""
+    settle()
+    first = lines.shown_line(ctrl.tab("m1"))
+    assert ctrl.twins.merge("m1", third["id"]) == ""
+    settle()
+    second = lines.shown_line(ctrl.tab("m1"))
+    assert second is not None and second is not first and second.offers() and len(state.data) == 1
+    assert "m1" not in ctrl._auto and not ctrl._auto_timer.isActive()  # still for Undo to take back
+    second.dismiss()
+    settle()
+    assert "m1" in ctrl._auto and ctrl._auto_timer.isActive()
+    ctrl._auto.clear()
+    ctrl._auto_timer.stop()
+
+
+def test_a_line_that_goes_while_the_panel_kept_is_edited_leaves_its_pass_to_the_end_of_the_session(pair, monkeypatch):
+    """Review of 21/12/2026: no pass starts in the layout session of its panel, and one asked then was dropped. The
+    line of a merge outlives the opening of a session: the filter of the panel gone, taken off its layers, was never
+    applied again. It waits for the end of the session, as the passes of a split do."""
+    ctrl = pair.ctrl
+    directly(pair)
+    ctrl.twins.merge("m1", "m2")
+    settle()
+    monkeypatch.setattr(ctrl, "_panel_editing", lambda host: True)  # « Edit layout » on the panel kept, meanwhile
+    lines.shown_line(ctrl.tab("m1")).dismiss()
+    settle()
+    assert "m1" not in ctrl._auto and "m1" in ctrl._deferred
+    monkeypatch.setattr(ctrl, "_panel_editing", lambda host: False)  # Done
+    ctrl._resume_auto()
+    assert "m1" in ctrl._auto and "m1" not in ctrl._deferred
     ctrl._auto.clear()
     ctrl._auto_timer.stop()
 

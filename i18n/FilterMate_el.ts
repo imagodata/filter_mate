@@ -16782,6 +16782,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Δεν συνδέθηκε: το «{panel}» θα έχανε τη ζώνη του, την οποία διαβάζει το «{mate}».</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1640"/>
+        <source>Not moved: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Δεν μετακινήθηκε: το «{panel}» θα έχανε τη ζώνη του, την οποία διαβάζει το «{mate}».</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
         <source>{title} (now with “{mate}”)</source>
         <translation>{title} (τώρα με το «{mate}»)</translation>
