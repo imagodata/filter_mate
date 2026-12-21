@@ -28,6 +28,7 @@ from qgis.core import (
     Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsRectangle, QgsRelation, QgsVectorFileWriter,
     QgsVectorLayer,
 )
+from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
 import qgis.utils
@@ -455,6 +456,67 @@ def main():
     shot("14_apart.png")
     view.set_apart(False)
     settle(400)
+
+    # --- « Build one by hand » (audit of 21/12/2026) -----------------------------------------------------------------
+    # The panel opens, and its session at once: the handle placed for the panel as it opened, before the band of its
+    # criteria and the bar of the session were there, was frozen by the session. 48 px were left to the panel, all
+    # under the bar: neither its words nor « Add widget » showed before Done.
+    from qgis.PyQt.QtWidgets import QApplication, QDialog
+    page, editor = again(), dock._fm_layout_editor
+    QTest.mouseClick(page.hand, Qt.MouseButton.LeftButton)
+    settle(600)
+    dialog = next((item for item in dock.findChildren(QDialog, "dialog_module_editor") if item.isVisible()), None)
+    require("« Build one by hand » opens the dialog of a panel", dialog is not None)
+    dialog.title.setText("By hand")
+    dialog.submitted.emit()
+    settle(1200)
+    made = store.read_modules(project)
+    require("it makes one panel, edited at once", len(made) == 1 and editor.is_editing("module_" + made[0]["id"]),
+            ([module["title"] for module in made], editor.editing_host))
+    tab, key = modules.tab(made[0]["id"]), "module_" + made[0]["id"]
+
+    def whole(widget):
+        return widget.isVisible() and widget.visibleRegion().boundingRect().height() >= widget.height() - 1
+    check("made by hand, the panel opens above FILTERING with its bar, its words and « Add widget » in view",
+          (next((name for name in sections.top_rail.sections() if sections._open_in_stack(name)), None),
+           sections.bottom_key()) == (key, "filtering")
+          and all(whole(widget) for widget in (editor.toolbar, tab.empty, tab.add_widget)),
+          (dock.splitter_main.sizes(), tab.parentWidget().height(), editor.toolbar.height(),
+           [(widget.height(), widget.visibleRegion().boundingRect().height())
+            for widget in (editor.toolbar, tab.empty, tab.add_widget)]))
+    shot("15_by_hand.png")
+    # Escape typed in a field of the form of a new widget ended the session, and the widget was added: a text field
+    # lets the key through without using it, as everywhere else in the dock
+    form = modules.edit_widget(made[0]["id"])
+    settle(600)
+    require("the form of a new widget opens in the panel", form is not None and form.isVisible())
+    iface.mainWindow().activateWindow()  # the dialog of the panel had it
+    form.title.setFocus()
+    settle(200)
+    require("its title has the keyboard", QApplication.focusWidget() is form.title, QApplication.focusWidget())
+    QTest.keyClick(form.title, Qt.Key.Key_Escape)
+    settle(200)
+    kept = not sip.isdeleted(form) and form.isVisible()  # the session that ends takes its form with it
+    check("Escape in the title of a new widget leaves the session and its form open", editor.is_editing(key)
+          and kept and not store.read_modules(project)[0]["rows"],
+          (editor.editing_host, kept, len(store.read_modules(project)[0]["rows"])))
+    # Nor from a list of the form (its kind, its layer, its field): most of what a new widget asks
+    from qgis.PyQt.QtWidgets import QComboBox
+    lists = [box for box in form.findChildren(QComboBox) if box.isVisible() and box.isEnabled()] if kept else []
+    require("the form of a new widget has a list", bool(lists), len(lists))
+    lists[0].setFocus()
+    settle(200)
+    require("a list of the form has the keyboard", QApplication.focusWidget() is lists[0], QApplication.focusWidget())
+    QTest.keyClick(lists[0], Qt.Key.Key_Escape)
+    settle(200)
+    kept = not sip.isdeleted(form) and form.isVisible()
+    check("Escape on a list of the form leaves them open too", editor.is_editing(key) and kept
+          and not store.read_modules(project)[0]["rows"],
+          (editor.editing_host, kept, len(store.read_modules(project)[0]["rows"])))
+    editor.finish_button.setFocus()
+    QTest.keyClick(editor.finish_button, Qt.Key.Key_Escape)
+    settle(600)
+    check("from a button of its bar, Escape still ends the session", not editor.editing, editor.editing_host)
     check("no exception", not ERRORS, ERRORS[:2])
 
 

@@ -892,6 +892,49 @@ def test_escape_in_a_text_field_of_another_panel_keeps_the_session(layout_editor
         dock.hide()
 
 
+@pytest.mark.parametrize("kind", ["QComboBox", "QCheckBox", "QPushButton"])
+def test_escape_in_the_form_of_a_widget_keeps_the_session_whatever_the_control(layout_editor, kind):
+    """Review of 21/12/2026: the form of a new widget is mostly lists (its kind, its layer, its field). Escape from
+    one of them still ended the session and added the widget, a range on the first field."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    form = QtWidgets.QWidget(editor.hosts["filtering"].page)
+    form._embedded = True  # as the form of a widget open in its panel (ui/dialogs/module_editor.py)
+    control = getattr(QtWidgets, kind)(form)
+    assert editor.begin_panel("filtering")
+    dock.show()
+    form.setEnabled(True)
+    form.show()
+    control.setFocus()
+    QtWidgets.QApplication.processEvents()
+    try:
+        QTest.keyClick(control, QtCore.Qt.Key.Key_Escape)
+        assert editor.is_editing("filtering")
+    finally:
+        dock.hide()
+
+
+@pytest.mark.parametrize("kind", ["QLineEdit", "QSpinBox", "QPlainTextEdit"])
+def test_escape_in_a_text_field_of_the_panel_edited_keeps_the_session(layout_editor, kind):
+    """The form of a new widget is in the page of its panel: Escape typed in its title ended the session, and the
+    widget it described was added (audit of 21/12/2026). A field lets the key through without using it."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    field = getattr(QtWidgets, kind)(editor.hosts["filtering"].page)
+    assert editor.begin_panel("filtering")
+    dock.show()
+    field.setEnabled(True)
+    field.show()
+    field.setFocus()
+    QtWidgets.QApplication.processEvents()
+    try:
+        QTest.keyClick(field, QtCore.Qt.Key.Key_Escape)
+        assert editor.is_editing("filtering")
+        editor.finish_button.setFocus()
+        QTest.keyClick(editor.finish_button, QtCore.Qt.Key.Key_Escape)  # from a button it is still the way out
+        assert not editor.editing
+    finally:
+        dock.hide()
+
+
 def test_a_retry_closed_by_the_user_is_shown_again_on_the_next_failure(layout_editor, monkeypatch):
     editor, ctrl, state, project, dock, entries = layout_editor
     shown = shown_retries(monkeypatch)
