@@ -1092,3 +1092,38 @@ def test_a_panel_read_after_filter_is_read_once_and_asks_nobody_to_read_it_again
     del reads[:]
     facets.of(host)
     assert reads == [[{}]], "read as it is filtered"
+
+
+def test_filter_of_a_panel_writes_either_end_of_two_links_in_one_condition(monkeypatch):
+    """Two relations between the same two layers, the start and the end of a cable: Filter of a panel writes « starts or
+    ends at a structure kept » in one condition, without the end that holds no key, and counts the keys of both ends
+    before writing them (review of 21/12/2026: only the check in QGIS read these lines)."""
+    from importlib import import_module
+    base = native_duo.__name__.rsplit(".ui.", 1)[0]
+    panel_facets = import_module(base + ".ui.controllers.panel_facets")
+    follow = import_module(base + ".core.modules.facets").Follow
+    monkeypatch.setattr(panel_facets.agent_widgets, "quote_field", lambda name: f'"{name}"')
+    monkeypatch.setattr(panel_facets.agent_widgets, "value_quoter", lambda _layer: repr)
+    monkeypatch.setattr(panel_facets, "CHUNK", 2)
+    cables = types.SimpleNamespace(providerType=lambda: "memory", storageType=lambda: "", isEditable=lambda: False,
+                                   name=lambda: "Cables")
+    either = panel_facets.either
+    assert either(cables, (("start", (1, 2)), ("end", (3,)))) == '("start" IN (1, 2) OR "end" IN (3))'
+    assert either(cables, (("start", (1,)),)) == panel_facets.condition(cables, "start", (1,)) == '"start" IN (1)'
+    assert either(cables, (("start", ()), ("end", (3,)))) == '"end" IN (3)'  # no cable starts there: one ends there
+    assert either(cables, (("start", ()), ("end", ()))) == panel_facets.NOTHING
+    # More keys than one list holds: each end keeps its own brackets
+    assert either(cables, (("start", (1, 2, 3)), ("end", (4,)))) == (
+        '(("start" IN (1, 2) OR "start" IN (3)) OR "end" IN (4))')
+
+    asked = [follow("c", "start", (1, 2), (("end", (3,)),))]
+    panels = types.SimpleNamespace(modules=lambda: [{"id": "m1", "rows": [], "applied": {}}])
+    facets = panel_facets.PanelFacets(panels)
+    monkeypatch.setattr(facets, "turn", lambda: None)
+    monkeypatch.setattr(facets, "of", lambda _host: types.SimpleNamespace(links=lambda _module: list(asked)))
+    monkeypatch.setattr(panel_facets.agent_widgets, "widget_layer", lambda _row: cables)
+    steps, left = facets.links_of("m1")
+    assert [(step.layer_id, step.condition) for step in steps] == [("c", '("start" IN (1, 2) OR "end" IN (3))')]
+    assert left == {}
+    monkeypatch.setattr(panel_facets, "most_keys", lambda _layer: 2)  # three keys in all: one too many
+    assert facets.links_of("m1") == ([], {"Cables": panel_facets.TOO_MANY_KEYS})
