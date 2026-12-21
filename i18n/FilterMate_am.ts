@@ -16100,6 +16100,454 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
     </message>
 </context>
 <context>
+    <name>ModuleIcons</name>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="20"/>
+        <source>Filter and choose</source>
+        <translation>ማጣራት እና መምረጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="20"/>
+        <source>Layers</source>
+        <translation>ንብርብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="20"/>
+        <source>Figures and lists</source>
+        <translation>ቁጥሮች እና ዝርዝሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="21"/>
+        <source>Map and outputs</source>
+        <translation>ካርታ እና ውጤቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="21"/>
+        <source>Territory</source>
+        <translation>ክልል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="21"/>
+        <source>Water and nature</source>
+        <translation>ውሃ እና ተፈጥሮ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="22"/>
+        <source>Travel</source>
+        <translation>ጉዞ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="22"/>
+        <source>Networks</source>
+        <translation>መረቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="22"/>
+        <source>Places</source>
+        <translation>ቦታዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="22"/>
+        <source>Follow-up</source>
+        <translation>ክትትል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="29"/>
+        <source>Filter</source>
+        <translation>ማጣሪያ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="29"/>
+        <source>Selection</source>
+        <translation>ምርጫ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="29"/>
+        <source>Target</source>
+        <translation>ዒላማ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="30"/>
+        <source>Zoom</source>
+        <translation>ማጉያ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="30"/>
+        <source>Follow the map</source>
+        <translation>ካርታውን ተከተል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="30"/>
+        <source>Link</source>
+        <translation>አገናኝ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="31"/>
+        <source>Spatial relation</source>
+        <translation>የቦታ ግንኙነት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="31"/>
+        <source>Distance</source>
+        <translation>ርቀት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="32"/>
+        <source>Polygons</source>
+        <translation>ፖሊጎኖች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="32"/>
+        <source>Lines</source>
+        <translation>መስመሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="33"/>
+        <source>Points</source>
+        <translation>ነጥቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="33"/>
+        <source>Raster</source>
+        <translation>ራስተር</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="33"/>
+        <source>Point cloud</source>
+        <translation>የነጥቦች ደመና</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="34"/>
+        <source>Table</source>
+        <translation>ሠንጠረዥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="34"/>
+        <source>3D view</source>
+        <translation>የ3D እይታ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="35"/>
+        <source>Range of values</source>
+        <translation>የእሴቶች ክልል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="35"/>
+        <source>Values to tick</source>
+        <translation>ምልክት የሚደረግባቸው እሴቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="36"/>
+        <source>Bars</source>
+        <translation>አግድም አሞሌዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="36"/>
+        <source>Columns</source>
+        <translation>ዓምዶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="37"/>
+        <source>Histogram</source>
+        <translation>ሂስቶግራም</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="37"/>
+        <source>Pie</source>
+        <translation>የፓይ ገበታ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="37"/>
+        <source>History</source>
+        <translation>ታሪክ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="38"/>
+        <source>Favorite</source>
+        <translation>ተወዳጅ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="39"/>
+        <source>Map</source>
+        <translation>ካርታ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="39"/>
+        <source>Preview</source>
+        <translation>ቅድመ እይታ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="39"/>
+        <source>Styles</source>
+        <translation>ቅጦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="40"/>
+        <source>Projection</source>
+        <translation>ፕሮጀክሽን</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="40"/>
+        <source>Export</source>
+        <translation>ወደ ውጭ መላክ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="40"/>
+        <source>Folder</source>
+        <translation>አቃፊ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="41"/>
+        <source>Format</source>
+        <translation>ቅርጸት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="41"/>
+        <source>Settings</source>
+        <translation>ቅንብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="42"/>
+        <source>Parcel</source>
+        <translation>የመሬት ይዞታ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="42"/>
+        <source>Boundary</source>
+        <translation>ወሰን</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="42"/>
+        <source>Zoning</source>
+        <translation>የዞን ክፍፍል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="43"/>
+        <source>Building</source>
+        <translation>ሕንፃ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="43"/>
+        <source>Housing</source>
+        <translation>መኖሪያ ቤት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="43"/>
+        <source>Address</source>
+        <translation>አድራሻ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="44"/>
+        <source>Relief</source>
+        <translation>የመሬት አቀማመጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="44"/>
+        <source>Worksite</source>
+        <translation>የግንባታ ቦታ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="45"/>
+        <source>Water</source>
+        <translation>ውሃ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="45"/>
+        <source>River</source>
+        <translation>ወንዝ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="45"/>
+        <source>Flooding</source>
+        <translation>ጎርፍ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="46"/>
+        <source>Tree</source>
+        <translation>ዛፍ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="46"/>
+        <source>Forest</source>
+        <translation>ደን</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="46"/>
+        <source>Natural area</source>
+        <translation>የተፈጥሮ አካባቢ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="47"/>
+        <source>Farming</source>
+        <translation>ግብርና</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="47"/>
+        <source>Soil</source>
+        <translation>አፈር</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="48"/>
+        <source>Road</source>
+        <translation>መንገድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="48"/>
+        <source>Route</source>
+        <translation>የጉዞ መስመር</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="48"/>
+        <source>Bus</source>
+        <translation>አውቶቡስ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="49"/>
+        <source>Train</source>
+        <translation>ባቡር</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="49"/>
+        <source>Cycling</source>
+        <translation>ብስክሌት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="49"/>
+        <source>Walking</source>
+        <translation>የእግር ጉዞ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="50"/>
+        <source>Freight</source>
+        <translation>የጭነት ማጓጓዣ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="50"/>
+        <source>Parking</source>
+        <translation>የመኪና ማቆሚያ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="51"/>
+        <source>Electricity</source>
+        <translation>ኤሌክትሪክ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="51"/>
+        <source>Drinking water</source>
+        <translation>የመጠጥ ውሃ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="51"/>
+        <source>Pipes</source>
+        <translation>ቧንቧዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="52"/>
+        <source>Telecoms</source>
+        <translation>ቴሌኮም</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="52"/>
+        <source>Street lighting</source>
+        <translation>የመንገድ መብራት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="53"/>
+        <source>Solar power</source>
+        <translation>የፀሐይ ኃይል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="53"/>
+        <source>Wind power</source>
+        <translation>የነፋስ ኃይል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="53"/>
+        <source>Waste</source>
+        <translation>ቆሻሻ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="54"/>
+        <source>Education</source>
+        <translation>ትምህርት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="54"/>
+        <source>Health</source>
+        <translation>ጤና</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="54"/>
+        <source>Shops</source>
+        <translation>ሱቆች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="55"/>
+        <source>Industry</source>
+        <translation>ኢንዱስትሪ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="55"/>
+        <source>Heritage</source>
+        <translation>ቅርስ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="55"/>
+        <source>Sports</source>
+        <translation>ስፖርት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="56"/>
+        <source>Restaurants</source>
+        <translation>ምግብ ቤቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="56"/>
+        <source>Tourism</source>
+        <translation>ቱሪዝም</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="57"/>
+        <source>Dates</source>
+        <translation>ቀኖች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="57"/>
+        <source>Field survey</source>
+        <translation>የመስክ ጥናት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="57"/>
+        <source>Photos</source>
+        <translation>ፎቶዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="58"/>
+        <source>Flag</source>
+        <translation>ባንዲራ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="58"/>
+        <source>Category</source>
+        <translation>ምድብ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="58"/>
+        <source>Population</source>
+        <translation>የሕዝብ ብዛት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="59"/>
+        <source>Risk</source>
+        <translation>ስጋት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="59"/>
+        <source>Fire</source>
+        <translation>እሳት</translation>
+    </message>
+</context>
+<context>
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

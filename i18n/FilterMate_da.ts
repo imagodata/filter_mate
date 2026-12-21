@@ -16100,6 +16100,454 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
     </message>
 </context>
 <context>
+    <name>ModuleIcons</name>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="20"/>
+        <source>Filter and choose</source>
+        <translation>Filtrer og vælg</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="20"/>
+        <source>Layers</source>
+        <translation>Lag</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="20"/>
+        <source>Figures and lists</source>
+        <translation>Tal og lister</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="21"/>
+        <source>Map and outputs</source>
+        <translation>Kort og output</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="21"/>
+        <source>Territory</source>
+        <translation>Område</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="21"/>
+        <source>Water and nature</source>
+        <translation>Vand og natur</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="22"/>
+        <source>Travel</source>
+        <translation>Transport</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="22"/>
+        <source>Networks</source>
+        <translation>Netværk</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="22"/>
+        <source>Places</source>
+        <translation>Steder</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="22"/>
+        <source>Follow-up</source>
+        <translation>Opfølgning</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="29"/>
+        <source>Filter</source>
+        <translation>Filter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="29"/>
+        <source>Selection</source>
+        <translation>Markering</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="29"/>
+        <source>Target</source>
+        <translation>Sigte</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="30"/>
+        <source>Zoom</source>
+        <translation>Zoom</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="30"/>
+        <source>Follow the map</source>
+        <translation>Følg kortet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="30"/>
+        <source>Link</source>
+        <translation>Link</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="31"/>
+        <source>Spatial relation</source>
+        <translation>Rumlig relation</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="31"/>
+        <source>Distance</source>
+        <translation>Afstand</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="32"/>
+        <source>Polygons</source>
+        <translation>Polygoner</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="32"/>
+        <source>Lines</source>
+        <translation>Linjer</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="33"/>
+        <source>Points</source>
+        <translation>Punkter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="33"/>
+        <source>Raster</source>
+        <translation>Raster</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="33"/>
+        <source>Point cloud</source>
+        <translation>Punktsky</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="34"/>
+        <source>Table</source>
+        <translation>Tabel</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="34"/>
+        <source>3D view</source>
+        <translation>3D-visning</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="35"/>
+        <source>Range of values</source>
+        <translation>Værdiinterval</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="35"/>
+        <source>Values to tick</source>
+        <translation>Værdier at afkrydse</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="36"/>
+        <source>Bars</source>
+        <translation>Bjælker</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="36"/>
+        <source>Columns</source>
+        <translation>Søjler</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="37"/>
+        <source>Histogram</source>
+        <translation>Histogram</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="37"/>
+        <source>Pie</source>
+        <translation>Cirkeldiagram</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="37"/>
+        <source>History</source>
+        <translation>Historik</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="38"/>
+        <source>Favorite</source>
+        <translation>Favorit</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="39"/>
+        <source>Map</source>
+        <translation>Kort</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="39"/>
+        <source>Preview</source>
+        <translation>Forhåndsvisning</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="39"/>
+        <source>Styles</source>
+        <translation>Stile</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="40"/>
+        <source>Projection</source>
+        <translation>Projektion</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="40"/>
+        <source>Export</source>
+        <translation>Eksport</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="40"/>
+        <source>Folder</source>
+        <translation>Mappe</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="41"/>
+        <source>Format</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="41"/>
+        <source>Settings</source>
+        <translation>Indstillinger</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="42"/>
+        <source>Parcel</source>
+        <translation>Matrikel</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="42"/>
+        <source>Boundary</source>
+        <translation>Grænse</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="42"/>
+        <source>Zoning</source>
+        <translation>Zoneinddeling</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="43"/>
+        <source>Building</source>
+        <translation>Bygning</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="43"/>
+        <source>Housing</source>
+        <translation>Boliger</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="43"/>
+        <source>Address</source>
+        <translation>Adresse</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="44"/>
+        <source>Relief</source>
+        <translation>Relief</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="44"/>
+        <source>Worksite</source>
+        <translation>Byggeplads</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="45"/>
+        <source>Water</source>
+        <translation>Vand</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="45"/>
+        <source>River</source>
+        <translation>Vandløb</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="45"/>
+        <source>Flooding</source>
+        <translation>Oversvømmelse</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="46"/>
+        <source>Tree</source>
+        <translation>Træ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="46"/>
+        <source>Forest</source>
+        <translation>Skov</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="46"/>
+        <source>Natural area</source>
+        <translation>Naturområde</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="47"/>
+        <source>Farming</source>
+        <translation>Landbrug</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="47"/>
+        <source>Soil</source>
+        <translation>Jord</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="48"/>
+        <source>Road</source>
+        <translation>Vej</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="48"/>
+        <source>Route</source>
+        <translation>Rute</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="48"/>
+        <source>Bus</source>
+        <translation>Bus</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="49"/>
+        <source>Train</source>
+        <translation>Tog</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="49"/>
+        <source>Cycling</source>
+        <translation>Cykling</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="49"/>
+        <source>Walking</source>
+        <translation>Gang</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="50"/>
+        <source>Freight</source>
+        <translation>Godstransport</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="50"/>
+        <source>Parking</source>
+        <translation>Parkering</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="51"/>
+        <source>Electricity</source>
+        <translation>Elektricitet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="51"/>
+        <source>Drinking water</source>
+        <translation>Drikkevand</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="51"/>
+        <source>Pipes</source>
+        <translation>Rør</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="52"/>
+        <source>Telecoms</source>
+        <translation>Telekommunikation</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="52"/>
+        <source>Street lighting</source>
+        <translation>Gadebelysning</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="53"/>
+        <source>Solar power</source>
+        <translation>Solenergi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="53"/>
+        <source>Wind power</source>
+        <translation>Vindenergi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="53"/>
+        <source>Waste</source>
+        <translation>Affald</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="54"/>
+        <source>Education</source>
+        <translation>Uddannelse</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="54"/>
+        <source>Health</source>
+        <translation>Sundhed</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="54"/>
+        <source>Shops</source>
+        <translation>Butikker</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="55"/>
+        <source>Industry</source>
+        <translation>Industri</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="55"/>
+        <source>Heritage</source>
+        <translation>Kulturarv</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="55"/>
+        <source>Sports</source>
+        <translation>Sport</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="56"/>
+        <source>Restaurants</source>
+        <translation>Restauranter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="56"/>
+        <source>Tourism</source>
+        <translation>Turisme</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="57"/>
+        <source>Dates</source>
+        <translation>Datoer</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="57"/>
+        <source>Field survey</source>
+        <translation>Feltregistrering</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="57"/>
+        <source>Photos</source>
+        <translation>Fotos</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="58"/>
+        <source>Flag</source>
+        <translation>Flag</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="58"/>
+        <source>Category</source>
+        <translation>Kategori</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="58"/>
+        <source>Population</source>
+        <translation>Befolkning</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="59"/>
+        <source>Risk</source>
+        <translation>Risiko</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="59"/>
+        <source>Fire</source>
+        <translation>Brand</translation>
+    </message>
+</context>
+<context>
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
