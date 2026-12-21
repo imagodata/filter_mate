@@ -1,0 +1,824 @@
+# -*- coding: utf-8 -*-
+"""The welcome of AGENT without a model, as the mockup draws it (2026-12-20), on real Qt widgets (PyQt6 or PyQt5,
+offscreen): « Try it on this project » with a FilterMate Cloud account, a trial said only when the service offers
+one, the other ways in as links, and « Without the agent ». What the click does (ui/controllers/agent_welcome_cloud.py)
+runs on the real panel with a stand-in for the Cloud account page and for the controller: no browser, no network.
+
+Loaded under a private package with ``qgis.PyQt`` pointing at the real Qt for the import only (the root conftest mocks
+Qt for the other tests), and ``qgis.core`` mocked.
+"""
+import importlib
+import os
+import pathlib
+import sys
+import types
+from unittest.mock import MagicMock
+
+import pytest
+
+pytestmark = pytest.mark.unit
+
+try:
+    from PyQt6 import QtCore, QtGui, QtTest, QtWidgets
+except ImportError:
+    QtWidgets = pytest.importorskip("PyQt5.QtWidgets")
+    from PyQt5 import QtCore, QtGui, QtTest
+
+_ROOT = pathlib.Path(__file__).resolve().parents[4]
+_PKG = "fm_agent_welcome_cloud_test"
+ORIGIN = "https://filtermate.cloud"
+
+
+def _load():
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    qt = {"qgis.PyQt": types.ModuleType("qgis.PyQt"), "qgis.PyQt.QtCore": QtCore, "qgis.PyQt.QtGui": QtGui,
+          "qgis.PyQt.QtWidgets": QtWidgets, "qgis.PyQt.QtNetwork": MagicMock(), "qgis.PyQt.QtXml": MagicMock()}
+    if "qgis.core" not in sys.modules:
+        qt["qgis.core"] = MagicMock()
+    saved = {name: sys.modules.get(name) for name in qt}
+    sys.modules.update(qt)  # for the imports only: the modules loaded keep the real Qt classes
+    try:
+        for name, path in (("", _ROOT), (".core", _ROOT / "core"), (".core.agent", _ROOT / "core" / "agent"),
+                           (".adapters", _ROOT / "adapters"), (".adapters.agent", _ROOT / "adapters" / "agent"),
+                           (".ui", _ROOT / "ui"), (".ui.widgets", _ROOT / "ui" / "widgets"),
+                           (".ui.controllers", _ROOT / "ui" / "controllers"), (".ui.styles", _ROOT / "ui" / "styles")):
+            package = types.ModuleType(_PKG + name)
+            package.__path__ = [str(path)]
+            sys.modules[_PKG + name] = package
+        return (app, importlib.import_module(f"{_PKG}.ui.widgets.agent_panel"),
+                importlib.import_module(f"{_PKG}.ui.controllers.agent_welcome_cloud"),
+                importlib.import_module(f"{_PKG}.adapters.agent.cloud_account"))
+    finally:
+        for name, previous in saved.items():
+            if previous is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = previous
+
+
+_APP, panel_module, welcome_module, account_module = _load()
+_tr = panel_module._tr
+REQUEST = welcome_module._tr("Read this project and propose the dashboards that fit it")
+
+
+@pytest.fixture(autouse=True)
+def real_qt_icons(monkeypatch):
+    """The icon renderer imports Qt lazily; use real Qt for each test, including QtSvg."""
+    qt_svg = importlib.import_module(QtWidgets.__package__ + ".QtSvg")
+    for name, module in (("QtCore", QtCore), ("QtGui", QtGui), ("QtWidgets", QtWidgets), ("QtSvg", qt_svg)):
+        monkeypatch.setitem(sys.modules, "qgis.PyQt." + name, module)
+
+
+@pytest.fixture(autouse=True)
+def isolated_settings(monkeypatch):
+    """The settings the panel keeps never touch those of the machine."""
+    store = {}
+    monkeypatch.setattr(panel_module, "QSettings", lambda: types.SimpleNamespace(
+        value=lambda key, default="", **_kw: store.get(key, default), setValue=store.__setitem__))
+    return store
+
+
+@pytest.fixture(autouse=True)
+def panels_deleted():
+    yield
+    for widget in QtWidgets.QApplication.topLevelWidgets():
+        if isinstance(widget, panel_module.AgentPanel):
+            widget.close()
+            widget.deleteLater()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+
+
+def _panel(ready=False, by_hand=True, width=380):
+    panel = panel_module.AgentPanel()
+    panel.set_ready(ready, "Test")
+    panel.set_by_hand(by_hand)
+    panel.resize(width, 900)
+    panel.show()
+    QtTest.QTest.qWait(20)
+    return panel
+
+
+def _settle():
+    QtTest.QTest.qWait(20)  # the end of a sign-in goes on once the reply that brought it is done
+
+
+# --- stand-ins: the Cloud account page and the controller ------------------------------------------------------------
+
+class FakeLogin(QtCore.QObject):
+    completed = QtCore.pyqtSignal(str)
+    failed = QtCore.pyqtSignal(str)
+    cancelled = QtCore.pyqtSignal()
+
+    def __init__(self):
+        super().__init__()
+        self.active = False
+        self.trial_units = 0
+
+
+class FakeAccount(QtCore.QObject):
+    """What the welcome reads of ``CloudAccountWidget``: the service is a dict, the browser a flag."""
+    account_changed = QtCore.pyqtSignal()
+
+    def __init__(self, signed_in=False, status=None, words="", expired=False, session_over=False):
+        super().__init__()
+        self.login = FakeLogin()
+        self.note = QtWidgets.QLabel()
+        self.note.setText(words)
+        self.signed_in, self.expired = signed_in, expired
+        self.session_over = session_over  # GET /v1/me answers that the session expired
+        self.answer = dict(status or {})  # what GET /v1/me answers
+        self._status, self.read, self.busy = {}, False, False
+        self.during_read = None  # what the user does while the account is read (a nested event loop)
+        self.sign_ins = self.refreshes = self.closed = self.cancels = 0
+
+    @property
+    def status(self):
+        return dict(self._status)
+
+    def forget_reading(self):
+        if not self.login.active:
+            self._status, self.expired, self.read = {}, False, False
+
+    def sign_in(self):
+        self.sign_ins += 1
+        self.read = False
+        self.note.setText(welcome_module._tr("Finish signing in in your browser, then return to QGIS."))
+        self.login.active = True
+
+    def _reading(self):
+        if self.during_read is not None:
+            self.busy = True
+            try:
+                self.during_read()
+            finally:
+                self.busy = False
+
+    def refresh(self):
+        self.refreshes += 1
+        self.read = False
+        self._reading()
+        if self.session_over:
+            self.expired, self._status = True, {}
+            self.note.setText("Your Cloud session expired. Sign in again.")
+            return False
+        if self.answer is None:  # the service did not answer: the profile read before stays, the words say why
+            self.note.setText("The Cloud account could not be refreshed. Try again.")
+            return False
+        self._status, self.read = dict(self.answer), True
+        return True
+
+    def finish_sign_in(self, status, words, read=True):
+        """The browser came back: the widget stored the session and read the account, then said it."""
+        self.login.active = False
+        self.signed_in, self.expired, self.session_over = True, False, False
+        self._reading()
+        self._status, self.read = (dict(status), True) if read else ({}, False)
+        self.note.setText(words)
+        self.account_changed.emit()
+        self.login.completed.emit("secret")
+
+    def cancel(self):
+        self.cancels += 1
+        self.login.active = False
+
+    def close_account_page(self):
+        self.closed += 1
+        self.login.active = False
+
+
+class FakeChat:
+    """What the welcome asks of ``AgentChatController``: its moment (another provider set up is the panel ready
+    here, FilterMate Cloud ready the click's own end), and the request on FilterMate Cloud, recorded."""
+
+    def __init__(self, panel, busy=False):
+        self.panel = panel
+        self.sent, self.destinations, self.refreshed = [], [], 0
+        self.busy, self.shown, self.settings_open, self.requests = busy, True, False, 0
+        self.vector = True  # a vector layer with geometries in the project
+        self.cloud_ready = False  # the panel is ready for FilterMate Cloud, not for another provider
+        self.during_send = None  # what happens while the settings and the session are waited for
+
+    def cloud_origin(self):
+        return ORIGIN
+
+    def welcome_moment(self):
+        return (self.panel._ready and not self.cloud_ready, self.shown, self.cloud_origin(), self.requests,
+                self.settings_open)
+
+    def has_vector_layer(self):
+        return self.vector
+
+    def send_on_cloud(self, origin, text, holds=None):
+        if self.busy:
+            return False, "Wait for the end of the request, then try again."
+        if self.during_send is not None:
+            self.during_send()  # the settings that ask for the consent, the session refreshed: nested event loops
+        if holds is not None and not holds():  # the click no longer holds once they are through: nothing goes
+            return False, ""
+        self.destinations.append(origin)
+        self.sent.append(text)
+        self.requests += 1
+        return True, ""
+
+    def _refresh_ready(self):
+        self.refreshed += 1
+
+    def _cloud_before_change(self, _origin):
+        return True
+
+
+def _wired(account, ready=False, by_hand=True):
+    panel = _panel(ready=ready, by_hand=by_hand)
+    chat = FakeChat(panel)
+    welcome = welcome_module.WelcomeCloud(chat, account_factory=lambda: account)
+    panel.try_cloud_requested.connect(welcome.try_it)  # as the controller wires it
+    return panel, chat, welcome
+
+
+ACTIVE = {"email": "a@example.test", "subscription_status": "active", "plan": "essential", "remaining_units": 12}
+SIGNED_IN = "Signed in as a@example.test\nSubscription: essential · 12 units remaining"
+
+
+# --- the welcome as the mockup draws it ------------------------------------------------------------------------------
+
+def test_without_a_model_and_signed_out_the_welcome_is_the_one_of_the_mockup():
+    panel = _panel()
+    assert not hasattr(panel, "welcome_note")  # « It needs an AI provider… » contradicted the mockup
+    assert panel.welcome_title.text() == _tr("The agent reads your project and builds your dashboards")
+    assert panel.welcome_text.text() == _tr(
+        "It finds the links between your layers, picks the right widgets and combines buildings, imagery and LiDAR. "
+        "It also runs processing, looks for plugins and data, and prepares print layouts.")
+    assert panel.try_button.text() == _tr("Try it on this project") and panel.try_button.isVisible()
+    assert panel.try_button.objectName() == "pushButton_agent_try_cloud" and panel.try_button.toolTip()
+    assert panel.cloud_note.text() == _tr("With a FilterMate Cloud account.") and panel.cloud_note.isVisible()
+    assert panel.offer_label.objectName() == "label_agent_welcome_offer"
+    assert panel.offer_label.isHidden()  # the service has said nothing of a trial: nothing is promised
+    assert panel.account_words.isHidden() and panel.plans_button.isHidden()
+    # The other ways in, as links under the button, each with its tooltip
+    assert panel.configure_button.objectName() == "pushButton_agent_other_providers"
+    assert panel.configure_button.text() == _tr("Other ways to connect…") and panel.configure_button.toolTip()
+    assert panel.setup_button.isVisible() and panel.setup_button.toolTip()
+    assert panel.plans_button.objectName() == "pushButton_agent_cloud_plans"
+    assert panel.hand_title.objectName() == "label_agent_without_agent"
+    assert panel.hand_title.text() == _tr("Without the agent")
+    assert panel.hand_text.text() == _tr("Filter, explore, export and build your panels by hand: free, no account.")
+    assert panel.hand_button.text() == _tr("Build a duo by hand")
+    # In the order of the mockup, top to bottom
+    order = [panel.welcome_title, panel.welcome_text, panel.try_button, panel.cloud_note, panel.configure_button,
+             panel.setup_button, panel.hand_line, panel.hand_title, panel.hand_text, panel.hand_button,
+             panel.tour_button]
+    assert all(widget.isVisible() for widget in order)
+    tops = [widget.mapTo(panel, QtCore.QPoint(0, 0)).y() for widget in order]
+    assert tops == sorted(tops), tops
+    # The main button stands out: the width of the welcome, the accent colour of the dock
+    assert panel.try_button.width() > panel.configure_button.width()
+    # No model: nothing to ask in the line, and the requests of the welcome wait for one
+    assert panel.try_label.isHidden() and all(button.isHidden() for button in panel.example_buttons)
+
+
+def test_the_keyboard_reaches_the_main_button_first():
+    panel = _panel()
+    page = panel.try_button.parentWidget()
+    tab = (QtCore.Qt.FocusPolicy.TabFocus, QtCore.Qt.FocusPolicy.StrongFocus, QtCore.Qt.FocusPolicy.WheelFocus)
+    first, widget = None, panel
+    for _step in range(500):
+        widget = widget.nextInFocusChain()
+        if page.isAncestorOf(widget) and widget.isVisible() and widget.focusPolicy() in tab:
+            first = widget
+            break
+    assert first is panel.try_button  # the first thing of the welcome the Tab key reaches
+    wanted = [panel.try_button, panel.plans_button, panel.configure_button, panel.setup_button, panel.hand_button]
+    seen, widget = [], panel.try_button
+    for _step in range(500):
+        if widget in wanted and widget not in seen:
+            seen.append(widget)
+        widget = widget.nextInFocusChain()
+        if widget is panel.try_button:
+            break
+    assert seen == wanted
+
+
+@pytest.mark.parametrize("dark", [False, True])
+def test_the_look_keeps_to_the_palette_of_the_dock(dark):
+    panel = _panel()
+    panel._dark = lambda: dark
+    panel._refresh_look()
+    sheet = panel.styleSheet()
+    palette = panel._tokens()
+    assert "QPushButton#pushButton_agent_try_cloud { padding: 8px 16px; font-weight: 600;" in sheet
+    assert f"background: {palette['fm_accent']}; color: {palette['fm_accent_text']}" in sheet
+    for name in ("label_agent_welcome_cloud", "label_agent_welcome_offer", "label_agent_without_agent",
+                 "label_agent_welcome_account", "pushButton_agent_other_providers", "pushButton_agent_cloud_plans",
+                 "frame_agent_welcome_line"):
+        assert name in sheet, name
+    assert "label_agent_welcome_note" not in sheet
+
+
+def test_a_narrow_dock_wraps_every_text_and_cuts_none():
+    panel = _panel(width=300)
+    panel.set_cloud_offer(True)
+    words = ("Signed in as someone.with.a.long.address@example.test\nConnected. Choose an offer to activate the hosted "
+             "agent.")
+    panel.set_cloud_words(words, "plans")
+    QtTest.QTest.qWait(30)
+    # A long address gets places to wrap, invisible: the words read the same
+    assert panel.account_words.text().replace("\u200b", "") == words != panel.account_words.text()
+    scroll = panel.stack.widget(0)
+    room = scroll.viewport().width()
+    wide = [(child.objectName() or type(child).__name__, child.minimumSizeHint().width(), child.sizeHint().width())
+            for child in scroll.widget().findChildren(QtWidgets.QWidget) if child.isVisible()
+            and child.minimumSizeHint().width() > room - 32]
+    assert scroll.horizontalScrollBar().maximum() == 0, (room, wide)  # nothing wider than the dock
+    for label in (panel.welcome_title, panel.welcome_text, panel.cloud_note, panel.offer_label, panel.account_words,
+                  panel.hand_title, panel.hand_text):
+        assert label.isVisible() and label.wordWrap(), label.objectName()
+        assert label.width() <= scroll.viewport().width()
+    for button in (panel.try_button, panel.plans_button, panel.configure_button, panel.setup_button,
+                   panel.hand_button):
+        assert button.isVisible()
+        assert button.width() >= button.sizeHint().width(), (button.objectName(), button.width(), button.sizeHint())
+        assert button.mapTo(scroll.viewport(), QtCore.QPoint(button.width(), 0)).x() <= scroll.viewport().width()
+
+
+def test_the_trial_is_said_only_when_the_service_offers_one():
+    panel = _panel()
+    assert panel.offer_label.isHidden()
+    panel.set_cloud_offer(True)
+    assert not panel.offer_label.isHidden()
+    assert panel.offer_label.text() == _tr("One analysis and one duo free.")
+    # Under the note of the account, above the links
+    assert panel.cloud_note.geometry().bottom() <= panel.offer_label.mapTo(panel.cloud_note.parentWidget(),
+                                                                           QtCore.QPoint(0, 0)).y()
+    panel.set_cloud_offer(False)
+    assert panel.offer_label.isHidden()
+    panel.set_cloud_offer(True)
+    panel.set_ready(True, "Test")
+    assert panel.offer_label.isHidden()  # a model set up: the welcome keeps to its requests
+
+
+def test_with_a_ready_model_the_welcome_is_as_before():
+    panel = _panel(ready=True)
+    panel.set_cloud_offer(True)
+    panel.set_cloud_words("Signed in", "plans")
+    assert panel.welcome_title.text() == _tr("What should the agent do?")
+    for widget in (panel.welcome_icon, panel.try_button, panel.cloud_note, panel.offer_label, panel.account_words,
+                   panel.plans_button, panel.configure_button, panel.setup_button, panel.hand_line,
+                   panel.hand_title, panel.hand_text, panel.hand_button):
+        assert widget.isHidden(), widget.objectName()
+    assert not panel.try_label.isHidden() and not panel.reconfigure_button.isHidden()
+    assert any(not button.isHidden() for button in panel.example_buttons)
+    # What the account said before the model was ready never comes back when the model goes
+    panel.set_ready(False, "")
+    panel.set_cloud_words("Signed in", "plans")
+    panel.set_ready(True, "Test")
+    panel.set_ready(False, "")
+    assert panel.account_words.isHidden() and panel.plans_button.isHidden()
+
+
+def test_the_links_open_the_provider_settings_the_setup_and_the_cloud_account():
+    panel = _panel()
+    seen = []
+    panel.settings_requested.connect(lambda: seen.append("provider"))
+    panel.setup_requested.connect(lambda: seen.append("setup"))
+    panel.settings_tab_requested.connect(seen.append)
+    panel.configure_button.click()
+    panel.setup_button.click()
+    panel.set_cloud_words("Connected. Choose an offer to activate the hosted agent.", "plans")
+    assert panel.plans_button.text() == _tr("See the plans") and panel.plans_button.toolTip()
+    panel.plans_button.click()
+    panel.set_cloud_words("Check your payment in the billing portal.", "account")
+    assert panel.plans_button.text() == _tr("Cloud account…")
+    assert seen == ["provider", "setup", "cloud"]
+
+
+# --- « Try it on this project » ---------------------------------------------------------------------------------------
+
+def test_signed_out_the_click_starts_the_sign_in_and_sends_nothing():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    QtTest.QTest.mouseClick(panel.try_button, QtCore.Qt.MouseButton.LeftButton)
+    assert account.sign_ins == 1 and account.refreshes == 0
+    assert panel.account_words.text() == welcome_module._tr("Finish signing in in your browser, then return to QGIS.")
+    assert not panel.account_words.isHidden() and panel.plans_button.isHidden()
+    _settle()
+    assert chat.sent == [] and chat.destinations == []  # nothing before the account can be used
+
+
+def test_signed_in_and_usable_the_duos_are_proposed_once_on_cloud():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    account.finish_sign_in(ACTIVE, SIGNED_IN)
+    assert chat.sent == []  # not inside the reply that brought the session
+    _settle()
+    assert chat.destinations[0] == ORIGIN  # FilterMate Cloud is where the requests go now
+    assert chat.sent == [REQUEST]
+    assert chat.refreshed == 1  # the session came: the controller reads its settings again
+    assert panel.account_words.isHidden()
+    # Already signed in, a second click reads the account again and asks once more, never twice per click
+    account.answer = ACTIVE
+    panel.try_button.click()
+    assert account.refreshes == 1 and chat.sent == [REQUEST, REQUEST]
+
+
+def test_signed_in_without_a_subscription_says_so_and_leads_to_the_plans():
+    words = "Signed in as a@example.test\nConnected. Choose an offer to activate the hosted agent."
+    account = FakeAccount(signed_in=True, words=words,
+                          status={"subscription_status": "none", "checkout_available": True, "plans": []})
+    panel, chat, welcome = _wired(account)
+    tabs = []
+    panel.settings_tab_requested.connect(tabs.append)
+    panel.try_button.click()
+    assert account.refreshes == 1 and account.sign_ins == 0
+    assert panel.account_words.text() == words and not panel.account_words.isHidden()
+    assert not panel.plans_button.isHidden() and panel.plans_button.text() == _tr("See the plans")
+    panel.plans_button.click()
+    assert tabs == ["cloud"]
+    _settle()
+    assert chat.sent == [] and chat.destinations == []
+
+
+def test_sales_closed_leaves_the_duo_by_hand_as_the_way_out():
+    words = "Signed in as a@example.test\nNew subscriptions are currently closed."
+    account = FakeAccount(signed_in=True, words=words,
+                          status={"subscription_status": "none", "checkout_available": False})
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    assert panel.account_words.text() == words
+    assert panel.plans_button.isHidden()
+    assert panel.hand_button.isVisible() and panel.try_button.isVisible()  # never a dead end
+    assert chat.sent == []
+
+
+def test_the_quota_reached_is_said_with_the_billing_of_the_account():
+    words = "Signed in as a@example.test\nSubscription: essential · 0 units remaining"
+    status = dict(ACTIVE, remaining_units=0, portal_available=True)
+    account = FakeAccount(signed_in=True, words=words, status=status)
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    assert panel.account_words.text() == words + "\n" + welcome_module._tr("The quota is currently exhausted.")
+    assert not panel.plans_button.isHidden() and panel.plans_button.text() == _tr("Cloud account…")
+    assert chat.sent == []
+
+
+@pytest.mark.parametrize("trial, offered", [(25, True), (0, False), (None, False), ("25", False), (True, False)])
+def test_the_trial_of_the_profile_lets_the_agent_answer_and_is_said_while_unused(trial, offered):
+    status = {"subscription_status": "none", "checkout_available": True}
+    if trial is not None:
+        status["trial_units"] = trial
+    account = FakeAccount(signed_in=True, words="Signed in", status=status)
+    panel, chat, welcome = _wired(account)
+    consent = "Choose a model and agree to send your data to use the agent."
+    real = chat.send_on_cloud
+    chat.send_on_cloud = lambda origin, text, holds=None: (False, consent)  # the consent refused
+    panel.try_button.click()
+    assert panel.offer_label.isHidden() is not offered  # said beside why nothing went
+    assert chat.sent == []
+    chat.send_on_cloud = real
+    panel.try_button.click()
+    assert chat.sent == ([REQUEST] if offered else [])
+    assert panel.offer_label.isHidden()  # sent: the trial is being used, never promised again from this reading
+
+
+def test_the_trial_of_the_public_document_is_said_after_a_sign_in_that_did_not_end():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    account.login.trial_units = 25  # the public document the sign-in read offers a trial to an account created
+    account.note.setText("The browser could not be opened.")
+    account.login.active = False
+    account.login.failed.emit("The browser could not be opened.")
+    assert not panel.offer_label.isHidden()
+    assert panel.account_words.text() == "The browser could not be opened."
+    # The profile is this account's own: once read, it is the one that says
+    account.answer = {"subscription_status": "none", "checkout_available": True}
+    account.signed_in = True
+    panel.try_button.click()
+    assert panel.offer_label.isHidden() and chat.sent == []
+
+
+def test_a_sign_in_that_fails_says_why_and_the_button_tries_again():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    account.login.active = False
+    account.note.setText("Sign-in timed out. Connect again.")
+    account.login.failed.emit("Sign-in timed out. Connect again.")
+    _settle()
+    assert panel.account_words.text() == "Sign-in timed out. Connect again." and chat.sent == []
+    panel.try_button.click()
+    assert account.sign_ins == 2
+
+
+def test_a_session_found_over_signs_in_again():
+    account = FakeAccount(signed_in=True, status=ACTIVE, session_over=True)
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    assert account.refreshes == 1 and account.sign_ins == 1 and chat.sent == []
+    assert panel.account_words.text() == welcome_module._tr("Finish signing in in your browser, then return to QGIS.")
+
+
+def test_what_an_earlier_reading_said_is_read_again_never_believed():
+    """The session expired at a click before, and the settings signed in again since: no sign-in for nothing."""
+    account = FakeAccount(signed_in=True, expired=True, status=ACTIVE, words=SIGNED_IN)
+    account._status = {"subscription_status": "past_due"}  # and a profile of before
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    assert account.sign_ins == 0 and account.refreshes == 1 and chat.sent == [REQUEST]
+
+
+def test_a_reading_that_fails_never_goes_on_what_an_earlier_one_said():
+    account = FakeAccount(signed_in=True, words=SIGNED_IN, status=ACTIVE)
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    assert chat.sent == [REQUEST]
+    account.answer = None  # the network is gone: the profile of the click before is still in ``status``
+    panel.try_button.click()
+    assert chat.sent == [REQUEST]
+    assert panel.account_words.text() == "The Cloud account could not be refreshed. Try again."
+
+
+def test_a_request_under_way_is_waited_for():
+    account = FakeAccount(signed_in=True, words=SIGNED_IN, status=ACTIVE)
+    panel, chat, welcome = _wired(account)
+    chat.busy = True
+    panel.try_button.click()
+    assert chat.sent == [] and not panel.account_words.isHidden()
+
+
+def test_after_shutdown_a_late_sign_in_goes_nowhere():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    welcome.close()
+    assert account.closed == 1
+    account.finish_sign_in(ACTIVE, SIGNED_IN)
+    _settle()
+    assert chat.sent == [] and chat.destinations == []
+    assert welcome.try_it() is False
+
+
+def test_a_second_click_while_the_browser_waits_starts_no_second_sign_in():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    panel.set_cloud_words("something else")
+    panel.try_button.click()
+    assert account.sign_ins == 1
+    assert panel.account_words.text() == welcome_module._tr("Finish signing in in your browser, then return to QGIS.")
+
+
+# --- a sign-in or a reading that ends in another moment sends nothing ------------------------------------------------
+
+def test_a_sign_in_that_ends_after_another_provider_was_set_up_sends_nothing():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    panel.set_ready(True, "Ollama")  # « Other ways to connect… » meanwhile
+    account.finish_sign_in(ACTIVE, SIGNED_IN)
+    _settle()
+    assert chat.destinations == [] and chat.sent == []
+
+
+@pytest.mark.parametrize("meanwhile", ["dock closed", "request sent", "settings open"])
+def test_a_sign_in_that_ends_in_another_moment_sends_nothing_and_says_the_account(meanwhile):
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    if meanwhile == "dock closed":
+        chat.shown = False
+    elif meanwhile == "request sent":
+        chat.requests += 1  # a request of the user, another way: the click is not answered by a second one
+    else:
+        chat.settings_open = True
+    account.finish_sign_in(ACTIVE, SIGNED_IN)
+    _settle()
+    assert chat.destinations == [] and chat.sent == []
+    assert panel.account_words.text() == SIGNED_IN  # not « Finish signing in… » any more: the button tries again
+
+
+def test_stopped_while_the_browser_waits_the_sign_in_is_cancelled_and_its_end_goes_nowhere():
+    """The dock closed, another project, or another provider set up (AgentChatController calls ``stop``)."""
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    welcome.stop()
+    assert account.cancels == 1 and panel.account_words.isHidden()
+    account.finish_sign_in(ACTIVE, SIGNED_IN)
+    _settle()
+    assert chat.sent == [] and chat.destinations == []
+    account.answer = ACTIVE  # a click again is a click of its own
+    panel.try_button.click()
+    assert chat.sent == [REQUEST]
+
+
+def test_a_reading_stopped_or_closed_meanwhile_sends_nothing():
+    for end in ("stop", "close"):
+        account = FakeAccount(signed_in=True, words=SIGNED_IN, status=ACTIVE)
+        panel, chat, welcome = _wired(account)
+        read = account.refresh
+
+        def refresh(read=read, welcome=welcome, end=end):
+            getattr(welcome, end)()  # another project opened, or the plugin unloaded, while GET /v1/me was read
+            return read()
+        account.refresh = refresh
+        assert welcome.try_it() is False
+        assert chat.sent == [] and chat.destinations == [], end
+
+
+def test_a_sign_in_whose_account_was_not_read_says_why_and_sends_nothing():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    account.finish_sign_in({}, "The Cloud account could not be refreshed. Try again.", read=False)
+    _settle()
+    assert chat.sent == [] and panel.account_words.text() == "The Cloud account could not be refreshed. Try again."
+
+
+def test_a_sign_in_of_an_account_that_cannot_be_used_switches_nothing():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    account.finish_sign_in({"subscription_status": "none", "checkout_available": True}, "Signed in")
+    _settle()
+    assert chat.destinations == [] and chat.sent == []
+    assert not panel.plans_button.isHidden()
+
+
+@pytest.mark.parametrize("status", [{"subscription_status": "past_due", "trial_units": 25},
+                                    {"subscription_status": "none", "checkout_pending": True, "trial_units": 25}])
+def test_a_trial_never_covers_a_payment_to_check(status):
+    account = FakeAccount(signed_in=True, words="Check your payment in the billing portal.", status=status)
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    assert chat.sent == [] and panel.account_words.text() == "Check your payment in the billing portal."
+
+
+def test_what_the_welcome_sends_is_what_the_controller_says_of_it():
+    account = FakeAccount(signed_in=True, words=SIGNED_IN, status=ACTIVE)
+    panel, chat, welcome = _wired(account)
+    chat.send_on_cloud = lambda origin, text, **_kwargs: (
+        False, "Choose a model and agree to send your data to use the agent.")
+    assert welcome.try_it() is False
+    assert panel.account_words.text() == "Choose a model and agree to send your data to use the agent."
+
+
+# --- the trial said: never once the service no longer says it --------------------------------------------------------
+
+def test_the_trial_is_never_said_again_once_a_model_came_and_went():
+    panel = _panel()
+    panel.set_cloud_offer(True)
+    panel.set_ready(True, "Cloud")
+    panel.set_ready(False, "")
+    assert panel.offer_label.isHidden()
+
+
+def test_the_trial_withdrawn_by_the_service_is_no_longer_said():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    account.login.trial_units, account.login.active = 25, False
+    account.login.failed.emit("x")
+    assert not panel.offer_label.isHidden()
+    panel.try_button.click()
+    account.login.trial_units, account.login.active = 0, False  # the document of this sign-in offers none
+    account.login.failed.emit("y")
+    assert panel.offer_label.isHidden()
+
+
+# --- places to wrap: an address, never a word of letters -------------------------------------------------------------
+
+def _never_before_a_mark(shown):
+    import unicodedata
+    return all(not unicodedata.category(shown[index + 1]).startswith("M")
+               for index, char in enumerate(shown) if char == "\u200b")
+
+
+def test_places_to_wrap_go_after_the_punctuation_of_an_address_else_by_length_never_before_a_mark():
+    breakable = panel_module.breakable
+    assert breakable("someone.with.a.long.address@example.test") == (
+        "someone.\u200bwith.\u200ba.\u200blong.\u200baddress@\u200bexample.\u200btest")
+    assert breakable("Donaudampfschifffahrtsgesellschaftskapitän") == "Donaudampfschifffahrtsge\u200bsellschaftskapitän"
+    assert breakable("short.words@here") == "short.words@here"
+    assert breakable("Les bâtiments à moins de 100 m") == "Les bâtiments à moins de 100 m"
+    # A full stop before a mark, in a long word: the place moves on past the mark
+    marked = "ภาษาไทยเป็นภาษาที่มีเครื่องหมายกำกับเสียง.\u0e31ตัวอย่าง"
+    assert breakable(marked).replace("\u200b", "") == marked and _never_before_a_mark(breakable(marked))
+
+
+def test_the_thai_words_of_the_consent_wrap_without_a_mark_cut_from_its_letter():
+    """The Thai translation of « Choose a model and agree to send your data to use the agent. » (FilterMate_th.ts):
+    one word of 52 characters, ten of them combining marks."""
+    import unicodedata
+    thai = "เลือกโมเดลและยอมรับการส่งข้อมูลของคุณเพื่อใช้เอเจนต์"
+    assert sum(unicodedata.category(char).startswith("M") for char in thai) == 10
+    shown = panel_module.breakable(thai)
+    assert shown.replace("\u200b", "") == thai and shown.count("\u200b") >= 2  # a dock of 300 px can wrap it
+    assert _never_before_a_mark(shown)
+    panel = _panel(width=300)
+    panel.set_cloud_words(thai)
+    QtTest.QTest.qWait(30)
+    assert panel.stack.widget(0).horizontalScrollBar().maximum() == 0
+
+
+# --- third review (2026-12-20): the trial promised, the clicks while signing in or reading, the layers ---------------
+
+def test_the_trial_is_not_said_again_once_its_request_went_and_the_model_goes():
+    trial = {"email": "a@example.test", "subscription_status": "none", "trial_units": 25}
+    account = FakeAccount(signed_in=True, words="Signed in", status=trial)
+    panel, chat, welcome = _wired(account)
+    chat.cloud_ready = True
+    chat.during_send = lambda: panel.set_ready(True, "FilterMate Cloud")  # the consent given: Cloud is ready
+    panel.try_button.click()
+    assert chat.sent == [REQUEST] and not panel._cloud_offer
+    panel.set_ready(False, "")  # signed out later, or the consent withdrawn
+    assert panel.offer_label.isHidden() and panel.account_words.isHidden()
+
+
+@pytest.mark.parametrize("status", [{"subscription_status": "past_due", "trial_units": 25},
+                                    {"subscription_status": "none", "checkout_pending": True, "trial_units": 25},
+                                    {"subscription_status": "canceled", "trial_units": 25}])
+def test_a_trial_that_cannot_be_used_is_never_promised(status):
+    account = FakeAccount(signed_in=True, words="Check your payment in the billing portal.", status=status)
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    assert chat.sent == [] and panel.offer_label.isHidden()
+
+
+def test_nothing_of_the_account_is_kept_while_a_model_is_set_up():
+    panel = _panel(ready=True)
+    panel.set_cloud_words("Signed in", "plans")  # a reading that ended once the model was ready
+    panel.set_cloud_offer(True)
+    panel.set_ready(False, "")
+    assert panel.account_words.isHidden() and panel.plans_button.isHidden() and panel.offer_label.isHidden()
+
+
+def test_a_project_without_a_vector_layer_is_said_before_anyone_signs_in():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    chat.vector = False
+    panel.try_button.click()
+    assert account.sign_ins == 0 and account.refreshes == 0 and chat.sent == []
+    assert panel.account_words.text() == "Add a vector layer to the project to create a widget."
+
+
+def test_a_click_while_the_account_is_read_after_its_sign_in_is_the_same_click():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    account.note.setText("Cloud session saved. Refresh your account.")
+    account.during_read = panel.try_button.click  # GET /v1/me after the sign-in: the events go on meanwhile
+    account.finish_sign_in(ACTIVE, SIGNED_IN)
+    account.during_read = None
+    _settle()
+    assert account.refreshes == 0 and account.sign_ins == 1  # no second reading beside the first, no sign-in
+    assert chat.sent == [REQUEST]  # once, for the first click
+
+
+def test_a_click_while_this_button_reads_the_account_is_the_same_click():
+    account = FakeAccount(signed_in=True, words=SIGNED_IN, status=ACTIVE)
+    panel, chat, welcome = _wired(account)
+    account.during_read = panel.try_button.click
+    panel.try_button.click()
+    assert account.refreshes == 1 and chat.sent == [REQUEST]
+
+
+def test_a_sign_in_left_in_the_browser_is_started_again_by_a_click_after_a_while():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    panel.try_button.click()  # at once: the browser is waited for
+    assert account.sign_ins == 1 and account.cancels == 0
+    welcome._asked_at -= welcome_module.SIGN_IN_PATIENCE + 1
+    panel.try_button.click()  # the browser was closed, or its page lost: never 180 s of a button that waits
+    assert account.cancels == 1 and account.sign_ins == 2
+    assert panel.account_words.text() == welcome_module._tr("Finish signing in in your browser, then return to QGIS.")
+    account.finish_sign_in(ACTIVE, SIGNED_IN)
+    _settle()
+    assert chat.sent == [REQUEST]
+
+
+@pytest.mark.parametrize("meanwhile", ["stopped", "dock closed", "closed"])
+def test_the_click_is_asked_again_once_the_settings_and_the_session_are_through(meanwhile):
+    account = FakeAccount(signed_in=True, words=SIGNED_IN, status=ACTIVE)
+    panel, chat, welcome = _wired(account)
+    chat.during_send = {"stopped": welcome.stop, "dock closed": lambda: setattr(chat, "shown", False),
+                        "closed": welcome.close}[meanwhile]
+    assert welcome.try_it() is False
+    assert chat.sent == []
+
+
+def test_a_price_no_float_holds_never_breaks_the_account_page(monkeypatch):
+    """A faulty profile: the buttons of the offers say nothing of it, and cancel, stop and the end of a request of
+    the page still run (they all update the buttons)."""
+    monkeypatch.setattr(account_module, "cloud_ref", lambda origin: "cloud-session")
+    page = account_module.CloudAccountWidget(lambda: ORIGIN)
+    for price in (10 ** 400, float("inf")):
+        page._status = {"checkout_available": True,
+                        "plans": [{"code": "essential", "name": "Essential", "monthly_eur_cents_ex_tax": price}]}
+        page._actions()
+        page.cancel()
+        assert page.essential_button.isHidden()
+    assert page.busy is False
+    page.deleteLater()

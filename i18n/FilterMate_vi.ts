@@ -8373,6 +8373,76 @@ Bật máy chủ MCP?</translation>
         <source>Build a duo by hand</source>
         <translation>Tự dựng một cặp thủ công</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2336"/>
+        <source>The agent reads your project and builds your dashboards</source>
+        <translation>Tác tử đọc dự án của bạn và dựng các bảng điều khiển cho bạn</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2337"/>
+        <source>It finds the links between your layers, picks the right widgets and combines buildings, imagery and LiDAR. It also runs processing, looks for plugins and data, and prepares print layouts.</source>
+        <translation>Tác tử tìm ra mối liên hệ giữa các lớp của bạn, chọn các widget phù hợp và kết hợp công trình, ảnh và LiDAR. Tác tử cũng chạy các xử lý, tìm phần bổ trợ và dữ liệu, rồi chuẩn bị các bố cục in.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1794"/>
+        <source>Try it on this project</source>
+        <translation>Dùng thử trên dự án này</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1796"/>
+        <source>With your FilterMate Cloud account, the agent reads this project and proposes dashboards for it.</source>
+        <translation>Với tài khoản FilterMate Cloud của bạn, tác tử đọc dự án này và đề xuất các bảng điều khiển cho dự án.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1800"/>
+        <source>With a FilterMate Cloud account.</source>
+        <translation>Với một tài khoản FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1804"/>
+        <source>One analysis and one duo free.</source>
+        <translation>Tặng kèm một lượt phân tích và một cặp.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2402"/>
+        <source>See the plans</source>
+        <translation>Xem các gói</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2403"/>
+        <source>The offers and the billing of your FilterMate Cloud account, in the agent settings</source>
+        <translation>Các gói và thanh toán của tài khoản FilterMate Cloud của bạn, trong cài đặt tác tử</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
+        <source>Other ways to connect…</source>
+        <translation>Các cách kết nối khác…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
+        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
+        <translation>Khóa API riêng của bạn, hoặc mô hình cục bộ với Ollama, trong cài đặt tác tử</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1825"/>
+        <source>A few questions in the thread choose what FilterMate shows and does. Nothing is sent.</source>
+        <translation>Một vài câu hỏi trong luồng trò chuyện sẽ chọn những gì FilterMate hiển thị và thực hiện. Không có gì được gửi đi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1833"/>
+        <source>Without the agent</source>
+        <translation>Không dùng tác tử</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1836"/>
+        <source>Filter, explore, export and build your panels by hand: free, no account.</source>
+        <translation>Lọc, khám phá, xuất và tự dựng các bảng của bạn bằng tay: miễn phí, không cần tài khoản.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
+        <source>Read this project and propose the dashboards that fit it</source>
+        <translation>Đọc dự án này và đề xuất các bảng điều khiển phù hợp với nó</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>

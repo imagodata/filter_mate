@@ -11,7 +11,9 @@ from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtNetwork import QHostAddress, QNetworkAccessManager, QNetworkRequest, QTcpServer
 from qgis.PyQt.QtWidgets import QApplication, QDialog, QHBoxLayout, QLabel, QTreeWidget, QTreeWidgetItem, QPushButton, QVBoxLayout, QWidget
 
-from ...core.agent.cloud_session import DEFAULT_URL, Discovery, Login, Session, service_url
+from ...core.agent.cloud_session import (
+    DEFAULT_URL, SUBSCRIBED, Discovery, Login, Session, service_url, trial_units,
+)
 from .bounded_http import HttpFailure, _qgis_proxy_factory, fetch
 from .settings import KeyStoreError, cloud_ref, delete_own_key, read_key, set_cloud_ref, store_key
 
@@ -134,9 +136,11 @@ class CloudLogin(QObject):
         self.active = False
         self.flow = None
         self.buffers = {}
+        self.trial_units = 0  # what the public document of the service offers an account created (cloud_session.trial_units)
 
     def start(self, origin, prompt=''):
         self.cancel()
+        self.trial_units = 0  # what an earlier sign-in read is never promised again: the document of this one says it
         try:
             self.origin = service_url(origin or DEFAULT_URL)
         except ValueError as exc:
@@ -208,6 +212,7 @@ class CloudLogin(QObject):
 
     def _discovered(self, value):
         discovery = Discovery.read(value, self.origin)
+        self.trial_units = trial_units(value)
         if not self.server.listen(QHostAddress('127.0.0.1'), 0):
             self._fail(_tr('The local sign-in callback could not start.'))
             return
@@ -274,6 +279,7 @@ class CloudAccountWidget(QWidget):
         self._before_change = before_change
         self._status = {}
         self._expired = False
+        self._read = False
         self._detached = False
         self._busy = False
         self.login = CloudLogin(self)
@@ -306,7 +312,7 @@ class CloudAccountWidget(QWidget):
         for button in (self.essential_button, self.pro_button, self.manage_button):
             offers.addWidget(button)
         layout.addLayout(offers)
-        self.connect_button.clicked.connect(lambda: self._connect('login' if cloud_ref(self._origin()) else ''))
+        self.connect_button.clicked.connect(self.sign_in)
         self.register_button.clicked.connect(lambda: self._connect('create'))
         self.cancel_button.clicked.connect(self._cancel_sign_in)
         self.refresh_button.clicked.connect(self.refresh)
@@ -385,14 +391,55 @@ class CloudAccountWidget(QWidget):
                 try:
                     button.setText(_tr('{} · €{:.2f}/month excl. tax').format(
                         str(label['name'])[:32], int(label['monthly_eur_cents_ex_tax']) / 100))
-                except (KeyError, ValueError, TypeError):
+                except (KeyError, ValueError, TypeError, OverflowError):  # OverflowError: a price no float holds
                     button.hide()
+
+    # What the welcome of AGENT reads of the account (ui/controllers/agent_welcome_cloud.py): it signs in and reads the
+    # account through this widget, never shown there, and says its words in the welcome.
+
+    @property
+    def signed_in(self):
+        """A session is kept for this service; it may have expired (``expired``)."""
+        return bool(cloud_ref(self._origin()))
+
+    @property
+    def expired(self):
+        """The service said the session is over: sign in again."""
+        return self._expired
+
+    @property
+    def status(self):
+        """The profile the service sent at the last refresh (``GET /v1/me``); empty before, or after a sign-out."""
+        return dict(self._status)
+
+    @property
+    def read(self):
+        """The last reading of the account, by a sign-in or by ``refresh``, was read and said."""
+        return self._read
+
+    @property
+    def busy(self):
+        """A request to the service is under way (its reply is waited for in a nested event loop)."""
+        return self._busy
+
+    def forget_reading(self):
+        """What the last reading said, forgotten: the welcome reads the account at each click, and the settings may
+        have signed in or out since (an ``expired`` or a profile of before would sign in again for nothing). Another
+        FilterMate Cloud set up meanwhile is taken as ``destination_changed`` takes it."""
+        self.destination_changed()
+        if not self.login.active:
+            self._status, self._expired, self._read = {}, False, False
+
+    def sign_in(self):
+        """Connect FilterMate: the sign-in in the browser, the session kept in the QGIS authentication database."""
+        self._connect('login' if cloud_ref(self._origin()) else '')
 
     def _initial_note(self):
         self.note.setText(_tr('Cloud session saved. Refresh your account.') if cloud_ref(self._origin())
                           else _tr('Sign in in your browser. The session is kept in the QGIS authentication database.'))
 
     def _connect(self, prompt=''):
+        self._read = False
         self.note.setText(_tr('Finish signing in in your browser, then return to QGIS.'))
         self.login.start(self._origin(), prompt)
         self._actions()
@@ -400,6 +447,10 @@ class CloudAccountWidget(QWidget):
     def _connected(self, secret):
         origin = self.login.origin
         if self._detached or origin != self._origin():
+            # The page closed, or another FilterMate Cloud set up meanwhile: nothing stored, and the note no longer
+            # asks to finish signing in.
+            self._actions()
+            self._initial_note()
             return
         old = cloud_ref(origin)
         try:
@@ -452,7 +503,10 @@ class CloudAccountWidget(QWidget):
             raise CloudAccountError(_tr('The service could not complete this request. Check your account and try again.')) from None
         finally:
             self._busy = False
-            self._actions()
+            try:
+                self._actions()
+            except RuntimeError:  # the page was deleted while the request waited (a nested event loop)
+                pass
 
     def _remove(self):
         if self._busy:
@@ -489,11 +543,14 @@ class CloudAccountWidget(QWidget):
             pass
 
     def refresh(self):
+        """Read the profile again (``GET /v1/me``) and say it; True when it was read and said, False after the words of
+        a failure (``status`` may then still hold the profile read before)."""
+        self._read = False
         try:
             value = self._account_request('/v1/me')
             self._status, self._expired = value, False
             state = value.get('subscription_status')
-            if state == 'active' and value.get('plan'):
+            if state in SUBSCRIBED and value.get('plan'):
                 words = _tr('Subscription: {} · {} units remaining').format(
                     str(value['plan'])[:20], round(float(value['remaining_units']), 2))
                 if value.get('cancel_at_period_end'):
@@ -511,9 +568,16 @@ class CloudAccountWidget(QWidget):
                 words += '\n' + _tr('Test billing. No real payment is collected.')
             self.note.setText((_tr('Signed in as {}').format(str(email)[:254]) + '\n' if email else '') + words)
             self._actions()
-        except (ValueError, KeyStoreError, TypeError, KeyError, OSError) as exc:
-            self.note.setText(str(exc) if getattr(exc, 'cloud_public', False) else
-                              _tr('The Cloud account could not be refreshed. Try again.'))
+            self._read = True
+            return True
+        except (ValueError, KeyStoreError, TypeError, KeyError, OSError, OverflowError) as exc:
+            # OverflowError: units or a date out of the range of a float or of the clock
+            try:
+                self.note.setText(str(exc) if getattr(exc, 'cloud_public', False) else
+                                  _tr('The Cloud account could not be refreshed. Try again.'))
+            except RuntimeError:  # the page was deleted while the account was read (a nested event loop)
+                pass
+            return False
 
     def refresh_when_open(self):
         if self.isVisible() and not self._detached and not self._busy and not self._status and self.refresh_button.isEnabled():

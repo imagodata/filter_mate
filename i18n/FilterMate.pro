@@ -87,6 +87,7 @@ SOURCES = \
     ../ui/controllers/agent_library.py \
     ../ui/controllers/agent_panels.py \
     ../ui/controllers/agent_processing.py \
+    ../ui/controllers/agent_welcome_cloud.py \
     ../ui/controllers/widgets_driver.py \
     ../ui/controllers/modules_controller.py \
     ../ui/controllers/module_editors.py \
