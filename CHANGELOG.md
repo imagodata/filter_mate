@@ -31,7 +31,8 @@ All notable changes to FilterMate will be documented in this file.
   replaced it, it comes back only where it is still a panel's own: each condition as many times as the panels that
   stay hold it, beyond those on the layer now, never what panels unfiltered in the same click held. A condition no
   panel holds any more (« Ratings » filtered other places since), or a filter set before the panels, is not guessed:
-  the layer is left as it is, and said, as before. Filter of such a panel starts from the same place.
+  the layer is left as it is, and said, as before; its filter still there, the panel still holds it (its band names
+  it, « Remove it too » of the other block takes it). Filter of such a panel starts from the same place.
 - A panel of widgets above FILTERING, in the place of EXPLORING, is one or two gestures away. The menu of a
   panel starts with « Open with FILTERING » (above) or « Place above FILTERING » (below: it goes up and is
   linked at once, in one step, refused while a panel works). The dialog that creates a panel says where it
