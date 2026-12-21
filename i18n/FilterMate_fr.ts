@@ -1759,7 +1759,7 @@ L'exécuter ?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>The agent wants to follow the skill &quot;{}&quot; ({}). It comes from {}, not from FilterMate: read it before. It gives the agent no right: every change stays asked as your settings say. Let the agent use it? It is not asked again until it changes.</source>
-        <translation>L'agent veut suivre le skill « {} » ({}). Il vient {}, pas de FilterMate : lisez-le d'abord. Il ne donne aucun droit à l'agent : chaque changement reste demandé comme vos réglages le disent. Laisser l'agent l'utiliser ? Ce n'est plus demandé tant qu'il ne change pas.</translation>
+        <translation>L'agent veut suivre le skill « {} » ({}). Il vient {}, pas de FilterMate : lisez-le d'abord. Il ne donne aucun droit à l'agent : chaque changement reste demandé comme vos réglages le disent. Laisser l'agent l'utiliser ? Ce n'est plus demandé tant qu'il ne change pas.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="430"/>
@@ -2235,12 +2235,12 @@ L'agent pourra ensuite lire ce qu'il contient, et ce qu'il lit peut être envoy�
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="324"/>
         <source>Yes for this conversation covers {}, until a new conversation, another project or another mode.</source>
-        <translation>« Oui pour cette conversation » couvre {}, jusqu'à une nouvelle conversation, un autre projet ou un autre mode.</translation>
+        <translation>« Oui pour cette conversation » couvre {}, jusqu'à une nouvelle conversation, un autre projet ou un autre mode.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="308"/>
         <source>⚠ Acts outside QGIS: Undo this turn does not reach it.</source>
-        <translation>⚠ Agit hors de QGIS : « Annuler ce tour » ne l'atteint pas.</translation>
+        <translation>⚠ Agit hors de QGIS : « Annuler ce tour » ne l'atteint pas.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="304"/>
@@ -2250,7 +2250,7 @@ L'agent pourra ensuite lire ce qu'il contient, et ce qu'il lit peut être envoy�
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="298"/>
         <source>⚠ Writes a file: Undo this turn does not delete it.</source>
-        <translation>⚠ Écrit un fichier : « Annuler ce tour » ne le supprime pas.</translation>
+        <translation>⚠ Écrit un fichier : « Annuler ce tour » ne le supprime pas.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="293"/>
@@ -2273,7 +2273,7 @@ Acceptez-vous ?</translation>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="286"/>
         <source>⚠ Writes files: Undo this turn does not delete them.</source>
-        <translation>⚠ Écrit des fichiers : « Annuler ce tour » ne les supprime pas.</translation>
+        <translation>⚠ Écrit des fichiers : « Annuler ce tour » ne les supprime pas.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="282"/>
@@ -2352,17 +2352,17 @@ Acceptez-vous ?</translation>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
         <source>⚠ Undo brings back the other layers, not {}: their data lives in memory only.</source>
-        <translation>⚠ « Annuler ce tour » rétablit les autres couches, pas {} : leurs données n'existent qu'en mémoire.</translation>
+        <translation>⚠ « Annuler ce tour » rétablit les autres couches, pas {} : leurs données n'existent qu'en mémoire.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
         <source>⚠ Undo cannot bring them back: their data lives in memory only.</source>
-        <translation>⚠ « Annuler ce tour » ne peut pas les rétablir : leurs données n'existent qu'en mémoire.</translation>
+        <translation>⚠ « Annuler ce tour » ne peut pas les rétablir : leurs données n'existent qu'en mémoire.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
         <source>↩ Undoable: Undo this turn brings them back, with their style and filter. Their data files are not deleted.</source>
-        <translation>↩ Annulable : « Annuler ce tour » les rétablit, avec leur style et leur filtre. Leurs fichiers de données ne sont pas supprimés.</translation>
+        <translation>↩ Annulable : « Annuler ce tour » les rétablit, avec leur style et leur filtre. Leurs fichiers de données ne sont pas supprimés.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="226"/>
@@ -2384,12 +2384,12 @@ Acceptez-vous ?</translation>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="214"/>
         <source>↩ Undo this turn removes the layer; the request to the server cannot be taken back.</source>
-        <translation>↩ « Annuler ce tour » retire la couche ; la requête envoyée au serveur ne peut pas être reprise.</translation>
+        <translation>↩ « Annuler ce tour » retire la couche ; la requête envoyée au serveur ne peut pas être reprise.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="209"/>
         <source>⚠ Not one of your sources: the request reaches that server, and Undo cannot take it back.</source>
-        <translation>⚠ Ce n'est pas l'une de vos sources : la requête atteint ce serveur, et « Annuler ce tour » ne peut pas la reprendre.</translation>
+        <translation>⚠ Ce n'est pas l'une de vos sources : la requête atteint ce serveur, et « Annuler ce tour » ne peut pas la reprendre.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="184"/>
@@ -2715,7 +2715,7 @@ Acceptez-vous ?</translation>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
         <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
-        <translation>Ollama indique : « {} ». Renvoyez la demande, ou choisissez un modèle plus petit dans les réglages.</translation>
+        <translation>Ollama indique : « {} ». Renvoyez la demande, ou choisissez un modèle plus petit dans les réglages.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
@@ -2735,7 +2735,7 @@ Acceptez-vous ?</translation>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
         <source>The provider answered &quot;not found&quot; at this address.</source>
-        <translation>Le fournisseur a répondu « introuvable » à cette adresse.</translation>
+        <translation>Le fournisseur a répondu « introuvable » à cette adresse.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
@@ -3122,7 +3122,7 @@ Do you agree to all of them? No runs none of them.</source>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3908"/>
         <source>↩ Undoable: Undo this turn takes it back.</source>
-        <translation>↩ Annulable : « Annuler ce tour » rétablit l’état précédent.</translation>
+        <translation>↩ Annulable : « Annuler ce tour » rétablit l’état précédent.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3912"/>
@@ -3463,15 +3463,15 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Send “{}” to {} as a new version of the existing item?</source>
-        <translation>Envoyer « {} » à {} comme nouvelle version de l’élément existant ?</translation>
+        <translation>Envoyer « {} » à {} comme nouvelle version de l’élément existant ?</translation>
     </message>
     <message>
         <source>Send “{}” to your private library on {}?</source>
-        <translation>Envoyer « {} » à votre bibliothèque privée sur {} ?</translation>
+        <translation>Envoyer « {} » à votre bibliothèque privée sur {} ?</translation>
     </message>
     <message>
         <source>Review the exact content under Show Details.</source>
-        <translation>Vérifiez le contenu exact dans « Afficher les détails ».</translation>
+        <translation>Vérifiez le contenu exact dans « Afficher les détails ».</translation>
     </message>
     <message>
         <source>Saved to your Cloud library.</source>
@@ -3483,7 +3483,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Copy “{}” to the current project?</source>
-        <translation>Copier « {} » dans le projet actuel ?</translation>
+        <translation>Copier « {} » dans le projet actuel ?</translation>
     </message>
     <message>
         <source>Copied to this project.</source>
@@ -3495,7 +3495,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Delete “{}” and all its Cloud versions?</source>
-        <translation>Supprimer « {} » et toutes ses versions Cloud ?</translation>
+        <translation>Supprimer « {} » et toutes ses versions Cloud ?</translation>
     </message>
     <message>
         <source>Cloud item deleted.</source>
@@ -4307,7 +4307,7 @@ Do you agree to all of them? No runs none of them.</source>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3319"/>
         <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>Ce que vous avez autorisé depuis une carte avec « Ne plus demander » : l'agent le fait sans demander, dans toutes les conversations, dans le tchat seulement (les recettes et les autres applications demandent toujours). Décochez une ligne pour qu'on vous le redemande.</translation>
+        <translation>Ce que vous avez autorisé depuis une carte avec « Ne plus demander » : l'agent le fait sans demander, dans toutes les conversations, dans le tchat seulement (les recettes et les autres applications demandent toujours). Décochez une ligne pour qu'on vous le redemande.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>
@@ -5616,7 +5616,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">Quand l'agent demande, « Oui pour cette conversation » laisse cette action se faire sans redemander, jusqu'à une nouvelle conversation, un autre projet ou un autre niveau. Le code Python du mode expert est demandé à chaque exécution. Les autres applications (MCP) sont toujours soumises aux règles du niveau Standard.</translation>
+        <translation type="vanished">Quand l'agent demande, « Oui pour cette conversation » laisse cette action se faire sans redemander, jusqu'à une nouvelle conversation, un autre projet ou un autre niveau. Le code Python du mode expert est demandé à chaque exécution. Les autres applications (MCP) sont toujours soumises aux règles du niveau Standard.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
@@ -5822,7 +5822,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2952"/>
         <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
-        <translation>Le mode choisi sous la ligne du chat dit ce que l'agent peut faire : Répondre, Proposer, Agir ou Auto. Quand l'agent demande, « Oui pour cette conversation » laisse cette action se faire sans redemander, jusqu'à une nouvelle conversation, un autre projet ou un autre mode. Le code Python du mode expert est demandé à chaque exécution. Les recettes et les autres applications (MCP) demandent toujours avant d'aller à l'extérieur.</translation>
+        <translation>Le mode choisi sous la ligne du chat dit ce que l'agent peut faire : Répondre, Proposer, Agir ou Auto. Quand l'agent demande, « Oui pour cette conversation » laisse cette action se faire sans redemander, jusqu'à une nouvelle conversation, un autre projet ou un autre mode. Le code Python du mode expert est demandé à chaque exécution. Les recettes et les autres applications (MCP) demandent toujours avant d'aller à l'extérieur.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2170"/>
@@ -7179,7 +7179,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../adapters/public_api/processing_proposals.py" line="101"/>
         <source>{} layer '{}' is missing required fields · {}</source>
-        <translation>Couche {} « {} » · champs requis manquants · {}</translation>
+        <translation>Couche {} « {} » · champs requis manquants · {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_processing.py" line="433"/>
@@ -7773,7 +7773,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../core/agent/library_products.py" line="47"/>
         <source>Non-commercial GISCO terms. Credit © EuroGeographics for the administrative boundaries.</source>
-        <translation>Conditions GISCO pour usage non commercial. Mentionnez « © EuroGeographics pour les limites administratives ».</translation>
+        <translation>Conditions GISCO pour usage non commercial. Mentionnez « © EuroGeographics pour les limites administratives ».</translation>
     </message>
     <message>
         <location filename="../core/agent/library_products.py" line="49"/>
@@ -7868,7 +7868,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/controllers/agent_library.py" line="74"/>
         <source>Then create a print layout of the output: {}</source>
-        <translation>Puis créer une mise en page de la sortie « {} »</translation>
+        <translation>Puis créer une mise en page de la sortie « {} »</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_library.py" line="265"/>
@@ -8795,17 +8795,17 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../adapters/modules/cloud_rows.py" line="111"/>
         <source>QGIS does not give the elevations of “{0}”, an EPT cloud: filter a COPC copy of it.</source>
-        <translation>QGIS ne donne pas les altitudes de « {0} », un nuage EPT : filtrez-en une copie COPC.</translation>
+        <translation>QGIS ne donne pas les altitudes de « {0} », un nuage EPT : filtrez-en une copie COPC.</translation>
     </message>
     <message>
         <location filename="../adapters/modules/cloud_rows.py" line="130"/>
         <source>QGIS has not read the values of “{1}” in “{0}” yet: try again in a moment.</source>
-        <translation>QGIS n'a pas encore lu les valeurs de « {1} » dans « {0} » : réessayez dans un instant.</translation>
+        <translation>QGIS n'a pas encore lu les valeurs de « {1} » dans « {0} » : réessayez dans un instant.</translation>
     </message>
     <message>
         <location filename="../adapters/modules/cloud_rows.py" line="96"/>
         <source>The point cloud “{0}” has no attribute “{1}” to filter.</source>
-        <translation>Le nuage de points « {0} » n'a pas d'attribut « {1} » à filtrer.</translation>
+        <translation>Le nuage de points « {0} » n'a pas d'attribut « {1} » à filtrer.</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
@@ -8820,7 +8820,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../adapters/modules/cloud_rows.py" line="100"/>
         <source>“{0}” is a measure: a range filters it, not a list of values.</source>
-        <translation>« {0} » est une mesure : une plage la filtre, pas une liste de valeurs.</translation>
+        <translation>« {0} » est une mesure : une plage la filtre, pas une liste de valeurs.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/cloud_cut_control.py" line="195"/>
@@ -8880,7 +8880,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../adapters/modules/raster_rows.py" line="159"/>
         <source>No value could be read in “{0}”.</source>
-        <translation>Aucune valeur n'a pu être lue dans « {0} ».</translation>
+        <translation>Aucune valeur n'a pu être lue dans « {0} ».</translation>
     </message>
     <message>
         <location filename="../ui/widgets/cloud_cut_control.py" line="130"/>
@@ -8895,7 +8895,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../adapters/modules/cloud_cuts.py" line="47"/>
         <source>QGIS is still indexing “{0}”: its section comes once it is read.</source>
-        <translation>QGIS indexe encore « {0} » : sa coupe vient une fois le nuage lu.</translation>
+        <translation>QGIS indexe encore « {0} » : sa coupe vient une fois le nuage lu.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/cloud_cut_control.py" line="188"/>
@@ -8925,17 +8925,17 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../adapters/modules/raster_rows.py" line="89"/>
         <source>The file of “{0}” cannot be read.</source>
-        <translation>Le fichier de « {0} » est illisible.</translation>
+        <translation>Le fichier de « {0} » est illisible.</translation>
     </message>
     <message>
         <location filename="../adapters/modules/raster_rows.py" line="153"/>
         <source>The legend of “{0}” has more than {1} classes: a range filters its values.</source>
-        <translation>La légende de « {0} » a plus de {1} classes : une plage filtre ses valeurs.</translation>
+        <translation>La légende de « {0} » a plus de {1} classes : une plage filtre ses valeurs.</translation>
     </message>
     <message>
         <location filename="../adapters/modules/raster_rows.py" line="150"/>
         <source>The legend of “{0}” names no classes: a range filters its values.</source>
-        <translation>La légende de « {0} » ne nomme aucune classe : une plage filtre ses valeurs.</translation>
+        <translation>La légende de « {0} » ne nomme aucune classe : une plage filtre ses valeurs.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/cloud_cut_control.py" line="202"/>
@@ -8945,7 +8945,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../adapters/modules/raster_rows.py" line="144"/>
         <source>The values of “{0}” are codes: the list of its classes gives their areas.</source>
-        <translation>Les valeurs de « {0} » sont des codes : la liste de ses classes donne leurs surfaces.</translation>
+        <translation>Les valeurs de « {0} » sont des codes : la liste de ses classes donne leurs surfaces.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/zone_values_control.py" line="158"/>
@@ -8985,32 +8985,32 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../adapters/modules/raster_rows.py" line="91"/>
         <source>“{0}” has no coordinate system: give it one in QGIS to filter it.</source>
-        <translation>« {0} » n'a pas de système de coordonnées : donnez-lui-en un dans QGIS pour le filtrer.</translation>
+        <translation>« {0} » n'a pas de système de coordonnées : donnez-lui-en un dans QGIS pour le filtrer.</translation>
     </message>
     <message>
         <location filename="../adapters/modules/raster_rows.py" line="141"/>
         <source>“{0}” has one band, “@1”.</source>
-        <translation>« {0} » a une seule bande, « @1 ».</translation>
+        <translation>« {0} » a une seule bande, « @1 ».</translation>
     </message>
     <message>
         <location filename="../adapters/modules/raster_rows.py" line="93"/>
         <source>“{0}” has {1} bands: a panel filters a raster of one band (heights, a land cover). EXPLORING filters this one.</source>
-        <translation>« {0} » a {1} bandes : un panneau filtre un raster d'une seule bande (des hauteurs, une occupation du sol). EXPLORING filtre celui-ci.</translation>
+        <translation>« {0} » a {1} bandes : un panneau filtre un raster d'une seule bande (des hauteurs, une occupation du sol). EXPLORING filtre celui-ci.</translation>
     </message>
     <message>
         <location filename="../adapters/modules/raster_rows.py" line="83"/>
         <source>“{0}” is a picture drawn by a service: it has no value to filter.</source>
-        <translation>« {0} » est une image dessinée par un service : elle n'a pas de valeur à filtrer.</translation>
+        <translation>« {0} » est une image dessinée par un service : elle n'a pas de valeur à filtrer.</translation>
     </message>
     <message>
         <location filename="../adapters/modules/cloud_cuts.py" line="44"/>
         <source>“{0}” is a virtual point cloud, read tile by tile: open one of its tiles for a section.</source>
-        <translation>« {0} » est un nuage de points virtuel, lu dalle par dalle : ouvrez une de ses dalles pour une coupe.</translation>
+        <translation>« {0} » est un nuage de points virtuel, lu dalle par dalle : ouvrez une de ses dalles pour une coupe.</translation>
     </message>
     <message>
         <location filename="../adapters/modules/raster_rows.py" line="85"/>
         <source>“{0}” is read through the network: make a local copy of it to filter it in a panel.</source>
-        <translation>« {0} » est lu par le réseau : faites-en une copie locale pour le filtrer dans un panneau.</translation>
+        <translation>« {0} » est lu par le réseau : faites-en une copie locale pour le filtrer dans un panneau.</translation>
     </message>
     <message>
         <location filename="../adapters/modules/raster_rows.py" line="157"/>
@@ -9045,7 +9045,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/widgets/clicked_object_control.py" line="120"/>
         <source>Click an object on the map with “Outline an object”, in the margin.</source>
-        <translation>Cliquez un objet sur la carte avec « Détourer un objet », dans la marge.</translation>
+        <translation>Cliquez un objet sur la carte avec « Détourer un objet », dans la marge.</translation>
     </message>
     <message>
         <location filename="../adapters/modules/raster_rows.py" line="157"/>
@@ -9100,7 +9100,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/widgets/similar_objects_control.py" line="192"/>
         <source>Click an object with “Outline an object”, in the margin: the objects like it are looked for in the map.</source>
-        <translation>Cliquez un objet avec « Détourer un objet », dans la marge : ses semblables sont cherchés dans la carte.</translation>
+        <translation>Cliquez un objet avec « Détourer un objet », dans la marge : ses semblables sont cherchés dans la carte.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/similar_objects_control.py" line="195"/>
@@ -9725,7 +9725,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="572"/>
         <source>To link the range to the style, choose Layer style in Map display</source>
-        <translation>Pour lier la plage au style, choisissez « Style de la couche » dans « Affichage sur la carte »</translation>
+        <translation>Pour lier la plage au style, choisissez « Style de la couche » dans « Affichage sur la carte »</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="394"/>
@@ -9943,7 +9943,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/controllers/coverage_mode_controller.py" line="3190"/>
         <source>FilterMate: filtering from '{0}'…</source>
-        <translation>FilterMate : filtrage depuis « {0} »…</translation>
+        <translation>FilterMate : filtrage depuis « {0} »…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_mode_controller.py" line="3295"/>
@@ -9953,7 +9953,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/controllers/coverage_mode_controller.py" line="3329"/>
         <source>&apos;{0}&apos; not exported: {1}</source>
-        <translation>« {0} » non exportée : {1}</translation>
+        <translation>« {0} » non exportée : {1}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_mode_controller.py" line="3343"/>
@@ -10008,7 +10008,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/controllers/coverage_mode_controller.py" line="3626"/>
         <source>Computing the height above '{0}' with PDAL…</source>
-        <translation>Calcul de la hauteur au-dessus de « {0} » avec PDAL…</translation>
+        <translation>Calcul de la hauteur au-dessus de « {0} » avec PDAL…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_mode_controller.py" line="3289"/>
@@ -10428,7 +10428,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/widgets/criteria_band.py" line="42"/>
         <source>{said} by « {panel} »</source>
-        <translation>{said} par « {panel} »</translation>
+        <translation>{said} par « {panel} »</translation>
     </message>
     <message>
         <location filename="../ui/widgets/criteria_band.py" line="55"/>
@@ -10488,7 +10488,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Take back: {criterion} (chosen in « {panel} »)</source>
-        <translation>Retirer : {criterion} (choisi dans « {panel} »)</translation>
+        <translation>Retirer : {criterion} (choisi dans « {panel} »)</translation>
     </message>
     <message>
         <location filename="../ui/layout/native_filtering.py" line="351"/>
@@ -10533,12 +10533,12 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/layout/duo_view.py" line="378"/>
         <source>Click to link “{above}” and “{below}”: they will open together.</source>
-        <translation>Cliquez pour lier « {above} » et « {below} » : ils s’ouvriront ensemble.</translation>
+        <translation>Cliquez pour lier « {above} » et « {below} » : ils s’ouvriront ensemble.</translation>
     </message>
     <message>
         <location filename="../ui/layout/duo_view.py" line="384"/>
         <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
-        <translation>« {title} » s’ouvre seul. Cliquez pour choisir le panneau de l’autre moitié.</translation>
+        <translation>« {title} » s’ouvre seul. Cliquez pour choisir le panneau de l’autre moitié.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
@@ -10633,7 +10633,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/controllers/panel_actions.py" line="385"/>
         <source>New layer “{name}”: {count} features.</source>
-        <translation>Nouvelle couche « {name} » : {count} entités.</translation>
+        <translation>Nouvelle couche « {name} » : {count} entités.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="1396"/>
@@ -10838,7 +10838,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/widgets/layer_list.py" line="356"/>
         <source>Test “{layer}” by its centroids</source>
-        <translation>Tester « {layer} » par ses centroïdes</translation>
+        <translation>Tester « {layer} » par ses centroïdes</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="148"/>
@@ -10863,7 +10863,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
-        <translation>S’ouvre avec « {title} »</translation>
+        <translation>S’ouvre avec « {title} »</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -11008,7 +11008,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/controllers/panel_actions.py" line="522"/>
         <source>{value} is not in the list “{title}”.</source>
-        <translation>{value} n'est pas dans la liste « {title} ».</translation>
+        <translation>{value} n'est pas dans la liste « {title} ».</translation>
     </message>
     <message>
         <location filename="../ui/controllers/panel_actions.py" line="527"/>
@@ -11028,7 +11028,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/controllers/panel_actions.py" line="932"/>
         <source>New layer “{name}”: {area}.</source>
-        <translation>Nouvelle couche « {name} » : {area}.</translation>
+        <translation>Nouvelle couche « {name} » : {area}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/panel_actions.py" line="316"/>
@@ -11694,7 +11694,7 @@ Total favoris : {0}
 Apply a filter to a layer, then click the ★ indicator and choose 'Add current filter to favorites' to save your first favorite.</source>
         <translation type="obsolete">Aucun favori enregistré pour le moment.
 
-Appliquez un filtre à une couche, puis cliquez sur l'indicateur ★ et choisissez « Ajouter le filtre courant aux favoris » pour enregistrer votre premier favori.</translation>
+Appliquez un filtre à une couche, puis cliquez sur l'indicateur ★ et choisissez « Ajouter le filtre courant aux favoris » pour enregistrer votre premier favori.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="808"/>
@@ -11757,7 +11757,7 @@ Appliquez un filtre à une couche, puis cliquez sur l'indicateur ★ et choisiss
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="393"/>
         <source>Could not remove &apos;{0}&apos;: {1}</source>
-        <translation>Impossible de supprimer « {0} » : {1}</translation>
+        <translation>Impossible de supprimer « {0} » : {1}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="628"/>
@@ -11772,12 +11772,12 @@ Appliquez un filtre à une couche, puis cliquez sur l'indicateur ★ et choisiss
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="792"/>
         <source>Could not replace &apos;{0}&apos;: {1}</source>
-        <translation>Impossible de remplacer « {0} » : {1}</translation>
+        <translation>Impossible de remplacer « {0} » : {1}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="903"/>
         <source>Could not save &apos;{0}&apos;: {1}</source>
-        <translation>Impossible d'enregistrer « {0} » : {1}</translation>
+        <translation>Impossible d'enregistrer « {0} » : {1}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="1027"/>
@@ -11822,7 +11822,7 @@ Appliquez un filtre à une couche, puis cliquez sur l'indicateur ★ et choisiss
     <message>
         <location filename="../ui/controllers/favorites_extension_bridge.py" line="259"/>
         <source>No default repo is configured. Open 'Manage Resource Sharing repos…' to add one and mark it as default.</source>
-        <translation>Aucun dépôt par défaut n'est configuré. Ouvrez « Gérer les dépôts Resource Sharing… » pour en ajouter un et le marquer par défaut.</translation>
+        <translation>Aucun dépôt par défaut n'est configuré. Ouvrez « Gérer les dépôts Resource Sharing… » pour en ajouter un et le marquer par défaut.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_extension_bridge.py" line="265"/>
@@ -12246,7 +12246,7 @@ Séparez les tags par des virgules.</translation>
 Click the ★ indicator and select 'Add current filter to favorites' to save your first favorite.</source>
         <translation type="obsolete">Aucun favori sauvegardé.
 
-Cliquez sur l'indicateur ★ et sélectionnez « Ajouter le filtre actuel aux favoris » pour sauvegarder votre premier favori.</translation>
+Cliquez sur l'indicateur ★ et sélectionnez « Ajouter le filtre actuel aux favoris » pour sauvegarder votre premier favori.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="232"/>
@@ -12271,7 +12271,7 @@ Cliquez sur l'indicateur ★ et sélectionnez « Ajouter le filtre actuel aux fa
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="1080"/>
         <source>Could not delete '{0}'. The favorite is still in the database — check the FilterMate log for details.</source>
-        <translation type="obsolete">Impossible de supprimer « {0} ». Le favori est toujours en base — consultez le journal FilterMate pour plus de détails.</translation>
+        <translation type="obsolete">Impossible de supprimer « {0} ». Le favori est toujours en base — consultez le journal FilterMate pour plus de détails.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="279"/>
@@ -12351,17 +12351,17 @@ Cliquez sur l'indicateur ★ et sélectionnez « Ajouter le filtre actuel aux fa
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="1080"/>
         <source>Could not save &apos;{0}&apos;: {1}</source>
-        <translation>Impossible d'enregistrer « {0} » : {1}</translation>
+        <translation>Impossible d'enregistrer « {0} » : {1}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="1139"/>
         <source>Could not delete &apos;{0}&apos;: {1}</source>
-        <translation>Impossible de supprimer « {0} » : {1}</translation>
+        <translation>Impossible de supprimer « {0} » : {1}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="1150"/>
         <source>'{0}' was not in the database — refresh and try again.</source>
-        <translation>« {0} » n'était pas dans la base : actualisez puis réessayez.</translation>
+        <translation>« {0} » n'était pas dans la base : actualisez puis réessayez.</translation>
     </message>
 </context>
 <context>
@@ -13063,7 +13063,7 @@ What would you like to do?</translation>
     <message>
         <location filename="../filter_mate_app.py" line="1331"/>
         <source>Pick a layer in the EXPLORING tab before running &apos;{0}&apos;.</source>
-        <translation>Choisissez une couche dans l'onglet EXPLORING avant de lancer « {0} ».</translation>
+        <translation>Choisissez une couche dans l'onglet EXPLORING avant de lancer « {0} ».</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="852"/>
@@ -13905,7 +13905,7 @@ Supprimer quand même ?</translation>
     <message>
         <location filename="../ui/controllers/backend_controller.py" line="1087"/>
         <source>&apos;{0}&apos; is not a FilterMate temporary schema: it is not dropped</source>
-        <translation>« {0} » n'est pas un schéma temporaire de FilterMate : il n'est pas supprimé</translation>
+        <translation>« {0} » n'est pas un schéma temporaire de FilterMate : il n'est pas supprimé</translation>
     </message>
     <message>
         <location filename="../ui/controllers/backend_controller.py" line="1312"/>
@@ -13930,12 +13930,12 @@ Supprimer quand même ?</translation>
     <message>
         <location filename="../ui/controllers/backend_controller.py" line="838"/>
         <source>Backend forced to {0} for &apos;{1}&apos;</source>
-        <translation>Backend {0} forcé pour « {1} »</translation>
+        <translation>Backend {0} forcé pour « {1} »</translation>
     </message>
     <message>
         <location filename="../ui/controllers/backend_controller.py" line="841"/>
         <source>Backend set to Auto for &apos;{0}&apos;</source>
-        <translation>Backend en automatique pour « {0} »</translation>
+        <translation>Backend en automatique pour « {0} »</translation>
     </message>
     <message>
         <location filename="../ui/controllers/backend_controller.py" line="1336"/>
@@ -14001,12 +14001,12 @@ Supprimer quand même ?</translation>
     <message>
         <location filename="../ui/controllers/backend_controller.py" line="1080"/>
         <source>Schema &apos;{0}&apos; does not exist: nothing to drop</source>
-        <translation>Le schéma « {0} » n'existe pas : rien à supprimer</translation>
+        <translation>Le schéma « {0} » n'existe pas : rien à supprimer</translation>
     </message>
     <message>
         <location filename="../ui/controllers/backend_controller.py" line="1083"/>
         <source>Schema &apos;{0}&apos; holds objects FilterMate did not create ({1}): it is not dropped</source>
-        <translation>Le schéma « {0} » contient des objets que FilterMate n'a pas créés ({1}) : il n'est pas supprimé</translation>
+        <translation>Le schéma « {0} » contient des objets que FilterMate n'a pas créés ({1}) : il n'est pas supprimé</translation>
     </message>
     <message>
         <location filename="../ui/controllers/backend_controller.py" line="762"/>
@@ -14776,7 +14776,7 @@ Résolu depuis : {1}</translation>
     <message>
         <location filename="../../extensions/favorites_sharing/ui/repo_manager_dialog.py" line="332"/>
         <source>&apos;{0}&apos; is not an e-mail address (name@domain).</source>
-        <translation>« {0} » n'est pas une adresse e-mail (nom@domaine).</translation>
+        <translation>« {0} » n'est pas une adresse e-mail (nom@domaine).</translation>
     </message>
     <message>
         <location filename="../../extensions/favorites_sharing/ui/repo_manager_dialog.py" line="332"/>
@@ -14786,7 +14786,7 @@ Résolu depuis : {1}</translation>
     <message>
         <location filename="../../extensions/favorites_sharing/ui/repo_manager_dialog.py" line="333"/>
         <source>&apos;{0}&apos;: use only letters, digits, &apos;_&apos; and &apos;-&apos;.</source>
-        <translation>« {0} » : utilisez seulement des lettres, des chiffres, '_' et '-'.</translation>
+        <translation>« {0} » : utilisez seulement des lettres, des chiffres, '_' et '-'.</translation>
     </message>
     <message>
         <location filename="../extensions/favorites_sharing/ui/repo_manager_dialog.py" line="98"/>
@@ -15774,32 +15774,32 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="2465"/>
         <source>“{panel}” is full: a panel holds {count} widgets at most.</source>
-        <translation>« {panel} » est plein : un panneau tient {count} widgets au plus.</translation>
+        <translation>« {panel} » est plein : un panneau tient {count} widgets au plus.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="2472"/>
         <source>“{panel}” already filters “{field}” of this layer: the widget stays where it is.</source>
-        <translation>« {panel} » filtre déjà « {field} » de cette couche : le widget reste où il est.</translation>
+        <translation>« {panel} » filtre déjà « {field} » de cette couche : le widget reste où il est.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="2757"/>
         <source>Another widget of this panel filters “{field}” already.</source>
-        <translation>Un autre widget de ce panneau filtre déjà « {field} ».</translation>
+        <translation>Un autre widget de ce panneau filtre déjà « {field} ».</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="2772"/>
         <source>“{field}” has no numbers to choose from: a range needs them.</source>
-        <translation>« {field} » n’a pas de nombres où choisir : une plage en a besoin.</translation>
+        <translation>« {field} » n’a pas de nombres où choisir : une plage en a besoin.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="2774"/>
         <source>Every feature has the same “{field}”: a range would have nothing to choose.</source>
-        <translation>Toutes les entités ont la même valeur de « {field} » : une plage n’aurait rien à choisir.</translation>
+        <translation>Toutes les entités ont la même valeur de « {field} » : une plage n’aurait rien à choisir.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="2840"/>
         <source>“{name}” cannot become “{type}” here.</source>
-        <translation>« {name} » ne peut pas devenir « {type} » ici.</translation>
+        <translation>« {name} » ne peut pas devenir « {type} » ici.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/layout_editor.py" line="2463"/>
@@ -15850,7 +15850,7 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Delete “{title}”? Its filter is removed from the layers.</source>
-        <translation>Supprimer « {title} » ? Son filtre sera retiré des couches.</translation>
+        <translation>Supprimer « {title} » ? Son filtre sera retiré des couches.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -16360,7 +16360,7 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Split “{title}” into {count} panels?</source>
-        <translation>Scinder « {title} » en {count} panneaux ?</translation>
+        <translation>Scinder « {title} » en {count} panneaux ?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
@@ -16505,12 +16505,12 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1276"/>
         <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
-        <translation>Non lié : « {panel} » perdrait sa zone, que lit « {mate} ».</translation>
+        <translation>Non lié : « {panel} » perdrait sa zone, que lit « {mate} ».</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
         <source>{title} (now with “{mate}”)</source>
-        <translation>{title} (aujourd’hui avec « {mate} »)</translation>
+        <translation>{title} (aujourd’hui avec « {mate} »)</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="994"/>
@@ -16635,7 +16635,7 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <message>
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
-        <translation>Ce panneau est en cours de modification : cliquez d'abord sur « Terminer ».</translation>
+        <translation>Ce panneau est en cours de modification : cliquez d'abord sur « Terminer ».</translation>
     </message>
     <message>
         <source>Add panels</source>
@@ -16665,7 +16665,7 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="813"/>
         <source>“{0}” is not a number.</source>
-        <translation>« {0} » n'est pas un nombre.</translation>
+        <translation>« {0} » n'est pas un nombre.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="241"/>
@@ -16695,12 +16695,12 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1425"/>
         <source>Each choice in “{panel}” and “{mate}” filters at once, without the Filter button.</source>
-        <translation>Chaque choix dans « {panel} » et « {mate} » filtre aussitôt, sans le bouton Filtrer.</translation>
+        <translation>Chaque choix dans « {panel} » et « {mate} » filtre aussitôt, sans le bouton Filtrer.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1427"/>
         <source>Each choice in “{panel}” filters at once, without the Filter button.</source>
-        <translation>Chaque choix dans « {panel} » filtre aussitôt, sans le bouton Filtrer.</translation>
+        <translation>Chaque choix dans « {panel} » filtre aussitôt, sans le bouton Filtrer.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/spatial_row.py" line="86"/>
@@ -16750,7 +16750,7 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <message>
         <location filename="../ui/controllers/link_undo.py" line="31"/>
         <source>Duo undone: “{upper}” and “{lower}”.</source>
-        <translation>Duo défait : « {upper} » et « {lower} ».</translation>
+        <translation>Duo défait : « {upper} » et « {lower} ».</translation>
     </message>
     <message>
         <location filename="../ui/controllers/link_undo.py" line="52"/>
@@ -16977,22 +16977,22 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <message>
         <location filename="../ui/controllers/panel_twins.py" line="182"/>
         <source>Two “{title}” duos. Merge them, top with top and bottom with bottom?</source>
-        <translation>Deux duos « {title} ». Les fusionner, haut avec haut et bas avec bas ?</translation>
+        <translation>Deux duos « {title} ». Les fusionner, haut avec haut et bas avec bas ?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/panel_twins.py" line="184"/>
         <source>Two “{title}” panels at the top. Merge them?</source>
-        <translation>Deux panneaux « {title} » en haut. Les fusionner ?</translation>
+        <translation>Deux panneaux « {title} » en haut. Les fusionner ?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/panel_twins.py" line="186"/>
         <source>Two “{title}” panels at the bottom. Merge them?</source>
-        <translation>Deux panneaux « {title} » en bas. Les fusionner ?</translation>
+        <translation>Deux panneaux « {title} » en bas. Les fusionner ?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/panel_twins.py" line="188"/>
         <source>“{panel}” would then open alone.</source>
-        <translation>« {panel} » s’ouvrirait alors seul.</translation>
+        <translation>« {panel} » s’ouvrirait alors seul.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/panel_twins.py" line="221"/>
@@ -17002,7 +17002,7 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <message>
         <location filename="../ui/controllers/panel_twins.py" line="242"/>
         <source>Not merged: “{title}” would hold {count} widgets, {most} at most.</source>
-        <translation>Pas de fusion : « {title} » aurait {count} widgets, {most} au plus.</translation>
+        <translation>Pas de fusion : « {title} » aurait {count} widgets, {most} au plus.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/panel_twins.py" line="245"/>
@@ -17032,7 +17032,7 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <message>
         <location filename="../ui/controllers/panel_twins.py" line="273"/>
         <source>“{panel}” opens alone now.</source>
-        <translation>« {panel} » s’ouvre seul désormais.</translation>
+        <translation>« {panel} » s’ouvre seul désormais.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/panel_twins.py" line="350"/>
@@ -17047,12 +17047,12 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <message>
         <location filename="../ui/controllers/panel_twins.py" line="392"/>
         <source>Merge with “{title}” (duo with “{mate}”)</source>
-        <translation>Fusionner avec « {title} » (duo avec « {mate} »)</translation>
+        <translation>Fusionner avec « {title} » (duo avec « {mate} »)</translation>
     </message>
     <message>
         <location filename="../ui/controllers/panel_twins.py" line="393"/>
         <source>Merge with “{title}” (alone)</source>
-        <translation>Fusionner avec « {title} » (seul)</translation>
+        <translation>Fusionner avec « {title} » (seul)</translation>
     </message>
     <message>
         <location filename="../ui/controllers/panel_twins.py" line="398"/>
@@ -17062,22 +17062,22 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <message>
         <location filename="../ui/controllers/panel_twins.py" line="386"/>
         <source>The filter of “{layer}” could not be put back.</source>
-        <translation>Le filtre de « {layer} » n’a pas pu être remis.</translation>
+        <translation>Le filtre de « {layer} » n’a pas pu être remis.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/panel_twins.py" line="278"/>
         <source>Not merged: “{title}” would hold {count} choices made on the map, {most} at most.</source>
-        <translation>Pas de fusion : « {title} » aurait {count} choix faits sur la carte, {most} au plus.</translation>
+        <translation>Pas de fusion : « {title} » aurait {count} choix faits sur la carte, {most} au plus.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/panel_twins.py" line="282"/>
         <source>Not merged: one of them opens with {filtering}, the other with “{mate}”.</source>
-        <translation>Pas de fusion : l’un s’ouvre avec {filtering}, l’autre avec « {mate} ».</translation>
+        <translation>Pas de fusion : l’un s’ouvre avec {filtering}, l’autre avec « {mate} ».</translation>
     </message>
     <message>
         <location filename="../ui/controllers/panel_twins.py" line="317"/>
         <source>“{panel}” now opens with {filtering}.</source>
-        <translation>« {panel} » s’ouvre désormais avec {filtering}.</translation>
+        <translation>« {panel} » s’ouvre désormais avec {filtering}.</translation>
     </message>
 </context>
 <context>
@@ -17920,9 +17920,9 @@ The source raster can be a model output: it is read without being modified. With
 </source>
         <translation type="obsolete">Retient les pixels d'un raster (plage de valeurs d'une bande, classes d'un raster catégorisé ou expression raster), les vectorise à la taille du pixel et filtre les couches cibles par cette zone.
 
-Exemples : parcelles contenues dans la zone 1200–1300 m avec une couverture de 50 % ; MNT limité aux classes forêt ; points LiDAR des zones de pente &lt; 15 % (pente calculée par « Pente » juste avant dans un modèle).
+Exemples : parcelles contenues dans la zone 1200–1300 m avec une couverture de 50 % ; MNT limité aux classes forêt ; points LiDAR des zones de pente &lt; 15 % (pente calculée par « Pente » juste avant dans un modèle).
 
-Le raster source peut être une sortie de modèle : il est lu sans être modifié. Avec « Masquer aussi le raster source » et une source du projet, la source est elle-même filtrée.
+Le raster source peut être une sortie de modèle : il est lu sans être modifié. Avec « Masquer aussi le raster source » et une source du projet, la source est elle-même filtrée.
 
 </translation>
     </message>
@@ -18375,9 +18375,9 @@ The source raster can be a model output: it is read without being modified. With
 </source>
         <translation>Retient les pixels d'un raster (plage de valeurs d'une bande, classes d'un raster catégorisé ou expression raster), les vectorise à la taille du pixel et filtre les couches cibles par cette zone.
 
-Exemples : parcelles contenues dans la zone 1200–1300 m avec une couverture de 50 % ; MNT limité aux classes forêt ; points LiDAR des zones de pente &lt; 15 % (choisir « Pente (%) » dans « La plage porte sur » avec un MNT comme source : plus besoin d'une étape « Pente » avant).
+Exemples : parcelles contenues dans la zone 1200–1300 m avec une couverture de 50 % ; MNT limité aux classes forêt ; points LiDAR des zones de pente &lt; 15 % (choisir « Pente (%) » dans « La plage porte sur » avec un MNT comme source : plus besoin d'une étape « Pente » avant).
 
-Le raster source peut être une sortie de modèle : il est lu sans être modifié. Avec « Masquer aussi le raster source » et une source du projet, la source est elle-même filtrée.
+Le raster source peut être une sortie de modèle : il est lu sans être modifié. Avec « Masquer aussi le raster source » et une source du projet, la source est elle-même filtrée.
 
 </translation>
     </message>
@@ -18433,7 +18433,7 @@ Le raster source peut être une sortie de modèle : il est lu sans être modifi�
 In a model, connect &quot;Processed layers&quot; of a FilterMate filter to &quot;Layers to export&quot;. COPC requires PDAL (shipped with QGIS); without PDAL, a LAZ is written instead.</source>
         <translation>Écrit chaque couche telle qu'elle est filtrée, un fichier par couche nommé d'après la couche : entités du sous-ensemble pour les vecteurs, pixels retenus (NoData ailleurs) en GeoTIFF ou COG pour les rasters, points retenus en LAZ, COPC, LAS, GPKG ou CSV pour les nuages.
 
-Dans un modèle, branchez « Couches traitées » d'un filtre FilterMate sur « Couches à exporter ». COPC demande PDAL (livré avec QGIS) ; sans PDAL, un LAZ est écrit à la place.</translation>
+Dans un modèle, branchez « Couches traitées » d'un filtre FilterMate sur « Couches à exporter ». COPC demande PDAL (livré avec QGIS) ; sans PDAL, un LAZ est écrit à la place.</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/common.py" line="90"/>
@@ -18467,7 +18467,7 @@ Dans un modèle, branchez « Couches traitées » d'un filtre FilterMate sur « 
 Only project layers are filtered. The filter can be undone from FilterMate and the original sources are always recorded in the project. The &quot;Processed layers&quot; output can be chained in a model, for example into &quot;Export filtered layers&quot;.</source>
         <translation>Vecteur : sous-ensemble des entités. Raster : pixels hors zone en NoData (VRT découpé). Nuage de points : points hors zone retirés (fichier COPC dérivé, PDAL). Disjoint garde l'extérieur.
 
-Seules les couches du projet sont filtrées. Le filtre est annulable depuis FilterMate et les sources d'origine sont toujours écrites dans le projet. La sortie « Couches traitées » s'enchaîne dans un modèle, par exemple vers « Exporter les couches filtrées ».</translation>
+Seules les couches du projet sont filtrées. Le filtre est annulable depuis FilterMate et les sources d'origine sont toujours écrites dans le projet. La sortie « Couches traitées » s'enchaîne dans un modèle, par exemple vers « Exporter les couches filtrées ».</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/common.py" line="117"/>
@@ -19740,17 +19740,17 @@ Le raster est dessiné comme sur la carte, en vraies couleurs. Le calcul se fait
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="1617"/>
         <source>Showing the first {0} features sorted by display value. Type in the text filter to search the whole layer; &quot;Select All&quot; loads the full list.</source>
-        <translation>Affichage des {0} premières entités triées par valeur d'affichage. Tapez dans le filtre de texte pour chercher dans toute la couche ; « Tout sélectionner » charge la liste complète.</translation>
+        <translation>Affichage des {0} premières entités triées par valeur d'affichage. Tapez dans le filtre de texte pour chercher dans toute la couche ; « Tout sélectionner » charge la liste complète.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="1625"/>
         <source>Showing {0} features of the layer, sorted by display value. Type in the text filter to search the whole layer; &quot;Select All&quot; loads the full list.</source>
-        <translation>Affichage de {0} entités de la couche, triées par valeur d'affichage. Tapez dans le filtre de texte pour chercher dans toute la couche ; « Tout sélectionner » charge la liste complète.</translation>
+        <translation>Affichage de {0} entités de la couche, triées par valeur d'affichage. Tapez dans le filtre de texte pour chercher dans toute la couche ; « Tout sélectionner » charge la liste complète.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="1632"/>
         <source>Search results for &quot;{0}&quot; over the whole layer.</source>
-        <translation>Résultats de la recherche « {0} » dans toute la couche.</translation>
+        <translation>Résultats de la recherche « {0} » dans toute la couche.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="1826"/>
@@ -23442,7 +23442,7 @@ Il vient de {1}, est vérifié par sa somme SHA-256 et va dans votre profil QGIS
     <message>
         <location filename="../extensions/favorites_sharing/ui/shared_picker_dialog.py" line="354"/>
         <source>&apos;{0}&apos; was added to your favorites.</source>
-        <translation>« {0} » a été ajouté à vos favoris.</translation>
+        <translation>« {0} » a été ajouté à vos favoris.</translation>
     </message>
     <message>
         <location filename="../extensions/favorites_sharing/ui/shared_picker_dialog.py" line="360"/>
@@ -23520,12 +23520,12 @@ Il vient de {1}, est vérifié par sa somme SHA-256 et va dans votre profil QGIS
     <message>
         <location filename="../adapters/backends/source_refusal.py" line="44"/>
         <source>The selection of &apos;{0}&apos; cannot be evaluated: nothing was filtered.</source>
-        <translation>La sélection de « {0} » ne peut pas être évaluée : rien n'a été filtré.</translation>
+        <translation>La sélection de « {0} » ne peut pas être évaluée : rien n'a été filtré.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
-        <translation>La sélection de « {0} » ne garde aucune entité : rien n'a été filtré.</translation>
+        <translation>La sélection de « {0} » ne garde aucune entité : rien n'a été filtré.</translation>
     </message>
 </context>
 <context>

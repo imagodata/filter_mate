@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- French: the guillemets « » of 110 translations hold a non-breaking space inside, so a line of the dock no longer
+  breaks just after « or just before ». A test keeps it so for the texts to come.
 - Enter in the expression of EXPLORING keeps what is typed, with « Filter directly » off too, in every layout of
   the dock: it emptied the field, and Filter then ran with no expression. Nothing is filtered by Enter there;
   Filter applies it.
