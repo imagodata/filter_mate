@@ -682,8 +682,10 @@ CHAT_ONLY = (
                      "create_widget(module=id). Filters nothing."),
         input_schema={"type": "object", "properties": {
             "title": {"type": "string", "minLength": 1, "maxLength": 24},
-            # No default here: the executor would fill it in, and a panel made with ``duo`` goes facing its mate
-            "place": {"type": "string", "enum": ["top", "bottom"], "description": "bottom, or facing duo"},
+            # No default here: the executor would fill it in, and a panel made with ``duo`` goes facing its mate. With
+            # neither place nor duo the panel is made above FILTERING (modules_tools.ModuleTools._above_filtering).
+            "place": {"type": "string", "enum": ["top", "bottom"],
+                      "description": "a panel on its own there; neither place nor duo: above FILTERING"},
             "icon": {"type": "string", "enum": list(module_model.ICONS)},
             "layout": {"type": "string", "enum": list(module_model.LAYOUTS), "default": module_model.DEFAULT_LAYOUT,
                        "description": "groups: each widget in a titled card"},
@@ -692,8 +694,8 @@ CHAT_ONLY = (
                      "description": "Filter directly, for the whole dock (every panel, EXPLORING): true, each choice "
                                     "filters at once; false, a choice selects and Filter filters. Omit to keep it"},
             "duo": {"type": "string", "maxLength": 24,
-                    "description": "panel of the other place that opens with it (m1); filtering: FILTERING below, "
-                                   "it filters from what is chosen here"}},
+                    "description": "panel of the other place that opens with it (m1); filtering (the default): "
+                                   "FILTERING below, it filters from what is chosen here"}},
             "required": ["title"], "additionalProperties": False}, chat_only=True),
     ToolSpec(
         name=SET_MODULE, title="Change a custom panel",

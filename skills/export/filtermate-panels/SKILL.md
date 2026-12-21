@@ -90,7 +90,7 @@ filter now, use the filtering tools instead.
 
 When the user wants to filter other layers from what they choose in a chart, a list or a map of a panel (« filter the
 schools within 300 m of the districts I pick »), the panel goes above FILTERING in the place of EXPLORING (the duo
-filtering of the modules skill). FILTERING is then the short one of the duo of the dock:
+filtering of the modules skill, which the agent makes by default). FILTERING is then the short one of the duo of the dock:
 - no row for its source layer: the layer of what is chosen in the panel becomes the source;
 - the relation and the distance sit on a line of the blue band of the panels;
 - once something is chosen, the band says « → N matching » for the layers to filter;

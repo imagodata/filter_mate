@@ -341,6 +341,10 @@ def _tabs_class():
                 widths[key] = self._chips[key].name_width(text) + 22 if text else SQUARE
             room = self.width() if self._measured else 10 ** 6
             room -= sum(widths.values()) + GAP * len(fixed) + self._end_squares() * (SQUARE + GAP)
+            target = self._current if self._current in tabs else self._resting if self._resting in tabs else None
+            if target != self._target:
+                self._target, self._roamed = target, False  # another tab opened: the row shows it
+            moved = self._first, self._roamed  # where the user moved the names: each try below starts from there
             shown, opened = self._window(tabs, room)
             # The button of the panels window gives its place, and goes to the list, when the row would name no panel of
             # widgets without it, or every one of them whole with it (a dock of 306 pixels under QGIS 4 named none
@@ -351,6 +355,9 @@ def _tabs_class():
             def cut(placed: Mapping[str, int], keys: Sequence[str] = movable) -> bool:
                 return any(key not in placed or placed[key] < self._wanted(key) for key in keys)
             if self._window_shown and movable and cut(shown):
+                # A try keeps the names where it placed them: the one without the button, started from the other's,
+                # undid each step of « › », which stayed lit and never showed the last tab (21/12/2026)
+                self._first, self._roamed = moved
                 wider, opened_wider = self._window(tabs, room + SQUARE + GAP)
                 named = any(key in shown for key in movable)
                 open_one = [self._current] if self._current in movable and self._current in shown else []
@@ -358,6 +365,7 @@ def _tabs_class():
                         and not self._stepped or not named and any(key in wider for key in movable):
                     shown, opened, self._window_away = wider, opened_wider, True
                 else:
+                    self._first, self._roamed = moved
                     shown, opened = self._window(tabs, room)  # as it was, its state too
             self._window_button.setVisible(self._window_shown and not self._window_away)
             self._over = [key for key in tabs if key not in shown]
@@ -389,10 +397,10 @@ def _tabs_class():
             All of them when they have room. Else the row as it is without « ‹ » and « › » (``_share``: the open tab
             named first, the first ones after it, the others in the list), unless the two arrows cost nothing of it:
             then the sections of FilterMate keep their place, and the names of the custom panels move along what is
-            left, from ``_first``, with those left out on each side in ``_before`` and ``_after``."""
-            target = self._current if self._current in tabs else self._resting if self._resting in tabs else None
-            if target != self._target:
-                self._target, self._roamed = target, False  # another tab opened: the row shows it
+            left, from ``_first``, with those left out on each side in ``_before`` and ``_after``.
+
+            It leaves the names where it placed them (``_first``, ``_roamed``): who tries several rooms gives each try
+            the place the user moved them to."""
             self._before, self._after, self._stepped = [], [], False
             shown, opened = self._share(tabs, room)
             if self._below and len(shown) < len(tabs):

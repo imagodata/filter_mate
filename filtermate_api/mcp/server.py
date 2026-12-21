@@ -300,7 +300,7 @@ def build_server(client: FilterMateClient) -> Any:
         layer: Annotated[str, Field(min_length=1, max_length=1000, description="Layer id or name, of any kind")],
     ) -> Dict[str, Any]:
         """What a layer is and what a filter can test on it: its fields (filterable false: virtual or joined, a
-        filter cannot test it), bands or point attributes, and its style with its colors."""
+        filter cannot test it), bands or point attributes, and its style with its colors and the fields it is drawn by."""
         return await call("GET", "/layers/details?" + urlencode({"layer": layer}))
 
     @mcp.tool(annotations=ToolAnnotations(title="Values of a field", readOnlyHint=True, openWorldHint=False))

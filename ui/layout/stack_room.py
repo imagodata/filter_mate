@@ -12,7 +12,8 @@ or the headers stacked, they keep the share of the display profile or the one th
 
 The handle does not follow what happens in the panels: it is placed when two panels open, when a widget comes or goes,
 when a group folds above, and when the dock is resized. For a few seconds after the two panels open, their widgets read
-their layers and take their heights: it follows them, until the user does something in them.
+their layers and take their heights: it follows them, until the user does something in them, also when the layout of
+one of them is edited at once (a panel just made). Else a session of the layout leaves the handle where it is.
 """
 from __future__ import annotations
 
@@ -77,6 +78,7 @@ class StackRoom(QObject):
         self._natives_fit = None if fits not in ("true", "1", "false", "0") else fits in ("true", "1")
         self._pages = []  # followed, until ``_until``
         self._until = self._sure = 0.0
+        self._opened = 0.0  # until then a panel just made opens with its session: placed though edited
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(PAUSE)
@@ -237,7 +239,7 @@ class StackRoom(QObject):
         if pair is None:
             return False
         self._release()
-        self._placed = None
+        self._placed, self._opened = None, 0.0
         if self._custom(pair):
             self._keep(pair, sizes[0] / sum(sizes))
             return True
@@ -280,6 +282,14 @@ class StackRoom(QObject):
         self._follow(pair)
         self._timer.start()
 
+    def opens_edited(self) -> None:
+        """The pair open holds a panel just made, whose layout session opens with it (``ModulesController.
+        edit_module``): placed by what it shows then, though a session freezes the handle (``_again``). Said by who
+        opens that session, never guessed from the time: a pencil clicked a second after its tab unfolds rows the
+        panel does not need (review of 21/12/2026)."""
+        self._opened = time.monotonic() + FOLLOWED
+        self.again()
+
     def _frozen(self) -> bool:
         """The layout of a panel is edited: its rows fold and unfold, the handle stays."""
         editor = getattr(self._sections._dock, "_fm_layout_editor", None)
@@ -318,7 +328,12 @@ class StackRoom(QObject):
             now = time.monotonic()
             if now > self._until or (now > self._sure and self._busy()):
                 self._release()
-            elif not self._frozen() and self.pair() == self._placed[0]:
+                self._opened = 0.0  # the handle is where the user works from now on
+            elif (not self._frozen() or now < self._opened) and self.pair() == self._placed[0]:
+                # A panel just made by hand opens with its session (``opens_edited``) and is placed by what it shows
+                # then: the band of its criteria and the bar of the session come after the first place, which the
+                # session froze, 48 px for the panel, all under its bar (audit of 21/12/2026). A time, not a mark
+                # ``again`` would have to keep: the band asks for the place again around the opening of the session.
                 self._placed = (self._placed[0], -1, 0)  # the same pair, followed still: its heights are read again
                 self._sections._share_room()
         except RuntimeError:  # the dock went away

@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A project whose file names no selection colour (one made by a tool or kept in a database) is read by QGIS with a white
+  one: what a click in a chart or a list selects was drawn in white, not seen on white symbols. Such a project now takes
+  the default selection colour of QGIS (yellow, or the one of its options). A white chosen by hand after that stays.
 - AGENT always takes the whole dock. Its line no longer has the buttons « Above the panels », « On the whole dock »,
   the cross and « ⋯ » (its menu is the right click on its line, or on its button of the row): it has its name and the
   model its requests go to. While it is open the band of criteria is not shown (what was chosen stays chosen), and the
@@ -17,6 +20,30 @@ All notable changes to FilterMate will be documented in this file.
   (opened by the link of an agent to a setting for one) and a session of the layout, so that you see what was asked.
   AGENT moved to a panel of its own leaves the dock to the panels it held; a panel that waited and is removed
   before AGENT leaves gives back the panel that was under it.
+- A panel the agent makes stands above FILTERING by default, as asked: create_module without place nor duo makes it
+  as with duo « filtering » (in the upper stack, in the place of EXPLORING: what is chosen in it selects, FILTERING
+  below filters from it), and so does the new panel of a create_widget without a panel. A place given (top or bottom)
+  without a duo is still a panel on its own, and a duo given is made as before. Where nothing stands above FILTERING
+  (FILTERING turned off, a dock that lists its sections without the row of tabs) the panel is made alone at the
+  bottom as it was, and the answer says so, never a failure. A widget that filters other layers by itself (a list
+  with targets) is run by a panel on its own only, above FILTERING the Filter button runs FILTERING: the panel the
+  request made there by default goes back on its own with the first such widget, and one put there on purpose stays,
+  the answer saying what Filter runs. The answer says what the model got and how to ask the other form, the skill no
+  longer asks which form a dashboard takes: it makes one panel above FILTERING, the duo of two panels, the panel above
+  and one below, and the panel on its own being made when they are asked for. A widget asked without a panel goes to
+  the panel that stands above FILTERING when one does, as to any panel open.
+- A symbol with a white fill ringed in a colour is seen in the colour of its ring by the charts and lists of a panel:
+  the layers drawn by status with white symbols and a dashed outline of the colour of the status gave white bars. A
+  fill that is near white (saturation under 0.08, value over 0.92) takes what rings it, a grey as a colour (the
+  status drawn with a grey ring), unless that is white too or the ink of an outline: black or a dark grey (value under
+  0.4 without a colour), as the outline QGIS gives by default. The ring may be another layer of the symbol: a polygon
+  outlined by a line layer, a line of a colour over its white halo, a dot of a colour in a white disc. A pale fill
+  that is a colour keeps itself.
+- describe_layer says the fields a style is drawn by, style.fields (eight at most, names only), for a renderer that
+  names no field of its own: those the filters of its rules read, the most read first (rules by status within rules
+  by type: the status), or those of the expression of its categories. The skill modules says a chart on that field
+  takes the colours of the map, on another its bars are grey, and starts with the first one when the user named no
+  field.
 - French: the guillemets « » of 110 translations hold a non-breaking space inside, so a line of the dock no longer
   breaks just after « or just before ». A test keeps it so for the texts to come.
 - The welcome of AGENT without a model is the one of the mockup: « The agent reads your project and builds your

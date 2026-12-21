@@ -2577,7 +2577,7 @@ def check_modules(chat, provider, settings, ask, layer):
     QgsProject.instance().addMapLayer(target)
     store.write_modules([])
     try:
-        provider.reset((200, {}, tool_turn("create_module", {"title": "Zones"})),
+        provider.reset((200, {}, tool_turn("create_module", {"title": "Zones", "place": "bottom"})),
                        (200, {}, tool_turn("create_widget", {"module": "m1", "kind": "range",
                                                              "layer": "communes", "field": "pop"}, "row")),
                        (200, {}, tool_turn("create_widget", {"module": "m1", "kind": "cross",

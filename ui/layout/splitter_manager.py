@@ -84,7 +84,7 @@ class SplitterManager(LayoutManagerBase):
         Setup the main splitter with configuration from UIConfig.
 
         Configures:
-        - Splitter properties (handle width, collapsible, etc.)
+        - Splitter properties (handle width, opaque resize; no stack folds to nothing)
         - Frame size policies
         - Stretch factors
         - Initial size distribution
@@ -202,7 +202,6 @@ class SplitterManager(LayoutManagerBase):
             'handle_margin': 40,
             'exploring_stretch': 2,
             'toolset_stretch': 5,
-            'collapsible': False,
             'opaque_resize': True,
             'initial_exploring_ratio': 0.50,
             'initial_toolset_ratio': 0.50,
@@ -211,10 +210,11 @@ class SplitterManager(LayoutManagerBase):
     def _apply_splitter_properties(self) -> None:
         """Apply basic splitter properties from config."""
         handle_width = self._config.get('handle_width', 6)
-        collapsible = self._config.get('collapsible', False)
         opaque_resize = self._config.get('opaque_resize', True)
 
-        self._splitter.setChildrenCollapsible(collapsible)
+        # Never collapsible: the upper stack holds the row of tabs, the lower one its own row or its headers.
+        # The compact profile let the handle fold a stack, and the row of tabs with it (21/12/2026)
+        self._splitter.setChildrenCollapsible(False)
         self._splitter.setHandleWidth(handle_width)
         self._splitter.setOpaqueResize(opaque_resize)
 

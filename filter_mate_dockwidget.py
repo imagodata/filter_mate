@@ -1021,7 +1021,9 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         try:
             self.main_splitter, cfg = self.splitter_main, UIConfig.get_config('splitter')
             hw, hm = cfg.get('handle_width', 6), cfg.get('handle_margin', 40)
-            self.main_splitter.setChildrenCollapsible(cfg.get('collapsible', False))
+            # No stack folds to nothing, in any profile: the upper one holds the row of tabs, and the compact
+            # profile let the handle take it away (21/12/2026)
+            self.main_splitter.setChildrenCollapsible(False)
             self.main_splitter.setHandleWidth(hw)
             self.main_splitter.setOpaqueResize(cfg.get('opaque_resize', True))
             self.main_splitter.setStyleSheet(
