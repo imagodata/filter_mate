@@ -10,6 +10,11 @@ All notable changes to FilterMate will be documented in this file.
   name of the file for tooltip. The commands of the plugin (Undo, Unfilter…) are no longer offered; a project that uses
   one keeps it, and the grid of that panel shows it. An icon picked for a widget is now always the one its button shows:
   the funnel on a range, or the target on a chart, changed nothing. The agent proposes the same icons.
+- In EXPLORING, Several or Expression chosen for the first time in a session folded at once. QGIS keeps the state of a
+  group in its own settings and reads it again the first time the group is shown, here by the click that chooses it:
+  the state of an earlier session, folded, came back over the one just set. These groups are no longer saved there
+  (the project keeps which one is in use), and that click configures the group once, not twice. In a low dock, a group
+  opened again could be squeezed to less than its first row: it is as high as its rows, and the section scrolls.
 - The margin of buttons of a panel stands as that of EXPLORING. Its first four buttons are at the ranks of EXPLORING
   for a vector layer: Zoom, Choose on the map where EXPLORING has Select, Flash where it has Identify, Follow; Draw a
   zone and Write to a layer come after them. Flash was first, and going from the EXPLORING tab to a panel moved Zoom
