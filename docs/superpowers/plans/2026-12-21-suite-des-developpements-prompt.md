@@ -24,13 +24,13 @@ vérifies dans un vrai QGIS, tu le fusionnes, tu rends compte.
 3. Les notes de mémoire du projet (chargées à chaque session) : audit des panneaux du 21/12, journaux du 21/12,
    banc QGIS de la machine, dépôt privé, fusion au fur et à mesure, validation de l'archive.
 
-## État au 21/12/2026, dans la nuit (`main` du dépôt privé)
+## État au 22/12/2026 (`main` du dépôt privé)
 
 Fait et fusionné :
 
 - Rapport d'audit (#78) et son lot 1, huit défauts graves (#81, #82, #85, #86).
-- Proposition (#79) et ses décisions (#89). **Ses lots 1 et 2 sont codés (#99 ; #104, #106, #109, #110) ; les lots 3
-  à 6 ne le sont pas.**
+- Proposition (#79) et ses décisions (#89). **Ses lots 1, 2 et 4 sont codés (#99 ; #104, #106, #109, #110 ; #115,
+  #116, #118, #120) ; les lots 3 et 5 ne le sont pas ; le lot 6 se code dans une autre session (#117 fusionnée).**
 - Journaux : `propose_panels` (#80), traces des refus PostgreSQL (#83), couche PostgreSQL mal enregistrée et faux
   « OGR (fallback) » (#91, #92), couleur de sélection (#88), tâche des couches hors du fil principal (#94).
 - Clic sur une barre puis Filtrer sans effet quand deux relations joignent les deux mêmes couches (#95, test de
@@ -41,9 +41,14 @@ Fait et fusionné :
   d'un duo (#109, suivi #110). Aucun format changé, aucune chaîne nouvelle à traduire (deux textes neufs, en
   anglais, pour le modèle de l'agent) ; ce qui a été choisi, vérifié et laissé est dans la section du lot 2.
 
+- Lot 4 de la proposition, le catalogue, en quatre PR : l'éditeur (#115), l'agent et D10 (#116), la bascule
+  « Liste · Fiche » (#118), le filtre spatial qui lit la liste de sa couche (#120). Aucun format changé ; quatre
+  chaînes nouvelles, dans les 34 catalogues ; ce qui a été choisi, vérifié et laissé est dans la section du lot 4.
+
 Le 21/12 au soir, Simon a demandé de reprendre le développement, puis d'enchaîner sur le lot 2 dans la même
-session : les lots 1 et 2 sont faits. **Le lot suivant est le lot 4.** Demande-lui le feu vert en ouvrant la session,
-sauf s'il te donne le lot dans son message.
+session ; le lot 4 a suivi dans la nuit, en autonomie : les lots 1, 2 et 4 sont faits. **Le lot suivant est le
+lot 3.** Demande-lui le feu vert en ouvrant la session, sauf s'il te donne le lot dans son message. Des choix des
+lots 2 et 4 attendent sa confirmation : ils sont listés dans leurs sections (« À confirmer »).
 
 ## Les lots, dans l'ordre décidé par Simon : 1, 2, 4, 3, 6, 5
 
@@ -61,6 +66,24 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
   configuration). La règle d'affichage de la marge (`ui/widgets/module_tab.py`) n'a pas bougé : c'est le lot 2.
 - **Tranché par Simon le 21/12.** Au rang 2, « Choisir sur la carte » tient la place de « Sélection ». Pas de marge
   dans un bloc de la fenêtre des panneaux dans ce lot : à trancher avec la grille du lot 6.
+- **Vérifié.** Tests unitaires sous PyQt5 et PyQt6 ; `check_panel_tabs.py` sous QGIS LTR (3.44), rouge sur un export
+  de `main` d'avant, vert avec le lot, avec sept contrôles nouveaux qui comparent les deux marges (rangs, dessins,
+  mots, menu de ⋯) ; `check_panels_window.py` sous QGIS LTR ; archive validée. Les autres bancs voisins et QGIS 4.4
+  sont en commentaire de la #99. **Pas vérifié** : QGIS 3.28 ; un vrai pointeur de souris.
+- **Points connus, laissés.** La marge d'un panneau d'entités est plus haute d'un bouton (236 px contre 202). Les
+  rangs ne coïncident qu'avec la marge d'EXPLORING par défaut : un bouton masqué ou ajouté dans EXPLORING décale les
+  deux. ⋯ n'est pas dessiné au pixel près comme celui d'EXPLORING, et son menu n'en a pas la bulle. Dans un duo
+  mixte (entités et raster), les sous-menus par type de couche nomment Zoom et Suivre chacun à sa façon. Le menu
+  d'une session de mise en page dit encore « Follow the choice ». Non vérifié : un clic sur ⋯ pendant que son menu
+  est ouvert le rouvre peut-être.
+
+### Lot 2 — Rôles déduits (Explorer · Filtrer · Lire) — fait (#104, #106, #109, #110)
+
+- **Fait.** Le rôle d'un panneau se calcule à partir de `rows`, `place` et `duo` (`core/modules/roles.py`), sans
+  changer le format du projet. Un panneau « Filtrer » (filtre spatial à cibles cochées) ne montre pas FILTERING sous
+  lui ; un panneau qui choisit et filtre s'ouvre seul sur toute la hauteur ; dans un duo la marge est sur la moitié
+  « Explorer », jamais en double. Trois PR et un suivi : le dock (#104), l'agent (#106), la marge d'un duo (#109,
+  suivi #110).
 - **Vérifié.** Tests unitaires sous PyQt5 et PyQt6 (1914 sur les fichiers touchés et leurs voisins, des deux côtés) ;
   `check_panel_roles.py` (nouveau, 37 contrôles) sous QGIS 3.28, 3.44 et 4.4.0, rouge sur un export de `main` d'avant
   la #104 (9 échecs), d'avant la #109 (2 échecs) et d'avant la #110 (1 échec) ; `check_panel_spatial_filter.py` sous
@@ -82,18 +105,59 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
   aucune marge en vue, comme avant le lot. Pendant la session d'édition du panneau du bas qui tient la marge, pas de
   marge (voulu : elle ne saute pas en haut le temps de la session). Au premier affichage du dock, la marge passe
   peut-être un instant par le haut selon l'ordre d'apparition des moitiés (non vérifié dans le vrai dock).
+- **À confirmer par Simon** (vu pendant le lot 4). La règle vaut aussi pour un raster et un nuage : dans un duo
+  « Valeurs de la zone » sur « Plage », ou « Coupe » sur la liste des classes, la marge (pipette, objet, zone,
+  coupe) se tient maintenant en bas, à côté de la plage ou de la liste, et non plus en haut. `check_panel_raster.py`
+  et `check_panel_cut.py` lisaient encore la marge du haut (7 et 6 échecs depuis la #109) : remis à jour dans la
+  #122, qui suit le code tel qu'il est. Si la marge doit rester en haut pour ces duos, c'est `roles.margin` qui
+  change, et ces lectures reviennent en arrière.
 
-### Lot 4 — Catalogue : fusions à l'affichage
+### Lot 4 — Catalogue : fusions à l'affichage — fait (#115, #116, #118, #120)
 
-- **But.** L'éditeur passe de 14 entrées à 8 : « Plage » (`range` + `period`), « Résultats » (`record` + `results`,
-  bascule Liste · Fiche), « Chiffres » (`stat` + `summary`). Le projet garde les types actuels. Le « Filtre spatial »
-  lit le choix du widget qui choisit déjà sur la même couche dans le panneau, sans second sélecteur. « Objet cliqué »
-  et « Objets similaires » restent séparés.
-- **Où.** `core/modules/kinds.py`, `ui/dialogs/module_editor.py`, `adapters/modules/rows.py`,
-  `adapters/modules/chooser_rows.py`, `ui/widgets/spatial_row.py`, `adapters/agent/modules_tools.py` (l'agent crée
-  encore un filtre spatial sous l'ancien nom `cross` : à finir ici).
-- **Au passage** (relevé par la proposition) : deux « Valeurs de la zone » du même raster, l'une en valeur et l'autre
-  en pente, sont jugées identiques (D10) ; `check_panel_inline_edit.py` attend « six types », sans doute périmé.
+- **Fait.** Quatre PR.
+  - *L'éditeur* (#115) liste 11 widgets au lieu de 14 : « Plage » (`range` + `period`, le champ choisi dit lequel),
+    « Résultats » (`results` + `record`, « Liste · Fiche » sous la ligne), « Chiffres » (`stat` + `summary`). Le projet
+    garde ses 14 types ; `core/modules/catalogue.py` fait la correspondance.
+  - *L'agent* (#116) crée un filtre spatial sous son nom (`spatial`, avec les options du formulaire) ; `cross` reste
+    compris. D10 corrigé : deux « Valeurs de la zone » du même raster, l'une en valeur et l'autre en pente, sont
+    deux widgets.
+  - *« Liste · Fiche » sur le widget* (#118) : les résultats deviennent la fiche de l'entité choisie et inversement,
+    sans rien filtrer ; ce que chaque vue a en propre est gardé dans la ligne (`other_view`).
+  - *Le filtre spatial lit la liste de sa couche* (#120) : avec un « Choisir » (`pick`) ou des valeurs à cocher
+    (`values`) sur sa couche dans son panneau, il n'a plus de sélecteur, dit « Lit le choix de « … ». » et part
+    de ce que la liste garde. Rien n'est écrit : `core/modules/shared_choice.py` donne la ligne telle qu'elle est
+    lue (`read`, `as_read`), et tout lecteur du choix d'un filtre spatial doit passer par là.
+- **À confirmer par Simon** (choisi en autonomie).
+  - 14 → 11 et non 8 : « Choisir » (`pick` + `values`) est le lot 5 ; « Objet cliqué » et « Objets similaires »
+    restent séparés.
+  - « Liste · Fiche » ne se montre qu'à la seule vue d'un choix parmi les panneaux qui travaillent ensemble (à côté de
+    la fiche du même choix, elle ferait deux fiches).
+  - Le filtre lit la liste dès qu'elle est là, quel que soit son mode. Une liste qui ne choisit rien (tout coché,
+    ou rien de choisi) fait sauter le filtre : il ne retombe pas sur son propre choix. Un projet filtré par une
+    version antérieure, dont un panneau porte une telle liste et un tel filtre, s'ouvre donc sur « Modifications à
+    appliquer ».
+  - Le choix propre du filtre reste dans sa ligne tant qu'il lit une liste : ni la croix de son critère, ni
+    « Tout réinitialiser » ne le reprennent.
+  - Dans un duo, ce qui est choisi sur la carte est gardé dans le panneau du filtre qui le lit, et non en haut.
+- **Vérifié.** Tests unitaires sous PyQt5 et PyQt6 à chaque PR (2054 des deux côtés sur les fichiers touchés et
+  leurs voisins pour la #120). Bancs sous QGIS 3.44 sur `main` fusionné : `check_panel_workflow` (98),
+  `check_layout_editing_gui` (111), `check_panel_inline_edit` (74, avec les étapes nouvelles `s_catalogue` et
+  `s_views`), `check_panel_spatial_filter` (125, avec l'étape nouvelle `s_reads_the_list`, `FM_ONLY=reads`),
+  `check_modules_workflow` (88), `check_agent_chat` (669), `check_panel_cloud` (52). Une revue indépendante pour
+  la #118 et une pour la #120, constats corrigés ou listés dans les PR ; chaque correction de la #120 a un test
+  qui échoue sans elle. L'étape `s_reads_the_list` passe aussi sous QGIS 4.4.0 (11 sur 11). Archive validée sur
+  le lot entier, une fois levé un faux positif du scan venu de la #114 (#121). **Pas vérifié** : QGIS 4.5 (pas
+  d'image) ; un vrai pointeur de souris ; un échange réel avec le modèle pour l'outil de l'agent ; PostGIS et
+  SpatiaLite pour l'étape `s_reads_the_list` ; les corrections des revues n'ont pas eu de seconde revue ; les #115
+  et #116 n'ont pas eu de revue indépendante.
+- **Points connus, laissés.** Le formulaire d'un filtre spatial propose encore son mode, son expression et la case
+  qui filtre aussi la couche source, qui ne sont pas lus tant qu'une liste de sa couche est dans le panneau. Quand
+  la liste ne choisit rien, la ligne dit qu'elle lit la liste, pas que le filtre est sauté. Le résumé donné à l'agent
+  montre le choix propre de la ligne. Un filtre en mode expression (le duo « autour ») lit lui aussi une liste
+  ajoutée sur sa couche dans son panneau. Un choix sur la carte fait pendant la lecture reste après le retrait de
+  la liste. « Liste · Fiche » : une bascule pendant une opération, le focus après la bascule, `other_view` perdu
+  quand le champ du titre change, deux « Résultats » du même choix cachent la bascule, la fenêtre des panneaux non
+  testée. Le détail est dans les #118 et #120.
 
 ### Lot 3 — Menu « Rôle ▸ » et vignettes « Disposition ▸ »
 
@@ -118,8 +182,9 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
   panneaux. Elle en est absente aujourd'hui, et `check_panels_window.py` tient cette absence.
 - **Plan écrit et validé** par Simon le 21/12 au soir : `2026-12-21-lot-6-tableau-de-bord-en-grille.md`, sept PR
   (6a à 6g). Tranché : les outils de carte vont dans l'en-tête du panneau, en tuile ; glisser une tuile ne change
-  pas son panneau ; Relations s'édite par paliers, le premier avec le tiroir. Commencé dans la session du tableau de
-  bord, pendant que le lot 4 se code dans une autre : le 6e attend la fusion du lot 4.
+  pas son panneau ; Relations s'édite par paliers, le premier avec le tiroir. Se code dans la session du tableau de
+  bord (6a fusionné, #117). Le 6e attendait le lot 4, qui est fusionné : il lit le choix d'un filtre spatial par
+  `shared_choice.read` et remet un panneau à zéro par `shared_choice.neutral`.
 
 ### Lot 5 — Widget « Choisir » (Une · Plusieurs)
 
@@ -187,8 +252,10 @@ Petits lots indépendants, à prendre entre deux lots ou quand Simon le demande.
 
 - `check_panel_scroll.py` : un échec sur 74 sous QGIS 3.44 (« alone in its tab, it has the height of the dock and
   no more »), sur un export de `main` d'avant le lot 1 comme après.
-- `check_panel_cut.py` ne rend rien sur le poste WSL de Simon (ni contrôle réussi, ni échec) : à relancer ailleurs
-  ou à réparer.
+- `check_panel_cut.py` et `check_panel_cloud.py` rendent leurs contrôles par le lanceur qui monte le nuage
+  (`bench_cloud_at.sh`, voir « Règles de travail ») ; `check_panel_cut.py` ne rendait rien par l'autre.
+- `check_modules_workflow.py` et `check_agent_chat.py` se lancent par `python3`, pas par `qgis --code` (ils s'y
+  arrêtent sur une demande du trousseau, sans contrôle réussi ni échec) : `bench_py_at.sh`.
 
 ## Règles de travail
 
@@ -206,8 +273,11 @@ Petits lots indépendants, à prendre entre deux lots ou quand Simon le demande.
   <tests…>`. Bancs : `LG=en bash ~/dev/fm-audit-2026-12-18/finish/bench.sh <worktree> <nom> <ltr|4.4.0-trixie>
   <check_…>`, qui prend le verrou commun et copie le worktree à ce moment-là (ne pas y toucher tant qu'un banc
   attend). `bash ~/dev/fm-lots-2026-12-21/bench_at.sh <dépôt> <commit> <nom> <image> <check_…>` joue un banc sur
-  l'export d'un commit, et `BENCH_FROM=<commit>` y pose les bancs d'un autre : le rouge sur `main` d'avant. Pas
-  d'image QGIS 4.5 : `4.4.0-trixie` à la place, `latest` y est une 4.3 ; `release-3_28` y est.
+  l'export d'un commit, et `BENCH_FROM=<commit>` y pose les bancs d'un autre : le rouge sur `main` d'avant. Dans
+  le même dossier, `bench_cloud_at.sh` (mêmes arguments) joue les bancs qui lisent un nuage de points, et
+  `bench_py_at.sh <dépôt> <commit> <nom> <check_…>` ceux écrits pour `python3`. `ENVS="-e FM_ONLY=reads"` passe une
+  variable au banc. Tous prennent le verrou commun eux-mêmes. Pas d'image QGIS 4.5 : `4.4.0-trixie` à la place,
+  `latest` y est une 4.3 ; `release-3_28` y est.
 - **Fusionner au fur et à mesure.** Dès qu'un lot ou une PR est vérifié : `bash scripts/prepare_plugin_zip.sh` puis
   `python3 scripts/publish_qgis.py dist/filter_mate_v*.zip --validate-only` (plus de cinq minutes, en arrière-plan),
   pousser, ouvrir la PR, fusionner dans une commande à part (`gh pr merge N -R … --merge`), sans redemander. Les
