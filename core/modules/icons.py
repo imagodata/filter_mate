@@ -67,6 +67,21 @@ SAME_DRAWING: Dict[str, str] = {
 }
 
 
+def _word(name: str) -> str:
+    stem = name.rsplit(".", 1)[0]
+    return (stem[len("theme_"):] if stem.startswith("theme_") else stem).replace("_black", "")
+
+
+# What the agent calls each icon offered (``parcel``, ``map``): the list goes twice with the tools of the panels
+# (core/agent/tool_catalog.py), so it is kept short, and a word says more than the name of a file.
+WORDS: Dict[str, str] = {_word(name): name for name in OFFERED}
+
+
+def file_name(word: str) -> str:
+    """The file of an icon the agent names by its word; a file name, or anything else, as it is."""
+    return WORDS.get(word, word)
+
+
 def shown_name(name: str) -> str:
     """The name the grid shows for ``name``: itself, or the one offered with the same drawing."""
     return SAME_DRAWING.get(name, name)

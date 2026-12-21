@@ -100,9 +100,9 @@ MAP_TOOLS = frozenset({'identify', 'pipette', 'detector', 'similar', 'object', '
 MODES = frozenset({'sync', 'follow', 'link', 'preview'})
 
 
-def tool_icon(kind: str, key: str, dark: bool = False):
-    """Draw from the requested kind, independently of the kind currently shown on the rail."""
-    from ..styles.mockup_design import render_icon
+def icon_name(kind: str, key: str) -> str:
+    """The drawing of a button of the rail of ``kind`` (``ui/styles/mockup_design.py``). The margin of a panel has
+    those of Zoom, Follow, Identify and More (``ui/widgets/action_margin.py``), held to these by its tests."""
     name = {'sync': 'select', 'follow': 'track', 'pipette': 'class_pipette',
             'object': 'detector', 'link': 'link', 'reset': 'reset_props'}.get(key, key)
     if key == 'identify' and kind == tools.POINT_CLOUD:
@@ -111,7 +111,13 @@ def tool_icon(kind: str, key: str, dark: bool = False):
         name = 'live_preview'
     if key == 'link' and kind == tools.RASTER:
         name = 'zone'
-    return render_icon(name, dark)
+    return name
+
+
+def tool_icon(kind: str, key: str, dark: bool = False):
+    """Draw from the requested kind, independently of the kind currently shown on the rail."""
+    from ..styles.mockup_design import render_icon
+    return render_icon(icon_name(kind, key), dark)
 
 
 def _tr(text: str) -> str:

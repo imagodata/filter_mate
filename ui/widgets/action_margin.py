@@ -1,12 +1,14 @@
 # -*- coding: utf-8 -*-
 """The margin of the upper panel of a duo: what can be done on the map with its choice, as the margin of EXPLORING.
 
-Buttons of actions only (flash, zoom, follow, choose, draw, write to a layer): none turns a widget on, a widget that
+Buttons of actions only (zoom, choose, flash, follow, draw, write to a layer): none turns a widget on, a widget that
 chooses nothing filters nothing. Which of them a panel shows goes by what its layers are (``set_tools``): features are
 flashed and chosen on the map, a raster and a point cloud take the pipette, a cloud the place of its section; and by
-what the user hid of them (right click on a button, ``core/modules/margin_tools.py``). Drawn like the mockup,
-without a background, and in view however far the panel is scrolled: the margin is a child of the page, put beside
-what the page shows; ``room`` keeps its place in the layout.
+what the user hid of them (More at the foot, or a right click on a button, ``core/modules/margin_tools.py``). The
+first four stand where those of EXPLORING do for a vector layer, Zoom and Follow drawn as there, so that going from
+the EXPLORING tab to a panel moves none of them (asked on 21/12/2026). Drawn like the mockup, without a background,
+and in view however far the panel is scrolled: the margin is a child of the page, put beside what the page shows;
+``room`` keeps its place in the layout.
 """
 from __future__ import annotations
 
@@ -15,13 +17,15 @@ from typing import Any, Dict, Iterable, Optional, Tuple
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSize, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import QAbstractScrollArea, QPushButton, QVBoxLayout, QWidget
 
-FLASH, ZOOM, FOLLOW, PICK, DROP, OBJECT, ALIKE, ZONE, CUT, LAYER = (
-    "flash", "zoom", "follow", "pick", "drop", "object", "alike", "zone", "cut", "layer")
-# In the order they stand in: Flash first, as Identify in the margin of EXPLORING
-ICONS = {FLASH: "identify", ZOOM: "zoom_choice", FOLLOW: "follow", PICK: "pick", DROP: "drop",
-         OBJECT: "outline_object", ALIKE: "find_alike", ZONE: "draw_zone", CUT: "cut_place", LAYER: "layer_add"}
+FLASH, ZOOM, FOLLOW, PICK, DROP, OBJECT, ALIKE, ZONE, CUT, LAYER, MORE = (
+    "flash", "zoom", "follow", "pick", "drop", "object", "alike", "zone", "cut", "layer", "more")
+# In the order they stand in, that of ``core/modules/margin_tools.py``: Zoom, Choose where EXPLORING has Select, Flash
+# where it has Identify, Follow; then those of the panels alone, and More at the foot as on its rail. Zoom, Flash and
+# Follow are drawn as on that rail, More as in its menus (``exploring_tool_choice.icon_name``).
+ICONS = {ZOOM: "zoom", PICK: "pick", FLASH: "identify", FOLLOW: "track", DROP: "drop", OBJECT: "outline_object",
+         ALIKE: "find_alike", ZONE: "draw_zone", CUT: "cut_place", LAYER: "layer_add", MORE: "more"}
 HELD = (FOLLOW, PICK, DROP, OBJECT, ZONE, CUT)  # those that stay pressed
-FEATURES = (FLASH, ZOOM, FOLLOW, PICK, ZONE, LAYER)  # of a panel that reads layers with features, or none yet
+FEATURES = (ZOOM, PICK, FLASH, FOLLOW, ZONE, LAYER)  # of a panel that reads layers with features, or none yet
 BUTTON, GAP, ICON = 32, 2, 18
 
 
@@ -56,7 +60,11 @@ class ActionMargin(QWidget):
             button.setCheckable(name in HELD)
             button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
-            button.clicked.connect(lambda checked=False, action=name: self.asked.emit(action, bool(checked)))
+            if name == MORE:  # no action on the map: the menu of the margin, under it as that of More of EXPLORING
+                button.clicked.connect(lambda _checked=False, at=button: self.menu_asked.emit(
+                    MORE, at.mapToGlobal(at.rect().bottomLeft())))
+            else:
+                button.clicked.connect(lambda checked=False, action=name: self.asked.emit(action, bool(checked)))
             button.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             button.customContextMenuRequested.connect(
                 lambda place, action=name, at=button: self.menu_asked.emit(action, at.mapToGlobal(place)))
@@ -79,15 +87,16 @@ class ActionMargin(QWidget):
         return self._names or ()
 
     def set_tools(self, names: Iterable[str]) -> None:
-        """The buttons this panel shows, in the order of the margin; the others take no place."""
+        """The buttons this panel shows, in the order of the margin; the others take no place. More is under them
+        whatever they are: it is where the user brings one back."""
         wanted = tuple(names)
-        names = tuple(name for name in ICONS if name in wanted)
+        names = tuple(name for name in ICONS if name in wanted and name != MORE)
         if names == self._names:
             return
         self._names = names
         for name, button in self.buttons.items():
-            button.setVisible(name in names)
-        height = len(names) * BUTTON + max(0, len(names) - 1) * GAP
+            button.setVisible(name in names or name == MORE)
+        height = (len(names) + 1) * BUTTON + len(names) * GAP
         self.setFixedSize(BUTTON, height)
         self.room.setMinimumHeight(height)
         self.place()

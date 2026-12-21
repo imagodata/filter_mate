@@ -23,19 +23,21 @@ vérifies dans un vrai QGIS, tu le fusionnes, tu rends compte.
 3. Les notes de mémoire du projet (chargées à chaque session) : audit des panneaux du 21/12, journaux du 21/12,
    banc QGIS de la machine, dépôt privé, fusion au fur et à mesure, validation de l'archive.
 
-## État au 21/12/2026 au soir (`main` du dépôt privé)
+## État au 21/12/2026 en fin de soirée (`main` du dépôt privé)
 
 Fait et fusionné :
 
 - Rapport d'audit (#78) et son lot 1, huit défauts graves (#81, #82, #85, #86).
-- Proposition (#79) et ses décisions (#89). **Rien n'en est codé.**
+- Proposition (#79) et ses décisions (#89). **Son lot 1 est codé (#99) ; les lots 2 à 6 ne le sont pas.**
 - Journaux : `propose_panels` (#80), traces des refus PostgreSQL (#83), couche PostgreSQL mal enregistrée et faux
   « OGR (fallback) » (#91, #92), couleur de sélection (#88), tâche des couches hors du fil principal (#94).
 - Clic sur une barre puis Filtrer sans effet quand deux relations joignent les deux mêmes couches (#95, test de
   suite #96) : les liens d'un même couple de couches sont maintenant une seule relation, suivie par l'un ou l'autre.
+- Lot 1 de la proposition, la marge d'un panneau rangée comme celle d'EXPLORING (#99). Aucune chaîne nouvelle, aucun
+  format changé ; ce qui a été tranché, vérifié et laissé est dans la section du lot 1.
 
-Simon n'a **pas encore dit de commencer** le premier lot de la proposition : sa demande de ce prompt vaut
-préparation, pas départ. Demande-lui le feu vert en ouvrant la session, sauf s'il te donne le lot dans son message.
+Le 21/12 au soir, Simon a demandé de reprendre le développement : le lot 1 est fait. **Le lot suivant est le lot 2.**
+Demande-lui le feu vert en ouvrant la session, sauf s'il te donne le lot dans son message.
 
 ## Les lots, dans l'ordre décidé par Simon : 1, 2, 4, 3, 6, 5
 
@@ -43,18 +45,26 @@ Pour chaque lot : test qui échoue d'abord, code, contrôle dans un banc de `tes
 export de `main`, vert avec le lot), QGIS LTR et QGIS 4.5, entrée de CHANGELOG, fusion. Un lot trop gros se coupe en
 plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
 
-### Lot 1 — Marge de boutons alignée sur EXPLORING
+### Lot 1 — Marge de boutons alignée sur EXPLORING — fait (#99)
 
-- **But.** Un panneau « Explorer » porte la marge d'EXPLORING : mêmes quatre premiers boutons aux mêmes rangs (Zoom,
-  Choisir sur la carte, Identifier ou Clignoter, Suivre), mêmes icônes et mêmes mots, bouton ⋯ au pied ; les boutons
-  propres aux panneaux (Zone, Écrire dans une couche) viennent après. Axe B du rapport, § 1 de la proposition.
-- **Où.** `core/modules/margin_tools.py` (boutons d'un panneau), `core/domain/exploring_tools.py` (ceux
-  d'EXPLORING), `ui/widgets/module_tab.py` (règle d'affichage de la marge), `ui/controllers/panel_actions.py`.
-- **À demander à Simon avant de coder** (non tranché) : le bouton « Sélection » d'EXPLORING est-il absent d'un
-  panneau, ou remplacé par « Choisir sur la carte » au même rang ? La marge existe-t-elle dans un bloc de la fenêtre
-  des panneaux (aujourd'hui absente, et tenue par `check_panels_window.py`) ?
-- **Vérifier.** `check_panel_tabs.py`, `check_panels_window.py`, `check_window_actions.py` ; un contrôle nouveau qui
-  compare l'ordre et les icônes des deux marges. Chaîne visible changée : 34 catalogues (skill `i18n-pipeline`).
+- **Fait.** Dans un panneau d'entités, la marge se range Zoom, Choisir sur la carte, Clignoter, Suivre (les rangs de
+  Zoom, Sélection, Identifier, Suivre dans EXPLORING), puis Zone et Écrire dans une couche, et ⋯ au pied, qui ouvre
+  le choix des boutons comme le clic droit. Zoom, Clignoter et Suivre portent les dessins d'EXPLORING ; Zoom et
+  Suivre disent ses mots dans un panneau qui ne lit que des entités. Les marges d'un raster et d'un nuage gardent
+  leur ordre et gagnent ⋯. Aucune chaîne nouvelle, aucun format changé (`margin` du projet, `MARGIN_TOOLS` de la
+  configuration). La règle d'affichage de la marge (`ui/widgets/module_tab.py`) n'a pas bougé : c'est le lot 2.
+- **Tranché par Simon le 21/12.** Au rang 2, « Choisir sur la carte » tient la place de « Sélection ». Pas de marge
+  dans un bloc de la fenêtre des panneaux dans ce lot : à trancher avec la grille du lot 6.
+- **Vérifié.** Tests unitaires sous PyQt5 et PyQt6 ; `check_panel_tabs.py` sous QGIS LTR (3.44), rouge sur un export
+  de `main` d'avant, vert avec le lot, avec sept contrôles nouveaux qui comparent les deux marges (rangs, dessins,
+  mots, menu de ⋯) ; `check_panels_window.py` sous QGIS LTR ; archive validée. Les autres bancs voisins et QGIS 4.4
+  sont en commentaire de la #99. **Pas vérifié** : QGIS 3.28 ; un vrai pointeur de souris.
+- **Points connus, laissés.** La marge d'un panneau d'entités est plus haute d'un bouton (236 px contre 202). Les
+  rangs ne coïncident qu'avec la marge d'EXPLORING par défaut : un bouton masqué ou ajouté dans EXPLORING décale les
+  deux. ⋯ n'est pas dessiné au pixel près comme celui d'EXPLORING, et son menu n'en a pas la bulle. Dans un duo
+  mixte (entités et raster), les sous-menus par type de couche nomment Zoom et Suivre chacun à sa façon. Le menu
+  d'une session de mise en page dit encore « Follow the choice ». Non vérifié : un clic sur ⋯ pendant que son menu
+  est ouvert le rouvre peut-être.
 
 ### Lot 2 — Rôles déduits (Explorer · Filtrer · Lire)
 
@@ -97,6 +107,8 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
   formulaire d'un widget s'ouvre dans un tiroir à droite. Ensuite seulement : édition depuis la vue Relations.
 - **Où.** La fenêtre des panneaux (`tests/unit/ui/widgets/test_panels_window_qt.py` en donne les entrées),
   `ui/layout/relations_view.py`. Un plan écrit (`docs/superpowers/plans/`) avant le code : c'est le plus gros lot.
+- **À trancher ici** (reporté du lot 1 par Simon le 21/12) : la marge de boutons dans un bloc de la fenêtre des
+  panneaux. Elle en est absente aujourd'hui, et `check_panels_window.py` tient cette absence.
 
 ### Lot 5 — Widget « Choisir » (Une · Plusieurs)
 
@@ -151,6 +163,10 @@ Petits lots indépendants, à prendre entre deux lots ou quand Simon le demande.
   fichiers passent quand on les lance seuls sur `main` : des tests qui dépendent de l'ordre. La comparaison de la
   suite entière avec l'état d'avant #91 n'a pas abouti (plus de 55 minutes sur la machine chargée). À refaire en
   gardant la liste, puis isoler le test qui pollue les autres.
+- Même cause sans doute pour quatre échecs vus le 21/12 avec `-n 4` sur `tests/unit/ui`, `tests/unit/core/modules`,
+  `tests/unit/core/domain` et `tests/unit/adapters/modules` : deux dans `tests/unit/ui/widgets/test_duo_edit_qt.py`,
+  deux dans `tests/unit/ui/widgets/test_panel_inline_edit_qt.py`. Les mêmes quatre sur un export de `main` d'avant
+  #99, avec la même commande ; les deux fichiers passent quand on les lance seuls.
 
 ## Règles de travail
 
@@ -163,6 +179,11 @@ Petits lots indépendants, à prendre entre deux lots ou quand Simon le demande.
   sans écran (skill `qgis-headless-bench`, images `qgis/qgis:ltr` et `latest`). Une seule QGIS lourde à la fois sur
   cette machine ; un banc en échec sous charge se rejoue seul, et se compare à un export de `main` avant d'accuser
   le changement. Ne jamais lancer ni fermer le QGIS de Simon.
+- **Sur le poste WSL de Simon** (là où le lot 1 a été fait). Les notes de mémoire et les skills cités ici n'y sont
+  pas tous. Pas de `pytest` nu (la mémoire sature) : `bash ~/dev/fm-audit-2026-12-18/finish/ut.sh <worktree> <5|6>
+  <tests…>`. Bancs : `LG=en bash ~/dev/fm-audit-2026-12-18/finish/bench.sh <worktree> <nom> <ltr|4.4.0-trixie>
+  <check_…>`, qui prend le verrou commun et copie le worktree à ce moment-là (ne pas y toucher tant qu'un banc
+  attend). Pas d'image QGIS 4.5 : `4.4.0-trixie` à la place, `latest` y est une 4.3.
 - **Fusionner au fur et à mesure.** Dès qu'un lot ou une PR est vérifié : `bash scripts/prepare_plugin_zip.sh` puis
   `python3 scripts/publish_qgis.py dist/filter_mate_v*.zip --validate-only` (plus de cinq minutes, en arrière-plan),
   pousser, ouvrir la PR, fusionner dans une commande à part (`gh pr merge N -R … --merge`), sans redemander. Les

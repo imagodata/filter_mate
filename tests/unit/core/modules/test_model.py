@@ -257,6 +257,8 @@ def test_the_icons_offered_are_eight_by_theme_and_no_icon_of_a_saved_project_is_
         zip zoom zoom_alt1""".split()
     assert len(before) == 45 and {name + ".png" for name in before} <= set(model.ICONS)
     assert set(library.SAME_DRAWING) <= set(library.KEPT) and set(library.SAME_DRAWING.values()) <= set(library.OFFERED)
+    assert len(library.WORDS) == 80 and library.file_name("parcel") == "theme_parcel.svg"
+    assert library.file_name("map") == "map_black.png" and library.file_name("zip.png") == "zip.png"
     kept = model.make_module([], "Zones", "bottom", "old.png")
     assert kept["icon"] == "old.png" and library.shown_name("old.png") == "old.png"
 
