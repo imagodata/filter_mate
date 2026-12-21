@@ -924,6 +924,23 @@ def test_the_chain_closed_on_two_panels_makes_them_a_duo(dock, linking):
     assert dock.shown() == (A, D)
 
 
+def test_the_chain_links_no_filtering_under_a_panel_that_filters_by_itself(dock, linking):
+    """core/modules/roles.py: FILTERING there would be a second filter under the first, and take the Filter button.
+    The link was written and never held: the chain offered it again at each click."""
+    dock.sections.set_duos({}, own=[A])
+    dock.open(A)
+    assert dock.shown() == (A, "filtering")  # the halves are chosen separately: the user may still put it there
+    assert dock.view.explorer() == "", "the bar is the one of the panel: FILTERING there is as under EXPLORING"
+    assert dock.view.to_link() is None and "FILTERING" not in dock.view.chain.toolTip()
+    dock.view.pull(False)  # as the chain does once clicked
+    dock.settle()
+    assert linking.asked == [] and not dock.view.apart
+    assert dock.shown() == (A, None), "the chain closed, the panel opens alone"
+    dock.sections.set_duos({}, explorers=[A])  # no layer ticked any more: the link the project keeps holds again
+    dock.open(A)
+    assert dock.shown() == (A, "filtering") and dock.view.explorer() == A
+
+
 def test_the_chain_closed_on_a_panel_above_filtering_puts_it_in_the_place_of_exploring(dock, linking):
     dock.open(A)
     assert dock.shown() == (A, "filtering") and "“FILTERING”" in dock.view.chain.toolTip()

@@ -4,6 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A panel that filters other layers by itself no longer opens with FILTERING under it. Above FILTERING, a panel whose
+  spatial filter had layers ticked showed two filters one under the other, and the Filter button ran FILTERING: the
+  layers ticked in the panel were never filtered. Such a panel now opens alone, on the whole height, with its margin of
+  buttons, and Filter runs its widgets. It happens as soon as a layer is ticked (once the session is over, when the
+  layout is being edited), and FILTERING comes back under the panel, on the layer the panel reads, when the last one
+  is unticked: the link is kept in the project, whose format does not change. Another panel opened below stays
+  there. The menu of the panel no longer offers FILTERING while it filters by itself, nor does the chain of the
+  splitter; with the two halves of the dock chosen separately, FILTERING may still be put under such a panel by hand,
+  and the Filter button stays the one of the panel.
 - The icons a panel or a widget can take are 80, by theme: filter and choose, layers, figures, map, territory, water and
   nature, travel, networks, places and follow-up. 48 are new, 15 were already drawn in the plugin and never offered.
   The grid showed 39 cells, five of them twice the same drawing and eleven still old pictures of another style, with the

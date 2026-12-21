@@ -181,15 +181,16 @@ class DuoView(QObject):
 
     def to_link(self) -> Optional[Tuple[str, str]]:
         """The panels that show above and below, when the chain can make them a duo: a panel of widgets above another
-        one, or above FILTERING (it stands in the place of EXPLORING). None with one half alone, under AGENT, and for
-        EXPLORING, which goes with FILTERING whatever shows under it."""
+        one, or above FILTERING (it stands in the place of EXPLORING). None with one half alone, under AGENT, for
+        EXPLORING, which goes with FILTERING whatever shows under it, and for FILTERING under a panel that filters by
+        itself (core/modules/roles.py): written, that link would not hold, and the chain would offer it again."""
         editor = getattr(self._sections._dock, "_fm_layout_editor", None)
         if not self.on or (editor is not None and editor.editing):
             return None  # a session of the layout puts the panels back as they were when it is given up: no duo then
         top, bottom = self._open_keys()
         custom = self._sections._is_custom
         if top and bottom and custom(top) and (custom(bottom) or bottom == FILTERING):
-            return top, bottom
+            return None if bottom == FILTERING and top in self._sections._own else (top, bottom)
         return None
 
     def _is_duo(self, pair: Tuple[str, str]) -> bool:
@@ -316,9 +317,11 @@ class DuoView(QObject):
     def explorer(self) -> str:
         """The custom panel in the place of EXPLORING, above FILTERING; "" without one. What is chosen in it selects,
         and the bar serves FILTERING, which filters from that selection. With FILTERING folded, the panel filters by
-        itself."""
+        itself. So does a panel whose spatial filter has layers ticked, though FILTERING shows under it (put there by
+        hand with the halves chosen separately, or left there by a layout session): the bar is its own, and FILTERING
+        there is as it is under EXPLORING (core/modules/roles.py; review of 21/12/2026)."""
         above = self._above_filtering()
-        return above if self._sections._is_custom(above) else ""
+        return above if self._sections._is_custom(above) and above not in self._sections._own else ""
 
     def _above_filtering(self) -> str:
         """What stands above FILTERING while it shows below: a custom panel or EXPLORING; "" when it does not."""
