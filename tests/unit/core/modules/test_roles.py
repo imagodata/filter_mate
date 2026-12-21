@@ -93,3 +93,39 @@ def test_the_project_is_read_and_written_as_before():
     written = model.dumps(made)
     roles.explorers(made), roles.own(made), roles.role(made[0])
     assert model.dumps(made) == written and "role" not in written
+
+
+# --- the margin of buttons of a duo: in the half that explores, never in both -----------------------------------------
+
+def halves(upper, lower):
+    return panel(*upper, name="m1"), panel(*lower, place="bottom", duo="m1", name="m2")
+
+
+@pytest.mark.parametrize("upper, lower, holder", [
+    ((row("pick"),), (row("spatial", targets=TARGETS),), "m1"),  # the duo of the table: explores above, filters below
+    ((row("stat"),), (row("pick"),), "m2"),  # figures above the list that chooses
+    ((row("results"), row("map_choice")), (row("range"),), "m2"),  # what was chosen on the map is no widget
+    ((row("spatial", targets=TARGETS),), (row("range"),), "m1"),  # beside the list of features of the spatial filter
+    ((row("spatial", targets=[]),), (row("range"),), "m1"),  # ticking its layers does not move the margin
+    ((row("stat"),), (row("cross", targets=TARGETS),), "m2"),
+    ((row("pick"),), (row("chart"),), "m1"),  # both choose: above, as before
+    ((row("stat"),), (row("results"),), "m1"),  # neither does: above, as before
+    ((row("stat"),), (row("spatial", targets=TARGETS),), "m2"),  # figures above the spatial filter and its list
+    ((), (row("stat"),), "m1"),
+])
+def test_the_margin_of_a_duo_stands_in_the_half_that_explores(upper, lower, holder):
+    assert roles.margin(*halves(upper, lower)) == holder
+
+
+def test_features_are_chosen_in_a_spatial_filter_whether_its_layers_are_ticked_or_not():
+    """« Choose on the map » writes in its list of features: the margin stays beside it (review of 21/12/2026)."""
+    for targets in ([], TARGETS):
+        assert roles.picks(panel(row("spatial", targets=targets)))
+    assert roles.picks(panel(row("stat"), row("chart")))
+    assert not roles.picks(panel(row("stat"), row("results"), row("map_choice"), row("map_zone")))
+    assert not roles.picks(panel())
+
+
+def test_a_panel_that_chooses_and_filters_keeps_the_margin_above_a_panel_that_chooses():
+    upper, lower = halves((row("pick"), row("spatial", targets=TARGETS)), (row("range"),))
+    assert roles.role(upper) == roles.FILTER and roles.margin(upper, lower) == "m1"

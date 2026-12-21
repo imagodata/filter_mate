@@ -40,7 +40,7 @@ from ...adapters.modules import (
     cloud_cuts, layer_filter, margin_defaults, raster_choice, raster_object, raster_rows, store,
 )
 from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer
-from ...core.modules import clicked_object, map_drop, map_zone, margin_tools, model, raster_filter
+from ...core.modules import clicked_object, map_drop, map_zone, margin_tools, model, raster_filter, roles
 from ...core.modules.clicked_object import CLICKED_OBJECT, COLOUR
 from ...core.modules import similar_objects
 from ...core.modules.similar_objects import SIMILAR_OBJECTS
@@ -204,6 +204,59 @@ class PanelActions(QObject):
         # Its buttons are those of its layers as soon as it shows, not at the next turn of the status
         tab.actions.shown.connect(lambda page=tab: QTimer.singleShot(0, lambda: self._say_one(page)))
 
+    def holder(self, module_id: str, modules: Optional[List[Any]] = None, mates: Any = None) -> Optional[str]:
+        """The panel in which the margin of buttons stands for ``module_id``: in a duo, the half in which features are
+        chosen (``roles.margin``), never both; alone, itself when it is an upper panel. None for a lower panel alone.
+
+        The lower half folded, or shown in the zones of the panels window, the margin stays in view: above, as before
+        the roles (review of 21/12/2026).
+
+        Args:
+            mates: What ``DuoActions.mates(modules)`` said, for a caller that asks for every panel.
+        """
+        panels = self._panels
+        modules = panels.modules() if modules is None else modules
+        held = {module["id"]: module for module in modules}
+        names = panels._duos.duo(module_id, modules, mates)
+        if len(names) == 2 and all(name in held for name in names):
+            wanted = roles.margin(held[names[0]], held[names[1]])
+            upper, lower = panels.tab(names[0]), panels.tab(names[1])
+            if (wanted == names[1] and upper is not None and lower is not None and upper.margin_room()
+                    and not lower.margin_room()):
+                return names[0]
+            return wanted
+        return module_id if held.get(module_id, {}).get("place") == "top" else None
+
+    def place(self, modules: Optional[List[Any]] = None) -> None:
+        """Each panel is told whether the margin stands in it (``holder``): the panels changed, those that work
+        together, or what shows. A tool held from a margin that leaves goes with it to the other half of the duo,
+        whose button shows it and puts it away; with no margin left, it is put away."""
+        panels = self._panels
+        modules = panels.modules() if modules is None else modules
+        mates = panels._duos.mates(modules)
+        for module in modules:
+            tab = panels.tab(module["id"])
+            if tab is None:
+                continue
+            holder = self.holder(module["id"], modules, mates)
+            was, here = tab.holds_margin(), holder == module["id"]
+            tab.set_margin(here)
+            if was and not here and self._tool is not None and self._tool[0] == module["id"]:
+                if holder is None:
+                    self.release()
+                else:
+                    self._tool = (holder,) + tuple(self._tool[1:])
+
+    def _own(self, module_id: str, modules: Optional[List[Any]] = None) -> dict:
+        """The buttons the user chose for the margin of the duo of ``module_id``: those kept with its panel, else with
+        the other half, where the margin stood when they were chosen (a project of before the roles, a widget that
+        chooses added or taken away since)."""
+        panels = self._panels
+        modules = panels.modules() if modules is None else modules
+        held = {module["id"]: module for module in modules}
+        names = [module_id] + [name for name in panels._duos.duo(module_id, modules) if name != module_id]
+        return next((dict(held[name]["margin"]) for name in names if held.get(name, {}).get("margin")), {})
+
     def _say_one(self, tab: Any) -> None:
         panels = self._panels
         try:
@@ -309,8 +362,10 @@ class PanelActions(QObject):
     # --- what the buttons say -----------------------------------------------------------
 
     def refresh(self) -> None:
-        """The margins in view say what they would do now."""
+        """The margins in view say what they would do now, each where it stands (``place``: a half folded or shown
+        again since)."""
         panels, zones, objects = self._panels, [], []
+        self.place()
         self._drop_copy()
         for module in panels.modules():
             tab = panels.tab(module["id"])
@@ -452,7 +507,7 @@ class PanelActions(QObject):
         kinds = self._kinds(shown, layers, held_pictures)
         alone = kinds == (margin_tools.FEATURES,)  # what is chosen is features: Zoom and Follow as in EXPLORING
         margin.set_tools(margin_tools.shown(self._tools(shown, layers, cut, held_pictures, bool(alike)), kinds,
-                                            module.get("margin"), self._kind_choices()))
+                                            self._own(module["id"]), self._kind_choices()))
         layer, picked = self._layer(layers), self._picked(layers)
         held = self._tool is not None and self._tool[0] == module["id"] and self._is_on()
         name = layer.name() if layer is not None else ""
@@ -662,9 +717,8 @@ class PanelActions(QObject):
     def _buttons_entries(self, module_id: str, tab: Any, menu: QMenu) -> None:
         """A button the margin shows is ticked; the last one shown cannot be unticked: the margin is where this menu
         is opened."""
-        module = next((item for item in self._panels.modules() if item["id"] == module_id), {})
         available, kinds = self._available(module_id)
-        own, choices = module.get("margin", {}), self._kind_choices()
+        own, choices = self._own(module_id), self._kind_choices()
         visible = margin_tools.shown(available, kinds, own, choices)
         alone = kinds == (margin_tools.FEATURES,)
         mine = menu.addMenu(_tr("Buttons of this panel"))
@@ -708,7 +762,12 @@ class PanelActions(QObject):
         if module is None:
             return
         try:
-            choice = margin_tools.toggled(module.get("margin"), name, on) if name else {}
+            # Kept with the panel that holds the margin, and with it alone: the choice of the other half, which it
+            # showed until now, would come back once this one is as that of its kinds of layers
+            choice = margin_tools.toggled(self._own(module_id, modules), name, on) if name else {}
+            for other in panels._duos.duo(module_id, modules):
+                if other != module_id and next(item for item in modules if item["id"] == other).get("margin"):
+                    modules = model.changed_module(modules, other, margin={})
             panels.save(model.changed_module(modules, module_id, margin=choice))
         except (model.ModuleError, margin_tools.MarginError, RuntimeError) as exc:
             panels.tab(module_id).set_status(str(exc), True)
@@ -1481,13 +1540,12 @@ class PanelActions(QObject):
 
     def _chooser(self, module_id: str, layer: QgsVectorLayer) -> str:
         """The panel of the duo of ``module_id`` that holds the choice on the map of ``layer``: the one that has one,
-        else the upper one, where the tools of the margin make theirs (``_kept``): never two in a duo."""
-        tabs = self._tabs(module_id)
-        for tab in tabs:
+        else the one in which the margin stands (``holder``), where its tools make theirs (``_kept``): never two in
+        a duo, though the margin went from a half to the other meanwhile."""
+        for tab in self._tabs(module_id):
             if any(row.get("kind") == MAP_CHOICE and row.get("layer_id") == layer.id() for row in tab.choices()):
                 return tab.module_id()
-        places = {module["id"]: module.get("place") for module in self._panels.modules()}
-        return next((tab.module_id() for tab in tabs if places.get(tab.module_id()) == "top"), module_id)
+        return self.holder(module_id) or module_id
 
     def _unfiltered(self, layer: QgsVectorLayer) -> QgsVectorLayer:
         """Where « Keep nearby » reads ``layer``: the layer, or a copy of it under the filter it had before the panels
@@ -1747,7 +1805,9 @@ class PanelActions(QObject):
         return "", None
 
     def _kept(self, module_id: str, layer: QgsVectorLayer) -> Tuple[str, Any]:
-        """The choice on the map the panel keeps for ``layer``, a new one without features when it has none."""
+        """The choice on the map the duo of ``module_id`` keeps for ``layer``, with its panel (``_chooser``); a new
+        one without features when it has none."""
+        module_id = self._chooser(module_id, layer)
         tab = self._panels.tab(module_id)
         for row in tab.choices():
             if row.get("kind") == MAP_CHOICE and row.get("layer_id") == layer.id():

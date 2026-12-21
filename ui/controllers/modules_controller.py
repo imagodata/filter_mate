@@ -390,10 +390,12 @@ class ModulesController(QObject):
         halves of the dock chosen separately."""
         if not self._closed and not self._loading:
             self._driver.set_mates(self._duos.mates())
+            self._margin.place()
 
     def section_opened(self, key):
         if self._closed or self._loading:
             return
+        self._margin.place()  # a half folded or shown again: the margin of a duo stays in view
         self._follower.look()
         if isinstance(key, str) and key.startswith("module_") and key[7:] in self._tabs:
             if self._in_window(key):
@@ -815,6 +817,7 @@ class ModulesController(QObject):
             self._rendered[module_id] = model._copy(module)
         sections.set_duos(pairs, explorers, own=own)  # each chip names the other panel, under the titles of now
         self._driver.set_mates(self._duos.mates(modules))
+        self._margin.place(modules)  # in a duo, in the half that explores: never in both (core/modules/roles.py)
         self._order(modules)
         self._say_splits(modules)
         self.update_actions()
