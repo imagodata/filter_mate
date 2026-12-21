@@ -109,6 +109,14 @@ def _postgres_connection_lost(layer, errors_before: int) -> bool:
     return postgres_connection_lost(layer, errors_before)
 
 
+def _provider_said(layer, errors_before: int) -> str:
+    try:
+        from ...adapters.qgis.subset_failure_reason import provider_said
+    except ImportError:
+        return ""
+    return provider_said(layer, errors_before)
+
+
 # 2026-11-18: a GeoPackage (or a SQLite file) read by GDAL accepts a subset its SQL cannot run, a function it does
 # not have for instance: setSubsetString returns True, the provider keeps no error, the layer then reads no
 # feature and the filter was reported as a success (measured in QGIS 3.22, 3.44 and 4.3). The former text
@@ -508,8 +516,11 @@ def safe_set_subset_string(layer, subset_expression: str) -> bool:
                 )
 
             if not result and connection_lost:
+                # What the provider said to be read so: the same words came while the server answered (21/12/2026)
+                said = _provider_said(layer, errors_before)
                 logger.warning(f"setSubsetString returned False for layer {layer.name()}: connection to the "
-                               "PostgreSQL server lost (no retry, count or probe)")
+                               "PostgreSQL server lost (no retry, count or probe)"
+                               + (f"; the provider said: {said}" if said else ""))
             elif not result:
                 logger.warning(f"setSubsetString returned False for layer {layer.name()}")
                 # Additional diagnostics for failure

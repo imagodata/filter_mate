@@ -56,9 +56,19 @@ def read(layer: Any) -> str:
 
 
 def put(layer: Any, text: str) -> bool:
-    """Write ``text`` as the filter of ``layer``; False when the layer keeps the one it had."""
+    """Write ``text`` as the filter of ``layer``; False when the layer keeps the one it had.
+
+    A refusal is in the log, with what the provider said: a panel only says « The filter was refused by … », and on
+    21/12/2026 nothing told why sixteen PostgreSQL layers had refused theirs."""
     if not is_raster_layer(layer):
-        return bool(layer.setSubsetString(text))
+        from ..qgis.subset_failure_reason import provider_error_count, provider_said
+        before = provider_error_count(layer)
+        done = bool(layer.setSubsetString(text))
+        if not done:
+            said = provider_said(layer, before)
+            logger.warning("The filter of a panel was refused by %s%s", layer.name(),
+                           f"; the provider said: {said}" if said else "")
+        return done
     from ..qgis.coverage_layers.raster_adapter import clear_selection_preview
     from ..qgis.coverage_layers.snapshots import base_snapshot, registry, restore_snapshot, take_snapshot
     from ..qgis.coverage_layers.source_jobs import RasterSourceJob
