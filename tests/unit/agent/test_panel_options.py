@@ -149,7 +149,10 @@ def test_the_tools_of_the_panels_come_with_their_skill():
     from core.agent.skills import SKILLS
     from core.agent.tool_catalog import chat_tools
     held = bringing(chat_tools(), SKILLS.values())
-    assert all(held.get(name) == ["panels"] for name in PANEL_TOOLS), {name: held.get(name) for name in PANEL_TOOLS}
+    expected = {name: ["panels"] for name in PANEL_TOOLS}
+    # The skill modules brings it too: the agent prepares FILTERING under the panel it makes above it (2026-12-19)
+    expected["set_layer_options"] = ["modules", "panels"]
+    assert {name: held.get(name) for name in PANEL_TOOLS} == expected
 
 
 def test_the_bench_simulates_the_tools_of_the_panels():
