@@ -22435,6 +22435,16 @@ Es stammt von {1}, wird anhand seiner SHA-256-Prüfsumme geprüft und kommt in I
     </message>
     <message>
         <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Grid</source>
+        <translation>Raster</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Every widget of the panels a tile, on one page</source>
+        <translation>Jedes Widget der Bedienfelder als Kachel, auf einer Seite</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
         <source>Every widget by what it does: the figures at the top, what chooses at the left, what shows in tiles</source>
         <translation>Jedes Widget nach seiner Aufgabe: die Kennzahlen oben, die Auswahl links, die Anzeigen in Kacheln</translation>
     </message>

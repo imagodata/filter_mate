@@ -1,10 +1,11 @@
 """The panels window: custom panels side by side in a window of their own, for another screen.
 
-Plain rules, no Qt (ui/layout/panels_window.py shows the window, ui/layout/panels_zones.py its zones,
+Plain rules, no Qt (ui/layout/panels_window.py shows the window, ui/layout/panels_board.py its page,
 ui/layout/section_panels.py moves the panels): which panels make one block (a duo, under one title), how wide each
-block is, where the window opens, in zones where each widget of a panel goes in its half of the block, and where the
-map of the project goes when the user shows it. What it holds is kept with the layout of the project, under
-``window`` (core/modules/panel_layout.py checks it).
+block is, where the window opens, in which order the widgets of a panel are read (the figures, what chooses, what
+shows: the zones of before, that the page keeps as its order), and where the map of the project goes among the blocks
+when the user shows it. The page itself is core/modules/window_grid.py. What the window holds is kept with the
+layout of the project, under ``window`` (core/modules/panel_layout.py checks it).
 """
 from __future__ import annotations
 
@@ -19,11 +20,13 @@ MIN_WIDTH = 480  # the window opened the first time, with one panel
 HEIGHT_SHARE = 0.8  # of the height of its screen, the first time
 WIDTH_SHARE = 0.9  # at most, of the width of its screen, the first time
 
-# Two ways to show a block: its panels as in the dock (columns), or every widget of its panels by what it does
-# (zones): in each half, the figures first, then what chooses, then what shows, in tiles.
-COLUMNS, ZONES = "columns", "zones"
-LAYOUTS = (COLUMNS, ZONES)
-ZONES_FROM = 700  # narrower than this, the window shows its columns
+# Two ways to show the panels of the window: side by side as in the dock (columns), or every widget of theirs a
+# tile on one page of twelve columns (grid: core/modules/window_grid.py). The grid took the place of the zones (in
+# each half of a block, the figures first, then what chooses, then what shows): a project that kept zones opens on
+# the grid, its widgets in the order of the zones (``half_rows``) and its tiles of the sizes set there.
+COLUMNS, ZONES, GRID = "columns", "zones", "grid"
+LAYOUTS = (COLUMNS, GRID)
+ZONES_FROM = 700  # narrower than this, the page of the window is one column (the zones gave way to the columns)
 FIGURES, RAIL, TILES = "figures", "rail", "tiles"  # RAIL: what chooses (in a rail at the left before the blocks)
 TILE_WIDTH = 280  # the narrowest a tile is
 FIGURE_WIDTH = 200  # the width of a figure, about: a row of cards, as many as fit
@@ -50,10 +53,8 @@ MAP = "map"
 # a chart, a card or a list of results wider than a list to choose in, or as the user set it.
 TOP, BOTTOM = "top", "bottom"
 BLOCK_LEAST = 300  # the narrowest width a block asks (short of room, it gives way down to what it needs)
-# A width the user sets. In columns a block goes down to what its widgets need, the narrowest a panel of the dock is;
-# in zones never under a tile whole (``ZONE_LEAST``): a width set lower shows that wide there.
+# A width the user sets: a block goes down to what its widgets need, the narrowest a panel of the dock is.
 BLOCK_LIMITS = (120, 2400)
-ZONE_LEAST = TILE_WIDTH  # in zones, the narrowest a block is
 BLOCK_STEP = 40  # a block made wider or narrower by the keys
 WANTS = {RAIL: 320, FIGURES: 240, TILES: 440}  # the width a widget asks, by its zone
 
@@ -390,14 +391,15 @@ def tile_columns(width: int) -> int:
 
 
 def layout_of(value: object) -> str:
-    """The layout a project keeps for the window; zones when it says none (a project of the first window)."""
-    return value if value in LAYOUTS else ZONES
+    """The layout a project keeps for the window: the grid unless it says columns (a project that kept zones, or of
+    the first window, which said none)."""
+    return COLUMNS if value == COLUMNS else GRID
 
 
-def use_zones(layout: str, editing: bool, width: int) -> bool:
-    """Whether the window shows zones: chosen, no layout session on its panels (their rows are edited in columns, as
-    in the dock), and wide enough."""
-    return layout_of(layout) == ZONES and not editing and width >= ZONES_FROM
+def use_grid(layout: object, editing: bool) -> bool:
+    """Whether the window shows its page: chosen, and no layout session on its panels (their rows are edited in
+    columns, as in the dock). As narrow as it is: the page has fewer columns then (window_grid.columns_for)."""
+    return layout_of(layout) == GRID and not editing
 
 
 # --- the map ----------------------------------------------------------------------------------------------------

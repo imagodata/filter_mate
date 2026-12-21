@@ -519,8 +519,8 @@ class PanelTwins(QObject):
         window = getattr(sections, "_panels_window", None)
         try:
             if tab is not None and window is not None and sections.in_window(model.section_key(module_id)) \
-                    and window.zones.active:
-                return window.zones
+                    and window.board.active:
+                return window.board
         except (AttributeError, RuntimeError):  # a window going
             pass
         return tab

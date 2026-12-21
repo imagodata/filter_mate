@@ -279,6 +279,12 @@ def test_a_new_tile_takes_the_place_of_no_tile_that_started_above_it():
     assert grid.sized(page, "m1.w2", 9, 4) == dict(page, **{"m1.w2": (3, 2, 9, 4), MAP: (6, 6, 6, 16)})
 
 
+def test_a_head_takes_the_rows_it_is_given_and_never_fewer_than_its_least():
+    panels = [("m1", [("m1.w1", "stat")]), ("m2", [])]
+    page = grid.arranged(panels, False, (), {"head:m1": (1, 5), "head:m2": (9, 1)})
+    assert page == {"head:m1": (0, 0, 12, 5), "m1.w1": (0, 5, 3, 4), "head:m2": (0, 9, 12, 2)}
+
+
 def test_a_new_tile_of_a_panel_with_no_tile_goes_under_everything():
     items = {"head:m1": (0, 0, 12, 2), "m1.w1": (0, 2, 3, 4)}
     assert grid.added(items, "m9.w1", (4, 8), ["head:m9"]) == dict(items, **{"m9.w1": (0, 6, 4, 8)})

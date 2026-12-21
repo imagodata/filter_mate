@@ -22435,6 +22435,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     </message>
     <message>
         <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Grid</source>
+        <translation>Πλέγμα</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Every widget of the panels a tile, on one page</source>
+        <translation>Κάθε γραφικό στοιχείο των πινάκων σε πλακίδιο, σε μία σελίδα</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
         <source>Every widget by what it does: the figures at the top, what chooses at the left, what shows in tiles</source>
         <translation>Κάθε στοιχείο ανάλογα με το τι κάνει: τα νούμερα επάνω, ό,τι επιλέγει αριστερά, ό,τι δείχνει σε πλακίδια</translation>
     </message>

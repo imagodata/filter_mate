@@ -335,7 +335,8 @@ def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], 
     The map, when it is shown, at the top right. Then each panel under the one before: its head at the left, as
     wide as its row is free; then its widgets as the zones ordered them (the figures, what chooses, what shows:
     ``half_rows``, with the ``order`` the user gave them there), each of the size of its kind (of ``sizes`` for
-    those it names), where it lands the soonest after the one before. The page is read in that order.
+    those it names), where it lands the soonest after the one before. The page is read in that order. Of a head
+    ``sizes`` names, its rows alone are taken (what it holds needs them: a band of criteria under its name).
     """
     columns = max(1, int(columns))
     sizes = sizes or {}
@@ -357,6 +358,7 @@ def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], 
     foot = 0  # of the lowest tile of the panels set down so far
     for panel, rows in panels:
         wide, high = fitted(least_of(HEAD))
+        high = max(high, fitted(sizes.get(head_of(panel)) or (wide, high))[1])
         y = max(foot, max(floor[:wide]))
         while wide < columns and floor[wide] <= y:
             wide += 1

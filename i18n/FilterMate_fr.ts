@@ -22345,6 +22345,16 @@ Il vient de {1}, est vérifié par sa somme SHA-256 et va dans votre profil QGIS
     </message>
     <message>
         <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Grid</source>
+        <translation>Grille</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Every widget of the panels a tile, on one page</source>
+        <translation>Chaque widget des panneaux dans une tuile, sur une seule page</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
         <source>Every widget by what it does: the figures at the top, what chooses at the left, what shows in tiles</source>
         <translation>Chaque widget selon ce qu’il fait : les chiffres en haut, ce qui choisit à gauche, ce qui montre en tuiles</translation>
     </message>

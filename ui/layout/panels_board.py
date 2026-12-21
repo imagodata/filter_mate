@@ -1,0 +1,905 @@
+# -*- coding: utf-8 -*-
+"""The page of the panels window: every widget of its panels a tile on one page of twelve columns.
+
+* One page for the window, that scrolls down: the tiles of all its panels on it, where the rules of the grid put
+  them (core/modules/window_grid.py). With nothing set: the map at the top right when the user shows it, then panel
+  after panel, in the order of the blocks, its head and its widgets in the order the zones gave them (the figures,
+  what chooses, what shows), each of the size of its kind. A project that kept zones opens with the order and the
+  sizes set there. A narrow window shows six columns, a very narrow one a single column, in the same order.
+* A panel has a head on the page: its name, the pencil that edits its layout, its "⋯" and its way back to the dock;
+  under them the band of its block (the criteria of its duo, as over the splitter of the dock), in the head of the
+  lower panel of a duo, the one that filters. A panel with no widget yet offers one there.
+* The rows stay in their panels (ui/widgets/module_tab.py): their margin button, their group, their place in the
+  layout of the project and in the layout session. Only the control of a row, and the line that says its error, are
+  lent to a tile; they go back into their group when the window shows its columns, when a layout session begins on
+  its panels, when the panel leaves the window or the plugin unloads. A row built again (another kind, its settings
+  changed) has a new control: the one lent goes, the new one is lent. The same widgets as in the dock, never a copy.
+  The band of a block and the map of the window are lent the same way, and go back the same way.
+* A tile has the size of its cells, whatever it holds: what is higher than it scrolls in it, what is lower leaves
+  the room under it (a chart, a range take it: RowControl.offer_height). A tile with nothing to show keeps its place
+  and says why. Folded by the user, it is as high as its name.
+* What the margin button of a row did is in the "⋯" of its tile, and in its right click: use the row or not, fold
+  what only shows; the commands of the panel, and the menu of its chip.
+* Nothing is moved nor sized by the user here yet: the page is laid out by itself, or as the project kept it
+  (``PanelsWindow.grid_items``).
+* The banner of the window is its own too (ui/layout/panels_banner.py).
+"""
+from __future__ import annotations
+
+import logging
+import math
+from typing import Any, Dict, List, Optional, Set, Tuple
+
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, Qt, QTimer
+from qgis.PyQt.QtGui import QFont
+from qgis.PyQt.QtWidgets import (QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QScrollArea, QSizePolicy,
+                                 QToolButton, QVBoxLayout, QWidget)
+
+try:
+    from qgis.PyQt.QtGui import QAction
+except ImportError:  # Qt 5: QAction is in QtWidgets
+    from qgis.PyQt.QtWidgets import QAction
+
+from ...core.modules import window_grid as grid
+from ...core.modules.panels_window import FIGURES, GAP, MAP, RAIL, use_grid, zone_of
+from .panels_banner import Banner, _alive, _module_id, _tr
+
+logger = logging.getLogger("FilterMate")
+FIGURE_SCALE = 1.5  # a figure in its tile, larger than in the dock
+PAGE_MARGIN = 8  # around the tiles of the page
+FOLDED_ROWS = 2  # a tile folded by the user: as high as its name
+
+
+def _title(row: Dict[str, Any]) -> str:
+    return str(row.get("title") or row.get("field") or row.get("layer_name") or "")
+
+
+def _menu_button(parent: QWidget) -> QToolButton:
+    button = QToolButton(parent)
+    button.setObjectName("toolButton_panels_window_menu")
+    button.setText("⋯")
+    button.setAutoRaise(True)
+    button.setCursor(Qt.CursorShape.PointingHandCursor)
+    button.setToolTip(_tr("More"))
+    button.setAccessibleName(_tr("More"))
+    return button
+
+
+class _Name(QLabel):
+    """The name of a tile, of a panel: on one line, cut with « … » when it lacks the room (its tooltip says it
+    whole)."""
+
+    def __init__(self, name: str, parent: QWidget) -> None:
+        super().__init__(parent)
+        self.setObjectName(name)
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self._full = ""
+
+    def set_name(self, text: str) -> None:
+        if text != self._full:
+            self._full = text
+            self.setToolTip(text)
+            self._elide()
+
+    def full(self) -> str:
+        return self._full
+
+    def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().resizeEvent(event)
+        self._elide()
+
+    def _elide(self) -> None:
+        shown = self.fontMetrics().elidedText(self._full, Qt.TextElideMode.ElideRight, max(0, self.width()))
+        if shown != self.text():
+            self.setText(shown)
+
+
+class _Lent:
+    """A control lent by its row to a tile: where it comes from, and where it goes back."""
+
+    def __init__(self, owner: Any, row_id: str, member: str, kind: Optional[str], frame: "_Tile") -> None:
+        _button, self.control, self.error, self.holder = owner._views[row_id]
+        self.owner, self.row_id, self.member, self.kind, self.frame = owner, row_id, member, kind, frame
+        self.index = self.holder.layout().indexOf(self.control)  # its place in its group, after the heading
+        self.font: Optional[Tuple[QFont, bool]] = None  # a figure: its font before it was made larger
+        self.natural = 0  # the height its control needs, nothing offered
+        self.folded = False  # folded by the user in its row: as high as its name
+
+    def current(self) -> bool:
+        """The row still has this control, in a group that is still there: else it was built again, or went."""
+        if not (_alive(self.owner) and _alive(self.holder)):
+            return False
+        view = self.owner._views.get(self.row_id)
+        return view is not None and view[1] is self.control and view[3] is self.holder
+
+
+class _Tile(QFrame):
+    """A tile of the page: a frame that holds the control lent by its row, under its name and beside its "⋯". What
+    it holds scrolls in it when the tile is lower than it needs; a figure, one number, never does."""
+
+    def __init__(self, board: "Board", row_id: str, kind: Optional[str], parent: QWidget) -> None:
+        super().__init__(parent)
+        self.figure = zone_of(kind) == FIGURES
+        self.setObjectName("frame_panels_window_figure" if self.figure else "frame_panels_window_tile")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.board, self.row_id, self.kind = board, row_id, kind
+        column = QVBoxLayout(self)
+        column.setContentsMargins(*((12, 8, 8, 10) if self.figure else (10, 6, 6, 10)))
+        column.setSpacing(4)
+        self.head = QHBoxLayout()
+        self.head.setContentsMargins(0, 0, 0, 0)
+        self.head.setSpacing(4)
+        self.title = _Name("label_panels_window_name", self)
+        self.head.addWidget(self.title, 1)
+        self.menu_button = _menu_button(self)
+        self.menu_button.clicked.connect(
+            lambda: board.row_menu(row_id, self.menu_button.mapToGlobal(QPoint(0, self.menu_button.height()))))
+        self.head.addWidget(self.menu_button, 0, Qt.AlignmentFlag.AlignTop)
+        column.addLayout(self.head)
+        self.area = QScrollArea(self)
+        self.area.setObjectName("scrollArea_panels_window_tile")
+        self.area.setWidgetResizable(True)
+        self.area.setFrameShape(QFrame.Shape.NoFrame)
+        self.area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        if self.figure:
+            self.area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.inside = QWidget(self.area)
+        self.inside.setObjectName("widget_panels_window_tile_body")
+        self.body = QVBoxLayout(self.inside)
+        self.body.setContentsMargins(0, 0, 4, 0)  # its "⋯" ends above this edge: what it holds too
+        self.body.setSpacing(4)
+        self.body.addStretch(1)  # a tile higher than it needs: the room left is under what it shows
+        self.area.setWidget(self.inside)
+        column.addWidget(self.area, 1)
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.customContextMenuRequested.connect(lambda pos: board.row_menu(row_id, self.mapToGlobal(pos)))
+
+    def set_title(self, text: str, shown: bool = True) -> None:
+        self.title.set_name(text)
+        self.title.setVisible(bool(text) and shown)
+
+    def room(self, high: int) -> int:
+        """The height a tile ``high`` leaves what it holds: under its name, inside its margins."""
+        margins = self.layout().contentsMargins()
+        return max(0, high - margins.top() - margins.bottom() - self.head.sizeHint().height()
+                   - self.layout().spacing() - 2 * self.frameWidth())
+
+
+class _PanelHead(QFrame):
+    """The head of a panel on the page: its name, the pencil that edits its layout, its "⋯", its way back to the dock;
+    under them the band of its block when it is the one that holds it, and « Add widget » while it has none."""
+
+    def __init__(self, board: "Board", key: str, parent: QWidget) -> None:
+        super().__init__(parent)
+        self.setObjectName("frame_panels_window_head")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.board, self.key = board, key
+        self.band: Optional[QWidget] = None  # the band lent by a block of the window
+        self.lender: Any = None  # that block
+        column = QVBoxLayout(self)
+        column.setContentsMargins(10, 3, 4, 4)
+        column.setSpacing(4)
+        row = QHBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(4)
+        self.title = _Name("label_panels_window_panel", self)
+        row.addWidget(self.title, 1)
+        self.tools = QHBoxLayout()  # the pencil of its panel (``_Column.seat_pencil``)
+        self.tools.setContentsMargins(0, 0, 0, 0)
+        self.tools.setSpacing(2)
+        row.addLayout(self.tools)
+        self.menu_button = _menu_button(self)
+        self.menu_button.clicked.connect(
+            lambda: board.panel_menu(key, self.menu_button.mapToGlobal(QPoint(0, self.menu_button.height()))))
+        row.addWidget(self.menu_button, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.back = board.window.back_button(self)
+        self.back.clicked.connect(lambda: board.window.bring_back_panel(key))
+        row.addWidget(self.back, 0, Qt.AlignmentFlag.AlignVCenter)
+        column.addLayout(row)
+        self.band_slot = QVBoxLayout()
+        self.band_slot.setContentsMargins(0, 0, 6, 0)
+        self.band_slot.setSpacing(0)
+        column.addLayout(self.band_slot)
+        # A panel with no widget yet: it is shown all the same, and offers one, as in the dock.
+        self.add = QPushButton(QCoreApplication.translate("Modules", "Add widget"), self)
+        self.add.setObjectName("pushButton_panels_window_add_widget")
+        self.add.clicked.connect(lambda: board.add_widget(key))
+        self.add.hide()
+        column.addWidget(self.add, 0, Qt.AlignmentFlag.AlignLeft)
+        column.addStretch(1)
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.customContextMenuRequested.connect(lambda pos: board.panel_menu(key, self.mapToGlobal(pos)))
+
+    def need(self) -> int:
+        """The height it needs at its width: its line, and what is under it (the chips of a band fit its width)."""
+        high = self.heightForWidth(self.width()) if self.hasHeightForWidth() and self.width() > 0 else -1
+        return high if high >= 0 else self.sizeHint().height()
+
+
+class _Surface(QWidget):
+    """The page itself: its tiles are its children, each where the board puts it. As wide as the window."""
+
+    def __init__(self, board: "Board") -> None:
+        super().__init__(None)  # into its scroll area at once
+        self.board = board
+        self.setObjectName("widget_panels_window_page")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+
+    def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().resizeEvent(event)
+        if event.size().width() != event.oldSize().width():
+            self.board.place()  # another width: other columns, the same cells
+
+
+class Board(Banner):
+    """What the window shows of its panels on its page, and what its banner says and does. Never shown itself: its
+    page is in the stack of the window (``area``)."""
+
+    def __init__(self, window: Any) -> None:
+        super().__init__(window)
+        self.setObjectName("widget_panels_window_board")
+        self._lent: Dict[str, _Lent] = {}
+        self._heads: Dict[str, _PanelHead] = {}
+        self._told: List[Any] = []  # the panels told of the page (ModuleTab.placer): those of the window, lenders
+        # ``[(panel, [(row, kind)])]``: the widgets of each panel as they are in its column, in the order of the blocks
+        self._panels: List[Tuple[str, List[Tuple[str, Optional[str]]]]] = []
+        self._cells: grid.Items = {}  # the page of twelve columns, as laid out last
+        self.shown_cells: grid.Items = {}  # as the window shows it: in fewer columns when it is narrow
+        self.shown_columns = grid.COLUMNS
+        self._head_rows: Dict[str, int] = {}  # the rows each head was given last
+        self._syncing = self._deciding = self._placing = False
+        self._editor = None  # the layout editor whose sessions it follows
+        self.area = QScrollArea(window.stack)
+        self.area.setObjectName("scrollArea_panels_window_page")
+        self.area.setWidgetResizable(True)
+        self.area.setFrameShape(QFrame.Shape.NoFrame)
+        self.area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.surface = _Surface(self)
+        self.area.setWidget(self.surface)
+        self._refit = QTimer(self)  # a head needs another height (its band shows a line more), or has another width
+        self._refit.setSingleShot(True)
+        self._refit.setInterval(0)
+        self._refit.timeout.connect(self._fit_heads)
+
+    # --- what it reaches ---------------------------------------------------------------
+
+    def _tabs(self) -> List[Any]:
+        """The panels of the project: those of the window, and any other one that could lend it a row."""
+        tabs = [self.window.page(key) for key in self.window.members]
+        modules = self._modules()
+        others = list(getattr(modules, "_tabs", {}).values()) if modules is not None else []
+        return [tab for tab in dict.fromkeys(tabs + others) if hasattr(tab, "_views") and _alive(tab)]
+
+    def owner_of(self, widget: Any) -> Optional[Any]:
+        """The panel whose control lent here holds ``widget`` (the keyboard in it): None out of them."""
+        if not self.active or widget is None:
+            return None
+        for lent in self._lent.values():
+            try:
+                if widget is lent.frame or lent.frame.isAncestorOf(widget):
+                    return lent.owner if _alive(lent.owner) else None
+            except RuntimeError:
+                continue
+        return None
+
+    def lenders(self) -> List[Any]:
+        """The panels whose controls are lent here now."""
+        return list(dict.fromkeys(lent.owner for lent in self._lent.values()))
+
+    def tile(self, row_id: str) -> Optional[_Tile]:
+        """The tile of the widget ``row_id``; None when it has none (its settings are open in its row)."""
+        lent = self._lent.get(row_id)
+        return lent.frame if lent is not None else None
+
+    def head(self, key: str) -> Optional[_PanelHead]:
+        return self._heads.get(key)
+
+    def _plan(self) -> Optional[List[Tuple[str, List[Tuple[Any, str]]]]]:
+        """``[(panel, [(owner, row id)])]``: what each panel of the window shows, in its order (its rows as they are in
+        its column, lent rows included). None when one of them shows a row of a section of the plugin (a layout
+        session can put one there): the page shows the rows of panels of the project only, the window keeps its
+        columns."""
+        owners = {}
+        for tab in self._tabs():
+            for row_id, view in tab._views.items():
+                owners[view[3]] = [(tab, row_id)]
+            for card in tab.cards.cards():
+                owners[card] = [(tab, row_id) for row_id in tab.cards.rows_of(card)]
+        plan = []
+        for key in self.window.members:
+            values = getattr(self.window.page(key), "_values", None)
+            if values is None:
+                return None
+            rows = []
+            for index in range(values.count()):
+                widget = values.itemAt(index).widget()
+                if widget is None:
+                    continue
+                found = owners.get(widget)
+                if found is None:
+                    return None
+                rows.extend(found)
+            plan.append((key, rows))
+        return plan
+
+    def _edited(self) -> bool:
+        """A layout session is open on a panel of the window, or on a panel that lends it a row, or on them all."""
+        editor = getattr(self.window.dock, "_fm_layout_editor", None)
+        if editor is None or not getattr(editor, "editing", False) or getattr(editor, "closed", False):
+            return False
+        host = getattr(editor, "editing_host", None)
+        lenders = {tab.host_id() for tab in self.lenders() if _alive(tab) and hasattr(tab, "host_id")}
+        # The other half of the duo of the session too, when it is the one in the window (``is_editing``)
+        return host is None or any(editor.is_editing(key) for key in set(self.window.members) | lenders)
+
+    def _watch_editor(self) -> None:
+        editor = getattr(self.window.dock, "_fm_layout_editor", None)
+        if editor is self._editor or editor is None or not hasattr(editor, "session_changed"):
+            return
+        if self._editor is not None:
+            try:
+                self._editor.session_changed.disconnect(self.decide)
+            except (TypeError, RuntimeError):
+                pass
+        editor.session_changed.connect(self.decide)
+        self._editor = editor
+
+    # --- columns or the page -------------------------------------------------------------
+
+    def decide(self) -> None:
+        """The page or columns, as chosen, edited or not; the page as the panels are now."""
+        if self._deciding:
+            return
+        self._deciding = True
+        try:
+            self._watch_editor()
+            window = self.window
+            wanted = (bool(window.members) and use_grid(window.chosen_layout, self._edited())
+                      and self._plan() is not None)
+            if wanted and not self.active:
+                self._enter()
+            elif wanted:
+                self.sync()
+            elif self.active:
+                self._leave()
+        except RuntimeError:  # the window, or a panel, went away meanwhile
+            logger.debug("The page of the panels window was not laid out", exc_info=True)
+        finally:
+            self._deciding = False
+        self._said.start()
+
+    def _enter(self) -> None:
+        self.active = True
+        self.window.show_board(True)
+        self.sync()
+        self.window.place_map()
+        self.shown()
+
+    def _leave(self) -> None:
+        self.release_all()
+        self.window.show_board(False)
+        self.window.place_map()
+        self.window.fit_soon()
+
+    def release_all(self) -> None:
+        """Every control back in its row, every band in its block, the map among the blocks: the window shows its
+        columns again."""
+        self.active = False
+        self._refit.stop()
+        self._give_back(list(self._lent.values()))
+        for key in list(self._heads):
+            self._drop_head(key)
+        self._panels, self._cells, self.shown_cells, self._head_rows = [], {}, {}, {}
+        try:
+            self.window.seat_map(None)
+            self.window.seat_pencils()
+        except RuntimeError:  # the window goes with the plugin
+            logger.debug("The map and the pencils of the panels window were not put back", exc_info=True)
+        self._tell()
+
+    def forget(self, key: str) -> None:
+        """The panel ``key`` leaves the window: what it shows goes back to its rows first."""
+        self._queue = [waiting for waiting in self._queue if waiting != key]  # the next project may have its id again
+        self._give_back([lent for lent in self._lent.values() if lent.member == key])
+        self._drop_head(key)
+        self._panels = [(panel, rows) for panel, rows in self._panels if panel != key]
+
+    def _drop_head(self, key: str) -> None:
+        """The head of ``key`` off the page: its band back in its block, its pencil back on its line first."""
+        head = self._heads.pop(key, None)
+        if head is None:
+            return
+        self._head_rows.pop(key, None)
+        self._band_home(head)
+        column = self.window.column(key)
+        if column is not None and _alive(column):
+            column.seat_pencil(None)
+        if _alive(head):
+            head.removeEventFilter(self)
+        self._drop(head)
+
+    # --- what the panels tell -------------------------------------------------------------
+
+    def placed(self, _tab: Any) -> None:
+        """The rows of a panel were built again (ModuleTab.set_widgets): the page as they are now."""
+        self.decide()
+        self.window.fit_soon()
+
+    def said(self, tab: Any) -> None:
+        """What a panel says changed, or it is busy, or free again: free, its controls are at once, the focus they
+        lost with the operation is given back right after (ModulesController._release)."""
+        if tab.values.isEnabled():
+            for lent in self._lent.values():
+                if lent.owner is tab:
+                    lent.frame.setEnabled(True)
+        self._said.start()
+
+    def in_view(self, _tab: Any) -> Optional[bool]:
+        """Whether the page shows the panel (its figures and charts are read then); None in columns: as in the dock."""
+        if not self.active:
+            return None
+        window = self.window
+        # Not under the map of the relations: nothing of a panel shows there
+        return window.isVisible() and not window.isMinimized() and window.tab() != "relations"
+
+    def _hosts_shown(self) -> None:
+        """Its figures and charts are in view now: those that waited are read (WidgetsDriver.host_shown)."""
+        driver = getattr(self._modules(), "_driver", None)
+        if driver is None or not self.active:
+            return
+        for key in list(self.window.members) + [tab.host_id() for tab in self.lenders() if _alive(tab)]:
+            try:
+                driver.host_shown(key)
+            except Exception:  # noqa: BLE001 - a figure read later is no reason to fail the page
+                logger.debug("Panel %s was not read again", key, exc_info=True)
+
+    def shown(self) -> None:
+        """Its page is in view (it comes, the window or the dashboard shows again): drawn by the style sheet of the
+        window, and the figures and charts that waited are read."""
+        if self.active:
+            self._restyle()
+            self._hosts_shown()
+
+    def _restyle(self) -> None:
+        """The scroll areas of the page and of its tiles drawn by the style sheet of the window. Under Qt 5, the sheet
+        set on the window while they were not shown left them as the platform draws them: scroll bars of 14 px, a
+        light handle on a dark groove read the wrong way round, the tiles on a darker grey."""
+        areas = [self.area] + [lent.frame.area for lent in self._lent.values() if _alive(lent.frame)]
+        for area in areas:
+            for widget in (area, area.viewport(), area.widget(), area.verticalScrollBar(),
+                           area.horizontalScrollBar()):
+                if widget is not None:
+                    widget.style().unpolish(widget)
+                    widget.style().polish(widget)
+                    widget.updateGeometry()
+
+    def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
+        if event.type() == QEvent.Type.LayoutRequest and self.active and isinstance(watched, _PanelHead):
+            self._refit.start()  # what it holds needs another height (a band shows its line, a chip more)
+        return False
+
+    # --- lent and given back -------------------------------------------------------------
+
+    def sync(self) -> None:
+        """The page as the panels of the window are now: what is no longer lent as it should be goes back, what is
+        not lent yet is lent, a head for each panel, every tile where the grid puts it."""
+        if not self.active or self._syncing:
+            return
+        plan = self._plan()
+        if plan is None:
+            return
+        self._syncing = True
+        try:
+            dock = self.window.dock
+            from ..styles.mockup_design import content_font
+            font = content_font(dock) if dock is not None and hasattr(dock, "font") else None
+            if font is not None and self.surface.font() != font:
+                self.surface.setFont(font)  # as the panels of the dock (ModuleTab.refresh_look)
+            kinds = {row_id: owner._rows.get(row_id, {}).get("kind") for _key, rows in plan for owner, row_id in rows}
+            owners = {row_id: (owner, key) for key, rows in plan for owner, row_id in rows}
+            self._give_back([lent for row_id, lent in self._lent.items()
+                             if owners.get(row_id) != (lent.owner, lent.member) or kinds[row_id] != lent.kind
+                             or not lent.current()])
+            keys = [key for key, _rows in plan]
+            for key in [key for key in self._heads if key not in keys]:
+                self._drop_head(key)
+            made = False
+            for key in keys:
+                if key not in self._heads:
+                    head = self._heads[key] = _PanelHead(self, key, self.surface)
+                    head.installEventFilter(self)  # what it holds changes: the rows it needs
+                    made = True
+            for row_id, (owner, member) in owners.items():
+                if row_id not in self._lent:
+                    made = self._borrow(owner, row_id, member, kinds[row_id]) or made
+            self._panels = [(key, [(row_id, kinds[row_id]) for _owner, row_id in rows]) for key, rows in plan]
+            self._seat()
+            self._say_tiles()
+            self.lay_out()
+            self._tell()
+            if made and self.window.isVisible():
+                self._restyle()  # a tile made while the window shows: drawn by its sheet as those of before
+        finally:
+            self._syncing = False
+
+    def _borrow(self, owner: Any, row_id: str, member: str, kind: Optional[str]) -> bool:
+        owner.cards.part_of([row_id])  # its own control, out of a card of several
+        view = owner._views.get(row_id)
+        if view is None or view[3].layout().indexOf(view[1]) < 0:
+            return False  # its settings are open in its group (a form): it stays there
+        frame = _Tile(self, row_id, kind, self.surface)
+        lent = _Lent(owner, row_id, member, kind, frame)
+        hidden = (lent.control.isHidden(), lent.error.isHidden())
+        layout = lent.holder.layout()
+        layout.removeWidget(lent.control)
+        layout.removeWidget(lent.error)
+        frame.body.insertWidget(0, lent.control)  # under its name, above the room of a higher tile
+        frame.body.insertWidget(1, lent.error)
+        lent.control.setVisible(not hidden[0])
+        lent.error.setVisible(not hidden[1])
+        if frame.figure:
+            self._enlarge(lent)
+        self._lent[row_id] = lent
+        return True
+
+    def _give_back(self, lents: List[_Lent]) -> None:
+        """Each control back in its group, where it was; one whose row was built again (or went) goes with its tile."""
+        owners = []
+        for lent in lents:
+            self._lent.pop(lent.row_id, None)
+            try:
+                if lent.current():
+                    hidden = (lent.control.isHidden(), lent.error.isHidden())
+                    self._shrink(lent)
+                    offer = getattr(lent.control, "offer_height", None)
+                    if callable(offer):
+                        offer(0)  # as high as in the dock again
+                    layout = lent.holder.layout()
+                    lent.frame.body.removeWidget(lent.control)
+                    lent.frame.body.removeWidget(lent.error)
+                    layout.insertWidget(max(0, min(lent.index, layout.count())), lent.control)
+                    layout.insertWidget(layout.indexOf(lent.control) + 1, lent.error)
+                    lent.control.setVisible(not hidden[0])
+                    lent.error.setVisible(not hidden[1])
+                    owners.append(lent.owner)
+                else:
+                    for widget in (lent.control, lent.error):
+                        if _alive(widget):
+                            widget.hide()
+                            widget.deleteLater()
+            except RuntimeError:
+                logger.debug("A control of the page went before it was given back", exc_info=True)
+            self._drop(lent.frame)
+        for owner in dict.fromkeys(owners):
+            try:
+                owner._configure()  # what its group shows, the control in it again
+            except RuntimeError:
+                pass
+
+    def _enlarge(self, lent: _Lent) -> None:
+        """The figure of a count, larger in its tile than in the dock (``FIGURE_SCALE``); as it was when given back."""
+        value = getattr(lent.control, "value", None)
+        if value is None or not hasattr(value, "SCALE"):
+            return
+        lent.font = (QFont(value.font()), value.testAttribute(Qt.WidgetAttribute.WA_SetFont))
+        font = QFont(lent.frame.font())
+        if font.pointSizeF() > 0:
+            font.setPointSizeF(font.pointSizeF() * FIGURE_SCALE)
+        else:
+            font.setPixelSize(round(font.pixelSize() * FIGURE_SCALE))
+        value.setFont(font)
+
+    @staticmethod
+    def _shrink(lent: _Lent) -> None:
+        value = getattr(lent.control, "value", None)
+        if lent.font is None or value is None:
+            return
+        font, explicit = lent.font
+        value.setFont(font if explicit else QFont())  # an empty font: it takes that of its parent again
+        lent.font = None
+
+    def _tell(self) -> None:
+        """Each panel whose rows the page shows is told (ModuleTab.placer); the others are not any more."""
+        told = [self.window.page(key) for key in self.window.members] + self.lenders()
+        told = [tab for tab in dict.fromkeys(told) if hasattr(tab, "placer") and _alive(tab)]
+        for tab in self._told:
+            if tab not in told and _alive(tab) and tab.placer is self:
+                tab.placer = None
+        for tab in told:
+            tab.placer = self
+        self._told = told
+
+    # --- what the window lends its heads, and its page -------------------------------------------
+
+    def _seat(self) -> None:
+        """The band of each block in the head of the panel that holds it, the pencil of each panel in its head, the map
+        on the page."""
+        hosts = self.window.band_hosts()
+        for key, head in self._heads.items():
+            block = hosts.get(key)
+            if head.lender is not block:
+                self._band_home(head)
+                if block is not None and _alive(block.band):
+                    head.band, head.lender = block.band, block
+                    head.band_slot.addWidget(block.band)
+                    block.band.show()
+            column = self.window.column(key)
+            if column is not None:
+                column.seat_pencil(head.tools)
+        self.window.seat_map(self.surface)
+
+    def _band_home(self, head: _PanelHead) -> None:
+        """The band ``head`` holds back in its block; one whose block went (a duo undone) goes with it."""
+        band, block = head.band, head.lender
+        head.band = head.lender = None
+        if band is None or not _alive(band):
+            return
+        head.band_slot.removeWidget(band)
+        if block is not None and _alive(block) and self.window.holds_block(block):
+            block.band_slot.layout().addWidget(band)
+        else:
+            self._drop(band)
+
+    # --- where each tile goes ---------------------------------------------------------------
+
+    def _say_tiles(self) -> None:
+        """The name of each tile and of each head, as their rows and their panels say them now; a tile usable or not
+        as its panel is, folded as its row is; what its control needs, nothing offered."""
+        for lent in self._lent.values():
+            row = lent.owner._rows.get(lent.row_id, {})
+            lent.frame.set_title(_title(row), zone_of(lent.kind) != RAIL or bool(row.get("show_title", True)))
+            lent.frame.setEnabled(lent.owner.values.isEnabled())  # busy: as its group in the column
+            lent.folded = bool(getattr(lent.holder, "isCollapsed", lambda: False)())
+            lent.frame.setProperty("collapsed", lent.folded)  # its error line stays folded with it (set_error)
+            offer = getattr(lent.control, "offer_height", None)
+            if callable(offer):
+                offer(0)
+                lent.control.updateGeometry()
+            lent.natural = lent.control.sizeHint().height()
+        shown = {key: bool(rows) for key, rows in self._panels}
+        for key, head in self._heads.items():
+            head.title.set_name(self.window.title_of(key))
+            head.add.setVisible(not shown.get(key, False))
+
+    def _measured(self) -> Dict[str, int]:
+        """The rows each head needs, at the width it has."""
+        least = grid.least_of(grid.HEAD)[1]
+        return {key: max(least, math.ceil((head.need() + GAP) / grid.ROW)) for key, head in self._heads.items()}
+
+    def _fit_heads(self) -> None:
+        if self.active and not self._syncing and self._measured() != self._head_rows:
+            self.lay_out()
+
+    def lay_out(self) -> None:
+        """The cells of every tile: as the project kept them, or laid out by themselves; then each where they say."""
+        if not self.active:
+            return
+        window = self.window
+        panels = [(key, [(row, kind) for row, kind in rows if row in self._lent]) for key, rows in self._panels]
+        kinds = {row: kind for _key, rows in panels for row, kind in rows}
+        sizes = grid.zone_sizes(window.adjustments, kinds)
+        for row, lent in self._lent.items():
+            if lent.folded and row in kinds:
+                sizes[row] = ((sizes.get(row) or grid.size_of(kinds[row]))[0], FOLDED_ROWS)
+        self._head_rows = self._measured()
+        for key, rows in self._head_rows.items():
+            sizes[grid.head_of(key)] = (grid.least_of(grid.HEAD)[0], rows)
+        page = grid.arranged(panels, window.map_on_page(), window.adjustments.get("order", ()), sizes)
+        if window.grid_items:
+            folded = {row for row, lent in self._lent.items() if lent.folded}
+            page = self._kept(window.grid_items, page, panels, self._head_rows, folded)
+        self._cells = page
+        self.place()
+
+    @staticmethod
+    def _kept(kept: grid.Items, automatic: grid.Items, panels: List[Tuple[str, List[Tuple[str, Optional[str]]]]],
+              head_rows: Dict[str, int], folded: Set[str]) -> grid.Items:
+        """The page the project kept, with the tiles of now: those it no longer has are left out, a new one goes
+        after those of its panel; a head takes the rows it needs, a folded tile those of its name."""
+        page = grid.pruned(kept, automatic)
+        for key, rows in panels:
+            mates = [grid.head_of(key)] + [row for row, _kind in rows]
+            for name in mates:
+                if name not in page:
+                    page = grid.added(page, name, automatic[name][2:], [mate for mate in mates if mate in page])
+        if MAP in automatic and MAP not in page:
+            page = grid.added(page, MAP, automatic[MAP][2:])
+        for name in list(page):
+            _x, _y, wide, high = page[name]
+            rows = head_rows.get(grid.panel_of(name), high) if grid.panel_of(name) else (
+                FOLDED_ROWS if name in folded else high)
+            if rows != high:
+                page = grid.sized(page, name, wide, rows)
+        return page
+
+    def place(self) -> None:
+        """Every tile where its cells put it on a page as wide as the window gives it: in twelve columns, in six or in
+        one. The page as high as its lowest tile."""
+        if not self.active or self._placing:
+            return
+        self._placing = True
+        try:
+            width = max(1, self.surface.width() - 2 * PAGE_MARGIN)
+            columns = grid.columns_for(width)
+            cells = grid.shown(self._cells, columns)
+            window_map = getattr(self.window, "window_map", None)
+            for name, cell in cells.items():
+                left, top, wide, high = grid.rect_of(cell, width, columns)
+                key = grid.panel_of(name)
+                lent = self._lent.get(name)
+                widget = window_map if name == MAP else self._heads.get(key) if key else lent.frame if lent else None
+                if widget is None or not _alive(widget):
+                    continue
+                widget.setGeometry(PAGE_MARGIN + left, PAGE_MARGIN + top, wide, high)
+                if lent is not None:
+                    self._offer(lent, high)
+                if widget.isHidden():
+                    widget.show()
+            if MAP not in cells and window_map is not None and window_map.parentWidget() is self.surface:
+                window_map.hide()
+            self.surface.setMinimumHeight(grid.page_height(cells) + 2 * PAGE_MARGIN)
+            self.shown_cells, self.shown_columns = cells, columns
+        finally:
+            self._placing = False
+        self._refit.start()  # the heads at the width they have now
+
+    @staticmethod
+    def _offer(lent: _Lent, high: int) -> None:
+        """The room a tile ``high`` leaves under what its control needs, offered to it: a taller chart, a taller
+        histogram. A control that takes none stays as in the dock, the room under it."""
+        offer = getattr(lent.control, "offer_height", None)
+        if callable(offer):
+            offer(0 if lent.folded else max(0, lent.frame.room(high) - lent.natural))
+
+    def retitle(self) -> None:
+        if self.active:
+            self.sync()
+
+    def adjusted(self, _rows: Optional[Any] = None) -> None:
+        """What the window keeps of its layout changed (a project read, Reset, the map shown or hidden): the page as it
+        says now."""
+        if self.active:
+            self.lay_out()
+
+    # --- what the banner asks of it -----------------------------------------------------------
+
+    def _layout_notes(self) -> List[str]:
+        window = self.window
+        if not window.members or self.active or not use_grid(window.chosen_layout, False):
+            return []
+        if self._edited():
+            return [_tr("Columns while the layout of its panels is edited")]
+        if self._plan() is None:
+            return [_tr("Columns: a panel shows a widget of FilterMate itself")]
+        return []
+
+    def _follow_busy(self) -> None:
+        for lent in self._lent.values():
+            lent.frame.setEnabled(lent.owner.values.isEnabled())
+
+    # --- menus ---------------------------------------------------------------------------------
+
+    def row_menu(self, row_id: str, place: Any) -> None:
+        lent = self._lent.get(row_id)
+        if lent is not None:
+            self._popup(lent.member, place, lent)
+
+    def panel_menu(self, key: str, place: Any) -> None:
+        self._popup(key, place, None)
+
+    def _popup(self, key: str, place: Any, lent: Optional[_Lent]) -> None:
+        try:
+            menu = self.menu(key, lent)
+            menu.aboutToHide.connect(menu.deleteLater)
+            from ..widgets.bubble_menu import CURSOR, bubble
+            bubble(menu, CURSOR)
+            menu.popup(place)
+        except RuntimeError:
+            pass
+
+    def menu(self, key: str, lent: Optional[_Lent] = None) -> QMenu:
+        """The "⋯" of a tile (``lent``) or of the head of a panel: what the margin button of the row did, the
+        commands of the panel, named, its way back to the dock, then the menu of its chip
+        (SectionPanels.build_menu)."""
+        builder = self.window.menu_builder
+        menu = None
+        try:
+            menu = builder(key, self) if callable(builder) else None
+        except Exception:  # noqa: BLE001 - the menu of the chip is not needed for the rest
+            logger.debug("The menu of panel %s was not built", key, exc_info=True)
+        menu = menu if menu is not None else QMenu(self)
+        first = menu.actions()[0] if menu.actions() else None
+        actions: List[Optional[QAction]] = []
+        if lent is not None:
+            actions += self._row_actions(menu, lent)
+        if actions:
+            actions.append(None)
+        actions += self._panel_actions(menu, key)
+        if lent is None:
+            actions += [None, self._back_action(menu, key)]
+        for action in actions:  # before the entries of the chip, in this order
+            if action is None and first is not None:
+                menu.insertSeparator(first)
+            elif action is None:
+                menu.addSeparator()
+            elif first is not None:
+                menu.insertAction(first, action)
+            else:
+                menu.addAction(action)
+        if first is not None:
+            menu.insertSeparator(first)
+        return menu
+
+    def _row_actions(self, menu: QMenu, lent: _Lent) -> List[QAction]:
+        """Use the row or not (when it has a button in the margin); fold or unfold its card."""
+        out = []
+        try:
+            button, _control, _error, holder = lent.owner._views[lent.row_id]
+            row = lent.owner._rows.get(lent.row_id, {})
+        except (KeyError, RuntimeError):
+            return out
+        title = _title(row)
+        if not button.property("fm_keyless") and button.isEnabled():
+            use = QAction(_tr("Use “{}”").format(title), menu)
+            use.setObjectName("action_panels_window_use")
+            use.setCheckable(True)
+            use.setChecked(button.isChecked())
+            # The row may be built again while the menu is open: its button of then is read when it is chosen.
+            use.toggled.connect(lambda on, item=lent: self._use(item, on))
+            out.append(use)
+        if lent.owner.folds(lent.row_id) and hasattr(holder, "setCollapsed"):
+            folded = holder.isCollapsed()
+            fold = QAction(_tr("Unfold “{}”").format(title) if folded else _tr("Fold “{}”").format(title), menu)
+            fold.setObjectName("action_panels_window_fold")
+            fold.triggered.connect(lambda _checked=False, item=lent, now=folded: self._fold(item, not now))
+            out.append(fold)
+        return out
+
+    @staticmethod
+    def _use(lent: _Lent, on: bool) -> None:
+        try:
+            lent.owner._views[lent.row_id][0].setChecked(on)
+        except (KeyError, RuntimeError):  # the row went, or its panel: nothing to use
+            pass
+
+    def _fold(self, lent: _Lent, folded: bool) -> None:
+        try:
+            lent.owner._views[lent.row_id][3].setCollapsed(folded)
+        except (AttributeError, KeyError, RuntimeError):
+            return
+        QTimer.singleShot(0, self.decide)  # folded, a tile is as high as its name; unfolded, as it was
+
+    def _panel_actions(self, menu: QMenu, key: str) -> List[QAction]:
+        """Filter, Unfilter, Undo, Redo and Reset all of this panel, and of no other."""
+        modules = self._modules()
+        state = modules.panel_state(_module_id(key)) if modules is not None else None
+        tab = self.window.page(key)
+        able = {
+            "filter": bool(state and state["valid"] and not state["busy"]),
+            "unfilter": bool(state and state["applied"] and not state["busy"]),
+            "undo": bool(state and state["undo"] and not state["busy"]),
+            "redo": bool(state and state["redo"] and not state["busy"]),
+            "reset": bool(state and not state["busy"] and getattr(tab, "resettable", lambda: False)()),
+        }
+        out = []
+        for command, text in (("filter", _tr("Filter")), ("unfilter", _tr("Unfilter")), ("undo", _tr("Undo")),
+                              ("redo", _tr("Redo")), ("reset", _tr("Reset all"))):
+            action = QAction(text, menu)
+            action.setObjectName(f"action_panels_window_{command}")
+            action.setEnabled(able[command])
+            action.triggered.connect(lambda _checked=False, name=command: self.run(key, name))
+            out.append(action)
+        return out
+
+    def _back_action(self, menu: QMenu, key: str) -> QAction:
+        """« Bring back to the dock » of a panel: its duo with it, as the button of its head."""
+        back = QAction(_tr("Bring back to the dock"), menu)
+        back.setObjectName("action_panels_window_back")
+        back.triggered.connect(lambda _checked=False: self.window.bring_back_panel(key))
+        return back
+
+    def add_widget(self, key: str) -> None:
+        tab = self.window.page(key)
+        if hasattr(tab, "widget_command"):
+            tab.widget_command.emit("add", "")
