@@ -62,6 +62,9 @@ try:
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
 
+# What the registration task read of a layer for its worker (2026-12-21): it answers as the layer does
+from .layer_reading import LayerReading
+
 # Provider constants
 PROVIDER_POSTGRES = 'postgresql'
 PROVIDER_SPATIALITE = 'spatialite'
@@ -104,7 +107,7 @@ def detect_layer_provider_type(layer) -> str:
     if not QGIS_AVAILABLE:
         return 'unknown'
 
-    if not isinstance(layer, QgsVectorLayer):
+    if not isinstance(layer, (QgsVectorLayer, LayerReading)):
         return 'unknown'
 
     try:
@@ -685,6 +688,11 @@ def is_value_relation_layer_available(layer_id: str, layer_name: str = None) -> 
     return False
 
 
+def value_relation_target(config: dict) -> Tuple[str, str]:
+    """(id, name) of the layer the configuration of a ValueRelation widget reads."""
+    return config.get('Layer', config.get('LayerId', '')), config.get('LayerName', '')
+
+
 def get_value_relation_info(layer, field_name: str, check_layer_availability: bool = False) -> Optional[dict]:
     """
     Extract ValueRelation configuration from a field's editor widget setup.
@@ -736,8 +744,9 @@ def get_value_relation_info(layer, field_name: str, check_layer_availability: bo
             return None
 
         # Extract ValueRelation configuration
-        layer_id = config.get('Layer', config.get('LayerId', ''))
-        layer_name = config.get('LayerName', '')
+        layer_id, layer_name = value_relation_target(config)
+        available = (layer.related_layer_available if isinstance(layer, LayerReading)
+                     else is_value_relation_layer_available)
 
         result = {
             'layer_id': layer_id,
@@ -747,7 +756,7 @@ def get_value_relation_info(layer, field_name: str, check_layer_availability: bo
             'filter_expression': config.get('FilterExpression', ''),
             'allow_null': config.get('AllowNull', False),
             'order_by_value': config.get('OrderByValue', False),
-            'layer_available': is_value_relation_layer_available(layer_id, layer_name)
+            'layer_available': available(layer_id, layer_name)
         }
 
         # Validate required fields

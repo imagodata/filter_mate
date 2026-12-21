@@ -121,3 +121,13 @@ def test_a_task_reads_its_layers_when_it_is_created_and_gives_them_back_when_it_
     elsewhere = [name for name, node in methods.items()
                  if name != "__init__" and "capture_layer_facts" in _calls(node)]
     assert elsewhere == []  # never in run(): that is the worker
+
+
+def test_the_registration_task_reads_its_layers_when_it_is_created():
+    """2026-12-21: QGIS 4.5 crashed in displayExpression() called from the worker of this task."""
+    methods = _methods("core/tasks/layer_management_task.py", "LayersManagementEngineTask")
+    assert [name for name, node in methods.items() if "capture_layer_readings" in _calls(node)] == ["__init__"]
+    assert "_reading_of" in _calls(methods["add_project_layer"])
+    in_worker = [name for name, node in methods.items() if name not in ("__init__", "finished")
+                 and _calls(node) & {"featureCount", "mapLayersByName", "mapLayer", "mapLayers"}]
+    assert in_worker == []
