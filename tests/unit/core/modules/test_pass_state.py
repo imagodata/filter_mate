@@ -185,6 +185,26 @@ def test_what_a_panel_unfiltered_in_the_same_click_held_never_comes_back_whateve
     assert pass_state.unfilter_subset(S, below, None, Counter(), Counter()) == PARK
 
 
+def test_what_a_replace_of_the_same_click_took_off_is_gone_with_it():
+    """Review of 21/12/2026: T wrote the parks, the « — » of B replaced them. Unfiltered in one click, B first left
+    the layer without them: T has nothing left there, it is not « Changed since »; B last, the same on its zone. A park
+    still on the layer beyond what the panels that stay hold, one B kept under an operator, one taken off before B, or
+    a panel holding nothing: not gone with the click."""
+    above, below = entry(PARK, conditions=[PARK], base=""), spatial_entry(PARK, S)
+    assert pass_state.taken_in_click("", above, Counter(), [below])
+    assert pass_state.taken_in_click(S, above, None, [None, below])
+    assert pass_state.taken_in_click(PARK, above, Counter([fingerprint(PARK)]), [below])  # another panel's park
+    assert not pass_state.taken_in_click(PARK, above, Counter(), [below])
+    assert not pass_state.taken_in_click(S, above, Counter(), [spatial_entry(PARK, f"({PARK}) AND ({S})")])
+    assert not pass_state.taken_in_click(S, above, Counter(), [spatial_entry(ZERO, S)])
+    assert not pass_state.taken_in_click(S, above, Counter(), [])
+    assert not pass_state.taken_in_click(S, entry("x", base=""), Counter(), [below])
+    # Two parks of T, one replaced: one is still to take back
+    twice = entry(f"({PARK}) AND ({PARK})", conditions=[PARK, PARK], base="")
+    assert not pass_state.taken_in_click(S, twice, Counter(), [below])
+    assert pass_state.taken_in_click(S, twice, Counter(), [spatial_entry(f"({PARK}) AND ({PARK})", S)])
+
+
 def test_a_condition_two_panels_hold_goes_back_as_many_times():
     """Probe 4: the base a spatial « — » replaced held (stars >= 3) of one panel; a twin wrote it again on the zone.
     Unfilter of the spatial filter keeps both: the twin taking back its own leaves the other's."""

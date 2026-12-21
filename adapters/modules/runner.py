@@ -13,7 +13,7 @@ except ImportError:  # loaded outside the plugin package (unit tests)
 from ...core.modules import model, raster_filter
 from ...core.modules.apply_plan import settings
 from ...core.modules.cross import fingerprint
-from ...core.modules.pass_state import holds_own, own_prints, unfilter_subset, without_spatial
+from ...core.modules.pass_state import holds_own, own_prints, taken_in_click, unfilter_subset, without_spatial
 from ...core.services.cross_filter_service import get_cross_filter_service
 from ..agent import agent_widgets
 from ..public_api import operations
@@ -288,7 +288,9 @@ def unfilter(module, project=None, rows=None, picks=None, only=None, whole=(), s
             the step takes them back too, and its Undo shows them again (``RunReport.picks``).
         released: ``{panel id: its applied}`` of the other panels unfiltered in the same click, as they were before
             it: what they hold on a layer goes with them, never put back by a spatial « — » of this one that replaced
-            it (``pass_state.without_spatial``); the order of the click changes nothing.
+            it (``pass_state.without_spatial``); the order of the click changes nothing. What this one wrote that a
+            « — » of one of them replaced goes with that one: it takes nothing back there, and says nothing
+            (``pass_state.taken_in_click``).
     """
     project = project if project is not None else QgsProject.instance()
     report = RunReport(applied=model._copy(module.get("applied", {})), settings=settings(dict(module, rows=[])))
@@ -316,13 +318,19 @@ def unfilter(module, project=None, rows=None, picks=None, only=None, whole=(), s
             state = held[key]
             words, current = agent_widgets.filter_of(layer), layer_filter.read(layer)
             claimed = together = None
-            if state.get("spatial"):
+            if state.get("spatial") or released:
                 # What the other panels hold there: what a « — » replaced goes back where it is still theirs
                 if others is None:
                     others = [other for other in read_modules(project)
                               if other["id"] != module["id"] and other["id"] not in released]
                 claimed = claims(others, key)
+            if state.get("spatial"):
                 together = claims([{"applied": applied} for applied in released.values()], key)
+            if released and taken_in_click(current if state.get("spatial") else words, state, claimed,
+                                           [applied.get(key) for applied in released.values()]):
+                # A « — » of a panel of the same click replaced what it wrote there: that one does not put it back, or
+                # takes it off with its own. Nothing of it is left there, nothing to say (21/12/2026)
+                continue
             expression = unfilter_subset(current, state, words, claimed, together)
             if expression is None and state.get("spatial"):
                 # Changed since: what the spatial list holds as its own is taken out while the layer still holds all

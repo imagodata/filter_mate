@@ -201,6 +201,27 @@ def without_released(subset: str, entry: Mapping, claimed: Optional[Counter], re
     return recomposed(subset, going, ()) if going else subset
 
 
+def taken_in_click(text: str, entry: Mapping, claimed: Optional[Counter], released: Sequence[Optional[Mapping]]
+                   ) -> bool:
+    """Whether what a panel holds as its own on a layer (``entry``, ``own_prints``) went off it with the panels
+    unfiltered in the same click (``released``: their entries on that layer, as they were before it): a spatial « — »
+    of one of them replaced each of its conditions (its base holds them), and none of them stands on the layer
+    (``text``) beyond what the panels that stay hold there (``claimed``). That one, first, did not put them back
+    (``without_released``); last, takes its own off the layer: nothing of the panel is left there to take back, nor
+    to say (« Changed since »). Its condition the layer holds once more, or one taken off before that « — », is not."""
+    own = Counter(own_prints(entry))
+    if not own:
+        return False
+    here, claimed = Counter(fingerprint(part) for part in conjuncts(text)), claimed or Counter()
+    if any(here[printed] > claimed[printed] for printed in own):
+        return False
+    replaced = Counter()
+    for other in released:
+        if other and other.get("spatial") and _under(other, left_prints(other.get("left")) or ()) is None:
+            replaced.update(fingerprint(part) for part in conjuncts(_base(other)))
+    return not own - replaced
+
+
 def derived_stages(module: Mapping, quote_field, quote_value, carried, order: Optional[Sequence[str]] = None,
                    *, quote_value_for_layer=None
                    ) -> dict:

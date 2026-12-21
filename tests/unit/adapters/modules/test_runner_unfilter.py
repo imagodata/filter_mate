@@ -188,6 +188,156 @@ def test_what_the_panels_of_the_same_click_held_goes_with_them(runner, monkeypat
     assert report.skipped == {} and layer.subset == ""
 
 
+T, A, U = "m2", "m3", "m4"  # the panels of one click: T above, A the spatial « — », U another
+
+
+def _click(runner, project, panels, order):
+    """One click unfiltering the panels ``order`` (ids of ``panels``) in that order, each told of the others as
+    DuoActions.release tells them: what each one's report says, by id."""
+    held = {panel["id"]: panel for panel in panels}
+    return {name: runner.unfilter(held[name], project, released={other: model._copy(held[other]["applied"])
+                                                                  for other in order if other != name})
+            for name in order}
+
+
+def _field(held, *conditions, base=""):
+    return {"print": fingerprint(held), "conditions": list(conditions), "base": base}
+
+
+@pytest.mark.parametrize("order", [(A, T), (T, A)])
+def test_a_panel_whose_conditions_a_replace_of_the_same_click_took_off_says_nothing(runner, monkeypatch, order):
+    """Review of 21/12/2026: T wrote (b = 1), the spatial « — » of A replaced it (its base: b = 1). One click unfilters
+    both: A, first, no longer puts b back (T goes too), and T found its filter changed: « Left as they are: L ». What T
+    wrote went with A, in this click: nothing of T is left to take back, nor to say. In either order."""
+    zone, b = '"fid" IN (1,2,3)', '"b" = 1'
+    layer = FakeLayer("L", zone)
+    project = FakeProject(layer)
+    above = dict(module_with({"L": _field(b, b)}), id=T)
+    below = dict(module_with({"L": _spatial(b, zone)}), id=A)
+    monkeypatch.setattr(runner, "read_modules", lambda project=None: [above, below])
+    reports = _click(runner, project, [above, below], order)
+    assert layer.subset == ""
+    assert {name: report.skipped for name, report in reports.items()} == {A: {}, T: {}}
+    assert {name: (report.error, report.applied) for name, report in reports.items()} == {A: ("", {}), T: ("", {})}
+
+
+@pytest.mark.parametrize("order", [(A, T, U), (T, U, A), (U, A, T)])
+def test_three_panels_of_one_click_whose_conditions_a_replace_took_off_say_nothing(runner, monkeypatch, order):
+    """T and U wrote theirs, A replaced both by its zone: the three in one click leave nothing, and say nothing. U
+    staying, its condition goes back, A first or last, and stays its own."""
+    zone, b, c = '"fid" IN (1,2,3)', '"b" = 1', '"c" = 2'
+    layer = FakeLayer("L", zone)
+    project = FakeProject(layer)
+    panels = [dict(module_with({"L": _field(b, b)}), id=T),
+              dict(module_with({"L": _field(f"({b}) AND ({c})", c, base=b)}), id=U),
+              dict(module_with({"L": _spatial(f"({b}) AND ({c})", zone)}), id=A)]
+    monkeypatch.setattr(runner, "read_modules", lambda project=None: panels)
+    reports = _click(runner, project, panels, order)
+    assert layer.subset == "" and all(not report.skipped for report in reports.values())
+    for two in ((A, T), (T, A)):
+        layer.subset = zone
+        reports = _click(runner, project, panels, two)
+        assert layer.subset == c and all(not report.skipped for report in reports.values())
+
+
+@pytest.mark.parametrize("order", [(A, T), (T, A)])
+@pytest.mark.parametrize("first", [True, False])
+def test_a_condition_two_panels_wrote_stays_for_the_one_out_of_the_click(runner, monkeypatch, order, first):
+    """T and U both wrote (b = 1), A replaced the two by its zone. A and T unfiltered in one click: one b goes back,
+    U's, whichever of T and U wrote it first (the print of T then matches the layer A leaves): T does not take it."""
+    zone, b = '"fid" IN (1,2,3)', '"b" = 1'
+    layer = FakeLayer("L", zone)
+    project = FakeProject(layer)
+    twice = f"({b}) AND ({b})"
+    t_entry, u_entry = (_field(b, b), _field(twice, b, base=b)) if first else (_field(twice, b, base=b), _field(b, b))
+    panels = [dict(module_with({"L": t_entry}), id=T), dict(module_with({"L": u_entry}), id=U),
+              dict(module_with({"L": _spatial(twice, zone)}), id=A)]
+    monkeypatch.setattr(runner, "read_modules", lambda project=None: panels)
+    reports = _click(runner, project, panels, order)
+    assert layer.subset == b and all(not report.skipped for report in reports.values())
+
+
+@pytest.mark.parametrize("order", [(A, T), (T, A)])
+def test_a_spatial_panel_a_replace_of_the_same_click_took_off_says_nothing(runner, monkeypatch, order):
+    """The same with two spatial « — »: A replaced the zone of T."""
+    zone, other = '"fid" IN (1,2,3)', '"fid" IN (4)'
+    layer = FakeLayer("L", other)
+    project = FakeProject(layer)
+    panels = [dict(module_with({"L": _spatial("", zone)}), id=T),
+              dict(module_with({"L": _spatial(zone, other)}), id=A)]
+    monkeypatch.setattr(runner, "read_modules", lambda project=None: panels)
+    reports = _click(runner, project, panels, order)
+    assert layer.subset == "" and all(not report.skipped and report.applied == {} for report in reports.values())
+
+
+@pytest.mark.parametrize("order", [(A, T), (T, A)])
+def test_under_an_operator_each_panel_of_the_click_takes_back_its_own(runner, monkeypatch, order):
+    """A added its zone to (b = 1) of T (AND): nothing was replaced, each takes back its own, as before."""
+    zone, b = '"fid" IN (1,2,3)', '"b" = 1'
+    layer = FakeLayer("L", f"({b}) AND ({zone})")
+    project = FakeProject(layer)
+    panels = [dict(module_with({"L": _field(b, b)}), id=T),
+              dict(module_with({"L": _spatial(b, f"({b}) AND ({zone})")}), id=A)]
+    monkeypatch.setattr(runner, "read_modules", lambda project=None: panels)
+    reports = _click(runner, project, panels, order)
+    assert layer.subset == "" and all(not report.skipped for report in reports.values())
+
+
+@pytest.mark.parametrize("order", [(A, T), (T, A)])
+def test_an_entry_of_5_1_5_replaced_in_the_same_click_says_nothing(runner, monkeypatch, order):
+    """T recorded no base (5.1.5): the same. A of 5.1.5 recorded none either: what it replaced is not known, T says
+    it found its filter changed, as before."""
+    zone, b = '"fid" IN (1,2,3)', '"b" = 1'
+    layer = FakeLayer("L", zone)
+    project = FakeProject(layer)
+    panels = [dict(module_with({"L": {"print": fingerprint(b), "conditions": [b]}}), id=T),
+              dict(module_with({"L": _spatial(b, zone)}), id=A)]
+    monkeypatch.setattr(runner, "read_modules", lambda project=None: panels)
+    reports = _click(runner, project, panels, order)
+    assert layer.subset == "" and all(not report.skipped for report in reports.values())
+    layer.subset = zone
+    panels[1]["applied"] = {"L": {"print": fingerprint(zone), "conditions": [], "spatial": True}}
+    reports = _click(runner, project, panels, order)
+    assert layer.subset == "" and reports[T].skipped == {"Layer L": "Changed since, left as is."}
+
+
+@pytest.mark.parametrize("order", [(A, T), (T, A)])
+def test_a_condition_taken_off_outside_the_click_is_still_said(runner, monkeypatch, order):
+    """FILTERING replaced (b = 1) of T by its own before A replaced that: A did not take b off, T says it found its
+    filter changed, as before; the filter of FILTERING goes back, A's base. A panel with no condition at all neither
+    goes quietly."""
+    zone, b, user = '"fid" IN (1,2,3)', '"b" = 1', '"u" = 1'
+    layer = FakeLayer("L", zone)
+    project = FakeProject(layer)
+    panels = [dict(module_with({"L": _field(b, b)}), id=T), dict(module_with({"L": _spatial(user, zone)}), id=A)]
+    monkeypatch.setattr(runner, "read_modules", lambda project=None: panels)
+    reports = _click(runner, project, panels, order)
+    assert layer.subset == user and reports[T].skipped == {"Layer L": "Changed since, left as is."}
+    assert reports[A].skipped == {}
+    layer.subset = zone
+    panels[0]["applied"] = {"L": _field("before", base="")}
+    reports = _click(runner, project, panels, order)
+    assert reports[T].skipped == {"Layer L": "Changed since, left as is."}
+
+
+def test_a_layer_changed_between_the_panels_of_the_click(runner, monkeypatch):
+    """A took off its zone, and (b = 1) of T with it; something else filters the layer before T: T has nothing there
+    any more and leaves it as it is, without a word. The layer filtered again with (b = 1) itself, T takes it back,
+    as before."""
+    zone, b = '"fid" IN (1,2,3)', '"b" = 1'
+    layer = FakeLayer("L", zone)
+    project = FakeProject(layer)
+    above, below = dict(module_with({"L": _field(b, b)}), id=T), dict(module_with({"L": _spatial(b, zone)}), id=A)
+    monkeypatch.setattr(runner, "read_modules", lambda project=None: [above, below])
+    assert runner.unfilter(below, project, released={T: above["applied"]}).skipped == {} and layer.subset == ""
+    layer.subset = '"o" = 1'
+    report = runner.unfilter(above, project, released={A: below["applied"]})
+    assert report.skipped == {} and report.applied == {} and layer.subset == '"o" = 1'
+    layer.subset = b
+    report = runner.unfilter(above, project, released={A: below["applied"]})
+    assert report.skipped == {} and layer.subset == ""
+
+
 def test_a_base_the_provider_refuses_leaves_the_layer_as_it_is(runner, monkeypatch):
     """Deleting a filtered panel unfilters it first (ModulesController): what the provider refuses there is left as it
     was, as before, and the panel goes all the same."""
