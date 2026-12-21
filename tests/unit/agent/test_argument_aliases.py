@@ -278,3 +278,45 @@ class TestModuleIdIsModule:
         given = dict(self.GIVEN, module="m2")
         assert alias_conflicts("create_widget", given) == [
             "$.module_id: the same argument as module, with another value: give module only"]
+
+
+class TestCrossIsSpatial:
+    """create_widget made a spatial filter under the name "cross" (the spatial list of 5.1.5) until 21/12/2026. The
+    schema says ``spatial`` only; a call that still says ``cross`` (a model that read an older conversation) is handed
+    by its turn as ``spatial``, and judged and run so."""
+
+    GIVEN = {"kind": "cross", "layer": "zones", "targets": ["cables"], "display": "nom"}
+
+    def test_the_schema_says_spatial_and_takes_the_arguments_the_list_had(self):
+        schema = chat_tool("create_widget").input_schema
+        assert validate(self.GIVEN, schema) and validate(dict(self.GIVEN, kind="spatial"), schema) == []
+        said = for_model(schema)["properties"]
+        assert "spatial" in said["kind"]["enum"] and "cross" not in said["kind"]["enum"]
+        assert not [name for name, about in said.items() if "cross" in str(about.get("description", ""))]
+
+    def test_a_turn_hands_it_as_spatial(self):
+        assert documented_arguments("create_widget", self.GIVEN) == dict(self.GIVEN, kind="spatial")
+        assert self.GIVEN["kind"] == "cross"  # a new object: what the model wrote is not changed
+
+    def test_what_is_judged_is_what_runs(self):
+        """The call is renamed where a turn hands it, before the policy reads it: under a level that refuses or asks
+        for create_widget, « cross » is refused or asked as « spatial » is, not run as a call its schema refuses."""
+        from core.agent.permissions import LEVELS
+        from core.agent.session import _documented
+        seen = []
+        tool = chat_tool("create_widget")
+        runner = ToolExecutor([tool], {"create_widget": lambda arguments: seen.append(arguments) or {"made": True}})
+        handed = _documented(ToolCallPart("c1", "create_widget", dict(self.GIVEN)))
+        spatial = ToolCallPart("c1", "create_widget", dict(self.GIVEN, kind="spatial"))
+        assert handed == spatial
+        for level in LEVELS:
+            assert runner.verdict(handed, PermissionPolicy(level)) == runner.verdict(spatial, PermissionPolicy(level))
+        answer = runner.execute(handed)
+        assert not answer.is_error, answer.content
+        assert [(given["kind"], given["targets"], given["display"]) for given in seen] == [
+            ("spatial", ["cables"], "nom")]
+        # No recipe replays create_widget (recipes.NOT_KEPT): the executor alone takes no former value
+        refused = runner.execute(ToolCallPart("c2", "create_widget", dict(self.GIVEN)))
+        assert refused.is_error and "$.kind" in refused.content and len(seen) == 1
+        from core.agent.recipes import NOT_KEPT
+        assert "create_widget" in NOT_KEPT

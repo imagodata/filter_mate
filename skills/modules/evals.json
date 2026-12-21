@@ -65,15 +65,15 @@
           {"tool": "create_module", "args": {"title": "Zones", "layout": "groups"}, "call_args": {"title": "Zones", "layout": "groups"}},
           {
             "tool": "create_widget",
-            "args": {"module": "m1", "kind": "cross", "layer": "POP", "display": "nom", "targets": ["MRO", "cables"]},
-            "call_args": {"module": "m1", "kind": "cross", "layer": "POP", "display": "nom", "targets": ["MRO", "cables"]},
+            "args": {"module": "m1", "kind": "spatial", "layer": "POP", "display": "nom", "targets": ["MRO", "cables"]},
+            "call_args": {"module": "m1", "kind": "spatial", "layer": "POP", "display": "nom", "targets": ["MRO", "cables"]},
             "any": true
           },
           {
             "tool": "create_widget",
             "args": {
               "module": "m1",
-              "kind": "cross",
+              "kind": "spatial",
               "layer": "MRO",
               "display": "nom",
               "targets": ["cables"],
@@ -83,7 +83,7 @@
             },
             "call_args": {
               "module": "m1",
-              "kind": "cross",
+              "kind": "spatial",
               "layer": "MRO",
               "display": "nom",
               "targets": ["cables"],

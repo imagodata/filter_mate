@@ -1,0 +1,170 @@
+# Lot 6 — Tableau de bord en grille, « Modifier », tiroir, Relations : plan d'implémentation
+
+Date : 2026-12-21 · Taille : projet (sept PR, un plan détaillé par PR au moment de la commencer) · Fait suite à la
+proposition du même jour (`docs/superpowers/specs/2026-12-21-panneaux-roles-tableau-de-bord-widgets-design.md`, §4 et
+§7) et à l'analyse de la fenêtre des panneaux faite le 21/12 sur `private/main` `93ad1e6d3`.
+
+## Ce que Simon a décidé (2026-12-21 au soir)
+
+Simon a validé le plan (« ok je valide plan ») et ajouté une demande : éditer un widget directement depuis Relations.
+Les six points ci-dessous étaient proposés avec un avis ; sa validation est lue comme un accord sur chacun.
+
+1. **Une page libre.** Les tuiles de tous les panneaux se placent n'importe où sur la page. Dans le tableau de bord,
+   glisser une tuile change sa place et jamais son panneau : changer de panneau passe par « Déplacer vers ▸ », ou
+   par Relations. C'est un écart voulu avec le §4 de la proposition, qui donnait la tuile au groupe où on la lâche.
+2. **Déplacer et dimensionner seulement en « Modifier ».** Hors de ce mode, la page ne bouge pas.
+3. **Une tuile peut être plus petite que son contenu**, qui défile alors dans la tuile.
+4. **Les outils de carte dans l'en-tête du panneau** (Zoom, Choisir sur la carte, Clignoter, Suivre), pour chaque
+   panneau qui choisit. Clôt la question reportée du lot 1.
+5. **Relations par paliers** (voir plus bas) : palier A avec le tiroir, palier B ensuite, palier C hors lot.
+6. **Pas de panneau en double** : un panneau reste dans le dock ou dans la fenêtre, pas dans les deux.
+7. **Les colonnes restent** (décision 3 de la proposition) ; la grille remplace les zones.
+
+## État de départ (`private/main` `93ad1e6d3`)
+
+- La fenêtre est une rangée de blocs dans un `QSplitter` (`ui/layout/panels_window.py`) ; un bloc est un onglet du
+  dock, un duo y est deux moitiés empilées. En zones (`ui/layout/panels_zones.py`), chaque moitié range ses widgets
+  par type : chiffres, ce qui choisit, tuiles (`core/modules/panels_window.zone_of`).
+- Seules les tuiles se dimensionnent (1 à 4 colonnes de leur moitié, hauteur par pas de 24 px, jamais sous le
+  contenu). Seuls le graphique (hors barres) et la plage prennent la hauteur offerte (`offer_height`).
+- Une session de mise en page renvoie la fenêtre en colonnes (`use_zones`) ; le formulaire d'un widget se pose dans
+  sa ligne et cache son contrôle (`ModuleTab._attach_editor`).
+- Les réglages d'une tuile sont rangés sous l'identifiant du widget ; un widget déplacé vers un autre panneau change
+  d'identifiant (`model.moved_row`) et `pruned` jette ses réglages.
+- Relations dessine et dit ; elle n'écrit qu'un lien deviné, comme relation du projet (`RelationsMap._confirm`). Elle
+  reconstruit tout à chaque changement et relit le projet toutes les 1,5 s.
+
+## La grille
+
+**Le document.** Sous `window` de `FilterMate/ui_layout`, sans changer `VERSION` :
+
+```json
+"window": {
+  "layout": "grid",
+  "grid": {"columns": 12, "items": {"m1.w1": [0, 0, 3, 3], "map": [6, 0, 6, 14], "head:m1": [0, 3, 6, 2]}}
+}
+```
+
+- Une tuile est `[x, y, largeur, hauteur]` en cases. Ses clés : l'identifiant d'un widget, `map` pour la carte,
+  `head:<panneau>` pour l'en-tête d'un panneau (son nom, sa bande de critères, ses actions).
+- Douze colonnes. Le pas horizontal est `(largeur de la page + GAP) / 12`, le pas vertical 24 px (`HEIGHT_STEP`).
+  Une tuile occupe ses cases moins `GAP` à droite et en bas.
+- `"layout": "zones"` se lit comme `"grid"`. `window.zones` reste dans le document tant qu'il y est, sans être mis à
+  jour : une version d'avant le relit. Une version d'avant ignore `"grid"` et montre ses zones ; si elle réécrit la
+  mise en page, la grille est perdue.
+
+**Les règles** (`core/modules/window_grid.py`, sans Qt) :
+
+- *Poser* : une tuile déplacée ou dimensionnée garde la place demandée ; celles qu'elle recouvre descendent sous
+  elle ; puis tout remonte tant que rien ne gêne. Jamais deux tuiles l'une sur l'autre, jamais hors des colonnes.
+- *Première place libre* : en lisant de gauche à droite puis de haut en bas, pour une tuile neuve.
+- *Rangement automatique* (pas de `grid`, ou « Rétablir la disposition ») : la carte en haut à droite quand elle est
+  montrée ; puis, bloc après bloc, l'en-tête du panneau et ses widgets dans l'ordre des zones (chiffres, ce qui
+  choisit, ce qui montre), chacun à la taille de son type, à la première place libre. Un widget neuf va après la
+  dernière tuile de son panneau.
+- *Reprise des zones* : l'ordre gardé donne l'ordre, une largeur en colonnes d'une moitié donne une largeur en
+  cases, une hauteur en pixels des lignes de 24 px.
+- *Fenêtre étroite* : six colonnes sous 1 100 px, une seule sous 700 px, dans l'ordre de lecture. Ces formes ne
+  sont pas gardées ; on ne déplace ni ne dimensionne qu'à douze colonnes.
+- *Identifiants* : un widget qui change de panneau garde sa tuile (l'entrée est reportée sous le nouvel
+  identifiant) ; une tuile sans widget est jetée.
+
+**Tailles par type** (cases, largeur × hauteur ; minimum entre parenthèses) : chiffre 3 × 3 (2 × 2) ; valeurs 3 × 8
+(2 × 4) ; choix dans une liste 3 × 2 (2 × 2) ; plage 3 × 5 (3 × 3) ; période 3 × 3 (3 × 2) ; filtre spatial 4 × 5
+(3 × 4) ; graphique 6 × 9 (3 × 5) ; statistiques 4 × 6 (3 × 3) ; fiche 4 × 8 (3 × 4) ; résultats 6 × 9 (4 × 4) ; les
+autres 4 × 6 (3 × 3) ; en-tête 6 × 2 (3 × 2) ; carte 6 × 14 (3 × 8). À ajuster au 6c, une fois les contrôles mesurés.
+
+## Relations : ce qui s'y édite
+
+Relations est la seule vue qui montre le câblage. On y édite le câblage, pas la présentation ; la disposition des
+nœuds reste automatique.
+
+- **Palier A, au clic** (avec le tiroir, PR 6e) : cliquer un widget ouvre le tiroir ; menu ⋯ d'un widget (Modifier,
+  Déplacer vers ▸, Retirer) et d'un panneau (Renommer, Duo avec ▸, Scinder, + Widget), sur les commandes qui existent
+  (`ModulesController.rename`, `set_mate`, `split`, `create`, `edit_widget`, `move_row`) ; « + » sur un champ, avec
+  le type déduit du champ ; « 12 sur 48 » sur les couches.
+- **Palier B, au glisser** (PR 6g) : un widget d'un panneau à l'autre, un champ vers un panneau. Demande une vue
+  mise à jour sur signal, par différence, qui ne se reconstruit plus sous un glisser.
+- **Palier C, hors lot** : fils cliquables, recâblage au glisser, clés des liens. À décider après usage de A et B.
+- Les relations du projet restent en lecture ; accepter et reprendre un lien deviné restent comme aujourd'hui.
+
+## Les sept PR, dans l'ordre
+
+Chaque PR est fusionnable seule. Les 6a et 6b ne touchent aucun fichier du lot 4. Le lot 4 modifie
+`ui/widgets/record_control.py`, `ui/widgets/results_control.py`, `ui/dialogs/module_editor.py`,
+`ui/widgets/module_tab.py` et `core/agent/tool_catalog.py` : la part du 6c qui touche la fiche et les résultats, et
+tout le 6e, partent après sa fusion. Les `CHANGELOG` et les catalogues `.ts` / `.qm` sont les deux endroits où les
+branches se croisent : fusionner `private/main` avant chaque PR.
+
+### 6a — Les règles de la grille
+
+- **But.** Tout ce qui est écrit sous « La grille », en fonctions pures. Aucun changement de comportement.
+- **Où.** `core/modules/window_grid.py` (neuf), `tests/unit/core/modules/test_window_grid.py` (neuf).
+- **Vérifier.** Tests unitaires ; propriétés tenues sur des dispositions tirées au hasard : pas de recouvrement, tout
+  dans les colonnes, la tuile posée garde sa place et sa taille, poser deux fois ne change plus rien.
+
+### 6b — La page, en lecture
+
+- **But.** La page en grille à la place des zones : rangement automatique, en-têtes de panneau, carte en tuile, plus
+  de « En haut » ni « En bas ». Rien ne se déplace encore. Sous 700 px, une colonne au lieu du retour aux colonnes
+  du dock.
+- **Où.** `ui/layout/panels_page.py` (neuf : la page, ses tuiles posées par géométrie) ; le prêt des contrôles et le
+  bandeau sortent de `ui/layout/panels_zones.py`, dont les moitiés et les groupes disparaissent ;
+  `ui/layout/panels_window.py` (la page au lieu du séparateur quand la disposition est la grille) ;
+  `core/modules/panels_window.py` (`LAYOUTS`, `use_zones`) ; `core/modules/panel_layout.py` (`grid` gardé).
+- **Tests.** `test_panels_zones_qt.py` et la partie « zones » de `check_panels_window.py` sont réécrits ; les règles
+  de la carte, du plein écran et du bandeau gardent leurs tests.
+- **Vérifier.** Bancs `check_panels_window`, `check_window_actions` sur `ltr` et `4.4.0-trixie` ; captures à
+  1 600 × 900, 1 000 × 700 et 600 × 800 ; un projet enregistré en zones se rouvre avec ses réglages.
+
+### 6c — Les tailles des widgets
+
+- **But.** Un contrôle prend la taille de sa tuile : il dessine plus grand, montre plus de lignes, ou défile. Une
+  tuile peut être plus petite que son contenu. La hauteur gardée dans le widget (`height`, `lines`) reste celle du
+  dock et ne s'ajoute plus à celle de la tuile.
+- **Où.** `ui/widgets/row_controls.py` (un seul contrat à la place de `offer_height`), `ui/widgets/pick_control.py`,
+  les contrôles des résultats et de la fiche, `core/modules/window_grid.py` (tailles par type).
+- **Vérifier.** Chaque type à sa taille minimale, par défaut et au double, en capture ; le dock inchangé
+  (`check_panel_rows`, `check_row_heights` ou leurs équivalents).
+
+### 6d — « Modifier » la page
+
+- **But.** Un bouton « Modifier » dans le bandeau : poignées dessinées, glisser pour placer, bords pour
+  dimensionner, clavier (Alt + flèches), « Rétablir la disposition », Annuler et Rétablir. La page est gardée avec
+  le projet. Un widget qui change de panneau garde sa tuile.
+- **Où.** `ui/layout/panels_page.py`, `core/modules/panel_layout.py`, `adapters/modules/layout_store.py`,
+  `ui/controllers/modules_controller.py` et `ui/controllers/layout_editor.py` (report de l'identifiant).
+- **Vérifier.** Gestes à la souris par XTest dans le banc ; enregistrer, rouvrir ; un projet de la 5.1 se relit.
+
+### 6e — Le tiroir, dans le tableau de bord et dans Relations
+
+- **But.** En « Modifier », la page reste en grille ; le formulaire d'un widget s'ouvre dans un tiroir à droite et
+  le widget reste visible, redessiné 400 ms après la saisie. Menu ⋯ d'une tuile : Modifier, Changer en ▸, Déplacer
+  vers ▸, Retirer ; « + Widget ». Le même tiroir s'ouvre depuis Relations (palier A).
+- **Où.** `ui/controllers/module_editors.py`, `ui/widgets/module_tab.py`, `ui/controllers/layout_editor.py`,
+  `core/modules/panels_window.py` (`use_zones` ne dépend plus de la session), `ui/layout/relations_view.py`,
+  `ui/layout/panels_page.py`. Après la fusion du lot 4 (`ui/dialogs/module_editor.py`).
+- **Suivi.** Un outil `set_widget` pour l'agent, qui retire puis recrée aujourd'hui (`core/agent/tool_catalog.py`).
+
+### 6f — Les outils de carte dans l'en-tête
+
+- **But.** Dans l'en-tête de chaque panneau qui choisit, les boutons de sa marge (`ui/controllers/panel_actions.py`)
+  en rangée d'icônes. Le contrôle « in zones, no column of buttons in a block » est remplacé.
+
+### 6g — Relations, palier B
+
+- **But.** La vue mise à jour sur signal et par différence ; glisser un widget d'un panneau à l'autre, un champ vers
+  un panneau.
+- **Où.** `ui/layout/relations_view.py`, `core/modules/relations_map.py`.
+
+## Hors de ce lot
+
+- Le palier C de Relations ; la modification des relations du projet.
+- Des outils de l'agent pour ranger la fenêtre (décision du 13/12 : pas de mode « dashboard » de l'agent).
+- Plusieurs pages de tableau de bord ; un même panneau dans le dock et dans la fenêtre.
+
+## Vérification, pour chaque PR
+
+Règles de travail du prompt (`2026-12-21-suite-des-developpements-prompt.md`) : tests unitaires par
+`finish/ut.sh` sous Qt5 et Qt6, `flake8`, bancs sans écran sous le verrou commun, puis le zip validé avant la
+fusion. Toute chaîne visible passe par les 34 catalogues ; Qt5 et Qt6.

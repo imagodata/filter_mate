@@ -174,6 +174,24 @@ def test_a_widget_that_filters_by_itself_makes_its_panel_open_on_its_own_where_i
     assert "note" not in plain and "filtering" not in plain
 
 
+def test_a_spatial_filter_made_without_a_layer_to_filter_is_told_so(dock, monkeypatch):  # noqa: F811
+    """Taken, as the form takes it (the user ticks the layers in its row, 20/12/2026); the spatial list the agent asked
+    until 21/12/2026 refused it, so a model that forgets ``targets`` is told what it made."""
+    kinds = modules_tools.kinds
+
+    def create_row(modules, module_id, **arguments):
+        tab = next(tab for tab in modules if tab["id"] == module_id)
+        base = dict(id=model.new_row_id(tab), layer_id="L", layer_name=arguments["layer"], title="")
+        return kinds.get("spatial").make(dict(base, kind="spatial", field=""), key="id", targets=[
+            dict(layer_id=name, layer_name=name) for name in arguments.get("targets", [])])
+
+    monkeypatch.setattr(modules_tools.rows, "create_row", create_row)
+    answer = run(dock, "create_widget", module="m1", kind="spatial", layer="zones")
+    assert "names no layer to filter" in answer["note"] and "FILTERING under its panel" in answer["note"]
+    named = run(dock, "create_widget", module="m1", kind="spatial", layer="zones", targets=["cables"])
+    assert "names no layer to filter" not in named.get("note", "")
+
+
 def test_the_agent_names_an_icon_by_its_word(dock, lists):  # noqa: F811
     made = run(dock, "create_module", title="Parcelles", icon="parcel")["module"]["id"]
     assert next(tab for tab in dock.saved["modules"] if tab["id"] == made)["icon"] == "theme_parcel.svg"
@@ -567,6 +585,14 @@ def test_the_clicked_object_of_a_photo_takes_what_outlines_it():
     assert modules_tools.widget_options("clicked_object", {"engine": "colour"}) == {"engine": "colour"}
 
 
+def test_a_spatial_filter_takes_its_choice_and_its_other_settings_in_its_options():
+    """Asked under its own name since 21/12/2026: what create_widget has no argument for goes in options."""
+    given = {"mode": "custom_selection", "expression": '"pop" > 1000', "filter_source": False,
+             "settings": {"buffer_type": "Flat", "source_layer_combine_operator": "AND"}}
+    assert modules_tools.widget_options("spatial", given) == given
+    assert modules_tools.widget_options("spatial", {}) == {}
+
+
 def test_similar_objects_take_a_likeness_in_percent_and_a_distance_of_the_mockup():
     assert modules_tools.widget_options("objects_alike", {"likeness": 80, "near": 25}) == {"likeness": 80, "near": 25}
     for wrong in (0, 50, 95, True, "80"):
@@ -587,7 +613,22 @@ def test_similar_objects_take_a_likeness_in_percent_and_a_distance_of_the_mockup
     ("record", {"related": {"layer": "v", "among": "x"}}, "among is a list"),
     ("pick", {"key": 3}, "key is a text"),
     ("clicked_object", {"width": 2}, "clicked_object takes these options: engine, card; not width"),
-    ("clicked_object", {"engine": "color"}, "engine is one of sam, colour")])
+    ("clicked_object", {"engine": "color"}, "engine is one of sam, colour"),
+    ("spatial", {"key": "id"}, "spatial takes these options: mode, expression, settings, filter_source, card; not key"),
+    ("spatial", {"mode": "several"}, "mode is one of single_selection, multiple_selection, custom_selection"),
+    ("spatial", {"settings": {"radius": 3}}, "settings takes geometric_predicates"),
+    ("spatial", {"settings": ["Intersect"]}, "settings takes geometric_predicates"),
+    ("spatial", {"filter_source": "no"}, "filter_source is true or false"),
+    ("spatial", {"expression": 3}, "expression is a text"),
+    # Named, where the row refused them as a whole (« A spatial filter needs a known mode, ... »)
+    ("spatial", {"expression": "1" * 1001}, "expression is a text of 1000 characters at most"),
+    ("spatial", {"settings": {"simplify_tolerance": -1}}, "settings.simplify_tolerance is a number, 0 or more"),
+    ("spatial", {"settings": {"use_centroids_source_layer": "yes"}},
+     "settings.use_centroids_source_layer is true or false"),
+    ("spatial", {"settings": {"buffer_value_expression": 4}},
+     "settings.buffer_value_expression is a text of 1000 characters at most"),
+    ("spatial", {"settings": {"buffer_value_expression": "1" * 1001}},
+     "settings.buffer_value_expression is a text of 1000 characters at most")])
 def test_an_option_a_widget_does_not_take_is_refused_with_those_it_takes(dock, kind, options, said):  # noqa: F811
     with pytest.raises(ToolFailure, match=said):
         run(dock, "create_widget", module="m1", kind=kind, layer="places", field="name", options=options)

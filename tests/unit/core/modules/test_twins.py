@@ -179,6 +179,19 @@ def test_a_histogram_and_bars_of_one_field_are_two_widgets():
     assert len(held(after, "m1")["rows"]) == 2 and report.added == 1
 
 
+def test_the_values_of_a_zone_and_its_slope_are_two_widgets_of_one_raster():
+    """D10 of the audit of 21/12/2026: what a segment of the widget shows asks no pass (``model._SHOWN_KEYS``), but a
+    panel that measures the heights of a zone and its twin that measures its slope hold two widgets. The merge kept
+    one and said the other « already here »."""
+    heights, slope = (("zone_values", "band_1", {"quantity": quantity}) for quantity in ("value", "slope"))
+    modules = panels(("Relief", "top", [heights]), ("Relief", "top", [slope]))
+    after, report = twins.merged(modules, twins.proposals(modules)[0])
+    assert [item["quantity"] for item in held(after, "m1")["rows"]] == ["value", "slope"] and report.added == 1
+    same = panels(("Relief", "top", [heights]), ("Relief", "top", [heights]))
+    after, report = twins.merged(same, twins.proposals(same)[0])
+    assert [item["quantity"] for item in held(after, "m1")["rows"]] == ["value"] and report.added == 0
+
+
 def zone(module_id, number, layer, name):
     return kinds.get(MAP_ZONE).make(dict(id=f"{module_id}.w{number}", kind=MAP_ZONE, layer_id=layer, layer_name=name,
                                          title="", field=""), wkt="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))", area=1.0)

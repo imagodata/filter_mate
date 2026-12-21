@@ -1,4 +1,5 @@
-"""The agent keeps creating "cross" rows: they come out as spatial filters."""
+"""A "cross" row, the name the agent had for a spatial filter until 21/12/2026, comes out as one; so does a
+spatial filter asked in the words create_widget has for it."""
 import importlib
 from pathlib import Path
 import sys
@@ -98,6 +99,69 @@ def test_create_row_cross_makes_a_spatial_row(rows):
 def spatial(rows, **args):
     modules = [model.make_module([], "Zones")]
     return rows.create_row(modules, "m1", "spatial", layer="zones", targets=["Cables"], project=MagicMock(), **args)
+
+
+def test_create_row_spatial_takes_the_words_the_agent_had_for_the_list(rows):
+    """create_widget asks a spatial filter under its own name since 21/12/2026, in the words it had for the spatial
+    list: display is the expression of its labels, predicates and buffer two of its settings."""
+    row = spatial(rows, display="Name", predicates=["Are within"], buffer=250, centroid_targets=["Cables"])
+    assert row["kind"] == "spatial" and row["mode"] == "multiple_selection"
+    assert row["key"] == "id" and row["expression"] == '"Name"' and row["chosen"] == []
+    assert row["settings"]["geometric_predicates"] == ["Are within"] and row["settings"]["buffer_value"] == 250
+    assert row["targets"] == [dict(layer_id="cables", layer_name="Cables", centroid=True)]
+    assert not {"display", "predicates", "buffer"} & set(row)
+    plain = spatial(rows)  # no word on them: the labels of the layer, Intersect, no buffer
+    assert plain["expression"] == "" and plain["settings"]["geometric_predicates"] == ["Intersect"]
+    assert plain["settings"]["buffer_value"] == 0
+
+
+def test_create_row_spatial_reads_the_words_of_the_row_first(rows):
+    """What options give in the words of the row (its expression, its settings) wins over display, predicates and
+    buffer; a choice by an expression has no label."""
+    row = spatial(rows, display="Name", expression='"id"', predicates=["Intersect"], buffer=5,
+                  settings=dict(geometric_predicates=["Are within"], buffer_value=9))
+    assert row["expression"] == '"id"'
+    assert row["settings"]["geometric_predicates"] == ["Are within"] and row["settings"]["buffer_value"] == 9
+    custom = spatial(rows, mode="custom_selection", display="Name", expression='"id" > 3', buffer=5)
+    assert (custom["mode"], custom["expression"], custom["settings"]["buffer_value"]) == (
+        "custom_selection", '"id" > 3', 5)
+    assert spatial(rows, mode="custom_selection", display="Name")["expression"] == ""
+
+
+def asked(rows, **args):
+    """As create_widget asks (``worth``)."""
+    modules = [model.make_module([], "Zones")]
+    return rows.create_row(modules, "m1", "spatial", layer="zones", targets=["Cables"], project=MagicMock(),
+                           worth=True, **args)
+
+
+def test_a_spatial_filter_the_agent_asks_without_a_label_names_its_features(rows):
+    """As the spatial list it asked until 21/12/2026: by the first text of the layer. Left empty, the list of several
+    features shows their key (1, 2, 3), not the display expression of the layer."""
+    assert asked(rows)["expression"] == '"Name"'
+    assert asked(rows, mode="single_selection")["expression"] == '"Name"'
+    assert asked(rows, display="id")["expression"] == '"id"'
+    assert asked(rows, mode="single_selection", display="id")["expression"] == '"id"'
+    assert asked(rows, display="id", expression="")["expression"] == '"id"'  # an empty word of the row says nothing
+    modules = [model.make_module([], "Cables")]
+    bare = rows.create_row(modules, "m1", "spatial", layer="cables", targets=["Zones"], project=MagicMock(), worth=True)
+    assert bare["expression"] == ""  # no text in the layer: nothing names its features but their key
+
+
+def test_a_choice_by_an_expression_the_agent_asks_needs_its_expression(rows):
+    for args in (dict(mode="custom_selection"), dict(mode="custom_selection", display="Name"),
+                 dict(mode="custom_selection", expression="  ")):
+        with pytest.raises(WidgetError, match="custom_selection takes options.expression"):
+            asked(rows, **args)
+    assert asked(rows, mode="custom_selection", expression='"id" > 3')["expression"] == '"id" > 3'
+
+
+def test_the_key_of_a_spatial_filter_is_a_number_or_a_text_as_its_field(rows, monkeypatch):
+    assert spatial(rows)["key_numeric"] is True
+    probe = sys.modules["fm_rows_test.adapters.qgis.source_capability_probe"]
+    monkeypatch.setattr(probe, "stable_key_for_layer", lambda layer: types.SimpleNamespace(is_field=True, name="Name"))
+    row = spatial(rows)
+    assert (row["key"], row["key_numeric"]) == ("Name", False)
 
 
 def test_create_row_spatial_keeps_the_choice_and_the_settings(rows):

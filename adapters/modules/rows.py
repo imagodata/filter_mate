@@ -44,6 +44,23 @@ def _layer(reference, project, kind=""):
     return layer
 
 
+def _as_the_row_says(args):
+    """A spatial filter asked in the words create_widget has for it (``display``, ``predicates``, ``buffer``: those of
+    the spatial list of 5.1.5, the only ones the agent had until 21/12/2026), in the words of its row: the expression
+    of its labels and its settings. A word of the row given too wins; a choice by an expression has no label."""
+    said = {name: value for name, value in args.items() if name not in ("display", "predicates", "buffer")}
+    if args.get("display") and not said.get("expression") and said.get("mode") != CUSTOM:
+        said["expression"] = args["display"]
+    settings = said.get("settings")
+    if settings is None or isinstance(settings, dict):
+        settings = dict(settings or {})
+        for word, key in (("predicates", "geometric_predicates"), ("buffer", "buffer_value")):
+            if args.get(word) is not None:
+                settings.setdefault(key, args[word])
+        said["settings"] = settings
+    return said
+
+
 def _spatial_options(source, project, args):
     """The key, choice, targets and settings of a spatial filter of ``source``, checked as the panel options are.
 
@@ -206,7 +223,17 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, worth
             raise WidgetError("A centroid target must belong to this row's targets.")
         options.update(key=key.name, display=display, targets=targets)
     elif kind == "spatial":
-        options.update(_spatial_options(target, project, args))
+        said = _as_the_row_says(args)
+        if worth and said.get("mode") == CUSTOM and not str(said.get("expression") or "").strip():
+            # Asked by the agent: it would choose nothing, and the label asked (display) is not its expression
+            raise WidgetError("custom_selection takes options.expression, the condition that chooses the features: "
+                              "display only names them in the two other modes.")
+        if worth and not said.get("expression") and said.get("mode") != CUSTOM:
+            # Asked by the agent without a label: the first text of the layer names its features, as in the spatial
+            # list it asked until 21/12/2026. Left empty, the list of several would show their key (1, 2, 3).
+            said["expression"] = next((item.name() for item in target.fields()
+                                       if item.typeName().lower() in ("text", "string", "varchar")), "")
+        options.update(_spatial_options(target, project, said))
     elif kind in CHOOSERS:
         options = chooser_rows.options(kind, target, field, args, lambda ref: _layer(ref, project), project)
     base = dict(id=model.new_row_id(tab), kind=kind, layer_id=target.id(), layer_name=target.name(),
