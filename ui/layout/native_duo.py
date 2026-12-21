@@ -178,7 +178,11 @@ class ChoiceCard(CardTitles):
                 continue
             shown = not self.on or key == current
             if group.isHidden() == shown:
-                group.setVisible(shown)
+                blocked = group.blockSignals(True)  # QGIS says « unfolded » on a first show: nobody unfolded it
+                try:
+                    group.setVisible(shown)
+                finally:
+                    group.blockSignals(blocked)
             if shown:
                 self._mend(key, group)
         if self.on:
