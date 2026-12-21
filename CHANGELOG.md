@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- French: the guillemets « » of 110 translations hold a non-breaking space inside, so a line of the dock no longer
+  breaks just after « or just before ». A test keeps it so for the texts to come.
 - The welcome of AGENT without a model is the one of the mockup: « The agent reads your project and builds your
   dashboards », what it does, and one button, « Try it on this project », with « With a FilterMate Cloud account. »
   under it; « One analysis and one duo free. » only once FilterMate Cloud says it offers a trial (trial_units of
