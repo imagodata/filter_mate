@@ -146,6 +146,11 @@ class TestAPostgresqlLayerIsRegistered:
         assert (infos["layer_schema"], infos["layer_geometry_field"]) == ("reseau", "geometrie")
 
     def test_without_a_connection_to_its_database(self, uri, detected, domain, monkeypatch):
+        """Passed before the fix too, the branch was never reached: it holds the fix of the name to opening none.
+
+        The names patched are no longer in the module (``raising=False``): were one imported again and called,
+        the patch would stand in for it and the call be seen.
+        """
         connect = MagicMock(return_value=(MagicMock(), MagicMock()))
         monkeypatch.setattr(task_mod, "get_datasource_connexion_from_layer", connect, raising=False)
         monkeypatch.setattr(task_mod, "POSTGRESQL_AVAILABLE", True, raising=False)
@@ -261,10 +266,23 @@ class TestTheTaskCreatesNoIndex:
             assert not hasattr(cls, name), name
 
     def test_it_opens_no_connection_of_its_own_to_postgresql(self):
+        """By a plain name, as an attribute (``pg_connect.connect``) or through an import, local ones included."""
         tree = ast.parse(_TASK.read_text(encoding="utf-8"))
-        names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
-        assert not names & {"psycopg2", "get_datasource_connexion_from_layer", "pooled_connection_from_layer",
-                            "get_pooled_connection_from_layer"}
+        used = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Name):
+                used.add(node.id)
+            elif isinstance(node, ast.Attribute):
+                used.add(node.attr)
+            elif isinstance(node, ast.ImportFrom):
+                used.update((node.module or "").split("."))
+                used.update(alias.name for alias in node.names)
+            elif isinstance(node, ast.Import):
+                for alias in node.names:
+                    used.update(alias.name.split("."))
+        assert not used & {"psycopg2", "psycopg", "get_datasource_connexion_from_layer",
+                           "pooled_connection_from_layer", "get_pooled_connection_from_layer", "pg_connect",
+                           "connection_pool", "postgresql_support", "get_pool_manager"}
 
 
 def test_the_layer_facts_read_the_fake_layer():
