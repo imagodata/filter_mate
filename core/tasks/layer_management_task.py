@@ -275,6 +275,17 @@ class LayersManagementEngineTask(QgsTask):
             self._layer_facts = capture_layer_facts((task_parameters.get("task") or {}).get("layers") or ())
         except Exception:  # nosec B110 - the worker then reads the layers themselves, as before
             pass
+        # All else the worker asks of the layers it registers (2026-12-21), read here on the main thread: their
+        # accessors called from the worker crashed QGIS 4.5. {layer id: reading}, see _reading_of
+        self._layer_readings = {}
+        if task_action == 'add_layers':
+            try:
+                from ...infrastructure.utils.layer_reading import capture_layer_readings
+                given = task_parameters.get("task") or {}
+                self._layer_readings = capture_layer_readings(given.get("layers") or (),
+                                                              given.get("project_layers") or ())
+            except Exception as exc:  # catch-all safety net: a task must start without them
+                logger.warning(f"Layers to register not read before the task: {exc}")
         # The settings the project carries for the layers to register, read here on the main thread (2026-11-24):
         # once saved, the project is the truth for them, the SQLite of this computer a working copy
         # (a fresh reload starts from the defaults: then nothing is read). The project is the truth only for values
@@ -1180,6 +1191,14 @@ class LayersManagementEngineTask(QgsTask):
                 # THREAD SAFETY: Queue for main thread execution
                 self._deferred_layer_variables.append((id_of(layer), variable_key, value_typped))
 
+    def _reading_of(self, layer):
+        """What the main thread read of ``layer`` when the task was created, for this worker (2026-12-21).
+
+        It answers as the layer does (``infrastructure.utils.layer_reading``). The layer itself when it was not read:
+        outside a task made by the app, as the tests do.
+        """
+        return (getattr(self, '_layer_readings', None) or {}).get(id_of(layer), layer)
+
     def add_project_layer(self, layer):
         """
         Add a spatial layer to the project with all necessary metadata and indexes.
@@ -1191,11 +1210,14 @@ class LayersManagementEngineTask(QgsTask):
             bool: True if successful, False otherwise
         """
         if is_point_cloud_layer(layer):
-            return self._add_point_cloud_layer(layer)
+            return self._add_point_cloud_layer(self._reading_of(layer))
         if is_raster_layer(layer):
-            return self._add_coverage_layer(layer, build_raster_layer_properties, ensure_raster_layer_properties, "raster")
+            return self._add_coverage_layer(
+                self._reading_of(layer), build_raster_layer_properties, ensure_raster_layer_properties, "raster")
 
-        if not isinstance(layer, QgsVectorLayer) or not layer.isSpatial():
+        is_vector = isinstance(layer, QgsVectorLayer)
+        layer = self._reading_of(layer)  # from here on, never the layer of the project
+        if not is_vector or not layer.isSpatial():
             # Log skipped non-spatial layers
             layer_name = name_of(layer) if hasattr(layer, 'name') else 'unknown'
             logger.debug(f"add_project_layer: Skipping non-spatial layer '{layer_name}'")
@@ -1571,48 +1593,19 @@ class LayersManagementEngineTask(QgsTask):
         """
         layer_provider = provider_key_of(layer)
 
-        # Skip expensive featureCount() for non-PostgreSQL providers
-        # (GeoPackage iterates all features internally — very slow on 100k+ rows)
+        # 1. The key the provider declares, always trusted: PostgreSQL enforces it, and uniqueValues() loads every value
+        # (a freeze on a large table) and is not made for a worker. The features are not counted (2026-12-21): nothing
+        # depended on it, and the count of a PostgreSQL layer was a query made through the layer of the project.
+        declared = layer.primaryKeyAttributes()
+        if len(declared) > 0:
+            if self.isCanceled():
+                return False
+            field_id = declared[0]
+            field = layer.fields()[field_id]
+            logger.debug(f"Using declared primary key: {field.name()}")
+            return (field.name(), field_id, field.typeName(), field.isNumeric())
+
         if layer_provider == 'postgres':
-            feature_count = layer.featureCount()
-        else:
-            feature_count = -1  # Unknown — will trust PK attributes
-
-        # CRITICAL FIX: For PostgreSQL layers, ALWAYS trust declared primary key
-        # without checking uniqueness to avoid freeze on large tables.
-        # uniqueValues() loads ALL values in memory = freeze on 100k+ rows
-        is_postgresql = (layer_provider == 'postgres')
-
-        # For PostgreSQL or unknown feature count, trust primary key attributes
-        if feature_count == -1:
-            logger.debug(f"Layer {name_of(layer)} has unknown feature count (-1), using primary key attributes directly")
-
-        # 1. Check provider-declared primary key (always trust)
-        primary_key_index = layer.primaryKeyAttributes()
-        if len(primary_key_index) > 0:
-            for field_id in primary_key_index:
-                if self.isCanceled():
-                    return False
-                field = layer.fields()[field_id]
-
-                # CRITICAL: For PostgreSQL, ALWAYS trust declared PK (no uniqueValues check)
-                # PostgreSQL enforces PRIMARY KEY constraint at database level
-                if is_postgresql:
-                    logger.debug(f"PostgreSQL layer: trusting declared primary key '{field.name()}' (no uniqueness check)")
-                    return (field.name(), field_id, field.typeName(), field.isNumeric())
-
-                # For unknown feature count, trust the declared primary key
-                if feature_count == -1:
-                    logger.debug(f"Using declared primary key: {field.name()}")
-                    return (field.name(), field_id, field.typeName(), field.isNumeric())
-
-                # CRITICAL FIX: Trust declared primary key without uniqueValues() verification
-                # uniqueValues() is NOT thread-safe and causes access violations in QgsTask
-                # If a field is declared as primary key by the provider, trust it
-                logger.debug(f"Trusting declared primary key '{field.name()}' (avoiding thread-unsafe uniqueValues)")
-                return (field.name(), field_id, field.typeName(), field.isNumeric())
-
-        if is_postgresql:
             return self._search_postgresql_key_without_declared_key(layer)
 
         # No declared primary key (filtermate_core.domain.stable_key)
@@ -1785,11 +1778,9 @@ class LayersManagementEngineTask(QgsTask):
                 if "layer_name" not in self.project_layers[layer_id]["infos"]:
                     continue
 
-                result_layers = [layer for layer in self.PROJECT.mapLayersByName(self.project_layers[layer_id]["infos"]["layer_name"]) if id_of(layer) == layer_id]
-                if len(result_layers) > 0:
-                    result_layer = result_layers[0]
-                    # THREAD SAFETY (v2.3.10): Queue for main thread execution
-                    self._deferred_layer_variables.append((id_of(result_layer), None, None))
+                # THREAD SAFETY (v2.3.10): Queue for main thread execution. By id (2026-12-21): the project was asked
+                # from this worker for the layers of that name; one that left the project is passed by when applied
+                self._deferred_layer_variables.append((layer_id, None, None))
 
                 if self.isCanceled():
                     return False
@@ -1950,6 +1941,7 @@ class LayersManagementEngineTask(QgsTask):
         facts = getattr(self, '_layer_facts', None)
         if facts is not None:  # the worker ended: the layers answer for themselves again
             facts.release()
+        self._layer_readings = {}  # their feature sources would keep the files of the layers open
         if self.isCanceled():
             # QGIS cancels dependent tasks when their project/layers disappear. The
             # taskTerminated slot releases the pending counter; publishing here would

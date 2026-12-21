@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- QGIS 4.5 could crash when layers were added or a project opened. The task that registers the layers read them from
+  its own thread (their fields, key, display expression, provider) while QGIS used them. They are now read on the main
+  thread when the task is created; what reads features, to find a field with values or prove a key, still runs in the
+  task, on an independent source. The features of a PostgreSQL layer are no longer counted there: nothing used it.
 - A PostgreSQL layer was registered as one PostgreSQL does not filter, and without its schema: the message of a filter
   said « OGR (fallback) » though PostgreSQL filtered. The task that registers the layers compared their backend with
   the key of the QGIS provider (`postgres`) where the plugin says `postgresql`, so none of its PostgreSQL branches

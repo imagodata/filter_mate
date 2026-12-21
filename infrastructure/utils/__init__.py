@@ -41,6 +41,7 @@ from .validation_utils import (  # noqa: F401
     is_display_expression,
     should_skip_expression_for_filtering,
 )
+from .layer_reading import LayerReading  # noqa: F401
 from .layer_utils import (  # noqa: F401
     detect_layer_provider_type,
     get_datasource_connexion_from_layer,
@@ -167,8 +168,8 @@ def geometry_type_to_string(geom_type):
     try:
         from qgis.core import QgsWkbTypes, QgsVectorLayer  # noqa: F401
 
-        # Handle if a layer is passed instead of geometry type
-        if isinstance(geom_type, QgsVectorLayer):
+        # Handle if a layer is passed instead of geometry type (or what a task read of it for its worker)
+        if isinstance(geom_type, (QgsVectorLayer, LayerReading)):
             geom_type = geom_type.geometryType()
 
         # Return LEGACY format for compatibility with v2.3.8
