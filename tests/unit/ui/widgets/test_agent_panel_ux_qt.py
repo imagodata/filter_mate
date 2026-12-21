@@ -848,15 +848,19 @@ def _entries(panel):
     return [text for text, _tip, _run in panel.activity_entries()]
 
 
+ALWAYS = ["Processing catalogue", "Agent library"]  # at rest, after what the mark proposes of the project
+
+
 def test_the_mark_proposes_the_requests_of_the_welcome_at_rest_and_writes_one_in_the_line():
     panel = _ready_panel()
     panel.facts_provider = lambda: panel_module.Facts(known=True, layers=2, vectors=2, active="vector",
                                                       active_name="communes", vector_names=("communes", "routes"))
     panel.refresh_examples()
     entries = panel.activity_entries()
-    assert 3 <= len(entries) <= 4
+    texts = [text for text, _tip, _run in entries]
+    assert 3 <= len(texts) <= 4 and texts[-2:] == ALWAYS
     drawn = [button.request() for button in panel.example_buttons if button.property("fm_example_drawn")]
-    assert [text for text, _tip, _run in entries] == drawn[:len(entries)]  # the very requests of the welcome
+    assert texts[:-2] == drawn[:len(texts) - 2]  # the very requests of the welcome, the first ones
     text, _tip, run = entries[0]
     sent = []
     panel.send_requested.connect(sent.append)
@@ -886,13 +890,13 @@ def test_without_a_layer_the_mark_proposes_to_add_a_basemap_and_to_choose_source
     panel.facts_provider = lambda: panel_module.Facts(known=True)
     panel.refresh_examples()
     texts = _entries(panel)
-    assert texts[-1] == "Choose sources…" and 2 <= len(texts) <= 4
+    assert texts[-3:] == ALWAYS + ["Choose sources…"] and len(texts) == 4
     tabs = []
     panel.settings_tab_requested.connect(tabs.append)
     panel.activity_entries()[-1][2]()
     assert tabs == ["sources"]
     drawn = [button.request() for button in panel.example_buttons if button.property("fm_example_drawn")]
-    assert texts[:-1] == drawn[:len(texts) - 1]  # the requests of the welcome of an empty project
+    assert texts[:-3] == drawn[:1]  # the first request of the welcome of an empty project
     panel.close()
 
 
@@ -902,12 +906,14 @@ def test_without_a_provider_the_mark_proposes_to_connect_set_up_or_learn():
     panel.settings_requested.connect(lambda: seen.append("settings"))
     panel.setup_requested.connect(lambda: seen.append("setup"))
     panel.tour_requested.connect(lambda: seen.append("tour"))
+    panel.processing_catalogue_requested.connect(lambda: seen.append("processing"))
+    panel.library_requested.connect(lambda: seen.append("library"))
     entries = panel.activity_entries()
     assert [text for text, _tip, _run in entries] == ["Connect a provider", "Set up FilterMate, no model needed",
-                                                      "How FilterMate works"]
+                                                      "How FilterMate works"] + ALWAYS
     for _text, _tip, run in entries:
         run()
-    assert seen == ["settings", "setup", "tour"]
+    assert seen == ["settings", "setup", "tour", "processing", "library"]
     panel.close()
 
 
@@ -969,7 +975,7 @@ def test_the_menu_of_the_mark_is_never_empty():
     for button in panel.example_buttons:
         button.setProperty("fm_example_drawn", False)
     panel.activity_proposals = lambda: []
-    assert [text for text, _tip, _run in panel.activity_entries()] == ["How FilterMate works"]
+    assert [text for text, _tip, _run in panel.activity_entries()] == ALWAYS  # with nothing to propose of the project
     panel.close()
 
 

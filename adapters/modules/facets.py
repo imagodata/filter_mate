@@ -22,7 +22,8 @@ from ...core.agent.widgets import conjuncts, recomposed
 from ...core.modules import facet_rows, kinds, periods
 from ...core.modules.choosers import CARDS, PICK, RECORD, RELATED, RESULTS, TITLE, same_choice, under
 from ...core.modules.facet_rows import Column
-from ...core.modules.facets import Criterion, Facets, Follow, Link, ancestors, crossed, grouped, in_order, subject_of
+from ...core.modules.facets import Criterion, Facets, Follow, Link, ancestors, crossed, grouped, in_order, \
+    linked, subject_of
 from ...core.modules.selection_summary import selected_counts
 from ...core.agent.widgets import category_bars, histogram_bars, label_bars, read_range
 from ..agent import agent_widgets
@@ -360,6 +361,11 @@ class Reading:
 
     def covers(self, layer_id: str) -> bool:
         return layer_id in self._tables
+
+    def joined(self, layer_id: str, other: str) -> bool:
+        """Whether a choice made on ``layer_id`` changes what is kept of ``other``: the two layers are read here,
+        and links lead from one to the other."""
+        return self.covers(layer_id) and self.covers(other) and linked(self._links, layer_id, other)
 
     def counts(self, row: Mapping[str, Any]) -> bool:
         """Whether the figures of ``row`` are counted here."""

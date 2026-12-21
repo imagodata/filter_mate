@@ -18,7 +18,7 @@ the layers of the map now not drawn before, the layers hidden now drawn before, 
 from __future__ import annotations
 
 from dataclasses import dataclass, field, is_dataclass, replace
-from typing import Any, Collection, FrozenSet, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Collection, Dict, FrozenSet, Iterable, List, Optional, Sequence, Tuple
 
 
 # Effects of a turn of the agent (adapters/agent/turn_effects.py) the comparison does not draw again: named instead.

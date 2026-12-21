@@ -889,7 +889,7 @@ class PanelsWindow(QWidget):
             try:
                 driver.host_shown(key)
             except Exception:  # noqa: BLE001 - a figure read later is no reason to fail the tab
-                pass
+                logger.debug("Panel %s was not told it shows again", key, exc_info=True)
 
     # --- columns or zones ---------------------------------------------------------------
 

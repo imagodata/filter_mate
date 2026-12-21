@@ -148,6 +148,7 @@ class ReadyDuos(QObject):
         except Exception:  # « + » still builds a panel by hand, and asks the agent
             logger.warning("The duos of the project were not read", exc_info=True)
             self._offers = []
+
         def told(duos: Sequence[ready_duos.Duo]) -> List[Tuple[str, str, str]]:
             return [(duo.named(words), *duo.said(words)) for duo in duos]
 
