@@ -9,9 +9,9 @@ repository, never the published plugin), then propose the file to the repository
     python3 scripts/export_agent_texts.py --out ../filtermate-cloud/filtermate_cloud/agent_texts.json \
         --merge ../filtermate-cloud/filtermate_cloud/agent_texts.json
 
-``--merge`` keeps the descriptions the file held that this copy no longer has: a plugin already published still names
-them by their text. The instructions and the skills are named, so their latest text replaces the earlier one for every
-plugin. Without QGIS, like scripts/agent_request_weight.py.
+``--merge`` keeps every text the file held that this copy no longer has: a plugin already published still names
+them, each by a digest of its own words. A file to merge that cannot be read stops the script: written without it, the
+file would drop the texts of the plugins published. Without QGIS, like scripts/agent_request_weight.py.
 """
 import argparse
 import json
@@ -35,9 +35,16 @@ def main(argv=None) -> int:
         print("This copy holds no texts (the published plugin): run it from the repository.", file=sys.stderr)
         return 2
     earlier = {}
-    if options.merge and Path(options.merge).exists():
-        earlier = json.loads(Path(options.merge).read_text(encoding="utf-8")).get("texts", {})
-    bundle = served.bundle(texts, earlier)
+    if options.merge:
+        try:
+            earlier = json.loads(Path(options.merge).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            print(f"The file to merge cannot be read: {exc}", file=sys.stderr)
+            return 2
+        if not isinstance(earlier, dict) or earlier.get("format") != served.FORMAT:
+            print("The file to merge is not a file of agent texts.", file=sys.stderr)
+            return 2
+    bundle = served.bundle(texts, served.openers(), earlier)
     Path(options.out).write_text(json.dumps(bundle, ensure_ascii=False, indent=1, sort_keys=True) + "\n",
                                  encoding="utf-8")
     kept = len(bundle["texts"]) - len(texts)

@@ -6,12 +6,25 @@ and the instructions of its skills are composed on the server, not shipped in th
 FilterMate Cloud names each of them ``{{fm:<key>}}``; the service puts the text it holds in its place before the model
 reads it (filtermate_cloud/agent_texts.py on the server).
 
-- ``system.chat``, ``system.haiku``: the instructions of the chat (system_prompt.py, haiku_optimization.py);
-- ``system.look.1`` to ``system.look.3``: those of the look at the map, around its two blanks (look_turn.py);
-- ``skill.<name>``: the instructions of a skill of FilterMate (skills/<name>/SKILL.md, after its header);
-- ``t.<hash>``: a description of a tool, or of one of its arguments, named by its own text.
+Every key ends with a digest of its text: a version of the plugin names its own texts, and the service, which keeps
+the texts of the versions published, gives each the words it was made with (instructions that name tools an older
+version lacks never reach it). The kinds:
 
-A request starts with the instructions of FilterMate (``OPENERS``): the service refuses one that does not.
+- ``system.chat.<digest>``, ``system.haiku.<digest>``: the instructions of the chat (system_prompt.py,
+  haiku_optimization.py);
+- ``system.look.1.<digest>`` to ``system.look.3.<digest>``: those of the look at the map, around its two blanks;
+- ``skill.<name>.<digest>``: the instructions of a skill of FilterMate (skills/<name>/SKILL.md, after its header);
+- ``t.<digest>``: a description of a tool, or of one of its arguments, named by its own text.
+
+Where the service reads a reference, and nowhere else (the same rules on both sides):
+
+- in the instructions (system), the ``system.*`` ones; they must open with one of ``openers()``;
+- a description of a tool or of an argument that is a ``t.*`` reference whole;
+- in the answer of load_skill, the ``skill.<name>.*`` of the skill that very call asked for (the latest call with the
+  id of the answer).
+
+A ``{{fm:`` that is not one of ours (a name of the configuration, a skill of the user, what a connector says) leaves
+broken (``neutral``): the service never puts a text, nor refuses a request, for words that are not the plugin's.
 
 The plugin as published holds the references already (scripts/served_stubs.py writes them in the copy that is zipped),
 and ``served_sizes.json`` says how long each text is: what a request weighs is counted as if the texts were there.
@@ -29,16 +42,21 @@ import re
 from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping, Sequence, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 TOKEN = "{{fm:%s}}"
 TOKEN_PATTERN = re.compile(r"\{\{fm:([A-Za-z0-9_.-]{1,80})\}\}")
+# Any "{{fm:", with what follows when it is a whole reference: what ``neutral`` looks at.
+_OPENING = re.compile(r"\{\{fm:(?:([A-Za-z0-9_.-]{1,80})\}\})?")
+BROKEN = "{{ fm:"
+# The kinds of the instructions; a key is the kind, then the digest of the text.
 SYSTEM_CHAT, SYSTEM_HAIKU = "system.chat", "system.haiku"
-LOOK_KEYS = ("system.look.1", "system.look.2", "system.look.3")
+LOOK_KINDS = ("system.look.1", "system.look.2", "system.look.3")
 # The blanks of the instructions of the look at the map, filled in the plugin (look_turn.look_prompt).
 LOOK_BLANKS = ("@HOW@", "@LANGUAGE@")
-# What the instructions of a request may start with.
-OPENERS = (SYSTEM_CHAT, SYSTEM_HAIKU, LOOK_KEYS[0])
+# The instructions a request may start with.
+OPENING_KINDS = (SYSTEM_CHAT, SYSTEM_HAIKU, LOOK_KINDS[0])
+SYSTEM_PREFIX = "system."
 SKILL_PREFIX = "skill."
 TEXT_PREFIX = "t."
 # The format of the texts the server is given (``bundle``); a change of its form, not of a text, raises it.
@@ -54,13 +72,26 @@ def token(key: str) -> str:
     return TOKEN % key
 
 
+def _digest(text: str, size: int) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:size]
+
+
 def text_key(text: str) -> str:
     """The key of a description: named by its own text, so that the same words are one text wherever they are."""
-    return TEXT_PREFIX + hashlib.sha256(text.encode("utf-8")).hexdigest()[:24]
+    return TEXT_PREFIX + _digest(text, 24)
 
 
-def skill_key(name: str) -> str:
-    return SKILL_PREFIX + name
+def system_key(kind: str, text: str) -> str:
+    return f"{kind}.{_digest(text, 16)}"
+
+
+def skill_key(name: str, text: str) -> str:
+    return f"{SKILL_PREFIX}{name}.{_digest(text, 16)}"
+
+
+def of_skill(key: str, name: str) -> bool:
+    """Whether ``key`` names a version of the skill ``name`` (a name holds no dot: skills.NAME)."""
+    return key.startswith(f"{SKILL_PREFIX}{name}.") and "." not in key[len(SKILL_PREFIX) + len(name) + 1:]
 
 
 def skill_text(body: str) -> str:
@@ -89,7 +120,17 @@ def length(text: str) -> int:
     known = sizes()
     if not known or "{{fm:" not in text:
         return len(text)
-    return len(text) + sum(known.get(match.group(1), 0) - len(match.group(0)) for match in TOKEN_PATTERN.finditer(text))
+    return len(text) + sum(known[match.group(1)] - len(match.group(0)) for match in TOKEN_PATTERN.finditer(text)
+                           if match.group(1) in known)
+
+
+def neutral(text: str, keep=lambda key: False) -> str:
+    """``text`` with each "{{fm:" broken but those of the references ``keep`` accepts: the service reads no reference
+    the plugin did not write (a name in the configuration, a skill of the user, what a connector answers)."""
+    if "{{fm:" not in text:
+        return text
+    return _OPENING.sub(lambda match: match.group(0) if match.group(1) is not None and keep(match.group(1))
+                        else BROKEN + match.group(0)[len("{{fm:"):], text)
 
 
 def look_pieces(prompt: str) -> Tuple[str, ...]:
@@ -101,29 +142,28 @@ def look_pieces(prompt: str) -> Tuple[str, ...]:
 
 # Keywords of a schema whose value is a value, never a schema (tool_schema._VALUES): a "description" there is data.
 _VALUES = frozenset({"default", "enum", "const", "examples"})
+# Keywords whose value maps names to schemas (tool_schema._NAMED): a property may be named "description" or "default".
+_NAMED = frozenset({"properties", "patternProperties", "$defs", "definitions", "dependentSchemas"})
 
 
-def descriptions(node: Any) -> Iterable[str]:
-    """Every description in a schema of a tool (``description`` keys holding text), in their order."""
+def _described(node: Any, swap, names: bool = False) -> Any:
+    """``node`` with each of its descriptions given to ``swap``: a new object, ``node`` unchanged. ``names``: ``node``
+    maps names to schemas."""
     if isinstance(node, dict):
-        for key, value in node.items():
-            if key == "description" and isinstance(value, str):
-                yield value
-            elif key not in _VALUES:
-                yield from descriptions(value)
-    elif isinstance(node, list):
-        for value in node:
-            yield from descriptions(value)
-
-
-def _described(node: Any, swap) -> Any:
-    """``node`` with each of its descriptions given to ``swap``: a new object, ``node`` unchanged."""
-    if isinstance(node, dict):
+        if names:
+            return {key: _described(value, swap) for key, value in node.items()}
         return {key: swap(value) if key == "description" and isinstance(value, str)
-                else value if key in _VALUES else _described(value, swap) for key, value in node.items()}
+                else value if key in _VALUES else _described(value, swap, key in _NAMED) for key, value in node.items()}
     if isinstance(node, list):
         return [_described(value, swap) for value in node]
     return node
+
+
+def descriptions(node: Any) -> List[str]:
+    """Every description in a schema of a tool (``description`` keys holding text), in their order."""
+    found: List[str] = []
+    _described(node, lambda text: found.append(text) or text)
+    return found
 
 
 def static_tools() -> List[Any]:
@@ -137,25 +177,37 @@ def static_tools() -> List[Any]:
 
 
 def _system_texts() -> Dict[str, str]:
+    """The instructions of this copy, by kind."""
     from . import haiku_optimization, look_turn, system_prompt
     texts = {SYSTEM_CHAT: system_prompt.SYSTEM_PROMPT, SYSTEM_HAIKU: haiku_optimization.SYSTEM_PROMPT}
-    texts.update(zip(LOOK_KEYS, look_pieces(look_turn.LOOK_PROMPT)))
-    return texts
+    texts.update(zip(LOOK_KINDS, look_pieces(look_turn.LOOK_PROMPT)))
+    return {kind: text for kind, text in texts.items() if text and not holds_reference(text)}
+
+
+@lru_cache(maxsize=1)
+def _skill_texts() -> Dict[str, str]:
+    """The instructions of the skills of FilterMate this copy holds, by name."""
+    from . import skills
+    found = {name: skill_text(skill.body) for name, skill in skills.SKILLS.items() if skill.trust == "builtin"}
+    return {name: text for name, text in found.items() if text and not holds_reference(text)}
 
 
 @lru_cache(maxsize=1)
 def local_texts() -> Dict[str, str]:
     """The texts this copy holds, by key; empty in the published plugin, whose texts are references already."""
-    from . import skills
-    texts = dict(_system_texts())
-    for name, skill in skills.SKILLS.items():
-        if skill.trust == "builtin":
-            texts[skill_key(name)] = skill_text(skill.body)
+    texts = {system_key(kind, text): text for kind, text in _system_texts().items()}
+    texts.update((skill_key(name, text), text) for name, text in _skill_texts().items())
     for tool in static_tools():
         for text in (tool.description, *descriptions(tool.input_schema)):
-            if text:
+            if text and not holds_reference(text):
                 texts[text_key(text)] = text
-    return {key: text for key, text in texts.items() if text and not holds_reference(text)}
+    return texts
+
+
+def openers() -> Tuple[str, ...]:
+    """The keys of the instructions a request of this copy may open with."""
+    texts = _system_texts()
+    return tuple(system_key(kind, texts[kind]) for kind in OPENING_KINDS if kind in texts)
 
 
 @lru_cache(maxsize=1)
@@ -164,12 +216,18 @@ def _named_by_text() -> Dict[str, str]:
 
 
 def _system_swaps() -> List[Tuple[str, str]]:
-    texts = local_texts()
-    found = [(texts[key], token(key)) for key in (SYSTEM_CHAT, SYSTEM_HAIKU, *LOOK_KEYS) if key in texts]
+    found = [(text, token(system_key(kind, text))) for kind, text in _system_texts().items()]
     return sorted(found, key=lambda pair: -len(pair[0]))  # the longest first: no text is cut by a shorter one
 
 
+def _ours(prefix_test) -> Any:
+    """Which references of the published plugin to keep in a text: those ``served_sizes.json`` lists, of a kind."""
+    known = sizes()
+    return lambda key: key in known and prefix_test(key)
+
+
 def tokenized_system(system: str) -> str:
+    system = neutral(system, _ours(lambda key: key.startswith(SYSTEM_PREFIX)))
     for text, reference in _system_swaps():
         system = system.replace(text, reference)
     return system
@@ -193,33 +251,41 @@ def escaped(text: str) -> str:
     return json.dumps(text, ensure_ascii=False)[1:-1]
 
 
+def _asked_skill(call: Any) -> Optional[str]:
+    name = call.arguments.get("name") if isinstance(call.arguments, dict) else None
+    return name if isinstance(name, str) else None
+
+
 def tokenized_messages(messages: Sequence[Any]) -> List[Any]:
-    """``messages`` with the instructions of a skill of FilterMate named in each answer of load_skill."""
+    """``messages`` with the instructions of a skill of FilterMate named in each answer of load_skill that asked for
+    it, and every other "{{fm:" of the answers of load_skill broken. An answer is the one of the latest call with its
+    id (Ollama numbers its calls call_0, call_1... again in every turn)."""
     from .messages import Message, ToolCallPart, ToolResultPart
-    texts = local_texts()
-    loaded: Dict[str, str] = {}
+    skills = _skill_texts()
+    latest: Dict[str, Any] = {}
     out = []
     for message in messages:
         parts, changed = [], False
         for part in message.parts:
-            if isinstance(part, ToolCallPart) and part.name == LOAD_SKILL and isinstance(part.arguments, dict):
-                name = part.arguments.get("name")
-                if isinstance(name, str) and skill_key(name) in texts:
-                    loaded[part.call_id] = skill_key(name)
-            elif isinstance(part, ToolResultPart) and part.call_id in loaded:
-                key = loaded[part.call_id]
-                content = part.content.replace(escaped(texts[key]), token(key))
-                if content != part.content:
-                    part, changed = replace(part, content=content), True
+            if isinstance(part, ToolCallPart):
+                latest[part.call_id] = part
+            elif isinstance(part, ToolResultPart):
+                call = latest.get(part.call_id)
+                name = _asked_skill(call) if call is not None and call.name == LOAD_SKILL else None
+                if name is not None:
+                    content = neutral(part.content, _ours(lambda key, name=name: of_skill(key, name)))
+                    if name in skills:
+                        content = content.replace(escaped(skills[name]), token(skill_key(name, skills[name])))
+                    if content != part.content:
+                        part, changed = replace(part, content=content), True
             parts.append(part)
         out.append(Message(message.role, tuple(parts)) if changed else message)
     return out
 
 
 def tokenized(system: str, messages: Sequence[Any], tools: Sequence[Any]):
-    """What a request to FilterMate Cloud sends: the texts of this copy replaced by their references."""
-    if not local_texts():
-        return system, list(messages), list(tools)
+    """What a request to FilterMate Cloud sends: the texts of this copy replaced by their references, and no
+    reference the plugin did not write."""
     return tokenized_system(system), tokenized_messages(messages), [tokenized_tool(tool) for tool in tools]
 
 
@@ -235,10 +301,15 @@ def expand(text: str, texts: Mapping[str, str], in_json: bool = False) -> str:
     return TOKEN_PATTERN.sub(put, text)
 
 
-def bundle(texts: Mapping[str, str], earlier: Mapping[str, str] = ()) -> Dict[str, Any]:
-    """The texts the server is given (filtermate_cloud/agent_texts.json): ``texts``, and the descriptions of
-    ``earlier`` this copy no longer holds, for the plugins already published that still name them."""
-    kept = {key: text for key, text in dict(earlier).items() if key.startswith(TEXT_PREFIX) and key not in texts}
-    merged = dict(sorted({**kept, **texts}.items()))
-    version = hashlib.sha256(json.dumps(merged, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
-    return {"format": FORMAT, "version": version, "openers": list(OPENERS), "texts": merged}
+def bundle(texts: Mapping[str, str], opening: Sequence[str], earlier: Optional[Mapping[str, Any]] = None
+           ) -> Dict[str, Any]:
+    """The texts the server is given (filtermate_cloud/agent_texts.json): ``texts`` and ``opening`` (the keys of
+    instructions that open a request), with those of ``earlier`` (the file the service holds now), which the plugins
+    already published still name."""
+    earlier = earlier or {}
+    held = earlier.get("texts", {}) if isinstance(earlier.get("texts"), dict) else {}
+    merged = dict(sorted({**held, **texts}.items()))
+    opened = sorted({*(key for key in earlier.get("openers", ()) if key in merged), *opening})
+    version = hashlib.sha256(json.dumps([merged, opened], ensure_ascii=False, sort_keys=True).encode("utf-8")
+                             ).hexdigest()[:16]
+    return {"format": FORMAT, "version": version, "openers": opened, "texts": merged}

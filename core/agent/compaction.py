@@ -172,10 +172,11 @@ def trim_results(messages: Sequence[Message], keep: int = 2, writes: Sequence[st
                 else:
                     name = calls[rank].name if rank < len(calls) else "the tool"
                 rank += 1
-                if (name != "ask_user" and (index, position) not in retained and len(part.content) > MIN_TRIMMED
+                if (name != "ask_user" and (index, position) not in retained
+                        and served.length(part.content) > MIN_TRIMMED
                         and not part.content.startswith(_TRIMMED_START)):
                     line = TRIMMED_DONE if name in writes and not part.is_error else TRIMMED
-                    part = ToolResultPart(part.call_id, line.format(len(part.content), name), part.is_error)
+                    part = ToolResultPart(part.call_id, line.format(served.length(part.content), name), part.is_error)
                     count += 1
             parts.append(part)
         messages[index] = Message(message.role, tuple(parts))
