@@ -732,6 +732,26 @@ def main():
     check("the open tab chosen in the list is back in the row", last in names()
           and view.row.chip(last).isChecked(), names())
 
+    # « › » stayed lit and moved nothing at some widths of the dock (five of seventeen with sixteen panels, audit of
+    # 21/12/2026): the row tries itself without the button of the panels window, and each try started from where the
+    # other one had left the names
+    stuck, stepped = [], 0
+    for wide in range(465, 706, 15):
+        window.resizeDocks([dock], [wide], Qt.Orientation.Horizontal)
+        settle(250)
+        if not forth.isVisible():
+            continue
+        stepped += 1
+        for step, button, end in ((1, forth, -1), (-1, back, 0)):
+            turns = 0
+            while view.row.scroll(step) and turns < 3 * len(tabs):
+                turns += 1
+            settle(50)
+            if not names() or names()[end] != tabs[end] or button.isEnabled():
+                stuck.append((dock.width(), step, names()))
+    check("at every width with arrows, « › » reaches the last tab and « ‹ » the first", stepped > 5 and not stuck,
+          (stepped, stuck))
+
     window = qgis.utils.iface.mainWindow()
     window.resizeDocks([dock], [300], Qt.Orientation.Horizontal)
     settle(600)
@@ -779,6 +799,42 @@ def main():
               (frame.width() < frame.height()) == (place == "left") and (drawn == ground) == (place == "left"),
               (frame.geometry(), drawn, ground))
         shot(f"21_bar_{place}.png")
+
+    # --- the handle -------------------------------------------------------------------------------------------------
+    # A screen under 1920x1080 has the compact profile, whose stacks folded to nothing: the handle dragged to the top
+    # of the dock took the row of tabs away with the upper stack, until it was found again up there (21/12/2026)
+    click("exploring")
+    settle(400)
+    splitter = dock.splitter_main
+    grip = splitter.handle(1)
+
+    def drag(by):
+        """The handle dragged ``by`` pixels down, as a mouse does (``setSizes`` is not a move of the handle)."""
+        origin = grip.mapToGlobal(grip.rect().center())
+        left, none = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
+        moves = [(QEvent.Type.MouseMove, by * step // 4, none, left) for step in range(1, 5)]
+        for kind, shift, button, buttons in ([(QEvent.Type.MouseButtonPress, 0, left, left)] + moves
+                                             + [(QEvent.Type.MouseButtonRelease, by, left, none)]):
+            at = origin + QPoint(0, shift)
+            QApplication.sendEvent(grip, QMouseEvent(kind, QPointF(grip.mapFromGlobal(at)), QPointF(at), button,
+                                                     buttons, Qt.KeyboardModifier.NoModifier))
+            QApplication.processEvents()
+        settle(200)
+    profile = importlib.import_module("filter_mate.ui.config").UIConfig.get_profile().name
+    both, lower = sum(splitter.sizes()), splitter.widget(1)
+    drag(-both)
+    up = splitter.sizes()
+    check("the handle dragged above the dock leaves the row of tabs", shown() == ("exploring", "filtering")
+          and up[0] >= view.row.height() and view.row.isVisible() and not view.row.visibleRegion().isEmpty(),
+          (profile, shown(), up, view.row.height(), view.row.isVisible()))
+    shot("22_handle_up.png")
+    drag(2 * both)
+    down, least = splitter.sizes(), lower.minimumHeight() or lower.minimumSizeHint().height()
+    check("dragged under it, it leaves the lower stack what it holds at least", least > 0 and down[1] >= least
+          and lower.isVisible() and not lower.visibleRegion().isEmpty(), (profile, down, least))
+    shot("23_handle_down.png")
+    sections.room.fit()  # where the two sections ask for it again
+    settle(300)
     check("no exception", not ERRORS, ERRORS[:2])
 
 

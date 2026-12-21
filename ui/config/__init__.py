@@ -51,7 +51,6 @@ class UIConfig:
             'splitter': {
                 'handle_width': 8,
                 'handle_margin': 50,
-                'collapsible': False,
                 'opaque_resize': True,
                 'exploring_stretch': 1,
                 'toolset_stretch': 1,
@@ -228,7 +227,6 @@ class UIConfig:
             'splitter': {
                 'handle_width': 4,
                 'handle_margin': 30,
-                'collapsible': True,
                 'opaque_resize': True,
                 'exploring_stretch': 1,
                 'toolset_stretch': 1,
@@ -398,7 +396,6 @@ class UIConfig:
             'splitter': {
                 'handle_width': 10,
                 'handle_margin': 60,
-                'collapsible': False,
                 'opaque_resize': True,
                 'exploring_stretch': 2,
                 'toolset_stretch': 3,
@@ -583,7 +580,6 @@ class UIConfig:
             'splitter': {
                 'handle_width': 8,
                 'handle_margin': 50,
-                'collapsible': False,
                 'opaque_resize': True,
                 'exploring_stretch': 1,
                 'toolset_stretch': 1,
