@@ -1157,3 +1157,26 @@ def test_the_button_says_nothing_when_no_panel_can_leave_the_dock(setup):
     assert panels.window_holds_all() is None
     panels.toggle_window()
     assert panels.windowed() == ()
+
+
+def test_a_panel_of_qgis_says_whether_a_click_on_its_rail_or_a_program_opened_a_section(setup):
+    """Under AGENT, which has the whole dock, the mate of a section chosen in the rail of its panel of QGIS comes (a
+    click takes the dock); the mate of one the agent or a script opens there waits. ``_note_open`` passes on who it
+    was to ``DockSections.pair``."""
+    panels, dock, _main, _remembered = setup
+    first, second = KEYS[0], KEYS[1]
+    pairs = []
+    dock._fm_sections.pair = lambda key, by_user=False: pairs.append((key, by_user))
+    assert panels.detach(first)
+    panel = panels.panel(first)
+    assert panels.move(second, panel) and panels.panel(second) is panel
+    _flush()
+    panel.open(first)
+    _flush()
+    del pairs[:]
+    panels.raise_panel(second)  # the agent, a script: no click
+    _flush()
+    assert pairs == [(second, False)]
+    panel.rail.chosen.emit(first)  # a click on its chip
+    _flush()
+    assert pairs == [(second, False), (first, True)] and panel.by_user is False

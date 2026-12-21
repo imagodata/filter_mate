@@ -541,7 +541,8 @@ def _panel_class():
             self.rail = make_rail(holder, accepts=lambda key: accepts(key, self), dark=dark, icons=icons)
             self.body.addWidget(self.rail)
             self.rail.hide()  # one section: the title of the panel names it
-            self.rail.chosen.connect(self.open)
+            self.by_user = False  # the section being opened was chosen in the rail (``_chosen``)
+            self.rail.chosen.connect(self._chosen)
             self.setWidget(holder)
             self.setAcceptDrops(True)
 
@@ -599,6 +600,15 @@ def _panel_class():
             else:
                 self.open(self._current)
             return page
+
+        def _chosen(self, key: str) -> None:
+            """A click on a chip of the rail. ``by_user`` says so to who hears ``opened``: the agent and the scripts
+            open a section here too, and what they open does not take the dock from AGENT."""
+            self.by_user = True
+            try:
+                self.open(key)
+            finally:
+                self.by_user = False
 
         def open(self, key: Optional[str]) -> None:
             """The section ``key`` shown, the others folded; the rail is there with several sections."""
@@ -2562,7 +2572,9 @@ class SectionPanels:
         sections = self._sections()
         if holder is not self._dock and sections is not None and not self._restoring:
             try:
-                sections.pair(state, by_user=True)  # chosen in the rail of its panel: its mate comes too, as a click
+                # Chosen in the rail of its panel, a click: its mate comes too, even under AGENT. Opened there by the
+                # agent or a script: the mate waits, as any panel that other code opens.
+                sections.pair(state, by_user=bool(getattr(holder, "by_user", False)))
             except RuntimeError:  # the dock or the panel went away
                 return
         self._resize_soon([holder])
