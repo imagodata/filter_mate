@@ -1393,8 +1393,8 @@ def test_no_card_asks_each_action_while_nothing_runs(ctrl_module, controller):  
 
 def test_the_error_card_sends_the_last_request_again(ctrl_module, controller, monkeypatch):  # noqa: F811
     sent = []
-    monkeypatch.setattr(controller, "_on_send", lambda text, mode="", queued=False, continues=False: sent.append(
-        (text, mode, queued, continues)))
+    monkeypatch.setattr(controller, "_on_send", lambda text, mode="", queued=False, continues=False, rules=():
+                        sent.append((text, mode, queued, continues) + ((rules,) if rules else ())))
     controller.panel.input.text.return_value = "unfinished draft"
     request, generation = controller._memory_request, controller._memory_generation
     controller._retry_failed("filter the parcels", "propose", request, generation)
@@ -1406,6 +1406,10 @@ def test_the_error_card_sends_the_last_request_again(ctrl_module, controller, mo
     controller._memory_generation += 1
     controller._retry_failed("filter the parcels", "act", request, generation)
     assert len(sent) == 1
+    controller._memory_generation = generation
+    # The rules the request called for (« Try it on this project »: the card of the duos in any language) go again
+    controller._retry_failed("Lee este proyecto", "act", request, generation, "act", ("dashboard_asked",))
+    assert len(sent) == 2 and sent[-1][-1] == ("dashboard_asked",)
 
 
 def test_the_question_for_several_actions_shows_their_arguments(ctrl_module, dock):

@@ -160,6 +160,38 @@ def test_a_panel_of_qgis_is_not_a_custom_panel(text):
     assert "modules" not in offer.skills and "create_module" not in offer.tools, offer
 
 
+# 2026-12-20: « Try it on this project » of the welcome sends these words (ui/controllers/agent_welcome_cloud.py, its
+# French translation in the .ts): the agent shows the card of « + »
+@pytest.mark.parametrize("text", ["Read this project and propose the dashboards that fit it",
+                                  "Lis ce projet et propose les tableaux de bord qui lui conviennent"])
+def test_the_request_of_the_welcome_offers_the_card_of_the_duos(text):
+    offer = decide(text)
+    assert "propose_panels" in offer.tools and "dashboard_asked" in offer.why, offer
+
+
+# The request of the welcome goes in the language of QGIS: its words are read in French and English only. It calls for
+# the rule itself (``rules``), and gets the card and the skill of the panels in any language.
+@pytest.mark.parametrize("text", ["Lee este proyecto y propón los tableros que le convienen",
+                                  "このプロジェクトを読んで、合うダッシュボードを提案してください",
+                                  "Read this project and propose the dashboards that fit it"])
+def test_a_request_that_calls_for_a_rule_gets_it_in_any_language(text):
+    offer = decide(text, rules=("dashboard_asked",))
+    assert "propose_panels" in offer.tools and offer.skills == ("modules",), offer
+    assert offer.why[0] == "dashboard_asked"
+
+
+def test_without_the_rule_the_words_of_another_language_offer_nothing():
+    assert not decide("このプロジェクトを読んで、合うダッシュボードを提案してください")  # one word for the split
+    assert "propose_panels" not in decide("Lee este proyecto y propón los tableros que le convienen").tools
+
+
+def test_a_rule_called_for_still_needs_its_tool_held_and_its_layers():
+    held = {name: tool for name, tool in HELD.items() if name != "propose_panels"}
+    assert "propose_panels" not in decide("Lee este proyecto", held=held, rules=("dashboard_asked",)).tools
+    rasters = po.Facts(kinds=frozenset({"raster"}), layers=1, sources=frozenset(), posture="act")
+    assert "modules" not in decide("Lee este proyecto", facts=rasters, rules=("dashboard_asked",)).skills
+
+
 def test_a_skill_brings_the_tools_of_the_words_not_every_tool_it_mentions():
     """cartography names 18,000 characters of tools: a color needs one of them."""
     offer = decide("Colore les communes par population.")

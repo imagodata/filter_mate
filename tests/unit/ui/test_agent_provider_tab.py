@@ -244,10 +244,11 @@ def test_changing_provider_clears_the_result():
     assert dialog.provider_result.text() == ""
 
 
-def test_the_welcome_note_names_the_two_ways_in():
-    note = panel_module.AgentPanel().welcome_note.text()
-    assert note == ("It needs an AI provider: your own API key, or a local model with Ollama. "
-                    "Nothing is sent before you agree.")
+def test_the_link_to_the_other_ways_in_names_them():
+    """Since the welcome leads with FilterMate Cloud (2026-12-20), a key of one's own and Ollama are a link under it."""
+    link = panel_module.AgentPanel().configure_button
+    assert link.text() == "Other ways to connect…"
+    assert link.toolTip() == "Your own API key, or a local model with Ollama, in the agent settings"
 
 
 def test_a_removed_key_is_not_tested_as_if_it_were_still_there():

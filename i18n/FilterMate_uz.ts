@@ -8373,6 +8373,76 @@ MCP serveri yoqilsinmi?</translation>
         <source>Build a duo by hand</source>
         <translation>Juftlikni qo‘lda yig‘ish</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2336"/>
+        <source>The agent reads your project and builds your dashboards</source>
+        <translation>Agent loyihangizni o‘qiydi va boshqaruv panellaringizni yig‘adi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2337"/>
+        <source>It finds the links between your layers, picks the right widgets and combines buildings, imagery and LiDAR. It also runs processing, looks for plugins and data, and prepares print layouts.</source>
+        <translation>U qatlamlaringiz orasidagi aloqalarni topadi, kerakli vidjetlarni tanlaydi hamda binolar, tasvirlar va LiDAR ma’lumotlarini birlashtiradi. Shuningdek, ishlov berishni ishga tushiradi, plaginlar va ma’lumotlarni qidiradi, bosib chiqarish maketlarini tayyorlaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1794"/>
+        <source>Try it on this project</source>
+        <translation>Shu loyihada sinash</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1796"/>
+        <source>With your FilterMate Cloud account, the agent reads this project and proposes dashboards for it.</source>
+        <translation>FilterMate Cloud hisobingiz bilan agent bu loyihani o‘qiydi va unga boshqaruv panellarini taklif qiladi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1800"/>
+        <source>With a FilterMate Cloud account.</source>
+        <translation>FilterMate Cloud hisobi bilan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1804"/>
+        <source>One analysis and one duo free.</source>
+        <translation>Bitta tahlil va bitta juftlik bepul.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2402"/>
+        <source>See the plans</source>
+        <translation>Tariflarni ko‘rish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2403"/>
+        <source>The offers and the billing of your FilterMate Cloud account, in the agent settings</source>
+        <translation>FilterMate Cloud hisobingiz tariflari va hisob-kitobi, agent sozlamalarida</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
+        <source>Other ways to connect…</source>
+        <translation>Ulanishning boshqa usullari…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
+        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
+        <translation>O‘zingizning API kalitingiz yoki Ollama bilan mahalliy model, agent sozlamalarida</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1825"/>
+        <source>A few questions in the thread choose what FilterMate shows and does. Nothing is sent.</source>
+        <translation>Suhbatdagi bir nechta savol FilterMate nimani ko‘rsatishi va nima qilishini belgilaydi. Hech narsa yuborilmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1833"/>
+        <source>Without the agent</source>
+        <translation>Agentsiz</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1836"/>
+        <source>Filter, explore, export and build your panels by hand: free, no account.</source>
+        <translation>Filtrlang, tadqiq qiling, eksport qiling va panellaringizni qo‘lda yig‘ing: bepul, hisobsiz.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
+        <source>Read this project and propose the dashboards that fit it</source>
+        <translation>Bu loyihani o‘qi va unga mos boshqaruv panellarini taklif qil</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>

@@ -6,6 +6,29 @@ All notable changes to FilterMate will be documented in this file.
 
 - French: the guillemets « » of 110 translations hold a non-breaking space inside, so a line of the dock no longer
   breaks just after « or just before ». A test keeps it so for the texts to come.
+- The welcome of AGENT without a model is the one of the mockup: « The agent reads your project and builds your
+  dashboards », what it does, and one button, « Try it on this project », with « With a FilterMate Cloud account. »
+  under it; « One analysis and one duo free. » only once FilterMate Cloud says it offers a trial (trial_units of
+  its public document or of the profile, a number above 0) that makes the account usable (no payment to check or
+  being confirmed), and no longer once its request went. Signed out, the button signs in in the browser as the Cloud
+  account page does, the session kept in the QGIS authentication database; signed in, the account is read again and,
+  when it can be used, FilterMate Cloud becomes where the requests go and the agent reads the project and proposes
+  its duos, the card of « + », in any language of QGIS (a Send it again too). After the switch, the settings ask for
+  the consent before the request, unless the settings in use already hold a consent for this address and this
+  model; a consent is never taken from the list of the providers. The provider of before never joins that list,
+  which holds only the providers agreed to: it is put back as it was when the consent is refused or nothing is sent.
+  The request goes only to FilterMate Cloud: another provider chosen in the settings it opened gets it back in the
+  line, to send there. A sign-in or a reading that ends once the click no longer holds sends nothing, nor does a
+  click that no longer holds once the settings and the session are through: another provider set up meanwhile,
+  another project, the dock closed, the settings open, a request sent another way. A click while the account is
+  signed in to or read is the same click; after 30 s in the browser, a click signs in again. A project without a
+  valid vector layer with geometries (said before any sign-in), a request under way, the consent refused: the
+  welcome says so. An account it cannot use yet says why in the words of the account page, with « See the plans »
+  when the offers can be bought, « Cloud account… » for its billing, and « Build a duo by hand » below. Nothing is
+  read from the service before the click. A key of one's own and Ollama stay, behind the link « Other ways to
+  connect… » beside « Set up FilterMate, no model needed »; « Without the agent » closes the welcome: filter,
+  explore, export and build the panels by hand, free, no account. From a dock of 300 px every text wraps: an e-mail
+  address after its punctuation, a long word every 24 characters, never before a combining mark (Thai, Hindi).
 - Enter in the expression of EXPLORING keeps what is typed, with « Filter directly » off too, in every layout of
   the dock: it emptied the field, and Filter then ran with no expression. Nothing is filtered by Enter there;
   Filter applies it.

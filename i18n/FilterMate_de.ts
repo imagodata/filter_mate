@@ -8373,6 +8373,76 @@ MCP-Server einschalten?</translation>
         <source>Build a duo by hand</source>
         <translation>Ein Duo von Hand bauen</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2336"/>
+        <source>The agent reads your project and builds your dashboards</source>
+        <translation>Der Agent liest Ihr Projekt und baut Ihre Dashboards</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2337"/>
+        <source>It finds the links between your layers, picks the right widgets and combines buildings, imagery and LiDAR. It also runs processing, looks for plugins and data, and prepares print layouts.</source>
+        <translation>Er findet die Verbindungen zwischen Ihren Layern, wählt die passenden Widgets und kombiniert Gebäude, Bilder und LiDAR. Außerdem führt er Processing-Algorithmen aus, sucht nach Erweiterungen und Daten und bereitet Drucklayouts vor.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1794"/>
+        <source>Try it on this project</source>
+        <translation>Auf diesem Projekt testen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1796"/>
+        <source>With your FilterMate Cloud account, the agent reads this project and proposes dashboards for it.</source>
+        <translation>Mit Ihrem FilterMate Cloud-Konto liest der Agent dieses Projekt und schlägt Dashboards dafür vor.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1800"/>
+        <source>With a FilterMate Cloud account.</source>
+        <translation>Mit einem FilterMate Cloud-Konto.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1804"/>
+        <source>One analysis and one duo free.</source>
+        <translation>Eine Analyse und ein Duo gratis.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2402"/>
+        <source>See the plans</source>
+        <translation>Tarife ansehen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2403"/>
+        <source>The offers and the billing of your FilterMate Cloud account, in the agent settings</source>
+        <translation>Die Tarife und die Abrechnung Ihres FilterMate Cloud-Kontos in den Agent-Einstellungen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
+        <source>Other ways to connect…</source>
+        <translation>Andere Verbindungsarten…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
+        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
+        <translation>Ihr eigener API-Schlüssel oder ein lokales Modell mit Ollama, in den Agent-Einstellungen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1825"/>
+        <source>A few questions in the thread choose what FilterMate shows and does. Nothing is sent.</source>
+        <translation>Ein paar Fragen im Verlauf bestimmen, was FilterMate anzeigt und tut. Es wird nichts gesendet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1833"/>
+        <source>Without the agent</source>
+        <translation>Ohne den Agenten</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1836"/>
+        <source>Filter, explore, export and build your panels by hand: free, no account.</source>
+        <translation>Filtern, erkunden, exportieren und Ihre Bedienfelder von Hand bauen: kostenlos, ohne Konto.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
+        <source>Read this project and propose the dashboards that fit it</source>
+        <translation>Lies dieses Projekt und schlage die passenden Dashboards dafür vor</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
