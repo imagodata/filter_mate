@@ -16787,6 +16787,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>नहीं जोड़ा गया: “{panel}” अपना क्षेत्र खो देगा, जिसे “{mate}” पढ़ता है।</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1640"/>
+        <source>Not moved: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>नहीं ले जाया गया: “{panel}” अपना क्षेत्र खो देगा, जिसे “{mate}” पढ़ता है।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
         <source>{title} (now with “{mate}”)</source>
         <translation>{title} (अभी “{mate}” के साथ)</translation>

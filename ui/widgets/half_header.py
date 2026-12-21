@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """The line above each half of the dock: the name of its panel, its menu, and the arrow that folds it.
 
-AGENT has the two places it can take instead of the arrow (above the panels, or the whole dock), and the cross that
-puts the panels back; the label that says where its requests go stands beside its name.
+AGENT has the whole dock and no button on its line (asked on 21/12/2026): its name, and the label that says where its
+requests go beside it. Its button of the row, or a tab, puts the panels back; the menu of its button is the one of a
+right click on the line.
 """
 from __future__ import annotations
 
@@ -22,7 +23,6 @@ def _tr(text: str) -> str:
 class HalfHeader(QWidget):
     fold_asked = pyqtSignal()
     menu_asked = pyqtSignal(QPoint)  # a place of the screen
-    agent_asked = pyqtSignal(str)  # "above", "whole" or "close"
 
     def __init__(self, parent: Any = None) -> None:
         super().__init__(parent)
@@ -38,21 +38,17 @@ class HalfHeader(QWidget):
         self.title.setTextFormat(Qt.TextFormat.PlainText)
         self.title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.row.addWidget(self.title, 1)
-        self.above = self._button("agent_above", lambda: self.agent_asked.emit("above"), checkable=True)
-        self.whole = self._button("agent_whole", lambda: self.agent_asked.emit("whole"), checkable=True)
-        self.close_button = self._button("agent_close", lambda: self.agent_asked.emit("close"))
         self.menu_button = self._button("menu", self._ask_menu)
         self.fold_button = self._button("fold", self.fold_asked.emit)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(lambda place: self.menu_asked.emit(self.mapToGlobal(place)))
 
-    def _button(self, name: str, run: Any, checkable: bool = False) -> QPushButton:
+    def _button(self, name: str, run: Any) -> QPushButton:
         button = QPushButton(self)
         button.setObjectName("pushButton_half_" + name)
         button.setProperty("fm_half", "true")
         button.setFixedSize(BUTTON, BUTTON)
         button.setIconSize(QSize(14, 14))
-        button.setCheckable(checkable)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.clicked.connect(lambda _checked=False: run())
         self.row.addWidget(button)
@@ -73,20 +69,12 @@ class HalfHeader(QWidget):
         self._key, self._open, self._dark = key, is_open, dark
         self.title.setText(title)
         self.title.setToolTip(title)
-        for button in (self.above, self.whole, self.close_button):
-            button.setVisible(agent)
+        self.menu_button.setVisible(not agent)  # the right click on the line, as on its button of the row
         self.fold_button.setVisible(not agent and (foldable or not is_open))
         text = (_tr("Fold {title}") if is_open else _tr("Open {title}")).format(title=title)
         self._say(self.fold_button, text)
         self._say(self.menu_button, _tr("Options of {title}").format(title=title))
-        self._say(self.above, _tr("Above the panels"))
-        self._say(self.whole, _tr("On the whole dock"))
-        self._say(self.close_button, _tr("Back to the panels"))
         self.refresh_icons(dark)
-
-    def set_agent_place(self, whole: bool) -> None:
-        self.above.setChecked(not whole)
-        self.whole.setChecked(whole)
 
     @staticmethod
     def _say(button: QPushButton, text: str) -> None:
@@ -96,8 +84,7 @@ class HalfHeader(QWidget):
     def refresh_icons(self, dark: Optional[bool] = None) -> None:
         from ..styles.mockup_design import render_icon
         self._dark = self._dark if dark is None else bool(dark)
-        for button, icon_key in ((self.above, "half_above"), (self.whole, "half_whole"), (self.close_button, "close"),
-                                 (self.menu_button, "more"), (self.fold_button, "fold" if self._open else "unfold")):
+        for button, icon_key in ((self.menu_button, "more"), (self.fold_button, "fold" if self._open else "unfold")):
             icon = render_icon(icon_key, self._dark)
             if icon is not None:
                 button.setIcon(icon)

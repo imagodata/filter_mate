@@ -455,3 +455,37 @@ def test_a_link_that_would_take_the_zone_of_a_panel_is_refused(three, monkeypatc
     assert error and "Not linked" in said and "would lose its zone" in said
     assert ctrl._zone_left(modules, model.with_duo(modules, "m3", "m1")) is None  # the duo it has: nothing goes
     assert ctrl.link("module_m3", "module_m1") is True  # and nothing to write
+
+
+def test_no_gesture_takes_the_zone_a_panel_keeps_for_its_duo(three, monkeypatch):
+    """Audit of 21/12/2026: the chain refused it (``link``), « Move to the top / bottom », « Opens with » and « New
+    panel below… » did not. The zone went without a word, and no Undo brought it back."""
+    ctrl, state, dock = three
+    kinds = importlib.import_module(PKG + ".core.modules.kinds")
+    reads = dict(kinds.get("range").make(dict(id="m3.w9", kind="range", layer_id="R", layer_name="Heights", title="",
+                                              field="@1"), field="@1", minimum=0, maximum=18))
+    zone = kinds.get("map_zone").make(dict(id="m1.w9", kind="map_zone", layer_id="R", layer_name="Heights", field="@",
+                                           title="Zone"), wkt="Polygon ((0 0, 9 0, 9 9, 0 0))", area=40.0)
+    modules = [dict(module, rows=[zone], duo="m3") if module["id"] == "m1"
+               else dict(module, rows=[reads]) if module["id"] == "m3" else dict(module, rows=[])
+               for module in model._copy(state.data)]
+    assert model.settled(modules)[0]["rows"] == [zone]  # kept: the panel it opens with reads its raster
+    monkeypatch.setattr(ctrl, "modules", lambda: model._copy(modules))
+    saved = Mock()
+    monkeypatch.setattr(ctrl, "save", saved)
+    ended = Mock()
+    monkeypatch.setattr(dock, "_fm_layout_editor", SimpleNamespace(links_change=ended, editing=False), raising=False)
+    moves = (lambda: ctrl.move("m3", "bottom"), lambda: ctrl.move("m1", "top"))
+    links = (lambda: ctrl.set_mate("m3", "m2"), lambda: ctrl.set_mate("m3"), lambda: ctrl.set_mate("m1"),
+             lambda: ctrl.create("New", place="bottom", allow_empty=True, mate="m3"))
+    for gestures, said in ((moves, "Not moved: “Zones” would lose its zone, which “Above & on top” reads."),
+                           (links, "Not linked: “Zones” would lose its zone, which “Above & on top” reads.")):
+        for rank, gesture in enumerate(gestures):
+            with pytest.raises(model.ModuleError) as refused:
+                gesture()
+            assert str(refused.value) == said, (rank, str(refused.value))
+    saved.assert_not_called()
+    ended.assert_not_called()  # refused before the session of the duo ends for it
+    ctrl.move("m2", "top")  # a panel that keeps no zone and reads none moves as before
+    ctrl.set_mate("m3", "m1")  # the duo it has: nothing goes
+    assert saved.call_count == 2

@@ -16787,6 +16787,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Не связано: «{panel}» потеряет свою зону, которую читает «{mate}».</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1640"/>
+        <source>Not moved: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Не перемещено: «{panel}» потеряет свою зону, которую читает «{mate}».</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
         <source>{title} (now with “{mate}”)</source>
         <translation>{title} (сейчас с «{mate}»)</translation>

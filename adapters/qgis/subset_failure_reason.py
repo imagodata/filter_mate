@@ -130,6 +130,17 @@ def provider_error_count(layer) -> int:
     return len(_provider_errors(layer))
 
 
+def provider_said(layer, errors_before: int, most: int = 3) -> str:
+    """The first lines of the errors the provider added since ``errors_before``, masked, for the log; "" for none.
+
+    21/12/2026: sixteen PostgreSQL layers refused every filter as « connection lost » while a new connection to the
+    same server had just opened; the log kept nothing of what the provider had said to be read so.
+    """
+    lines = [_masked(line) for line in (_first_line(error) for error in _provider_errors(layer)[errors_before:])
+             if line]
+    return " | ".join(lines[:most]) + (f" (+{len(lines) - most})" if len(lines) > most else "")
+
+
 def postgres_connection_lost(layer, errors_before: int) -> bool:
     """The errors a postgres provider added since ``errors_before`` say its connection is gone.
 

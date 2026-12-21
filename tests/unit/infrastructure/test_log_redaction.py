@@ -312,7 +312,9 @@ class _LostPgLayer(_FailingPgLayer):
 class TestLostConnectionDiagnostics:
     """2026-11-16: the server gone, the retry, the count and the probe each waited for it (~30 s a layer)."""
 
-    def test_nothing_reconnects(self, monkeypatch):
+    @staticmethod
+    def _loaded(monkeypatch):
+        """sql_utils with the reasons of a refusal beside it, and the connection its probe would open."""
         import importlib.util
         import pathlib
         connection = _FakeConnection()
@@ -329,11 +331,35 @@ class TestLostConnectionDiagnostics:
         from tests.unit.extensions.plugin_alias import alias_package
         alias_package(monkeypatch, "infrastructure.database.sql_utils")
         from infrastructure.database import sql_utils
+        return sql_utils, connection
 
+    def test_nothing_reconnects(self, monkeypatch):
+        sql_utils, connection = self._loaded(monkeypatch)
         layer = _LostPgLayer()
         assert sql_utils.safe_set_subset_string(layer, "") is False
         assert (layer.reloads, layer.counts, connection.closed_calls) == (0, 0, 0)
         assert layer.errors == ["no result buffer"]  # one attempt only
+
+    def test_the_log_says_what_the_provider_said(self, monkeypatch):
+        """21/12/2026: sixteen layers refused every filter, « connection lost », while a new connection to the same
+        server had just opened in 890 ms. Nothing in the log told what the provider had said to be read so."""
+        sql_utils, _connection = self._loaded(monkeypatch)
+        said = []
+
+        class _Said(logging.Handler):
+            def emit(self, record):
+                said.append(record.getMessage())
+
+        handler = _Said()
+        sql_utils.logger.addHandler(handler)
+        try:
+            layer = _LostPgLayer()
+            layer.errors.append("an error of before this filter")
+            sql_utils.safe_set_subset_string(layer, "")
+        finally:
+            sql_utils.logger.removeHandler(handler)
+        lost = [line for line in said if "PostgreSQL server lost" in line]
+        assert len(lost) == 1 and lost[0].endswith("; the provider said: no result buffer")
 
 
 class TestMaskUriSecrets:

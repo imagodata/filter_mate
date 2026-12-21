@@ -70,6 +70,18 @@ def test_the_pencil_of_either_half_edits_the_duo_and_each_half_says_which_it_is(
     assert editor._duo == () and upper_tag.isHidden() and lower_tag.isHidden()
 
 
+def test_a_session_begun_while_agent_has_the_dock_gives_it_back_before_it_opens_the_panels(duo):
+    """Review of 21/12/2026: the sections are opened before the session is editing; under AGENT they waited and the
+    session edited a panel nobody saw."""
+    calls, sections = [], duo.dock._fm_sections
+    sections.agent_has_the_dock = lambda: True
+    sections.give_back_dock = lambda: calls.append("back")
+    sections.open_section.side_effect = lambda key, **_options: calls.append(key)
+    assert duo.editor.begin_panel(duo.lower)
+    assert calls[0] == "back" and set(calls[1:]) == {duo.upper, duo.lower}, calls
+    assert duo.editor.finish()
+
+
 def test_a_panel_alone_keeps_its_session_of_one_panel(duo):
     editor, ctrl = duo.editor, duo.ctrl
     alone = "module_" + ctrl.create("Alone", source_id="m1")

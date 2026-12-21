@@ -622,6 +622,63 @@ def test_undo_redo_and_compare_keep_the_bar_while_the_agent_walks_its_steps():
     assert bars.one_bar_serves(left, open_key="filtering")
 
 
+class _Button:
+    """A button as far as the bar reads it: shown or hidden, and hidden by the code or not."""
+
+    def __init__(self, hidden=False):
+        self.hidden, self.explicit, self.props = hidden, hidden, {}
+
+    def isHidden(self):  # noqa: N802 - Qt name
+        return self.hidden
+
+    def setVisible(self, shown):  # noqa: N802 - Qt name
+        self.hidden, self.explicit = not shown, True
+
+    def testAttribute(self, _attribute):  # noqa: N802 - Qt name
+        return self.explicit
+
+    def property(self, name):
+        return self.props.get(name)
+
+    def setProperty(self, name, value):  # noqa: N802 - Qt name
+        self.props[name] = value
+
+
+def _bar(**hidden):
+    return types.SimpleNamespace(**{name: _Button(hidden.get(name, False)) for name in bars.ACTION_ORDER})
+
+
+def test_filter_and_unfilter_are_out_of_the_bar_while_agent_has_the_whole_dock():
+    """Asked on 21/12/2026: no band is left to apply, Undo, Redo and Compare (the steps of the agent) stay."""
+    dock = _bar()
+    bars.trim_for_agent(dock, True)
+    assert dock.pushButton_action_filter.isHidden() and dock.pushButton_action_unfilter.isHidden()
+    assert all(not getattr(dock, name).isHidden() for name in bars.AGENT_BUTTONS)
+    assert not dock.pushButton_action_export.isHidden()
+    bars.trim_for_agent(dock, True)  # said again at each sync
+    bars.trim_for_agent(dock, False)
+    assert all(not getattr(dock, name).isHidden() for name in bars.AGENT_AWAY)
+
+
+def test_a_button_taken_out_for_agent_is_not_one_hidden_by_the_code():
+    dock = _bar()
+    bars.trim_for_agent(dock, True)
+    assert not bars._hidden_by_code(dock.pushButton_action_filter)  # for who records what to show again
+    assert bars._unseen(dock.pushButton_action_filter)  # but a row does not count it
+    assert not bars._unseen(dock.pushButton_action_undo_filter)
+
+
+def test_filter_stays_hidden_when_filtering_was_turned_off_meanwhile():
+    dock = _bar()
+    bars.trim_for_agent(dock, True)
+    bars.trim_for_agent(dock, False, off=("filtering",))
+    assert dock.pushButton_action_filter.isHidden() and not dock.pushButton_action_unfilter.isHidden()
+    off = _bar(pushButton_action_filter=True)  # hidden before AGENT: not taken, so not given back
+    bars.trim_for_agent(off, True)
+    bars.trim_for_agent(off, False)
+    assert off.pushButton_action_filter.isHidden() and not bars._trimmed(off.pushButton_action_filter)
+
+
 def test_a_button_of_no_section_always_acts():
     assert bars.one_bar_serves(["pushButton_action_of_an_extension"], open_key=None)
 

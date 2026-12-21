@@ -15,7 +15,7 @@ from qgis.PyQt import QtWidgets
 from qgis.PyQt.QtCore import Qt
 
 from .base_manager import LayoutManagerBase
-from .section_bars import ACTION_ORDER, SECTIONS_POSITION, SectionBars
+from .section_bars import ACTION_ORDER, SECTIONS_POSITION, SectionBars, trim_for_agent
 
 if TYPE_CHECKING:
     from filter_mate_dockwidget import FilterMateDockWidget
@@ -339,6 +339,7 @@ class ActionBarManager(LayoutManagerBase):
         Nothing is built while the one bar holds every button. Called again when the open section changes, when a
         button comes late (QFieldCloud, Compare) and when a section leaves the dock or comes back.
         """
+        self.sync_agent_trim()  # given back before the rows are filled, taken out again once they are
         try:
             detached = self._detached_sections()
             if self._section_bars is None:
@@ -354,10 +355,31 @@ class ActionBarManager(LayoutManagerBase):
             logger.debug("ActionBarManager: the buttons of the sections were not placed", exc_info=True)
         except Exception as e:
             logger.error(f"ActionBarManager: Error placing the buttons of the sections: {e}", exc_info=True)
+        finally:
+            self.sync_agent_trim()
+
+    def sync_agent_trim(self) -> bool:
+        """Filter and Unfilter are not shown while AGENT has the whole dock (``trim_for_agent``). Not when the bar that
+        carries them went with its section to a panel of its own: AGENT does not stand over that one. True when a button
+        changed."""
+        try:
+            sections = getattr(self.dockwidget, '_fm_sections', None)
+            view = getattr(sections, 'view', None)
+            under = getattr(view, 'under_agent', None)
+            away = bool(under()) if callable(under) else False
+            if away and self._section_bars is not None:
+                away = self._section_bars.filter_owner() not in self._detached_sections()
+            return trim_for_agent(self.dockwidget, away, self._off_sections())
+        except RuntimeError:  # the dock is going away
+            logger.debug("ActionBarManager: the buttons of AGENT were not trimmed", exc_info=True)
+            return False
 
     def sync_main(self, again: bool = False) -> None:
         """Filter written and in colour, or Export while EXPORTING is open, with the row of tabs. ``again``: the
         sizes or the icons of the buttons were just set anew."""
+        if self.sync_agent_trim() and self._section_bars is not None and not again:
+            self.sync_sections()  # the rows of the sections are spaced for the buttons they show: said again
+            return
         try:
             if self._main is None:
                 from .main_action import MainAction

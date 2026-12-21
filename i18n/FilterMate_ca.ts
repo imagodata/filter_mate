@@ -16787,6 +16787,11 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
         <translation>No enllaçat: «{panel}» perdria la seva zona, que llegeix «{mate}».</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1640"/>
+        <source>Not moved: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>No mogut: «{panel}» perdria la seva zona, que llegeix «{mate}».</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
         <source>{title} (now with “{mate}”)</source>
         <translation>{title} (ara amb «{mate}»)</translation>

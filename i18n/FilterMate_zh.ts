@@ -16787,6 +16787,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>未链接：“{panel}”将失去其区域，而“{mate}”正在读取该区域。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1640"/>
+        <source>Not moved: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>未移动：“{panel}”将失去其区域，而“{mate}”正在读取该区域。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
         <source>{title} (now with “{mate}”)</source>
         <translation>{title}（当前与“{mate}”一起）</translation>

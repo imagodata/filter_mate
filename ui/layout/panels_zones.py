@@ -1375,7 +1375,9 @@ class Zones(QWidget):
         targets: the next one waits (ModulesController.run would refuse it, or open a second question)."""
         modules = self._modules()
         dock = self.window.dock
-        return (getattr(modules, "_feedback", None) is not None
+        working = getattr(modules, "working", None)  # the passes of a duo, one after the other, too
+        return ((callable(working) and working() is True)
+                or getattr(modules, "_feedback", None) is not None
                 or getattr(modules, "_confirming", None) is not None
                 or getattr(dock, "_filtering_in_progress", False) is True
                 or getattr(dock, "_plugin_busy", False) is True)
@@ -1438,7 +1440,12 @@ class Zones(QWidget):
     def _next_filter(self) -> None:
         """The next panel of the queue of Filter, once the one before is over (its pass, or its question on large
         targets, answered either way). A panel whose pass fails does not stop the others: each says its own error.
-        One that is being edited, or no longer waits, is passed."""
+        One that is being edited, or no longer waits, is passed.
+
+        A duo is one entry, asked as the bar of the dock asks it (ModulesController.act): run alone, each half by its
+        own way, the spatial filter of the other half kept the layers around on the choice of before, while the band
+        said they followed (audit of 21/12/2026). Its other half leaves the queue with it: refused or failed, the
+        duo would be asked a second time, its question on large targets with it."""
         modules = self._modules()
         while self._queue and modules is not None:
             if self._running():
@@ -1447,10 +1454,20 @@ class Zones(QWidget):
             key = self._queue.pop(0)
             state = modules.panel_state(_module_id(key)) if key in self.window.members else None
             if state is not None and state["pending"] and state["valid"] and not state["busy"]:
-                self._flush_bands()
-                modules.run(_module_id(key), "filter")
+                together = self._together(modules, key)
+                self._queue = [name for name in self._queue if name not in together]
+                modules.act(_module_id(key), "filter")  # it writes what the bands of the blocks hold first
+                self._said.start()
         self._queue = []
         self._said.start()
+
+    @staticmethod
+    def _together(modules: Any, key: str) -> set:
+        """The panels Filter of ``key`` acts on, itself and the one it opens with (``DuoActions.acting``)."""
+        try:
+            return {"module_" + name for name in modules.acting(_module_id(key))} | {key}
+        except (AttributeError, RuntimeError, TypeError):  # panels that tell no duo: one panel, one entry
+            return {key}
 
     def refresh_banner(self) -> None:
         """What the banner says (``notes``) and offers, as the panels of the window are now."""

@@ -148,3 +148,28 @@ class TestPostgresConnectionLost:
 
     def test_the_count_of_errors(self, sfr):
         assert sfr.provider_error_count(self._layer(sfr, 'postgres', ['a', 'b'])) == 2
+
+
+class TestProviderSaid:
+    """21/12/2026: « connection lost » was said of sixteen layers while the server answered; the log kept nothing of
+    what the provider had said."""
+
+    @staticmethod
+    def _layer(errors):
+        layer = MagicMock()
+        layer.dataProvider.return_value.errors.return_value = errors
+        return layer
+
+    def test_the_first_lines_of_what_it_added_since(self, sfr):
+        layer = self._layer(["of before", "PQexec failed\nSELECT 1", "", "no result buffer"])
+        assert sfr.provider_said(layer, 1) == "PQexec failed | no result buffer"
+
+    def test_three_at_most_and_how_many_more(self, sfr):
+        layer = self._layer([f"error {n}" for n in range(6)])
+        assert sfr.provider_said(layer, 1) == "error 1 | error 2 | error 3 (+2)"
+
+    def test_nothing_added_or_no_provider_says_nothing(self, sfr):
+        assert sfr.provider_said(self._layer(["of before"]), 1) == ""
+        gone = MagicMock()
+        gone.dataProvider.side_effect = RuntimeError("deleted")
+        assert sfr.provider_said(gone, 0) == ""

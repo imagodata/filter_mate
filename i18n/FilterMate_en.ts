@@ -16782,6 +16782,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
         <translation>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1640"/>
+        <source>Not moved: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Not moved: “{panel}” would lose its zone, which “{mate}” reads.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
         <source>{title} (now with “{mate}”)</source>
         <translation>{title} (now with “{mate}”)</translation>

@@ -5,7 +5,8 @@
   The dock already ties them: a button is on only while its section is open.
 * ``ACTION_BAR_POSITION`` = ``sections``: no bar for all. Each section shows its own buttons at the bottom of the
   dock while it is open; with none open below (EXPLORING alone) there is no bar, and it gets its room. With AGENT
-  open, the buttons of FILTERING show: Undo, Redo and Compare walk the steps of the agent then.
+  open, Undo, Redo and Compare show: they walk the steps of the agent then, and Filter and Unfilter are not shown
+  (``trim_for_agent``: AGENT has the whole dock, no band is left to apply).
 * A section in its own panel (ui/layout/section_panels.py) takes its buttons with it, whatever the position. The
   bar for all at the bottom, left with the buttons of the other sections, shows only while the section of one of
   them is open. At the top or on a side it stays: coming and going
@@ -36,6 +37,9 @@ SECTION_BUTTONS = {
 SECTION_PAGES = {"filtering": "FILTERING", "exporting": "EXPORTING", "configuration": "CONFIGURATION"}
 # With AGENT open in the dock they walk the steps of the agent (FilterMateDockWidget.agent_has_focus).
 AGENT_BUTTONS = ("pushButton_action_undo_filter", "pushButton_action_redo_filter", "pushButton_action_compare")
+# AGENT has the whole dock (21/12/2026): there is no band of criteria left for them to apply, they are not shown.
+AGENT_AWAY = ("pushButton_action_filter", "pushButton_action_unfilter")
+TRIMMED = "fm_agent_trimmed"  # set on a button of AGENT_AWAY while it is out of the bar for AGENT
 BAR_NAME = "frame_actions"  # the bars of the sections are named as the one bar: its style rules apply to them
 GAP = "gap"  # in the signature of a row, a growing gap
 
@@ -106,15 +110,49 @@ def section_active(key: str, open_key: Optional[str], detached: Iterable[str] = 
     return key == open_key or key in set(detached)
 
 
+def _trimmed(button: Any) -> bool:
+    return bool(button.property(TRIMMED))
+
+
 def _hidden_by_code(button: Any) -> bool:
-    """Hidden on purpose (QFieldCloud without its extension), not by a change of parent."""
-    if not button.isHidden():
+    """Hidden on purpose (QFieldCloud without its extension), not by a change of parent. Not a button AGENT took out of
+    the bar (``trim_for_agent``): it is for AGENT to give it back, the others record it as shown."""
+    if _trimmed(button) or not button.isHidden():
         return False
     try:
         from qgis.PyQt.QtCore import Qt
         return bool(button.testAttribute(Qt.WidgetAttribute.WA_WState_ExplicitShowHide))
     except AttributeError:  # an attribute Qt may not publish: a hidden button stays hidden
         return True
+
+
+def _unseen(button: Any) -> bool:
+    """Not in the row: hidden on purpose, or taken out of it for AGENT."""
+    return _trimmed(button) or _hidden_by_code(button)
+
+
+def trim_for_agent(dock: Any, away: bool, off: Iterable[str] = ()) -> bool:
+    """Filter and Unfilter are out of the bar while AGENT has the whole dock, and back when it gives the dock up: Undo,
+    Redo and Compare stay, they walk the steps of the agent (``AGENT_BUTTONS``). A button hidden for another reason
+    (FILTERING turned off, ``off``) is not touched and stays hidden. Idempotent: it is said again at each sync. True
+    when a button changed."""
+    changed = False
+    for name in AGENT_AWAY:
+        button = getattr(dock, name, None)
+        if button is None:
+            continue
+        if away:
+            if not _trimmed(button):
+                if _hidden_by_code(button):
+                    continue
+                button.setProperty(TRIMMED, True)
+            changed = changed or not button.isHidden()
+            button.setVisible(False)
+        elif _trimmed(button):
+            button.setProperty(TRIMMED, False)
+            button.setVisible(not (name == AGENT_AWAY[0] and "filtering" in set(off)))
+            changed = True
+    return changed
 
 
 class SectionBars:
@@ -268,7 +306,7 @@ class SectionBars:
 
     def _fill(self, frame: Any, buttons: list) -> None:
         row = frame.layout()
-        state = [(button, not _hidden_by_code(button)) for button in buttons]
+        state = [(button, not _unseen(button)) for button in buttons]
         self._size(frame)
         if self._signature(row) == row_signature(state):
             return
@@ -382,7 +420,7 @@ class SectionBars:
             self._managed_one_bar = True
             # What the bar shows: not the buttons hidden with a section turned off (an empty bar stayed for them).
             names = [name for name in self._plan[ONE_BAR] if getattr(self._dock, name, None) is not None
-                     and not _hidden_by_code(getattr(self._dock, name))]
+                     and not _unseen(getattr(self._dock, name))]
             comes_and_goes = self._position == "bottom"  # elsewhere it would move what is under or beside it
             one_bar.setVisible(bool(names) and (not comes_and_goes
                                                 or one_bar_serves(names, filter_owner if custom else open_key,

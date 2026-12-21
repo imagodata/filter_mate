@@ -16787,6 +16787,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <translation>Bog‘lanmadi: “{panel}” “{mate}” o‘qiydigan zonasini yo‘qotadi.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1640"/>
+        <source>Not moved: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Ko'chirilmadi: “{panel}” “{mate}” o‘qiydigan zonasini yo‘qotadi.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
         <source>{title} (now with “{mate}”)</source>
         <translation>{title} (hozir “{mate}” bilan)</translation>
