@@ -16477,6 +16477,11 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <translation>Wala na sa proyekto ang alinman sa mga target na layer nito.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>Lagyan ng check ang mga layer na ifi-filter.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>palitan</translation>
@@ -21568,6 +21573,11 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
         <translation>Nagfi-filter ang FILTERING ng {layers} sa loob ng {metres} m</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>Nagfi-filter ang FILTERING ng mga layer na nilagyan mo ng check</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>Hindi ma-set ang FILTERING para sa panel na ito: pumili ng mga layer na ifi-filter.</translation>
@@ -21606,6 +21616,11 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>Walang susi: ang ibang layer sa loob ng {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>Tick the layers to filter</source>
+        <translation>Lagyan ng check ang mga layer na ifi-filter</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

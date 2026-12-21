@@ -135,7 +135,7 @@ def test_the_layers_around_a_choice_without_their_spatial_filter_are_none(dock, 
     around = ready_duos.Duo(("Shops",), (dict(kind="pick", layer="shops", field="name", title="Shops"),),
                             (dict(kind="spatial", layer="gone", title="Around"),
                              dict(kind="stat", layer="places", aggregate="count", title="Places")))
-    offer = ready_duos.Offer(ready_duos.AROUND, ("Shops",), (ready_duos.WHY_AROUND, 150), (around, duo("Places")))
+    offer = ready_duos.Offer(ready_duos.AROUND, ("Shops",), (ready_duos.WHY_AROUND,), (around, duo("Places")))
     for form in ready_duos.FORMS:
         dock.saved["modules"] = [dict(TAB)]
         panels, _firsts = tools(dock).create_offered([offer], ("shops", "places", "gone"), form=form)
@@ -247,5 +247,11 @@ def test_filtering_is_set_for_the_panels_made_above_it_and_the_layers_the_projec
         dict(layer="places", filtering=dict(layers_to_filter=["roads"], geometric_predicates=["Intersect"],
                                             buffer_value=150.0))]
     assert adapter.native_settings(duos, [], project) == [], "no panel made: nothing is set"
+    # Decided on 20/12/2026: an offer around a layer ticks no layer for the user. The relation and the distance are
+    # set, and the layers to filter of FILTERING stay as the user has them.
+    none = [around(targets=())]
+    above = adapter.panels([], none, project=project, form=ready_duos.ABOVE)[0]
+    assert adapter.native_settings(none, above, project) == [
+        dict(layer="places", filtering=dict(geometric_predicates=["Intersect"], buffer_value=150.0))]
     apart = adapter.panels([], duos[:1], project=project, form=ready_duos.DUO)[0]
     assert adapter.native_settings(duos, apart, project) == [], "made a duo: its lower panel filters, not FILTERING"

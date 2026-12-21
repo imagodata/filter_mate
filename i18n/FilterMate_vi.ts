@@ -16477,6 +16477,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <translation>Không còn lớp đích nào của nó trong dự án.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>Chọn các lớp cần lọc.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>thay thế</translation>
@@ -21568,6 +21573,11 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
         <translation>FILTERING lọc {layers} trong phạm vi {metres} m</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING lọc các lớp bạn chọn</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>Không thể thiết lập FILTERING cho bảng này: hãy chọn các lớp cần lọc.</translation>
@@ -21606,6 +21616,11 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>Không có khóa: các lớp khác trong phạm vi {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>Tick the layers to filter</source>
+        <translation>Chọn các lớp cần lọc</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

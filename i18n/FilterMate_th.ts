@@ -16477,6 +16477,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>ไม่มีเลเยอร์เป้าหมายใดของมันอยู่ในโปรเจกต์อีกต่อไป</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>ติ๊กเลเยอร์ที่จะกรอง</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>แทนที่</translation>
@@ -21568,6 +21573,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>FILTERING กรอง {layers} ภายในระยะ {metres} m</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING กรองชั้นข้อมูลที่ติ๊กไว้</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>ไม่สามารถตั้งค่า FILTERING สำหรับแผงนี้ได้: เลือกเลเยอร์ที่จะกรอง</translation>
@@ -21606,6 +21616,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>ไม่มีคีย์: ชั้นข้อมูลอื่นภายใน {} ม.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>Tick the layers to filter</source>
+        <translation>ติ๊กเลเยอร์ที่จะกรอง</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

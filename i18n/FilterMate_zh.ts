@@ -16477,6 +16477,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>其目标图层已都不在项目中。</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>勾选要过滤的图层。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>替换</translation>
@@ -21568,6 +21573,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>FILTERING 筛选 {metres} m 内的 {layers}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING 筛选已勾选的图层</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>无法为此面板设置 FILTERING：请选择要过滤的图层。</translation>
@@ -21606,6 +21616,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>无键：{} 米内的其他图层</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>Tick the layers to filter</source>
+        <translation>勾选要过滤的图层</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

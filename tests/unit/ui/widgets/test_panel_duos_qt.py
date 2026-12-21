@@ -184,6 +184,25 @@ def test_filtering_takes_the_first_layer_a_panel_above_it_reads_and_keeps_its_so
     assert followed == [("module_m1", "L")]
 
 
+def test_the_tab_of_a_panel_clicked_above_filtering_leads_its_layer_at_once(led):
+    """Asked on 20/12/2026 (« changing just the panel above, keeping FILTERING below »): with two panels above
+    FILTERING, the tab of the other one clicked left FILTERING on the layer of the first until something was chosen.
+    The view says the panel a click put above FILTERING (``DuoView.on_explorer``)."""
+    ctrl, state, dock, followed, added = led
+    ctrl._view.above = "module_m1"
+    ctrl._explorer_chosen("module_m1")
+    assert followed == [("module_m1", "L")]
+    for other in ("module_m2", "exploring", "", None):  # not the panel that shows above FILTERING, or no panel
+        ctrl._explorer_chosen(other)
+    assert followed == [("module_m1", "L")]
+    ctrl._closed = True
+    try:
+        ctrl._explorer_chosen("module_m1")
+    finally:
+        ctrl._closed = False
+    assert followed == [("module_m1", "L")]
+
+
 def test_the_layer_of_its_only_widget_changed_leads_too(led):
     """Review of 20/12/2026: the form in place saves a widget on the layer the dock shows, then on the one the user
     picks: FILTERING kept the first as its source, under a panel that reads the second alone."""

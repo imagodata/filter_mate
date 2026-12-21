@@ -69,7 +69,6 @@ def _setting(**change):
     _setting(buffer_value=MAX_BUFFER + 1),
     _setting(buffer_value=-MAX_BUFFER - 1),
     _setting(buffer_value=float("nan")),
-    _stored(targets=[]),
     _stored(targets=[dict(layer_id=str(n)) for n in range(51)]),
     _stored(targets=[dict(layer_id="zones")]),
     _stored(filter_source="yes"),
@@ -83,7 +82,44 @@ def test_the_edges_are_accepted_and_make_raises():
     assert clean_spatial(_stored(targets=[dict(layer_id=str(n)) for n in range(50)]), BASE) is not None
     assert PREDICATE_LABELS[0] and set(COMBINE_OPERATORS) and set(BUFFER_TYPES)
     with pytest.raises(WidgetError):
-        make_spatial(BASE, targets=[])
+        make_spatial(BASE, targets=[dict(layer_id=str(n)) for n in range(51)])
+
+
+def test_a_spatial_filter_can_wait_for_its_layers_to_filter():
+    """Decided on 20/12/2026: a duo of « + » filters the layers the user ticks, none by default, as FILTERING lists
+    its own. The row is kept with no target, and says to tick them (``SpatialRow``)."""
+    assert clean_spatial(_stored(targets=[]), BASE)["targets"] == []
+    row = make_spatial(BASE, targets=[])
+    assert row["targets"] == [] and clean_spatial(row, BASE) == row
+    tab = model.with_row([model.make_module([], "Zones")], "m1", row)
+    assert model.parse(model.dumps(tab))[0] == tab
+    assert summary_spatial(row, True)["targets"] == []
+
+
+def test_a_spatial_filter_with_no_layer_ticked_chooses_and_is_no_step():
+    """Review of 20/12/2026: its choice stays a choice (its chip, the selection on the map), and it is no step of
+    any pass. Counted as one, its panel went before the others, took the layers of none over, and a duo read its
+    figures as those of a filter that runs."""
+    waiting = make_spatial(BASE, mode=spatial.MULTIPLE, key="id", targets=[])
+    waiting = dict(waiting, chosen=[3])
+    ticked = dict(waiting, targets=[dict(layer_id="cables", layer_name="Cables", centroid=False)])
+    assert spatial.chooses(waiting) and not spatial.acts(waiting)
+    assert spatial.chooses(ticked) and spatial.acts(ticked)
+    assert not spatial.acts(dict(ticked, chosen=[]))  # layers ticked, nothing chosen: no step either
+    assert not spatial.takes_over([waiting]) and spatial.takes_over([waiting, ticked])
+    tab = model.with_row([model.make_module([], "Zones")], "m1", waiting)[0]
+    assert settings(tab) == settings(dict(tab, rows=[]))  # nothing waits for Filter
+    assert settings(dict(tab, rows=[ticked])) != settings(tab)  # a layer ticked: its filter waits
+
+
+def test_layers_ticked_in_a_row_that_holds_no_choice_are_no_choice_made_in_its_panel():
+    row = make_spatial(BASE, mode=spatial.MULTIPLE, key="id", targets=[])
+    ticked = dict(row, targets=[dict(layer_id="cables", layer_name="Cables", centroid=False)])
+    assert spatial.ticks_only(row, ticked) and spatial.ticks_only(ticked, row)
+    assert not spatial.ticks_only(row, row)  # nothing ticked
+    assert not spatial.ticks_only(dict(row, chosen=[3]), dict(ticked, chosen=[3]))  # it chooses: its filter waits
+    assert not spatial.ticks_only(row, dict(ticked, chosen=[3]))  # a choice made too
+    assert not spatial.ticks_only(dict(kind="values", chosen=[]), dict(kind="values", chosen=["a"]))
 
 
 def test_no_predicate_checked_is_intersect():
@@ -233,8 +269,42 @@ def test_a_name_typed_chooses_the_equal_one_then_the_one_it_starts_then_the_one_
 
 
 def test_a_panel_whose_spatial_filter_is_on_and_chooses_takes_its_targets_over():
-    chosen = dict(kind="spatial", mode=spatial.MULTIPLE, key="id", chosen=["1"])
+    chosen = dict(kind="spatial", mode=spatial.MULTIPLE, key="id", chosen=["1"],
+                  targets=[dict(layer_id="roads", layer_name="Roads", centroid=False)])
     assert spatial.takes_over([dict(kind="range"), chosen])
     assert not spatial.takes_over([dict(kind="range"), dict(chosen, on=False)])  # turned off: a step of no pass
     assert not spatial.takes_over([dict(chosen, chosen=[])])  # nothing chosen: it filters nothing
+    assert not spatial.takes_over([dict(chosen, targets=[])])  # no layer to filter ticked: it has no target to take
     assert not spatial.takes_over([dict(kind="values", chosen=["a"])]) and not spatial.takes_over(None)
+
+
+def test_the_targets_of_a_form_saved_keep_their_place_and_those_away_stay():
+    """Review of 20/12/2026: saved from the form, which lists the layers of the project by name, the targets whose
+    layer is away were dropped and the others reordered."""
+    def target(name, centroid=False, **more):
+        return dict(layer_id=name, layer_name=name.title(), centroid=centroid, **more)
+    here = {"roads", "plots", "lakes", "new-poles", "zones"}
+
+    def stands_for(stored):
+        if stored["layer_id"] in here:
+            return stored["layer_id"]
+        return {"Poles": "new-poles"}.get(stored["layer_name"])  # taken away and added again: found by its name
+    stored = [target("roads"), target("gone"), target("poles", True), target("plots")]
+    asked = [target("lakes"), dict(target("new-poles"), layer_name="Poles"), target("roads", True)]  # by name
+    saved = spatial.form_targets(stored, asked, stands_for, "zones")
+    assert saved == [target("roads", True), target("gone"), dict(target("new-poles"), layer_name="Poles"),
+                     target("lakes")]  # « plots » was unticked; what is new comes last
+    assert spatial.form_targets(stored[:2], [target("roads")], stands_for) == stored[:2], "nothing changed: the same"
+    assert spatial.form_targets([], asked, stands_for) == asked and spatial.form_targets(stored, [], stands_for) == [
+        target("gone")]
+    # Never the source, asked or kept; never more than the row takes: the last ones away go first
+    assert spatial.form_targets([target("zones"), target("away-zones")], [target("zones"), target("roads")],
+                                stands_for, "zones") == [target("away-zones"), target("roads")]
+    assert spatial.form_targets([target("gone")], [target("zones")], lambda stored: None, "gone") == [target("zones")]
+    assert spatial.form_targets([target("gone"), target("gone", True)], [], lambda stored: None) == [target("gone")]
+    many = [target("l%d" % n) for n in range(spatial.MAX_TARGETS)]
+    full = spatial.form_targets([target("gone"), many[0], target("gone-too")], many, lambda stored: (
+        stored["layer_id"] if stored["layer_id"].startswith("l") else None))
+    assert full == many and clean_spatial(make_spatial(BASE, targets=full), BASE) is not None
+    assert spatial.form_targets([target("gone"), target("gone-too")], many[:-1], lambda stored: None) == [
+        target("gone")] + many[:-1]
