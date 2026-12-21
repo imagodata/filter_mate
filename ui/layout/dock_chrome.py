@@ -500,10 +500,10 @@ class DockSections(QObject):
     def mate_of(self, key: str) -> str:
         return self._mates.get(key, "")
 
-    def pair(self, key: Optional[str]) -> None:
+    def pair(self, key: Optional[str], by_user: bool = False) -> None:
         """``key`` has just opened: the other stack shows what goes with it, or folds (``duos.beside``). Not while
         the layout of the panels is edited: they stay as the user opens them, to move a widget from any of them to
-        any other."""
+        any other. ``by_user``: a click opened it, the mate of a panel in its own panel comes even under AGENT."""
         editor = getattr(self._dock, "_fm_layout_editor", None)
         if key is None or self._pairing or (editor is not None and editor.editing is True):
             return
@@ -513,11 +513,11 @@ class DockSections(QObject):
                 if key not in self.detached:
                     self.view.beside(key)
                 if key in self.detached or self._mates.get(key) in self.detached:
-                    self._bring_mate(key)  # out of the dock, a duo stays one
+                    self._bring_mate(key, by_user)  # out of the dock, a duo stays one
                 return
             if key not in self.detached:
                 self._open_beside(key)
-            self._bring_mate(key)
+            self._bring_mate(key, by_user)
         finally:
             self._pairing = False
 
@@ -540,9 +540,10 @@ class DockSections(QObject):
         else:
             self._open_top(wanted, fold=wanted is None)
 
-    def _bring_mate(self, key: str) -> None:
+    def _bring_mate(self, key: str, by_user: bool = False) -> None:
         """A duo of which one panel is out of the dock: the other one comes forward, or opens in its stack. Two panels
-        behind one another in the same panel of QGIS stay as they are: one would hide the other."""
+        behind one another in the same panel of QGIS stay as they are: one would hide the other. Under AGENT, which has
+        the whole dock, a click brings it (AGENT gives way), what other code opens waits."""
         mate = self._mates.get(key)
         if mate not in self._pages or key not in self._pages:
             return
@@ -553,6 +554,10 @@ class DockSections(QObject):
                     and (holder is None or holder is not panels.panel(key))):
                 self.raise_detached(mate)
         elif key in self.detached and not self._open_in_stack(mate):
+            if by_user and self.agent_has_the_dock():
+                self.give_back_dock()
+                if self._open_in_stack(mate):
+                    return
             if mate in TOP_KEYS:
                 if self._waits_under_agent(mate):
                     self.view.hold_above(mate)  # AGENT keeps the dock; the duo comes back with the panels
@@ -632,6 +637,10 @@ class DockSections(QObject):
     def headers(self) -> str:
         """How the sections are listed: ``rail`` (the row of tabs), ``rails`` or ``stacked``."""
         return self._mode
+
+    def has_tabs(self) -> bool:
+        """The dock shows its sections as the row of tabs."""
+        return self._has_tabs()
 
     def _has_tabs(self) -> bool:
         return self.view is not None and self.view.on
@@ -1085,7 +1094,7 @@ class DockSections(QObject):
                     self.raise_detached(key, by_user=True)
                 else:
                     self.raise_detached(key)
-            self.pair(key)
+            self.pair(key, by_user)
         elif key in TOP_KEYS:
             if self._waits_under_agent(key, by_user):
                 self.view.hold_above(key)
@@ -1253,7 +1262,7 @@ class DockSections(QObject):
         it held, each half as it was); EXPLORING when nothing came back. For a session of the layout, a click on a
         panel, or AGENT moved to a panel of its own."""
         if self._has_tabs() and self.view is not None:
-            self.view._back()
+            self.view.give_back()
         if not self._anything_open():
             self.rest_top()
 

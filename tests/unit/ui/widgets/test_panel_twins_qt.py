@@ -132,6 +132,24 @@ def test_the_menu_of_a_panel_merges_its_twin_into_it(pair):
     assert empty.actions() == []  # no twin left
 
 
+@pytest.mark.parametrize("by", ["menu", "note"])
+def test_a_merge_is_a_click_the_panel_kept_takes_the_dock_from_agent(pair, by):
+    """Review of 21/12/2026: « Merge with … » of a menu, or the button of a note, is asked by the user: the panel kept
+    opens as a click does (``by_user``), it does not wait under AGENT, which has the whole dock."""
+    ctrl = pair.ctrl
+    sections = pair.dock._fm_sections
+    sections.open_section.reset_mock()
+    if by == "menu":
+        menu = QtWidgets.QMenu()
+        ctrl.twins.fill_menu(menu, "m2")
+        next(action for action in menu.actions() if action.objectName() == "action_panel_merge_m1").trigger()
+    else:
+        ctrl.twins.note("m2").buttons["merge"].click()
+    settle()
+    kept = "module_m2" if by == "menu" else "module_m1"  # the panel whose menu asked; from a note, the older one
+    sections.open_section.assert_called_once_with(kept, by_user=True)
+
+
 def test_while_the_layout_is_edited_nothing_is_offered_and_the_entry_says_why(pair, monkeypatch):
     ctrl, dock = pair.ctrl, pair.dock
     monkeypatch.setattr(dock, "_fm_layout_editor", types.SimpleNamespace(editing=True), raising=False)
