@@ -146,10 +146,29 @@ branches se croisent : fusionner `private/main` avant chaque PR.
 - L'en-tête d'un panneau porte son nom, son crayon, son « ⋯ » et son retour au dock. La bande de critères d'un bloc
   va dans l'en-tête du panneau du bas d'un duo, celui qui filtre, comme elle est au-dessus de lui dans le bloc ; dans
   celui du panneau seul sinon. L'en-tête prend les lignes que demande ce qu'il contient.
-- Une tuile a la taille de ses cases dès ce sous-lot : ce qui est plus haut qu'elle y défile (décision 3). Le 6c fera
-  que chaque contrôle se serve de la place ; d'ici là seuls le graphique et la plage la prennent.
-- Une tuile sans rien à montrer garde sa place et dit pourquoi : le repli automatique des zones faisait sauter les
-  tuiles voisines. Repliée par l'utilisateur (« Replier » de son menu), elle fait deux lignes.
+- Sans réglage, une tuile a la largeur de son type et la hauteur de ce qu'elle montre (`grid.fitted_rows`,
+  `Board.sizes`). Les hauteurs par type seules donnaient, aux premières captures, un chiffre coupé à mi-hauteur, une
+  liste déroulante dans une tuile de douze rangées et un graphique de quatre barres dans une tuile à moitié vide.
+  La règle : un chiffre est montré entier ; une liste, un choix, un résumé, des barres prennent les rangées qu'il
+  leur faut, vingt au plus (`MOST_FITTED`), au-delà la tuile défile ; un camembert, un histogramme, les résultats
+  gardent les rangées de leur type (plus s'il leur en faut plus) et y dessinent plus grand — les lignes des résultats
+  vont et viennent à chaque filtre, et les tuiles du dessous monteraient et descendraient avec elles. Quand ce
+  qu'elle montre demande une autre hauteur (une liste a d'autres lignes, une erreur se dit sous un graphique), la
+  page se range à nouveau. Une hauteur réglée en zones reste celle réglée : ce qui dépasse défile (décision 3).
+  Le 6c fera que chaque contrôle se serve de la place qu'on lui donne.
+- Le nombre de colonnes se décide sur la largeur de la page avec ou sans sa barre de défilement : une page plus
+  haute en douze colonnes qu'en six aurait montré sa barre, perdu ses douze colonnes, puis sa barre, sans fin.
+- Une tuile sans rien à montrer reste et dit pourquoi ; elle n'est plus repliée d'office. Repliée par l'utilisateur
+  (« Replier » de son menu), elle fait deux lignes.
+- La ligne « Annuler » d'une fusion de panneaux jumeaux se pose sur la page (`board.surface`) : posée sur les zones,
+  qui ne s'affichaient jamais elles-mêmes, elle ne se voyait pas. Les raccourcis d'un panneau agissent aussi depuis
+  son en-tête.
+- À reprendre au 6d, avec la page gardée : élaguer `window.grid` sur les widgets et les en-têtes connus, comme
+  `_known_adjustments` le fait pour les zones (un widget supprimé puis un autre créé reprend le même identifiant, et
+  hériterait de sa tuile) ; un chiffre ne doit pas pouvoir être réglé plus bas que son nombre.
+- Constats de la relecture, antérieurs à ce sous-lot et laissés tels quels : un panneau renvoyé au dock peut garder
+  ses cartes séparées jusqu'à sa prochaine mise à jour ; une session de mise en page sur un panneau du dock qui prête
+  une rangée à la fenêtre fait sortir puis rentrer la page.
 - Rien ne se déplace ni ne se dimensionne entre le 6b et le 6d : les largeurs, les hauteurs et l'ordre réglés en
   zones sont repris, mais ne se changent plus à la souris ni au clavier d'ici « Modifier ».
 - `window.grid` n'est écrit que s'il y a une page gardée ; au 6b rien ne l'écrit encore, mais il est lu, suivi, gardé
