@@ -8,7 +8,7 @@ for the figures (``WidgetsDriver.facets``), the pass of a panel for what it adds
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from ...adapters.agent import agent_widgets
 from ...adapters.modules import links
@@ -43,6 +43,15 @@ def condition(layer: Any, field: str, values: Tuple[Any, ...]) -> str:
     name, quoted = agent_widgets.quote_field(field), agent_widgets.value_quoter(layer)
     parts = [f"{name} IN ({', '.join(quoted(value) for value in values[start:start + CHUNK])})"
              for start in range(0, len(values), CHUNK)]
+    return parts[0] if len(parts) == 1 else "(" + " OR ".join(parts) + ")"
+
+
+def either(layer: Any, sides: Sequence[Tuple[str, Tuple[Any, ...]]]) -> str:
+    """The features of ``layer`` with one of the fields of ``sides`` among its values: the cables that start or that end
+    at one of the structures kept, when two links join the same two layers."""
+    parts = [condition(layer, field, values) for field, values in sides if values]
+    if not parts:
+        return NOTHING
     return parts[0] if len(parts) == 1 else "(" + " OR ".join(parts) + ")"
 
 
@@ -167,10 +176,11 @@ class PanelFacets:
             layer = agent_widgets.widget_layer({"layer_id": follow.layer_id})
             if layer is None:
                 continue
+            sides = ((follow.field, follow.values), *follow.others)
             if layer.isEditable() and follow.layer_id not in applied:
                 left[layer.name()] = LINKED_EDITED
-            elif len(follow.values) > most_keys(layer):
+            elif sum(len(values) for _field, values in sides) > most_keys(layer):
                 left[layer.name()] = TOO_MANY_KEYS
             else:
-                steps.append(FieldStep(follow.layer_id, condition(layer, follow.field, follow.values)))
+                steps.append(FieldStep(follow.layer_id, either(layer, sides)))
         return steps, left

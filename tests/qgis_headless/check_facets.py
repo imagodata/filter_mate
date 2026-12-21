@@ -69,9 +69,9 @@ def stored(layer, driver, suffix):
     return opened
 
 
-def related(parent, parent_field, child, child_field):
+def related(parent, parent_field, child, child_field, name=""):
     relation = QgsRelation()
-    relation.setId(f"{parent.id()}_{child.id()}")
+    relation.setId(name or f"{parent.id()}_{child.id()}")
     relation.setName(relation.id())
     relation.setReferencedLayer(parent.id())
     relation.setReferencingLayer(child.id())
@@ -93,6 +93,8 @@ class Tab:
 
 class Panels:
     """The panels of a project as PanelFacets reads them."""
+
+    _dock = None  # no FILTERING under them: nothing but their own Filter wrote their choices
 
     class Duos:
         def of(self, name, _modules):
@@ -486,6 +488,109 @@ def apart():
     check("what was read last is of the panel with the mate it has now", facets.known(f"module_{UP}") is together)
 
 
+def both_ends():
+    """Two relations between the same two layers: a cable holds the structure it starts from and the one it ends at. A
+    status of the cables keeps those cables and the structures at either end; a type of structure, the cables that
+    start or end at one (a status kept no cable at all, and Filter had nothing to filter by: 21/12/2026)."""
+    from filter_mate.adapters.modules import links
+    from filter_mate.core.agent.widgets import conjuncts
+    from filter_mate.core.modules import choosers as core
+    from filter_mate.ui.controllers.panel_facets import PanelFacets
+    project = QgsProject.instance()
+    kinds_ = ("chamber", "pole", "cabinet")
+    nodes = [dict(id=key, type=kinds_[key % 3]) for key in range(1, 31)]
+    # Along a street, from one structure to the next; the last cable ends at a house, which is no structure
+    lines = [dict(id=key, start_id=key, end_id=None if key == 29 else key + 1, status=("todo", "bp", "built")[key % 4 % 3])
+             for key in range(1, 30)]
+    for driver, suffix in (("memory", ""), ("GPKG", ".gpkg")):
+        project.clear()
+        links.forget()
+        tag = f"both ends, {driver}"
+        structures = stored(memory("structures_ends", ("id:integer", "type:string(20)"), nodes), driver, suffix)
+        cables = stored(memory("cables_ends", ("id:integer", "start_id:integer", "end_id:integer", "status:string(20)"),
+                               lines), driver, suffix)
+        project.addMapLayers([structures, cables])
+        related(structures, "id", cables, "start_id", "cables_start")
+        related(structures, "id", cables, "end_id", "cables_end")
+        s, c = structures.id(), cables.id()
+        count = dict(id="w1", kind="stat", layer_id=s, field="", on=True, aggregate="count")
+        types = dict(id="w2", kind="chart", layer_id=s, field="type", on=True, mode="categories")
+        status = dict(id="w1", kind="chart", layer_id=c, field="status", on=True, mode="categories")
+        panels = Panels([count, types], [status])
+        facets = PanelFacets(panels)
+
+        def reading():
+            facets.turn()
+            found = facets.of(f"module_{LOW}")
+            assert found is not None
+            return found
+
+        def fids(layer, keys):
+            return {feature.id() for feature in layer.getFeatures() if feature["id"] in keys}
+
+        def said(bars):
+            return {bar["value"]: bar["count"] for bar in bars}
+
+        def counted(items, field, values):
+            return {value: sum(item[field] == value for item in items) for value in values}
+
+        def left_by(layer, condition):
+            assert layer.setSubsetString(condition), condition
+            found = {feature["id"] for feature in layer.getFeatures()}
+            layer.setSubsetString("")
+            return found
+
+        check(f"{tag}: the two relations are read", len(links.between([structures, cables], project)) == 2,
+              links.between([structures, cables], project))
+        check(f"{tag}: nothing chosen selects nothing", reading().chosen(c) is None and reading().chosen(s) is None)
+
+        bp = [line for line in lines if line["status"] == "bp"]
+        ends = {key for line in bp for key in (line["start_id"], line["end_id"]) if key is not None}
+        panels.tabs[LOW].shown = {"w1": dict(values=["bp"])}
+        found = reading()
+        check(f"{tag}: a status selects its cables", found.chosen(c) == fids(cables, {line["id"] for line in bp})
+              and 0 < len(bp) < len(lines), (found.chosen(c), len(bp)))
+        check(f"{tag}: and the structures at either end of one", found.chosen(s) == fids(structures, ends)
+              and len(bp) < len(ends) < len(nodes), (found.chosen(s), sorted(ends)))
+        want = counted([node for node in nodes if node["id"] in ends], "type", kinds_)
+        check(f"{tag}: the chart of the structures counts them", said(found.bars(UP, types)) == want
+              and found.figure(UP, count)[:2] == (len(ends), len(nodes)), (said(found.bars(UP, types)), want))
+        check(f"{tag}: its own chart keeps all its bars", said(found.bars(LOW, status)) == counted(
+            lines, "status", ("todo", "bp", "built")), said(found.bars(LOW, status)))
+        steps, left = facets.links_of(LOW)
+        check(f"{tag}: Filter writes those structures, in one condition", [step.layer_id for step in steps] == [s]
+              and not left and left_by(structures, steps[0].condition) == ends, (steps, left))
+
+        poles = {node["id"] for node in nodes if node["type"] == "pole"}
+        at_poles = [line for line in lines if line["start_id"] in poles or line["end_id"] in poles]
+        panels.tabs[LOW].shown, panels.tabs[UP].shown = {}, {"w2": dict(values=["pole"])}
+        found = reading()
+        check(f"{tag}: a type of structure selects the cables that start or end at one",
+              found.chosen(c) == fids(cables, {line["id"] for line in at_poles}) and found.chosen(s) == fids(
+                  structures, poles) and len(poles) < len(at_poles) < len(lines), (found.chosen(c), len(at_poles)))
+        check(f"{tag}: the chart of the cables counts them", said(found.bars(LOW, status)) == counted(
+            at_poles, "status", ("todo", "bp", "built")), said(found.bars(LOW, status)))
+        steps, left = facets.links_of(UP)
+        check(f"{tag}: Filter writes either end of the cables, in one condition", [step.layer_id for step in steps] == [c]
+              and not left and len(conjuncts(steps[0].condition)) == 1 and " OR " in steps[0].condition
+              and left_by(cables, steps[0].condition) == {line["id"] for line in at_poles}, (steps, left))
+
+        panels.tabs[LOW].shown = {"w1": dict(values=["bp"])}
+        found = reading()
+        both = [line for line in at_poles if line["status"] == "bp"]
+        check(f"{tag}: the two choices are crossed", found.chosen(c) == fids(cables, {line["id"] for line in both})
+              and 0 < len(both) < len(bp), (found.chosen(c), len(both)))
+
+        card = core.make_record(dict(id="w1", kind="record", layer_id=s, layer_name=structures.name(), field="type",
+                                     title="", on=True), key="id", fields=[],
+                                related=dict(layer_id=c, layer_name=cables.name(), fields=["id", "status"]))
+        told = PanelFacets(Panels([core.choose(card, 2, "cabinet")], [count])).of(f"module_{UP}")
+        shown = told.record(UP, core.choose(card, 2, "cabinet")) if told is not None else None
+        check(f"{tag}: the card of a structure tells the cable that ends there and the one that starts there",
+              shown is not None and shown.key == 2 and shown.linked_count == 2
+              and sorted(line[0] for line in shown.linked) == [1, 2], shown)
+
+
 def choosers():
     """The widgets that choose one feature, or show it: the keys they refuse, what they write, what they show."""
     from qgis.PyQt.QtCore import QDateTime, Qt
@@ -642,7 +747,7 @@ if __name__ == "__main__":
             run(name, ending)
         except Exception:
             check(f"{name}: no error", False, traceback.format_exc()[-1500:])
-    for one in (edges, apart, choosers, speed):
+    for one in (edges, apart, both_ends, choosers, speed):
         try:
             one()
         except Exception:

@@ -6,6 +6,10 @@ picked. The layers linked by a key follow one another: the places of the distric
 places. One layer is the subject of the duo, the one its figures and its filters are about. What is chosen under it (a
 status of the visits) keeps the places that have such a visit; what is chosen on it leaves the layers above it alone: a
 type of place hides no district.
+
+Several links between the same two layers are one relation: a cable holds the structure it starts from and the one it
+ends at, and it is a cable of both. A status of the cables keeps the structures at either end of such a cable, a
+structure chosen the cables that start or end there.
 """
 from __future__ import annotations
 
@@ -13,6 +17,7 @@ from typing import Any, Callable, Dict, FrozenSet, Iterable, List, Mapping, Name
 
 Ids = FrozenSet[int]
 Column = Mapping[int, Any]  # feature -> value
+Pair = Tuple[str, str]  # (parent, child)
 
 
 class Link(NamedTuple):
@@ -33,11 +38,17 @@ class Criterion(NamedTuple):
 
 
 class Follow(NamedTuple):
-    """What a link asks of a layer once the choices are made: ``field`` among ``values``."""
+    """What a link asks of a layer once the choices are made: ``field`` among ``values``.
+
+    Attributes:
+        others: ``(field, values)`` of the other links between the same two layers, when they read other fields: the
+            features to keep have ``field`` among ``values`` or one of these among its own.
+    """
 
     layer_id: str
     field: str
     values: Tuple[Any, ...]
+    others: Tuple[Tuple[str, Tuple[Any, ...]], ...] = ()
 
 
 def in_order(value: Any) -> Tuple[int, Any]:
@@ -158,6 +169,10 @@ class Facets:
         self.links = tuple(link for link in links if link.parent in layers and link.child in layers
                            and link.parent != link.child)
         self.criteria = tuple(criterion for criterion in criteria if criterion.layer_id in layers)
+        # The links of the same two layers are one relation: a feature is linked to another by any of them
+        self._pairs: Dict[Pair, List[Link]] = {}
+        for link in self.links:
+            self._pairs.setdefault((link.parent, link.child), []).append(link)
         self._column = column
         self._above = ancestors(self.links, subject)
         self._order = from_the_top(self.layers, self.links)
@@ -182,20 +197,25 @@ class Facets:
         """What the links add to the filters of the widgets, for Filter: the keys of the parents kept, on the layer
         under them; the keys of the visits chosen, on the places. Not for the choices of the widgets ``without``.
 
-        Each value is written as the layer it filters holds it, and none when every feature of it stays."""
+        Each value is written as the layer it filters holds it, and none when every feature of it stays. The links of
+        the same two layers ask one thing: the field of one of them among its keys (``Follow.others``)."""
         made, found = self._result(without), []
-        for link in self.links:
-            for layer_id, field, ids, other, key in (
-                    (link.parent, link.parent_field, made.risen.get(link), link.child, link.child_field),
-                    (link.child, link.child_field, made.asked.get(link), link.parent, link.parent_field)):
+        for pair, links in self._pairs.items():
+            parent, child = pair
+            for layer_id, ids, sides in (
+                    (parent, made.risen.get(pair), [(link.parent_field, child, link.child_field) for link in links]),
+                    (child, made.asked.get(pair), [(link.child_field, parent, link.parent_field) for link in links])):
                 if ids is not None:
-                    found.append((layer_id, field, self._keys(other, key, ids)))
+                    found.append((layer_id, [(field, self._keys(other, key, ids)) for field, other, key in sides]))
         follows = []
-        for layer_id, field, keys in found:
-            column = self._column(layer_id, field)
-            left = holding(column, keys)
-            if len(left) < len(self.layers[layer_id]):
-                follows.append(Follow(layer_id, field, _in_order({column[feature] for feature in left})))
+        for layer_id, sides in found:
+            left: Dict[str, Set[int]] = {}  # by field: both ends of a cable are looked up in the id of the structures
+            for field, keys in sides:
+                left.setdefault(field, set()).update(holding(self._column(layer_id, field), keys))
+            if len(set().union(*left.values())) < len(self.layers[layer_id]):
+                asked = [(field, _in_order({self._column(layer_id, field)[feature] for feature in features}))
+                         for field, features in left.items()]
+                follows.append(Follow(layer_id, asked[0][0], asked[0][1], tuple(asked[1:])))
         return follows
 
     def _keys(self, layer_id: str, field: str, ids: Ids) -> Tuple[Any, ...]:
@@ -214,29 +234,36 @@ class Facets:
         for criterion in self.criteria:
             if criterion.row_id not in out:
                 own[criterion.layer_id] = _both(own[criterion.layer_id], criterion.ids)
-        up, risen, given = dict(own), {}, {}
+        up: Dict[str, Optional[Ids]] = dict(own)
+        risen: Dict[Pair, Ids] = {}
+        given: Dict[Pair, Ids] = {}
         for layer in reversed(self._order):
-            for link in self.links:
-                if link.parent != layer or layer in self._above or up[link.child] is None:
+            for pair, links in self._pairs.items():
+                child = pair[1]
+                if pair[0] != layer or layer in self._above or up[child] is None:
                     continue
-                risen[link] = up[link.child]
-                given[link] = frozenset(holding(self._column(layer, link.parent_field), self._keys(
-                    link.child, link.child_field, up[link.child])))
-                up[layer] = _both(up[layer], given[link])
+                risen[pair] = up[child]
+                # The parents any of their links leads to: the structure a cable starts from, the one it ends at
+                given[pair] = frozenset().union(*(holding(self._column(layer, link.parent_field), self._keys(
+                    child, link.child_field, up[child])) for link in links))
+                up[layer] = _both(up[layer], given[pair])
         down: Dict[str, Optional[Ids]] = {layer: None for layer in self.layers}
-        asked = {}
+        asked: Dict[Pair, Ids] = {}
         for layer in self._order:
-            for link in self.links:
-                if link.child != layer:
+            for pair, links in self._pairs.items():
+                parent = pair[0]
+                if pair[1] != layer:
                     continue
-                # Not what this very layer asked of its parent: its features chosen satisfy it, those without a parent too
-                parts = [own[link.parent], down[link.parent]] + [
-                    ids for other, ids in given.items() if other.parent == link.parent and other != link]
+                # Not what this very layer asked of its parent, by any of their links: its features chosen satisfy it,
+                # those without a parent too
+                parts = [own[parent], down[parent]] + [
+                    ids for other, ids in given.items() if other[0] == parent and other != pair]
                 parts = [ids for ids in parts if ids is not None]
                 if parts:
-                    asked[link] = frozenset.intersection(*parts)
-                    down[layer] = _both(down[layer], holding(self._column(layer, link.child_field), self._keys(
-                        link.parent, link.parent_field, asked[link])))
+                    asked[pair] = frozenset.intersection(*parts)
+                    down[layer] = _both(down[layer], set().union(*(holding(
+                        self._column(layer, link.child_field), self._keys(parent, link.parent_field, asked[pair]))
+                        for link in links)))
         kept = {layer: up[layer] if down[layer] is None else _both(up[layer], down[layer]) for layer in self.layers}
         return _Crossed(kept, risen, asked)
 
@@ -246,13 +273,13 @@ class _Crossed(NamedTuple):
 
     Attributes:
         kept: The features of each layer they leave; None for all of them.
-        risen: For each link, the features of the child whose parents are kept.
-        asked: For each link, the features of the parent whose children are kept.
+        risen: For each two layers linked, the features of the child whose parents are kept.
+        asked: For each two layers linked, the features of the parent whose children are kept.
     """
 
     kept: Dict[str, Optional[Ids]]
-    risen: Dict[Link, Ids]
-    asked: Dict[Link, Ids]
+    risen: Dict[Pair, Ids]
+    asked: Dict[Pair, Ids]
 
 
 def _both(one: Optional[Ids], other: Iterable[int]) -> Ids:
