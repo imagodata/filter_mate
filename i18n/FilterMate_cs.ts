@@ -16883,6 +16883,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Číslo</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="289"/>
+        <source>Figures</source>
+        <translation>Čísla</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
         <source>Compared with the whole layer</source>
         <translation>Ve srovnání s celou vrstvou</translation>
@@ -16890,6 +16895,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
         <source>A list</source>
+        <translation>Seznam</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="295"/>
+        <source>List</source>
         <translation>Seznam</translation>
     </message>
     <message>

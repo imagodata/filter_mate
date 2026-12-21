@@ -11,9 +11,9 @@ from qgis.PyQt.QtWidgets import (
 
 from ...core.agent.panel_options import MAX_BUFFER
 from ...core.domain.api_requests import PREDICATES
-from ...core.modules import kinds, model
+from ...core.modules import catalogue, kinds, model
 from ...core.modules.duos import FILTERING
-from ...core.modules.choosers import PERIOD
+from ...core.modules.choosers import PERIOD, RECORD, RESULTS
 from ...core.modules.spatial import CUSTOM, DEFAULT_SETTINGS, MAX_EXPRESSION, MAX_SEGMENTS, MULTIPLE, SINGLE
 from ...core.modules.clicked_object import CLICKED_OBJECT
 from ...core.modules.similar_objects import SIMILAR_OBJECTS
@@ -27,6 +27,7 @@ from ...adapters.agent.agent_widgets import field_value_type
 from ...adapters.modules import chooser_rows, coverage_rows, store
 from ..widgets.checkable_menu import CheckableMenu
 from ..widgets.row_controls import chart_formats, statistic_names, summary_scopes
+from ..widgets.segments import Segments
 from ..widgets.spatial_row import predicate_word
 from .chooser_fields import AGGREGATES, KINDS, ChooserFields
 
@@ -277,6 +278,25 @@ class WidgetEditor(_Editor):
             if descriptor is not None:
                 self.kind.addItem(_tr(title), name)
         _select(self.kind, self._row.get("kind"))
+        # ``self.kind`` holds the kind of the widget, as the project keeps it, and is not shown. ``self.entry`` shows
+        # one line for the kinds the catalogue merges (core/modules/catalogue.py, asked on 21/12/2026), and under it
+        # ``self.variants`` says which of them the widget is where the user chooses: a list or a card, a figure or
+        # its table. A range of numbers or a period: the field chosen says it (_follow_field).
+        self.kind.hide()
+        self._entry_shown = not fixed_source
+        self.entry = QComboBox(self)
+        self.entry.setObjectName("comboBox_module_widget_entry")
+        words = {"range": _word("RasterExploringPanel", "Range"), RESULTS: _tr("Results"), "stat": _tr("Figures")}
+        for name in catalogue.entries():
+            index = self.kind.findData(name)
+            if index >= 0:
+                self.entry.addItem(words.get(name) or self.kind.itemText(index), name)
+        self.variants = {
+            RESULTS: Segments(((RESULTS, _tr("List"), ""), (RECORD, _word("ReadyDuos", "Card"), "")), self),
+            "stat": Segments((("stat", _tr("A figure"), ""), (SUMMARY, _tr("Statistics"), "")), self)}
+        for name, segments in self.variants.items():
+            segments.setObjectName("frame_module_widget_variant_" + name)
+            segments.chosen.connect(self._take)
         self.layer = QComboBox(self)
         self.layer.addItem(_tr("Select a layer"), "")
         for layer in sorted(self._layers.values(), key=lambda layer: layer.name().casefold()):
@@ -318,7 +338,8 @@ class WidgetEditor(_Editor):
         self.above.setObjectName("lineEdit_module_share_above")
         self.above.setPlaceholderText(_tr("None"))
         self.choosers = ChooserFields(self)
-        for label, control in ((_tr("Layer"), self.layer), (_tr("Field"), self.field), (_tr("Widget"), self.kind),
+        for label, control in ((_tr("Layer"), self.layer), (_tr("Field"), self.field), (_tr("Widget"), self.entry),
+                               *(("", segments) for segments in self.variants.values()),
                                (_tr("Share of the zone above"), self.above),
                                (_tr("Aggregate"), self.aggregate), (_word("AgentWidgets", "Chart format"), self.chart_format),
                                (_tr("Chart label"), self.label_expression), (_tr("Statistics"), self.statistics),
@@ -337,7 +358,7 @@ class WidgetEditor(_Editor):
         self.form.addRow("", self.show_title)
         if fixed_source:
             self._visible(self.layer, False)
-            self._visible(self.kind, False)
+            self._visible(self.entry, False)
         self._named = not fixed_source  # whether the name above the widget is a choice of this form
         if fixed_source:
             self.show_title.hide()
@@ -448,6 +469,8 @@ class WidgetEditor(_Editor):
             self.column.insertWidget(1, area, 1)
         self.kind.currentIndexChanged.connect(self._kind_picked)
         self.kind.activated.connect(self._kind_picked)  # the widget already shown, picked: no change of index
+        self.entry.currentIndexChanged.connect(self._entry_picked)
+        self.entry.activated.connect(self._entry_picked)
         self.aggregate.currentIndexChanged.connect(self._kind_changed)
         self.chart_format.currentIndexChanged.connect(self._validate)
         self.layer.currentIndexChanged.connect(self._source_picked)
@@ -459,11 +482,11 @@ class WidgetEditor(_Editor):
         self.predicates.itemChanged.connect(self._validate)
         self._targets_menu = CheckableMenu(self.targets, self._validate, columns=(0, 1))
         self._predicates_menu = CheckableMenu(self.predicates, self._validate)
-        for control in (self.kind, self.layer, self.aggregate, self.chart_format, self.summary_scope):
+        for control in (self.entry, self.layer, self.aggregate, self.chart_format, self.summary_scope):
             control.setMinimumWidth(0)
             control.setMinimumContentsLength(12)
             control.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        for label, control in (("Widget", self.kind), ("Layer", self.layer), ("Title", self.title),
+        for label, control in (("Widget", self.entry), ("Layer", self.layer), ("Title", self.title),
                                ("Field", self.field), ("Aggregate", self.aggregate),
                                ("Target layers", self.targets), ("Spatial predicates", self.predicates)):
             control.setAccessibleName(_tr(label))
@@ -537,6 +560,9 @@ class WidgetEditor(_Editor):
             return name in taken if taken is not None else name not in NO_FEATURES
         for index in range(self.kind.count()):
             self.kind.model().item(index).setEnabled(offered(self.kind.itemData(index)))
+        for index in range(self.entry.count()):  # a line of the catalogue: as soon as one of its kinds is taken
+            self.entry.model().item(index).setEnabled(
+                any(offered(name) for name in catalogue.members(self.entry.itemData(index))))
         if not offered(self.kind.currentData()):
             self._kind_chosen, self._proposing = False, True
             try:
@@ -663,8 +689,65 @@ class WidgetEditor(_Editor):
             finally:
                 self._proposing = False
 
+    def _follow_field(self):
+        """A range of numbers or a period, as the field chosen holds numbers or days: they are one line of the
+        catalogue, where the user chooses neither. True when the kind changed: the form was said again for it."""
+        kind = self.kind.currentData()
+        entry = catalogue.entry_of(kind)
+        layer = self._layers.get(self.layer.currentData())
+        name, is_expression, _valid = self.field.currentField()
+        if (not self._kind_chosen or not self._entry_shown or not catalogue.by_field(entry) or layer is None
+                or not name or is_expression or coverage_rows.is_coverage(layer)):
+            return False  # a form that shows no line of the catalogue (a source that is fixed) keeps its kind
+        field = next((item for item in self._fields(layer) if item.name() == name), None)
+        days = field is not None and chooser_rows.holds_days(field)
+        if field is None or not (days or field.isNumeric()):
+            return False  # a field kept that is neither: the form says so, as before
+        wanted = catalogue.for_field(entry, days)
+        index = self.kind.findData(wanted)
+        if wanted == kind or index < 0 or not self.kind.model().item(index).isEnabled():
+            return False
+        self.kind.setCurrentIndex(index)  # said again by _kind_picked
+        return True
+
+    def _entry_picked(self, *_args):
+        """A line of the catalogue picked by the user: the kind it stands for. The one it shows already when picked
+        again, else the one its segments showed last, else the one it starts with (a range, until its field says a
+        period)."""
+        entry = self.entry.currentData()
+        kinds_of_it, segments = catalogue.members(entry), self.variants.get(entry)
+
+        def offered(name):
+            index = self.kind.findData(name)
+            return index >= 0 and self.kind.model().item(index).isEnabled()
+        asked = (self.kind.currentData(), segments.current() if segments is not None else "", *kinds_of_it)
+        # Never one that is greyed for the layer: the line is offered as soon as one of its kinds is
+        self._take(next((name for name in asked if name in kinds_of_it and offered(name)), entry))
+
+    def _take(self, kind):
+        """``kind`` is the widget from now on, by the user: a line of the catalogue, one of its segments."""
+        if self.kind.currentData() == kind:
+            self._kind_picked()
+        else:
+            _select(self.kind, kind)  # said by _kind_picked
+
+    def _show_entry(self):
+        """The line of the catalogue that stands for the kind of now and, under it, which of its kinds it is."""
+        kind = self.kind.currentData()
+        entry = catalogue.entry_of(kind)
+        self.entry.blockSignals(True)
+        _select(self.entry, entry)
+        self.entry.blockSignals(False)
+        for name, segments in self.variants.items():
+            shown = self._entry_shown and name == entry
+            self._visible(segments, shown)
+            if shown:
+                segments.set_current(kind)
+
     def _field_changed(self, *_args):
         self._propose_kind()
+        if self._follow_field():
+            return
         self._statistics()
         self.choosers.show()
         self._validate()
@@ -722,31 +805,44 @@ class WidgetEditor(_Editor):
         if not previous:
             previous = self._row.get("data_expression") or self._row.get("field", "")
             is_expression = bool(self._row.get("data_expression"))
+        # A range of numbers and a period are one line of the catalogue: its fields are the numbers and the days, and
+        # the one chosen says which of the two the widget is (_follow_field). Where that line is not shown (a source
+        # that is fixed), the kind stays: the numbers of a range, the days of a period.
+        ranged = self._kind_chosen and self._entry_shown and catalogue.by_field(catalogue.entry_of(kind))
         numeric = self._kind_chosen and (
-            kind == "range" or (kind == "stat" and self.aggregate.currentData() not in COUNTS)
+            (kind == "range" and not ranged) or (kind == "stat" and self.aggregate.currentData() not in COUNTS)
             or (kind == "chart" and self.chart_format.currentData() == HISTOGRAM))
-        days = self._kind_chosen and kind == PERIOD
+        dated = self._kind_chosen and kind == PERIOD and not ranged
         self.field.blockSignals(True)
-        self.field.setFilters(QgsFieldProxyModel.Numeric if numeric else QgsFieldProxyModel.Date if days
-                              else QgsFieldProxyModel.AllTypes)
+        self.field.setFilters(QgsFieldProxyModel.Numeric | QgsFieldProxyModel.Date if ranged
+                              else QgsFieldProxyModel.Numeric if numeric
+                              else QgsFieldProxyModel.Date if dated else QgsFieldProxyModel.AllTypes)
         if coverage_rows.is_coverage(layer):
             self.field.setLayer(None)
             self.field.setFields(coverage_rows.fields(layer, kind if self._kind_chosen else ""))
         else:
             self.field.setLayer(layer)
+        days = ([field.name() for field in self._fields(layer) if chooser_rows.holds_days(field)]
+                if ranged or dated else [])
         available = [field.name() for field in self._fields(layer)
-                     if (not numeric or field.isNumeric()) and (not days or chooser_rows.holds_days(field))]
+                     if (not numeric or field.isNumeric()) and (not dated or field.name() in days)
+                     and (not ranged or field.isNumeric() or field.name() in days)]
         retain_text = self._stored_field_is_missing(layer, previous) or (
             previous and is_expression and kind in ("chart", "stat", SUMMARY))
         if previous not in available and not retain_text:
-            previous = available[0] if available else ""
+            # Of the kind shown: a range asked for stays one of numbers where the layer has some
+            own = [name for name in available if (name in days) == (kind == PERIOD)]
+            previous = (own or available)[0] if available else ""
         self.field.setField(previous)
         self.field.setEnabled(layer is not None)
         self.field.blockSignals(False)
+        if ranged and self._follow_field():
+            return  # a period or a range of numbers, as the field kept says: said again from there
         if not self._proposing:
             self._propose_kind()  # the first field of a layer is selected without a signal
         self._statistics()
         self.choosers.show()
+        self._show_entry()
         self._validate()
 
     def _statistics(self):
@@ -936,7 +1032,13 @@ class WidgetEditor(_Editor):
         """One line that stands for these settings while a panel shows them folded: what the widget is (the
         shape of a chart, what a count computes), its layer, its field or expression."""
         kind = self.kind.currentData()
-        what = {"chart": self.chart_format, "stat": self.aggregate}.get(kind, self.kind).currentText()
+        entry = catalogue.entry_of(kind)
+        if kind in ("chart", "stat"):
+            what = {"chart": self.chart_format, "stat": self.aggregate}[kind].currentText()
+        elif kind != entry and entry in self.variants:
+            what = self.variants[entry].button(kind).text()  # a card, the statistics: the word of its segment
+        else:
+            what = self.entry.itemText(self.entry.findData(entry)) or self.kind.currentText()  # as the form names it
         parts = [what, self.layer.currentText()]
         if kind != "spatial" and self._uses_field():
             parts.append(self.field.currentField()[0])

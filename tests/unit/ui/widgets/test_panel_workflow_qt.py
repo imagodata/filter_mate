@@ -183,6 +183,9 @@ def test_an_empty_panel_says_what_to_do_and_offers_the_widgets_that_filter(layou
     kinds_offered = [button.objectName() for button in tab.starters.findChildren(QtWidgets.QPushButton)]
     assert kinds_offered == ["pushButton_module_start_values", "pushButton_module_start_range",
                              "pushButton_module_start_spatial"]
+    # Named as the editor names its lines: a range is of numbers or of days, as its field says
+    assert [button.text() for button in tab.starters.findChildren(QtWidgets.QPushButton)] == [
+        "Values", "Range", "Spatial filter"]
     opened = []
     ctrl.edit_widget = lambda module_id, row_id="", kind="": opened.append((module_id, row_id, kind))
     tab.findChild(QtWidgets.QPushButton, "pushButton_module_start_range").click()
@@ -248,10 +251,11 @@ def test_the_words_about_rows_come_with_the_first_row_of_an_empty_panel(layout_e
     assert ctrl.tab("m2").starters.isHidden()
 
 
-def fake_layers(monkeypatch, editor_module):
+def fake_layers(monkeypatch, editor_module, dated=False):
+    """``dated``: a layer « Works » more, with a text, a date and a number, in this order."""
     class Field:
-        def __init__(self, name, numeric):
-            self._name, self._numeric = name, numeric
+        def __init__(self, name, numeric, days=False):
+            self._name, self._numeric, self._days = name, numeric, days
 
         def name(self):
             return self._name
@@ -260,11 +264,21 @@ def fake_layers(monkeypatch, editor_module):
             return self._numeric
 
         def type(self):
-            return 6 if self._numeric else 10  # a number, a text
+            return 14 if self._days else 6 if self._numeric else 10  # a date, a number, a text
+
+    class Fields(list):
+        def lookupField(self, name):  # noqa: N802 - QGIS name
+            return next((index for index, field in enumerate(self) if field.name() == name), -1)
+
+        def at(self, index):
+            return self[index]
 
     class Layer:
         def __init__(self, name, fields):
             self._name, self._fields = name, fields
+
+        def attributeDisplayName(self, index):  # noqa: N802 - QGIS name
+            return ""
 
         def id(self):
             return self._name
@@ -276,11 +290,14 @@ def fake_layers(monkeypatch, editor_module):
             return True
 
         def fields(self):
-            return self._fields
+            return Fields(self._fields)
 
     layers = {"Zones": Layer("Zones", [Field("label", False), Field("depth", True)]),
               "Numbers": Layer("Numbers", [Field("count", True), Field("name", False)]),
               "Bare": Layer("Bare", [])}
+    if dated:
+        layers["Works"] = Layer("Works", [Field("label", False), Field("opened", False, days=True),
+                                          Field("cost", True)])
     monkeypatch.setattr(editor_module, "QgsVectorLayer", Layer)
     return types.SimpleNamespace(mapLayers=lambda: layers)
 
@@ -290,7 +307,7 @@ def test_the_order_of_the_form_is_the_layer_its_field_then_the_widget(monkeypatc
     editor = editor_module.WidgetEditor(project=fake_layers(monkeypatch, editor_module))
     order = [editor.form.itemAt(row, QtWidgets.QFormLayout.ItemRole.FieldRole).widget()
              for row in range(editor.form.rowCount())]
-    assert order[:3] == [editor.layer, editor.field, editor.kind]
+    assert order[:3] == [editor.layer, editor.field, editor.entry]  # the line of the catalogue, not the kind kept
     editor.deleteLater()
 
 
@@ -320,6 +337,166 @@ def test_a_kind_asked_by_a_starter_or_held_by_a_row_is_not_replaced_by_the_field
     held.layer.setCurrentIndex(held.layer.findData("Zones"))
     assert held.kind.currentData() == "values" and held.field.currentData() == "depth"
     held.deleteLater()
+
+
+# --- the catalogue: one line for the kinds that do the same thing but for an option (21/12/2026) --------------------
+
+def lines(editor):
+    return [editor.entry.itemData(n) for n in range(editor.entry.count())]
+
+
+def test_the_editor_lists_eleven_widgets_for_the_fourteen_kinds_of_the_project(monkeypatch):
+    """A range and a period, the results and the card of a feature, a figure and the statistics of a field were
+    listed twice, under near names."""
+    editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    editor = editor_module.WidgetEditor(project=fake_layers(monkeypatch, editor_module))
+    assert lines(editor) == ["range", "values", "pick", "results", "spatial", "stat", "chart", "zone_values",
+                             "cloud_cut", "clicked_object", "objects_alike"]
+    assert editor.kind.count() == 14 and editor.kind.isHidden()  # the kinds of the project, kept as they are
+    words = [editor.entry.itemText(n) for n in range(editor.entry.count())]
+    assert (words[0], words[3], words[5]) == ("Range", "Results", "Figures")
+    assert not {"Numeric range", "Period", "Feature card", "Statistic", "Statistics"} & set(words)
+    editor.deleteLater()
+
+
+def test_the_field_of_a_range_says_whether_it_is_of_numbers_or_a_period(monkeypatch):
+    editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    editor = editor_module.WidgetEditor(project=fake_layers(monkeypatch, editor_module, dated=True), kind="range")
+    editor.layer.setCurrentIndex(editor.layer.findData("Works"))
+    # Its fields are the numbers and the days, not the texts; a range asked for starts on a number
+    assert [editor.field.itemData(n) for n in range(editor.field.count())] == ["opened", "cost"]
+    assert editor.field.currentData() == "cost" and editor.kind.currentData() == "range"
+    assert editor.entry.currentData() == "range" and editor.is_valid()
+    said = []
+    editor.edited.connect(lambda: said.append(editor.description()["kind"]))
+    editor.field.setCurrentIndex(editor.field.findData("opened"))
+    assert editor.kind.currentData() == "period" and editor.entry.currentData() == "range"
+    assert (editor.description()["kind"], editor.description()["field"]) == ("period", "opened")
+    assert said and set(said) == {"period"} and editor.is_valid()  # said once the kind followed, never between
+    assert [editor.field.itemData(n) for n in range(editor.field.count())] == ["opened", "cost"]
+    editor.field.setCurrentIndex(editor.field.findData("cost"))
+    assert editor.kind.currentData() == "range" and editor.description()["kind"] == "range"
+    editor.deleteLater()
+
+
+def test_a_range_picked_in_the_list_takes_the_days_of_a_layer_without_numbers(monkeypatch):
+    editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    project = fake_layers(monkeypatch, editor_module, dated=True)
+    works = project.mapLayers()["Works"]
+    works._fields = works._fields[:2]  # a text and a date
+    editor = editor_module.WidgetEditor(project=project)
+    editor.layer.setCurrentIndex(editor.layer.findData("Works"))
+    assert editor.kind.currentData() == "values"  # what its first field proposes
+    editor.entry.setCurrentIndex(editor.entry.findData("range"))
+    assert editor.field.currentData() == "opened" and editor.kind.currentData() == "period"
+    assert editor.entry.currentData() == "range"
+    editor.deleteLater()
+
+
+def test_a_period_kept_by_the_project_opens_on_the_line_of_the_ranges(monkeypatch):
+    editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    monkeypatch.setattr(editor_module.store, "layer_of", lambda row, project=None: None)
+    project = fake_layers(monkeypatch, editor_module, dated=True)
+    held = editor_module.WidgetEditor({"kind": "period", "field": "opened", "title": "Opened"}, project=project)
+    held.layer.setCurrentIndex(held.layer.findData("Works"))
+    assert (held.kind.currentData(), held.entry.currentData(), held.field.currentData()) == ("period", "range", "opened")
+    assert held.settings_line() == "Range · Works · opened"  # folded in a panel: named as its line of the form
+    held.deleteLater()
+    asked = editor_module.WidgetEditor(project=project, kind="period")  # asked for: it starts on the days
+    asked.layer.setCurrentIndex(asked.layer.findData("Works"))
+    assert (asked.kind.currentData(), asked.field.currentData()) == ("period", "opened")
+    asked.deleteLater()
+
+
+def test_a_field_of_days_proposes_a_period_shown_on_the_line_of_the_ranges(monkeypatch):
+    editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    editor = editor_module.WidgetEditor(project=fake_layers(monkeypatch, editor_module, dated=True))
+    editor.layer.setCurrentIndex(editor.layer.findData("Works"))
+    assert (editor.kind.currentData(), editor.entry.currentData()) == ("values", "values")  # a text first
+    editor.field.setCurrentIndex(editor.field.findData("opened"))
+    assert (editor.kind.currentData(), editor.entry.currentData()) == ("period", "range")
+    editor.field.setCurrentIndex(editor.field.findData("label"))
+    assert (editor.kind.currentData(), editor.entry.currentData()) == ("values", "values")
+    editor.deleteLater()
+
+
+def test_a_line_is_greyed_when_none_of_its_kinds_suits_the_layer(monkeypatch):
+    """The list shown, not only the kinds it stands for: a point cloud takes a range, values and a section."""
+    editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    editor = editor_module.WidgetEditor(project=fake_layers(monkeypatch, editor_module))
+
+    def offered():
+        return [editor.entry.itemData(n) for n in range(editor.entry.count()) if editor.entry.model().item(n).isEnabled()]
+    assert offered() == ["range", "values", "pick", "results", "spatial", "stat", "chart"]  # a layer of features
+    cloud = object()
+    monkeypatch.setattr(editor_module.coverage_rows, "is_coverage", lambda layer: layer is cloud)
+    monkeypatch.setattr(editor_module.coverage_rows, "kinds", lambda layer: ("cloud_cut", "values", "range"))
+    editor._offer_kinds(cloud)
+    assert offered() == ["range", "values", "cloud_cut"]  # the line of the ranges for its range, with no period
+    editor.deleteLater()
+
+
+def test_a_line_picked_never_takes_a_kind_that_is_greyed(monkeypatch):
+    editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    fields_module = importlib.import_module(PKG + ".ui.dialogs.chooser_fields")
+    monkeypatch.setattr(fields_module.links, "between", lambda layers, project=None: [])
+    editor = editor_module.WidgetEditor(project=fake_layers(monkeypatch, editor_module))
+    editor.layer.setCurrentIndex(editor.layer.findData("Zones"))
+    editor.kind.model().item(editor.kind.findData("results")).setEnabled(False)  # a layer that took the card alone
+    editor.entry.setCurrentIndex(editor.entry.findData("results"))
+    assert editor.kind.currentData() == "record"
+    editor.deleteLater()
+
+
+def test_a_list_or_a_card_and_a_figure_or_its_table_are_chosen_under_one_line(monkeypatch):
+    editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    fields_module = importlib.import_module(PKG + ".ui.dialogs.chooser_fields")
+    monkeypatch.setattr(fields_module.links, "between", lambda layers, project=None: [])  # no relation in the project
+    editor = editor_module.WidgetEditor(project=fake_layers(monkeypatch, editor_module), kind="results")
+    editor.layer.setCurrentIndex(editor.layer.findData("Zones"))
+    views, figures = editor.variants["results"], editor.variants["stat"]
+    assert views.keys() == ["results", "record"] and figures.keys() == ["stat", "summary"]
+    assert editor.entry.currentData() == "results" and not views.isHidden() and figures.isHidden()
+    assert views.current() == "results"
+    views.button("record").click()
+    assert (editor.kind.currentData(), editor.entry.currentData(), views.current()) == ("record", "results", "record")
+    assert editor.description()["kind"] == "record"
+    editor.entry.setCurrentIndex(editor.entry.findData("stat"))
+    assert editor.kind.currentData() == "stat" and views.isHidden() and not figures.isHidden()
+    assert figures.current() == "stat"
+    figures.button("summary").click()
+    assert (editor.kind.currentData(), editor.entry.currentData()) == ("summary", "stat")
+    editor.entry.setCurrentIndex(editor.entry.findData("results"))
+    assert editor.kind.currentData() == "record", "the view this line showed last"
+    editor.entry.setCurrentIndex(editor.entry.findData("values"))
+    assert editor.kind.currentData() == "values" and views.isHidden() and figures.isHidden()
+    editor.deleteLater()
+
+
+def test_a_widget_whose_source_is_fixed_shows_neither_the_list_nor_its_segments(monkeypatch):
+    editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    monkeypatch.setattr(editor_module.store, "layer_of", lambda row, project=None: None)
+    project = fake_layers(monkeypatch, editor_module)
+    held = editor_module.WidgetEditor({"kind": "summary", "field": "depth", "title": "Depths"}, project=project,
+                                      fixed_source=True)
+    assert held.kind.currentData() == "summary" and held.entry.isHidden()
+    assert all(segments.isHidden() for segments in held.variants.values())
+    assert held.settings_line().split(" · ")[0] == "Statistics"
+    held.deleteLater()
+    # Its kind is not a choice of this form: the field of a range stays a number, and never makes it a period
+    project = fake_layers(monkeypatch, editor_module, dated=True)
+    ranged = editor_module.WidgetEditor({"kind": "range", "field": "cost", "title": "Cost"}, project=project,
+                                        fixed_source=True)
+    ranged.layer.setCurrentIndex(ranged.layer.findData("Works"))
+    assert [ranged.field.itemData(n) for n in range(ranged.field.count())] == ["cost"]
+    assert ranged.kind.currentData() == "range"
+    dated = editor_module.WidgetEditor({"kind": "period", "field": "opened", "title": "Opened"}, project=project,
+                                       fixed_source=True)
+    dated.layer.setCurrentIndex(dated.layer.findData("Works"))
+    assert [dated.field.itemData(n) for n in range(dated.field.count())] == ["opened"]
+    assert dated.kind.currentData() == "period"
+    ranged.deleteLater()
+    dated.deleteLater()
 
 
 def test_the_icons_are_a_grid_of_pictures_under_the_title_of_their_theme():
@@ -722,7 +899,12 @@ def test_the_widget_already_shown_picked_by_hand_is_kept(monkeypatch):
     editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
     form = editor_module.WidgetEditor(project=types.SimpleNamespace(mapLayers=lambda: {}))
     assert not form._kind_chosen
-    form.kind.activated.emit(form.kind.currentIndex())  # the user opens the list and picks the one shown
+    form.entry.activated.emit(form.entry.currentIndex())  # the user opens the list and picks the one shown
+    assert form._kind_chosen
+    form.deleteLater()
+    form = editor_module.WidgetEditor(project=types.SimpleNamespace(mapLayers=lambda: {}), kind="results")
+    form._kind_chosen = False
+    form.variants["results"].button("results").click()  # so is the segment already shown
     assert form._kind_chosen
     form.deleteLater()
 

@@ -489,6 +489,13 @@ def main():
     check("a photo the object clicked first, the objects like it, and no band",
           offered(photo) == (["clicked_object", "objects_alike"], [])
           and form.kind.currentData() == "clicked_object" and form.is_valid(), (offered(photo), form.is_valid()))
+
+    def lines(layer):  # the list the form shows: a line for the kinds it merges (core/modules/catalogue.py)
+        offered(layer)
+        return [form.entry.itemData(n) for n in range(form.entry.count()) if form.entry.model().item(n).isEnabled()]
+    shown = (lines(height), lines(cover), lines(photo))
+    check("the list shown offers the same, and greys the others",
+          shown == (["range", "zone_values"], ["range", "values"], ["clicked_object", "objects_alike"]), shown)
     from filter_mate.adapters.modules import raster_rows
 
     def refused(layer, kind):
@@ -510,6 +517,9 @@ def main():
     check("back on a vector layer, every widget of features is offered",
           enabled == ["range", "values", "pick", "period", "record", "results", "spatial", "stat", "summary",
                       "chart"], enabled)
+    shown = [form.entry.itemData(n) for n in range(form.entry.count()) if form.entry.model().item(n).isEnabled()]
+    check("and the list shown offers its seven lines for them",
+          shown == ["range", "values", "pick", "results", "spatial", "stat", "chart"], shown)
     form.close()
     form.deleteLater()
 
