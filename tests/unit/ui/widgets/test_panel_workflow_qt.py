@@ -322,21 +322,50 @@ def test_a_kind_asked_by_a_starter_or_held_by_a_row_is_not_replaced_by_the_field
     held.deleteLater()
 
 
-def test_the_icons_are_a_grid_of_pictures_with_one_of_each_pair():
+def test_the_icons_are_a_grid_of_pictures_under_the_title_of_their_theme():
     grid_module = importlib.import_module(PKG + ".ui.widgets.icon_grid")
-    shown = grid_module.shown_icons()
-    assert "folder_black.png" in shown and "folder_white.png" not in shown
-    assert "selection_white.png" in shown  # no black member of that name: it stays
+    library = importlib.import_module(PKG + ".core.modules.icons")
     grid = grid_module.IconGrid()
-    assert grid.count() == len(shown) and grid.currentData() == model.DEFAULT_ICON
+    assert grid.names() == list(library.OFFERED) and grid.currentData() == model.DEFAULT_ICON
+    titles = [grid.item(row) for row in range(grid.count()) if not grid.item(row).data(QtCore.Qt.ItemDataRole.UserRole)]
+    assert [title.text() for title in titles] == list(grid_module.theme_titles().values()) and len(titles) == 10
+    assert list(grid_module.theme_titles()) == [theme for theme, _names in library.THEMES]
+    assert set(grid_module.icon_labels()) == set(library.OFFERED)
     assert grid.select("folder_white.png") and grid.currentData() == "folder_black.png"
     assert not grid.select("nothing.png") and grid.currentData() == "folder_black.png"
-    labels = [grid.item(row).toolTip() for row in range(grid.count())]
-    assert all(labels) and "folder" in labels and not any("_" in label or ".png" in label for label in labels)
+    labels = [grid.item(row).toolTip() for row in range(grid.count()) if grid.item(row) not in titles]
+    assert "Folder" in labels and len(set(labels)) == len(labels) == 80 and all(labels)
     picked = []
     grid.chosen.connect(picked.append)
-    grid.itemClicked.emit(grid.item(0))
-    assert picked == [shown[0]]
+    grid.itemClicked.emit(titles[0])  # a title is no icon
+    assert picked == [] and not titles[0].flags() & QtCore.Qt.ItemFlag.ItemIsSelectable
+    grid.itemClicked.emit(grid.item(1))
+    assert picked == [library.OFFERED[0]]
+    grid.deleteLater()
+
+
+def test_an_icon_no_longer_offered_has_a_cell_in_the_grid_of_the_panel_that_holds_it():
+    grid_module = importlib.import_module(PKG + ".ui.widgets.icon_grid")
+    library = importlib.import_module(PKG + ".core.modules.icons")
+    grid = grid_module.IconGrid(rows=0, columns=8)
+    height = grid.height()
+    assert grid.select("zip.png") and grid.currentData() == "zip.png" and grid.names() == [*library.OFFERED, "zip.png"]
+    assert grid.currentItem().toolTip() == "zip" and grid.height() >= height
+    assert grid.select("layers.png") and grid.select("zip.png") and len(grid.names()) == 81  # one cell, not two
+    grid.deleteLater()
+
+
+def test_each_theme_of_the_menu_is_a_title_and_a_line_of_eight():
+    grid_module = importlib.import_module(PKG + ".ui.widgets.icon_grid")
+    grid = grid_module.IconGrid(rows=0, columns=8)
+    grid.show()
+    QtWidgets.QApplication.processEvents()
+    tops = [grid.visualItemRect(grid.item(row)).top() for row in range(grid.count())]
+    for first in range(0, 90, 9):
+        assert len(set(tops[first + 1:first + 9])) == 1 and tops[first] < tops[first + 1], first
+        assert first == 0 or tops[first] > tops[first - 1]
+    assert grid.horizontalScrollBar().maximum() == 0
+    grid.close()
     grid.deleteLater()
 
 

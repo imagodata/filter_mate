@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The icons a panel or a widget can take are 80, by theme: filter and choose, layers, figures, map, territory, water and
+  nature, travel, networks, places and follow-up. 48 are new, 15 were already drawn in the plugin and never offered.
+  The grid showed 39 cells, five of them twice the same drawing and eleven still old pictures of another style, with the
+  name of the file for tooltip. The commands of the plugin (Undo, Unfilter…) are no longer offered; a project that uses
+  one keeps it, and the grid of that panel shows it. An icon picked for a widget is now always the one its button shows:
+  the funnel on a range, or the target on a chart, changed nothing. The agent proposes the same icons.
 - QGIS 4.5 could crash when layers were added or a project opened. The task that registers the layers read them from
   its own thread (their fields, key, display expression, provider) while QGIS used them. They are now read on the main
   thread when the task is created; what reads features, to find a field with values or prove a key, still runs in the

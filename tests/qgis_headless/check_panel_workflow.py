@@ -357,7 +357,7 @@ def main():
     require("the menu has the icons of the panel as pictures", icons_grid is not None and icons_grid.count() > 20
             and icons_grid.currentData() == picked)
     other = next(icons_grid.item(n).data(Qt.ItemDataRole.UserRole) for n in range(icons_grid.count())
-                 if icons_grid.item(n).data(Qt.ItemDataRole.UserRole) != picked)
+                 if icons_grid.item(n).data(Qt.ItemDataRole.UserRole) not in (None, picked))
     icons_grid.chosen.emit(other)
     close_menus()
     check("an icon picked there is the icon of the panel, in its session", modules.modules()[0]["icon"] == other

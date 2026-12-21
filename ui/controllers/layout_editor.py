@@ -1662,9 +1662,8 @@ class LayoutEditor(QObject):
             zoom.setChecked(any(module["id"] == module_id and module.get("zoom") for module in modules.modules()))
             pictures = menu.addMenu(QCoreApplication.translate("Modules", "Icon"))
             pictures.setObjectName("menu_layout_panel_icon" + suffix)
-            from ..widgets.icon_grid import IconGrid, shown_icons
-            grid = IconGrid(getattr(self.dock, "_icon_manager", None), pictures,
-                            rows=-(-len(shown_icons()) // 8), columns=8)
+            from ..widgets.icon_grid import IconGrid
+            grid = IconGrid(getattr(self.dock, "_icon_manager", None), pictures, rows=0, columns=8)
             grid.select(section.icon)
 
             generation = modules._generation

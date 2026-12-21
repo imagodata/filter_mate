@@ -12,6 +12,7 @@ from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Tuple
 from . import choosers, kinds, margin_tools
 from .cross import fingerprint
 from .duos import FILTERING
+from .icons import ICONS, shown_name
 from .map_choice import MAP_CHOICE
 from .map_zone import MAP_ZONE
 from .spatial import CUSTOM
@@ -36,17 +37,6 @@ PLACES = ("top", "bottom")
 LAYOUTS = ("rows", "groups")
 DEFAULT_LAYOUT = "groups"
 DEFAULT_ICON = "filter_multi.png"
-# Explicit filenames, never a path supplied by a project or a model.
-ICONS: Tuple[str, ...] = (
-    "add.png", "add_multi.png", "auto_layer_black.png", "auto_layer_white.png", "buffer_type.png",
-    "buffer_value.png", "centroid.png", "datatype.png", "export.png", "filter.png", "filter_multi.png",
-    "folder_black.png", "folder_white.png", "geo_predicates.png", "history.png", "icon.png", "identify.png",
-    "identify_alt.png", "layer.png", "layers.png", "link.png", "logo.png", "map_black.png", "map_white.png",
-    "old.png", "parameters.png", "pointing_black.png", "pointing_white.png", "projection_black.png",
-    "projection_white.png", "qfield.png", "redo.png", "reset_properties.png", "save.png", "save_properties.png",
-    "select_black.png", "selection_white.png", "styles_black.png", "styles_white.png", "track.png", "undo.png",
-    "unfilter.png", "zip.png", "zoom.png", "zoom_alt1.png",
-)
 
 
 # The button of a row when nobody chose its icon: what the widget does. A row always stores an icon, the one of its
@@ -71,6 +61,18 @@ def row_icon(row: Dict[str, Any]) -> str:
     if kind.name == "chart":
         return CHART_PICTURES.get(chart_format(row) or "bars", kind.icon)
     return ROW_PICTURES.get(kind.name, kind.icon)
+
+
+def icon_to_store(row: Dict[str, Any], name: str) -> str:
+    """The icon ``row`` stores when ``name`` is picked for its button.
+
+    The picture its widget has by itself gives it back the icon of its kind, so it follows the widget again (a chart
+    made a pie shows a pie); any other is kept as it is.
+    """
+    kind = kinds.get(row.get("kind"))
+    if kind is not None and shown_name(name) == shown_name(row_icon(dict(row, icon=kind.icon))):
+        return kind.icon
+    return name
 
 
 class ModuleError(ValueError):
