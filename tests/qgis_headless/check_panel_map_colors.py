@@ -260,7 +260,8 @@ def main():
     check("a line of a colour over its white halo gives the colour", symbology.symbol_color(haloed) == "#d32f2f",
           symbology.symbol_color(haloed))
     dotted = marker("255,255,255")
-    dot = marker("31,120,180").symbolLayer(0).clone()
+    blue = marker("31,120,180")  # kept: a layer read from a symbol that is gone is a dangling pointer
+    dot = blue.symbolLayer(0).clone()
     dot.setSize(1)
     dotted.appendSymbolLayer(dot)
     check("a white disc outlined in ink with a dot of a colour gives the dot", symbology.symbol_color(dotted) == "#1f78b4",
