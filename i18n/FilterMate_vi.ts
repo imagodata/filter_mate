@@ -16890,6 +16890,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <translation>Một con số</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="289"/>
+        <source>Figures</source>
+        <translation>Con số</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
         <source>Compared with the whole layer</source>
         <translation>So với toàn bộ lớp</translation>
@@ -16898,6 +16903,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
         <source>A list</source>
         <translation>Một danh sách</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="295"/>
+        <source>List</source>
+        <translation>Danh sách</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="288"/>

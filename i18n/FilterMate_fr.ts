@@ -16686,6 +16686,11 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <translation>Un chiffre</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="289"/>
+        <source>Figures</source>
+        <translation>Chiffres</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
         <source>Compared with the whole layer</source>
         <translation>Comparé à toute la couche</translation>
@@ -16694,6 +16699,11 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
         <source>A list</source>
         <translation>Une liste</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="295"/>
+        <source>List</source>
+        <translation>Liste</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="288"/>

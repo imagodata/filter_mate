@@ -16890,6 +16890,11 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <translation>O cifră</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="289"/>
+        <source>Figures</source>
+        <translation>Cifre</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
         <source>Compared with the whole layer</source>
         <translation>Comparat cu întregul strat</translation>
@@ -16898,6 +16903,11 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
         <source>A list</source>
         <translation>O listă</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="295"/>
+        <source>List</source>
+        <translation>Listă</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="288"/>

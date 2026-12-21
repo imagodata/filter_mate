@@ -16890,6 +16890,11 @@ Assicurarsi che la tabella PostgreSQL abbia un PRIMARY KEY definito.</translatio
         <translation>Un numero</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="289"/>
+        <source>Figures</source>
+        <translation>Numeri</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
         <source>Compared with the whole layer</source>
         <translation>Confrontato con tutto il layer</translation>
@@ -16898,6 +16903,11 @@ Assicurarsi che la tabella PostgreSQL abbia un PRIMARY KEY definito.</translatio
         <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
         <source>A list</source>
         <translation>Un elenco</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="295"/>
+        <source>List</source>
+        <translation>Elenco</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="288"/>

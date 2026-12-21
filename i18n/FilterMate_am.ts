@@ -16890,6 +16890,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>አንድ ቁጥር</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="289"/>
+        <source>Figures</source>
+        <translation>ቁጥሮች</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
         <source>Compared with the whole layer</source>
         <translation>ከሙሉው ንብርብር ጋር ሲነጻጸር</translation>
@@ -16897,6 +16902,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
     <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
         <source>A list</source>
+        <translation>ዝርዝር</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="295"/>
+        <source>List</source>
         <translation>ዝርዝር</translation>
     </message>
     <message>

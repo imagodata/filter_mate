@@ -16890,6 +16890,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>ตัวเลขหนึ่งค่า</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="289"/>
+        <source>Figures</source>
+        <translation>ตัวเลข</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
         <source>Compared with the whole layer</source>
         <translation>เทียบกับทั้งชั้นข้อมูล</translation>
@@ -16897,6 +16902,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
         <source>A list</source>
+        <translation>รายการ</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="295"/>
+        <source>List</source>
         <translation>รายการ</translation>
     </message>
     <message>

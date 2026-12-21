@@ -16890,6 +16890,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Одно число</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="289"/>
+        <source>Figures</source>
+        <translation>Числа</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
         <source>Compared with the whole layer</source>
         <translation>В сравнении со всем слоем</translation>
@@ -16897,6 +16902,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
         <source>A list</source>
+        <translation>Список</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="295"/>
+        <source>List</source>
         <translation>Список</translation>
     </message>
     <message>

@@ -102,6 +102,31 @@ def test_a_target_found_by_its_name_in_a_table_without_geometries_is_away_for_th
     assert ctrl._stands_for(dict(layer_id="x", layer_name="Nowhere")) is None
 
 
+@pytest.mark.parametrize("was, now", [("results", "record"), ("record", "results")])
+def test_a_list_made_a_card_keeps_the_feature_chosen(host, monkeypatch, was, now):
+    """One line of the form for the results and the card of a feature, « List · Card » under it (asked on
+    21/12/2026): switching keeps the feature chosen, by the same key of the same layer. It was lost, the kinds being
+    two."""
+    ctrl = host[0]
+    factory = importlib.import_module(PKG + ".adapters.modules.rows")
+    old = kinds.get(was).make(base(was), key="id", fields=["a"])
+    old.update(chosen=[7], name="Seven")
+    tab = model.with_row([model.make_module([], "Zones")], "m1", old)
+    monkeypatch.setattr(ctrl, "modules", lambda: copy.deepcopy(tab))
+
+    def saved_as(**changes):
+        fresh = kinds.get(now).make(dict(base(now), id="m1.w99", title="After", **changes.pop("entry", {})),
+                                    **dict(dict(key="id", fields=["a"]), **changes))
+        monkeypatch.setattr(factory, "create_row", lambda *args, **kwargs: copy.deepcopy(fresh))
+        return ctrl._prepared_widget("m1", {"kind": now}, "m1.w1")[1]
+
+    saved = saved_as()
+    assert (saved["id"], saved["kind"], saved["title"]) == ("m1.w1", now, "After")
+    assert (saved["chosen"], saved.get("name")) == ([7], "Seven")
+    assert saved_as(key="code")["chosen"] == [], "another key: its values are not those chosen"
+    assert saved_as(entry=dict(layer_id="M"))["chosen"] == [], "another layer"
+
+
 def test_saving_a_spatial_filter_keeps_the_place_of_its_targets_and_those_whose_layer_is_away(host, monkeypatch):
     """Review of 20/12/2026: the form lists the layers of the project by name. Saved from it, the targets whose
     layer is away were dropped, the others reordered, and one found by its name was listed unticked."""

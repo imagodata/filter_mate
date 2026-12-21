@@ -23,7 +23,9 @@ from .wheel_guard import guard_input_wheel
 
 KEYS_NAME = "widget_module_keys"
 # The widgets an empty panel offers at once: those that filter, named as the editor of a widget names them.
-STARTERS = (("values", "Values"), ("range", "Numeric range"), ("spatial", "Spatial filter"))
+STARTERS = (("values", "Values"), ("range", "Range"), ("spatial", "Spatial filter"))
+# A range is of numbers or of days, as its field says (core/modules/catalogue.py): the word EXPLORING has for it
+STARTER_CONTEXTS = {"range": "RasterExploringPanel"}
 ROW_BUTTON_PREFIX = "pushButton_checkable_module_"
 BAR_NAME = "frame_actions"
 RESET_NAME = "pushButton_module_reset"
@@ -173,10 +175,11 @@ class ModuleTab(QWidget):
         for kind, title in STARTERS:
             if kinds.get(kind) is None:
                 continue
-            button = QPushButton(_tr(title), self.starters)
+            word = QCoreApplication.translate(STARTER_CONTEXTS.get(kind, "Modules"), title)
+            button = QPushButton(word, self.starters)
             button.setObjectName("pushButton_module_start_" + kind)
-            button.setToolTip(_tr("Add widget") + " · " + _tr(title))
-            button.setAccessibleName(_tr("Add widget") + " · " + _tr(title))
+            button.setToolTip(_tr("Add widget") + " · " + word)
+            button.setAccessibleName(_tr("Add widget") + " · " + word)
             # Three in a row share the width of a narrow dock: their words may be cut, the dock is not widened.
             button.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
             button.clicked.connect(lambda _checked=False, name=kind: self.widget_command.emit("add:" + name, ""))

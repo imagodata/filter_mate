@@ -342,6 +342,11 @@ def main():
     settle(200)
     enabled = [form.kind.itemData(n) for n in range(form.kind.count()) if form.kind.model().item(n).isEnabled()]
     check("and the three widgets it takes", enabled == ["range", "values", "cloud_cut"], enabled)
+
+    def lines():  # the list the form shows: a line for the kinds it merges (core/modules/catalogue.py)
+        return [form.entry.itemData(n) for n in range(form.entry.count()) if form.entry.model().item(n).isEnabled()]
+    check("the list shown offers these three, and greys the others", lines() == ["range", "values", "cloud_cut"],
+          lines())
     combo = form.field.findChild(QComboBox)
     offered = [combo.itemText(n) for n in range(combo.count())]
     check("with its attributes", "Classification" in offered and "Z" in offered and "X" not in offered, offered)
@@ -357,6 +362,8 @@ def main():
     check("back on a vector layer, every widget of features is offered",
           enabled == ["range", "values", "pick", "period", "record", "results", "spatial", "stat", "summary",
                       "chart"], enabled)
+    check("and the list shown offers its seven lines for them",
+          lines() == ["range", "values", "pick", "results", "spatial", "stat", "chart"], lines())
     form.close()
     form.deleteLater()
 
