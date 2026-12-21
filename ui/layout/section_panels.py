@@ -1658,7 +1658,10 @@ class SectionPanels:
         sections.release_top(key)
         sections.detached.add(key)
         if was_open and "exploring" not in sections.detached:
-            sections.rest_top()  # in its own panel, EXPLORING stays where the user put it
+            if key == "agent":
+                sections.give_back_dock()  # the panels it held come back, as when its button is clicked again
+            else:
+                sections.rest_top()  # in its own panel, EXPLORING stays where the user put it
         return page
 
     def _into_dock(self, key: str, page: Any) -> None:

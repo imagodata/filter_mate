@@ -919,9 +919,10 @@ class ModulesController(QObject):
             forget([model.section_key(module_id) for module_id in sorted(panels)], sorted(rows))
 
     def create(self, title, source_id="", place="bottom", icon=model.DEFAULT_ICON, widget=None, layout=None,
-               allow_empty=False, mate=""):
+               allow_empty=False, mate="", by_user=False):
         """Create a panel and open it. ``allow_empty``: with no widget yet, for what edits it right after. ``mate``:
-        the panel of the other stack it opens with."""
+        the panel of the other stack it opens with. ``by_user``: made from a dialog the user filled, the panel takes the
+        dock from AGENT; made by the program (the agent), it waits there."""
         if not store.writable():
             raise model.ModuleError(_tr("This project uses a newer custom panel format."))
         self._flush_tabs()
@@ -949,11 +950,11 @@ class ModulesController(QObject):
             candidates = model.with_duo(candidates, module["id"], mate)
             self._zone_kept(modules, candidates)  # the panel it takes ``mate`` from may keep a zone for it
         self.save(candidates)
-        self._dock._fm_sections.open_section(model.section_key(module["id"]))
-        self.section_opened(model.section_key(module["id"]))
+        if self._dock._fm_sections.open_section(model.section_key(module["id"]), by_user=by_user):
+            self.section_opened(model.section_key(module["id"]))
         if mate == duos.FILTERING:
             try:
-                self.open_pair(module["id"], mate)
+                self.open_pair(module["id"], mate, by_user=by_user)
             except Exception:  # noqa: BLE001 - the panel is made and saved: asked again, it would be made twice
                 logger.warning("The panel %s did not open with FILTERING", module["id"], exc_info=True)
         return module["id"]
@@ -1035,7 +1036,7 @@ class ModulesController(QObject):
                 # behind a message that says to wait; the dialog stays open, with what was typed.
                 if not layout_editor.may_edit() or (layout_editor.editing and not layout_editor.finish(say=True)):
                     raise _Refused()
-            module_id = self.create(allow_empty=layout_editor is not None, **description)
+            module_id = self.create(allow_empty=layout_editor is not None, by_user=True, **description)
             if layout_editor is not None:
                 layout_editor.begin_panel(model.section_key(module_id))
 
@@ -1540,15 +1541,17 @@ class ModulesController(QObject):
             self._zone_kept(modules, model.with_duo(modules, module_id, mate_id))  # as the session left them
         self.save(model.with_duo(self.modules(), module_id, mate_id))
         if mate_id:
-            self.open_pair(module_id, mate_id)
+            self.open_pair(module_id, mate_id, by_user=True)  # a menu of the tab
 
-    def open_pair(self, module_id, mate_id):
-        """``module_id`` and ``mate_id``, which open together from now on, show together now."""
+    def open_pair(self, module_id, mate_id, by_user=False):
+        """``module_id`` and ``mate_id``, which open together from now on, show together now. ``by_user``: asked by a
+        click, they take the dock from AGENT; opened by the program, they wait there."""
         sections = self._dock._fm_sections
         # The one asked from stays, or opens: the other one comes beside it, even when it was open already
-        sections.open_section(model.section_key(module_id))
+        sections.open_section(model.section_key(module_id), by_user=by_user)
         if self._view is not None and self._view.apart:  # each half is opened by itself
-            sections.open_section(mate_id if mate_id == duos.FILTERING else model.section_key(mate_id))
+            sections.open_section(mate_id if mate_id == duos.FILTERING else model.section_key(mate_id),
+                                  by_user=by_user)
         sections.pair(model.section_key(module_id))
         # What stands beside it is open now: FILTERING takes its short form under the panel at once, the relation
         # and the distance in the band (it kept its long one, on the active layer, until the first choice)
@@ -1733,7 +1736,7 @@ class ModulesController(QObject):
             wanted = model.with_duo(wanted, module_id, duos.FILTERING)
             self._zone_kept(modules, wanted)  # as the session left them
         self.save(wanted)
-        self.open_pair(module_id, duos.FILTERING)
+        self.open_pair(module_id, duos.FILTERING, by_user=True)  # a menu of the tab
 
     # --- « Filter directly », one option for the whole dock ---------------------------------------------------------
 
