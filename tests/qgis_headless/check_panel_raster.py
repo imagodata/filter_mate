@@ -567,6 +567,8 @@ def main():
         (span["low"], span["high"], span["minimum"], span["maximum"], classes["chosen"]))
     unfilter(vector)
     canvas, margin = qgis.utils.iface.mapCanvas(), modules._margin
+    # The margin of the duo stands in the half that chooses (roles.margin, lot 2 of 21/12/2026): the range below
+    # here, not the figures of the zone above. It is read where it stands (margin.holder).
     below = modules.create("Canopée", widget=dict(kind="range", layer=height.id(), title="Plage de valeurs"))
     above = modules.create("Valeurs", place="top", mate=below, widget=dict(
         kind="zone_values", layer=height.id(), above=3))
@@ -627,7 +629,7 @@ def main():
     check("the range says the unit of the file", plain(control(below, "range")[0].ends[1]) == "11.5 m",
           plain(control(below, "range")[0].ends[1]))
     shot("07_no_zone.png")
-    button = modules.tab(above).actions.buttons["zone"]
+    button = modules.tab(margin.holder(above)).actions.buttons["zone"]
     check("the margin draws a zone on the raster", button.isEnabled() and "Hauteurs" in button.toolTip(), button.toolTip())
     QTest.mouseClick(button, Qt.MouseButton.LeftButton)
     settle(300)
@@ -668,9 +670,9 @@ def main():
     check("Redo gives it back", len(pixels(height)) == len(high) and len(zones()) == 1, (layer_filter.read(height), zones()))
 
     # the choice written to a layer
-    write = modules.tab(above).actions.buttons["layer"]
+    write = modules.tab(margin.holder(above)).actions.buttons["layer"]
     margin.refresh()
-    check("the margin writes the choice of the raster", "layer" in modules.tab(above).actions.tools()
+    check("the margin writes the choice of the raster", "layer" in modules.tab(margin.holder(above)).actions.tools()
           and write.isEnabled() and write.toolTip() == "Write the choice to a new layer: Hauteurs", write.toolTip())
     before = set(project.mapLayers())
     QTest.mouseClick(write, Qt.MouseButton.LeftButton)
@@ -804,7 +806,7 @@ def main():
 
     # --- the pipette of the margin ----------------------------------------------------------------------------------
     margin.refresh()
-    tools = modules.tab(above).actions
+    tools = modules.tab(margin.holder(above)).actions
     check("the margin of a raster: zoom, follow, the pipette, the object, the zone and the layer", tools.tools() == (
         "zoom", "follow", "drop", "object", "zone", "layer"), tools.tools())
     drop = tools.buttons["drop"]

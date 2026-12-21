@@ -422,7 +422,9 @@ def main():
     canvas.refresh()
     until(lambda: not canvas.isDrawing(), 30)
     settle(1500)
-    margin, tools = modules._margin, modules.tab(upper).actions
+    # The margin stands in the half of the duo that chooses (roles.margin): read where it stands
+    margin = modules._margin
+    tools = modules.tab(margin.holder(upper)).actions
     margin.refresh()
     check("the margin of a cloud: zoom, follow, the pipette, an object, the zone and the section", tools.tools() == (
         "zoom", "follow", "drop", "object", "zone", "cut"), tools.tools())
