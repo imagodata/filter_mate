@@ -16,12 +16,21 @@ from typing import Any, Dict, Iterable, Mapping, Optional, Sequence, Tuple
 
 FEATURES, RASTER, CLOUD = "features", "raster", "cloud"
 KINDS = (FEATURES, RASTER, CLOUD)
-# The buttons each kind of layer can give a duo, in the order of the margin (``PanelActions._tools``)
+# The buttons each kind of layer can give a duo, in the order of the margin (``PanelActions._tools``). The first
+# four of a panel of features stand where those of EXPLORING do (``AS_EXPLORING``); the buttons only a panel has
+# (a zone, a layer written) come after them.
 OF_KIND = {
-    FEATURES: ("flash", "zoom", "follow", "pick", "zone", "layer"),
+    FEATURES: ("zoom", "pick", "flash", "follow", "zone", "layer"),
     RASTER: ("zoom", "follow", "drop", "object", "alike", "zone", "layer"),
     CLOUD: ("zoom", "follow", "drop", "object", "zone", "cut"),
 }
+# A button of a panel of features -> the button of the rail of EXPLORING at the same rank, for a vector layer
+# (``core/domain/exploring_tools.py``), so that going from the EXPLORING tab to a panel moves none of them (asked on
+# 21/12/2026). A choice of a panel selects on the map already: where EXPLORING keeps the selection in sync, a panel
+# chooses on the map; where EXPLORING identifies, a panel flashes.
+AS_EXPLORING = {"zoom": "zoom", "pick": "sync", "flash": "identify", "follow": "follow"}
+# Those that are the same button on both sides: the same icon and the same words
+SAME_AS_EXPLORING = ("zoom", "follow")
 MOST = 16  # names kept in one choice: more is no choice of the user
 # The choice of a kind in config.json, as the EXPLORING rail keeps its own (``core/domain/exploring_tools.py``): the
 # names of the buttons to hide, as text (``"flash, zoom"``). The hidden ones, not the shown ones, so that a button of a
