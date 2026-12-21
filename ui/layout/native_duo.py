@@ -1029,14 +1029,15 @@ class NativeDuo(QObject):
             logger.debug("The choices of a panel were not read", exc_info=True)
             return False
 
-    def chooses(self, host: str, source: str) -> bool:
-        """Whether the panel of widgets ``host``, or one that chooses with it, chooses anything now on ``source`` or
-        on a layer that leads to it. A choice only taken back (the cross of its criterion in the band, its bar
-        clicked again, « Clear ») leaves the filter made from it: « its cross takes the choice back, the filter
-        stays », as before the panel kept its bars (``WidgetsDriver._free``)."""
-        said = getattr(getattr(self._dock, "_fm_modules", None), "choice_said", None)
+    def chosen_anew(self, source: str) -> bool:
+        """Whether the panel the filter of ``source`` was made from a choice of, or one that chooses with it,
+        chooses now something it did not choose then (``ModulesController.choice_new``): what gives that filter
+        back (``WidgetsDriver._free``). A choice only taken back leaves it: « its cross takes the choice back, the
+        filter stays », as before the panel kept its bars."""
+        trace = self._traces().get(source)
+        new = getattr(getattr(self._dock, "_fm_modules", None), "choice_new", None)
         try:
-            return bool(host) and callable(said) and bool(said(host, source))
+            return trace is not None and callable(new) and new(trace[2], trace[1], source) is True
         except Exception:  # noqa: BLE001 - nothing is taken back
             logger.debug("The choices of a panel were not read", exc_info=True)
             return False

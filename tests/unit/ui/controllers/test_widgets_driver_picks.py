@@ -107,16 +107,14 @@ class _Native:
 
     def __init__(self, driver, made, back, kept=(), refused=()):
         self.driver, self.made, self.back, self.kept, self.refused = driver, dict(made), dict(back), set(kept), refused
-        self.asked, self.nothing = [], set()
+        self.asked = []
 
-    def chooses(self, host, source):
-        return source not in self.nothing
+    def chosen_anew(self, source):
+        """``kept``: the layers whose filter is still that of what the panels choose, or of more than they do."""
+        return source not in self.kept
 
     def made_by(self, hosts):
         return {source: host for source, host in self.made.items() if host in hosts}
-
-    def left_by(self, host):
-        return {source: ("x",) for source, origin in self.made.items() if origin == host and source in self.kept}
 
     def taken_back(self, hosts, sources):
         return {layer: before for source in sources if self.made.get(source) in hosts
@@ -173,15 +171,14 @@ def test_nothing_is_taken_back_while_the_host_still_chooses_what_the_filter_was_
 
 def test_a_choice_only_taken_back_leaves_the_filter_made_from_it(env, selection):
     """« Its cross takes the choice back, the filter stays » (``check_choice_follow``, the rule of before the panel
-    kept its bars): the cross of a criterion in the band, a bar clicked again choose nothing new. The filter was
-    given back with the choice, and the band of the panel lost its « Unfilter »."""
+    kept its bars): the cross of a criterion in the band, a bar clicked again choose nothing new, whatever the
+    other widgets still choose. The filter was given back with the choice, and the band lost its « Unfilter »."""
     driver = env.driver
-    native = driver._dock._fm_native = _Native(driver, {"L": "module"}, {"L": {"L": ""}})
-    native.nothing.add("L")
+    native = driver._dock._fm_native = _Native(driver, {"L": "module"}, {"L": {"L": ""}}, kept={"L"})
     selection.host.choices = {}
     selection.host.picks_changed.emit("c1")
     assert native.asked == [] and "L" in native.made
-    native.nothing.clear()  # another bar: something is chosen again
+    native.kept.clear()  # another bar: something new is chosen
     selection.host.choices = {"c1": picked("école")}
     selection.host.picks_changed.emit("c1")
     assert len(native.asked) == 1

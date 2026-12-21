@@ -37,8 +37,9 @@ All notable changes to FilterMate will be documented in this file.
   filter made from the choice of before, with those of the layers filtered with it, in one step of Undo: it is
   selected and filtered in its turn without unfiltering. A filter made from a choice on another layer of the panel
   stays, and so does the filter of a choice only taken back (the cross of its criterion in the band, its bar
-  clicked again): « Unfilter » gives the features back, as before. A chart whose choice no filter can write (over
-  the extent of the map, over an expression) counts as the others. The panel reads its layer as it is filtered, as
+  clicked again), whatever the other widgets still choose: « Unfilter » gives the features back, as before. The
+  bar of a chart over the extent of the map, which goes when the map moves, neither keeps the filter nor loses the
+  bars. The panel reads its layer as it is filtered, as
   before, once it chooses something else than what the
   filter was made from (Undo, Redo, « Clear », a selection made on the map), and for a filter that replaced the one
   the layer held or takes features away (« AND NOT »), a raster or a point cloud filtered with the layer, what was

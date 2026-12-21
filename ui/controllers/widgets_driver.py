@@ -205,18 +205,19 @@ class WidgetsDriver(QObject):
         districts keeps), with the layers Filter filtered with it: not the one made from a choice on another layer
         of the panel, which still holds (review of 20/12/2026). The panels that choose with the host count as it.
         Nothing is taken back while the host still chooses what the filter was made from (a widget folded, a field
-        changed: nothing new is chosen), nor when it chooses nothing any more there (the cross of its criterion in
-        the band, its bar clicked again, a list emptied): a choice only taken back leaves its filter, as before the
-        panel kept its bars (« its cross takes the choice back, the filter stays », ``check_choice_follow``). The
-        panel then reads its layer as it is filtered, and « Unfilter » of the band gives its features back.
+        changed: nothing new is chosen), nor when choices were only taken back (the cross of a criterion in the
+        band, a bar clicked again, a range set back to the whole field), whatever the other widgets still choose:
+        a choice taken back leaves its filter, as before the panel kept its bars (« its cross takes the choice back,
+        the filter stays », ``check_choice_follow``; ``NativeDuo.chosen_anew``). The panel then reads its layer as
+        it is filtered, and « Unfilter » of the band gives its features back.
 
         The layers lose their filter and QGIS their selection: neither is a choice taken back by the user, the
         charts of the host keep theirs (``_on_subset_changed``, ``_on_selection_changed``). A layer whose filter was
         not given back keeps what was known of its selection."""
         native = getattr(self._dock, "_fm_native", None)
-        made_by, left_by, taken_back, give_back, chooses = (getattr(native, name, None) for name in (
-            "made_by", "left_by", "taken_back", "give_back", "chooses"))
-        if self._closed or not layer_id or not all(map(callable, (made_by, left_by, taken_back, give_back, chooses))):
+        made_by, anew, taken_back, give_back = (getattr(native, name, None) for name in (
+            "made_by", "chosen_anew", "taken_back", "give_back"))
+        if self._closed or not layer_id or not all(map(callable, (made_by, anew, taken_back, give_back))):
             return
         try:
             hosts = self._together(host_id) or [host_id]
@@ -225,9 +226,9 @@ class WidgetsDriver(QObject):
                 return
             reading = self.facets.of(host_id) if self.facets is not None else None
             joined = getattr(reading, "joined", None)
-            sources = [source for source, origin in made.items()
+            sources = [source for source in made
                        if (source == layer_id or (callable(joined) and joined(layer_id, source)))
-                       and source not in (left_by(origin) or {}) and chooses(origin, source) is True]
+                       and anew(source) is True]
             back = taken_back(hosts, sources) if sources else {}
             if not isinstance(back, dict) or not back:
                 return

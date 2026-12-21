@@ -907,40 +907,58 @@ def test_a_choice_is_told_from_another_one_whose_words_are_the_same():
     panels._driver = types.SimpleNamespace(
         facets=types.SimpleNamespace(of=lambda host: reading),
         _together=lambda host: [key("m1"), key("m2")] if host in (key("m1"), key("m2")) else [host])
-    panels.choice_said = functools.partial(controller.choice_said, panels)
+    for name in ("_choices", "choice_said"):
+        setattr(panels, name, functools.partial(getattr(controller, name), panels))
 
     def still(words):
         return controller.choice_still(panels, words, key("m1"), "L")
+
+    def new(words):
+        return controller.choice_new(panels, words, key("m1"), "L")
     said = controller.choice_said(panels, key("m1"), "L")
-    # The chart of the layer: not the list of the mate on a layer that leads to it, which chooses nothing yet, nor
-    # the list on another layer, nor the panel that does not choose with them
-    assert [(host, row) for host, row, _words in said] == [(key("m1"), "m1.w1")] and "cafe" in said[0][2]
-    assert still(said) is True
+    # The layers the choice is read on (links lead from D to L), then the chart of the layer: not the list of the
+    # mate on a layer that leads to it, which chooses nothing yet, nor the list on another layer, nor the panel
+    # that does not choose with them
+    assert said[0] == ("D", "L") and said[2] == ()
+    assert [(host, row) for host, row, _words in said[1]] == [(key("m1"), "m1.w1")] and "cafe" in said[1][0][2]
+    assert still(said) is True and new(said) is False
     modules[0]["rows"][1]["chosen"] = [1]  # a choice on another layer of the panel: the filter still holds
-    assert still(said) is True
+    assert still(said) is True and new(said) is False
     picks["m1"]["m1.w1"] = {"values": ["pub", "bar", "cafe"]}  # the same bars, clicked in another order
     assert still(said) is True
+    # The same bars in a chart that shows fewer of them (its layer filtered): the bars named are not the choice
+    picks["m1"]["m1.w1"] = {"values": ["bar", "cafe", "pub"], "others": False, "named": ["bar", "cafe", "pub"]}
+    assert still(said) is True and new(said) is False
     picks["m1"]["m1.w1"] = {"values": ["restaurant", "toilets", "ice_cream"]}  # three others, the same words
-    assert still(said) is False
+    assert still(said) is False and new(said) is True
     picks["m1"]["m1.w1"] = {"values": ["bar", "cafe", "pub"]}
     modules[1]["rows"][0]["chosen"] = ["a"]  # the mate chooses, on a layer that leads to it
-    assert still(said) is False
+    assert still(said) is False and new(said) is True
     modules[1]["rows"][0]["chosen"] = ["b", "a"]  # every value ticked, in another order: it chooses nothing
     assert still(said) is True
     # Third review of 20/12/2026: a widget added since that chooses there is another choice; one that chooses
     # nothing, added or taken away, is not
     modules[0]["rows"].append({"id": "m1.w3", "kind": "range", "layer_id": "L", "minimum": 0, "maximum": 9,
                                "low": 0, "high": 9})
-    assert still(said) is True
+    assert still(said) is True and new(said) is False
     modules[0]["rows"][-1]["low"] = 4
-    assert still(said) is False
+    assert still(said) is False and new(said) is True
+    # Fourth review of 20/12/2026: a choice only taken back is not a new one, whatever the others still choose.
+    # The filter made from both stays (« its cross takes the choice back, the filter stays »)
+    both = controller.choice_said(panels, key("m1"), "L")
+    assert len(both[1]) == 2 and still(both) is True
+    picks.clear()  # the cross of the chart: the range still chooses
+    assert still(both) is False and new(both) is False
+    modules[0]["rows"][-1]["low"] = 5  # then the range chooses something else
+    assert new(both) is True
+    picks["m1"] = {"m1.w1": {"values": ["bar", "cafe", "pub"]}}
     del modules[0]["rows"][-1]
     del modules[1]["rows"][0]
     assert still(said) is True
     modules[1]["rows"].append({"id": "m2.w1", "kind": "values", "layer_id": "D", "values": ["a", "b"],
                                "chosen": ["a", "b"]})
     modules[0]["rows"][0]["on"] = False  # the chart turned off chooses nothing
-    assert still(said) is False and controller.choice_said(panels, key("m1"), "L") == ()
+    assert still(said) is False and new(said) is False and controller.choice_said(panels, key("m1"), "L") == ()
     modules[0]["rows"][0]["on"] = True
     assert controller.choice_said(panels, key("m3"), "M") == (), "nothing chosen on that layer"
     picks.clear()
@@ -948,34 +966,129 @@ def test_a_choice_is_told_from_another_one_whose_words_are_the_same():
     modules[1]["rows"][0]["chosen"] = ["a"]
     assert controller.choice_said(panels, key("m1"), "L") != (), "the mate chooses"
     modules[1]["rows"][0]["chosen"] = ["a", "b"]
-    assert controller.choice_said(panels, key("m1"), "L") == () and still(()) is False
+    assert controller.choice_said(panels, key("m1"), "L") == () and still(()) is False and new(()) is False
+    # Read on the layers of then, the panels are not read again: they ask while they are being read
+    panels._driver.facets = None
+    picks["m1"] = {"m1.w1": {"values": ["bar", "cafe", "pub"]}}
+    assert still(said) is True and controller.choice_said(panels, key("m1"), "L")[0] == ("L",)
 
 
-def test_a_chart_no_condition_can_say_and_a_period_by_its_name_are_told_as_choices():
-    """Third review of 20/12/2026. A chart over the extent of the map, over an expression, selects all the same,
-    and Filter of FILTERING filters by that selection: its bars are read as it shows them, where they were read as
-    Filtrer of the panel would write them (never, for those). A period chosen by its name keeps it at midnight."""
+def test_a_chart_no_condition_can_say_is_told_as_a_choice_and_one_over_the_extent_as_one_that_passes():
+    """Third and fourth reviews of 20/12/2026. A chart over an expression selects all the same, and Filter of
+    FILTERING filters by that selection: its bars are read as it shows them, where they were read as Filtrer of the
+    panel would write them (never, for those). The choice of a chart over the extent of the map goes when the map
+    moves (Filter zooms on what it kept): it passes, and the panel does not lose its bars with it."""
     from importlib import import_module
     base = native_duo.__name__.rsplit(".ui.", 1)[0]
     panel_criteria = import_module(base + ".ui.controllers.panel_criteria")
+    controller = import_module(base + ".ui.controllers.modules_controller").ModulesController
     key = panel_criteria.model.section_key
     modules = [{"id": "m1", "rows": [
         {"id": "m1.w1", "kind": "chart", "layer_id": "L", "field": "type", "scope": "extent"},
         {"id": "m1.w2", "kind": "chart", "layer_id": "L", "field": "", "data_expression": "upper(\"type\")",
          "applied_pick": {"values": ["OLD"]}},
         {"id": "m1.w3", "kind": "period", "layer_id": "L", "field": "day", "low": "2026-12-14",
-         "high": "2026-12-20", "preset": "30d"}]}]
-    picks = {"m1.w1": {"values": ["cafe"]}}
-    panels = types.SimpleNamespace(modules=lambda: modules,
+         "high": "2026-12-20", "preset": "30d"},
+        {"id": "m1.w4", "kind": "values", "layer_id": "L", "values": [1, 2.5], "chosen": [2.5, 1.0, 1]},
+        {"id": "m1.w5", "kind": "spatial", "layer_id": "L", "mode": "custom_selection", "expression": "\"name\"",
+         "chosen": [], "targets": []}]}]
+    picks = {"m1.w1": {"values": ["cafe"], "others": False, "named": ["bar", "cafe"]}}
+    panels = types.SimpleNamespace(modules=lambda: modules, _closed=False,
                                    tab=lambda name: types.SimpleNamespace(picks=lambda: dict(picks)))
-    chosen = panel_criteria.PanelCriteria(panels).chosen([key("m1")])
-    assert "cafe" in chosen[key("m1"), "m1.w1"][1], "a choice the filter of the panel cannot write"
-    assert chosen[key("m1"), "m1.w2"] == ("L", ""), "what it applied once is not what it shows"
-    period = chosen[key("m1"), "m1.w3"][1]
-    assert "30d" in period and "2026" not in period
-    picks["m1.w1"] = {"values": [], "named": []}
-    assert panel_criteria.PanelCriteria(panels).chosen([key("m1")])[key("m1"), "m1.w1"] == ("L", "")
-    picks["m1.w2"] = {"low": 0, "high": 0, "last": False}  # the first bin of a histogram
-    assert panel_criteria.PanelCriteria(panels).chosen([key("m1")])[key("m1"), "m1.w2"][1]
-    assert panel_criteria.PanelCriteria(panels).chosen([key("m9")]) == {}
+    criteria = panel_criteria.PanelCriteria(panels)
 
+    def chosen():
+        return criteria.chosen([key("m1")])
+    assert chosen()[key("m1"), "m1.w1"] == ("L", '{"values": ["cafe"]}', True), "it passes"
+    assert chosen()[key("m1"), "m1.w2"] == ("L", "", False), "what it applied once is not what it shows"
+    assert "2026-12-14" in chosen()[key("m1"), "m1.w3"][1], "a period is its dates: tomorrow it is another choice"
+    assert chosen()[key("m1"), "m1.w4"][1] == "", "every value ticked, a whole number read as 1.0, one twice"
+    assert chosen()[key("m1"), "m1.w5"][1] == "", "a field: the custom filter chooses nothing"
+    modules[0]["rows"][4]["expression"] = '"kind" = 3'
+    assert "kind" in chosen()[key("m1"), "m1.w5"][1]
+    modules[0]["rows"][4]["on"] = False
+    assert chosen()[key("m1"), "m1.w5"][1] == ""
+    picks["m1.w2"] = {"values": [], "others": False, "named": ["A", "B"]}
+    assert chosen()[key("m1"), "m1.w2"][1] == "", "bars named, none chosen"
+    picks["m1.w2"] = {"values": [], "others": True, "named": ["A", "B"]}
+    assert '"named": ["A", "B"]' in chosen()[key("m1"), "m1.w2"][1], "the others: of the bars named"
+    picks["m1.w2"] = {"low": 0, "high": 0, "last": False}  # the first bin of a histogram
+    assert chosen()[key("m1"), "m1.w2"] == ("L", '{"high": 0, "low": 0}', False)
+    assert criteria.chosen([key("m9")]) == {}
+    # A filter is known by what stays: the chart over the extent alone makes none. With another choice, the bar of
+    # the extent that goes with the map leaves the choice as it was; another one clicked there is a new choice
+    panels._view = types.SimpleNamespace(criteria=criteria)
+    panels._driver = types.SimpleNamespace(facets=None, _together=lambda host: [host])
+    for name in ("_choices", "choice_said"):
+        setattr(panels, name, functools.partial(getattr(controller, name), panels))
+    modules[0]["rows"] = modules[0]["rows"][:1]
+    del picks["m1.w2"]
+    assert controller.choice_said(panels, key("m1"), "L") == ()
+    modules[0]["rows"].append({"id": "m1.w6", "kind": "range", "layer_id": "L", "minimum": 0, "maximum": 9,
+                               "low": 2, "high": 9})
+    said = controller.choice_said(panels, key("m1"), "L")
+    assert len(said[1]) == 1 and len(said[2]) == 1
+    picks.clear()  # the map moved
+    assert controller.choice_still(panels, said, key("m1"), "L") is True
+    assert controller.choice_new(panels, said, key("m1"), "L") is False
+    picks["m1.w1"] = {"values": ["bar"], "others": False, "named": ["bar"]}
+    assert controller.choice_still(panels, said, key("m1"), "L") is True
+    assert controller.choice_new(panels, said, key("m1"), "L") is True
+
+
+def test_a_panel_read_after_filter_is_read_once_and_asks_nobody_to_read_it_again(monkeypatch):
+    """Fourth review of 20/12/2026: a panel being read asks what Filter left for its choice, which asked whether it
+    still chooses the same, which read the panel again: until Python gave up, 121 readings for one at each refresh
+    after Filter. No test wired the reading of the panels to the choice told; this one does, with the real
+    ``PanelFacets``, ``NativeDuo.left_by`` and ``ModulesController.choice_still``."""
+    from importlib import import_module
+    base = native_duo.__name__.rsplit(".ui.", 1)[0]
+    panel_criteria = import_module(base + ".ui.controllers.panel_criteria")
+    panel_facets = import_module(base + ".ui.controllers.panel_facets")
+    controller = import_module(base + ".ui.controllers.modules_controller").ModulesController
+    host = panel_criteria.model.section_key("m1")
+    modules = [{"id": "m1", "rows": [{"id": "m1.w1", "kind": "chart", "layer_id": "L", "field": "type"}]}]
+    picks = {"m1.w1": {"values": ["cafe"], "others": False, "named": ["bar", "cafe", "pub"]}}
+    tab = types.SimpleNamespace(picks=lambda: dict(picks), choices=lambda: [dict(row) for row in modules[0]["rows"]])
+    filters = {"L": ""}
+    dock = types.SimpleNamespace(_filtering_in_progress=False)
+    panels = types.SimpleNamespace(modules=lambda: modules, tab=lambda name: tab if name == "m1" else None,
+                                   _closed=False, _dock=dock, _project=None,
+                                   _duos=types.SimpleNamespace(of=lambda name, every=None: [name]))
+    panels._view = types.SimpleNamespace(criteria=panel_criteria.PanelCriteria(panels))
+    facets = panel_facets.PanelFacets(panels)
+    panels._driver = types.SimpleNamespace(facets=facets, _together=lambda name: [name], stamp=lambda layer: 0)
+    for name in ("_choices", "choice_said", "choice_still", "choice_new"):
+        setattr(panels, name, functools.partial(getattr(controller, name), panels))
+    dock._fm_modules = panels
+    duo = types.SimpleNamespace(_made={}, _launched=None, _dock=dock, _origin={}, _launched_in=("", ()), _cut={},
+                                _filters=lambda ids: {layer_id: filters.get(layer_id) for layer_id in ids})
+    for name in ("_traces", "_added", "left_by", "made_by", "_still", "chosen_anew"):
+        setattr(duo, name, functools.partial(getattr(native_duo.NativeDuo, name), duo))
+    dock._fm_native = duo
+    reads = []
+
+    def read(shown, *_args, **_more):
+        reads.append([panel.applied for panel in shown])
+        return types.SimpleNamespace(joined=lambda here, there: False)
+    monkeypatch.setattr(panel_facets, "read", read)
+    said = panels.choice_said(host, "L")
+    assert said and len(reads) == 1, "at Filter, the panel is read once to know the layers that lead to its layer"
+    # Filter of FILTERING made from that choice: L holds its filter, the trace is known
+    filters["L"] = "\"type\" IN ('cafe')"
+    duo._made["L"] = (("L", "multiple_selection", (1,), "", "and", "Intersect", ()), dict(filters), ("L",))
+    duo._origin["L"] = ({"L": ""}, host, said)
+    facets.turn()
+    del reads[:]
+    assert facets.of(host) is not None
+    assert reads == [[{"L": {"conditions": ["\"type\" IN ('cafe')"]}}]], "once, without what Filter added"
+    assert duo.left_by(host) == {"L": ("\"type\" IN ('cafe')",)} and duo.chosen_anew("L") is False
+    assert len(reads) == 1, "asking again reads nothing"
+    picks["m1.w1"] = {"values": ["bar"], "others": False, "named": ["bar", "cafe", "pub"]}
+    assert duo.left_by(host) == {} and duo.chosen_anew("L") is True and duo.made_by([host]) == {"L": host}
+    picks.clear()  # the cross: nothing new is chosen, the filter stays
+    assert duo.left_by(host) == {} and duo.chosen_anew("L") is False and duo.chosen_anew("M") is False
+    facets.turn()
+    del reads[:]
+    facets.of(host)
+    assert reads == [[{}]], "read as it is filtered"

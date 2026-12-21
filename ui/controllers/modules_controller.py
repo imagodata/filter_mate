@@ -178,29 +178,58 @@ class ModulesController(QObject):
         ``count``: the group of EXPLORING that chooses and how many features, when they are known."""
         return "" if self._closed or layer is None else self._follower.given_by(layer, group, count)
 
-    def choice_said(self, host_id, layer_id):
-        """``((panel, widget, what it chooses), …)`` for the widgets of the panel ``host_id`` and of the panels that
-        choose with it (its mate, the tabs that share their choices) that choose something on ``layer_id`` or on a
-        layer links lead to it from: the choice a filter of FILTERING is made from, told from another one made since
-        (``NativeDuo.left_by``, ``choice_still``). In one order, whatever that of the panels. Empty when none of
-        them chooses, or the panel does not show."""
+    def _choices(self, host_id, layer_id, layers=None):
+        """``(layers, choices, passing choices)``: what the widgets of the panel ``host_id`` and of the panels that
+        choose with it (its mate, the tabs that share their choices) choose on ``layers``, each as ``(panel, widget,
+        what it chooses)``, in one order whatever that of the panels. ``layers``: ``layer_id`` and the layers links
+        lead to it from, as the panels were last read, when they are not given.
+
+        Given, nothing is read: the panels ask while they are being read (``PanelFacets._applied`` →
+        ``NativeDuo.left_by``), and reading them there read them again, a hundred times over (fourth review of
+        20/12/2026)."""
         criteria = getattr(self._view, "criteria", None)
         if self._closed or criteria is None or not host_id or not layer_id:
-            return ()
+            return (), (), ()
         driver = self._driver
-        facets = getattr(driver, "facets", None)
-        joined = getattr(facets.of(host_id) if facets is not None else None, "joined", None)
-        return tuple(sorted(
-            (host, row_id, words)
-            for (host, row_id), (row_layer, words) in criteria.chosen(driver._together(host_id)).items()
-            if words and (row_layer == layer_id or (row_layer and callable(joined) and joined(row_layer, layer_id)))))
+        chosen = criteria.chosen(driver._together(host_id))
+        if layers is None:
+            facets = getattr(driver, "facets", None)
+            joined = getattr(facets.of(host_id) if facets is not None else None, "joined", None)
+            layers = {layer_id, *(row_layer for row_layer, _words, _passes in chosen.values()
+                                  if row_layer and callable(joined) and joined(row_layer, layer_id))}
+        layers = tuple(sorted(layers))
+        found = sorted((passes, host, row_id, words) for (host, row_id), (row_layer, words, passes) in chosen.items()
+                       if words and row_layer in layers)
+        return (layers, tuple(entry[1:] for entry in found if not entry[0]),
+                tuple(entry[1:] for entry in found if entry[0]))
+
+    def choice_said(self, host_id, layer_id, layers=None):
+        """What the panel ``host_id`` and those that choose with it choose on ``layer_id`` or on a layer links lead
+        to it from (``_choices``): the choice a filter of FILTERING is made from, told from another one made since
+        (``NativeDuo.left_by``, ``choice_still``, ``choice_new``). Empty when none of them chooses there anything
+        that stays: a choice that passes (a chart over the extent of the map) is not one a filter is known by."""
+        said = self._choices(host_id, layer_id, layers)
+        return said if said[1] else ()
 
     def choice_still(self, said, host_id, layer_id):
         """Whether the panel ``host_id`` and those that choose with it choose now on ``layer_id`` what they chose
-        then (``said``, from ``choice_said``). Read again as a whole: a widget added since that chooses there, one
-        taken away that chose count as another choice; one that chooses nothing, added or taken away, does not
-        (third review of 20/12/2026: the first was never compared, the second always told as a change)."""
-        return bool(said) and self.choice_said(host_id, layer_id) == tuple(said)
+        then (``said``, from ``choice_said``), the choices that pass aside. Read again as a whole, on the layers of
+        then: a widget added since that chooses there, one taken away that chose count as another choice; one that
+        chooses nothing, added or taken away, does not (third review of 20/12/2026: the first was never compared,
+        the second always told as a change)."""
+        return bool(said) and self.choice_said(host_id, layer_id, said[0])[:2] == tuple(said[:2])
+
+    def choice_new(self, said, host_id, layer_id):
+        """Whether they choose now something they did not choose then: another bar, another value, a widget that
+        chose nothing. Not when choices were only taken back, whatever the other widgets still choose (the cross of
+        a criterion in the band, a bar clicked again): the filter made from them stays, « its cross takes the choice
+        back, the filter stays » (``check_choice_follow``; fourth review of 20/12/2026: it stayed only when nothing
+        else chose)."""
+        if not said:
+            return False
+        _layers, stay, passing = self._choices(host_id, layer_id, said[0])
+        known = {*said[1], *said[2]}
+        return any(entry not in known for entry in (*stay, *passing))
 
     def _take_map(self):
         """The user chose or filtered in a panel: EXPLORING leaves its selection alone (``NativeDuo.selects``)."""
