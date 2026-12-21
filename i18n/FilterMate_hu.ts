@@ -16100,6 +16100,454 @@ Győződjön meg róla, hogy a PostgreSQL tábla rendelkezik definiált PRIMARY 
     </message>
 </context>
 <context>
+    <name>ModuleIcons</name>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="20"/>
+        <source>Filter and choose</source>
+        <translation>Szűrés és választás</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="20"/>
+        <source>Layers</source>
+        <translation>Rétegek</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="20"/>
+        <source>Figures and lists</source>
+        <translation>Számok és listák</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="21"/>
+        <source>Map and outputs</source>
+        <translation>Térkép és kimenetek</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="21"/>
+        <source>Territory</source>
+        <translation>Terület</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="21"/>
+        <source>Water and nature</source>
+        <translation>Víz és természet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="22"/>
+        <source>Travel</source>
+        <translation>Közlekedés</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="22"/>
+        <source>Networks</source>
+        <translation>Hálózatok</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="22"/>
+        <source>Places</source>
+        <translation>Helyek</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="22"/>
+        <source>Follow-up</source>
+        <translation>Nyomon követés</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="29"/>
+        <source>Filter</source>
+        <translation>Szűrő</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="29"/>
+        <source>Selection</source>
+        <translation>Kijelölés</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="29"/>
+        <source>Target</source>
+        <translation>Célkereszt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="30"/>
+        <source>Zoom</source>
+        <translation>Nagyítás</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="30"/>
+        <source>Follow the map</source>
+        <translation>Térkép követése</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="30"/>
+        <source>Link</source>
+        <translation>Kapcsolat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="31"/>
+        <source>Spatial relation</source>
+        <translation>Térbeli kapcsolat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="31"/>
+        <source>Distance</source>
+        <translation>Távolság</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="32"/>
+        <source>Polygons</source>
+        <translation>Poligonok</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="32"/>
+        <source>Lines</source>
+        <translation>Vonalak</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="33"/>
+        <source>Points</source>
+        <translation>Pontok</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="33"/>
+        <source>Raster</source>
+        <translation>Raszter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="33"/>
+        <source>Point cloud</source>
+        <translation>Pontfelhő</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="34"/>
+        <source>Table</source>
+        <translation>Táblázat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="34"/>
+        <source>3D view</source>
+        <translation>3D nézet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="35"/>
+        <source>Range of values</source>
+        <translation>Értéktartomány</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="35"/>
+        <source>Values to tick</source>
+        <translation>Bejelölhető értékek</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="36"/>
+        <source>Bars</source>
+        <translation>Sávok</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="36"/>
+        <source>Columns</source>
+        <translation>Oszlopok</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="37"/>
+        <source>Histogram</source>
+        <translation>Hisztogram</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="37"/>
+        <source>Pie</source>
+        <translation>Kördiagram</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="37"/>
+        <source>History</source>
+        <translation>Előzmények</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="38"/>
+        <source>Favorite</source>
+        <translation>Kedvenc</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="39"/>
+        <source>Map</source>
+        <translation>Térkép</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="39"/>
+        <source>Preview</source>
+        <translation>Előnézet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="39"/>
+        <source>Styles</source>
+        <translation>Stílusok</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="40"/>
+        <source>Projection</source>
+        <translation>Vetület</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="40"/>
+        <source>Export</source>
+        <translation>Exportálás</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="40"/>
+        <source>Folder</source>
+        <translation>Mappa</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="41"/>
+        <source>Format</source>
+        <translation>Formátum</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="41"/>
+        <source>Settings</source>
+        <translation>Beállítások</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="42"/>
+        <source>Parcel</source>
+        <translation>Telek</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="42"/>
+        <source>Boundary</source>
+        <translation>Határ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="42"/>
+        <source>Zoning</source>
+        <translation>Övezeti besorolás</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="43"/>
+        <source>Building</source>
+        <translation>Épület</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="43"/>
+        <source>Housing</source>
+        <translation>Lakhatás</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="43"/>
+        <source>Address</source>
+        <translation>Cím</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="44"/>
+        <source>Relief</source>
+        <translation>Domborzat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="44"/>
+        <source>Worksite</source>
+        <translation>Építkezés</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="45"/>
+        <source>Water</source>
+        <translation>Víz</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="45"/>
+        <source>River</source>
+        <translation>Folyó</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="45"/>
+        <source>Flooding</source>
+        <translation>Árvíz</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="46"/>
+        <source>Tree</source>
+        <translation>Fa</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="46"/>
+        <source>Forest</source>
+        <translation>Erdő</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="46"/>
+        <source>Natural area</source>
+        <translation>Természeti terület</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="47"/>
+        <source>Farming</source>
+        <translation>Mezőgazdaság</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="47"/>
+        <source>Soil</source>
+        <translation>Talaj</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="48"/>
+        <source>Road</source>
+        <translation>Út</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="48"/>
+        <source>Route</source>
+        <translation>Útvonal</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="48"/>
+        <source>Bus</source>
+        <translation>Busz</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="49"/>
+        <source>Train</source>
+        <translation>Vonat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="49"/>
+        <source>Cycling</source>
+        <translation>Kerékpározás</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="49"/>
+        <source>Walking</source>
+        <translation>Gyaloglás</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="50"/>
+        <source>Freight</source>
+        <translation>Áruszállítás</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="50"/>
+        <source>Parking</source>
+        <translation>Parkolás</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="51"/>
+        <source>Electricity</source>
+        <translation>Villamos energia</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="51"/>
+        <source>Drinking water</source>
+        <translation>Ivóvíz</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="51"/>
+        <source>Pipes</source>
+        <translation>Csővezetékek</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="52"/>
+        <source>Telecoms</source>
+        <translation>Távközlés</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="52"/>
+        <source>Street lighting</source>
+        <translation>Közvilágítás</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="53"/>
+        <source>Solar power</source>
+        <translation>Napenergia</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="53"/>
+        <source>Wind power</source>
+        <translation>Szélenergia</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="53"/>
+        <source>Waste</source>
+        <translation>Hulladék</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="54"/>
+        <source>Education</source>
+        <translation>Oktatás</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="54"/>
+        <source>Health</source>
+        <translation>Egészségügy</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="54"/>
+        <source>Shops</source>
+        <translation>Üzletek</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="55"/>
+        <source>Industry</source>
+        <translation>Ipar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="55"/>
+        <source>Heritage</source>
+        <translation>Örökség</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="55"/>
+        <source>Sports</source>
+        <translation>Sport</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="56"/>
+        <source>Restaurants</source>
+        <translation>Éttermek</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="56"/>
+        <source>Tourism</source>
+        <translation>Turizmus</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="57"/>
+        <source>Dates</source>
+        <translation>Dátumok</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="57"/>
+        <source>Field survey</source>
+        <translation>Terepi felmérés</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="57"/>
+        <source>Photos</source>
+        <translation>Fényképek</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="58"/>
+        <source>Flag</source>
+        <translation>Zászló</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="58"/>
+        <source>Category</source>
+        <translation>Kategória</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="58"/>
+        <source>Population</source>
+        <translation>Népesség</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="59"/>
+        <source>Risk</source>
+        <translation>Kockázat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="59"/>
+        <source>Fire</source>
+        <translation>Tűz</translation>
+    </message>
+</context>
+<context>
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>

@@ -16100,6 +16100,454 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
     </message>
 </context>
 <context>
+    <name>ModuleIcons</name>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="20"/>
+        <source>Filter and choose</source>
+        <translation>絞り込みと選択</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="20"/>
+        <source>Layers</source>
+        <translation>レイヤ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="20"/>
+        <source>Figures and lists</source>
+        <translation>数値とリスト</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="21"/>
+        <source>Map and outputs</source>
+        <translation>地図と出力</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="21"/>
+        <source>Territory</source>
+        <translation>地域</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="21"/>
+        <source>Water and nature</source>
+        <translation>水と自然</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="22"/>
+        <source>Travel</source>
+        <translation>移動</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="22"/>
+        <source>Networks</source>
+        <translation>ネットワーク</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="22"/>
+        <source>Places</source>
+        <translation>場所</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="22"/>
+        <source>Follow-up</source>
+        <translation>追跡</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="29"/>
+        <source>Filter</source>
+        <translation>フィルタ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="29"/>
+        <source>Selection</source>
+        <translation>選択</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="29"/>
+        <source>Target</source>
+        <translation>ターゲット</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="30"/>
+        <source>Zoom</source>
+        <translation>ズーム</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="30"/>
+        <source>Follow the map</source>
+        <translation>地図に追従</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="30"/>
+        <source>Link</source>
+        <translation>リンク</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="31"/>
+        <source>Spatial relation</source>
+        <translation>空間関係</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="31"/>
+        <source>Distance</source>
+        <translation>距離</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="32"/>
+        <source>Polygons</source>
+        <translation>ポリゴン</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="32"/>
+        <source>Lines</source>
+        <translation>ライン</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="33"/>
+        <source>Points</source>
+        <translation>ポイント</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="33"/>
+        <source>Raster</source>
+        <translation>ラスタ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="33"/>
+        <source>Point cloud</source>
+        <translation>点群</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="34"/>
+        <source>Table</source>
+        <translation>テーブル</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="34"/>
+        <source>3D view</source>
+        <translation>3Dビュー</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="35"/>
+        <source>Range of values</source>
+        <translation>値の範囲</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="35"/>
+        <source>Values to tick</source>
+        <translation>チェックする値</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="36"/>
+        <source>Bars</source>
+        <translation>横棒</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="36"/>
+        <source>Columns</source>
+        <translation>縦棒</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="37"/>
+        <source>Histogram</source>
+        <translation>ヒストグラム</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="37"/>
+        <source>Pie</source>
+        <translation>円グラフ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="37"/>
+        <source>History</source>
+        <translation>履歴</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="38"/>
+        <source>Favorite</source>
+        <translation>お気に入り</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="39"/>
+        <source>Map</source>
+        <translation>地図</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="39"/>
+        <source>Preview</source>
+        <translation>プレビュー</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="39"/>
+        <source>Styles</source>
+        <translation>スタイル</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="40"/>
+        <source>Projection</source>
+        <translation>投影法</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="40"/>
+        <source>Export</source>
+        <translation>エクスポート</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="40"/>
+        <source>Folder</source>
+        <translation>フォルダ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="41"/>
+        <source>Format</source>
+        <translation>形式</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="41"/>
+        <source>Settings</source>
+        <translation>設定</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="42"/>
+        <source>Parcel</source>
+        <translation>地番</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="42"/>
+        <source>Boundary</source>
+        <translation>境界</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="42"/>
+        <source>Zoning</source>
+        <translation>用途地域</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="43"/>
+        <source>Building</source>
+        <translation>建物</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="43"/>
+        <source>Housing</source>
+        <translation>住宅</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="43"/>
+        <source>Address</source>
+        <translation>住所</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="44"/>
+        <source>Relief</source>
+        <translation>地形</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="44"/>
+        <source>Worksite</source>
+        <translation>工事現場</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="45"/>
+        <source>Water</source>
+        <translation>水</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="45"/>
+        <source>River</source>
+        <translation>河川</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="45"/>
+        <source>Flooding</source>
+        <translation>洪水</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="46"/>
+        <source>Tree</source>
+        <translation>樹木</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="46"/>
+        <source>Forest</source>
+        <translation>森林</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="46"/>
+        <source>Natural area</source>
+        <translation>自然地域</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="47"/>
+        <source>Farming</source>
+        <translation>農業</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="47"/>
+        <source>Soil</source>
+        <translation>土壌</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="48"/>
+        <source>Road</source>
+        <translation>道路</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="48"/>
+        <source>Route</source>
+        <translation>ルート</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="48"/>
+        <source>Bus</source>
+        <translation>バス</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="49"/>
+        <source>Train</source>
+        <translation>鉄道</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="49"/>
+        <source>Cycling</source>
+        <translation>自転車</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="49"/>
+        <source>Walking</source>
+        <translation>徒歩</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="50"/>
+        <source>Freight</source>
+        <translation>貨物輸送</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="50"/>
+        <source>Parking</source>
+        <translation>駐車場</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="51"/>
+        <source>Electricity</source>
+        <translation>電力</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="51"/>
+        <source>Drinking water</source>
+        <translation>飲料水</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="51"/>
+        <source>Pipes</source>
+        <translation>配管</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="52"/>
+        <source>Telecoms</source>
+        <translation>通信</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="52"/>
+        <source>Street lighting</source>
+        <translation>街路灯</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="53"/>
+        <source>Solar power</source>
+        <translation>太陽光発電</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="53"/>
+        <source>Wind power</source>
+        <translation>風力発電</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="53"/>
+        <source>Waste</source>
+        <translation>廃棄物</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="54"/>
+        <source>Education</source>
+        <translation>教育</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="54"/>
+        <source>Health</source>
+        <translation>医療</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="54"/>
+        <source>Shops</source>
+        <translation>店舗</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="55"/>
+        <source>Industry</source>
+        <translation>工業</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="55"/>
+        <source>Heritage</source>
+        <translation>文化遺産</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="55"/>
+        <source>Sports</source>
+        <translation>スポーツ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="56"/>
+        <source>Restaurants</source>
+        <translation>飲食店</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="56"/>
+        <source>Tourism</source>
+        <translation>観光</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="57"/>
+        <source>Dates</source>
+        <translation>日付</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="57"/>
+        <source>Field survey</source>
+        <translation>現地調査</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="57"/>
+        <source>Photos</source>
+        <translation>写真</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="58"/>
+        <source>Flag</source>
+        <translation>フラグ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="58"/>
+        <source>Category</source>
+        <translation>カテゴリ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="58"/>
+        <source>Population</source>
+        <translation>人口</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="59"/>
+        <source>Risk</source>
+        <translation>リスク</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/icon_grid.py" line="59"/>
+        <source>Fire</source>
+        <translation>火災</translation>
+    </message>
+</context>
+<context>
     <name>Modules</name>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
