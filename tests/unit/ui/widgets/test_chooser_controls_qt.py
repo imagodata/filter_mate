@@ -330,3 +330,34 @@ def test_the_names_keep_a_third_of_a_narrow_table():
     control.table.resize(150, 48)
     columns = control.table.columns()
     assert columns[0].width() >= (150 - 8) / 3 - 1 and columns[-1].right() <= 150
+
+
+# --- « List · Card »: the results and the card of a feature are one widget (21/12/2026) -----------------------------
+
+
+def test_the_results_and_the_card_turn_into_each_other_with_the_feature_chosen():
+    results = build("results", key="id", fields=["stars"], chosen=[7], name="Café", lines=8)
+    assert results.views.isHidden(), "until the panel says it is the only view of its choice"
+    results.set_turns(True)
+    assert not results.views.isHidden() and results.views.keys() == ["results", "record"]
+    assert [results.views.button(key).text() for key in results.views.keys()] == ["List", "Card"]
+    assert results.views.current() == "results"
+    turned = []
+    results.turned.connect(turned.append)
+    results.views.button("results").click()  # the one it shows: nothing
+    assert turned == []
+    results.views.button("record").click()
+    assert [(row["kind"], row["chosen"], row["name"], row["fields"]) for row in turned] == [
+        ("record", [7], "Café", ["stars"])]
+    assert turned[0]["other_view"]["lines"] == 8
+    assert results.views.current() == "results", "this control shows the results until the card takes its place"
+    assert results.told == [], "nothing is chosen"
+    card = _module("ui.widgets.row_controls").build(turned[0], None)
+    card.set_turns(True)
+    assert card.views.current() == "record"
+    back = []
+    card.turned.connect(back.append)
+    card.views.button("results").click()
+    assert [(row["kind"], row["chosen"], row["lines"]) for row in back] == [("results", [7], 8)]
+    card.set_turns(False)
+    assert card.views.isHidden()

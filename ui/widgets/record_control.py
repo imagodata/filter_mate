@@ -6,13 +6,14 @@ from __future__ import annotations
 import html
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
-from qgis.PyQt.QtCore import QSize, Qt
+from qgis.PyQt.QtCore import QCoreApplication, QSize, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
-from ...core.modules.choosers import FieldWords, choose
+from ...core.modules.choosers import RECORD, RESULTS, FieldWords, choose, switched
 from ...core.modules.profile import looks_like_link
 from .pick_control import said_field, step_button
 from .row_controls import RowControl, _tr, number_text
+from .segments import Segments
 
 
 Words = Mapping[str, FieldWords]
@@ -45,12 +46,39 @@ def linked_words(row: Mapping[str, Any], count: Optional[int], among: Optional[i
     return text
 
 
+class ViewSegments(Segments):
+    """« List · Card » on the results and on the card of a feature: one widget of the catalogue, and a click makes one
+    view of the other with the feature chosen (``choosers.switched``, asked on 21/12/2026). Hidden until the panel
+    says the widget is the only view of its choice (``set_turns``): beside the other one it would make two alike."""
+
+    def __init__(self, control: RowControl) -> None:
+        # In the words of the form of a widget (« List · Card », ui/dialogs/module_editor.py), which has them
+        super().__init__(((RESULTS, QCoreApplication.translate("Modules", "List"), ""),
+                          (RECORD, QCoreApplication.translate("ReadyDuos", "Card"), "")), control)
+        self.setObjectName("frame_row_views")
+        self._control = control
+        self.set_current(control.widget["kind"])
+        self.chosen.connect(self._turn)
+        self.hide()
+
+    def _turn(self, kind: str) -> None:
+        control = self._control
+        if kind == control.widget["kind"]:
+            return
+        self.set_current(control.widget["kind"])  # this control shows its own view until another takes its place
+        control.turned.emit(switched(control.widget))
+
+
 class RecordControl(RowControl):
+    turned = pyqtSignal(dict)  # the row as its other view, the results (``ViewSegments``)
+
     def __init__(self, widget: Dict[str, Any], parent: Optional[QWidget] = None) -> None:
         super().__init__(widget, parent)
         self.record: Any = None
         column = self._column()
         column.setSpacing(6)
+        self.views = ViewSegments(self)
+        column.addWidget(self.views)
         heading = QHBoxLayout()
         heading.setSpacing(4)
         names = QVBoxLayout()
@@ -96,6 +124,9 @@ class RecordControl(RowControl):
         if muted:
             label.setProperty("fm_muted", True)
         return label
+
+    def set_turns(self, turns: bool) -> None:
+        self.views.setVisible(turns)
 
     def set_unread(self, note: str = "") -> None:
         self.set_record(None, {}, {}, note)

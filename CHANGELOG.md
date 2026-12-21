@@ -4,6 +4,14 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The results and the card of a feature turn into each other on the widget. « List · Card » stands on the results, or
+  on the card, of a panel where they are the only view of their choice: a click shows the feature chosen as a card,
+  another the list again, on its line, with its order and its lines. What each view has of its own (the columns and
+  the order of the results; the fields, the subtitle and the linked features of the card) is kept in the project
+  beside the other one, and the form of the widget finds it too. Nothing is chosen by it, and nothing is filtered.
+  Beside the card of the same choice, in the panel or in the other panel of its duo, the results offer nothing: they
+  would make two cards. Undo, Redo and « Reset all » give its choice back to a widget turned since. A version that
+  does not know what is kept beside the row reads the widget as the view it was left as.
 - The agent makes a spatial filter of a panel under its own name. Its tool asked it as « cross », the spatial list of
   5.1.5, read afterwards as a spatial filter. It now asks « spatial », with the same arguments (labels, layers to
   filter, predicates, buffer), and its options take what the form of the widget has: its choice (one feature,
