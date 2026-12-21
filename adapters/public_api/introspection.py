@@ -23,6 +23,7 @@ logger = logging.getLogger('FilterMate.Introspection')
 MAX_FIELDS = 500
 MAX_CLASSES = 100
 MAX_VALUE_CHARS = 200
+MAX_STYLE_FIELDS = 8  # the fields a style is drawn by, when it names no single one
 MAX_VALUES = 200
 MAX_SELECTIONS = 50
 MAX_STAT_FEATURES = 500_000  # one pass on the main thread: beyond, QGIS would freeze for too long
@@ -281,6 +282,9 @@ def _style(layer, kind: LayerKind) -> Dict[str, Any]:
         attribute = _safe(renderer.classAttribute) if hasattr(renderer, 'classAttribute') else None
         if attribute:
             style['field'] = str(attribute)[:MAX_VALUE_CHARS]
+        if not attribute or str(attribute) not in (_safe(lambda: layer.fields().names(), []) or []):
+            if used := _style_fields(layer, renderer, attribute):  # rules, or an expression: no single field to name
+                style['fields'] = used
         for classes in ('categories', 'ranges'):
             if hasattr(renderer, classes):
                 style['classes'] = len(_safe(getattr(renderer, classes), []) or [])
@@ -300,6 +304,32 @@ def _style(layer, kind: LayerKind) -> Dict[str, Any]:
         # QGIS names them the other way round: minimumScale is the most zoomed out the layer still shows at.
         style.update({'min_scale': _safe(layer.minimumScale), 'max_scale': _safe(layer.maximumScale)})
     return style
+
+
+def _style_fields(layer, renderer, attribute=None) -> List[str]:
+    """The fields the classes of a style are drawn by, where its renderer names no field of its own: those the filters
+    of its rules read, the most read first (rules by status within rules by type read the status more often: it is
+    what the colours follow, and what a chart starts with), or those of the expression its categories or ranges
+    classify on (``attribute``). ``MAX_STYLE_FIELDS`` at most, named as the layer writes them; names only, never a
+    value. Nothing for a style that draws no class (a single symbol, whatever sizes or turns it), or that reads every
+    attribute (asked on 21/12/2026: a chart of another field is grey where the map says nothing)."""
+    from qgis.core import QgsExpression, QgsFeatureRequest
+    if attribute:
+        texts = [str(attribute)]
+    else:
+        root = _safe(renderer.rootRule) if hasattr(renderer, 'rootRule') else None
+        rules = (_safe(root.descendants, []) or []) if root is not None else []
+        texts = [text for text in (_safe(rule.filterExpression, '') for rule in rules) if text]
+    every = getattr(QgsFeatureRequest, 'ALL_ATTRIBUTES', '#!allattributes!#')
+    names = {str(name).casefold(): str(name) for name in _safe(lambda: layer.fields().names(), []) or []}
+    read: Dict[str, int] = {}
+    for text in texts:
+        columns = _safe(lambda text=text: set(QgsExpression(text).referencedColumns()), None) or set()
+        if every in columns:
+            return []
+        for name in {names[str(column).casefold()] for column in columns if str(column).casefold() in names}:
+            read[name] = read.get(name, 0) + 1
+    return [name[:MAX_VALUE_CHARS] for name in sorted(read, key=lambda name: (-read[name], name))[:MAX_STYLE_FIELDS]]
 
 
 def _joins(layer) -> List[Dict[str, Any]]:
