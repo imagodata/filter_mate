@@ -2804,7 +2804,7 @@ def check_widgets(chat, provider, settings, ask, layer):
 
     host._fm_modules = types.SimpleNamespace(save=lambda tabs: store.write_modules(tabs),
                                              active_id=lambda: opened["id"], section_opened=section_opened)
-    host._fm_sections = types.SimpleNamespace(open_section=lambda key: True)
+    host._fm_sections = types.SimpleNamespace(open_section=lambda key, by_user=False: True)
     project = QgsProject.instance()
     settings()
     layer.setSubsetString("")

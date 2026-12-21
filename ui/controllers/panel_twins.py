@@ -466,8 +466,8 @@ class PanelTwins(QObject):
     def _open(self, module_id: str) -> None:
         panels, key = self._panels, model.section_key(module_id)
         try:  # merged and saved: a panel that does not open is no failure of the merge
-            panels._dock._fm_sections.open_section(key)
-            panels.section_opened(key)
+            if panels._dock._fm_sections.open_section(key):  # False: AGENT has the whole dock, the panel waits there
+                panels.section_opened(key)
         except Exception:  # noqa: BLE001
             logger.exception("Twin panels: the panel %s could not be opened", module_id)
 
