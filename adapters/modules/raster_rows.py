@@ -20,7 +20,7 @@ from ...core.modules.errors import WidgetError
 from ...core.modules.clicked_object import CLICKED_OBJECT
 from ...core.modules.similar_objects import SIMILAR_OBJECTS
 from ...core.modules.widget_types import MAX_VALUES, PICTURE_KINDS, PIXELS, RANGE, VALUES, ZONE_VALUES
-from ..qgis.point_cloud_capability import is_raster_layer as is_raster
+from ..qgis.point_cloud_capability import is_raster_layer as is_raster  # noqa: F401 - raster_rows.is_raster
 
 try:
     from ...filtermate_core.domain.layer_kind import LayerKind

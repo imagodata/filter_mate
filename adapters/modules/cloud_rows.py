@@ -12,7 +12,7 @@ from qgis.PyQt.QtCore import QCoreApplication, QVariant
 from ...core.modules.errors import WidgetError
 from ...core.modules.cloud_cut import CLOUD_CUT, FIELD as CUT_FIELD
 from ...core.modules.widget_types import LAS, RANGE, VALUES
-from ..qgis.point_cloud_capability import is_point_cloud_layer as is_cloud
+from ..qgis.point_cloud_capability import is_point_cloud_layer as is_cloud  # noqa: F401 - cloud_rows.is_cloud
 from ..qgis.point_cloud_layer_adapter import (
     _read_attribute_names, _to_float, class_counts, cloud_statistics, read_whole, sampled_class_counts,
 )
