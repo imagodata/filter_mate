@@ -749,7 +749,7 @@ AND ST_Intersects("geom",
     </ul>
     <p>
         Là où QGIS ne peut pas rapporter sûrement une erreur de protocole (avant la 3.26, ou avant la 3.36 sous Python 3.12), la lecture d'un service est refusée avec un message.
-        Le panneau, Processing, l'API Python, REST et MCP partagent ces chemins.
+        Le panneau, Processing et l'API Python partagent ces chemins.
     </p>
 </section>
 
@@ -889,7 +889,7 @@ processing.run("filtermate:batch_filter", {
         Environ la moitié des objets proposés sont des bâtiments : gardez ou rejetez-les avant de filtrer avec eux.
     </p>
     <p>
-        Les objets sont des polygones dans le SCR du raster, enregistrés avec le filtre comme n'importe quelle sélection raster. Processing (le paramètre <code>SEGMENTS</code>), l'API REST et les outils MCP (<code>segments</code> dans <code>raster_selection</code>) les acceptent aussi.
+        Les objets sont des polygones dans le SCR du raster, enregistrés avec le filtre comme n'importe quelle sélection raster. Processing (le paramètre <code>SEGMENTS</code>) les accepte aussi.
     </p>
     <h4>Ce qu'il fait bien, mesuré</h4>
     <p>Recouvrement médian avec des contours de référence (IoU, 1 est une coïncidence parfaite) sur une orthophoto de 25 cm, le 9 novembre 2026 :</p>
@@ -955,7 +955,7 @@ processing.run("filtermate:batch_filter", {
     </table>
     </div>
     <p>
-        Une dixième source se passe de couche : une géométrie fixe (WKT ou emprise) donnée à l'API Python ou REST, ou à l'algorithme <code>cross_filter_from_geometry</code>.
+        Une dixième source se passe de couche : une géométrie fixe (WKT ou emprise) donnée à l'API Python, ou à l'algorithme <code>cross_filter_from_geometry</code>.
         Une cible identique à la source est refusée, comme les couches sans géométrie.
     </p>
     <div class="fig-row">
@@ -1004,21 +1004,21 @@ processing.run("filtermate:batch_filter", {
     <p>
         Dix algorithmes Processing (<code>batch_filter</code> et <code>cross_filter</code> hérités de la 4.x, <code>cross_filter_from_raster</code>, <code>cross_filter_from_point_cloud</code>, <code>cross_filter_from_geometry</code>, <code>filter_point_cloud</code>,
         <code>clear_filters</code>, <code>apply_favorite</code>, <code>export_filtered_layers</code>, <code>segment_from_features</code>) et quatre modèles prêts à l'emploi (extraction par zone, végétation haute près de lignes,
-        parcelles sur pente douce, bâtiments absents du LiDAR) s'exécutent depuis la boîte à outils, <code>qgis_process</code> (le plugin démarre sans fenêtre QGIS), Python et l'API REST.
+        parcelles sur pente douce, bâtiments absents du LiDAR) s'exécutent depuis la boîte à outils, <code>qgis_process</code> (le plugin démarre sans fenêtre QGIS) et Python.
         Voir <a href="https://github.com/imagodata/filter_mate/blob/main/docs/AUTOMATION.md" target="_blank" rel="noopener">docs/AUTOMATION.md</a>.
     </p>
 </section>
 
 <!-- 14 ----------------------------------------------------------------- -->
 <section id="agent">
-    <h2><span class="num">14</span>Agent <small>(5.1, expérimental)</small></h2>
+    <h2><span class="num">14</span>Agent <small>(compte FilterMate Cloud)</small></h2>
     <div class="callout warn"><p><strong>Expérimental.</strong> Un modèle peut mal comprendre une demande. Vérifiez le nombre d'entités que chaque filtre dit avoir gardées, et annulez ce qui ne correspond pas à votre demande.</p></div>
     <p>
         AGENT est un tchat en haut du panneau. Vous écrivez une phrase, par exemple <em>les bâtiments au-dessus de 1200 m dans la commune sélectionnée</em>, et l'agent filtre, sélectionne, zoome, affiche ou masque des couches et exporte.
         Il utilise les mêmes filtres que le reste de FilterMate. La section est affichée par défaut ; l'option <code>AGENT</code> de l'onglet <a href="#configuration">Configuration</a> la masque.
     </p>
     <p>
-        Il peut aussi chercher, décrire et lancer des algorithmes Processing de QGIS (<code>find_algorithms</code>, <code>describe_algorithm</code>, <code>run_algorithm</code>, aussi par REST et les deux serveurs MCP), dans des limites :
+        Il peut aussi chercher, décrire et lancer des algorithmes Processing de QGIS (<code>find_algorithms</code>, <code>describe_algorithm</code>, <code>run_algorithm</code>), dans des limites :
         seulement les fournisseurs <code>native</code> et <code>qgis</code>, seulement un algorithme qui produit une couche ou ne renvoie que des statistiques, aucun exécuteur SQL ou Python, et des entrées qui sont des couches du projet, jamais un chemin ni une URL.
         Chaque couche produite est un fichier temporaire ajouté au projet, retiré si vous annulez le tour, et Stop annule l’exécution.
     </p>
@@ -1033,17 +1033,15 @@ processing.run("filtermate:batch_filter", {
     </ul>
     <p>Chacune de ces actions s'annule avec le tour. Une longue conversation est résumée au lieu d'être renvoyée en entier : au-delà d'une certaine longueur, les plus anciennes demandes sont remplacées par quelques lignes qui disent ce qu'elles ont fait.</p>
 
-    <h3>Choisir un modèle</h3>
+    <h3 id="cloud-account">Votre compte FilterMate Cloud</h3>
+    <p>L'agent fonctionne avec un compte <a href="cloud.fr.html">FilterMate Cloud</a>. Sans compte, AGENT affiche son accueil : <strong>Essayer sur ce projet</strong> pour l'agent, et sous <em>Sans l'agent</em> les panneaux que vous montez à la main, qui restent gratuits.</p>
     <ul>
-        <li><strong>Votre propre fournisseur.</strong> Claude, Mistral, OpenAI, tout serveur compatible OpenAI, ou un modèle Ollama local. Les réglages renvoient vers la page où créer une clé, la testent et listent les modèles. Pour Ollama, ils disent où l'installer et laissent télécharger un modèle depuis la boîte de dialogue.</li>
-        <li><strong>La clé</strong> est conservée dans la base d'authentification de QGIS, qui demande son mot de passe maître, jamais dans un fichier de réglages. Elle n'est envoyée qu'au serveur pour lequel elle a été saisie, et vous pouvez la supprimer dans les réglages.</li>
-        <li><strong>Consentement.</strong> Rien ne quitte votre ordinateur avant que vous ayez choisi un modèle et donné votre accord. Changer de fournisseur ou d'adresse le redemande.</li>
+        <li><strong>Créer le compte.</strong> <em>Essayer sur ce projet</em>, ou <em>Compte Cloud…</em> dans le menu du panneau, ouvre la page du compte dans votre navigateur. Vérifiez votre adresse e-mail, puis revenez dans QGIS.</li>
+        <li><strong>Essai.</strong> Un nouveau compte reçoit un crédit d'essai, une fois par adresse e-mail vérifiée, sans carte bancaire. L'essai utilise Haiku.</li>
+        <li><strong>Formules.</strong> Essentiel (9 € HT par mois, 200 unités, Haiku) et Pro (29 € HT par mois, 500 unités, Haiku et Sonnet). <em>Voir les offres</em> les ouvre, et le paiement se fait dans le navigateur chez Stripe. Les unités se renouvellent à chaque période payée, sans recharge ni dépassement facturé.</li>
+        <li><strong>Quand les unités sont épuisées</strong>, l'agent s'arrête jusqu'à la période payée suivante, ou jusqu'à ce que vous choisissiez une formule. Le filtrage et le reste de FilterMate continuent de fonctionner.</li>
+        <li><strong>Consentement.</strong> Rien ne quitte votre ordinateur avant que vous vous soyez connecté et ayez donné votre accord. Vos demandes passent par FilterMate Cloud jusqu'à Anthropic ; <a href="https://github.com/imagodata/filter_mate/blob/main/docs/AI_AND_DATA.md" target="_blank" rel="noopener">docs/AI_AND_DATA.md</a> (en anglais) détaille ce qui est envoyé.</li>
     </ul>
-
-    <figure>
-        <img src="img/guide/agent-settings-fr.png" alt="Réglages d'AGENT, onglet Fournisseur : le fournisseur, ce qui quitte la machine, la case d'accord" loading="lazy" width="766" height="660">
-        <figcaption>Les réglages d'AGENT : le fournisseur, ce qui lui est envoyé, et l'accord demandé avant que quoi que ce soit ne quitte l'ordinateur. <em>Sources</em>, <em>Permissions</em>, <em>Mémoire et historique</em> et <em>Intégrations</em> sont les onglets suivants.</figcaption>
-    </figure>
 
     <h3>Ce que vous voyez</h3>
     <p>
@@ -1056,7 +1054,7 @@ processing.run("filtermate:batch_filter", {
         <figcaption>Deux demandes et leurs cartes : chaque filtre nomme ses couches et donne les entités gardées ; <em>Annuler</em> sur la dernière carte la reprend. AGENT partage la pile du haut avec EXPLORING, replié ici.</figcaption>
     </figure>
     <figure class="narrow">
-        <img src="img/guide/agent-welcome-fr.png" alt="L'accueil d'AGENT avec un modèle local choisi : quatre demandes à essayer, tirées au hasard" loading="lazy" width="590" height="1074">
+        <img src="img/guide/agent-welcome-fr.png" alt="L'accueil d'AGENT : quatre demandes à essayer, tirées au hasard" loading="lazy" width="590" height="1074">
         <figcaption>L'accueil : quatre demandes à essayer, une sur vos couches et les autres chacune d'une autre source. Un clic met la demande dans la ligne de saisie. Chaque nouvelle discussion en tire d'autres.</figcaption>
     </figure>
     <figure class="narrow">
@@ -1136,7 +1134,6 @@ processing.run("filtermate:batch_filter", {
         <li><strong>Portails de données ouvertes :</strong> data.gouv.fr, Opendatasoft, et les portails CKAN du Royaume-Uni, du Canada, d'Australie, d'Allemagne, d'Italie, des Pays-Bas, d'Irlande et du Japon.</li>
         <li><strong>Services WFS :</strong> IGN, IBGE, PRG. Une couche WFS doit être listée par le service, et son adresse est construite par le plugin.</li>
         <li><strong>Scènes Sentinel-2</strong> d'Earth Search, ouvertes sans les télécharger.</li>
-        <li><strong>Connecteurs MCP :</strong> des serveurs distants, comme celui de data.gouv.fr. Leurs outils rejoignent la conversation, et un outil qui ne se déclare pas en lecture seule vous demande d'abord. Le plugin ne lance aucun processus : un serveur qui ne parle que stdio doit être lancé en mode HTTP.</li>
     </ul>
     <p>
         Tout ce qui vient de ces serveurs est borné : durée et taille plafonnées, et Stop fonctionne. Un fichier sur un serveur qui en donne des morceaux (GeoPackage, GeoTIFF, zip) est lu là où il est.
@@ -1149,7 +1146,7 @@ processing.run("filtermate:batch_filter", {
     </figure>
 
     <h3>Ce qui part au modèle</h3>
-    <p>À chaque demande, le fournisseur que vous avez choisi reçoit votre phrase, les noms de vos couches et de leurs champs, les résultats des outils qu'il appelle, et l'état du projet :</p>
+    <p>À chaque demande, FilterMate Cloud transmet au modèle votre phrase, les noms de vos couches et de leurs champs, les résultats des outils qu'il appelle, et l'état du projet :</p>
     <ul>
         <li>toujours : le SCR du projet, l'échelle, l'emprise visible et la couche active ; jusqu'à 30 couches dans l'ordre de l'arbre des couches, chacune avec son type, son nombre d'entités, son SCR s'il diffère de celui du projet, son groupe, sa visibilité et son filtre ; les sélections ;</li>
         <li>ce qui a changé depuis la dernière réponse, quand quelque chose a changé : couches ajoutées ou retirées, filtres, visibilité, sélections, couche active, vue, y compris ce que vous avez modifié hors de la conversation ;</li>
@@ -1160,22 +1157,7 @@ processing.run("filtermate:batch_filter", {
         Les valeurs déjà écrites dans des filtres et des favoris partent quand même, et la boîte de dialogue le dit.
     </p>
 
-    <h3>Serveur MCP intégré au plugin</h3>
-    <p>
-        Désactivé par défaut. Dans les réglages de l'agent, l'onglet <em>Intégrations</em> l'active, après une question qui dit ce qu'il laisse faire aux autres applications : FilterMate écoute alors sur <code>http://127.0.0.1:17823/mcp</code> (le port est modifiable) et demande un jeton d'accès.
-        Claude Code ou un autre client MCP de cet ordinateur peut piloter FilterMate selon les règles du tchat : mêmes outils, mêmes sources cochées, mêmes confirmations.
-        Chaque changement est une étape de l'historique du panneau et apparaît dans la conversation avec le nom de l'application. Un changement est refusé pendant que le tchat travaille ou qu'un dialogue QGIS est ouvert ; les lectures continuent.
-    </p>
-    <ul>
-        <li>Des boutons copient la configuration pour les clients MCP, l'entrée de Claude Desktop (qui passe par <code>mcp-remote</code> et demande donc Node.js ; elle n'a pas été essayée avec Claude Desktop lui-même) et la commande <code>claude mcp add</code>. Les trois contiennent le jeton. <em>Nouveau jeton d'accès</em> le remplace.</li>
-        <li>Le serveur n'écoute que sur <code>127.0.0.1</code>. Avec QGIS sous Windows et le client dans WSL 2, cette adresse n'est pas la même machine, sauf si WSL utilise le réseau en miroir.</li>
-        <li>Aucun paquet Python n'est nécessaire. Le serveur stdio décrit dans <a href="https://github.com/imagodata/filter_mate/blob/main/docs/AUTOMATION.md" target="_blank" rel="noopener">docs/AUTOMATION.md</a> reste disponible.</li>
-    </ul>
     <p>Notes pour les développeurs : <a href="https://github.com/imagodata/filter_mate/blob/main/docs/AGENT_MODE.md" target="_blank" rel="noopener">docs/AGENT_MODE.md</a> (en anglais).</p>
-    <figure class="medium">
-        <img src="img/guide/agent-mcp-fr.png" alt="L'onglet Intégrations : le serveur MCP activé, son port et son adresse, et les boutons qui copient la configuration" loading="lazy" width="766" height="270">
-        <figcaption>L'onglet Intégrations : le serveur est éteint tant qu'on ne le coche pas ; les boutons copient la configuration avec le jeton d'accès.</figcaption>
-    </figure>
 </section>
 
 <!-- 15 ----------------------------------------------------------------- -->
@@ -1203,8 +1185,9 @@ processing.run("filtermate:batch_filter", {
         <tr><td>FilterMate demande quels réglages appliquer à l'ouverture d'un projet <small>(5.1.2)</small></td><td>Le projet contient des réglages de couches différents des vôtres. <em>Appliquer</em> prend ceux du projet, <em>Garder les miens</em> garde les vôtres ; cochez <em>Ne plus demander pour ce projet</em> pour retenir la réponse, et voyez <code>remember_answers</code> dans l'onglet Configuration.</td></tr>
         <tr><td>La carte ne zoome pas après un filtre, ou zoome quand je ne le veux pas <small>(5.1.2)</small></td><td>Vérifiez <code>auto_zoom_on_filter</code> dans l'onglet Configuration. Désactivé, seules les couches dont le bouton <strong>Tracking</strong> est enclenché zooment.</td></tr>
         <tr><td>La section AGENT est absente</td><td>L'option <code>AGENT</code> de l'onglet Configuration est désactivée. Activez-la et rouvrez le panneau.</td></tr>
-        <tr><td>AGENT demande ma propre clé d'API</td><td>Aucune clé n'est encore saisie. Saisissez-en une dans les réglages d'AGENT, ou choisissez un modèle Ollama local.</td></tr>
-        <tr><td>Un modèle local donne un délai dépassé</td><td>Le délai réseau de QGIS s'applique à l'agent (60 s par défaut). Un modèle local lent à démarrer peut en demander plus, et le message le dit.</td></tr>
+        <tr><td>AGENT me demande de me connecter</td><td>L'agent fonctionne avec un compte FilterMate Cloud. Cliquez sur <em>Essayer sur ce projet</em>, ou sur <em>Compte Cloud…</em> dans le menu du panneau, et voyez <a href="#cloud-account">Votre compte FilterMate Cloud</a>.</td></tr>
+        <tr><td>L'agent dit que l'essai ou les unités sont épuisés</td><td>Choisissez une formule avec <em>Voir les offres</em>, ou attendez la période payée suivante. Le filtrage à la main continue de fonctionner.</td></tr>
+        <tr><td>L'agent donne un délai dépassé</td><td>Le délai réseau de QGIS s'applique à l'agent (60 s par défaut). Augmentez-le dans les options réseau de QGIS si votre connexion est lente.</td></tr>
         <tr><td>SAM n'est pas installé : onnxruntime a été refusé ou l'installation a échoué</td><td>Si vous refusez la question, les cibles d'objets utilisent le moteur couleur, et le bouton <em>Install SAM…</em> du groupe PIPETTE la repropose. Si pip échoue (pas de réseau, pas de pip), la raison est dans le journal de FilterMate et le groupe affiche la commande à lancer à la main dans un terminal, l'OSGeo4W Shell sous Windows.</td></tr>
         <tr><td>Le modèle SAM ne se télécharge pas, ou est signalé abîmé</td><td>Le téléchargement passe par le proxy HTTP des options de QGIS et peut être annulé. Chaque fichier est vérifié par son SHA-256 avant de remplacer quoi que ce soit. Cliquez sur <em>Repair the model…</em> pour remplacer les mauvais fichiers.</td></tr>
     </table>
