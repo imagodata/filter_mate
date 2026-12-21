@@ -219,18 +219,18 @@
       },
       "MARGIN_TOOLS": {
         "_display_name": "Margin buttons",
-        "description": "The buttons of the margin of actions of a panel (the column of icons beside its upper panel), for every panel that reads a kind of layer: the names of the buttons to hide, separated by commas (empty: all of them are shown). A panel that reads two kinds of layers shows a button as soon as one of its kinds shows it; the choice made for one panel (right-click its margin, 'Buttons of this panel', kept in the project) wins over these lists; one button at least always stays. Right-click the margin to choose them with check boxes",
+        "description": "The buttons of the margin of actions of a panel (the column of icons beside its upper panel), for every panel that reads a kind of layer: the names of the buttons to hide, separated by commas (empty: all of them are shown). A panel that reads two kinds of layers shows a button as soon as one of its kinds shows it; the choice made for one panel (the ⋯ button at the foot of its margin, 'Buttons of this panel', kept in the project) wins over these lists; one button at least always stays, and the ⋯ button with it. Click ⋯ or right-click the margin to choose them with check boxes",
         "features_margin_hidden": {
           "value": "",
           "names": [
-            "flash",
             "zoom",
-            "follow",
             "pick",
+            "flash",
+            "follow",
             "zone",
             "layer"
           ],
-          "description": "Buttons hidden in the margin of the panels of vector layers: flash, zoom, follow (follow the choice), pick (choose on the map), zone (draw a zone), layer (write to a layer)"
+          "description": "Buttons hidden in the margin of the panels of vector layers, named in the order of the margin (its first four stand where those of EXPLORING do): zoom, pick (choose on the map), flash, follow (follow the features on the map), zone (draw a zone), layer (write to a layer)"
         },
         "raster_margin_hidden": {
           "value": "",

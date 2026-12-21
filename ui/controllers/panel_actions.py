@@ -18,9 +18,13 @@
   the class clicked is ticked in the list of the classes, or unticked (``core/modules/map_drop.py``).
 * Move the section: the section of a point cloud passes through the point clicked.
 
-Which buttons a duo shows goes by what its layers are (``_tools``), and by what the user hid of them from the menu of a
-button (right click): for the panel, kept with it in the project, or for every panel of a kind of layer, kept in the
-configuration of FilterMate (``core/modules/margin_tools.py``).
+Which buttons a duo shows goes by what its layers are (``_tools``), and by what the user hid of them from the menu of
+the margin (More at its foot, or a right click on a button): for the panel, kept with it in the project, or for every
+panel of a kind of layer, kept in the configuration of FilterMate (``core/modules/margin_tools.py``).
+
+The first four of a panel of features stand where those of EXPLORING do: Zoom, Choose on the map where EXPLORING has
+Select, Flash where it has Identify, Follow. Zoom and Follow of a panel that reads features alone are said in the
+words of EXPLORING (``_as_exploring``): they are the same buttons (asked on 21/12/2026).
 """
 from __future__ import annotations
 
@@ -46,7 +50,7 @@ from ...core.modules.map_choice import MAP_CHOICE, MAX_KEYS
 from ...core.modules.map_zone import MAP_ZONE
 from ...core.modules.spatial import CUSTOM, MULTIPLE, SINGLE, SPATIAL
 from ...core.modules.widget_types import LAS, PIXELS, RANGE, VALUES
-from ..widgets.action_margin import ALIKE, CUT, DROP, FLASH, FOLLOW, LAYER, OBJECT, PICK, ZONE, ZOOM
+from ..widgets.action_margin import ALIKE, CUT, DROP, FLASH, FOLLOW, LAYER, MORE, OBJECT, PICK, ZONE, ZOOM
 
 logger = logging.getLogger("FilterMate.Modules")
 
@@ -66,8 +70,21 @@ def _tr(text: str) -> str:
     return QCoreApplication.translate("DockChrome", text)
 
 
-def _tool_word(name: str) -> str:
-    """The name of a button of the margin, in the menu that shows or hides it."""
+def _as_exploring(name: str) -> str:
+    """Zoom or Follow in the words of the rail of EXPLORING for a vector layer, already in every catalogue."""
+    from ...core.domain import exploring_tools
+    from .exploring_tool_choice import labels
+    return labels(exploring_tools.VECTOR)[margin_tools.AS_EXPLORING[name]]
+
+
+def _tool_word(name: str, features: bool = False) -> str:
+    """The name of a button of the margin, in the menu that shows or hides it.
+
+    Args:
+        features: Of a panel, or of the panels, that read features alone: Zoom and Follow are named as in EXPLORING.
+    """
+    if features and name in margin_tools.SAME_AS_EXPLORING:
+        return _as_exploring(name)
     return {
         FLASH: _tr("Flash"), ZOOM: _tr("Zoom"), FOLLOW: _tr("Follow the choice"), PICK: _tr("Choose on the map"),
         DROP: _tr("Pipette"), OBJECT: _tr("Outline an object"),
@@ -394,7 +411,7 @@ class PanelActions(QObject):
         cut_rasters = any(map(raster_rows.is_raster, cut))
         written = features or cut_rasters or bool(held)  # the pixels of a raster a panel filters, objects outlined
         return tuple(name for name, wanted in (
-            (FLASH, features), (ZOOM, True), (FOLLOW, True), (PICK, features), (DROP, clouds or rasters),
+            (ZOOM, True), (PICK, features), (FLASH, features), (FOLLOW, True), (DROP, clouds or rasters),
             (OBJECT, bool(cut or held)), (ALIKE, alike), (ZONE, features or bool(cut)), (CUT, clouds),
             (LAYER, written)) if wanted)
 
@@ -432,18 +449,20 @@ class PanelActions(QObject):
         cut, pictures = self.zoned(module["id"]), self.pictures(module["id"])
         held_pictures = [layer for _owner, _row, layer in pictures]
         alike = [layer for _owner, row, layer in pictures if row.get("kind") == SIMILAR_OBJECTS]
-        margin.set_tools(margin_tools.shown(self._tools(shown, layers, cut, held_pictures, bool(alike)),
-                                            self._kinds(shown, layers, held_pictures), module.get("margin"),
-                                            self._kind_choices()))
+        kinds = self._kinds(shown, layers, held_pictures)
+        alone = kinds == (margin_tools.FEATURES,)  # what is chosen is features: Zoom and Follow as in EXPLORING
+        margin.set_tools(margin_tools.shown(self._tools(shown, layers, cut, held_pictures, bool(alike)), kinds,
+                                            module.get("margin"), self._kind_choices()))
         layer, picked = self._layer(layers), self._picked(layers)
         held = self._tool is not None and self._tool[0] == module["id"] and self._is_on()
         name = layer.name() if layer is not None else ""
         none = _tr("No widget of these panels reads a layer drawn on the map")
         chosen = picked or self._drawn_for(module["id"])
         margin.say(FLASH, _tr("Flash what is chosen") if chosen else _tr("Nothing is chosen to flash"), bool(chosen))
-        margin.say(ZOOM, _tr("Zoom to what is chosen") if chosen else _tr("Zoom to what is shown") if shown else none,
-                   bool(shown))
-        margin.say(FOLLOW, _tr("Follow the choice: the map goes to it each time it changes"), bool(layers),
+        zooms = _as_exploring(ZOOM) if alone else _tr("Zoom to what is chosen")
+        margin.say(ZOOM, zooms if chosen else _tr("Zoom to what is shown") if shown else none, bool(shown))
+        margin.say(FOLLOW, _as_exploring(FOLLOW) if alone
+                   else _tr("Follow the choice: the map goes to it each time it changes"), bool(layers),
                    self.follows(module["id"]))
         margin.say(PICK, _tr("Choose on the map: {layer}").format(layer=name) if layers else none, bool(layers),
                    held and self._tool[1] == PICK)
@@ -480,6 +499,7 @@ class PanelActions(QObject):
             + [layer for _owner, row, layer in pictures if row.get("object_wkt") or similar_objects.kept(row)]
         margin.say(LAYER, _tr("Write the choice to a new layer: {layer}").format(layer=self._names(written))
                    if written else _tr("Nothing is chosen to write to a layer"), bool(written))
+        margin.say(MORE, _tr("Buttons of this panel"))
         if held:
             name = self._tool[1]
             if name not in margin.tools() or not margin.buttons[name].isEnabled():
@@ -610,8 +630,9 @@ class PanelActions(QObject):
             action.trigger()
 
     def _menu(self, module_id: str, name: str, place: Any) -> Optional[QMenu]:
-        """The menu of a button of the margin: under Draw a zone, the other ways to draw it, in the words of QGIS; then
-        which buttons the margin shows, for this panel and for every panel of each kind of layer it reads."""
+        """The menu of a button of the margin, and of More at its foot: under Draw a zone, the other ways to draw it, in
+        the words of QGIS; then which buttons the margin shows, for this panel and for every panel of each kind of
+        layer it reads."""
         tab, panels = self._panels.tab(module_id), self._panels
         if tab is None or panels._closed:
             return None
@@ -645,11 +666,12 @@ class PanelActions(QObject):
         available, kinds = self._available(module_id)
         own, choices = module.get("margin", {}), self._kind_choices()
         visible = margin_tools.shown(available, kinds, own, choices)
+        alone = kinds == (margin_tools.FEATURES,)
         mine = menu.addMenu(_tr("Buttons of this panel"))
         mine.setObjectName("menu_module_actions_panel")
         for name in available:
             self._tick(mine, tab, name, name in visible, len(visible) > 1,
-                       lambda on, wanted=name: self._show_own(module_id, wanted, on))
+                       lambda on, wanted=name: self._show_own(module_id, wanted, on), alone)
         mine.addSeparator()
         back = mine.addAction(_tr("As for every panel of its layers"))
         back.setEnabled(bool(own))
@@ -662,13 +684,13 @@ class PanelActions(QObject):
             sub.setObjectName("menu_module_actions_" + kind)
             for name in names:
                 self._tick(sub, tab, name, name in showing, len(showing) > 1,
-                           lambda on, wanted=name, of=kind: self._show_kind(of, wanted, on))
+                           lambda on, wanted=name, of=kind: self._show_kind(of, wanted, on),
+                           kind == margin_tools.FEATURES)
 
     @staticmethod
-    def _tick(menu: QMenu, tab: Any, name: str, ticked: bool, more: bool, run: Any) -> None:
-        button = tab.actions.buttons.get(name)
-        entry = menu.addAction(button.icon(), _tool_word(name)) if button is not None else menu.addAction(
-            _tool_word(name))
+    def _tick(menu: QMenu, tab: Any, name: str, ticked: bool, more: bool, run: Any, features: bool = False) -> None:
+        button, word = tab.actions.buttons.get(name), _tool_word(name, features)
+        entry = menu.addAction(button.icon(), word) if button is not None else menu.addAction(word)
         entry.setObjectName("action_margin_" + name)
         entry.setCheckable(True)
         entry.setChecked(ticked)

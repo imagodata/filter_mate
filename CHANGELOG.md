@@ -4,6 +4,13 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The margin of buttons of a panel stands as that of EXPLORING. Its first four buttons are at the ranks of EXPLORING
+  for a vector layer: Zoom, Choose on the map where EXPLORING has Select, Flash where it has Identify, Follow; Draw a
+  zone and Write to a layer come after them. Flash was first, and going from the EXPLORING tab to a panel moved Zoom
+  and Follow by one rank. Zoom and Follow have the drawings of EXPLORING, and, in a panel that reads vector layers
+  alone, its words (« Zoom to the selected features », « Follow the features on the map »). A ⋯ button at the foot of
+  the margin opens the choice of its buttons, which only a right click on one of them opened. The buttons hidden for a
+  panel or for a kind of layer stay hidden; the margin of a panel of rasters or of point clouds keeps its order.
 - QGIS 4.5 could crash when layers were added or a project opened. The task that registers the layers read them from
   its own thread (their fields, key, display expression, provider) while QGIS used them. They are now read on the main
   thread when the task is created; what reads features, to find a field with values or prove a key, still runs in the
