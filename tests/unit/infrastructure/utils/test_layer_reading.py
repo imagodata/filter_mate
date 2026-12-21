@@ -74,7 +74,8 @@ class _Layer:
         self._answers = {
             "id": layer_id, "name": "towns", "providerType": "ogr", "source": "/data/towns.gpkg", "isValid": valid,
             "crs": "CRS", "isSpatial": True, "geometryType": 0, "subsetString": '"a" = 1', "displayExpression": '"nom"',
-            "fields": _Fields(fields), "primaryKeyAttributes": [0], "dataProvider": geometry if provider else None}
+            "fields": _Fields(fields), "primaryKeyAttributes": [0], "vectorJoins": [],
+            "dataProvider": geometry if provider else None}
 
     def __getattr__(self, name):
         if name.startswith("_") or name not in self._answers:
@@ -113,6 +114,34 @@ def test_the_features_come_from_the_independent_source(monkeypatch, source):
     assert (reading.dataProvider().dataSourceUri(), reading.dataProvider().geometryColumnName()) == ("uri", "geom")
     with pytest.raises(RuntimeError):  # its expression reads the project: not for a worker
         reading.getFeatures(["computed"])
+
+
+def test_a_virtual_layer_gives_no_feature_to_the_worker(monkeypatch, source):
+    """Its query reads the layers of the project, in the thread that asks."""
+    layer = _Layer(fields=[_field("nom")])
+    layer._answers["providerType"] = "virtual"
+    reading = _read(layer, monkeypatch)
+    source.assert_not_called()
+    with pytest.raises(RuntimeError):
+        reading.getFeatures(["nom"])
+
+
+def test_a_layer_with_joins_gives_the_features_of_its_provider(monkeypatch, source):
+    """The feature source of the layer would read the joined tables on the main thread."""
+    layer = _Layer(fields=[_field("nom"), _field("joined_nom")])
+    provider = layer._answers["dataProvider"]
+    monkeypatch.setattr(_Fields, "OriginProvider", 1, raising=False)
+    monkeypatch.setattr(_Fields, "fieldOrigin", lambda self, index: 1 if index == 0 else 2, raising=False)
+    provider.featureSource = MagicMock()
+    layer._answers["vectorJoins"] = ["a join"]
+    reading = _read(layer, monkeypatch)
+    source.assert_not_called()
+    assert reading.getFeatures(["nom"]) is provider.featureSource.return_value.getFeatures.return_value
+    with pytest.raises(RuntimeError):
+        reading.getFeatures(["joined_nom"])
+    reading.release()
+    with pytest.raises(RuntimeError):
+        reading.getFeatures(["nom"])
 
 
 def test_a_layer_without_provider_is_read_without_asking_for_its_features(monkeypatch, source):

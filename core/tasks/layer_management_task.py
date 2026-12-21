@@ -1941,7 +1941,9 @@ class LayersManagementEngineTask(QgsTask):
         facts = getattr(self, '_layer_facts', None)
         if facts is not None:  # the worker ended: the layers answer for themselves again
             facts.release()
-        self._layer_readings = {}  # their feature sources would keep the files of the layers open
+        for reading in (getattr(self, '_layer_readings', None) or {}).values():
+            reading.release()  # their feature sources would keep the files of the layers open
+        self._layer_readings = {}
         if self.isCanceled():
             # QGIS cancels dependent tasks when their project/layers disappear. The
             # taskTerminated slot releases the pending counter; publishing here would

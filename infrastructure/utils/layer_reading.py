@@ -61,10 +61,32 @@ class LayerReading:
         self._provider = _ProviderReading(provider) if provider is not None else None
         self._features = self._unsafe_fields = None
         if self._valid and provider is not None:
-            from qgis.core import QgsVectorLayerFeatureSource
-            from ...adapters.qgis.async_query import unsafe_virtual_fields
-            self._unsafe_fields = unsafe_virtual_fields(layer)
-            self._features = QgsVectorLayerFeatureSource(layer)
+            self._open_features(layer, provider)
+
+    def _open_features(self, layer: Any, provider: Any) -> None:
+        """The source the worker reads features from, and the fields it must not ask it for."""
+        if self._provider_key == 'virtual':
+            return  # its query reads the layers of the project themselves, in the thread that asks
+        if layer.vectorJoins():
+            # QgsVectorLayerFeatureSource would read every joined table here to fill their caches: the features of the
+            # provider alone, without the joined and the virtual fields
+            origin = getattr(type(self._fields), 'FieldOrigin', type(self._fields))
+            from_provider = getattr(origin, 'OriginProvider', None)
+            if from_provider is None:  # QGIS 3.38 and later
+                from qgis.core import Qgis
+                from_provider = Qgis.FieldOrigin.Provider
+            self._unsafe_fields = {self._fields.at(index).name() for index in range(self._fields.count())
+                                   if self._fields.fieldOrigin(index) != from_provider}
+            self._features = provider.featureSource()
+            return
+        from qgis.core import QgsVectorLayerFeatureSource
+        from ...adapters.qgis.async_query import unsafe_virtual_fields
+        self._unsafe_fields = unsafe_virtual_fields(layer)
+        self._features = QgsVectorLayerFeatureSource(layer)
+
+    def release(self) -> None:
+        """The task ended: let go of the files and connections of the feature source."""
+        self._features = None
 
     def _related_layers(self) -> Dict[Any, bool]:
         """{(id, name) of a layer a ValueRelation field reads: whether the project has it}."""
@@ -131,14 +153,15 @@ class LayerReading:
         """The features, from the independent source of QGIS (any thread).
 
         Raises:
-            RuntimeError: The layer has no features to give, or ``request`` evaluates a virtual field whose
-                expression reads the project: that is not for a worker. The callers then do without the values.
+            RuntimeError: The layer has no features a worker may read (no provider, a virtual layer), or ``request``
+                asks for a field it cannot give (a virtual field whose expression reads the project, a joined one).
+                The callers then do without the values.
         """
         if self._features is None:
             raise RuntimeError(f"Layer {self._name} has no feature source")
         from ...adapters.qgis.async_query import request_reads_fields
         if request_reads_fields(request, self._unsafe_fields, self._fields):
-            raise RuntimeError(f"A virtual field of {self._name} reads the project")
+            raise RuntimeError(f"A field of {self._name} is not for a worker to read")
         return self._features.getFeatures(request)
 
 
@@ -161,6 +184,6 @@ def capture_layer_readings(layers: Iterable[Any], known: Iterable[str] = ()) -> 
             layer_id = layer.id()
             if layer_id not in known_ids:
                 readings[layer_id] = LayerReading(layer)
-        except (RuntimeError, AttributeError, TypeError, ImportError) as exc:
+        except Exception as exc:  # one layer that cannot be read must not leave the others without their reading
             logger.warning(f"Layer not read before its registration: {exc}")
     return readings

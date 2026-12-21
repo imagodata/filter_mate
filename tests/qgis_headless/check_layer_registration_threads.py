@@ -40,7 +40,8 @@ sys.modules['filter_mate'] = package
 
 from qgis.core import (  # noqa: E402
     Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsEditorWidgetSetup, QgsFeature, QgsField, QgsGeometry,
-    QgsPointXY, QgsProject, QgsRasterLayer, QgsVectorDataProvider, QgsVectorFileWriter, QgsVectorLayer)
+    QgsPointXY, QgsProject, QgsRasterLayer, QgsVectorDataProvider, QgsVectorFileWriter, QgsVectorLayer,
+    QgsVectorLayerJoinInfo)
 from qgis.PyQt.QtCore import QSettings, QThread, QVariant  # noqa: E402
 
 QSettings.setDefaultFormat(QSettings.Format.IniFormat)
@@ -161,7 +162,19 @@ def build():
     computed.addExpressionField("aggregate('towns', 'max', \"label\")", QgsField('label_max', text))
     filtered = on_disk(towns, 'filtered', 'GPKG', 'gpkg')
     filtered.setSubsetString('"population" = 5')
-    return [states, towns, empty_name, keyed, related, lost, shown, computed, filtered,
+    joined = memory('joined', [('ref_id', whole), ('nom', text), ('remark', text)], [(1, '', 'x'), (2, '', 'y')])
+    joined.setDisplayExpression('concat("nom", "remark")')
+    join = QgsVectorLayerJoinInfo()
+    join.setJoinLayer(states)
+    join.setJoinFieldName('code')
+    join.setTargetFieldName('ref_id')
+    join.setUsingMemoryCache(True)
+    joined.addJoin(join)
+    for layer in (states, towns):  # the query of the virtual layer names them
+        project.addMapLayer(layer)
+    virtual = QgsVectorLayer('?query=SELECT "label", "population", geometry FROM towns', 'virtual', 'virtual')
+    virtual.setDisplayExpression('concat("label", "population")')
+    return [states, towns, empty_name, keyed, related, lost, shown, computed, filtered, joined, virtual,
             on_disk(towns, 'towns_gpkg', 'GPKG', 'gpkg'), on_disk(towns, 'towns_shp', 'ESRI Shapefile', 'shp'),
             QgsVectorLayer('/nowhere/missing.gpkg|layername=missing', 'missing', 'ogr'), raster()]
 
@@ -272,6 +285,9 @@ def main():
     check('the keys are the proven ones, the feature id without one',
           (key('keyed'), key('towns'), key('towns_gpkg'), key('towns_shp')) == ('ref_id', '$id', 'fid', '$id'),
           {name: key(name) for name in registered})
+    check('a layer with a join: the joined field named as a label is shown, the key of its own fields is proven',
+          (shown('joined'), key('joined')) == ('states_libelle', 'ref_id'), (shown('joined'), key('joined')))
+    check('a virtual layer is registered', shown('virtual') == 'label', (shown('virtual'), key('virtual')))
     check('the raster is registered with its reference system',
           registered.get('height', {}).get('infos', {}).get('layer_crs_authid') == 'EPSG:2154',
           registered.get('height', {}).get('infos'))
