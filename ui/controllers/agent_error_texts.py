@@ -26,6 +26,10 @@ RETRY = "retry"  # send the request again
 SETTINGS = "settings"  # open the settings: what is wrong is there, sending again would fail the same way
 DOWNLOAD = "download"  # open the Provider tab, which downloads a model into Ollama
 
+# What FilterMate Cloud answers when it and this copy differ: a text it does not hold, instructions not its own, a
+# route closed to this version (filtermate_cloud/agent_texts.py and app.py of the service).
+CLOUD_MISMATCH = frozenset(("agent_text_unknown", "agent_instructions_required", "plugin_update_required"))
+
 # The wait of the plugin when the transport does not say (core/agent: adapters/agent/qt_transport.IDLE_TIMEOUT_MS).
 DEFAULT_WAIT_SECONDS = 180
 
@@ -76,6 +80,11 @@ def error_words(error: ProviderError, ollama: bool = False, model: str = "", add
         return ErrorWords(error.message, '', SETTINGS)
     if cloud and reason == REASON_IDENTITY and error.message:  # may pass: the identity service did not answer
         return ErrorWords(error.message, '', RETRY)
+    if cloud and ((error.message or "").strip() in CLOUD_MISMATCH or reason == REASON_NOT_FOUND):
+        # The service composes the requests with its texts (core/agent/served.py): it and this copy differ.
+        return ErrorWords(_tr("FilterMate Cloud and this version of FilterMate do not match."),
+                          _tr("Update FilterMate in the plugin manager of QGIS, then send the request again."),
+                          SETTINGS)
     if cloud and kind == ERROR_AUTH:
         return ErrorWords(_tr('Check your FilterMate session, subscription and selected model in the agent settings.'), '', SETTINGS)
     if kind == ERROR_AUTH:

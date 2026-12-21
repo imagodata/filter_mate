@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 from typing import Any, List, Sequence, Tuple
 
+from . import served
 from .messages import ROLE_ASSISTANT, ROLE_USER, Message, TextPart, ToolCallPart, ToolResultPart
 from .skills import MAX_ACTIVE_SKILLS, loaded_skills
 
@@ -29,7 +30,7 @@ def _size(message: Message) -> int:
         if isinstance(part, TextPart):
             total += len(part.text)
         elif isinstance(part, ToolResultPart):
-            total += len(part.content)
+            total += served.length(part.content)  # a skill of FilterMate is named in the published plugin
         elif isinstance(part, ToolCallPart):
             total += len(part.name) + len(json.dumps(part.arguments, ensure_ascii=False, default=str))
         else:
