@@ -8,9 +8,10 @@ All notable changes to FilterMate will be documented in this file.
   results above the list that chooses, the buttons that zoom to the choice and choose on the map were beside the panel
   that chooses nothing. The margin is now beside the list, in the lower panel, and never in both; with two panels that
   choose, or none, it stays above, and so it does beside a spatial filter, layers ticked or not. While the lower panel
-  is folded, or shown in the panels window, the margin shows above. Its buttons act for both panels as before, the
-  buttons chosen for the margin and a tool in hand follow it, and a layer keeps one choice on the map for the duo
-  wherever the margin stands.
+  is folded, shown in the panels window, or shows the button of a spatial filter turned off, the margin shows above.
+  Its buttons act for both panels as before, the buttons chosen for the margin and a tool in hand follow it, and a
+  layer keeps one choice on the map and one zone for the duo wherever the margin stands, also when the upper panel
+  is shown without the lower one.
 - The agent leaves a panel that filters by itself where it stands. When it added a widget that filters other layers
   to a panel above FILTERING, the panel was sent to the lower stack. It now stays above and opens on its own, as
   when the user ticks the layers, and the agent is told so; the link to FILTERING it asks for such a panel is kept
