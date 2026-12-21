@@ -12,7 +12,8 @@ What it holds (core/modules/roles.py, decided on 21/12/2026):
 - its menu no longer offers FILTERING; the project keeps the link, and the tab of the panel opens it alone;
 - the last layer unticked, FILTERING is back under it, on the layer the panel reads;
 - one control for each rule of the table of the roles, on the panels of the recipe;
-- the margin of buttons of a duo stands in the half that chooses, never in both.
+- the margin of buttons of a duo stands in the half that chooses, never in both, and stays in view above while the
+  lower half is folded or shows the button of a spatial filter turned off.
 """
 import faulthandler
 import json
@@ -336,6 +337,36 @@ def main():
     check("margin: the upper panel chooses too, the margin is back above, and not in both",
           margins() == (True, False), margins())
     shot("06_margin_above.png")
+
+    # --- the lower half shows a button of its own (a spatial filter turned off): the margin stays in view, above ----
+    counts = modules.create("Counts", place="top", widget=dict(kind="stat", layer=layer.id(), aggregate="count",
+                                                                title="Count"))
+    made = model.make_module(modules.modules(), "Near", "bottom")
+    wanted = model.with_module(modules.modules(), made)
+    near_row = rows.create_row(wanted, made["id"], "spatial", layer=layer.id(), mode="multiple_selection",
+                               expression="type", targets=[], settings=dict(geometric_predicates=["Intersect"]))
+    modules.save(model.with_row(wanted, made["id"], near_row))
+    near = made["id"]
+    modules.set_mate(near, counts)
+    settle(600)
+    click(model.section_key(counts))
+    settle(600)
+
+    def beside():
+        return modules.tab(counts).actions.isVisible(), modules.tab(near).actions.isVisible()
+
+    check("margin: figures above a spatial filter, it stands beside the spatial filter",
+          shown() == (model.section_key(counts), model.section_key(near)) and beside() == (False, True),
+          (shown(), beside()))
+    modules.save(model.replaced_row(modules.modules(), dict(kept(near)["rows"][0], on=False)))
+    until(lambda: beside() == (True, False), 5)
+    check("margin: the spatial filter turned off, its button shows below and the margin stays in view, above",
+          modules.tab(near).keys.isVisible() and beside() == (True, False),
+          (modules.tab(near).keys.isVisible(), beside()))
+    shot("07_margin_spatial_off.png")
+    modules.save(model.replaced_row(modules.modules(), dict(kept(near)["rows"][0], on=True)))
+    until(lambda: beside() == (False, True), 5)
+    check("margin: turned on again, it is back beside the spatial filter", beside() == (False, True), beside())
     check("no exception", not ERRORS, ERRORS[:2])
 
 

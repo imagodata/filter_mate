@@ -400,8 +400,9 @@ class ModuleTab(QWidget):
 
     def margin_room(self):
         """Whether a margin would show in this panel now: it is on screen, its widgets in place (not in the zones of
-        the panels window)."""
-        return self.isVisible() and not self._rows_elsewhere()
+        the panels window), and without a column of buttons of its own, beside which no margin shows (``model.keyed``:
+        a spatial filter turned off, or a series of them)."""
+        return self.isVisible() and not self._rows_elsewhere() and self.keys.isHidden()
 
     def _editing(self):
         editor = getattr(self, "_layout_editor", None)

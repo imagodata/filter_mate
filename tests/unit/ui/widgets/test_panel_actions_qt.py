@@ -254,7 +254,9 @@ def test_a_lower_panel_that_no_longer_opens_with_its_mate_has_no_margin(duo):
     assert lower.actions.isHidden() and not upper.actions.isHidden()  # each as its place says, as before
 
 
-def test_the_buttons_of_the_margin_below_act_for_the_duo_and_choose_in_its_panel(world):
+def test_the_buttons_of_the_margin_below_act_for_the_duo_which_keeps_its_choice_above(world):
+    """No widget shows a choice on the map: it is kept with the upper panel, as before the roles, where that panel
+    finds it once shown without its mate."""
     upper, lower = reads_above(world.ctrl)
     lower.isVisible = lambda: True
     world.actions.refresh()
@@ -262,7 +264,7 @@ def test_the_buttons_of_the_margin_below_act_for_the_duo_and_choose_in_its_panel
     world.actions.act("m2", "pick", True)
     click_map(world)
     world.driver.user_selected.emit("L")
-    assert [row["chosen"] for row in kept(world, "m2")] == [[2, 4]] and kept(world, "m1") == []
+    assert [row["chosen"] for row in kept(world, "m1")] == [[2, 4]] and kept(world, "m2") == []
 
 
 def test_one_choice_on_the_map_for_a_layer_in_a_duo_wherever_its_margin_stands(world):
@@ -289,7 +291,7 @@ def test_a_tool_held_from_a_margin_that_leaves_for_the_other_half_goes_with_it(w
     assert lower.actions.buttons["pick"].isChecked()
     click_map(world)
     world.driver.user_selected.emit("L")
-    assert [row["chosen"] for row in kept(world, "m2")] == [[2, 4]] and kept(world, "m1") == []
+    assert [row["chosen"] for row in kept(world, "m1")] == [[2, 4]] and kept(world, "m2") == []
     row = dict(world.ctrl.modules()[1]["rows"][1], id="m1.w9")
     world.ctrl.save(model.with_row(world.ctrl.modules(), "m1", row))  # the upper one chooses again: back above
     assert world.actions._tool[:2] == ("m1", "pick") and world.tools["actionSelect"].isChecked()
@@ -330,7 +332,7 @@ def test_the_buttons_chosen_for_the_margin_follow_it_to_the_other_half(world):
     mine["action_margin_flash"].trigger()  # one button more hidden, from the margin below
     menu.close()
     held = {module["id"]: module.get("margin") for module in world.ctrl.modules()}
-    assert held["m2"] == {"follow": False, "flash": False} and held["m1"] is None, "kept with the margin, once"
+    assert held["m1"] == held["m2"] == {"follow": False, "flash": False}, "one choice for the duo, with both panels"
     world.actions._show_own("m2", None, False)  # « As for every panel of its layers »
     world.actions.refresh()
     assert [module.get("margin") for module in world.ctrl.modules()] == [None, None]
@@ -360,6 +362,131 @@ def test_a_tool_held_from_a_margin_that_leaves_for_good_is_put_away(world):
     modules = model.with_duo(world.ctrl.modules(), "m2")
     world.ctrl.save(model.changed_module(modules, "m1", place="bottom"))  # a lower panel alone has no margin
     assert world.actions._tool is None and world.ctrl.tab("m1").actions.isHidden()
+
+
+# --- second review of the margin of a duo (21/12/2026) --------------------------------------------------------------
+
+def test_the_lower_half_with_buttons_of_its_own_the_margin_stays_in_view_above(world, monkeypatch):
+    """A spatial filter turned off keeps its button in the column of its panel, beside which no margin shows
+    (``model.keyed``): the duo had no margin left in view, and a tool in hand no button to put it away. Ranges stand
+    for spatial filters here, as in the ``series`` fixture of test_module_tab_qt."""
+    monkeypatch.setattr(support.kinds, "switched", lambda name: name == "range")
+    ctrl = world.ctrl
+    upper, lower = reads_above(ctrl)  # m1: a count; m2: a count and a « spatial filter »
+    upper.isVisible = lower.isVisible = lambda: True
+    world.actions.refresh()
+    assert upper.actions.isHidden() and not lower.actions.isHidden()
+    world.actions.act("m2", "pick", True)
+    row = next(row for row in ctrl.modules()[1]["rows"] if row["id"] == "m2.w2")
+    ctrl.save(model.replaced_row(ctrl.modules(), dict(row, on=False)))  # turned off from its card
+    _APP.processEvents()
+    assert not lower.keys.isHidden()
+    assert not upper.actions.isHidden() and lower.actions.isHidden(), "the margin of the duo is in view, above"
+    world.actions.refresh()
+    assert world.actions._tool[:2] == ("m1", "pick") and upper.actions.buttons["pick"].isChecked()
+    ctrl.save(model.replaced_row(ctrl.modules(), dict(row, on=True)))  # on again: back beside it
+    _APP.processEvents()
+    assert upper.actions.isHidden() and not lower.actions.isHidden() and lower.keys.isHidden()
+
+
+def test_a_panel_shown_without_its_mate_then_with_it_keeps_one_choice_on_the_map(world, apart):
+    """Made beside the margin, the choice on the map of a layer was kept below while the duo showed together, and
+    above once the upper panel showed without its mate: two for one layer once together again, and Filter kept the
+    features that are in both. It is kept above, wherever the margin stands."""
+    ctrl = world.ctrl
+    ctrl.save(model.without_row(ctrl.modules(), "m1.w2"))  # m1 only shows figures
+    _APP.processEvents()
+    upper, lower = ctrl.tab("m1"), ctrl.tab("m2")
+    upper.isVisible = lower.isVisible = lambda: True
+    apart.show("module_m1", "module_m2")
+    world.actions.refresh()
+    assert upper.actions.isHidden() and not lower.actions.isHidden()
+    world.actions.act("m2", "pick", True)
+    click_map(world)
+    world.driver.user_selected.emit("L")
+    world.actions.act("m2", "pick", False)
+    assert [row["chosen"] for row in kept(world, "m1")] == [[2, 4]] and kept(world, "m2") == []
+    apart.show("module_m1", "filtering")  # FILTERING below: m1 alone above, with its margin
+    lower.isVisible = lambda: False
+    world.actions.refresh()
+    assert not upper.actions.isHidden()
+    world.actions.act("m1", "pick", True)
+    world.said.selected = [7]
+    click_map(world)
+    world.driver.user_selected.emit("L")
+    world.actions.act("m1", "pick", False)
+    apart.show("module_m1", "module_m2")  # the duo together again
+    assert [row["chosen"] for row in kept(world, "m1")] == [[7]] and kept(world, "m2") == []
+
+
+def test_the_zone_drawn_from_a_margin_below_is_kept_with_the_upper_panel(zoned):
+    """As a choice on the map: the upper panel shown without its mate finds its zone, and the duo never holds two."""
+    zoned.actions._keep_zone("m2", zoned.raster, *zoned.text)  # as the tool of a margin that stands below
+    (row,) = zone_rows(zoned)
+    assert row["id"].startswith("m1.") and row["wkt"] == zoned.text[0]
+    zoned.actions._keep_zone("m1", zoned.raster, "Polygon ((0 0, 2 0, 2 2, 0 0))", 2.0)
+    (row,) = zone_rows(zoned)
+    assert row["id"].startswith("m1.") and row["area"] == 2.0
+
+
+def test_the_buttons_chosen_for_a_duo_stay_with_each_panel_once_they_part(world):
+    """Chosen from the margin below, they were kept below alone and those of the upper panel forgotten: a button
+    hidden there came back once the duo was undone."""
+    world.actions._show_own("m1", "follow", False)
+    upper, lower = reads_above(world.ctrl)
+    lower.isVisible = lambda: True
+    world.actions.refresh()
+    world.actions._show_own("m2", "flash", False)  # from the margin below
+    world.ctrl.save(model.with_duo(world.ctrl.modules(), "m2"))  # the duo undone: m1 alone above
+    upper.isVisible = lambda: True
+    world.actions.refresh()
+    assert not upper.actions.isHidden()
+    assert "follow" not in upper.actions.tools() and "flash" not in upper.actions.tools()
+
+
+def test_two_choices_of_buttons_in_a_duo_the_upper_one_shows_wherever_the_margin_stands(world):
+    """Each panel kept a choice of its own before they worked together: the margin does not show one then the other
+    as it goes from a half to the other."""
+    modules = model.changed_module(world.ctrl.modules(), "m1", margin={"follow": False})
+    world.ctrl.save(model.changed_module(modules, "m2", margin={"flash": False}))
+    upper, lower = world.ctrl.tab("m1"), world.ctrl.tab("m2")
+    upper.isVisible = lower.isVisible = lambda: True
+    world.actions.refresh()
+    above = upper.actions.tools()
+    assert not upper.actions.isHidden() and "follow" not in above and "flash" in above
+    reads_above(world.ctrl)
+    world.actions.refresh()
+    assert not lower.actions.isHidden() and lower.actions.tools() == above
+
+
+def test_the_handle_between_the_halves_is_placed_again_when_the_margin_changes_half(duo):
+    """The margin takes room in its panel: the height each half asks for is said again (``need_changed``)."""
+    lower, told = duo.ctrl.tab("m2"), []
+    lower.need_changed.connect(told.append)
+    assert not lower.holds_margin()
+    lower.set_margin(True)
+    assert told == [False] and lower.holds_margin()
+    lower.set_margin(True)  # where it already stands: nothing moves
+    assert told == [False]
+
+
+def test_the_drawing_tool_of_a_margin_that_leaves_for_good_gives_the_map_back(zoned):
+    zoned.actions.act("m1", "zone", True)
+    assert zoned.drawer.on and not zoned.tools["actionPan"].isChecked()
+    modules = model.with_duo(zoned.ctrl.modules(), "m2")
+    zoned.ctrl.save(model.changed_module(modules, "m1", place="bottom"))  # a lower panel alone has no margin
+    assert zoned.actions._tool is None and zoned.tools["actionPan"].isChecked()
+
+
+def test_a_margin_that_cannot_be_placed_does_not_stop_what_the_margins_say(world, monkeypatch):
+    """A panel on its way out: the turn of the status goes on, the margins are placed at the next one."""
+    def gone(modules=None):
+        raise RuntimeError("wrapped C/C++ object has been deleted")
+    upper = world.ctrl.tab("m1")
+    upper.isVisible = lambda: True
+    monkeypatch.setattr(world.actions, "place", gone)
+    world.actions.refresh()
+    assert not upper.actions.isHidden() and upper.actions.tools() == FEATURES
 
 
 # --- what its buttons do ------------------------------------------------------------------------------------------
