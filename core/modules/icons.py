@@ -64,6 +64,7 @@ SAME_DRAWING: Dict[str, str] = {
     "filter.png": "filter_multi.png", "folder_white.png": "folder_black.png", "identify_alt.png": "identify.png",
     "layer.png": "theme_pin.svg", "map_white.png": "map_black.png", "projection_white.png": "projection_black.png",
     "save.png": "export.png", "selection_white.png": "select_black.png", "styles_white.png": "styles_black.png",
+    "zoom_alt1.png": "zoom.png",
 }
 
 

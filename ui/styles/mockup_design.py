@@ -372,7 +372,7 @@ PNG_TO_ICON: Dict[str, str] = {
     # The grid of icons of a panel: what was still drawn from an old PNG, and the drawings it offers by theme
     'add.png': 'add', 'history.png': 'history', 'layer.png': 'theme_pin', 'save_properties.png': 'save',
     'map_black.png': 'map', 'map_white.png': 'map', 'pointing_black.png': 'pick', 'pointing_white.png': 'pick',
-    'zoom_alt1.png': 'zoom_choice',
+    'zoom_alt1.png': 'zoom',
     **{name + '.svg': name for name in ('layer_polygon', 'layer_line', 'layer_point', 'layer_raster', 'layer_cloud',
                                         'layer_table', 'view_3d', 'star', 'preview')},
     **{name + '.svg': name for name in ICON_BODIES if name.startswith('theme_')},
