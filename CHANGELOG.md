@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- In EXPLORING, Several or Expression chosen for the first time in a session folded at once. QGIS keeps the state of a
+  group in its own settings and reads it again the first time the group is shown, here by the click that chooses it:
+  the state of an earlier session, folded, came back over the one just set. These groups are no longer saved there
+  (the project keeps which one is in use), and that click configures the group once, not twice.
 - QGIS 4.5 could crash when layers were added or a project opened. The task that registers the layers read them from
   its own thread (their fields, key, display expression, provider) while QGIS used them. They are now read on the main
   thread when the task is created; what reads features, to find a field with values or prove a key, still runs in the

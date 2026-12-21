@@ -787,10 +787,10 @@
                      <bool>false</bool>
                     </property>
                     <property name="saveCollapsedState">
-                     <bool>true</bool>
+                     <bool>false</bool>
                     </property>
                     <property name="saveCheckedState">
-                     <bool>true</bool>
+                     <bool>false</bool>
                     </property>
                     <layout class="QVBoxLayout" name="verticalLayout_exploring_single_content">
                      <property name="spacing">
@@ -962,10 +962,10 @@
                      <bool>true</bool>
                     </property>
                     <property name="saveCollapsedState">
-                     <bool>true</bool>
+                     <bool>false</bool>
                     </property>
                     <property name="saveCheckedState">
-                     <bool>true</bool>
+                     <bool>false</bool>
                     </property>
                     <layout class="QVBoxLayout" name="verticalLayout_exploring_multiple_selection">
                      <property name="spacing">
@@ -1118,10 +1118,10 @@
                      <bool>true</bool>
                     </property>
                     <property name="saveCollapsedState">
-                     <bool>true</bool>
+                     <bool>false</bool>
                     </property>
                     <property name="saveCheckedState">
-                     <bool>true</bool>
+                     <bool>false</bool>
                     </property>
                     <layout class="QVBoxLayout" name="verticalLayout_exploring_custom_container">
                      <property name="spacing">

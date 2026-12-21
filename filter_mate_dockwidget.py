@@ -3766,8 +3766,9 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         _updating_groupbox gets stuck True due to unexpected exception.
         Also ensures signals are always unblocked even if exception occurs.
 
-        FIX 2026-01-19: Disable saveCheckedState/saveCollapsedState during update
-        to prevent QGIS auto-save from interfering with exclusive behavior.
+        The groups save nothing in the settings of QGIS (saveCheckedState and saveCollapsedState are off in the
+        .ui): QGIS reads that state again the first time a group is shown, over the one set here, and a group first
+        shown by the click that chooses it folded at once. The project keeps which one is in use.
         """
         if self._updating_groupbox:
             # FIX: Check if stuck for too long (> 500ms) and force reset
@@ -3785,19 +3786,11 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         import time
         self._groupbox_update_start = time.time()
 
-        gbs = None
         try:
             gbs = {"single": self.widgets["DOCK"]["SINGLE_SELECTION"]["WIDGET"],
                    "multiple": self.widgets["DOCK"]["MULTIPLE_SELECTION"]["WIDGET"],
                    "custom": self.widgets["DOCK"]["CUSTOM_SELECTION"]["WIDGET"]}
             active_key = active_groupbox.split("_")[0]
-
-            # FIX 2026-01-19: Disable QGIS auto-save to prevent interference
-            for gb in gbs.values():
-                if hasattr(gb, 'setSaveCheckedState'):
-                    gb.setSaveCheckedState(False)
-                if hasattr(gb, 'setSaveCollapsedState'):
-                    gb.setSaveCollapsedState(False)
 
             # Block all signals and update states
             with SignalBlocker(*gbs.values()):
@@ -3821,17 +3814,6 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         except Exception as e:
             logger.warning(f"_force_exploring_groupbox_exclusive error: {e}")
         finally:
-            # CRITICAL: Re-enable state saving and reset flag
-            if gbs:
-                for gb in gbs.values():
-                    try:
-                        # FIX 2026-01-19: Re-enable QGIS auto-save
-                        if hasattr(gb, 'setSaveCheckedState'):
-                            gb.setSaveCheckedState(True)
-                        if hasattr(gb, 'setSaveCollapsedState'):
-                            gb.setSaveCollapsedState(True)
-                    except (RuntimeError, AttributeError):
-                        pass  # Widget may have been deleted
             self._updating_groupbox = False
             self._sync_choice_card()
 
