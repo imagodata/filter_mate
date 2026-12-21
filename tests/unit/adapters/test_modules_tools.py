@@ -664,3 +664,47 @@ def test_the_tools_say_auto_is_the_option_of_the_whole_dock():
     for name in ("create_module", "set_module"):
         schema = chat_tool(name).input_schema["properties"]["auto"]
         assert "whole dock" in schema["description"] and "default" not in schema
+
+
+# --- the icon of a panel the agent makes (22/12/2026) ---------------------------------------------------------------
+
+def icon_of(dock, module_id):  # noqa: F811 - the fixture
+    return next(tab for tab in dock.saved["modules"] if tab["id"] == module_id)["icon"]
+
+
+def test_a_panel_made_without_an_icon_takes_the_one_its_title_names(dock):  # noqa: F811
+    answer = run(dock, "create_module", title="Écoles et collèges")
+    assert icon_of(dock, answer["module"]["id"]) == "theme_school.svg"
+    assert answer["module"]["icon"] == "school"  # the model is told, to say it
+
+
+def test_its_widgets_of_the_request_choose_for_a_title_that_names_nothing(dock, rows):  # noqa: F811
+    tools = modules_tools.ModuleTools(dock, MagicMock(), turn={})
+    made = tools.run("create_module", {"title": "Mon panneau"})["module"]["id"]
+    assert icon_of(dock, made) == model.DEFAULT_ICON
+    tools.run("create_widget", {"module": made, "kind": "range", "layer": "Bâtiments", "field": "hauteur"})
+    assert icon_of(dock, made) == "theme_building.svg"
+
+
+def test_a_title_that_names_a_subject_keeps_it_whatever_its_widgets(dock, rows):  # noqa: F811
+    tools = modules_tools.ModuleTools(dock, MagicMock(), turn={})
+    made = tools.run("create_module", {"title": "Communes"})["module"]["id"]
+    tools.run("create_widget", {"module": made, "kind": "range", "layer": "ecoles", "field": "eleves"})
+    assert icon_of(dock, made) == "theme_boundary.svg"
+
+
+def test_an_icon_the_model_names_is_never_changed_by_the_widgets(dock, rows):  # noqa: F811
+    tools = modules_tools.ModuleTools(dock, MagicMock(), turn={})
+    made = tools.run("create_module", {"title": "Mon panneau", "icon": "star"})["module"]["id"]
+    tools.run("create_widget", {"module": made, "kind": "range", "layer": "Bâtiments", "field": "hauteur"})
+    assert icon_of(dock, made) == "star.svg"
+    other = tools.run("create_module", {"title": "Autre"})["module"]["id"]
+    tools.run("set_module", {"module_id": other, "icon": "map"})
+    tools.run("create_widget", {"module": other, "kind": "range", "layer": "Bâtiments", "field": "hauteur"})
+    assert icon_of(dock, other) == "map_black.png"
+
+
+def test_a_panel_of_another_request_keeps_its_icon(dock, rows):  # noqa: F811
+    made = run(dock, "create_module", title="Mon panneau")["module"]["id"]
+    run(dock, "create_widget", module=made, kind="range", layer="Bâtiments", field="hauteur")  # a new request
+    assert icon_of(dock, made) == model.DEFAULT_ICON  # the user's panel, maybe: not changed without being asked
