@@ -1,6 +1,6 @@
 # Panneaux : rôles, tableau de bord en grille, catalogue des widgets — proposition
 
-Date : 2026-12-21 · Statut : **proposition, rien n’est codé** · Taille : projet (six lots, un plan par lot) · Suite de
+Date : 2026-12-21 · Statut : **décisions prises par Simon le 21/12 (§ 7), rien n’est codé** · Taille : projet (six lots, un plan par lot) · Suite de
 l’audit du même jour (`docs/audits/2026-12-21-panneaux-onglets-duos-ergonomie.md`, axes A, B, C) et des demandes de
 Simon pendant le lot 1.
 
@@ -70,7 +70,8 @@ La vignette conseillée pour le rôle déduit est présélectionnée ; les autre
 
 ## 3. Pas de doublons (demandes 1 et 4)
 
-Ce que je comprends par « doublons », et la règle proposée pour chacun. **À confirmer** : lequel as-tu vu ?
+Ce que je comprends par « doublons », et la règle proposée pour chacun. Simon a vu le premier, le troisième, le
+quatrième et le cinquième (21/12) ; le deuxième est le défaut F2, corrigé par le lot 1 de l’audit.
 
 | Doublon | Règle |
 |---|---|
@@ -88,7 +89,8 @@ de sa zone, dans sa moitié.
 
 Proposition :
 
-- **Une seule disposition : une grille.** Chaque widget est une tuile. Les tuiles d’un panneau sont dans un groupe à
+- **Une grille, à côté des colonnes** (décision du 21/12 : les deux dispositions restent, la bascule du bandeau
+  aussi ; la grille prend la place des « zones »). Chaque widget est une tuile. Les tuiles d’un panneau sont dans un groupe à
   son nom, repliable. Un duo est un groupe à deux sous-titres, les **noms des panneaux**, sans « Haut » ni « Bas ».
 - **Déplacer** : on tire une tuile par son titre, n’importe où dans son groupe (aujourd’hui : seulement parmi les
   widgets de sa zone, dans sa moitié) ; la lâcher dans un autre groupe la donne à ce panneau (même règle que dans une
@@ -97,7 +99,7 @@ Proposition :
   groupe sa largeur. Tout cela existe déjà en zones (souris et Alt+Maj+flèches) : la grille le garde tel quel.
 - **Mémoire** : avec le projet, comme l’ordre et les largeurs d’aujourd’hui.
 - **Une seule barre d’actions**, celle du bandeau.
-- La disposition « colonnes » disparaît : une grille d’une colonne par panneau la remplace. **À décider** (§ 7).
+- La disposition « colonnes » reste telle qu’elle est.
 
 **Éditer depuis le tableau de bord.** Un bouton « Modifier » dans le bandeau met *toute* la fenêtre en édition (au lieu
 d’une session par panneau, qui repasse aujourd’hui la fenêtre en colonnes) :
@@ -131,7 +133,7 @@ converti en `spatial`).
 | « Statistique » (`stat`), « Statistiques » (`summary`) | **Chiffres** : un chiffre (compte, somme, part, comparaison) ou le tableau des statistiques d’un champ | Deux noms presque identiques deviennent un | Inchangé : fusion à l’affichage |
 | « Graphique » (`chart`) | **Graphique** | Rien | Inchangé |
 | « Valeurs de la zone », « Coupe » | Inchangés, proposés seulement pour un raster ou un nuage de points (déjà le cas) | Rien | Inchangé |
-| « Objet cliqué », « Objets similaires » | **À décider** : les garder, ou un seul « Objets de l’image » en deux étapes | | |
+| « Objet cliqué », « Objets similaires » | Inchangés, gardés séparés (décision du 21/12) | Rien | Inchangé |
 
 « Fusion à l’affichage » : l’éditeur ne montre qu’une entrée, le widget porte la bascule, et le projet garde les types
 actuels. Une 5.1 relit donc le projet. Seul « Choisir » demande une évolution du format.
@@ -157,14 +159,17 @@ Au passage, trois points relevés pendant l’analyse :
 
 Chaque lot : test d’abord, contrôle dans un banc QGIS, fusion sur le dépôt privé dès qu’il est vérifié.
 
-## 7. Décisions à prendre
+## 7. Décisions prises (Simon, 21/12/2026)
 
-1. **Rôles** : les trois noms « Explorer · Filtrer · Lire » conviennent-ils ? Recommandé : oui.
-2. **Entrées de menu retirées** au profit de « Rôle ▸ » : « Déplacer en haut / en bas », « Ouvrir avec FILTERING ».
-   Recommandé : les retirer ; « S’ouvre avec ▸ » ne garde que le choix du partenaire.
-3. **Disposition « colonnes »** de la fenêtre : la retirer au profit de la grille ? Recommandé : oui.
-4. **Doublons** (§ 3) : lesquels as-tu vus ?
-5. **Catalogue** : les quatre fusions du tableau te conviennent-elles ? Recommandé : Plage, Résultats et Chiffres tout
-   de suite (aucun changement de format) ; « Choisir » après sa note de conception.
-6. **Objets de l’image** : garder deux widgets ou un seul ? Recommandé : garder, peu utilisés et bien distincts.
-7. **Ordre** : je propose 1, 2, 4, 3, 6, 5.
+1. **Rôles** : « Explorer · Filtrer · Lire ».
+2. **Entrées de menu** : « Déplacer en haut / en bas » et « Ouvrir avec FILTERING » sont retirées au profit de
+   « Rôle ▸ » ; « S’ouvre avec ▸ » ne garde que le choix du partenaire.
+3. **Tableau de bord** : les deux dispositions restent, colonnes et grille. La grille remplace les « zones », pas les
+   colonnes.
+4. **Doublons vus** : FILTERING sous un panneau qui filtre déjà par relation spatiale ; deux panneaux ou deux duos
+   pour la même chose ; le même widget, ou le sélecteur d’entités, présent deux fois.
+5. **Catalogue** : les quatre fusions sont acceptées. Plage, Résultats et Chiffres sans changement de format ;
+   « Choisir » (Une · Plusieurs) avec l’évolution du format, après sa note de conception.
+6. **Objets de l’image** : « Objet cliqué » et « Objets similaires » restent deux widgets.
+7. **Ordre des lots** : 1, 2, 4, 3, 6, 5 (marge de boutons, rôles déduits, catalogue, menu « Rôle ▸ » et vignettes,
+   tableau de bord en grille, widget « Choisir »).
