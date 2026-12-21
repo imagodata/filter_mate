@@ -535,16 +535,21 @@ class Reading:
         return [[column.get(other) for column in shown] for other in found[:MOST_LINKED]], len(found), among
 
     def _groups(self, panel: str, row) -> Optional[Dict[int, List[int]]]:
-        """``{feature: its linked features}``; None without a link between the two layers."""
+        """``{feature: its linked features}``, by any of the links between the two layers: the cables that start at a
+        structure and those that end there; None without one."""
         related = row.get("related")
-        link = next((link for link in self._links if related and link.parent == row["layer_id"]
-                     and link.child == related["layer_id"]), None)
-        if link is None:
+        links = [link for link in self._links if related and link.parent == row["layer_id"]
+                 and link.child == related["layer_id"]]
+        if not links:
             return None
-        left = self._left(panel, row, link.child)
-        parents, children = (self._tables[layer].columns[False, field] for layer, field in (
-            (link.parent, link.parent_field), (link.child, link.child_field)))
-        return grouped(parents, children, left)
+        left = self._left(panel, row, links[0].child)
+        found: Dict[int, List[int]] = {}
+        for link in links:
+            parents, children = (self._tables[layer].columns[False, field] for layer, field in (
+                (link.parent, link.parent_field), (link.child, link.child_field)))
+            for parent, group in grouped(parents, children, left).items():
+                found[parent] = list(dict.fromkeys(found.get(parent, []) + group))
+        return found
 
     def results(self, panel: str, row) -> Results:
         """The features left, sorted; the first ``lines`` of them."""

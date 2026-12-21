@@ -143,3 +143,67 @@ def test_links_lead_from_a_layer_to_another_up_and_down():
     assert linked(links, "visits", "districts") and linked(links, "districts", "visits")
     assert linked(links, "places", "places") and linked((), "places", "places")
     assert not linked(links, "visits", "roads") and not linked((), "places", "visits")
+
+
+# Structures 1 to 6 along a street, cables from one to the next; the last cable ends at a house, which is no structure.
+ENDS = {
+    ("s", "id"): {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6},
+    ("c", "start_id"): {11: 1, 12: 2, 13: 3, 14: 4, 15: 5},
+    ("c", "end_id"): {11: 2, 12: 3, 13: 4, 14: 5, 15: None},
+    ("b", "structure_id"): {21: 1, 22: 3, 23: 6},
+}
+STREET = {"s": frozenset(range(1, 7)), "c": frozenset(range(11, 16)), "b": frozenset({21, 22, 23})}
+BOTH_ENDS = (Link("s", "id", "c", "start_id"), Link("s", "id", "c", "end_id"))
+
+
+def street(*criteria, subject="s", links=BOTH_ENDS):
+    return Facets(STREET, links, lambda layer, field: ENDS[layer, field],
+                  [Criterion(row, layer, frozenset(ids)) for row, layer, ids in criteria], subject)
+
+
+def test_two_links_between_the_same_layers_keep_the_structures_of_either_end():
+    """A cable holds the structure it starts from and the one it ends at: two links between the same two layers are
+    one relation. A status of the cables keeps those cables, and the structures at either end of one (it kept no cable
+    and no structure: each link asked the cables for what the other gave, 21/12/2026)."""
+    found = street(("w", "c", {11, 13}))
+    assert found.kept("c") == {11, 13} and found.kept("s") == {1, 2, 3, 4}
+    assert found.follows() == [Follow("s", "id", (1, 2, 3, 4))]  # one condition: no structure is at both ends
+    assert street(("w", "c", {15})).kept("s") == {5}  # the end that is no structure keeps none
+
+
+def test_two_links_between_the_same_layers_keep_the_cables_of_either_end():
+    found = street(("w", "s", {3}))
+    assert found.kept("s") == {3} and found.kept("c") == {12, 13}  # the one that ends there, the one that starts there
+    assert found.follows() == [Follow("c", "start_id", (3,), (("end_id", (3,)),))]
+    assert street(("w", "s", {3}), subject="c").kept("c") == {12, 13}
+    assert street(("w", "s", {6})).kept("c") == frozenset()
+    assert street(("w", "s", {6})).follows() == [Follow("c", "start_id", (), (("end_id", ()),))]
+
+
+def test_two_links_between_the_same_layers_write_nothing_when_every_feature_stays():
+    """Every cable has an end among the structures chosen: no condition, though no end alone holds them all."""
+    found = street(("w", "s", {1, 3, 5}))
+    assert found.kept("c") == STREET["c"] and found.follows() == []
+
+
+def test_two_links_between_the_same_layers_reach_the_other_layers_of_the_parent():
+    """The boxes of the structures: a status of the cables keeps the boxes of their ends, a box the cables at either end
+    of its structure; the choice made on the cables does not come back at them."""
+    links = BOTH_ENDS + (Link("s", "id", "b", "structure_id"),)
+    found = street(("w", "c", {12, 13}), links=links)
+    assert found.kept("c") == {12, 13} and found.kept("s") == {2, 3, 4} and found.kept("b") == {22}
+    assert found.follows() == [Follow("s", "id", (2, 3, 4)), Follow("b", "structure_id", (3,))]
+    found = street(("w", "b", {21}), links=links)
+    assert found.kept("s") == {1} and found.kept("c") == {11} and found.kept("b") == {21}
+    crossed_ = street(("w", "c", {12, 13}), ("x", "b", {21, 22}), links=links)
+    assert crossed_.kept("s") == {3} and crossed_.kept("c") == {12, 13} and crossed_.kept("b") == {22}
+
+
+def test_two_links_between_the_same_layers_by_two_keys_of_the_parent():
+    """A cable holds the id of its start and the code of its end: the structures are asked for either key."""
+    columns = {**ENDS, ("s", "code"): {1: "a", 2: "b", 3: "c", 4: "d", 5: "e", 6: "f"},
+               ("c", "end_code"): {11: "b", 12: "c", 13: "d", 14: "e", 15: None}}
+    links = (Link("s", "id", "c", "start_id"), Link("s", "code", "c", "end_code"))
+    found = Facets(STREET, links, lambda layer, field: columns[layer, field], [Criterion("w", "c", frozenset({11}))], "s")
+    assert found.kept("s") == {1, 2}
+    assert found.follows() == [Follow("s", "id", (1,), (("code", ("b",)),))]
