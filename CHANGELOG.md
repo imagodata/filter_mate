@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The row of tabs shows the icon of each panel. The icon chosen for a panel, alone or in a duo, never appeared there:
+  the tab of a custom panel showed its name only, as most panels had the same icon. Each tab of a panel now shows its
+  icon, the one of the upper panel for a duo, and only the open tab, or the one the dock comes back to, has its name
+  beside it; the others are squares, their name in their tooltip and in the list. An icon changed in the menu of a
+  panel shows at once. The tab of EXPLORING and FILTERING, AGENT, EXPORTING and CONFIGURATION are as before.
 - In a duo, the margin of buttons stands in the panel that chooses. It was always in the upper one: with figures or
   results above the list that chooses, the buttons that zoom to the choice and choose on the map were beside the panel
   that chooses nothing. The margin is now beside the list, in the lower panel, and never in both; with two panels that
