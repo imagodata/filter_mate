@@ -63,9 +63,11 @@ def forms(above: bool = True) -> List[Tuple[str, str]]:
     return [(ready_duos.ABOVE, _tr("Above FILTERING: it filters the layers around"))] + made if above else made
 
 
-def show_made(panels: Any, made: Sequence[Dict[str, Any]], uppers: Sequence[str], form: str = ready_duos.DUO) -> None:
+def show_made(panels: Any, made: Sequence[Dict[str, Any]], uppers: Sequence[str], form: str = ready_duos.DUO,
+              by_user: bool = False) -> None:
     """Open what was just made (``adapter.panels``): the first pair by its upper panel, which brings the lower one;
-    made apart, each of the two in its half, the chain of the dock open; or the one panel."""
+    made apart, each of the two in its half, the chain of the dock open; or the one panel. ``by_user``: made by the page
+    of « + », they take the dock from AGENT; made from a card of the agent, they wait there (21/12/2026)."""
     sections, view = panels._dock._fm_sections, getattr(panels, "_view", None)
     keys = [model.section_key(uppers[0])]
     if form == ready_duos.APART:
@@ -76,8 +78,8 @@ def show_made(panels: Any, made: Sequence[Dict[str, Any]], uppers: Sequence[str]
     elif form in (ready_duos.DUO, ready_duos.ABOVE) and view is not None and view.on and view.unchained:
         view.set_apart(False)  # left open by panels made apart, the chain would open the upper panel without its duo
     for key in keys:
-        sections.open_section(key)
-        panels.section_opened(key)
+        if sections.open_section(key, by_user=by_user):  # False: it waits, AGENT keeps the dock
+            panels.section_opened(key)
 
 
 class ReadyDuos(QObject):
@@ -271,12 +273,12 @@ class ReadyDuos(QObject):
                 unset = [row["layer_id"] for module in above for row in model.widget_rows(module["rows"])
                          if row.get("layer_id")]
         try:  # the panels are made and saved: one that does not open is no failure of Add
-            show_made(panels, new, uppers, form)
+            show_made(panels, new, uppers, form, by_user=True)
         except Exception:  # noqa: BLE001
             logger.exception("Ready duos: the panel %s could not be opened", uppers[0])
         if above and uppers[0] == above[0]["id"]:
             try:  # FILTERING takes its short form under the panel at once, and shows what was just set for its layer
-                panels.open_pair(uppers[0], FILTERING)
+                panels.open_pair(uppers[0], FILTERING, by_user=True)
             except Exception:  # noqa: BLE001
                 logger.exception("Ready duos: FILTERING did not open under the panel %s", uppers[0])
         for module in above:  # the page said what FILTERING would filter: said where the panel says what went wrong

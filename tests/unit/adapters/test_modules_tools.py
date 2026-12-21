@@ -478,6 +478,17 @@ def test_the_panel_made_for_a_widget_is_opened_as_the_panels_of_a_card(dock, row
     dock._fm_sections.open_section.assert_not_called()
 
 
+def test_a_panel_that_waits_under_agent_is_not_told_open(dock, rows):  # noqa: F811
+    """21/12/2026: AGENT has the whole dock, ``open_section`` says the panel waits: it is not the open one."""
+    dock._fm_modules.active_id.return_value = None
+    dock._fm_sections = MagicMock()
+    dock._fm_sections.open_section.return_value = False
+    made = run(dock, "create_widget", **RANGE)
+    assert made["widget"]["id"] == "m2.w1"
+    dock._fm_sections.open_section.assert_called_once_with("module_m2")
+    dock._fm_modules.section_opened.assert_not_called()
+
+
 def test_a_panel_that_does_not_open_is_no_failure_of_the_widget(dock, rows):  # noqa: F811
     dock._fm_modules.active_id.return_value = None
     dock._fm_sections = MagicMock()

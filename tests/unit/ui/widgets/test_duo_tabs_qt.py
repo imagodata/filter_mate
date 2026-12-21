@@ -458,7 +458,7 @@ def test_a_half_folds_while_the_other_one_is_open_and_always_opens_again(line):
     asked = []
     line.fold_asked.connect(lambda: asked.append(True))
     line.set_section("module_m1", "Places", True, True, False)
-    assert line.title.text() == "Places" and line.fold_button.isVisible() and not line.above.isVisible()
+    assert line.title.text() == "Places" and line.fold_button.isVisible() and line.menu_button.isVisible()
     assert "Places" in line.fold_button.accessibleName() and "Places" in line.menu_button.accessibleName()
     line.fold_button.click()
     line.set_section("module_m1", "Places", True, False, False)  # alone: there would be nothing left
@@ -467,16 +467,22 @@ def test_a_half_folds_while_the_other_one_is_open_and_always_opens_again(line):
     assert line.fold_button.isVisible() and asked == [True]
 
 
-def test_agent_has_its_two_places_and_its_cross(line):
+def test_agent_has_its_name_and_the_label_of_its_requests_and_no_button(line):
+    """Asked on 21/12/2026: AGENT is always on the whole dock; its line keeps the title and where its requests go. A
+    right click on the line opens the menu of the section, as the right click on its button of the row."""
     asked = []
-    line.agent_asked.connect(asked.append)
+    line.menu_asked.connect(asked.append)
     line.set_section("agent", "AGENT", True, True, False)
-    line.set_agent_place(whole=False)
-    assert line.above.isChecked() and not line.whole.isChecked() and not line.fold_button.isVisible()
-    for button in (line.whole, line.above, line.close_button):
-        assert button.isVisible() and button.toolTip() == button.accessibleName() != ""
-        button.click()
-    assert asked == ["whole", "above", "close"]
+    trailer = QtWidgets.QLabel("Claude Sonnet", line)
+    line.row.insertWidget(1, trailer)
+    trailer.show()
+    assert line.title.text() == "AGENT" and trailer.isVisible()
+    assert [button for button in line.findChildren(QtWidgets.QPushButton) if not button.isHidden()] == []
+    assert not hasattr(line, "agent_asked") and not hasattr(line, "set_agent_place")
+    line.customContextMenuRequested.emit(QtCore.QPoint(3, 3))
+    assert len(asked) == 1
+    line.set_section("exploring", "EXPLORING", True, True, False)  # the others keep their menu and their arrow
+    assert line.menu_button.isVisible() and line.fold_button.isVisible()
 
 
 # --- the band of criteria -----------------------------------------------------------------------------------------
@@ -579,7 +585,8 @@ def test_the_band_of_the_panels_says_the_numbers_of_filtering_for_a_choice_of_it
     counted = [words.Counted("shops", "shops", "29", "48")]
     criteria = types.SimpleNamespace(figures=lambda keys: words.told(words.CHOSEN, counted), is_busy=lambda: False,
                                      title=lambda key: key)
-    view = types.SimpleNamespace(band=band, criteria=criteria, _said_by_band=lambda listed: ["m1"], _sections=types.
+    view = types.SimpleNamespace(band=band, criteria=criteria, _said_by_band=lambda listed: ["m1"],
+                                 under_agent=lambda: False, _sections=types.
                                  SimpleNamespace(_dock=types.SimpleNamespace(_fm_native=types.SimpleNamespace(
                                      matching=matching))))
     chosen = {"m1": [types.SimpleNamespace(row_id="w1", text="cafe")]}
