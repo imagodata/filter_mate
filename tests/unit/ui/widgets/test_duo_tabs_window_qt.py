@@ -1,9 +1,11 @@
 """The button of the panels window, at the end of the row of tabs (ui/widgets/duo_tabs.py ``set_window``): the
 mockup's « Ouvrir la fenêtre », which was behind the right click of a tab."""
+import importlib
+
 import pytest
 
 from . import test_duo_tabs_qt as rows
-from .test_module_tab_qt import QtCore, QtWidgets
+from .test_module_tab_qt import PKG, QtCore, QtWidgets
 
 real_qt, row = rows.real_qt, rows.row
 pytestmark = pytest.mark.unit
@@ -71,7 +73,9 @@ def test_the_tabs_leave_it_its_room(row):
     assert len(rows.seen(bar)) <= without
     bar.set_window(None)
     rows.settled()
-    assert not button.isVisible() and len(rows.seen(bar)) == without  # its room goes back to the tabs
+    # Its room goes back to the tabs: as many as before, or one more square where the open tab was put by the narrower
+    # row (21/12/2026: the closed tabs are squares, the names are no longer moved by the same steps both ways)
+    assert not button.isVisible() and len(rows.seen(bar)) >= without
 
 
 def test_the_row_of_the_lower_half_has_none(row):
@@ -114,15 +118,23 @@ def test_a_panel_named_in_the_row_before_it(row):
     assert not any(item.objectName() == "action_duo_window" for item in bar.more_menu().actions())
 
 
+def whole_as_shown(bar, tabs):
+    """Every panel in the row as the row shows it: the open one by its whole name, the others by their icon."""
+    square = importlib.import_module(PKG + ".ui.widgets.duo_tabs").SQUARE
+    return all(bar.chip(key).isVisible() and (bar.chip(key).text() == name if key == bar.current()
+                                              else bar.chip(key).text() == "" and bar.chip(key).width() == square)
+               for key, name in tabs)
+
+
 def test_whole_names_before_it(row):
     """The row names its panels whole without the button and not with it: the button is in the list (a « Pla… » under
-    QGIS 4); with room for every name, it is in the row."""
+    QGIS 4); with room for every name, it is in the row. Closed, a panel is its icon (21/12/2026): whole is as shown."""
     tabs = (("module_t0", "Places"), ("module_t1", "Quality"))
     bar = row(560, [name for _key, name in tabs], current="exploring")
     rows.narrowed(bar, 560)
 
     def whole():
-        return all(bar.chip(key).isVisible() and bar.chip(key).text() == name for key, name in tabs)
+        return whole_as_shown(bar, tabs)
     gave = []
     for width in range(560, 120, -4):
         bar.set_window(None)
@@ -195,3 +207,26 @@ def test_the_arrows_reach_both_ends_beside_it(row, current):
         if rows.named(bar)[:1] != [0] or rows.arrows(bar)[1]:
             stuck.append((width, "back"))
     assert stepped > 5 and not stuck, stuck
+
+
+@pytest.mark.parametrize("current", ["module_t0", "exploring"])
+def test_every_panel_shown_before_it(row, current):
+    """Closed, a panel is a square (21/12/2026). The button compares each tab to the width it asks for as the row shows
+    it: where the row shows every panel without the button, it shows them all with it, the button in the list when
+    they had not all room beside it; and in the row as long as they have."""
+    tabs = (("module_t0", "Places"), ("module_t1", "Quality"), ("module_t2", "Visits"))
+    bar = row(560, [name for _key, name in tabs], current=current)
+    rows.narrowed(bar, 560)
+    gave, kept = [], []
+    for width in range(560, 120, -4):
+        bar.set_window(None)
+        bar.around.resize(width, bar.height())
+        bar.setGeometry(0, 0, width, bar.height())
+        rows.settled()
+        without = whole_as_shown(bar, tabs) and not rows.arrows(bar)[0]
+        bar.set_window(False, lambda: None)
+        rows.settled()
+        if without:
+            assert whole_as_shown(bar, tabs), width
+            (kept if window_of(bar).isVisible() else gave).append(width)
+    assert gave and kept and min(kept) > max(gave), (gave, kept)
