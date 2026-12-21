@@ -15,6 +15,7 @@ from typing import (Any, Callable, Collection, Dict, FrozenSet, Iterable, List, 
 
 from . import facet_rows, kinds
 from .facets import Link, ancestors, from_the_top, subject_of
+from .shared_choice import as_read
 from .spatial import acts
 
 TOP, BOTTOM = "top", "bottom"
@@ -178,7 +179,8 @@ def build(modules: Sequence[Mapping[str, Any]], pairs: Mapping[str, str], names:
     subjects: Dict[str, str] = {}
     apart: Set[str] = set()
     for pair in duos:
-        rows = [(row, kinds.get(row.get("kind"))) for band in pair if band is not None for row in rows_of[band.panel]]
+        rows = [(row, kinds.get(row.get("kind"))) for band in pair if band is not None
+                for row in as_read(rows_of[band.panel])]
         read_by = [(row["layer_id"], facet_rows.chooses_only(dict(row))) for row, kind in rows
                    if kind is not None and kind.role != kinds.SPATIAL and row.get("layer_id") in about]
         subject = subject_of(read_by, links)

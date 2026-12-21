@@ -2288,6 +2288,16 @@ Sind Sie einverstanden?</translation>
         <translation>Prüfen Sie Ihre Verbindung und senden Sie die Anfrage dann erneut.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>FilterMate Cloud and this version of FilterMate do not match.</source>
+        <translation>FilterMate Cloud und diese Version von FilterMate passen nicht zusammen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
+        <source>Update FilterMate in the plugin manager of QGIS, then send the request again.</source>
+        <translation>Aktualisieren Sie FilterMate in der Erweiterungsverwaltung von QGIS und senden Sie die Anfrage dann erneut.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
         <source>Check the address in the settings, and the date and time of this computer.</source>
         <translation>Prüfen Sie die Adresse in den Einstellungen sowie Datum und Uhrzeit dieses Computers.</translation>
@@ -17013,6 +17023,11 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <location filename="../ui/widgets/spatial_row.py" line="1342"/>
         <source>Tick the layers to filter.</source>
         <translation>Haken Sie die zu filternden Ebenen an.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="503"/>
+        <source>Reads the choice of « {} ».</source>
+        <translation>Liest die Auswahl von „{}“.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>

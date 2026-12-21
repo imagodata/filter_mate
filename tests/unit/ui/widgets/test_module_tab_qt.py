@@ -511,6 +511,11 @@ def test_the_confirmation_counts_the_targets_of_the_active_spatial_rows(passes, 
     assert ctrl._slow_targets(dict(rows=rows)) == []
     rows.append(row("custom", mode="custom_selection", chosen=[], expression='"n" > 3'))
     assert ctrl._slow_targets(dict(rows=rows)) == ["custom"]
+    # Beside a list of its layer, a filter runs when the list chooses, whatever was chosen in its own row
+    sizes["read"] = 500000
+    listed = dict(id="m1.v", kind="values", on=True, layer_id="Z", field="t", values=["a", "b"], chosen=["a", "b"])
+    assert ctrl._slow_targets(dict(rows=[listed, row("read", layer_id="Z")])) == []
+    assert ctrl._slow_targets(dict(rows=[dict(listed, chosen=["a"]), row("read", layer_id="Z", chosen=[])])) == ["read"]
 
 
 def test_a_filter_asked_again_after_the_confirmation_menu_starts_the_pass(passes, monkeypatch):

@@ -4,6 +4,18 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A spatial filter beside the list of its layer starts from what the list chooses. In a panel that holds a list of
+  the layer a spatial filter starts from (« Choose », or its values to tick), the features were chosen twice: in the
+  list, then in the filter. The filter now reads the list. It says « Reads the choice of « Zone ». » where its own
+  selector stood, and Filter starts from the features the list keeps, with what was chosen on the map for that layer.
+  Several lists of the layer are read together. A list with nothing chosen, or with every value unticked, leaves the
+  filter nothing to start from: it is skipped, and its layers are given back. The layer of the list is filtered by
+  the list, not a second time by the filter, and the line under the filter says « source kept ». Nothing is written
+  in the project for it: the filter keeps its own choice, which neither « Reset all » nor the cross of its criterion
+  takes back, which is read again once the list is removed, and which a version that does not read the list still
+  filters with. A panel with such a list and such a filter, filtered by an earlier version, opens on « Changes to
+  apply »: its filter now starts from the list. In a duo, what is chosen on the map for that layer is kept in the
+  panel of the filter that reads it.
 - The results and the card of a feature turn into each other on the widget. « List · Card » stands on the results, or
   on the card, of a panel where they are the only view of their choice: a click shows the feature chosen as a card,
   another the list again, on its line, with its order and its lines. What each view has of its own (the columns and

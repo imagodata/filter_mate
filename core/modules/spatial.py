@@ -128,8 +128,10 @@ def ticks_only(old, new):
 
 def takes_over(rows):
     """Whether the panel of ``rows`` has a spatial filter that is on and acts: its pass takes its targets over, so
-    it goes before the pass of the panel it works with, whose conditions are then added to it."""
-    return any(row.get("kind") == "spatial" and row.get("on", True) and acts(row) for row in rows or ())
+    it goes before the pass of the panel it works with, whose conditions are then added to it. A filter that reads
+    the list of its layer acts by what the list chooses (``shared_choice.read``)."""
+    from .shared_choice import as_read  # it reads the kinds, which read this module
+    return any(row.get("kind") == "spatial" and row.get("on", True) and acts(row) for row in as_read(rows))
 
 
 def make_spatial(entry, *, mode=MULTIPLE, expression="", key="", key_numeric=True, targets=(), settings=None,

@@ -4,7 +4,7 @@ from qgis.PyQt.QtWidgets import (
     QApplication, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 
-from ...core.modules import choosers, kinds, model, row_shape
+from ...core.modules import choosers, kinds, model, row_shape, shared_choice
 from ...core.modules.clicked_object import SHOWN as OBJECT_SHOWN
 from ...core.modules.similar_objects import SHOWN as ALIKE_SHOWN
 from ...core.modules.model import _copy
@@ -822,6 +822,18 @@ class ModuleTab(QWidget):
         for row_id, row in views:
             self.control(row_id).set_turns(self._turns(row, beside))
 
+    def show_reads(self):
+        """Each spatial filter starts from what the lists of its layer choose, those the panel holds and that are on
+        (``shared_choice.lists``), and shows no selector of its own beside them."""
+        for row_id in self._rows:
+            self._show_reads(row_id)
+
+    def _show_reads(self, row_id):
+        control = self.control(row_id) if row_id in self._views else None
+        if control is not None and hasattr(control, "set_reads"):
+            control.set_reads([other.get("title") or other.get("field") or ""
+                               for other in shared_choice.lists(self._rows[row_id], list(self._rows.values()))])
+
     def _turns(self, row, beside=()):
         """Whether the widget of ``row`` shows « List · Card »: the only view of its choice in this panel and in the
         one beside it (``beside``). Beside the card of the same choice, the results turned would make two cards."""
@@ -943,6 +955,7 @@ class ModuleTab(QWidget):
             control.applied["on"] = on
         control.setEnabled(on)
         self._emit_row(row)
+        self.show_reads()  # a list turned off is read by no spatial filter
 
     def _make_view(self, row):
         row_id = row["id"]
@@ -1139,6 +1152,9 @@ class ModuleTab(QWidget):
             row_id = row["id"]
             if row_id not in self._views:
                 self._views[row_id] = self._make_view(row)
+                # Before its stage: beside a list, a stage unchecks nothing of what the row chose by itself (review
+                # of 22/12/2026: a filter edited in its form lost its own choice, saved empty)
+                self._show_reads(row_id)
                 self._stage_row(row_id)
                 self._step_icons(self._views[row_id][1])
             button, control, error, holder = self._views[row_id]
@@ -1167,6 +1183,7 @@ class ModuleTab(QWidget):
             button.setVisible(row_id in keyed)
             holder.show()
         self.show_turns()
+        self.show_reads()
         self._aligner._pairs = [(view[0], view[3]) for view in self._views.values()]
         self._aligner._top_spacer()
         self._aligner.reset()

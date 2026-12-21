@@ -2288,6 +2288,16 @@ Elfogadja?</translation>
         <translation>Ellenőrizze a kapcsolatot, majd küldje el újra a kérést.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>FilterMate Cloud and this version of FilterMate do not match.</source>
+        <translation>A FilterMate Cloud és a FilterMate ezen verziója nem egyezik.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
+        <source>Update FilterMate in the plugin manager of QGIS, then send the request again.</source>
+        <translation>Frissítse a FilterMate-et a QGIS modulkezelőjében, majd küldje el újra a kérést.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
         <source>Check the address in the settings, and the date and time of this computer.</source>
         <translation>Ellenőrizze a címet a beállításokban, valamint a számítógép dátumát és időpontját.</translation>
@@ -17013,6 +17023,11 @@ Győződjön meg róla, hogy a PostgreSQL tábla rendelkezik definiált PRIMARY 
         <location filename="../ui/widgets/spatial_row.py" line="1342"/>
         <source>Tick the layers to filter.</source>
         <translation>Jelölje be a szűrendő rétegeket.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="503"/>
+        <source>Reads the choice of « {} ».</source>
+        <translation>A(z) „{}” választását olvassa.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
