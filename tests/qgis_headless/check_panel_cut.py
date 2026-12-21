@@ -422,7 +422,10 @@ def main():
     canvas.refresh()
     until(lambda: not canvas.isDrawing(), 30)
     settle(1500)
-    margin, tools = modules._margin, modules.tab(upper).actions
+    # The margin stands in the half of the duo that chooses (roles.margin): read where it stands
+    margin = modules._margin
+    tools = modules.tab(margin.holder(upper)).actions
+    said = modules.tab(margin.holder(upper))._status  # what a tool taken at the margin says, in its panel
     margin.refresh()
     check("the margin of a cloud: zoom, follow, the pipette, an object, the zone and the section", tools.tools() == (
         "zoom", "follow", "drop", "object", "zone", "cut"), tools.tools())
@@ -454,7 +457,7 @@ def main():
     box = cloud_cuts.box_of(cloud)
     click_map(box[2] + (box[2] - box[0]) / 50, where.north)
     check("a click beside the cloud leaves it there and says so", control(upper, "cloud_cut")[1]["at"] == 0.3
-          and modules.tab(upper)._status.text() == "The click is beside LiDAR.", modules.tab(upper)._status.text())
+          and said.text() == "The click is beside LiDAR.", said.text())
     shot("05_section_moved.png")
     shot("05_section_moved_map.png", canvas)
 
@@ -526,7 +529,7 @@ def main():
     check("its tool is on the map", margin._zones().is_on(True) and outline.isChecked()
           and not tools.buttons["drop"].isChecked(), canvas.mapTool())
     click_map(*first)
-    found, status = boxes(), modules.tab(upper)._status.text()
+    found, status = boxes(), said.text()
     require("a building clicked: the box around its points is the zone of the duo", len(found) == 1
             and holds(found[0], first), (found, first, status))
     built = found[0]
@@ -551,7 +554,7 @@ def main():
     check("the cloud filtered, another building clicked is read all the same", len(found) == 1
           and holds(found[0], second) and not holds(found[0], first)
           and control(lower, "values")[1]["chosen"] == [6], (found, first, second, control(lower, "values")[1]["chosen"],
-                                                             modules.tab(upper)._status.text()))
+                                                             said.text()))
     # Filter again: each panel starts from the filter less its own conditions, what it keeps holds those of its
     # mate. A tree clicked then is read as the cloud was before the panels, not under the class of the building
     press("filter")
@@ -567,7 +570,7 @@ def main():
     check("a tree among points of its class", tree is not None, offered)
     if tree is not None:
         click_map(*tree)
-        status, chosen, again = modules.tab(upper)._status.text(), control(lower, "values")[1]["chosen"], boxes()
+        status, chosen, again = said.text(), control(lower, "values")[1]["chosen"], boxes()
         check("and a tree clicked is read as the cloud was before them, not under the class of the building",
               status != "No classified point under the click" and (
                   chosen == [grown] and len(again) == 1 and holds(again[0], tree) or "too large" in status),
@@ -667,8 +670,8 @@ def main():
     click_map((kept[0] + kept[2]) / 2, (box[1] + kept[1]) / 2)  # in the cloud, south of the zone
     check("a click beside the zone takes the section as near as the zone lets it",
           control(upper, "cloud_cut")[1]["at"] == 1.0 and abs(northing() - kept[1]) < 0.01
-          and not modules.tab(upper)._status.property("error"),
-          (control(upper, "cloud_cut")[1]["at"], northing(), kept[1], modules.tab(upper)._status.text()))
+          and not said.property("error"),
+          (control(upper, "cloud_cut")[1]["at"], northing(), kept[1], said.text()))
     there = kept[1] + 0.7 * (kept[3] - kept[1])
     click_map((kept[0] + kept[2]) / 2, there)
     step = (kept[3] - kept[1]) / cloud_cut.STEPS  # a place of its handle
