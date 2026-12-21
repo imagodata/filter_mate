@@ -28,6 +28,7 @@ ALLOWLIST = {
     ("adapters/agent/modules_tools.py", "SPLIT_SMALL"),
     ("adapters/agent/modules_tools.py", "SPLIT_CHAINED"),
     ("adapters/agent/modules_tools.py", "FILTERING_NEXT"),  # filled where the first widget above FILTERING is made
+    ("adapters/agent/modules_tools.py", "ABOVE_REFUSED"),  # filled by create_module, with why the duo was refused
     ("config/config.py", "_MARGIN_SETTINGS_KEY"),  # filled for each kind of layer by the functions that move them
     ("core/modules/band_words.py", "BY"),  # filled by band_words._said, with the sentences of WORDS
 }
