@@ -1066,6 +1066,10 @@ class DockSections(QObject):
             for rail in (self.top_rail, self.bottom_rail):
                 rail.set_sections(rail.sections())
                 rail.refresh_icons()
+            view = getattr(self, "view", None)
+            if view is not None:  # the rows of tabs show the icon of each panel too (21/12/2026)
+                for row in (view.row, view.lower_row):
+                    row.redraw_icons()
             panels = getattr(self._dock, "_fm_panels", None)
             panel = panels.panel(key) if panels is not None else None
             if panel is not None:

@@ -5,6 +5,11 @@ It is a rail of sections (ui/widgets/section_rail.py) whose chips stand for what
 they are dragged, dropped on and right-clicked in the same way. AGENT, EXPORTING and the two buttons keep their place
 whatever the number of panels; the tabs share the room between them, and the list names those without any.
 
+Each tab shows its icon (21/12/2026, « icône toujours, + titre si choisi »: the icon a panel was given never showed
+in the row). A tab of a custom panel shows the icon of its panel, of the panel above for a duo; only the open one, or
+the one to come back to while none is, has its name beside it, the others are a square with their name in the
+tooltip. The duo of FilterMate, AGENT, EXPORTING and CONFIGURATION are as before.
+
 More names than room: they move along the row (18/12/2026), by the wheel over it or by « ‹ » and « › », which are
 there only then, and only when the two of them cost nothing of what the row shows without them: the open name whole,
 the sections of FilterMate in their place. Else the row is as before, the list has the others. The row shows the open
@@ -36,10 +41,11 @@ from .section_rail import rail_class
 ROW_HEIGHT = 32
 SQUARE = 32  # px: the width of a button that shows its icon only
 GAP = 4
-NAME_MOST = 150  # px: the widest a tab that is not open gets, longer names are elided
-NAME_LEAST = 56  # px: what a narrow dock leaves the open tab
+NAME_MOST = 150  # px: the widest the duo of FilterMate gets named beside another tab, longer names are elided
+NAME_LEAST = 56  # px: what a narrow dock leaves the open tab, besides the icon of a custom panel (``_least``)
 PADDING = 10  # px on each side of the name, as in mockup.qss
 BADGE = 16  # px: the disc with the number of criteria
+ICON_ROOM = 22  # px: the icon before a name, and the gap between them
 STEP = 16  # px: « ‹ » and « › »
 NOTCH = 120  # a turn of the wheel, in the eighths of a degree Qt counts: one name
 
@@ -61,7 +67,7 @@ def _plain(name: str) -> str:
 
 
 class TabChip(QPushButton):
-    """A tab: its name, and the number of criteria chosen in its panels when there is one."""
+    """A tab: its icon, its name, and the number of criteria chosen in its panels when there is one."""
 
     def __init__(self, parent: Any = None) -> None:
         super().__init__(parent)
@@ -283,15 +289,14 @@ def _tabs_class():
             chip.setAccessibleDescription(opens if opens != name else "")
 
         def _set_icon(self, key: str, chip: Any, dark: bool) -> None:
-            section = REGISTRY.get(key)
-            if section is not None and section.custom:
-                return  # its name tells a custom panel: most of them have the same icon
-            if key in self._names and not self._halved:
+            if self._is_native(key) and not self._halved:
                 from ..styles.mockup_design import render_icon
                 icon = render_icon("filter", dark)  # the duo of FilterMate: it filters by what it explores
                 if icon is not None:
                     chip.setIcon(icon)
                 return
+            # A custom panel: the icon chosen for it, as on the rails (21/12/2026: its tab had none, its name only,
+            # « most of them have the same icon »; closed, a tab is its icon now)
             super()._set_icon(key, chip, dark)
 
         def _draw_icons(self, dark: bool) -> None:
@@ -309,6 +314,10 @@ def _tabs_class():
             self._draw_icons(dark)
             if self.on_theme is not None:
                 self.on_theme(dark)
+
+        def redraw_icons(self) -> None:
+            """The icon of a panel changed (``DockChrome.change_section``): its tab shows the new one at once."""
+            self._draw_icons(bool(self._dark()))
 
         # --- what has room ----------------------------------------------------------------
 
@@ -352,16 +361,17 @@ def _tabs_class():
             movable = self._movable(tabs)
             self._window_away = False
 
-            def cut(placed: Mapping[str, int], keys: Sequence[str] = movable) -> bool:
-                return any(key not in placed or placed[key] < self._wanted(key) for key in keys)
-            if self._window_shown and movable and cut(shown):
+            def cut(placed: Mapping[str, int], named_first: Optional[str], keys: Sequence[str] = movable) -> bool:
+                return any(key not in placed or not self._whole(key, placed[key], named_first) for key in keys)
+            if self._window_shown and movable and cut(shown, opened):
                 # A try keeps the names where it placed them: the one without the button, started from the other's,
                 # undid each step of « › », which stayed lit and never showed the last tab (21/12/2026)
                 self._first, self._roamed = moved
                 wider, opened_wider = self._window(tabs, room + SQUARE + GAP)
                 named = any(key in shown for key in movable)
                 open_one = [self._current] if self._current in movable and self._current in shown else []
-                if (not cut(wider) or open_one and cut(shown, open_one) and not cut(wider, open_one)) \
+                if (not cut(wider, opened_wider) or open_one and cut(shown, opened, open_one)
+                        and not cut(wider, opened_wider, open_one)) \
                         and not self._stepped or not named and any(key in wider for key in movable):
                     shown, opened, self._window_away = wider, opened_wider, True
                 else:
@@ -372,7 +382,7 @@ def _tabs_class():
             for key, chip in self._chips.items():
                 inside = key in shown or key in fixed
                 if key in shown:
-                    icon_only = self._is_native(key) and key != opened and shown[key] == SQUARE
+                    icon_only = key != opened and shown[key] == SQUARE  # its name in its tooltip
                     chip.set_count(0 if icon_only else self._counts.get(key, 0))
                     widths[key] = shown[key]
                     chip.setText("" if icon_only else _plain(self._elided(chip, key, shown[key])))
@@ -416,7 +426,7 @@ def _tabs_class():
                 self._first, self._roamed = 0, False
                 return shown, opened
             self._stepped = True
-            widths = {key: shown[key] if key == opened else min(self._wanted(key), NAME_MOST) for key in movable}
+            widths = {key: shown[key] if key == opened else self._asked(key, opened) for key in movable}
             first = max(0, min(self._first, len(movable) - 1))
             if opened in movable and not self._roamed:  # the open tab is in the row, with those before it
                 index = movable.index(opened)
@@ -479,23 +489,25 @@ def _tabs_class():
                     named: bool = True) -> Tuple[Dict[str, int], Optional[str]]:
             shown: Dict[str, int] = {}
             # The open tab, or the one to come back to from AGENT: named first. The duo of FilterMate is an icon
-            # beside it, always there as AGENT is; the others follow while they have room.
+            # beside it, always there as AGENT is; the others follow while they have room, those of custom panels
+            # as their icon.
             opened = self._current if self._current in tabs else self._resting if self._resting in tabs else None
             if opened and self._is_native(opened) and (not named or opened != self._current
                                                        and self._wanted(opened) > room):
                 opened = None  # its icon says more than its name cut
             natives = [key for key in tabs if self._is_native(key) and key != opened]
             if opened and opened != self._current and room - len(natives) * (SQUARE + GAP) < min(
-                    self._wanted(opened), NAME_LEAST + (BADGE + 5 if self._counts.get(opened) else 0)):
+                    self._wanted(opened), self._least(opened) + (BADGE + 5 if self._counts.get(opened) else 0)):
                 opened = None  # beside EXPORTING: its place is in the list, rather than « … »
             if opened is not None:
-                shown[opened] = max(NAME_LEAST, min(self._wanted(opened), room - len(natives) * (SQUARE + GAP)))
+                shown[opened] = max(self._least(opened),
+                                    min(self._wanted(opened), room - len(natives) * (SQUARE + GAP)))
                 room -= shown[opened] + GAP
             for key in tabs:
                 if key == opened:
                     continue
                 alone = key in natives and (opened is not None or not named or key == self._resting)
-                wanted = SQUARE if alone else min(self._wanted(key), NAME_MOST)
+                wanted = SQUARE if alone else min(self._asked(key, opened), NAME_MOST)
                 if wanted > room:
                     break  # the first ones, without a hole: the others are in the list, in the same order
                 shown[key] = wanted
@@ -503,20 +515,40 @@ def _tabs_class():
             return shown, opened
 
         def _wanted(self, key: str) -> int:
+            """The width of the tab with its name: its icon, its name and its number."""
             chip = self._chips[key]
             chip.ensurePolished()
             chip.set_count(self._counts.get(key, 0))
-            return chip.name_width(self._names[key][0]) + (22 if self._is_native(key) else 0)
+            return chip.name_width(self._names[key][0]) + ICON_ROOM
+
+        def _asked(self, key: str, opened: Optional[str]) -> int:
+            """The width the tab asks for as the row shows it: with its name when it is the one named first,
+            ``opened``, or the duo of FilterMate; the other tabs of custom panels are their icon."""
+            return self._wanted(key) if key == opened or self._is_native(key) else SQUARE
+
+        def _whole(self, key: str, width: int, opened: Optional[str]) -> bool:
+            """The tab shows at ``width`` all it shows: its icon, its name too when it is ``opened``. A name 1 or 2 px
+            short of ``_wanted`` may be whole (Qt elides at the fractional width of the text): the row with the button
+            of the window kept « S… » where it showed « Shops » without it (254 px, PyQt5, 21/12/2026)."""
+            if width >= self._asked(key, opened):
+                return True
+            return key == opened and self._elided(self._chips[key], key, width) == self._names[key][0]
+
+        def _least(self, key: str) -> int:
+            """The narrowest the tab named first gets: a few letters of its name, beside its icon for a custom panel
+            (21/12/2026). The duo of FilterMate keeps its width of before, its icon included."""
+            return NAME_LEAST if self._is_native(key) else NAME_LEAST + ICON_ROOM
 
         def _elided(self, chip: Any, key: str, width: int) -> str:
             name = self._names[key][0]
-            room = width + 2 - (chip.name_width("") + (22 if self._is_native(key) else 0))
+            room = width + 2 - (chip.name_width("") + ICON_ROOM)
             return chip.fontMetrics().elidedText(name, Qt.TextElideMode.ElideRight, max(0, room))
 
         def minimumSizeHint(self) -> Any:  # noqa: N802 - Qt name
             """The buttons that stay, and the open tab with its name cut: a narrow dock keeps them."""
             fixed = len(self._fixed_shown()) + (1 if self._below else self._end_squares())
-            return QSize(fixed * (SQUARE + GAP) + NAME_LEAST, ROW_HEIGHT)
+            least = max((self._least(key) for key in self._order if self._is_tab(key)), default=NAME_LEAST)
+            return QSize(fixed * (SQUARE + GAP) + least, ROW_HEIGHT)
 
         def sizeHint(self) -> Any:  # noqa: N802 - Qt name
             return QSize(max(300, self.minimumSizeHint().width()), ROW_HEIGHT)

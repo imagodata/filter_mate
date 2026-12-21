@@ -24,7 +24,7 @@ def row():
     module = importlib.import_module(PKG + ".ui.widgets.duo_tabs")
     made, keys = [], []
 
-    def make(width, names, current=None, counts=None, resting="", native=True, halved=False, below=False):
+    def make(width, names, current=None, counts=None, resting="", native=True, halved=False, below=False, icons=None):
         for number, name in enumerate(names):
             key = f"module_t{number}"
             registry.REGISTRY.add(registry.Section(key, name, "filter_multi.png", "top", True))
@@ -33,7 +33,7 @@ def row():
         labels = {key: (registry.REGISTRY.get(key).title, registry.REGISTRY.get(key).title) for key in keys}
         if native:
             labels["exploring"] = ("Explore + filter", "EXPLORING + FILTERING")
-        bar = module.make_tabs()
+        bar = module.make_tabs(icons=icons)
         if below:
             bar.serve_half()
         made.append(bar)
@@ -50,6 +50,20 @@ def row():
         bar.deleteLater()
     for key in keys:
         registry.REGISTRY.remove(key)
+
+
+class Icons:
+    """The icon manager of the dock, as the rows use it: the icon of a panel by the name of its file."""
+
+    def __init__(self):
+        self.drawn = []
+
+    def set_button_icon(self, button, name):
+        pixmap = QtGui.QPixmap(16, 16)
+        pixmap.fill(QtGui.QColor("#3070c0"))
+        button.setIcon(QtGui.QIcon(pixmap))
+        button.setProperty("icon_name", name)
+        self.drawn.append((button.property("fm_section"), name))
 
 
 def narrowed(bar, width):
@@ -126,12 +140,62 @@ def test_the_number_of_criteria_widens_the_tab_and_goes_away(row):
     assert bar.chip("module_t0").count() == 0 and bar.chip("module_t0").width() == before
 
 
-def test_a_long_name_is_cut_unless_its_tab_is_open(row):
+def test_a_long_name_is_whole_once_its_tab_is_open(row):
+    """Until 21/12/2026 a closed tab showed its name cut at 150 px; it is its icon now, its name in its tooltip."""
     long = "The places of the municipality that have an official name"
     bar = row(900, [long, "Roads"], current="module_t1")
-    assert bar.chip("module_t0").text().endswith("…") and bar.chip("module_t0").toolTip() == long
+    assert bar.chip("module_t0").text() == "" and bar.chip("module_t0").toolTip() == long
     bar.set_current("module_t0")
     assert bar.chip("module_t0").text() == long
+
+
+def test_a_closed_tab_of_a_panel_is_its_icon_and_the_open_one_has_its_name_beside_it(row):
+    """« icône toujours, + titre si choisi », « Onglet ouvert » (Simon, 21/12/2026): the icon chosen for a panel never
+    showed in the row of tabs, its name only."""
+    module = importlib.import_module(PKG + ".ui.widgets.duo_tabs")
+    icons = Icons()
+    bar = row(900, ["Places", "Roads & paths"], current="module_t1", counts={"module_t0": 2}, icons=icons)
+    closed, opened = bar.chip("module_t0"), bar.chip("module_t1")
+    assert not closed.icon().isNull() and not opened.icon().isNull()
+    assert closed.property("icon_name") == opened.property("icon_name") == "filter_multi.png"
+    assert closed.isVisible() and closed.text() == "" and closed.width() == module.SQUARE
+    assert closed.toolTip() == "Places" and closed.accessibleName() == "Places"
+    assert closed.count() == 0, "a square has no room for the number: the list says it"
+    assert opened.text() == "Roads && paths" and opened.width() > module.SQUARE and opened.isChecked()
+    bar.set_current("module_t0")
+    assert closed.text() == "Places" and closed.count() == 2 and opened.text() == "" and opened.width() == module.SQUARE
+    labels = {key: bar._names[key] for key in bar.sections() if key in bar._names}
+    bar.set_tabs(bar.sections(), labels, "agent", {}, "module_t1")  # none open: the one to come back to is named
+    assert opened.text() == "Roads && paths" and closed.text() == "" and closed.isVisible()
+    assert bar.chip("exploring").text() == "" and bar.chip("exploring").width() == module.SQUARE, "as before"
+
+
+def test_a_tab_shows_the_icon_of_its_panel_and_takes_another_one_at_once(row):
+    """The tab of a duo is the one of its upper panel: its icon. Changed in the menu of the panel
+    (``DockChrome.change_section``), the row draws it again."""
+    module = importlib.import_module(PKG + ".ui.widgets.duo_tabs")
+    icons = Icons()
+    bar = row(900, ["Places", "Trees"], current="module_t1", icons=icons)
+    registry.REGISTRY.change("module_t0", icon="star.png")
+    registry.REGISTRY.change("module_t1", icon="tree.png")
+    labels = {"exploring": ("Explore + filter", "EXPLORING + FILTERING"), "module_t0": ("Places", "Places + Trees")}
+    keys = module.fixed_order(("agent", "exporting", "configuration"), ["exploring", "module_t0"])
+    bar.set_tabs(keys, labels, "module_t0", {})  # Trees below Places: one tab, the one of Places
+    assert bar.chip("module_t0").property("icon_name") == "star.png" and bar.chip("module_t1") is None
+    assert bar.chip("module_t0").text() == "Places" and bar.chip("module_t0").toolTip() == "Places + Trees"
+    registry.REGISTRY.change("module_t0", icon="shop.png")
+    bar.redraw_icons()
+    assert bar.chip("module_t0").property("icon_name") == "shop.png" and icons.drawn[-1] == ("module_t0", "shop.png")
+
+
+def test_each_half_chosen_separately_its_row_shows_the_icons_of_its_panels(row):
+    icons = Icons()
+    bar = row(360, ["Places", "Trees"], current="module_t0", halved=True, below=True, icons=icons)
+    registry.REGISTRY.change("module_t0", icon="star.png")
+    registry.REGISTRY.change("module_t1", icon="tree.png")
+    bar.redraw_icons()
+    assert [bar.chip(key).property("icon_name") for key in ("module_t0", "module_t1")] == ["star.png", "tree.png"]
+    assert bar.chip("module_t0").text() == "Places" and bar.chip("module_t1").text() == ""
 
 
 def test_an_ampersand_of_a_name_is_shown(row):
@@ -197,6 +261,7 @@ def test_the_open_section_of_filtermate_gives_its_name_up_to_the_panels_when_eac
 def test_the_tab_to_come_back_to_is_in_the_list_rather_than_cut_to_three_dots(row):
     bar = row(300, ["Places to see"], current="exporting", counts={"module_t0": 1}, resting="module_t0")
     assert "module_t0" in bar.overflow() and bar.chip("exporting").isChecked()
+    assert not bar.chip("module_t0").text().endswith("…")
 
 
 def named(bar):
@@ -421,6 +486,61 @@ def test_the_row_of_the_lower_half_moves_its_names_too(row):
     assert arrows(bar) == (True, False, True, True) and bar._more.isVisible()
     assert bar.scroll(1) and named(bar)[0] == 1
     assert bar._steps[1].geometry().right() < bar._more.geometry().x() <= bar.width() - bar._more.width()
+
+
+@pytest.mark.parametrize("window", [False, True])
+def test_many_panels_in_a_narrow_dock_are_icons_the_arrows_all_reach(row, window):
+    """21/12/2026: a closed tab is a square, far more of them have room. At each width the closed tabs are their icon,
+    the open one is named, nothing is over anything, and the arrows reach every tab, without a hole."""
+    module, count = importlib.import_module(PKG + ".ui.widgets.duo_tabs"), 30
+    bar = row(700, [f"Panel {number}" for number in range(count)], current="module_t17")
+    around = narrowed(bar, 700)
+    if window:
+        bar.set_window(False, lambda: None)
+    button = bar.findChild(QtWidgets.QPushButton, "pushButton_duo_window")
+    bad, stepped = [], 0
+
+    def check(width):
+        found = []
+        for key in seen(bar):
+            chip = bar.chip(key)
+            if key.startswith("module_t") and key != "module_t17" and (chip.text() or chip.width() != module.SQUARE):
+                found.append(f"{key} not a square")
+        if bar.chip("module_t17").isVisible() and not bar.chip("module_t17").text():
+            found.append("the open tab without its name")
+        buttons = [bar._more, bar._create] + [one for one in bar._steps + [button] if one.isVisible()]
+        boxes = sorted([(key, bar.chip(key).geometry()) for key in seen(bar)]
+                       + [(one.objectName(), one.geometry()) for one in buttons], key=lambda box: box[1].x())
+        if any(left.right() >= right.x() for (_one, left), (_other, right) in zip(boxes, boxes[1:])) \
+                or boxes[-1][1].right() >= width:
+            found.append("over: " + " ".join(f"{name}:{box.x()}+{box.width()}" for name, box in boxes))
+        shown = named(bar)  # without the arrows: the open tab, then the first ones, as before
+        if bar._steps[0].isVisible() and (not shown or shown != list(range(shown[0], shown[-1] + 1))):
+            found.append(f"a hole in {shown}")
+        if not set(bar._names) <= set(seen(bar)) | set(bar.overflow()):
+            found.append("a tab neither in the row nor in the list")
+        return found
+    for width in range(bar.minimumSizeHint().width(), 701, 25):  # the dock is never narrower
+        around.resize(width, bar.height())
+        bar.setGeometry(0, 0, width, bar.height())
+        bar.set_current("module_t1")
+        bar.set_current("module_t17")  # the names where the row puts them for the tab that opens
+        settled()
+        bad += [(width, one) for one in check(width)]
+        if not arrows(bar)[0]:
+            continue
+        stepped += 1
+        reached = set(named(bar))
+        for step in (1, -1):
+            turns = 0
+            while bar.scroll(step) and turns <= count:
+                turns += 1
+                settled()
+                reached |= set(named(bar))
+                bad += [(width, "moved: " + one) for one in check(width)]
+        if reached != set(range(count)):
+            bad.append((width, f"never reached: {sorted(set(range(count)) - reached)}"))
+    assert stepped > 5 and not bad, (stepped, bad[:6])
 
 
 def test_the_list_says_whether_the_two_halves_are_chosen_separately_and_changes_it(row):
