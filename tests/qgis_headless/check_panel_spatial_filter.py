@@ -1109,6 +1109,14 @@ def s_reads_the_list():
     own = row_of(panel_id, 1)
     check('reads: the row keeps its own choice in the project',
           own['chosen'] == [key_of(pop, 'east')] and own['mode'] == 'multiple_selection', (own['mode'], own['chosen']))
+    # Edited in its form, its view is made again and told the source as the list left it (west alone): the feature
+    # the row chose by itself is not in it, and stays chosen all the same (review of 22/12/2026)
+    controller().save(model.replaced_row(controller().modules(), dict(own, title='Around the zones')))
+    yield settled(1.0)
+    again, row = row_of(panel_id, 1), control_of(panel_id, 1)
+    check('reads: edited after a pass, the row still keeps its own choice, and reads the list',
+          again['title'] == 'Around the zones' and again['chosen'] == [key_of(pop, 'east')]
+          and row.reads.isVisible() and not row._slot.isVisible(), (again['title'], again['chosen'], row.reads.text()))
     controller().save(model.with_row(controller().modules(), panel_id, dict(row_of(panel_id), chosen=[])))
     yield settled(1.0)
     run(panel_id, 'filter')

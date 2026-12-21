@@ -783,6 +783,21 @@ def test_a_filter_edited_beside_a_list_keeps_its_own_choice_in_the_project(world
     assert row["title"] == "Renamed" and row["chosen"] == [3, 5]
 
 
+def test_beside_a_list_no_copy_of_the_source_is_held_for_the_control_that_is_away(world):
+    """The copy of the source that holds the stage of the last pass keeps its provider open: it goes while the row
+    reads a list, and is made again of the stage when the list goes."""
+    source = world.layers["Z"]
+    control = world.build(make_row(chosen=[3]))
+    control.set_stage('"id" < 10')
+    held = control._clone
+    assert held is source.clones[0] and control.control.layer is held
+    control.set_reads(["Types"])
+    assert control._clone is None and control.control.layer is None
+    control.set_reads([])
+    assert control._clone is not None and control._clone is not held and control.control.layer is control._clone
+    assert control._clone.subsetString() == '"id" < 10' and control.control.getCheckedFeatureIds() == [3]
+
+
 def test_beside_a_list_the_line_says_that_the_source_is_kept(world):
     """The layer is filtered by the list, not by this filter (shared_choice.read): the line under the row says what
     the pass does."""
@@ -802,9 +817,12 @@ def test_beside_a_list_nothing_typed_in_the_control_that_is_away_is_written(worl
     assert control._timer.isActive()  # an expression waits for its pause
     control.set_reads(["Types"])
     assert not control._timer.isActive()
-    control._timer.start()  # whatever the control reports once it let go of its layer
+    control.control.setExpression("")  # whatever the control holds and reports once it let go of its layer
+    control._timer.start()
     control.flush()
     assert control.widget["expression"] == typed and signals == []
+    control.set_reads([])
+    assert control.control.expression() == typed  # the list gone, the expression of the row is in its control again
 
 
 def test_a_layer_ticked_in_a_filter_beside_a_list_is_a_choice_when_the_list_holds_one(world, request):
