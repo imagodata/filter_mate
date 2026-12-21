@@ -113,6 +113,7 @@ class ChooserFields:
     def __init__(self, editor: Any) -> None:
         self._editor = editor
         self._read: Dict[str, Tuple] = {}  # what each list was filled for
+        self._sorted = False  # the order of the results was read from the widget edited
         self._labels: Dict[QWidget, QWidget] = {}  # of the rows out of the form
         self.among = Ticks(editor, "comboBox_module_among", _tr("Values counted"), self._changed)
         self.per = self._combo("comboBox_module_per")
@@ -348,7 +349,9 @@ class ChooserFields:
         vectors = [other for other in self._editor._layers.values() if hasattr(other, "fields")]
         linked = {link.child for link in links.between(vectors, self._editor._project)
                   if link.parent == layer.id()} if layer is not None else ()
-        held = (self._stored(layer, RECORD, RESULTS).get("related") or {}).get("layer_id", "")
+        # That of the view asked: its own, or the one it had before the widget was turned into the other
+        row = self._stored(layer, RECORD, RESULTS)
+        held = ((self._view(kind) or row).get("related") or {}).get("layer_id", "")
         # The one it had stays offered when its relation is gone: the widget keeps it until the relation is back
         self._unlinked = held if held and held not in linked else ""
         names = sorted((other.name(), other.id()) for other in vectors if other.id() in (*linked, held))
@@ -358,16 +361,18 @@ class ChooserFields:
         other = self._editor._layers.get(self.related.currentData() or "")
         if not self._once("related_fields", other.id() if other is not None else ""):
             return
-        held = self._view(RECORD).get("related") or self._row.get("related") or {}  # a card tells them, not a list
+        held = (self._view(RECORD) or self._row).get("related") or {}  # a card tells them, not a list
         ticked = held.get("fields") or () if other is not None and held.get("layer_id") == other.id() else ()
         self.related_fields.offer([(item.name(), other.attributeDisplayName(index) or item.name())
                                    for index, item in enumerate(other.fields())] if other is not None else [], ticked)
 
     def _offer_sort(self) -> None:
+        if self._state()[0] != RESULTS:
+            return  # a card has no order: that of its results is read the day the form shows them
         shown, other = self.fields.values(), self.related.currentData() or ""
         if not self._once("sort", tuple(shown), other):
             return
-        first = self.sort.count() == 0
+        first, self._sorted = not self._sorted, True
         row = self._view(RESULTS)
         held = row.get("sort") if first else self.sort.currentData()
         names = dict(zip(shown, self.fields.names()))
@@ -422,7 +427,7 @@ class ChooserFields:
 
     def _related(self, kind: str) -> Dict[str, Any]:
         """The linked layer, with what the form does not ask: the values counted there, what they are called."""
-        chosen, held = self.related.currentData(), self._row.get("related") or {}
+        chosen, held = self.related.currentData(), (self._view(kind) or self._row).get("related") or {}
         kept = {name: held[name] for name in ("field", "among", "title") if name in held} \
             if held.get("layer_id") == chosen else {}
         return dict(kept, layer=chosen, fields=self.related_fields.values() if kind == RECORD else [],

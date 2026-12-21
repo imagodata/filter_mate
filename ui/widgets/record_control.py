@@ -52,7 +52,8 @@ class ViewSegments(Segments):
     says the widget is the only view of its choice (``set_turns``): beside the other one it would make two alike."""
 
     def __init__(self, control: RowControl) -> None:
-        super().__init__(((RESULTS, _tr("List"), ""),
+        # In the words of the form of a widget (« List · Card », ui/dialogs/module_editor.py), which has them
+        super().__init__(((RESULTS, QCoreApplication.translate("Modules", "List"), ""),
                           (RECORD, QCoreApplication.translate("ReadyDuos", "Card"), "")), control)
         self.setObjectName("frame_row_views")
         self._control = control

@@ -597,15 +597,22 @@ def with_choices(module: Dict[str, Any], rows: Sequence[Dict[str, Any]]) -> Dict
     # them back with the choice. Left as ticked since, Undo of a pass a tick asked for kept the row on the layers it
     # no longer filtered, and the next choice filtered them again (review of 20/12/2026).
     handed = _CHOICE_KEYS + ("targets",)
+    # What the results and the card of a feature each have of their own: the same widget, shown otherwise
+    views = ("kind",) + tuple(dict.fromkeys(name for names in choosers.OWN.values() for name in names))
 
-    def definition(row):
-        return {key: value for key, value in row.items() if key not in handed + _SHOWN_KEYS}
+    def definition(row, turned=False):
+        left = handed + _SHOWN_KEYS + (views if turned else ())
+        return {key: value for key, value in row.items() if key not in left}
 
     earlier = {row.get("id"): row for row in rows if isinstance(row, dict)}
     result = _copy(module)
     for index, row in enumerate(result["rows"]):
         old = earlier.get(row["id"])
-        if old is not None and definition(old) == definition(row):
+        # The results made a card since the step, or a card the results (« List · Card », ``choosers.switched``): the
+        # row takes its choice back all the same, as the view it is now. Told apart as a row edited, a panel that
+        # filters by itself kept every choice of the step undone, while its layers went back (review of 21/12/2026).
+        turned = old is not None and old.get("kind") != row.get("kind") and choosers.same_choice(old, row)
+        if old is not None and definition(old, turned) == definition(row, turned):
             choice = {key: _copy(old[key]) for key in handed if key in old}
             result["rows"][index] = dict({key: value for key, value in row.items() if key not in handed},
                                          **choice)

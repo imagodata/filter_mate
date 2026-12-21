@@ -805,20 +805,28 @@ class ModuleTab(QWidget):
         self._changed(row_id, row)
         self.set_widgets(self.widgets())  # the row as it stands now: turned, or as before where it could not be saved
 
-    def show_turns(self):
+    def show_turns(self, beside=None):
         """« List · Card » on the results and the cards that are the only view of their choice, as the panels stand
-        now (``_turns``). Its host says it again when another panel changed: a card made beside these results."""
-        for row_id, row in self._rows.items():
-            control = self.control(row_id) if row_id in self._views else None
-            if control is not None and hasattr(control, "set_turns"):
-                control.set_turns(self._turns(row))
+        now (``_turns``). Its host says it again when another panel changed: a card made beside these results.
 
-    def _turns(self, row):
+        Args:
+            beside: The rows of the panel it works with, when its host has them at hand; None: asked of
+                ``mate_rows``, once for all its rows and only when one of them is a view (the project is read for it).
+        """
+        views = [(row_id, row) for row_id, row in self._rows.items()
+                 if row_id in self._views and hasattr(self.control(row_id), "set_turns")]
+        if not views:
+            return
+        if beside is None:
+            beside = self.mate_rows() if callable(self.mate_rows) else ()
+        for row_id, row in views:
+            self.control(row_id).set_turns(self._turns(row, beside))
+
+    def _turns(self, row, beside=()):
         """Whether the widget of ``row`` shows « List · Card »: the only view of its choice in this panel and in the
-        one beside it (``mate_rows``). Beside the card of the same choice, the results turned would make two cards."""
+        one beside it (``beside``). Beside the card of the same choice, the results turned would make two cards."""
         if row.get("kind") not in choosers.CARDS:
             return False
-        beside = self.mate_rows() if callable(self.mate_rows) else ()
         return not any(other.get("id") != row.get("id") and choosers.same_choice(row, other)
                        for other in (*self._rows.values(), *beside))
 

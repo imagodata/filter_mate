@@ -10,8 +10,8 @@ All notable changes to FilterMate will be documented in this file.
   the order of the results; the fields, the subtitle and the linked features of the card) is kept in the project
   beside the other one, and the form of the widget finds it too. Nothing is chosen by it, and nothing is filtered.
   Beside the card of the same choice, in the panel or in the other panel of its duo, the results offer nothing: they
-  would make two cards. A version that does not know what is kept beside the row reads the widget as the view it was
-  left as.
+  would make two cards. Undo, Redo and « Reset all » give its choice back to a widget turned since. A version that
+  does not know what is kept beside the row reads the widget as the view it was left as.
 - The agent makes a spatial filter of a panel under its own name. Its tool asked it as « cross », the spatial list of
   5.1.5, read afterwards as a spatial filter. It now asks « spatial », with the same arguments (labels, layers to
   filter, predicates, buffer), and its options take what the form of the widget has: its choice (one feature,

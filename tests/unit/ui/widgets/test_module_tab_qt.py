@@ -2635,3 +2635,30 @@ def test_list_card_is_offered_to_the_only_view_of_a_choice(beside, where, offere
     assert tab.control("m1.w1").views.isHidden() is not offered
     tab.close()
     tab.deleteLater()
+
+
+def test_the_card_of_the_same_layer_by_another_key_is_another_choice():
+    panel = _views_module(("record", "L"))
+    panel["rows"][1]["key"] = "code"
+    tab = _views_tab(panel)
+    assert not tab.control("m1.w1").views.isHidden() and not tab.control("m1.w2").views.isHidden()
+    tab.close()
+    tab.deleteLater()
+
+
+def test_the_panel_beside_is_asked_once_for_all_the_views_and_not_without_one():
+    """Review of 21/12/2026: its host reads the project to answer, and was asked once for each view of the panel."""
+    asked = []
+    tab = tab_module.ModuleTab(model.make_module([], "Empty"), types.SimpleNamespace(set_button_icon=Mock()))
+    tab.mate_rows = lambda: asked.append(1) or []
+    tab.set_module(_views_module(("results", "M"), ("record", "N")))
+    assert len(asked) == 1
+    card = _views_module(("record", "L"))["rows"][1]
+    tab.show_turns([dict(card, id="m2.w1")])  # its host has them at hand: not asked
+    assert len(asked) == 1 and tab.control("m1.w1").views.isHidden() and not tab.control("m1.w2").views.isHidden()
+    plain = model.with_row([model.make_module([], "Figures")], "m1", kinds.get("stat").make(
+        dict(id="m1.w1", kind="stat", layer_id="L", layer_name="Places", title="", field=""), aggregate="count"))[0]
+    tab.set_module(plain)
+    assert len(asked) == 1, "no results, no card: nothing to ask"
+    tab.close()
+    tab.deleteLater()

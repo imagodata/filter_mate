@@ -337,7 +337,36 @@ def test_a_view_turned_is_no_choice_and_two_views_turned_alike_are_one_widget():
     assert not choosers.turned(results, results) and not choosers.turned(None, card)
     assert not choosers.turned(results, dict(card, chosen=[8])), "another feature: a choice"
     assert not choosers.turned(results, dict(card, id="m1.w2")) and not choosers.turned(results, dict(card, key="x"))
+    assert not choosers.turned(results, dict(card, field="kind")), "named by another field: the widget was edited"
     assert model.shows_only(card, dict(card, other_view={})), "what the other view keeps only shows the row"
     assert twins.identity(card) == twins.identity(dict(card, other_view=dict(fields=["kind"])))
     with pytest.raises(choosers.WidgetError):
         choosers.switched(dict(make("record", key="fid"), field=""))
+
+
+def test_a_step_undone_gives_its_choice_back_to_a_widget_turned_since():
+    """Review of 21/12/2026: a turn changed what ``with_choices`` reads as the definition of the row, and a panel
+    that filters by itself kept every choice of the step undone while its layers went back."""
+    def panel(*rows):
+        return dict(model.make_module([], "A"), rows=list(rows))
+    step = a_list(chosen=[], name="")
+    card = choosers.switched(a_list())  # chosen since (7), then made a card
+    back = model.with_choices(panel(card), [step])["rows"][0]
+    assert back["kind"] == "record" and back["chosen"] == [] and "name" not in back
+    assert {name: value for name, value in back.items() if name != "chosen"} == {
+        name: value for name, value in card.items() if name not in ("chosen", "name")}, "the card it is now"
+    assert model.with_choices(panel(a_list()), [choosers.switched(step)])["rows"][0]["chosen"] == []  # the other way
+    # A widget edited since keeps what it holds, turned or not
+    for edited in (dict(card, key="other"), dict(card, layer_id="M"), dict(card, field="kind"),
+                   dict(a_list(), fields=["kind"])):
+        assert model.with_choices(panel(edited), [step])["rows"][0] == edited
+
+
+@pytest.mark.parametrize("sort", [["day"], {"day": 1}, 3, None])
+def test_an_order_that_is_no_name_is_that_of_new_results(sort):
+    """Review of 21/12/2026: a list or a dict there stopped every panel of the project from opening, and what a card
+    keeps of its results (``other_view``) is read from the project as well."""
+    results = stored(dict(make("results", key="fid", fields=["kind", "day"]), sort=sort))
+    assert results["sort"] == ":title"
+    card = stored(dict(make("record", key="fid", fields=["kind"]), other_view=dict(fields=["day"], sort=sort)))
+    assert card["other_view"]["sort"] == ":title" and choosers.switched(card)["sort"] == ":title"

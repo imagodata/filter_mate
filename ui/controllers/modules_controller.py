@@ -391,6 +391,7 @@ class ModulesController(QObject):
         if not self._closed and not self._loading:
             self._driver.set_mates(self._duos.mates())
             self._margin.place()
+            self._show_turns()
 
     def section_opened(self, key):
         if self._closed or self._loading:
@@ -817,8 +818,7 @@ class ModulesController(QObject):
                     self._driver.refresh(key)
             self._rendered[module_id] = model._copy(module)
         sections.set_duos(pairs, explorers, own=own)  # each chip names the other panel, under the titles of now
-        for tab in self._tabs.values():
-            tab.show_turns()  # « List · Card »: not beside the card of the same choice, in the panel of its duo too
+        self._show_turns(modules)
         self._driver.set_mates(self._duos.mates(modules))
         self._margin.place(modules)  # in a duo, in the half that explores: never in both (core/modules/roles.py)
         self._order(modules)
@@ -1282,12 +1282,21 @@ class ModulesController(QObject):
             if host in self._view.showing() and self._dock._fm_sections.is_open(host):
                 self.section_opened(host)
 
-    def _mate_rows(self, module_id):
-        """The rows of the panel that opens with ``module_id`` in a duo; none for a panel on its own. The results of
-        one and the card of the other show one choice: neither offers to be turned into the other."""
-        modules = self.modules()
-        beside = model.mate(modules, module_id)
-        return next((module["rows"] for module in modules if module["id"] == beside), [])
+    def _show_turns(self, modules=None):
+        """« List · Card » on the results and the cards of every panel, as the panels work together now: not beside
+        the card of the same choice, in the panel it works with too. The project is read once for them all."""
+        modules = self.modules() if modules is None else modules
+        for module_id, tab in self._tabs.items():
+            tab.show_turns(self._mate_rows(module_id, modules))
+
+    def _mate_rows(self, module_id, modules=None):
+        """The rows of the panel ``module_id`` works with; none for a panel on its own. The results of one and the
+        card of the other show one choice: neither offers to be turned into the other. The panel it works with is the
+        one a feature chosen in it goes to (``_one_choice``, ``PanelDuos.of``): its mate in a duo, or the panel shown
+        in the other half of the dock when the halves are chosen separately."""
+        modules = self.modules() if modules is None else modules
+        beside = [name for name in self._duos.of(module_id, modules) if name != module_id]
+        return [row for module in modules if module["id"] in beside for row in module["rows"]]
 
     def _row_changed(self, generation, tab, row, ask=True):
         """Save a row its tab changed; for a panel that applies by itself, a choice that changes what it writes asks

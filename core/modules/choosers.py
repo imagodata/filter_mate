@@ -206,6 +206,8 @@ def clean_results(stored: Dict[str, Any], entry: Dict[str, Any]) -> Optional[Dic
     row = _completed(dict(entry, key=key, fields=columns, **_choice(stored)), stored, 0)
     row.pop("subtitle", None)
     sort, lines = stored.get("sort"), stored.get("lines")
+    if not isinstance(sort, str):
+        sort = TITLE  # a list, a dict: no name of a field. Looked up, it stopped every panel of the project opening
     if sort not in row["fields"]:
         sort = {"title": TITLE, "related": RELATED}.get(sort, sort)  # as they were first written
     row["sort"] = sort if sort in row["fields"] or sort == RELATED and row.get("related") else TITLE

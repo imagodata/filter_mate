@@ -1264,22 +1264,46 @@ def test_the_results_above_the_card_of_their_duo_do_not_offer_to_be_turned(duo):
 @pytest.mark.parametrize("direct", [False, True])
 def test_the_results_turned_into_a_card_keep_the_feature_chosen_and_ask_no_pass(duo, direct):
     ctrl = duo.ctrl
-    results = _view(duo, "m1", "results", chosen=[7], name="Seven", lines=8)
     if direct:
-        ctrl.save([dict(module, auto=True) for module in ctrl.modules()])
-        _APP.processEvents()
+        ctrl.set_direct(True)  # « Filter directly » of the dock: the panels apply by themselves
+    results = _view(duo, "m1", "results", chosen=[7], name="Seven", lines=8)
+    assert all(bool(module.get("auto")) is direct for module in ctrl.modules())
     tab = ctrl.tab("m1")
     control = tab.control(results)
     assert type(control).__name__ == "ResultsControl" and not control.views.isHidden()
     applied, ran = _saved(duo, results), list(duo.ran)
+    taken = []
+    ctrl._take_map, ctrl._take_bar = lambda: taken.append("map"), lambda tab: taken.append("bar")
     control.views.button("record").click()
     _APP.processEvents()
     row = _saved(duo, results)
     assert (row["kind"], row["chosen"], row["name"]) == ("record", [7], "Seven")
     assert row["other_view"]["lines"] == 8 and type(tab.control(results)).__name__ == "RecordControl"
-    assert duo.ran == ran and not ctrl._auto.get("m1"), "nothing is chosen: no pass, none waiting"
+    assert duo.ran == ran and "m1" not in ctrl._auto, "nothing is chosen: no pass, none waiting"
+    assert taken == [], "nor is the selection of EXPLORING, or the shared bar, taken for it"
     tab.control(results).views.button("results").click()
     _APP.processEvents()
     back = _saved(duo, results)
     assert {name: back[name] for name in applied} == applied and type(tab.control(results)).__name__ == "ResultsControl"
     assert duo.ran == ran
+
+
+def test_list_card_follows_the_panels_that_work_together_now(duo):
+    """Review of 21/12/2026: the panel beside was the mate the project names, not the one a feature chosen goes to
+    (``PanelDuos.of``); with the halves of the dock chosen separately, they are the two panels that show."""
+    ctrl = duo.ctrl
+    results, card = _view(duo, "m1", "results"), _view(duo, "m2", "record")
+    ctrl.reload()
+    assert ctrl.tab("m1").control(results).views.isHidden()
+    together = ctrl._duos.of
+    ctrl._duos.of = lambda module_id, modules=None, mates=None: [module_id]  # each works alone now
+    ctrl.halves_changed()
+    assert not ctrl.tab("m1").control(results).views.isHidden() and not ctrl.tab("m2").control(card).views.isHidden()
+    read = []
+    modules = ctrl.modules
+    ctrl.modules = lambda: read.append(1) or modules()
+    ctrl._show_turns()
+    assert len(read) == 1, "the project is read once for all the panels"
+    ctrl.modules, ctrl._duos.of = modules, together
+    ctrl.halves_changed()
+    assert ctrl.tab("m1").control(results).views.isHidden() and ctrl.tab("m2").control(card).views.isHidden()
