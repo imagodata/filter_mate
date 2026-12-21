@@ -16890,6 +16890,11 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <translation>Luku</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="289"/>
+        <source>Figures</source>
+        <translation>Luvut</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
         <source>Compared with the whole layer</source>
         <translation>Verrattuna koko tasoon</translation>
@@ -16897,6 +16902,11 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
     <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
         <source>A list</source>
+        <translation>Luettelo</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="295"/>
+        <source>List</source>
         <translation>Luettelo</translation>
     </message>
     <message>

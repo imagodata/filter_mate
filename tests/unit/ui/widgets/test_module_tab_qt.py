@@ -52,17 +52,20 @@ class _FieldPicker(QtWidgets.QComboBox):
     def __init__(self, parent):
         super().__init__(parent)
         self.setEditable(True)
-        self._numeric = False
+        self._numeric = self._ranged = self._dated = False
         self.editTextChanged.connect(lambda text: self.fieldChanged.emit(text, bool(text)))
 
     def setFilters(self, flags):
-        self._numeric = flags == 1
+        # 1: numbers; 4: days; 5: numbers and days, the fields of a range of the catalogue (Numeric | Date)
+        self._numeric, self._dated, self._ranged = flags == 1, flags == 4, flags == 5
 
     def setLayer(self, layer):
         self.clear()
         if layer is not None:
             for field in layer.fields():
-                if not self._numeric or field.isNumeric():
+                days = getattr(field, "type", lambda: 0)() in (14, 16)
+                if ((not self._numeric or field.isNumeric()) and (not self._dated or days)
+                        and (not self._ranged or field.isNumeric() or days)):
                     self.addItem(field.name(), field.name())
 
     def setField(self, value):

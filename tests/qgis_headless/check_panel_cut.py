@@ -349,14 +349,14 @@ def main():
     form = WidgetEditor(project=project, default_layer=vector.id())
     form.show()
     settle(200)
-    names = [form.kind.itemData(n) for n in range(form.kind.count())]
-    item = form.kind.model().item(names.index("cloud_cut"))
+    names = [form.entry.itemData(n) for n in range(form.entry.count())]  # the list shown, not the kinds it holds
+    item = form.entry.model().item(names.index("cloud_cut"))
     check("the form greys the section for a vector layer", not item.isEnabled(), item.isEnabled())
     form.layer.setCurrentIndex(form.layer.findData(cloud.id()))
     settle(200)
     check("and offers it for a cloud", item.isEnabled(), item.isEnabled())
-    form.kind.setCurrentIndex(names.index("cloud_cut"))
-    form.kind.activated.emit(names.index("cloud_cut"))
+    form.entry.setCurrentIndex(names.index("cloud_cut"))
+    form.entry.activated.emit(names.index("cloud_cut"))
     settle(200)
     check("it asks no attribute, and is ready", form.kind.currentData() == "cloud_cut" and not form.field.isVisible()
           and form.is_valid() and form.description()["field"] == "", (form.field.isVisible(), form.is_valid()))

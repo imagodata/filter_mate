@@ -103,6 +103,13 @@ def widget_ux(dock, editor, controller):
     check("a numeric field proposes a numeric range", form.kind.currentData() == "range", form.kind.currentData())
     form.kind.setCurrentIndex(form.kind.findData("values"))
     form.kind.setCurrentIndex(form.kind.findData("range"))
+    # A range is of numbers or of days, as its field says (core/modules/catalogue.py): both are offered, no text
+    check("a range offers the numbers and the dates, and keeps the number it had",
+          form.field.filters() == QgsFieldProxyModel.Numeric | QgsFieldProxyModel.Date
+          and form.field.currentField()[0] == "depth" and form.kind.currentData() == "range",
+          (form.field.currentField(), form.kind.currentData()))
+    form.kind.setCurrentIndex(form.kind.findData("stat"))
+    form.aggregate.setCurrentIndex(form.aggregate.findData("sum"))
     check("numeric widgets offer numeric fields only",
           form.field.filters() == QgsFieldProxyModel.Numeric and form.field.currentField()[0] == "depth",
           form.field.currentField())
