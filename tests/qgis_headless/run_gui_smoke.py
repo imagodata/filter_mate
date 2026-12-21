@@ -522,8 +522,8 @@ def s_ui_profile_check():
     set_ui_profile('normal')
     normal_height = d.minimumHeight()
     set_ui_profile('compact')
-    check('UI_PROFILE setting: compact applied to the dock, splitter collapsible',
-          ui_config.get_profile().name == 'COMPACT' and d.minimumHeight() < normal_height and d.main_splitter.childrenCollapsible(),
+    check('UI_PROFILE setting: compact applied to the dock, no stack folds to nothing',
+          ui_config.get_profile().name == 'COMPACT' and d.minimumHeight() < normal_height and not d.main_splitter.childrenCollapsible(),
           f"{ui_config.get_profile().name} minimum height {normal_height} -> {d.minimumHeight()}")
     set_ui_profile('auto')
     check('UI_PROFILE setting: auto goes back to the profile of the screen',
@@ -2236,15 +2236,12 @@ def s_agent_panel():
     # of EXPLORING held it at 396 px of 905), no cap below (the tool box stopped at 650 px).
     splitter = d.splitter_main
     saved_sizes, total = splitter.sizes(), sum(splitter.sizes())
-    collapsible = splitter.childrenCollapsible()
-    splitter.setChildrenCollapsible(False)  # the compact profile lets a stack collapse to nothing
     splitter.setSizes([0, total])
     QApplication.processEvents()
     smallest_top = splitter.sizes()[0]
     splitter.setSizes([total, 0])
     QApplication.processEvents()
     smallest_bottom = splitter.sizes()[1]
-    splitter.setChildrenCollapsible(collapsible)
     splitter.setSizes(saved_sizes)
     QApplication.processEvents()
     check('splitter: each stack goes down to its minimum', smallest_top <= sections.top.minimumSizeHint().height() + 2
@@ -7416,7 +7413,7 @@ def s_like_handle():
     room = LIKE['room']
     like_note('zones again')
     drag_handle_to(stack_least(0))
-    drag_handle(-10)  # further up: held (a collapsible stack folds only past half of its minimum)
+    drag_handle(-10)  # further up: held
     like_note('handle up')
     grab('like_handle_up')
     drag_handle_to(room - stack_least(1))
