@@ -114,6 +114,7 @@ def test_unfilter_leaves_a_layer_changed_since_as_it_is(runner):
     stored = {"L": {"print": fingerprint("before"), "conditions": [], "spatial": True, "base": USER}}
     report = runner.unfilter(module_with(stored), FakeProject(layer))
     assert report.skipped == {"Layer L": "Changed since, left as is."} and layer.writes == []
+    assert report.applied == {}  # nothing of it is seen there: no longer its own
 
 
 def test_what_a_spatial_list_left_is_taken_out_from_under_what_another_panel_added_since(runner):
@@ -141,7 +142,7 @@ def test_what_a_spatial_list_left_is_taken_out_from_under_what_another_panel_add
     layer.subset, layer.writes = f"({USER}) AND ({other})", []  # its list gone
     assert runner.standing(module_with(stored), project) == set()
     report = runner.unfilter(module_with(stored), project)
-    assert report.skipped == {"Layer L": "Changed since, left as is."} and layer.writes == []
+    assert report.skipped == {"Layer L": "Changed since, left as is."} and layer.writes == [] and report.applied == {}
 
 
 def _spatial(base, held):
@@ -162,6 +163,11 @@ def test_a_base_no_panel_holds_any_more_is_never_put_back_and_said(runner, monke
     monkeypatch.setattr(runner, "read_modules", lambda project=None: [ratings, module_with({})])
     report = runner.unfilter(module_with({"L": _spatial(old, zone)}), FakeProject(layer))
     assert report.error == "" and report.skipped == {"Layer L": "Changed since, left as is."} and layer.writes == []
+    # Its zone still stands there: « Areas » still holds it, its band names it, Unfilter of « Ratings » asks about it
+    # (dropped, the zone stayed no one's: Unfilter of « Ratings » put it back alone). « Reset all » the same.
+    assert report.applied == {"L": _spatial(old, zone)}
+    report = runner.unfilter(module_with({"L": _spatial(old, zone)}), FakeProject(layer), rows=[])
+    assert report.skipped and report.applied == {"L": _spatial(old, zone)} and layer.writes == []
     ratings["applied"] = {"L": {"print": fingerprint(old), "conditions": [old], "base": ""}}
     layer.subset = f'({zone}) AND ("x" = 1)'
     report = runner.unfilter(module_with({"L": _spatial(old, zone)}), FakeProject(layer))
@@ -192,7 +198,7 @@ def test_a_base_the_provider_refuses_leaves_the_layer_as_it_is(runner, monkeypat
         {"id": "m2", "applied": {"L": {"print": fingerprint(park), "conditions": [park], "base": ""}}}])
     report = runner.unfilter(module_with({"L": _spatial(park, zone)}), FakeProject(layer))
     assert report.error == "" and report.skipped == {"Layer L": "Changed since, left as is."}
-    assert layer.subset == f'({zone}) AND ("old" = 0)'
+    assert layer.subset == f'({zone}) AND ("old" = 0)' and report.applied == {"L": _spatial(park, zone)}
 
 
 def test_a_filter_too_long_to_cut_twice_a_second_is_not_read_standing(runner):

@@ -132,6 +132,13 @@ def own_prints(entry: Mapping) -> List[str]:
     return own
 
 
+def holds_own(current: str, entry: Mapping) -> bool:
+    """``current``, the subset of a layer a spatial pass of the panel filtered (``entry``, of its ``applied``), still
+    holds each condition the pass holds there as its own (``own_prints``), whatever was added on it since."""
+    own = own_prints(entry) if entry.get("spatial") else []
+    return bool(own) and _found(current, own) is not None
+
+
 def without_spatial(current: str, entry: Mapping, claimed: Optional[Counter] = None,
                     released: Optional[Counter] = None) -> Optional[str]:
     """``current``, the subset of a layer a spatial pass of the panel filtered (``entry``, of its ``applied``) and that

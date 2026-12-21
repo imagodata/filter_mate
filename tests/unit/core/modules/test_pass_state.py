@@ -151,6 +151,9 @@ def test_a_base_a_spatial_replace_took_off_and_no_panel_holds_any_more_leaves_th
     assert pass_state.without_spatial(current, areas, claims(ratings)) is None
     assert pass_state.unfilter_subset(current, areas) is None
     assert pass_state.starting_point(current, areas, None, claims(ratings)) == (current, (), True)
+    # Left as it is, the zone still stands there: still the filter of « Areas »; not once it went, nor for a list
+    assert pass_state.holds_own(current, areas) and not pass_state.holds_own(NEW, areas)
+    assert not pass_state.holds_own(current, ratings)
     # « Ratings » still holds the old places as its own (it did not filter again): they go back
     ratings = entry(OLD, conditions=[OLD], base="")
     assert pass_state.without_spatial(f"({S}) AND ({ZERO})", areas, claims(ratings)) == f"({OLD}) AND ({ZERO})"

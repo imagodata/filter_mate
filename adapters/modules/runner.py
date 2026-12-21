@@ -13,7 +13,7 @@ except ImportError:  # loaded outside the plugin package (unit tests)
 from ...core.modules import model, raster_filter
 from ...core.modules.apply_plan import settings
 from ...core.modules.cross import fingerprint
-from ...core.modules.pass_state import own_prints, unfilter_subset, without_spatial
+from ...core.modules.pass_state import holds_own, own_prints, unfilter_subset, without_spatial
 from ...core.services.cross_filter_service import get_cross_filter_service
 from ..agent import agent_widgets
 from ..public_api import operations
@@ -344,13 +344,17 @@ def unfilter(module, project=None, rows=None, picks=None, only=None, whole=(), s
                 expression = None if rest == words else rest
             if expression is None:
                 report.skipped[layer.name()] = "Changed since, left as is."
+                if holds_own(current, state):
+                    # What its spatial list left still stands there (a base no one holds any more, a write refused):
+                    # left as it is, it is still the panel's, its band names it and its Unfilter can come again
+                    left[key] = model._copy(state)
                 continue
             write(layer, expression)
         if rows is None:
             record_pass(module, before, layers, left, report, said=said)
         else:
             # The step applies the rows taken back (what Undo of a later pass goes back to), its charts choose nothing
-            operation = record_pass(dict(module, rows=rows), before, layers, {}, report, rows_before=module["rows"],
+            operation = record_pass(dict(module, rows=rows), before, layers, left, report, rows_before=module["rows"],
                                     choices=module["rows"] != rows or bool(picks), said=said)
             if operation is not None:
                 _CHOICES[operation.op_id] = (model._copy(module["rows"]), model._copy(rows), model._copy(picks or {}))
