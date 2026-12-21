@@ -45,6 +45,17 @@ def _typing(widget):
     return isinstance(widget, (QLineEdit, QAbstractSpinBox, QTextEdit, QPlainTextEdit))
 
 
+def _in_form(widget):
+    """Whether ``widget`` is in the form of a widget open in its panel (ui/dialogs/module_editor.py, embedded): Escape
+    there is not a way out of the session either, whatever the control (its kind, its layer and its field are
+    lists)."""
+    while widget is not None:
+        if getattr(widget, "_embedded", None) is True:
+            return True
+        widget = widget.parentWidget()
+    return False
+
+
 def _alive(widget):
     """Whether Qt still has the object behind this name."""
     try:
@@ -3201,9 +3212,10 @@ class LayoutEditor(QObject):
                 # Hidden for good, as Done; floating or docking the dock hides and shows it in one go.
                 QTimer.singleShot(0, self._end_if_hidden)
             elif (kind == QEvent.Type.KeyPress and self.editing and event.key() == Qt.Key.Key_Escape
-                  and not _typing(QApplication.focusWidget())):
+                  and not _typing(QApplication.focusWidget()) and not _in_form(QApplication.focusWidget())):
                 # A key no widget took (a chip of a rail, the pencil): Escape ends the session from anywhere,
-                # except from a text field, which lets it through without using it (final review).
+                # except from a text field, which lets it through without using it (final review), and from the
+                # form of a widget (21/12/2026).
                 self.finish()
                 return True
             return False
@@ -3219,8 +3231,12 @@ class LayoutEditor(QObject):
                 "exploring"):
             host = "exploring"
         if (kind == QEvent.Type.KeyPress and event.key() == Qt.Key.Key_Escape and self.editing
-                and (watched is self.toolbar or (host is not None and self.is_editing(host)))):
-            self.finish()  # Escape from anywhere in the panel, not only from the button of a row
+                and (watched is self.toolbar or (host is not None and self.is_editing(host)))
+                and not _typing(QApplication.focusWidget()) and not _in_form(QApplication.focusWidget())):
+            # Escape from anywhere in the panel, not only from the button of a row; not from a text field, as in the
+            # rest of the dock, nor from the form of a widget: typed in the title of a new widget, or on the list of
+            # its fields, it ended the session and added the widget (21/12/2026)
+            self.finish()
             return True
         if watched is self.toolbar:
             if kind == QEvent.Type.Resize and self._pinned is None and event.size().width() != event.oldSize().width():

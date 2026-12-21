@@ -1037,8 +1037,12 @@ class ModulesController(QObject):
                 if not layout_editor.may_edit() or (layout_editor.editing and not layout_editor.finish(say=True)):
                     raise _Refused()
             module_id = self.create(allow_empty=layout_editor is not None, by_user=True, **description)
-            if layout_editor is not None:
-                layout_editor.begin_panel(model.section_key(module_id))
+            if layout_editor is not None and layout_editor.begin_panel(model.section_key(module_id)):
+                # Its session opens with it: the handle, placed for the panel as it opened and frozen by the
+                # session, left it 48 px under the bar of the session (audit of 21/12/2026)
+                room = getattr(getattr(self._dock, "_fm_sections", None), "room", None)
+                if room is not None:
+                    room.opens_edited()
 
         return self._edit(editor, create, source_id)
 
