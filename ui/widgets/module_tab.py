@@ -146,8 +146,10 @@ class ModuleTab(QWidget):
         self._values = QVBoxLayout(self.values)
         self._values.setContentsMargins(0, 0, 0, 0)
         self._values.setSpacing(6)
-        # What can be done on the map with its choice, in the upper panel of a duo (``PanelActions``)
+        # What can be done on the map with its choice, in an upper panel; in a duo, in the half that explores
+        # (``PanelActions.place``)
         self.actions = ActionMargin(self)
+        self._margin_here = None  # as its place says, until the controller says where the margin of its duo stands
         columns.addWidget(self.actions.room)
         columns.addWidget(self.keys)
         columns.addWidget(self.values, 1)
@@ -362,7 +364,7 @@ class ModuleTab(QWidget):
         self.keys.setVisible(any(not button.isHidden() for button in self.keys.findChildren(
             QPushButton, options=Qt.FindChildOption.FindDirectChildrenOnly)))
         has_rows = bool(editor.positions().get(self.host_id())) if editor is not None else bool(self._rows)
-        self.actions.set_shown(self._module.get("place") == "top" and bool(self._rows) and not editing
+        self.actions.set_shown(self.holds_margin() and bool(self._rows) and not editing
                                and self.keys.isHidden() and not self._rows_elsewhere())
         self._stretch_body()
         self.empty.setVisible(not has_rows)
@@ -381,6 +383,25 @@ class ModuleTab(QWidget):
             self._nothing_shown = not has_rows
             self._stretch_body()
         self._aligner.reset()
+
+    def holds_margin(self):
+        """Whether the margin of buttons stands in this panel, when it has widgets to act for: an upper panel, unless
+        the controller said which half of its duo holds it (``set_margin``)."""
+        return self._module.get("place") == "top" if self._margin_here is None else self._margin_here
+
+    def set_margin(self, here):
+        """The margin of buttons stands in this panel, or in the other half of its duo (``roles.margin``). Its height
+        goes with it: the handle between the two panels is placed again."""
+        changed = bool(here) != self.holds_margin()
+        self._margin_here = bool(here)
+        if changed:
+            self._configure()
+            self.need_changed.emit(False)
+
+    def margin_room(self):
+        """Whether a margin would show in this panel now: it is on screen, its widgets in place (not in the zones of
+        the panels window)."""
+        return self.isVisible() and not self._rows_elsewhere()
 
     def _editing(self):
         editor = getattr(self, "_layout_editor", None)

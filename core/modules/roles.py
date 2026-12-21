@@ -14,6 +14,8 @@ them as before. What changes is what the dock makes of them. A panel that filter
 FILTERING under it, whatever ``duo`` says (``explorers``): FILTERING there was a second filter under the first, and
 the Filter button ran it instead of the widgets of the panel (seen by Simon on 21/12/2026). Such a panel opens alone,
 on the whole height. The link stays written, and holds again once no layer is ticked.
+
+The margin of buttons of a duo stands in one of its halves, the one that explores (``margin``).
 """
 from __future__ import annotations
 
@@ -55,6 +57,13 @@ def chooses(module: Dict[str, Any]) -> bool:
     return any(row.get("kind") in CHOOSING or _spatial(row) and not row.get("targets") for row in _rows(module))
 
 
+def picks(module: Dict[str, Any]) -> bool:
+    """Whether features are chosen in the panel, for the buttons of the margin: a widget of ``CHOOSING``, or a
+    spatial filter, layers ticked or not. Its list of features is where « Choose on the map » writes
+    (``PanelActions._start_of``), and ticking a layer does not move the margin away from it."""
+    return any(row.get("kind") in CHOOSING or _spatial(row) for row in _rows(module))
+
+
 def role(module: Dict[str, Any]) -> str:
     """The role of a panel: ``FILTER`` as soon as it filters by itself, ``EXPLORE`` when it chooses or stands above
     FILTERING by the choice of the user, ``READ`` otherwise."""
@@ -75,3 +84,19 @@ def explorers(modules: Sequence[Dict[str, Any]]) -> List[str]:
     (``model.explorers``) but the ones that filter by themselves."""
     alone = set(own(modules))
     return [name for name in model.explorers(modules) if name not in alone]
+
+
+def margin(upper: Dict[str, Any], lower: Dict[str, Any]) -> str:
+    """The panel of a duo in which the margin of buttons stands: the half that explores, never both.
+
+    The upper one, as before the roles, unless features are chosen in the lower one alone (``picks``): figures or
+    results above the list that chooses. The buttons act for both panels wherever they stand (``PanelActions``).
+
+    Args:
+        upper: The panel of the upper stack.
+        lower: The panel that opens with it.
+
+    Returns:
+        The id of the panel that holds the margin.
+    """
+    return lower["id"] if picks(lower) and not picks(upper) else upper["id"]

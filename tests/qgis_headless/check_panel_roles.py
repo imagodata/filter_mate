@@ -11,7 +11,8 @@ What it holds (core/modules/roles.py, decided on 21/12/2026):
   panel were never filtered);
 - its menu no longer offers FILTERING; the project keeps the link, and the tab of the panel opens it alone;
 - the last layer unticked, FILTERING is back under it, on the layer the panel reads;
-- one control for each rule of the table of the roles, on the panels of the recipe.
+- one control for each rule of the table of the roles, on the panels of the recipe;
+- the margin of buttons of a duo stands in the half that chooses, never in both.
 """
 import faulthandler
 import json
@@ -305,6 +306,36 @@ def main():
           roles.role(kept(figures)) == roles.EXPLORE and shown() == (model.section_key(figures), "filtering"),
           (roles.role(kept(figures)), shown()))
     shot("04_roles.png")
+
+    # --- the margin of buttons of a duo: in the half that chooses, never in both ------------------------------------
+    totals = modules.create("Totals", place="top", widget=dict(kind="stat", layer=layer.id(), aggregate="count",
+                                                                title="Count"))
+    chosen = modules.create("Chosen", widget=dict(kind="values", layer=layer.id(), field="type", title="Types"))
+    modules.set_mate(chosen, totals)
+    settle(600)
+    click(model.section_key(totals))
+    settle(600)
+
+    def margins():
+        return modules.tab(totals).actions.isVisible(), modules.tab(chosen).actions.isVisible()
+
+    check("margin: figures above the list that chooses open together",
+          shown() == (model.section_key(totals), model.section_key(chosen)), shown())
+    check("margin: it stands in the lower panel, the one that chooses, and not in both", margins() == (False, True),
+          margins())
+    shot("05_margin_below.png")
+    view.fold_below()
+    until(lambda: margins() == (True, False), 5)
+    check("margin: the lower panel folded, it stays in view, above", shown() == (model.section_key(totals), None)
+          and margins() == (True, False), (shown(), margins()))
+    click(model.section_key(totals))
+    until(lambda: margins() == (False, True), 5)
+    check("margin: the duo open again, it is back beside the list", margins() == (False, True), (shown(), margins()))
+    modules.save_widget(totals, dict(kind="values", layer=layer.id(), field="type", title="Types"))
+    settle(600)
+    check("margin: the upper panel chooses too, the margin is back above, and not in both",
+          margins() == (True, False), margins())
+    shot("06_margin_above.png")
     check("no exception", not ERRORS, ERRORS[:2])
 
 

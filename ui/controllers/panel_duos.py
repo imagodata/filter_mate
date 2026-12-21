@@ -51,20 +51,21 @@ class DuoActions(QObject):
         view = getattr(self._panels, "_view", None)
         return mates if view is None else view.working(mates)
 
-    def of(self, module_id, modules=None):
-        """``module_id`` and the panel it works with, the upper one first; ``module_id`` alone without one."""
+    def of(self, module_id, modules=None, mates=None):
+        """``module_id`` and the panel it works with, the upper one first; ``module_id`` alone without one.
+        ``mates``: what ``mates(modules)`` said, for a caller that asks for every panel."""
         modules = self._panels.modules() if modules is None else modules
-        mate = self.mates(modules).get(model.section_key(module_id), "")[len("module_"):]
+        mate = (self.mates(modules) if mates is None else mates).get(model.section_key(module_id), "")[len("module_"):]
         if not mate or self._panels.tab(mate) is None:
             return [module_id]
         places = {module["id"]: module["place"] for module in modules}
         return sorted([module_id, mate], key=lambda name: places.get(name) != "top")
 
-    def duo(self, module_id):
+    def duo(self, module_id, modules=None, mates=None):
         """``module_id`` and its mate, while they work together: what the buttons of the margin act on. Two panels
         that only show at the same time keep to their own layers there."""
-        modules = self._panels.modules()
-        names = self.of(module_id, modules)
+        modules = self._panels.modules() if modules is None else modules
+        names = self.of(module_id, modules, mates)
         return names if model.mate(modules, module_id) in names else [module_id]
 
     def acting(self, module_id, modules=None):

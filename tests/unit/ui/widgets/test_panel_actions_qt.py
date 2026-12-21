@@ -11,7 +11,7 @@ from . import test_panel_duo_actions_qt as duos_support
 from .test_module_tab_qt import _APP, PKG, QtCore, QtWidgets, model
 from .test_spatial_row_qt import QTest
 
-real_qt, host, passes, duo = support.real_qt, support.host, support.passes, duos_support.duo
+real_qt, host, passes, duo, apart = support.real_qt, support.host, support.passes, duos_support.duo, duos_support.apart
 pytestmark = pytest.mark.unit
 BUTTONS = ["zoom", "pick", "flash", "follow", "drop", "object", "alike", "zone", "cut", "layer", "more"]
 FEATURES = ("zoom", "pick", "flash", "follow", "zone", "layer")
@@ -225,6 +225,141 @@ def test_only_the_upper_panel_has_the_margin_and_not_while_it_is_edited(duo):
     assert upper.actions.isHidden()
     upper.set_editing(False)
     assert not upper.actions.isHidden()
+
+
+def reads_above(ctrl):
+    """The upper panel of the duo only shows figures now: the lower one alone chooses."""
+    ctrl.save(model.without_row(ctrl.modules(), "m1.w2"))
+    _APP.processEvents()
+    return ctrl.tab("m1"), ctrl.tab("m2")
+
+
+def test_the_margin_of_a_duo_stands_in_the_half_that_explores_and_never_in_both(duo):
+    upper, lower = reads_above(duo.ctrl)
+    assert upper.actions.isHidden() and not lower.actions.isHidden()
+    lower.set_editing(True)
+    assert lower.actions.isHidden() and upper.actions.isHidden()  # not above meanwhile: it would come and go
+    lower.set_editing(False)
+    assert not lower.actions.isHidden()
+    row = dict(duo.ctrl.modules()[1]["rows"][1], id="m1.w9")
+    duo.ctrl.save(model.with_row(duo.ctrl.modules(), "m1", row))  # the upper one chooses again
+    _APP.processEvents()
+    assert not upper.actions.isHidden() and lower.actions.isHidden()
+
+
+def test_a_lower_panel_that_no_longer_opens_with_its_mate_has_no_margin(duo):
+    upper, lower = reads_above(duo.ctrl)
+    duo.ctrl.save(model.with_duo(duo.ctrl.modules(), "m2"))
+    _APP.processEvents()
+    assert lower.actions.isHidden() and not upper.actions.isHidden()  # each as its place says, as before
+
+
+def test_the_buttons_of_the_margin_below_act_for_the_duo_and_choose_in_its_panel(world):
+    upper, lower = reads_above(world.ctrl)
+    lower.isVisible = lambda: True
+    world.actions.refresh()
+    assert upper.actions.isHidden() and not lower.actions.isHidden() and lower.actions.tools() == FEATURES
+    world.actions.act("m2", "pick", True)
+    click_map(world)
+    world.driver.user_selected.emit("L")
+    assert [row["chosen"] for row in kept(world, "m2")] == [[2, 4]] and kept(world, "m1") == []
+
+
+def test_one_choice_on_the_map_for_a_layer_in_a_duo_wherever_its_margin_stands(world):
+    world.actions.act("m1", "pick", True)
+    click_map(world)
+    world.driver.user_selected.emit("L")
+    assert [row["chosen"] for row in kept(world, "m1")] == [[2, 4]]
+    world.actions.act("m1", "pick", False)
+    reads_above(world.ctrl)  # the margin goes below, what was chosen from it above stays there
+    world.actions.act("m2", "pick", True)
+    world.said.selected = [7]
+    click_map(world)
+    world.driver.user_selected.emit("L")
+    assert [row["chosen"] for row in kept(world, "m1")] == [[7]] and kept(world, "m2") == []
+
+
+def test_a_tool_held_from_a_margin_that_leaves_for_the_other_half_goes_with_it(world):
+    world.actions.act("m1", "pick", True)
+    assert world.actions._tool[:2] == ("m1", "pick") and world.tools["actionSelect"].isChecked()
+    _upper, lower = reads_above(world.ctrl)
+    lower.isVisible = lambda: True
+    world.actions.refresh()
+    assert world.actions._tool[:2] == ("m2", "pick") and world.tools["actionSelect"].isChecked()
+    assert lower.actions.buttons["pick"].isChecked()
+    click_map(world)
+    world.driver.user_selected.emit("L")
+    assert [row["chosen"] for row in kept(world, "m2")] == [[2, 4]] and kept(world, "m1") == []
+    row = dict(world.ctrl.modules()[1]["rows"][1], id="m1.w9")
+    world.ctrl.save(model.with_row(world.ctrl.modules(), "m1", row))  # the upper one chooses again: back above
+    assert world.actions._tool[:2] == ("m1", "pick") and world.tools["actionSelect"].isChecked()
+    world.actions.act("m1", "pick", False)
+    assert world.actions._tool is None and world.tools["actionPan"].isChecked()
+
+
+def test_the_lower_half_folded_or_in_the_panels_window_the_margin_stays_in_view_above(world):
+    """Review of 21/12/2026: the duo had no margin left in view once the half that holds it was folded."""
+    upper, lower = reads_above(world.ctrl)
+    upper.isVisible = lower.isVisible = lambda: True
+    world.ctrl.section_opened("module_m2")
+    assert upper.actions.isHidden() and not lower.actions.isHidden()
+    lower.isVisible = lambda: False  # folded
+    world.ctrl.section_opened(None)  # as the dock says it
+    assert not upper.actions.isHidden() and lower.actions.isHidden()
+    lower.isVisible = lambda: True
+    lower._rows_elsewhere = lambda: True  # its widgets are in the zones of the panels window
+    world.actions.refresh()  # as each turn of the status
+    assert not upper.actions.isHidden() and lower.actions.isHidden()
+    lower._rows_elsewhere = lambda: False
+    world.actions.refresh()
+    assert upper.actions.isHidden() and not lower.actions.isHidden()
+
+
+def test_the_buttons_chosen_for_the_margin_follow_it_to_the_other_half(world):
+    """Review of 21/12/2026: chosen above in a project of before, they were read in the panel that holds the margin
+    now, which had none: a button the user had hidden came back."""
+    world.actions._show_own("m1", "follow", False)
+    assert world.ctrl.modules()[0]["margin"] == {"follow": False}
+    upper, lower = reads_above(world.ctrl)
+    lower.isVisible = lambda: True
+    world.actions.refresh()
+    assert "follow" not in lower.actions.tools()
+    menu = world.actions._menu("m2", "zoom", QtCore.QPoint(0, 0))
+    mine = entries(menu.findChild(QtWidgets.QMenu, "menu_module_actions_panel"))
+    assert not mine["action_margin_follow"].isChecked() and mine["action_margin_flash"].isChecked()
+    mine["action_margin_flash"].trigger()  # one button more hidden, from the margin below
+    menu.close()
+    held = {module["id"]: module.get("margin") for module in world.ctrl.modules()}
+    assert held["m2"] == {"follow": False, "flash": False} and held["m1"] is None, "kept with the margin, once"
+    world.actions._show_own("m2", None, False)  # « As for every panel of its layers »
+    world.actions.refresh()
+    assert [module.get("margin") for module in world.ctrl.modules()] == [None, None]
+    assert lower.actions.tools() == FEATURES
+
+
+def test_with_the_halves_chosen_separately_the_margin_is_where_the_panels_that_show_work_together(apart):
+    """The duo m1 and m2 shown together, the margin is in the half that chooses; m2 under another panel, each is as
+    its place says, as before."""
+    ctrl = apart.ctrl
+    ctrl.save(model.without_row(ctrl.modules(), "m1.w2"))  # m1 only shows figures
+    tabs = {name: ctrl.tab(name) for name in ("m1", "m2", "m3")}
+
+    def margins():
+        return {name for name, tab in tabs.items() if not tab.actions.isHidden()}
+    apart.show("module_m1", "module_m2")
+    assert margins() == {"m2", "m3"}  # m3 is not in view: alone above, as its place says
+    apart.show("module_m3", "module_m2")
+    assert margins() == {"m1", "m3"}, "m2 no longer shows with its mate: a lower panel alone has no margin"
+    apart.show("module_m1", "module_m2")
+    assert margins() == {"m2", "m3"}
+
+
+def test_a_tool_held_from_a_margin_that_leaves_for_good_is_put_away(world):
+    world.actions.act("m1", "zone", True)
+    assert world.actions._tool[:2] == ("m1", "zone")
+    modules = model.with_duo(world.ctrl.modules(), "m2")
+    world.ctrl.save(model.changed_module(modules, "m1", place="bottom"))  # a lower panel alone has no margin
+    assert world.actions._tool is None and world.ctrl.tab("m1").actions.isHidden()
 
 
 # --- what its buttons do ------------------------------------------------------------------------------------------
