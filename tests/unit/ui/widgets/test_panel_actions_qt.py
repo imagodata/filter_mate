@@ -174,7 +174,7 @@ def test_the_first_buttons_stand_as_those_of_exploring_with_its_icons_for_zoom_a
     assert [names.AS_EXPLORING[name] for name in first] == list(kinds.TOOLS[kinds.VECTOR][:4])
     for name in names.SAME_AS_EXPLORING + ("flash",):
         assert made.ICONS[name] == rail.icon_name(kinds.VECTOR, names.AS_EXPLORING[name]), name
-    assert made.ICONS["more"] == rail.icon_name(kinds.VECTOR, "more")
+    assert (made.ICONS["zoom"], made.ICONS["follow"], made.ICONS["flash"]) == ("zoom", "track", "identify")
 
 
 def test_more_stands_at_the_foot_of_the_margin_and_asks_for_its_menu(margin):
@@ -189,8 +189,8 @@ def test_more_stands_at_the_foot_of_the_margin_and_asks_for_its_menu(margin):
     actions.menu_asked.connect(lambda name, place: menus.append((name, place)))
     QTest.mouseClick(more, QtCore.Qt.MouseButton.LeftButton)
     assert asked == [] and [name for name, _place in menus] == ["more"]
-    # beside the button, as the menu of More of EXPLORING, not over the buttons above it
-    assert menus[0][1] == more.mapToGlobal(QtCore.QPoint(more.width(), 0))
+    # under the button, where More of EXPLORING opens its own (``CoverageDockExtras._popup``)
+    assert menus[0][1] == more.mapToGlobal(more.rect().bottomLeft())
 
 
 def test_the_margin_stays_in_view_however_far_the_panel_is_scrolled(margin):
@@ -841,7 +841,7 @@ def test_a_duo_of_a_raster_takes_the_pipette_and_the_zone_and_writes_the_pixels_
     zoned.actions.refresh()
     assert tab.actions.tools() == ("zoom", "pick", "flash", "follow", "drop", "object", "zone", "layer")
     # Features and pixels: what is chosen is not features alone, the words are those of the panels
-    assert tab.actions.buttons["zoom"].toolTip() in ("Zoom to what is chosen", "Zoom to what is shown")
+    assert tab.actions.buttons["zoom"].toolTip() == "Zoom to what is chosen"
     assert tab.actions.buttons["follow"].toolTip() == "Follow the choice: the map goes to it each time it changes"
 
 

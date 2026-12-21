@@ -60,9 +60,9 @@ class ActionMargin(QWidget):
             button.setCheckable(name in HELD)
             button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
-            if name == MORE:  # no action on the map: the menu of the margin, opened beside it
+            if name == MORE:  # no action on the map: the menu of the margin, under it as that of More of EXPLORING
                 button.clicked.connect(lambda _checked=False, at=button: self.menu_asked.emit(
-                    MORE, at.mapToGlobal(QPoint(at.width(), 0))))
+                    MORE, at.mapToGlobal(at.rect().bottomLeft())))
             else:
                 button.clicked.connect(lambda checked=False, action=name: self.asked.emit(action, bool(checked)))
             button.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
