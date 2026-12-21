@@ -1056,7 +1056,7 @@ def apart(duo, monkeypatch):
         apart, shown = True, ("", "")
         _sections = types.SimpleNamespace(detached=set(), _is_custom=lambda key: str(key).startswith("module_"))
         working, on = view_module.DuoView.working, True
-        explorer = view_module.DuoView.explorer
+        explorer, _above_filtering = view_module.DuoView.explorer, view_module.DuoView._above_filtering
 
         def _open_keys(self):
             return tuple(key or None for key in self.shown)

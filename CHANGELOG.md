@@ -4,6 +4,63 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- French: the guillemets « » of 110 translations hold a non-breaking space inside, so a line of the dock no longer
+  breaks just after « or just before ». A test keeps it so for the texts to come.
+- The welcome of AGENT without a model is the one of the mockup: « The agent reads your project and builds your
+  dashboards », what it does, and one button, « Try it on this project », with « With a FilterMate Cloud account. »
+  under it; « One analysis and one duo free. » only once FilterMate Cloud says it offers a trial (trial_units of
+  its public document or of the profile, a number above 0) that makes the account usable (no payment to check or
+  being confirmed), and no longer once its request went. Signed out, the button signs in in the browser as the Cloud
+  account page does, the session kept in the QGIS authentication database; signed in, the account is read again and,
+  when it can be used, FilterMate Cloud becomes where the requests go and the agent reads the project and proposes
+  its duos, the card of « + », in any language of QGIS (a Send it again too). After the switch, the settings ask for
+  the consent before the request, unless the settings in use already hold a consent for this address and this
+  model; a consent is never taken from the list of the providers. The provider of before never joins that list,
+  which holds only the providers agreed to: it is put back as it was when the consent is refused or nothing is sent.
+  The request goes only to FilterMate Cloud: another provider chosen in the settings it opened gets it back in the
+  line, to send there. A sign-in or a reading that ends once the click no longer holds sends nothing, nor does a
+  click that no longer holds once the settings and the session are through: another provider set up meanwhile,
+  another project, the dock closed, the settings open, a request sent another way. A click while the account is
+  signed in to or read is the same click; after 30 s in the browser, a click signs in again. A project without a
+  valid vector layer with geometries (said before any sign-in), a request under way, the consent refused: the
+  welcome says so. An account it cannot use yet says why in the words of the account page, with « See the plans »
+  when the offers can be bought, « Cloud account… » for its billing, and « Build a duo by hand » below. Nothing is
+  read from the service before the click. A key of one's own and Ollama stay, behind the link « Other ways to
+  connect… » beside « Set up FilterMate, no model needed »; « Without the agent » closes the welcome: filter,
+  explore, export and build the panels by hand, free, no account. From a dock of 300 px every text wraps: an e-mail
+  address after its punctuation, a long word every 24 characters, never before a combining mark (Thai, Hindi).
+- Enter in the expression of EXPLORING keeps what is typed, with « Filter directly » off too, in every layout of
+  the dock: it emptied the field, and Filter then ran with no expression. Nothing is filtered by Enter there;
+  Filter applies it.
+- The panel above FILTERING is replaced by another one, and FILTERING below stays as it was set: under a panel on
+  another layer it keeps its layers to filter (but that layer), its relation and its distance, each where the new
+  layer has none of its own; what a layer took this way follows FILTERING again at the next change, what is set
+  for it stays. An option turned off under one panel is turned off for the layer that took it, and one turned off
+  for that layer stays off. The layers ticked are read as they are ticked, not as the last Filter left them, and
+  the layer left keeps them. Each layer kept its own options, to be set again at each change of the panel above.
+- A spatial filter saved from its form keeps the place of its layers to filter, and those whose layer is away for
+  now: the form, which lists the layers of the project by name, dropped the ones away, put the others in the order
+  of the names (a pass for nothing in a panel that filters by itself) and listed unticked a layer taken away and
+  added again. A layer to filter the list of the row cannot offer (a table without geometries kept from an older
+  project) is named in the line under it and goes at the next tick: it was filtered without being shown.
+- With several panels above FILTERING, the tab of another one clicked gives FILTERING the layer of that panel at
+  once. FILTERING stayed on the layer of the panel shown before until something was chosen in the new one, and
+  showed the layers to filter of another layer under it.
+- An offer of « + » around a layer (« Amenities and the layers around ») no longer ticks three layers for the
+  user: they tick the layers to filter themselves, in « Layers to filter » of FILTERING under a panel made above
+  it, or in the row of the lower panel of a duo. The offer says « Tick the layers to filter », the
+  note under the forms « FILTERING filters the layers you tick »; the relation and the distance are still set, and
+  the lower panel no longer counts layers it does not filter.
+- The layers a spatial filter of a panel filters are ticked in the panel itself, in a list « Layers to filter »
+  under its choice, as in FILTERING: every vector layer of the project that has geometries is listed, but the
+  source, with the square of the centroids and the menu of FILTERING (« Select All », by kind of geometry). They
+  were chosen behind the pencil only, in the form of the widget. The layers ticked are written when the list
+  closes: one pass of a panel that filters by itself, however many were ticked; Undo and Redo give them back with
+  the choice. A layer taken away and added again is ticked as the filter finds it, by its name. A spatial filter
+  can be kept with no layer ticked (the form no longer asks for one): its row says « Tick the layers to
+  filter. », and it filters nothing, its source neither, until one is; Filter then takes off what it held. The
+  locked line under the list no longer repeats the names of the layers, and the form no longer offers a table
+  without geometries as a layer to filter.
 - In the window of panels the map stands in the middle of the blocks, as in the mockup, in Columns as in Zones: the
   first half of them at its left (a block alone, then the map), the others at its right. Moved by its "⋯" menu,
   Alt+arrows or its title, a block beside the map crosses it and stays on that side, kept with the project until

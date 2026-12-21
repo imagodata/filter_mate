@@ -354,18 +354,21 @@ def test_without_a_model_the_welcome_offers_to_build_a_duo_by_hand_when_the_dock
     assert panel.setup_button.geometry().bottom() <= panel.hand_text.geometry().top()
     assert panel.hand_text.geometry().bottom() <= panel.hand_button.geometry().top()
     assert panel.hand_button.geometry().bottom() <= panel.tour_button.geometry().top()
-    # Nothing is promised of an account or a trial: those are not decided.
-    said = " ".join((panel.hand_text.text(), panel.hand_button.text())).lower()
-    assert not any(word in said for word in ("free", "account", "trial", "offer"))
+    # « Sans l'agent » of the mockup (decided 18/12/2026): by hand, free and without an account; no trial promised.
+    assert panel.hand_title.text() == panel_module._tr("Without the agent") and not panel.hand_title.isHidden()
+    assert panel.hand_text.text() == panel_module._tr("Filter, explore, export and build your panels by hand: free, "
+                                                      "no account.")
+    said = " ".join((panel.hand_title.text(), panel.hand_text.text(), panel.hand_button.text())).lower()
+    assert not any(word in said for word in ("trial", "offer"))
 
 
 def test_with_a_model_the_welcome_keeps_to_the_requests_and_a_dock_without_panels_offers_nothing():
     panel = _panel(Project(), ready=True)
     panel.set_by_hand(True)
-    assert panel.hand_button.isHidden() and panel.hand_text.isHidden()
+    assert panel.hand_button.isHidden() and panel.hand_text.isHidden() and panel.hand_title.isHidden()
     panel.set_ready(False)
     assert not panel.hand_button.isHidden()
     panel.set_by_hand(False)
-    assert panel.hand_button.isHidden() and panel.hand_text.isHidden()
+    assert panel.hand_button.isHidden() and panel.hand_text.isHidden() and panel.hand_title.isHidden()
     panel.set_ready(True, "Test")
     assert panel.hand_button.isHidden()

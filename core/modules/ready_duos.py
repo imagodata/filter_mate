@@ -45,9 +45,10 @@ NEAR_METRES = 50  # the distance an offer by distance starts with, changed in it
 # The distances an offer around a layer filters at, in metres: about twice the distance between its features
 # (``near_metres``), rounded up to one of these, as a person says it.
 STEPS = (50, 100, 150, 200, 300, 500, 1000, 2000, 5000, 10000)
-# The layers around a layer, filtered by the distance and counted under it: the most useful ones, a short duo whose
-# lower panel says what it filters (the review of 18/12/2026: filtering every other layer of the project replaced
-# the filters of the other panels and of FILTERING there, and one layer being edited stopped it)
+# The layers around a layer an offer is made for: the most useful ones. They were filtered by the distance and
+# counted under it (the review of 18/12/2026: filtering every other layer of the project replaced the filters of the
+# other panels and of FILTERING there, and one layer being edited stopped it). Since 20/12/2026 none is ticked for
+# the user (« Celles que je coche »): they only say which layers get an offer, the same ones as before.
 COUNTED = 3
 # The features of a layer at most for the layers around it: the spatial filter below reads every feature it shows
 # at each Filter above, on the main thread (as many as a list to choose from reads, ``MOST_PICKED``)
@@ -65,7 +66,8 @@ CARD, LIST, MEAN, PER = "Card", "Results", "{} (average)", "{} per {}"
 WHY_KEYS, WHY_KEY = "Keys {}", "Key {}"
 WHY_GUESSED, WHY_GUESSES = "Guessed link: {}", "Guessed links: {}"
 WHY_NEAR, WHY_ALONE = "No key: by the distance", "No link with another layer"
-WHY_AROUND = "No key: the other layers within {} m"
+# Decided on 20/12/2026: the invitation alone, without a distance nor a number of layers
+WHY_AROUND = "Tick the layers to filter"
 NAME_ONE, NAME_MANY, NAME_NEAR = "{}", "{}, in {} duos", "{} around what is kept in {}"
 NAME_AROUND = "{} and the layers around"
 CARDS, NEARBY, WITHIN = "{}: cards", "{} nearby", "Within {} m"
@@ -110,11 +112,12 @@ class Duo:
 def native_filter(duo: Duo) -> Optional[Dict[str, Any]]:
     """What FILTERING does in the place of the lower panel of ``duo``, once its upper panel stands above FILTERING:
     ``{"layer", "targets", "predicates", "metres"}``, the layer chosen in above, the layers filtered around what is
-    chosen, by which relations and how far. None when the lower panel does what FILTERING does not: a key followed,
-    or a filter from another layer than the one chosen in above."""
+    chosen (none: those the user ticks in FILTERING, which keeps the ones it has), by which relations and how far.
+    None when the lower panel does what FILTERING does not: a key followed, or a filter from another layer than the
+    one chosen in above."""
     chosen = {widget.get("layer") for widget in duo.above}
     for widget in duo.below:
-        if widget.get("kind") != "spatial" or not widget.get("targets") or chosen != {widget.get("layer")}:
+        if widget.get("kind") != "spatial" or chosen != {widget.get("layer")}:
             continue
         settings = widget.get("settings") or {}
         return dict(layer=widget["layer"], targets=list(widget["targets"]),
@@ -168,8 +171,8 @@ def _parts(widgets: Sequence[Widget], words: Words) -> str:
 
 def explained(duo: Duo) -> Tuple[str, str]:
     """What stands above and below a duo in plain words, for the model to tell the user (English, as the answers of
-    the tools): « the values of Type to click; the names, a click chooses one; the card of the one chosen » and « the 7
-    other layers within 150 m of what is chosen above; how many features of Routes, ATM are left »."""
+    the tools): « the values of Type to click; the names, a click chooses one; the card of the one chosen » and « the
+    layers the user ticks in it, within 150 m of what is chosen above (none is ticked yet) »."""
     return _plainly(duo.above), _plainly(duo.below)
 
 
@@ -181,8 +184,10 @@ def _plainly(widgets: Sequence[Widget]) -> str:
             counted.append(title)
         elif kind == "spatial":
             metres, many = f"{widget['settings']['buffer_value']:g}", len(widget["targets"])
-            parts.append(f"the {many} other layer{'s' * (many > 1)} within {metres} m of what is chosen above"
-                         if widget["title"][:1] == (WITHIN,) else f"{title}: within {metres} m of what is kept")
+            around = (f"the {many} other layer{'s' * (many > 1)} within {metres} m of what is chosen above" if many
+                      else f"the layers the user ticks in it, within {metres} m of what is chosen above (none is "
+                           f"ticked yet)")
+            parts.append(around if widget["title"][:1] == (WITHIN,) else f"{title}: within {metres} m of what is kept")
         else:
             parts.append({"chart": f"a histogram of {title}, a bar clicked chooses its span"
                           if widget.get("shape") == "histogram" else f"the values of {title} to click",
@@ -421,26 +426,31 @@ def _above(layer: _Layer, key: str) -> List[Widget]:
 
 
 def _around(layer: _Layer, others: Sequence[_Layer], key: str) -> Optional[Duo]:
-    """What is chosen in ``layer`` above (``_above``), the ``others`` around it below, as FILTERING does with what
+    """What is chosen in ``layer`` above (``_above``), the layers around it below, as FILTERING does with what
     EXPLORING chooses: a spatial filter from every feature it shows once the choice above is applied (``_every``),
-    Intersect within ``near_metres``, the layer itself left as it is; then how many features each of the others keeps.
+    Intersect within ``near_metres``, the layer itself left as it is.
 
-    The filter of each of the others is kept, AND the distance: what another panel or FILTERING set there stays, and
-    each pass starts again from it (``pass_state.starting_point`` takes back what the last one wrote). When the choice
-    above keeps nothing, the pass below is refused and its panel says so (``panel_pass.KEEPS_NOTHING``): the layers
-    around keep what they held, as after any refused pass, and Undo or Unfilter take them back. Unfilter of the bar of
-    the dock takes back the active layer alone, as everywhere: the layers around keep the distance from the last
-    choice until the duo is unfiltered, or Undo.
+    The layers it filters are those the user ticks, none for them (decided on 20/12/2026, « Celles que je coche »:
+    in the row of the filter, or in FILTERING under the upper panel). The ``others``, the most useful of the layers
+    around, were ticked and counted under it: a duo filtered three layers nobody had chosen. An offer is still made
+    only where there are some.
+
+    The filter of each of the layers ticked is kept, AND the distance: what another panel or FILTERING set there
+    stays, and each pass starts again from it (``pass_state.starting_point`` takes back what the last one wrote).
+    When the choice above keeps nothing, the pass below is refused and its panel says so
+    (``panel_pass.KEEPS_NOTHING``): the layers around keep what they held, as after any refused pass, and Undo or
+    Unfilter take them back. Unfilter of the bar of the dock takes back the active layer alone, as everywhere: the
+    layers around keep the distance from the last choice until the duo is unfiltered, or Undo.
     """
     above = _above(layer, key)
     if not above or not others:
         return None
     metres = _metres(layer)
     around = dict(kind="spatial", layer=layer.id, title=(WITHIN, metres), mode="custom_selection",
-                  expression=_every(layer, key), targets=[other.id for other in others], filter_source=False,
+                  expression=_every(layer, key), targets=[], filter_source=False,
                   settings=dict(geometric_predicates=["Intersect"], buffer_value=float(metres),
                                 other_layers_combine_operator="AND"))
-    return Duo((layer.name,), above, _kept(around, *(_count(other) for other in others)))
+    return Duo((layer.name,), above, _kept(around))
 
 
 def _every(layer: _Layer, key: str) -> str:
@@ -695,7 +705,7 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
     for layer, others in sorted(sources.values(), key=lambda pair: pair[0].useful(current)):
         duo = _around(layer, others, read.keys.get(layer.id, ""))
         if duo is not None:
-            add(AROUND, [duo], (NAME_AROUND, layer.name), (WHY_AROUND, _metres(layer)), [layer.id])
+            add(AROUND, [duo], (NAME_AROUND, layer.name), (WHY_AROUND,), [layer.id])
     if not found:
         alone = [item for item in read.layers.values() if item.id not in used and item.choosable]
         for layer in _in_turn(alone, current, lambda: limit - len(found)):

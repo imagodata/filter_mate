@@ -8373,6 +8373,76 @@ MCP सर्वर चालू करें?</translation>
         <source>Build a duo by hand</source>
         <translation>हाथ से एक जोड़ी बनाएँ</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2336"/>
+        <source>The agent reads your project and builds your dashboards</source>
+        <translation>एजेंट आपका प्रोजेक्ट पढ़ता है और आपके डैशबोर्ड बनाता है</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2337"/>
+        <source>It finds the links between your layers, picks the right widgets and combines buildings, imagery and LiDAR. It also runs processing, looks for plugins and data, and prepares print layouts.</source>
+        <translation>यह आपकी परतों के बीच संबंध खोजता है, सही विजेट चुनता है और इमारतों, इमेजरी और LiDAR को जोड़ता है। यह प्रोसेसिंग भी चलाता है, प्लगइन और डेटा खोजता है और प्रिंट लेआउट तैयार करता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1794"/>
+        <source>Try it on this project</source>
+        <translation>इस प्रोजेक्ट पर आज़माएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1796"/>
+        <source>With your FilterMate Cloud account, the agent reads this project and proposes dashboards for it.</source>
+        <translation>आपके FilterMate Cloud खाते से एजेंट यह प्रोजेक्ट पढ़ता है और इसके लिए डैशबोर्ड सुझाता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1800"/>
+        <source>With a FilterMate Cloud account.</source>
+        <translation>FilterMate Cloud खाते के साथ।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1804"/>
+        <source>One analysis and one duo free.</source>
+        <translation>एक विश्लेषण और एक जोड़ी मुफ़्त।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2402"/>
+        <source>See the plans</source>
+        <translation>प्लान देखें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2403"/>
+        <source>The offers and the billing of your FilterMate Cloud account, in the agent settings</source>
+        <translation>आपके FilterMate Cloud खाते के प्लान और बिलिंग, एजेंट सेटिंग्स में</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
+        <source>Other ways to connect…</source>
+        <translation>कनेक्ट करने के अन्य तरीके…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
+        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
+        <translation>आपकी अपनी API कुंजी, या Ollama के साथ एक स्थानीय मॉडल, एजेंट सेटिंग्स में</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1825"/>
+        <source>A few questions in the thread choose what FilterMate shows and does. Nothing is sent.</source>
+        <translation>बातचीत के कुछ सवाल तय करते हैं कि FilterMate क्या दिखाता और क्या करता है। कुछ भी भेजा नहीं जाता।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1833"/>
+        <source>Without the agent</source>
+        <translation>एजेंट के बिना</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1836"/>
+        <source>Filter, explore, export and build your panels by hand: free, no account.</source>
+        <translation>फ़िल्टर करें, खोजें, निर्यात करें और अपने पैनल हाथ से बनाएँ: मुफ़्त, बिना खाते के।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
+        <source>Read this project and propose the dashboards that fit it</source>
+        <translation>इस प्रोजेक्ट को पढ़ो और उसके लिए उपयुक्त डैशबोर्ड सुझाओ</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
@@ -16477,6 +16547,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>इसकी कोई भी लक्षित परत अब प्रोजेक्ट में नहीं है।</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>फ़िल्टर करने के लिए परतें चिह्नित करें।</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>बदलें</translation>
@@ -21568,6 +21643,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>FILTERING {layers} को {metres} m के भीतर फ़िल्टर करता है</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING आपकी चिह्नित की हुई परतों को फ़िल्टर करता है</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>इस पैनल के लिए FILTERING सेट नहीं हो सका: फ़िल्टर करने के लिए परतें चुनें।</translation>
@@ -21606,6 +21686,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>कोई कुंजी नहीं: {} मी के भीतर की अन्य परतें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>Tick the layers to filter</source>
+        <translation>फ़िल्टर करने के लिए परतें चिह्नित करें</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

@@ -306,6 +306,38 @@ def test_the_chain_closed_on_a_panel_above_filtering_puts_it_in_the_place_of_exp
     assert dock.shown() == (A, "filtering")
 
 
+def test_a_click_that_puts_another_panel_above_filtering_says_it(dock):
+    """Asked on 20/12/2026 (« changing just the panel above, keeping FILTERING below »): FILTERING takes the layer of
+    the panel a click puts above it, at once. Said for a click of the row only, and only when the panel above
+    FILTERING is another one."""
+    dock.view.set_apart(False)
+    dock.sections.set_duos({}, {A, C})
+    dock.sections.refresh_rails()
+    dock.settle()
+    said = []
+    dock.view.on_explorer = said.append
+    dock.open(A)
+    assert dock.shown() == (A, "filtering") and dock.view.explorer() == A and said == [A]
+    dock.open(C)
+    assert dock.shown() == (C, "filtering") and said == [A, C]
+    dock.open(C)
+    assert said == [A, C]  # the open tab clicked again: no other panel above FILTERING
+    # AGENT in front, then the click that brings the panels back: the same panel above FILTERING, and the layer the
+    # user, the legend or the agent gave FILTERING meanwhile stays (third review of 20/12/2026: it was led again)
+    dock.open("agent", "agent")
+    assert dock.view.explorer() == C and said == [A, C]
+    dock.open("exploring")
+    assert dock.view.explorer() == "" and said == [A, C]  # EXPLORING is no panel to say
+    dock.open(C)
+    assert said == [A, C, C]  # EXPLORING stood above FILTERING meanwhile: FILTERING may be on another layer
+    dock.sections.open_section(A)  # opened by other code: no layer moves under the hands of the user
+    dock.settle()
+    assert said == [A, C, C]
+    dock.view.on_explorer = lambda key: 1 / 0  # a reader that fails leaves the click as it is
+    dock.open(C)
+    assert dock.shown() == (C, "filtering")
+
+
 def test_a_duo_the_project_cannot_write_leaves_the_chain_open(dock, linking):
     dock.open(A, D)
     linking.refused.append(True)

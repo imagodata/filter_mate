@@ -8373,6 +8373,76 @@ I-on ang MCP server?</translation>
         <source>Build a duo by hand</source>
         <translation>Bumuo ng duo nang mano-mano</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2336"/>
+        <source>The agent reads your project and builds your dashboards</source>
+        <translation>Binabasa ng agent ang iyong proyekto at binubuo ang iyong mga dashboard</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2337"/>
+        <source>It finds the links between your layers, picks the right widgets and combines buildings, imagery and LiDAR. It also runs processing, looks for plugins and data, and prepares print layouts.</source>
+        <translation>Hinahanap nito ang mga ugnayan ng iyong mga layer, pinipili ang tamang mga widget at pinagsasama ang mga gusali, imahe at LiDAR. Nagpapatakbo rin ito ng pagproseso, naghahanap ng mga plugin at data, at naghahanda ng mga print layout.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1794"/>
+        <source>Try it on this project</source>
+        <translation>Subukan sa proyektong ito</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1796"/>
+        <source>With your FilterMate Cloud account, the agent reads this project and proposes dashboards for it.</source>
+        <translation>Gamit ang iyong FilterMate Cloud account, binabasa ng agent ang proyektong ito at nagmumungkahi ng mga dashboard para rito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1800"/>
+        <source>With a FilterMate Cloud account.</source>
+        <translation>Gamit ang FilterMate Cloud account.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1804"/>
+        <source>One analysis and one duo free.</source>
+        <translation>Libre ang isang pagsusuri at isang duo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2402"/>
+        <source>See the plans</source>
+        <translation>Tingnan ang mga plano</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2403"/>
+        <source>The offers and the billing of your FilterMate Cloud account, in the agent settings</source>
+        <translation>Ang mga plano at billing ng iyong FilterMate Cloud account, sa mga setting ng agent</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
+        <source>Other ways to connect…</source>
+        <translation>Iba pang paraan para kumonekta…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
+        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
+        <translation>Ang sarili mong API key, o isang lokal na modelo gamit ang Ollama, sa mga setting ng agent</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1825"/>
+        <source>A few questions in the thread choose what FilterMate shows and does. Nothing is sent.</source>
+        <translation>Ilang tanong sa thread ang pipili kung ano ang ipinapakita at ginagawa ng FilterMate. Walang ipinapadala.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1833"/>
+        <source>Without the agent</source>
+        <translation>Kung walang agent</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1836"/>
+        <source>Filter, explore, export and build your panels by hand: free, no account.</source>
+        <translation>Mag-filter, mag-explore, mag-export at buuin ang iyong mga panel nang mano-mano: libre, walang account.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
+        <source>Read this project and propose the dashboards that fit it</source>
+        <translation>Basahin mo ang proyektong ito at imungkahi ang mga dashboard na babagay dito</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
@@ -16477,6 +16547,11 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <translation>Wala na sa proyekto ang alinman sa mga target na layer nito.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>Lagyan ng check ang mga layer na ifi-filter.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>palitan</translation>
@@ -21568,6 +21643,11 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
         <translation>Nagfi-filter ang FILTERING ng {layers} sa loob ng {metres} m</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>Nagfi-filter ang FILTERING ng mga layer na nilagyan mo ng check</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>Hindi ma-set ang FILTERING para sa panel na ito: pumili ng mga layer na ifi-filter.</translation>
@@ -21606,6 +21686,11 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>Walang susi: ang ibang layer sa loob ng {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>Tick the layers to filter</source>
+        <translation>Lagyan ng check ang mga layer na ifi-filter</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

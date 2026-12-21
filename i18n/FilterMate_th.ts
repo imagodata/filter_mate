@@ -8373,6 +8373,76 @@ Turn the MCP server on?</source>
         <source>Build a duo by hand</source>
         <translation>สร้างดูโอเองด้วยมือ</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2336"/>
+        <source>The agent reads your project and builds your dashboards</source>
+        <translation>เอเจนต์อ่านโปรเจกต์ของคุณและสร้างแดชบอร์ดให้</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2337"/>
+        <source>It finds the links between your layers, picks the right widgets and combines buildings, imagery and LiDAR. It also runs processing, looks for plugins and data, and prepares print layouts.</source>
+        <translation>ค้นหาความสัมพันธ์ระหว่างเลเยอร์ของคุณ เลือกวิดเจ็ตที่เหมาะสม และผสานอาคาร ภาพถ่าย และ LiDAR นอกจากนี้ยังรันการประมวลผล ค้นหาปลั๊กอินและข้อมูล และเตรียมเค้าโครงการพิมพ์</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1794"/>
+        <source>Try it on this project</source>
+        <translation>ลองใช้กับโปรเจกต์นี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1796"/>
+        <source>With your FilterMate Cloud account, the agent reads this project and proposes dashboards for it.</source>
+        <translation>ด้วยบัญชี FilterMate Cloud เอเจนต์จะอ่านโปรเจกต์นี้และเสนอแดชบอร์ดให้</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1800"/>
+        <source>With a FilterMate Cloud account.</source>
+        <translation>ใช้บัญชี FilterMate Cloud</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1804"/>
+        <source>One analysis and one duo free.</source>
+        <translation>ฟรีการวิเคราะห์ 1 ครั้งและดูโอ 1 ชุด</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2402"/>
+        <source>See the plans</source>
+        <translation>ดูแพ็กเกจ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2403"/>
+        <source>The offers and the billing of your FilterMate Cloud account, in the agent settings</source>
+        <translation>แพ็กเกจและการเรียกเก็บเงินของบัญชี FilterMate Cloud ของคุณ ในการตั้งค่าเอเจนต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
+        <source>Other ways to connect…</source>
+        <translation>วิธีเชื่อมต่ออื่น…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
+        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
+        <translation>คีย์ API ของคุณเอง หรือโมเดลในเครื่องด้วย Ollama ในการตั้งค่าเอเจนต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1825"/>
+        <source>A few questions in the thread choose what FilterMate shows and does. Nothing is sent.</source>
+        <translation>คำถามสองสามข้อในเธรดจะเลือกสิ่งที่ FilterMate แสดงและทำ ไม่มีการส่งข้อมูลใดๆ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1833"/>
+        <source>Without the agent</source>
+        <translation>ไม่ใช้เอเจนต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1836"/>
+        <source>Filter, explore, export and build your panels by hand: free, no account.</source>
+        <translation>กรอง สำรวจ ส่งออก และสร้างแผงด้วยตนเอง: ฟรี ไม่ต้องมีบัญชี</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
+        <source>Read this project and propose the dashboards that fit it</source>
+        <translation>อ่านโปรเจกต์นี้และเสนอแดชบอร์ดที่เหมาะสม</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
@@ -16477,6 +16547,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>ไม่มีเลเยอร์เป้าหมายใดของมันอยู่ในโปรเจกต์อีกต่อไป</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>ติ๊กเลเยอร์ที่จะกรอง</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>แทนที่</translation>
@@ -21568,6 +21643,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>FILTERING กรอง {layers} ภายในระยะ {metres} m</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING กรองชั้นข้อมูลที่ติ๊กไว้</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>ไม่สามารถตั้งค่า FILTERING สำหรับแผงนี้ได้: เลือกเลเยอร์ที่จะกรอง</translation>
@@ -21606,6 +21686,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>ไม่มีคีย์: ชั้นข้อมูลอื่นภายใน {} ม.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>Tick the layers to filter</source>
+        <translation>ติ๊กเลเยอร์ที่จะกรอง</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

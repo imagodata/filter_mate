@@ -8373,6 +8373,76 @@ MCP サーバーをオンにしますか?</translation>
         <source>Build a duo by hand</source>
         <translation>デュオを手動で作成</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2336"/>
+        <source>The agent reads your project and builds your dashboards</source>
+        <translation>エージェントがプロジェクトを読み取り、ダッシュボードを組み立てます</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2337"/>
+        <source>It finds the links between your layers, picks the right widgets and combines buildings, imagery and LiDAR. It also runs processing, looks for plugins and data, and prepares print layouts.</source>
+        <translation>プロジェクト内のレイヤー同士の関係を見つけ、適切なウィジェットを選び、建物・画像・LiDAR を組み合わせます。プロセシングの実行、プラグインやデータの検索、印刷レイアウトの作成も行います。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1794"/>
+        <source>Try it on this project</source>
+        <translation>このプロジェクトで試す</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1796"/>
+        <source>With your FilterMate Cloud account, the agent reads this project and proposes dashboards for it.</source>
+        <translation>FilterMate Cloud アカウントがあれば、エージェントがこのプロジェクトを読み取り、ダッシュボードを提案します。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1800"/>
+        <source>With a FilterMate Cloud account.</source>
+        <translation>FilterMate Cloud アカウントが必要です。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1804"/>
+        <source>One analysis and one duo free.</source>
+        <translation>分析 1 回とデュオ 1 つが無料。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2402"/>
+        <source>See the plans</source>
+        <translation>プランを見る</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2403"/>
+        <source>The offers and the billing of your FilterMate Cloud account, in the agent settings</source>
+        <translation>FilterMate Cloud アカウントのプランと請求は、エージェントの設定にあります</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
+        <source>Other ways to connect…</source>
+        <translation>その他の接続方法…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
+        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
+        <translation>ご自身の API キーや Ollama のローカルモデルは、エージェントの設定で指定します</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1825"/>
+        <source>A few questions in the thread choose what FilterMate shows and does. Nothing is sent.</source>
+        <translation>スレッド内のいくつかの質問で、FilterMate の表示内容と動作を選びます。何も送信されません。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1833"/>
+        <source>Without the agent</source>
+        <translation>エージェントなしで</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1836"/>
+        <source>Filter, explore, export and build your panels by hand: free, no account.</source>
+        <translation>絞り込み、探索、エクスポート、パネルの組み立てを手動で行えます。無料、アカウント不要。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
+        <source>Read this project and propose the dashboards that fit it</source>
+        <translation>このプロジェクトを読み取って、合うダッシュボードを提案して</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
@@ -16477,6 +16547,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <translation>対象レイヤはどれももうプロジェクトにありません。</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>フィルタするレイヤにチェックを入れます。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>置換</translation>
@@ -21568,6 +21643,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>FILTERING は {metres} m 以内の {layers} を絞り込む</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING はチェックを入れたレイヤを絞り込む</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>このパネルの FILTERING を設定できませんでした: フィルタするレイヤを選択してください。</translation>
@@ -21606,6 +21686,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>キーなし：{} m 以内のほかのレイヤ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>Tick the layers to filter</source>
+        <translation>フィルタするレイヤにチェックを入れます</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

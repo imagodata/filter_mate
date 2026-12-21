@@ -121,6 +121,15 @@ def test_an_empty_choice_is_no_step():
     assert count(mode="custom_selection", expression='"name" = \'a\'', key="") == 1
 
 
+def test_a_spatial_filter_with_no_layer_to_filter_is_no_step():
+    """20/12/2026: none ticked in its row, it filters nothing, its source neither."""
+    waiting = _tab(_spatial(chosen=[1], targets=[]))
+    assert steps(waiting, repr, repr) == () and plan(waiting, repr, repr).spatial == ()
+    assert plan(waiting, repr, repr).layers == () and settings(waiting) == settings(_tab())
+    from core.modules.apply_plan import last_spatial
+    assert last_spatial(dict(_tab(), rows=[_spatial(chosen=[1]), _spatial("m1.w3", chosen=[2], targets=[])]))["id"] == "m1.w1"
+
+
 def test_settings_and_steps_agree_on_an_empty_choice():
     empty = _tab(_spatial(mode="custom_selection", expression='"name"'), _spatial(mode="multiple_selection"),
                  _spatial(chosen=[1], key=""))

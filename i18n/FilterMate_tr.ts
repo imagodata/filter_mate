@@ -8373,6 +8373,76 @@ MCP sunucusu açılsın mı?</translation>
         <source>Build a duo by hand</source>
         <translation>Elle bir duo oluştur</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2336"/>
+        <source>The agent reads your project and builds your dashboards</source>
+        <translation>Aracı projenizi okur ve gösterge panellerinizi kurar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2337"/>
+        <source>It finds the links between your layers, picks the right widgets and combines buildings, imagery and LiDAR. It also runs processing, looks for plugins and data, and prepares print layouts.</source>
+        <translation>Katmanlarınız arasındaki bağlantıları bulur, doğru bileşenleri seçer; binaları, görüntüleri ve LiDAR'ı birlikte değerlendirir. Ayrıca işlemleri çalıştırır, eklenti ve veri arar, yazdırma düzenleri hazırlar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1794"/>
+        <source>Try it on this project</source>
+        <translation>Bu projede dene</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1796"/>
+        <source>With your FilterMate Cloud account, the agent reads this project and proposes dashboards for it.</source>
+        <translation>FilterMate Cloud hesabınızla aracı bu projeyi okur ve ona gösterge panelleri önerir.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1800"/>
+        <source>With a FilterMate Cloud account.</source>
+        <translation>FilterMate Cloud hesabıyla.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1804"/>
+        <source>One analysis and one duo free.</source>
+        <translation>Bir analiz ve bir duo ücretsiz.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2402"/>
+        <source>See the plans</source>
+        <translation>Planları gör</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2403"/>
+        <source>The offers and the billing of your FilterMate Cloud account, in the agent settings</source>
+        <translation>FilterMate Cloud hesabınızın planları ve faturalandırması, aracı ayarlarında</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
+        <source>Other ways to connect…</source>
+        <translation>Bağlanmanın diğer yolları…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
+        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
+        <translation>Kendi API anahtarınız ya da Ollama ile yerel bir model, aracı ayarlarında</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1825"/>
+        <source>A few questions in the thread choose what FilterMate shows and does. Nothing is sent.</source>
+        <translation>Konuşmadaki birkaç soru, FilterMate'in neyi göstereceğini ve yapacağını belirler. Hiçbir şey gönderilmez.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1833"/>
+        <source>Without the agent</source>
+        <translation>Aracı olmadan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1836"/>
+        <source>Filter, explore, export and build your panels by hand: free, no account.</source>
+        <translation>Filtreleyin, keşfedin, dışa aktarın ve panellerinizi elle kurun: ücretsiz, hesap gerekmez.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
+        <source>Read this project and propose the dashboards that fit it</source>
+        <translation>Bu projeyi oku ve ona uygun gösterge panellerini öner</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
@@ -16477,6 +16547,11 @@ PostgreSQL tablosunun tanımlı bir PRIMARY KEY içerdiğinden emin olun.</trans
         <translation>Hedef katmanlarından hiçbiri artık projede değil.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1342"/>
+        <source>Tick the layers to filter.</source>
+        <translation>Filtrelenecek katmanları işaretleyin.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>değiştir</translation>
@@ -21568,6 +21643,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>FILTERING, {layers} katmanlarında {metres} m içindekileri filtreler</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="173"/>
+        <source>FILTERING filters the layers you tick</source>
+        <translation>FILTERING, işaretlediğiniz katmanları filtreler</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/ready_duos.py" line="257"/>
         <source>FILTERING could not be set for this panel: choose its layers to filter.</source>
         <translation>FILTERING bu panel için ayarlanamadı: filtrelenecek katmanları seçin.</translation>
@@ -21606,6 +21686,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="40"/>
         <source>No key: the other layers within {} m</source>
         <translation>Anahtar yok: {} m içindeki diğer katmanlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>Tick the layers to filter</source>
+        <translation>Filtrelenecek katmanları işaretleyin</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="43"/>

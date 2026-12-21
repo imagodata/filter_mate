@@ -589,16 +589,21 @@ def with_choices(module: Dict[str, Any], rows: Sequence[Dict[str, Any]]) -> Dict
     Only a row of the same definition: a row added, removed or edited since keeps what it holds, and what only shows
     a row (its title, folded or not) stays as it is now.
     """
+    # The layers to filter of a spatial filter are ticked in its row, outside an editing session too: a step gives
+    # them back with the choice. Left as ticked since, Undo of a pass a tick asked for kept the row on the layers it
+    # no longer filtered, and the next choice filtered them again (review of 20/12/2026).
+    handed = _CHOICE_KEYS + ("targets",)
+
     def definition(row):
-        return {key: value for key, value in row.items() if key not in _CHOICE_KEYS + _SHOWN_KEYS}
+        return {key: value for key, value in row.items() if key not in handed + _SHOWN_KEYS}
 
     earlier = {row.get("id"): row for row in rows if isinstance(row, dict)}
     result = _copy(module)
     for index, row in enumerate(result["rows"]):
         old = earlier.get(row["id"])
         if old is not None and definition(old) == definition(row):
-            choice = {key: _copy(old[key]) for key in _CHOICE_KEYS if key in old}
-            result["rows"][index] = dict({key: value for key, value in row.items() if key not in _CHOICE_KEYS},
+            choice = {key: _copy(old[key]) for key in handed if key in old}
+            result["rows"][index] = dict({key: value for key, value in row.items() if key not in handed},
                                          **choice)
     return result
 

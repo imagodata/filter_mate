@@ -509,24 +509,27 @@ def _met(need: str, facts: Facts) -> bool:
 
 
 def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optional[Mapping[str, int]] = None,
-           loaded: Collection[str] = (), weigh=None) -> Offer:
+           loaded: Collection[str] = (), weigh=None, rules: Collection[str] = ()) -> Offer:
     """What the request ``text`` brings: the tools to offer among those ``held`` back, the skills to join.
 
     ``held``: the names of the tools the conversation holds back (mapped to their ``ToolSpec``, which says whether it only
     reads, for the mode that only answers). ``skills``: the skills that may be joined, each with the characters of its
     instructions (a skill from elsewhere is never among them). ``loaded``: those the conversation has. ``weigh``: the
-    characters a tool adds to a request (``session.tool_weight``), None for no limit on them."""
+    characters a tool adds to a request (``session.tool_weight``), None for no limit on them. ``rules``: the keys of
+    rules the request calls for whatever its words, in any language (« Try it on this project » of the welcome of AGENT
+    asks for ``dashboard_asked``): spoken first, their skill joined even to words that ask for advice."""
     text = text[:MAX_TEXT]
+    asked = [rule for rule in RULES if rule.key in rules]
     words = text.split()
-    if len(words) < MIN_WORDS or text.lstrip().startswith("/"):
+    if not asked and (len(words) < MIN_WORDS or text.lstrip().startswith("/")):
         return Offer()
     clean = plain(text)
     answers_only = facts.posture == RESPOND
     reading = answers_only or _QUESTION.search(clean) is not None
     processing_review = not reading and (facts.posture == PROPOSE or _PROCESSING_REVIEW.search(clean) is not None)
-    spoken: List[Tuple[int, Rule]] = []
+    spoken: List[Tuple[int, Rule]] = [(-1, rule) for rule in asked]
     for rule in RULES:
-        position = _hit(rule, clean, text, facts.section)
+        position = -1 if rule in asked else _hit(rule, clean, text, facts.section)
         if position >= 0:
             spoken.append((position, rule))
     if not spoken:
@@ -578,7 +581,7 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
             if rule.key == "processing_map_review" and not mapped_review:
                 continue
             skill = rule.skill
-            if asking and skill not in ADVISING:
+            if asking and skill not in ADVISING and rule not in asked:
                 continue
             if (not skill or skill in joined or skill in loaded or skill not in skills or len(joined) >= MAX_SKILLS
                     or not _met(rule.needs, facts)):

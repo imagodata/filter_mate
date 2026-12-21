@@ -351,6 +351,22 @@ def main():
         settle(900)
 
     # --- the extent in true metres, whatever the units of the CRS
+    def tick(module_id, row_id, layers):
+        """What the user does in the row of the spatial filter: opens its list « Layers to filter », ticks these
+        layers one after the other, closes it."""
+        listing = modules.tab(module_id).control(row_id).targets
+        listed = listing.model()
+        shown = [listed.item(n).text() for n in range(listed.rowCount())]
+        listing.showPopup()
+        settle(500)
+        for each in layers:
+            box = listing.view().visualRect(listed.index(shown.index(each.name()), 0))
+            QTest.mouseClick(listing.view().viewport(), Qt.MouseButton.LeftButton,
+                             pos=QPoint(box.left() + 8, box.center().y()))
+            settle(200)
+        listing.hidePopup()
+        settle(900)
+
     def copied(name, crs):
         layer = QgsVectorLayer("Point", name, "memory")
         layer.setCrs(crs)
@@ -436,9 +452,9 @@ def main():
     shot("01_plus.png")
     names = [said(card)[:2] for card in page.cards]
     require("one offer: the layers the amenities count are no source of another one", len(page.cards) == 1, names)
-    check("the amenities and the layers around them, at 150 m", names[0][0] == tr(
+    check("the amenities and the layers around them, the layers left to tick", names[0][0] == tr(
         "ReadyDuos", "{} and the layers around").format("Aménités") and names[0][1] == tr(
-        "ReadyDuos", "No key: the other layers within {} m").format(METRES), names[0])
+        "ReadyDuos", "Tick the layers to filter"), names[0])
     check("no offer for the parking", not any(name[0].startswith("Parkings") for name in names), names)
 
     # --- the duo of the amenities
@@ -466,17 +482,26 @@ def main():
     check("the card tells the type and the address, nothing worth nothing", above[2]["fields"] == [
         "amenity", "google_search"], above[2]["fields"])
     spatial = below[0]
-    check("below, the other layers within 150 m of the amenities kept", spatial["kind"] == "spatial"
+    check("below, the layers ticked within 150 m of the amenities kept: none ticked for the user",
+          spatial["kind"] == "spatial"
           and spatial["layer_id"] == amenities.id() and spatial["settings"]["buffer_value"] == METRES
           and spatial["settings"]["geometric_predicates"] == ["Intersect"] and not spatial["filter_source"]
-          and [target["layer_id"] for target in spatial["targets"]] == [tourism.id(), buildings.id(), roads.id()]
+          and spatial["targets"] == []
           and spatial["settings"]["other_layers_combine_operator"] == "AND"
           and spatial["title"] == tr("ReadyDuos", "Within {} m").format(METRES), spatial)
-    counts = [(row["kind"], row["layer_id"]) for row in below[1:]]
-    check("and how many features of each are left", counts == [
-        ("stat", tourism.id()), ("stat", buildings.id()), ("stat", roads.id())], counts)
+    check("and nothing counted of layers it does not filter", below[1:] == [], below[1:])
     check("the duo is open", view.row._current == "module_" + upper, view.row._current)
+    waiting = modules.tab(lower).control(spatial["id"])
+    check("its row lists the layers to filter and says to tick them", waiting.error.isVisible() and bool(
+        waiting.error.text()) and not waiting.targets.checkedItems(), waiting.error.text())
     shot("02_duo.png")
+    # Decided on 20/12/2026 (« Celles que je coche »): the user ticks the layers around
+    tick(lower, spatial["id"], [tourism, buildings, roads])
+    spatial = rows_of(lower)[0]
+    check("the layers ticked in the row are those it filters", {target["layer_id"] for target in spatial["targets"]} == {
+        tourism.id(), buildings.id(), roads.id()} and not modules.tab(lower).control(spatial["id"]).error.isVisible(),
+        spatial["targets"])
+    shot("02b_ticked.png")
 
     # The roads have a filter another panel set: the duo filters within it (AND), and gives it back
     REST = "\"highway\" <> 'path'"
@@ -498,10 +523,6 @@ def main():
         check(f"{kind}: exactly the features of the other layers within 150 m of them, the roads within their "
               "filter", kept == wanted and roads.subsetString().count(REST) == 1,
               dict(kept=kept, wanted=wanted, roads=roads.subsetString()))
-        counted = {row["layer_name"]: modules.tab(lower).control(row["id"]).value.text() for row in below[1:]}
-        check(f"{kind}: the counts below say them", all(
-            counted[name].replace("\u202f", "").replace("\xa0", "").replace(" ", "") == str(kept[name])
-            for name in counted), (counted, kept))
         shot(f"{shots}_filtered_{kind}.png")
     # A line of the results clicked: the card of that café (a choice of the panel above too, taken back after)
     results = control(upper, "results")
@@ -550,12 +571,14 @@ def main():
     check("the buildings filter the others within 150 m too", below[0]["kind"] == "spatial"
           and below[0]["settings"]["buffer_value"] == METRES, below[0])
     shot("07_buildings.png")
+    targets = dict(amenities=amenities, tourism=tourism, roads=roads)
+    lower = model.duos(store.read_modules(project))[upper]
+    tick(lower, below[0]["id"], list(targets.values()))
+    ticked = {target["layer_id"] for target in rows_of(lower)[0]["targets"]}
+    check("no layer ticked for the user there either; those ticked are filtered", below[0]["targets"] == []
+          and ticked == {amenities.id(), tourism.id(), roads.id()}, (below[0]["targets"], ticked))
     click_bar(upper, "church")
     press("filter")
-    targets = dict(amenities=amenities, tourism=tourism, roads=roads)
-    counted = [target["layer_id"] for target in below[0]["targets"]]
-    check("they count the amenities, the places of tourism and the roads",
-          counted == [amenities.id(), tourism.id(), roads.id()], counted)
     wanted = around(DATA["churches"])
     kept = {name: count for name, count in left().items() if name in wanted}
     check("church: the churches only", buildings.featureCount() == len(DATA["churches"]), left())

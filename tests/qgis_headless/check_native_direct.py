@@ -15,7 +15,8 @@ What it holds (Simon, 18/12/2026: « Une seule pour le dock », as the mockup ha
 - unticked, a choice waits for Filter again; a panel made while it is on filters at each choice too;
 - « Centroids instead of outlines » changed after a filter turns Filter on again, and filters nothing by itself;
 - another group chosen (One, Several, Expression) filters nothing; an expression typed filters nothing until Enter,
-  which keeps it in its field, and Enter on the same one again nothing more (the review of 18/12/2026);
+  which keeps it in its field, and Enter on the same one again nothing more (the review of 18/12/2026); unticked,
+  Enter keeps it too and filters nothing, Filter then filters with it (20/12/2026);
 - two features of the same name are two choices: the second one filters too.
 - with « Replace », the list of One still offers every feature after a choice filtered: another one takes its place,
   without Unfilter (the bench of 20/12/2026: it offered only the feature the filter left, and NULL).
@@ -460,6 +461,29 @@ def main():
     check("back to One filters nothing by itself", choice.current() == "single_selection" and stays(count + 1),
           (choice.current(), launched[count:]))
     press(bar["unfilter"])
+
+    # --- unticked: Enter keeps the expression for Filter (Simon, 20/12/2026: « Corriger »; it emptied the field) ---
+    toggle("filtering")
+    require("unticked from FILTERING", store.direct() is False, store.direct())
+    group("custom_selection")
+    count = filters()
+    line = field.findChild(QComboBox).lineEdit()
+    line.clear()
+    QTest.keyClicks(line, "\"nom\" = 'Port'")
+    QTest.keyClick(line, Qt.Key.Key_Return)
+    settle(900)
+    check("unticked, Enter keeps the expression in its field and filters nothing",
+          stays(count) and line.text() == "\"nom\" = 'Port'" and field.expression() == "\"nom\" = 'Port'",
+          (line.text(), field.expression(), launched[count:]))
+    shot("10b_unticked_enter_keeps.png")
+    check("Filter is on for it", until(lambda: bar["filter"].isEnabled(), 5))
+    press(bar["filter"])
+    check("Filter filters with it", until(lambda: names() == ["Port"], 15) and filters() == count + 1,
+          (launched[count:], names()))
+    press(bar["unfilter"])
+    group("single_selection")
+    toggle("filtering")
+    require("ticked again", store.direct() is True, store.direct())
 
     # --- two features of the same name ---------------------------------------------------------------------------
     streets = project.mapLayersByName("Rues")[0]

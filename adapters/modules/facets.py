@@ -626,7 +626,7 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
             that waits for its Filter is read by QGIS as one applied: their duo is not counted either.
         refused: ``refused(row, choice)``: Filter leaves this choice of a chart out (``widget_types.pick_refusal``).
     """
-    from ...core.modules.spatial import chooses
+    from ...core.modules.spatial import acts
     rows: Dict[Key, dict] = {}
     for panel in panels:
         if any(state.get("spatial") for state in panel.applied.values()):
@@ -636,7 +636,7 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
             if kind is None or not row.get("layer_id"):
                 continue
             if kind.role == kinds.SPATIAL:
-                if row.get("on", True) and chooses(row):
+                if row.get("on", True) and acts(row):
                     return None
                 continue
             rows[panel.name, row["id"]] = row
@@ -772,10 +772,10 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
 
 def _zone(row: Mapping[str, Any]) -> bool:
     """Whether a widget filters by a place, and has one to filter by."""
-    from ...core.modules.spatial import chooses
+    from ...core.modules.spatial import acts
     kind = kinds.get(row.get("kind"))
     return bool(kind is not None and kind.role == kinds.SPATIAL and row.get("layer_id") and row.get("on", True)
-                and chooses(row))
+                and acts(row))
 
 
 def _subjects(panels: Sequence[Panel], beside: Sequence[Panel], picks: Mapping[Key, dict],

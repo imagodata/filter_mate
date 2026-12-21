@@ -151,6 +151,8 @@ def scene(real_qt, monkeypatch):  # noqa: F811
     band.setProperty("fm_state", "chosen")
     dock = Dock(vector("Q"))
     native = Native(band, dock)
+    keeper = importlib.import_module(PKG + ".ui.widgets.expression_enter")
+    keeper.keep_typed_on_enter(dock.mFieldExpressionWidget_exploring_custom_selection)  # as the dock: before it
     made = direct.NativeDirect(dock, native)
 
     def fire():
@@ -427,15 +429,18 @@ def test_an_expression_qgis_cannot_read_is_not_filtered(scene):
     assert scene.fire() == []
 
 
-def test_enter_is_the_one_of_the_list_when_it_does_not_filter(scene):
-    """« Filter directly » off, or another group: Enter in the field is what it was."""
+def test_enter_keeps_the_expression_when_it_does_not_filter(scene):
+    """« Filter directly » off, or another group: Enter is left to the field, which keeps the text and filters nothing
+    (ui/widgets/expression_enter.py; Simon, 20/12/2026: « Corriger »). It emptied the field."""
+    field = scene.dock.mFieldExpressionWidget_exploring_custom_selection
     scene.option[0] = False
     expression_group(scene, '"population" > 1000')
-    assert enter(scene) and not scene.made._timer.isActive()
+    assert not enter(scene) and not scene.made._timer.isActive()
+    assert field.kept == ['"population" > 1000'] and scene.dock.field.lineEdit().text() == '"population" > 1000'
     scene.option[0] = True
     scene.dock.current_exploring_groupbox = "single_selection"
-    assert enter(scene) and not scene.made._timer.isActive()
-    assert scene.dock.mFieldExpressionWidget_exploring_custom_selection.kept == [] and not scene.dock.launched
+    assert not enter(scene) and not scene.made._timer.isActive()
+    assert field.kept == ['"population" > 1000'] * 2 and not scene.dock.launched
 
 
 def test_an_expression_waits_for_the_dock_to_take_it(scene):

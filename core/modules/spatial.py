@@ -59,10 +59,77 @@ def chooses(row):
     return bool(row.get("chosen")) and bool(row.get("key"))
 
 
+def acts(row):
+    """Whether a spatial row is a step of the pass: it holds a choice (``chooses``) and a layer to filter is ticked.
+
+    With none ticked it filters nothing, its source neither, and reads as a filter without a choice everywhere a
+    step counts (the plan, the order of two panels, the stages, the figures of a duo): its row says to tick them
+    (decided on 20/12/2026: a duo filters the layers the user ticks, none by default). What is chosen in it stays a
+    choice where the row is read alone (``chooses``): its chip, and the selection on the map of a panel that has
+    filtered nothing else yet. Known limit (review of 20/12/2026): no step, so nothing that changes for the pass;
+    EXPLORING and FILTERING take that choice, and a panel that has already filtered selects it, once a layer is
+    ticked."""
+    return chooses(row) and bool(row.get("targets"))
+
+
+def form_targets(stored, asked, stands_for, source=""):
+    """The targets of a row saved from its form, which lists the layers of the project by name.
+
+    Those the row had keep their place, so that a save that changes none of them writes the same list (a pass for
+    nothing otherwise, in a panel that filters by itself); a target whose layer is away, which no form can list,
+    stays where it is until its layer comes back, as in its row (``SpatialRow._commit_targets``); the layers just
+    ticked come after, in the order of the form. One the row had, whose layer is in the project and is not asked
+    for, was unticked or is none the form offers: it goes. Review of 20/12/2026: saved from the form, the targets
+    away were dropped, and the others were put in the order of the names.
+
+    Args:
+        stored: The targets the row had.
+        asked: The targets the form gives, each a layer of the project.
+        stands_for: ``target -> the id of the layer of the project it stands for now`` (by its id, else by its
+            name), None when its layer is away.
+        source: The id of the source of the row: never a target of itself.
+
+    Returns:
+        ``MAX_TARGETS`` targets at most: beyond, the last ones away go first.
+    """
+    asked = [target for target in asked or () if target.get("layer_id") != source]
+    by_id = {target["layer_id"]: target for target in asked}
+    merged, taken, away = [], set(), set()
+    for target in stored or ():
+        layer_id = stands_for(target)
+        if layer_id is None and target.get("layer_id") not in by_id:
+            if target.get("layer_id") != source and target.get("layer_id") not in away:
+                merged.append((dict(target), True))
+                away.add(target.get("layer_id"))
+            continue
+        layer_id = target.get("layer_id") if layer_id is None else layer_id
+        if layer_id in by_id and layer_id not in taken:
+            merged.append((by_id[layer_id], False))
+            taken.add(layer_id)
+    merged.extend((target, False) for target in asked if target["layer_id"] not in taken)
+    spare = len(merged) - MAX_TARGETS
+    for index in range(len(merged) - 1, -1, -1):
+        if spare <= 0:
+            break
+        if merged[index][1]:
+            del merged[index]
+            spare -= 1
+    return [target for target, _ in merged][:MAX_TARGETS]
+
+
+def ticks_only(old, new):
+    """Whether ``new`` is ``old`` with other layers to filter, ticked in its row, and nothing chosen: what its filter
+    will reach is prepared, no choice is made in its panel."""
+    def rest(row):
+        return {key: value for key, value in row.items() if key != "targets"}
+    return (new.get("kind") == SPATIAL and old.get("targets") != new.get("targets") and rest(old) == rest(new)
+            and not chooses(new))
+
+
 def takes_over(rows):
-    """Whether the panel of ``rows`` has a spatial filter that is on and chooses: its pass takes its targets over, so
+    """Whether the panel of ``rows`` has a spatial filter that is on and acts: its pass takes its targets over, so
     it goes before the pass of the panel it works with, whose conditions are then added to it."""
-    return any(row.get("kind") == "spatial" and row.get("on", True) and chooses(row) for row in rows or ())
+    return any(row.get("kind") == "spatial" and row.get("on", True) and acts(row) for row in rows or ())
 
 
 def make_spatial(entry, *, mode=MULTIPLE, expression="", key="", key_numeric=True, targets=(), settings=None,
@@ -71,7 +138,7 @@ def make_spatial(entry, *, mode=MULTIPLE, expression="", key="", key_numeric=Tru
                targets=list(targets), settings=dict(settings or {}), filter_source=filter_source, by_layer={})
     result = clean_spatial(row, entry)
     if result is None:
-        raise WidgetError("A spatial filter needs a known mode, 1–50 other vector targets, valid predicates, "
+        raise WidgetError("A spatial filter needs a known mode, 50 other vector targets at most, valid predicates, "
                           "operators, buffer (type, 1–100 segments) and a true or false filter_source.")
     return result
 
@@ -120,7 +187,10 @@ def _clean_settings(stored):
 
 
 def _clean_targets(targets, source):
-    if not isinstance(targets, (list, tuple)) or not 1 <= len(targets) <= MAX_TARGETS:
+    """The targets of a spatial filter, each once: ``MAX_TARGETS`` at most, and none while the user has ticked no
+    layer to filter in its row (a duo of « + » starts so, as FILTERING does: decided on 20/12/2026). The row then
+    says to tick them, and is no step of the pass (``acts``)."""
+    if not isinstance(targets, (list, tuple)) or len(targets) > MAX_TARGETS:
         return None
     clean, seen = [], set()
     for target in targets:

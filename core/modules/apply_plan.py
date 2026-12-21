@@ -5,7 +5,7 @@ from typing import Optional, Sequence, Tuple, Union
 
 from . import kinds
 from .cross import fingerprint
-from .spatial import SPATIAL, chooses, takes_over
+from .spatial import SPATIAL, acts, takes_over
 
 
 @dataclass(frozen=True)
@@ -66,7 +66,7 @@ def steps(module, quote_field, quote_value, *, order: Optional[Sequence[str]] = 
         kind = kinds.get(row.get("kind"))
         if kind is None or not row.get("on", True):
             continue
-        if kind.role == kinds.SPATIAL and chooses(row):
+        if kind.role == kinds.SPATIAL and acts(row):
             found.append(SpatialStep(row))
         elif kind.role in kinds.FILTERS and kind.condition is not None:
             quote = quote_value_for_layer(row["layer_id"]) if quote_value_for_layer is not None else quote_value
@@ -157,7 +157,7 @@ def follows(rows, others) -> bool:
         others: The rows of the panel it works with.
     """
     filtered = _filtered(others)
-    return any(row.get("kind") == SPATIAL and row.get("on", True) and chooses(row) and row.get("layer_id") in filtered
+    return any(row.get("kind") == SPATIAL and row.get("on", True) and acts(row) and row.get("layer_id") in filtered
                and not row.get("filter_source", True)
                and not filtered & {target.get("layer_id") for target in row.get("targets") or ()
                                    if isinstance(target, dict)}
