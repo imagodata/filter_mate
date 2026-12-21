@@ -1504,15 +1504,18 @@ def blocks_checks(scope):
     # A layer filtered by two blocks (decided on 20/12/2026): « Ratings » chooses on « sites » too. Once « Sites »
     # filtered it, the band of « Ratings » names « Sites », in grey; its « Unfilter » asks first.
     ratings, sites_band = holder.block_of(pairs[1][0]).band, band
-    cancel, asked = QMessageBox.StandardButton.Cancel, []
+    cancel, asked, clicks = QMessageBox.StandardButton.Cancel, [], [0]
 
-    def answer(text, attempts=50):
-        """The question of « Unfilter » of a block, answered by its button ``text`` (None: Cancel) once it shows."""
+    def answer(text, click, attempts=50):
+        """The question of « Unfilter » of a block, answered by its button ``text`` (None: Cancel) once it shows; not
+        once another « Unfilter » is clicked (``click``): one that asked nothing would answer the next question."""
+        if click != clicks[0]:
+            return
         box = next((widget for widget in QApplication.topLevelWidgets() if isinstance(widget, QMessageBox)
                     and widget.objectName() == "messageBox_panels_window_unfilter" and widget.isVisible()), None)
         if box is None:
             if attempts:
-                QTimer.singleShot(100, lambda: answer(text, attempts - 1))
+                QTimer.singleShot(100, lambda: answer(text, click, attempts - 1))
             return
         asked.append((box.parent() is holder, box.text(), box.informativeText(),
                       sorted(button.text() for button in box.buttons() if button is not box.button(cancel)),
@@ -1522,7 +1525,8 @@ def blocks_checks(scope):
 
     def unfilter(text, band=None):
         """« Unfilter » of the band of « Ratings » (or ``band``), its question answered by ``text``."""
-        QTimer.singleShot(200, lambda: answer(text))
+        clicks[0] += 1
+        QTimer.singleShot(200, lambda click=clicks[0]: answer(text, click))
         (band or ratings)._clear.click()
         settle(800)
         until(done, 30)
@@ -1657,7 +1661,10 @@ def blocks_checks(scope):
     held, kept = sites.subsetString(), shown()
     unfilter(keep.replace("Sites", "Ratings"), areas_band)
     check("« Keep » of « Areas »: the places of before are no one's any more, never put back: the layer is left as it "
-          "is", len(asked) == 7 and sites.subsetString() == held and shown() == kept,
+          "is, still filtered by « Areas »", len(asked) == 7 and asked[-1][1] == said(
+              "“{other}” filters {layers} too.").format(other="Ratings", layers="sites")
+          and sites.subsetString() == held and shown() == kept and sites.id() in next(
+              module for module in modules.modules() if module["id"] == areas)["applied"],
           (asked[6:], shown(), kept, sites.subsetString()[:300]))
     unfilter(said("Remove it too"))
     check("« Remove it too » of « Ratings »: the layer whole again", len(asked) == 8 and until(
