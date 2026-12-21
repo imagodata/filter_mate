@@ -155,8 +155,17 @@ def _empty(value):
 
 def _read_values(layer, index, facts):
     """The distinct values of a field (as the values row of a panel reads them), and its bounds when it is a number;
-    whether its texts are web addresses (``link``), or blobs of keys and values (``blob``: a technical field)."""
-    found = [_plain(value) for value in layer.uniqueValues(index, profile.MAX_ZONE_FEATURES + 3)]
+    whether its texts are web addresses (``link``), or blobs of keys and values (``blob``: a technical field).
+
+    A field of maps or lists (json, hstore, an array) is one of those blobs, its values not read: QGIS hands the
+    distinct values as a Python set, and raises ``SystemError`` for a dict or a list (21/12/2026: ``propose_panels``
+    failed on a project with one such field, and the fields of its layer were told for no widget)."""
+    try:
+        found = layer.uniqueValues(index, profile.MAX_ZONE_FEATURES + 3)
+    except (SystemError, TypeError):
+        facts["blob"] = True
+        return
+    found = [_plain(value) for value in found]
     known = [value for value in found if not _empty(value)]  # "" and blanks are no value, as NULL
     facts.update(distinct=min(len(known), profile.MAX_ZONE_FEATURES), capped=len(known) > profile.MAX_ZONE_FEATURES)
     if len(found) <= profile.MAX_VALUES:

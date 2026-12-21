@@ -16782,6 +16782,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY definert.</translation>
         <translation>Ikke koblet: «{panel}» ville miste sonen sin, som «{mate}» leser.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1640"/>
+        <source>Not moved: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Ikke flyttet: «{panel}» ville miste sonen sin, som «{mate}» leser.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
         <source>{title} (now with “{mate}”)</source>
         <translation>{title} (nå sammen med «{mate}»)</translation>

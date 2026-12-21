@@ -941,6 +941,9 @@ class DockSections(QObject):
                 modules.move(key[len("module_"):], stack)
             except ValueError as exc:
                 logger.warning("Section not moved: %s", exc)
+                tab = modules.tab(key[len("module_"):])
+                if tab is not None:  # said where the panel says its errors, as from its menu
+                    tab.set_status(str(exc), error=True)
                 return
         self.on_dropped(key, index)
         rail = self.top_rail if key in TOP_KEYS else self.bottom_rail

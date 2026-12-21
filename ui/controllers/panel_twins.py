@@ -81,6 +81,7 @@ class PanelTwins(QObject):
         self._editor: Any = None
         self._seen = None  # the project of the panels read last (``ModulesController._generation``)
         self._closed = False
+        self._passes: Dict[str, Any] = {}  # panel kept -> the last merge whose pass waits for its line
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(0)
@@ -259,7 +260,8 @@ class PanelTwins(QObject):
     def merge(self, kept: str, gone: str) -> str:
         """``gone`` merged into ``kept``, two panels of one title in one stack, their duos with them when their mates
         are twins too (``twins.proposal``). The filter of a panel gone is taken off its layers first; a panel kept that
-        applies by itself applies it again. The panel kept opens and says what was done, with Undo.
+        applies by itself applies it again, once Undo is no longer offered. The panel kept opens and says what was
+        done, with Undo.
 
         Returns:
             "" when it is done; else why not, in the words of the user.
@@ -296,9 +298,15 @@ class PanelTwins(QObject):
             return " ".join(text for text in (str(exc), said) if text)
         saved = panels.modules()
         self._refused = None
-        self._apply_again(saved, offer)
         self._open(offer.kept)
-        self._offer_undo(offer, before, saved, layers, words, apart)
+        apply, line = self._apply_again(offer), None  # asked first: this line takes the place of one of before
+        try:
+            line = self._offer_undo(offer, before, saved, layers, words, apart)
+        finally:
+            if line is None:
+                apply()
+            else:
+                line.gone.connect(apply)
         self._refresh()
         return ""
 
@@ -412,17 +420,48 @@ class PanelTwins(QObject):
         return all(project.mapLayer(key) is not None and left.same_state(runner.snapshot(project.mapLayer(key)))
                    for key, (_snapshot, left) in layers.items())
 
-    def _apply_again(self, saved, offer: twins.Proposal) -> None:
-        """A panel kept that applies by itself applies what came with the merge, as after a split
-        (``ModulesController.split``): the filter taken off the layers of the panel gone comes back."""
-        panels, kept = self._panels, {name for name, _gone in offer.merges}
-        waiting = [module["id"] for module in saved if module["id"] in kept and module.get("auto")
-                   and "applied_settings" in module and module["applied_settings"] != settings(module)]
-        for module_id in waiting:
-            panels._tries.pop(module_id, None)
-            panels._auto[module_id] = None
-        if waiting:
-            panels._auto_timer.start(APPLY_DELAY_MS)
+    def _apply_again(self, offer: twins.Proposal) -> Any:
+        """What makes a panel kept that applies by itself apply what came with the merge, as after a split
+        (``ModulesController.split``): the filter taken off the layers of the panel gone comes back.
+
+        To call once the line that offers Undo is gone, not before: its pass stamps the panel and filters the layers,
+        and Undo, which takes back nothing changed since the merge, then answered « Nothing to undo: these panels
+        changed since » for the rest of its eight seconds (audit of 21/12/2026). Undone, there is nothing left to
+        apply.
+
+        The last merge of a panel asks for it: the line of a second one takes the place of the first, which goes,
+        and the pass waits for the second. In the layout session of the panel no pass starts
+        (``ModulesController._auto_apply``): it waits for its end, as those of a split."""
+        panels, kept, generation = self._panels, {name for name, _gone in offer.merges}, self._panels._generation
+        asked = object()
+        for name in kept:
+            self._passes[name] = asked
+
+        def apply() -> None:
+            try:
+                mine = {name for name in kept if self._passes.get(name) is asked}
+                for name in mine:
+                    del self._passes[name]
+                if self._closed or panels._closed or panels._loading or generation != panels._generation:
+                    return
+                waiting = [module for module in panels.modules() if module["id"] in mine and module.get("auto")
+                           and "applied_settings" in module and module["applied_settings"] != settings(module)]
+                queued = False
+                for module in waiting:
+                    module_id = module["id"]
+                    hosts = {model.section_key(module_id)} | {
+                        panels._widget_host(module_id, row["id"]) for row in module["rows"]}
+                    if any(panels._panel_editing(host) for host in hosts):
+                        panels._deferred[module_id] = (module_id,)
+                        continue
+                    panels._tries.pop(module_id, None)
+                    panels._auto[module_id] = None
+                    queued = True
+                if queued:
+                    panels._auto_timer.start(APPLY_DELAY_MS)
+            except RuntimeError:  # the dock went with the line
+                pass
+        return apply
 
     def _open(self, module_id: str) -> None:
         panels, key = self._panels, model.section_key(module_id)
@@ -484,10 +523,12 @@ class PanelTwins(QObject):
             pass
         return tab
 
-    def _offer_undo(self, offer, before, after, layers, text: str, apart=frozenset()) -> None:
+    def _offer_undo(self, offer, before, after, layers, text: str, apart=frozenset()) -> Any:
+        """The line that says the merge and offers its Undo, None when the panel kept shows nowhere."""
         host = self._host(offer.kept)
-        if host is not None:
-            offer_undo(host, text, self.undo_of(offer, before, after, layers, apart))
+        if host is None:
+            return None
+        return offer_undo(host, text, self.undo_of(offer, before, after, layers, apart))
 
     # --- the menu of a panel ------------------------------------------------------------------------------------
 

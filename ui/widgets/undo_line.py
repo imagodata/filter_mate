@@ -18,14 +18,15 @@ The line stands at the bottom of what shows of the host: a page that scrolls in 
 area, over the foot of a panel (``PanelFooter``) when that one shows, and right of its margin of actions
 (``ActionMargin``), whose buttons float over the panel and stay in sight. It goes after ``seconds`` (the time stops
 while the mouse is over it), by its cross, once used, and when its host closes, or stays hidden (a dock laid out again
-hides and shows its pages: that keeps the line). ``dismiss_undo(host)`` takes it away earlier.
+hides and shows its pages: that keeps the line). ``dismiss_undo(host)`` takes it away earlier. ``line.gone`` says it
+went: what would change what ``undo`` puts back waits for it (the pass of two panels merged that filter directly).
 """
 from __future__ import annotations
 
 import logging
 from typing import Any, Callable, Optional
 
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtWidgets import QAbstractScrollArea, QFrame, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QWidget
 
 from .panel_footer import FOOTER_NAME
@@ -64,6 +65,8 @@ def _viewport_of(host: Any) -> Any:
 
 class UndoLine(QFrame):
     """What was done, « Undo » and a cross, over the bottom of ``host``."""
+
+    gone = pyqtSignal()  # it offers nothing any more: used, closed, its time over, its host hidden for good
 
     def __init__(self, host: Any, text: str, undo: Callable[[], Optional[str]], seconds: float = SECONDS) -> None:
         super().__init__(host)
@@ -157,6 +160,8 @@ class UndoLine(QFrame):
         try:
             self.hide()
             self.deleteLater()
+            if host is not None:  # once: what waited for it goes on
+                self.gone.emit()
         except RuntimeError:  # deleted with its host
             pass
 
