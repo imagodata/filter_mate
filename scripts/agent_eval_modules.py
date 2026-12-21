@@ -6,7 +6,7 @@ explicitly: sample values alone cannot prove that a field uniquely identifies ev
 """
 
 from agent.tool_executor import ToolFailure
-from modules import duos, kinds, model, split
+from modules import duos, kinds, model, roles, split
 from modules.errors import WidgetError
 
 
@@ -14,7 +14,6 @@ class SimulatedPanels:
     def __init__(self, project, setup):
         self.project = project
         self.modules = []
-        self.defaulted = set()  # the panels made above FILTERING by default: ``ModuleTools.turn["defaulted"]``
         for panel in setup.get("modules", []):
             self.modules = model.with_module(self.modules, panel)
 
@@ -85,7 +84,8 @@ class SimulatedPanels:
         return descriptor.make(base, **options)
 
     def summary(self):
-        mates = {**duos.both_ways(model.duos(self.modules)), **dict.fromkeys(model.explorers(self.modules), duos.FILTERING)}
+        # As adapters/agent/modules_tools.py: a panel that filters by itself opens alone (core/modules/roles.py)
+        mates = {**duos.both_ways(model.duos(self.modules)), **dict.fromkeys(roles.explorers(self.modules), duos.FILTERING)}
         return [dict(id=panel["id"], title=panel["title"], place=panel["place"], layout=panel.get("layout", "rows"),
                      auto=panel.get("auto") is True, **({"duo": mates[panel["id"]]} if panel["id"] in mates else {}),
                      rows=[dict({key: row.get(key, True if key == "on" else "")
@@ -115,13 +115,16 @@ class SimulatedPanels:
             self.modules = model.with_module(self.modules, panel)
             if above or beside:
                 self.modules = model.with_duo(self.modules, panel["id"], beside or duos.FILTERING)
-            if above:
-                self.defaulted.add(panel["id"])
             module_id = panel["id"]
         elif name == "set_module":
             module_id = self._panel(args["module_id"])["id"]
-            self.modules = model.changed_module(self.modules, module_id,
-                                                **{key: value for key, value in args.items() if key != "module_id"})
+            self.modules = model.changed_module(self.modules, module_id, **{
+                key: value for key, value in args.items() if key not in ("module_id", "duo")})
+            if "duo" in args:  # as ModuleTools: the panel it opens with, FILTERING, or "" for none
+                beside = str(args["duo"] or "").strip()
+                if beside:
+                    beside = duos.FILTERING if beside.casefold() == duos.FILTERING else self._panel(beside)["id"]
+                self.modules = model.with_duo(self.modules, module_id, beside)
         elif name == "remove_module":
             panel = self._panel(args["module_id"])
             if panel.get("applied"):
@@ -139,13 +142,9 @@ class SimulatedPanels:
                 modules = model.with_duo(model.with_module(modules, panel), panel["id"], duos.FILTERING)
             row = self._row(args, panel)
             module_id, made = panel["id"], row["id"]
-            modules = model.with_row(modules, module_id, row, args.get("position"))
-            # A widget that filters other layers by itself: its panel, above FILTERING by default, goes back on its own
-            if row.get("targets") and module_id in model.explorers(modules) and (
-                    not reference or module_id in self.defaulted):
-                modules = model.changed_module(modules, module_id, place="bottom")
-                self.defaulted.discard(module_id)
-            self.modules = modules
+            # A widget that filters other layers by itself: its panel stays where it stands and opens on its own
+            # (``summary``); it was moved to the bottom until 21/12/2026
+            self.modules = model.with_row(modules, module_id, row, args.get("position"))
         elif name == "remove_widget":
             row_id = args["widget_id"]
             if "." not in row_id:

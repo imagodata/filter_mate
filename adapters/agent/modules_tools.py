@@ -4,7 +4,7 @@ import logging
 from ...core.agent.tool_executor import ToolFailure
 from ...core.modules.clicked_object import ENGINES
 from ...core.modules.similar_objects import LEAST, MOST, NEAR
-from ...core.modules import duos, icons, kinds, model, profile, split, twins
+from ...core.modules import duos, icons, kinds, model, profile, roles, split, twins
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
 from ...core.modules.ready_duos import ABOVE, DUO, FORMS, SINGLE, explained, there
@@ -22,7 +22,9 @@ WIDGET_PLACE = {"open": "Added to the custom panel open, {title} ({id}).",
                        "selects, FILTERING below filters from it. For a panel on its own, make it with create_module "
                        "and place.",
                 "alone": "Added to a new custom panel, {title} ({id}), on its own at the bottom ({reason}): a choice "
-                         "selects on the map, Filter filters."}
+                         "selects on the map, Filter filters.",
+                "own": "Added to a new custom panel, {title} ({id}), which opens on its own, without FILTERING "
+                       "under it: this widget filters its targets by itself, and the Filter button runs it."}
 # What create_module says of a panel it made above FILTERING because neither place nor duo was given, and of the
 # panel it made alone instead when that was refused.
 ABOVE_FILTERING = ("Above FILTERING (the default): what is chosen selects, FILTERING below filters from it. For a "
@@ -32,16 +34,15 @@ NOT_ABOVE = "it could not be made above FILTERING: {reason}"
 # Where no panel stands above FILTERING (``ModulesController._has_filtering``): a panel linked to it would filter by
 # itself there, under an answer that says FILTERING filters (review of 21/12/2026).
 NO_FILTERING = "FILTERING is turned off, or this dock lists its sections without the row of tabs"
-# A widget that names the layers it filters (targets) filters them by itself, which a panel does only on its own:
-# above FILTERING the bar runs FILTERING from what is chosen, never the targets of a widget (review of 21/12/2026).
-# A panel this request made there by default goes back on its own; one put there on purpose stays, and is told.
-OWN_FILTER = "this widget filters its targets by itself, which a panel above FILTERING does not run"
-OWN_FILTER_MOVED = ("The panel {title} ({id}) is on its own at the bottom now, no longer above FILTERING: this widget "
-                    "filters its targets by itself, and above FILTERING the Filter button runs FILTERING, not the "
-                    "widgets.")
-OWN_FILTER_ABOVE = ("The panel {title} ({id}) stands above FILTERING: the Filter button runs FILTERING there from "
-                    "what is chosen, not the targets of this widget. For this widget to filter its targets by itself, "
-                    "call set_module with place bottom.")
+# A widget that names the layers it filters (targets) filters them by itself: its panel opens on its own from then
+# on, where it stands, though it was made or put above FILTERING (core/modules/roles.py, decided on 21/12/2026). Until
+# then FILTERING stayed under it with the Filter button, which never ran the targets of a widget: a panel made there
+# by default was moved to the bottom, where it had no margin of buttons, and one put there on purpose was only told.
+OWN_FILTER = ("The panel {title} ({id}) opens on its own from now on, without FILTERING under it: this widget filters "
+              "its targets by itself, and the Filter button runs the widgets of the panel.")
+# set_module asked to put such a panel with FILTERING: the link is written, and waits.
+OWN_FILTER_KEPT = ("The panel {title} ({id}) filters its targets by itself: it opens on its own, and FILTERING comes "
+                   "under it only once none of its widgets has a target.")
 # create_widget without module, where it cannot go: the panels full, or the panel it would go to.
 WIDGET_PANELS_FULL = ("There are already {count} panels and no custom panel is open: name one with module ({panels}), "
                       "or remove a panel first.")
@@ -156,7 +157,8 @@ def offer_layers(offer):
 def summary(modules, share_values=True, direct=None):
     """What the agent is told of the panels. ``direct``: « Filter directly » of the dock, what each panel does (its own
     ``auto`` otherwise)."""
-    mates = {**duos.both_ways(model.duos(modules)), **dict.fromkeys(model.explorers(modules), duos.FILTERING)}
+    # A panel that filters by itself opens alone, whatever link the project keeps for it (core/modules/roles.py)
+    mates = {**duos.both_ways(model.duos(modules)), **dict.fromkeys(roles.explorers(modules), duos.FILTERING)}
     return [dict(id=tab["id"], title=tab["title"], place=tab["place"], layout=model.layout_of(tab),
                  auto=(tab.get("auto") if direct is None else direct) is True,
                  **({"duo": mates[tab["id"]]} if tab["id"] in mates else {}), rows=[
@@ -184,7 +186,7 @@ class ModuleTools:
         FILTERING that reads that layer only (FILTERING takes its source from such a panel; one that reads several
         waits for the choice that says which, ``ModulesController.source_follows``); "" otherwise."""
         told = self.turn.get("filtering_told", ())
-        if module_id not in model.explorers(modules) or module_id in told:
+        if module_id not in roles.explorers(modules) or module_id in told:
             return ""
         read = {item.get("layer_id") for tab in modules if tab["id"] == module_id
                 for item in model.widget_rows(tab["rows"]) if item.get("layer_id")}
@@ -217,8 +219,7 @@ class ModuleTools:
 
     def _above_filtering(self, modules, title, icon=model.DEFAULT_ICON, layout=model.DEFAULT_LAYOUT):
         """A new panel in the place of EXPLORING, above FILTERING (``duos.FILTERING``): the form the agent makes by
-        default, remembered for the request (``turn["defaulted"]``: the first widget that filters by itself takes it
-        back out). Where no panel stands above FILTERING, or that is refused, it is the panel as it was made before,
+        default. Where no panel stands above FILTERING, or that is refused, it is the panel as it was made before,
         alone at the bottom: the default never fails a call that succeeded.
 
         Returns:
@@ -229,9 +230,7 @@ class ModuleTools:
             tab = model.make_module(modules, title, "top", icon, layout)
             tab["applied_settings"] = settings(tab)  # nothing applied yet, as a panel made in the dock
             try:
-                made = model.with_duo(model.with_module(modules, tab), tab["id"], duos.FILTERING)
-                self.turn["defaulted"] = [*self.turn.get("defaulted", ()), tab["id"]]
-                return made, tab, ""
+                return model.with_duo(model.with_module(modules, tab), tab["id"], duos.FILTERING), tab, ""
             except (model.ModuleError, ValueError) as exc:
                 refused = str(exc).rstrip(".")
         tab = model.make_module(modules, title, "bottom", icon, layout)
@@ -495,6 +494,9 @@ class ModuleTools:
                 if "duo" in arguments:
                     beside = self._mate(modules, arguments["duo"]) if arguments["duo"] else ""
                     modules = model.with_duo(modules, module_id, beside)
+                    panel = next(tab for tab in modules if tab["id"] == module_id)
+                    if beside == duos.FILTERING and roles.filters(panel):
+                        note = OWN_FILTER_KEPT.format(title=panel["title"], id=module_id)
             elif name == "remove_module":
                 self._release(next(tab for tab in modules if tab["id"] == module_id))
                 modules = model.without_module(modules, module_id)
@@ -507,18 +509,16 @@ class ModuleTools:
                        if key not in ("module", "position", "options", "worth")}})
                 if new_panel:
                     modules = model.changed_module(modules, module_id, title=row.get("layer_name") or "panel")
+                opened = module_id in roles.explorers(modules)  # with FILTERING under it, before this widget
                 modules = model.with_row(modules, module_id, row, arguments.get("position"))
                 made = row["id"]
-                if row.get("targets") and module_id in model.explorers(modules):
-                    if module_id in self.turn.get("defaulted", ()):
-                        modules = model.changed_module(modules, module_id, place="bottom")  # which leaves FILTERING
-                        self.turn["defaulted"] = [name for name in self.turn["defaulted"] if name != module_id]
-                        if new_panel:
-                            place, reason = "alone", OWN_FILTER
-                        else:
-                            note = OWN_FILTER_MOVED
+                if opened and module_id not in roles.explorers(modules):
+                    # Its first widget that filters other layers by itself: the panel stays where it stands, with
+                    # its margin of buttons, and opens on its own (said once)
+                    if new_panel:
+                        place = "own"
                     else:
-                        note = OWN_FILTER_ABOVE
+                        note = OWN_FILTER
                 from ..modules.project_profile import widget_note
                 flaw = widget_note(row)
             elif name == "remove_widget":

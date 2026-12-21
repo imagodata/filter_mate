@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The agent leaves a panel that filters by itself where it stands. When it added a widget that filters other layers
+  to a panel above FILTERING, the panel was sent to the lower stack. It now stays above and opens on its own, as
+  when the user ticks the layers, and the agent is told so; the link to FILTERING it asks for such a panel is kept
+  and holds once no layer is ticked.
 - A panel that filters other layers by itself no longer opens with FILTERING under it. Above FILTERING, a panel whose
   spatial filter had layers ticked showed two filters one under the other, and the Filter button ran FILTERING: the
   layers ticked in the panel were never filtered. Such a panel now opens alone, on the whole height, with its margin of
