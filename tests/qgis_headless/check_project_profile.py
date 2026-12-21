@@ -4,7 +4,8 @@
 
 A small fibre project in memory: three levels of nested zones, connection points (in another CRS), cables,
 buildings and a table. The profile reads it within its budget, proposes zones, a shared field and an exploration,
-and leaves the project as it was: no selection, no filter, no entry, not modified.
+and leaves the project as it was: no selection, no filter, no entry, not modified. A layer with a field of maps
+(json, hstore) and one of lists (an array) is read too: QGIS raises when asked their distinct values.
 """
 import os
 from pathlib import Path
@@ -23,7 +24,7 @@ sys.path.insert(0, str(WORK))
 sys.dont_write_bytecode = True
 
 from qgis.core import (Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform,  # noqa: E402
-                       QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsRectangle, QgsVectorLayer)
+                       QgsFeature, QgsField, QgsGeometry, QgsPointXY, QgsProject, QgsRectangle, QgsVectorLayer)
 
 RESULTS = []
 STATUSES = ("installed", "planned", "to redo")
@@ -95,6 +96,33 @@ def fibre_project(project):
     for made in (nro, sro, zapbo, pbo, cables, buildings, table):
         project.addMapLayer(made)
     return dict(nro=nro, sro=sro, zapbo=zapbo, pbo=pbo, cables=cables, buildings=buildings, table=table)
+
+
+def field_of(name, kind):
+    """A field of maps ("map") or of lists of texts ("list"): by QMetaType from QGIS 3.38, by QVariant before."""
+    try:
+        from qgis.PyQt.QtCore import QMetaType
+        return QgsField(name, {"map": QMetaType.Type.QVariantMap, "list": QMetaType.Type.QStringList}[kind])
+    except (ImportError, AttributeError, TypeError):
+        from qgis.PyQt.QtCore import QVariant
+        return QgsField(name, {"map": QVariant.Map, "list": QVariant.StringList}[kind])
+
+
+def equipment():
+    """Sixty cabinets: a name, a status, and what software keeps beside them (a map of properties, a list of tags)."""
+    made = QgsVectorLayer("Point?crs=EPSG:2154&field=name:string&field=statut:string", "Cabinets", "memory")
+    made.dataProvider().addAttributes([field_of("props", "map"), field_of("tags", "list")])
+    made.updateFields()
+    features = []
+    for n in range(60):
+        feature = QgsFeature(made.fields())
+        feature.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(10 + n * 40, 500)))
+        feature.setAttributes([f"Cabinet {n}", STATUSES[n % 3], {"doors": n % 2 + 1, "maker": "acme"},
+                               ["fibre", str(n)]])
+        features.append(feature)
+    made.dataProvider().addFeatures(features)
+    made.updateExtents()
+    return made
 
 
 def untouched(project, layers, label):
@@ -200,6 +228,38 @@ def main():
     guarded = project_profile.propose_panels(project)
     check("a protected layer is never filtered", all(row["layer_name"] != "Buildings" or row["kind"] in ("stat", "chart")
                                                      for p in guarded.proposals for row in p.rows))
+
+    # A field of maps and one of lists (21/12/2026): asked their distinct values, QGIS raises SystemError (a dict or a
+    # list is no element of the Python set it hands them in). ``propose_panels`` failed on the whole project.
+    cabinets = equipment()
+    project.addMapLayer(cabinets)
+    maps = cabinets.fields().lookupField("props")
+    try:
+        cabinets.uniqueValues(maps, 5)
+        raised = ""
+    except BaseException as error:  # noqa: B902 - whatever QGIS raises there is what the reading must stand
+        raised = type(error).__name__
+    check("QGIS raises when asked the distinct values of a field of maps", raised == "SystemError", raised)
+    try:
+        told = project_profile.read_project(project)
+        seen = {field.name: field for item in told.layers if item.name == "Cabinets" for field in item.fields}
+    except BaseException as error:  # noqa: B902
+        seen, told = {}, error
+    check("a layer with a field of maps and one of lists is read: they are technical, its other fields are told",
+          seen and seen["props"].technical and seen["tags"].technical and seen["props"].distinct is None
+          and seen["statut"].distinct == 3 and not seen["statut"].technical and seen["name"].distinct == 60,
+          told if not seen else [(name, field.technical, field.distinct) for name, field in seen.items()])
+    try:
+        offered = [p.title for p in project_profile.propose_panels(project).proposals]
+    except BaseException as error:  # noqa: B902
+        offered = error
+    check("panels are still proposed for its project", isinstance(offered, list) and offered, offered)
+    project_profile._READ.clear()
+    check("its field of maps is refused to the agent as a technical one, its status is not",
+          "technical field" in project_profile.field_refusal(cabinets, "values", "props", project)
+          and project_profile.field_refusal(cabinets, "values", "statut", project) == "",
+          (project_profile.field_refusal(cabinets, "values", "props", project),
+           project_profile.layer_flaws(cabinets, project)))
 
 
 if __name__ == "__main__":
