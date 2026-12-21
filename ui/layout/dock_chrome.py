@@ -10,6 +10,8 @@
   and a click on the open header folds it.
 * AGENT and FILTERING do not go together: FILTERING works on what EXPLORING selects. Opening AGENT folds EXPLORING
   and FILTERING; opening FILTERING opens EXPLORING and folds AGENT. EXPORTING and CONFIGURATION stay as they are.
+  With the row of tabs, AGENT always takes the whole dock (asked on 21/12/2026): the lower stack shows nothing under
+  it, whoever opened it (``DockSections._hold_for_agent``).
 * The lower stack with nothing open shrinks to its headers, so the upper one takes the room.
 * Between them, the splitter handle goes from one stack held to its headers and its smallest open section to the
   other: no cap on either stack (EXPLORING stopped at 700 px, the tool box at 650 px).
@@ -374,6 +376,7 @@ class DockSections(QObject):
             holder = holder.parentWidget()
         self._hidden_actions = {}
         self._mates, self._pairing = {}, False  # the custom panels that open together, both ways (set_duos)
+        self._holding = False  # the lower stack is being emptied for AGENT (``_hold_for_agent``)
         self._explorers = frozenset()  # those that open with FILTERING, in the place of EXPLORING
         self._reopen = set()
         self._shown = {}
@@ -525,7 +528,7 @@ class DockSections(QObject):
         others = [name for name in (BOTTOM_KEYS if above else TOP_KEYS) if name in self._pages]
         shown = next((name for name in others if self._open_in_stack(name)), None)
         if self._has_tabs() and shown == "agent":
-            return  # it stays above whatever opens below: its button, its cross or a tab puts the panels back
+            return  # it has the whole dock: what opens below waits (``_hold_for_agent``)
         wanted = duos.beside(key, shown, self._mates, {name for name in self._pages if self._is_custom(name)},
                              {name for name in others if name not in self.detached and self.section_shown(name)},
                              alone=("exporting", "configuration") if self._has_tabs() else (),
@@ -551,6 +554,9 @@ class DockSections(QObject):
                 self.raise_detached(mate)
         elif key in self.detached and not self._open_in_stack(mate):
             if mate in TOP_KEYS:
+                if self._waits_under_agent(mate):
+                    self.view.hold_above(mate)  # AGENT keeps the dock; the duo comes back with the panels
+                    return
                 self._open_top(mate)
             else:
                 self._toolbox.setCurrentWidget(self._pages[mate])
@@ -1064,9 +1070,15 @@ class DockSections(QObject):
 
     def open_section(self, key: str, by_user: bool = False) -> bool:
         """Open a registered page, or bring its detached panel to the front (``by_user``: the user asked, a click:
-        the panels window comes in front with the focus; opened by the program, it does not take it)."""
+        the panels window comes in front with the focus; opened by the program, it does not take it). False when the
+        page does not open: a panel that other code opens while AGENT has the whole dock waits (21/12/2026), it is what
+        the dock comes back to when AGENT leaves; a click takes the dock."""
         if key not in self._pages or not self.section_shown(key):
             return False
+        if by_user and key != "agent" and key not in self.detached and self.agent_has_the_dock():
+            from ...core.modules.tabs import ALONE
+            if key not in ALONE:  # EXPORTING and CONFIGURATION make AGENT give way by themselves
+                self.give_back_dock()  # a click takes the dock
         if key in self.detached:
             if self.raise_detached is not None:
                 if by_user:
@@ -1075,14 +1087,27 @@ class DockSections(QObject):
                     self.raise_detached(key)
             self.pair(key)
         elif key in TOP_KEYS:
+            if self._waits_under_agent(key, by_user):
+                self.view.hold_above(key)
+                self._told_open()
+                return False
             self.open_top(key)
         else:
             again = key in self._mates and self._open_in_stack(key)
             self._toolbox.setCurrentWidget(self._pages[key])
             if again:
                 self.pair(key)
+            if self.agent_has_the_dock() and self.bottom_key() != key:
+                self._told_open()  # held by AGENT (``_hold_for_agent``): it is not open
+                return False
         self._told_open(key)
         return True
+
+    def _waits_under_agent(self, key: str, by_user: bool = False) -> bool:
+        """A custom panel above that other code opens while AGENT has the dock: it waits (``DuoView.hold_above``). Not
+        during a session of the layout, which brings the panels edited into view."""
+        return (not by_user and key != "agent" and self._is_custom(key) and self.agent_has_the_dock()
+                and not self.view._editing())
 
     def add_agent(self, page: QWidget) -> QLabel:
         """AGENT in the top stack, folded: its chip in the rail, and the label at the right of the rail."""
@@ -1172,6 +1197,8 @@ class DockSections(QObject):
                 area.setVisible(name == key)
         if opens:
             self.pair(key)
+        if key == "agent":
+            self._hold_for_agent(opened=True)
         self.top_rail.set_current(key)
         self._refresh_headers()
         manager = getattr(self._dock, "_action_bar_manager", None)
@@ -1217,10 +1244,48 @@ class DockSections(QObject):
             if again and key in self._mates:
                 self.pair(key)  # open alone: its mate comes back
 
+    def agent_has_the_dock(self) -> bool:
+        """With the row of tabs, AGENT is open in the dock: it takes the whole of it (21/12/2026)."""
+        return self._has_tabs() and self._open_in_stack("agent")
+
+    def give_back_dock(self) -> None:
+        """AGENT leaves the dock for what it held, as it does when its button of the row is clicked again (the panels
+        it held, each half as it was); EXPLORING when nothing came back. For a session of the layout, a click on a
+        panel, or AGENT moved to a panel of its own."""
+        if self._has_tabs() and self.view is not None:
+            self.view._back()
+        if not self._anything_open():
+            self.rest_top()
+
+    def _hold_for_agent(self, opened: bool = False) -> bool:
+        """The lower stack shows nothing while AGENT is open, whoever opened AGENT or what is opened below it. A page
+        that other code opens below waits: it is what the panels come back to once AGENT gives the dock back
+        (``DuoView.hold_below``). EXPORTING and CONFIGURATION take the dock instead: AGENT gives way, as it does for
+        a click on their button of the row, so that what is asked for is seen. So does it during a session of the
+        layout, which brings the panels edited into view. ``opened``: AGENT has just opened, whatever stood below it
+        goes. True when the lower stack was emptied here (its change was told by then)."""
+        from ...core.modules.tabs import ALONE
+        key = self.bottom_key()
+        if key is None or self._holding or not self.agent_has_the_dock():
+            return False
+        self._holding = True
+        try:
+            if (key in ALONE or self.view._editing()) and not opened:
+                self._open_top(None, fold=True)
+                return False
+            if key not in ALONE:
+                self.view.hold_below(key)
+            self._toolbox.setCurrentWidget(self._nothing)
+            return True
+        finally:
+            self._holding = False
+
     def _on_bottom_changed(self, _index: int) -> None:
         current = self._toolbox.currentWidget()
         if any(current is self._pages.get(key) for key in self.detached):
             return  # a section in its own panel: that panel comes forward (section_panels.py), the stacks stay
+        if self._hold_for_agent():
+            return  # the page waits: emptying the stack told the change again
         if (self._toolbox.currentWidget() is getattr(self._dock, "FILTERING", None)
                 and "exploring" not in self.detached and not self.is_open("exploring") and not self._apart()
                 and not any(self._open_in_stack(key) for key in self._explorers)
@@ -1341,6 +1406,7 @@ class DockSections(QObject):
         chip left (its sections are turned off, or in their own panels) goes altogether."""
         try:
             if self._has_tabs():
+                self._hold_for_agent()
                 self.view.refresh()
             top_open = any(self._open_in_stack(key) for key in self._pages if key in TOP_KEYS)
             # With the row of tabs the stack stays for it, whatever it shows below.

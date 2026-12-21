@@ -335,8 +335,8 @@ class ModuleTools:
             return
         key = model.section_key(module_id)
         try:  # the widget is made: a panel that does not open is no failure of the tool
-            sections.open_section(key)
-            controller.section_opened(key)
+            if sections.open_section(key):  # False: AGENT has the whole dock, the panel waits there
+                controller.section_opened(key)
         except Exception:  # noqa: BLE001
             logger.exception("Agent: the panel %s made for a widget could not be opened", module_id)
 

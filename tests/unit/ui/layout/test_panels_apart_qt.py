@@ -162,17 +162,429 @@ def test_exporting_gives_the_panels_back_as_they_were(dock):
     assert dock.shown() == (A, B)
 
 
-def test_agent_gives_the_panels_back_by_its_cross_or_by_a_tab(dock):
-    dock.open(A, B, "agent")
-    assert dock.shown() == ("agent", B)
-    dock.view.place_agent("whole")
-    assert dock.shown() == ("agent", None)
-    dock.view.place_agent("close")
-    assert dock.shown() == (A, B)
+class Criteria:
+    """What the custom panels choose: one criterion in the panel A, as the band says it."""
+
+    def __init__(self):
+        self.found = {A: [types.SimpleNamespace(row_id="w1", text="cafe")]}
+
+    def every(self):
+        return self.found
+
+    def title(self, key):
+        return key
+
+    def figures(self, _keys, only=False):
+        return "1 chosen"
+
+    def is_busy(self):
+        return False
+
+    def clear(self, _key):
+        self.found = {}
+
+
+def lend_the_band(dock):
+    """What NativeDuo lends to the dock: a widget in the slot of the band of EXPLORING and FILTERING."""
+    dock.view.slot.layout().addWidget(QtWidgets.QLabel("band of EXPLORING and FILTERING"))
+    dock.view.criteria = Criteria()
+    dock.view.refresh()
+
+
+def whole_dock(dock):
+    """AGENT has the whole dock: nothing below, no band, and a line with its name only."""
+    view, sections = dock.view, dock.sections
+    assert dock.shown() == ("agent", None), dock.shown()
+    assert sections._toolbox.currentWidget() is sections._nothing
+    assert view.lower_line.isHidden() and view.lower_row.isHidden() and not view.keeps_below
+    assert view.band.isHidden() and view.slot.isHidden()
+    line = view.upper_line
+    assert line.isVisible() and line.title.text() == "AGENT"
+    assert line.menu_button.isHidden() and line.fold_button.isHidden()
+    assert not any(hasattr(line, name) for name in ("above", "whole", "close_button"))
+    assert [button for button in line.findChildren(QtWidgets.QPushButton) if not button.isHidden()] == []
+
+
+# what prepares each situation, the clicks that bring it with the chain open and with it closed, and what shows
+SITUATIONS = {
+    "two custom panels": (lambda dock: dock.sections.set_duos({A: B}), (A, B), (A,), (A, B)),
+    "exploring and filtering": (lambda dock: None, (), ("exploring",), ("exploring", "filtering")),
+    "a panel above filtering": (lambda dock: dock.sections.set_duos({}, {A}), (A,), (A,), (A, "filtering")),
+}
+
+
+@pytest.mark.parametrize("closed", [False, True], ids=["chain open", "chain closed"])
+@pytest.mark.parametrize("situation", SITUATIONS)
+def test_agent_takes_the_whole_dock_and_gives_back_what_was_there(dock, situation, closed):
+    """Asked on 21/12/2026: AGENT is always on the whole dock. Its button again, or a tab, gives the panels back."""
+    prepare, apart, together, expected = SITUATIONS[situation]
+    prepare(dock)
+    if closed:
+        dock.view.set_apart(False)
+    dock.sections.refresh_rails()
+    dock.settle()
+    dock.open(*(together if closed else apart))
+    lend_the_band(dock)
+    assert dock.shown() == expected
+    dock.open("agent")  # the button of AGENT in the row
+    whole_dock(dock)
     dock.open("agent")
-    dock.view.place_agent("whole")
-    dock.open(C)
+    assert dock.shown() == expected
+    dock.open("agent")
+    whole_dock(dock)
+    dock.open(expected[0])  # a tab
+    assert dock.shown() == expected
+
+
+def test_the_band_of_criteria_is_not_shown_under_agent(dock):
+    dock.sections.set_duos({A: B})
+    dock.view.set_apart(False)
+    dock.settle()
+    dock.open(A)
+    lend_the_band(dock)
+    assert dock.view.band.isVisible()
+    dock.open("agent")
+    assert dock.view.band.isHidden() and dock.view.criteria.found  # nothing lost: what is chosen stays chosen
+    dock.open("agent")
+    assert dock.view.band.isVisible()
+
+
+def test_the_slot_of_the_band_of_exploring_and_filtering_is_not_shown_under_agent(dock):
+    dock.view.set_apart(False)
+    dock.settle()
+    dock.open("exploring")
+    lend_the_band(dock)
+    assert dock.view.slot.isVisible()
+    dock.open("agent")
+    assert dock.view.slot.isHidden() and not dock.view.filter_in_view()
+    assert dock.sections.acting_key() is None  # Filter has nothing to keep: the buttons do not act for FILTERING
+    dock.open("agent")
+    assert dock.view.slot.isVisible()
+
+
+def test_agent_gives_back_a_half_the_user_folded_still_folded(dock):
+    dock.open(A, B, A)  # the half above folded
+    assert dock.shown() == (None, B)
+    dock.open("agent")
+    whole_dock(dock)
+    dock.open("agent")
+    assert dock.shown() == (None, B)
+    dock.open(A, B)  # the half below folded
+    assert dock.shown() == (A, None)
+    dock.open("agent")
+    whole_dock(dock)
+    dock.open("agent")
+    assert dock.shown() == (A, None)
+
+
+def test_agent_opened_by_code_takes_the_whole_dock_too(dock):
+    """Whoever opens AGENT (a click, its own code, another controller): the lower stack shows nothing."""
+    dock.open(A, B)
+    dock.sections.open_top("agent")
+    dock.settle()
+    whole_dock(dock)
+    dock.sections.open_top(C)
+    dock.settle()
     assert dock.shown() == (C, B)
+
+
+def test_a_panel_opened_by_code_under_agent_waits_and_comes_back_with_it_apart(dock):
+    dock.open(A, B, "agent")
+    changes = []
+    dock.sections._toolbox.currentChanged.connect(changes.append)
+    dock.sections.open_section(D)  # as the agent, or another controller, opens one
+    dock.settle()
+    whole_dock(dock)
+    assert dock.view.showing() == (A, D) and len(changes) == 2  # the page, then nothing: it did not loop
+    dock.open("agent")
+    assert dock.shown() == (A, D)
+
+
+def test_a_panel_opened_by_code_under_agent_waits_and_comes_back_with_the_chain_closed(dock):
+    dock.sections.set_duos({A: B})
+    dock.view.set_apart(False)
+    dock.settle()
+    dock.open(A)
+    dock.open("agent")
+    dock.sections.open_section(D)
+    dock.settle()
+    whole_dock(dock)
+    dock.open("agent")
+    assert dock.shown() == (None, D) and dock.view._last == D  # D opens alone: A is not part of its tab
+    dock.open(A)
+    assert dock.shown() == (A, B)
+
+
+def test_filtering_opened_by_code_under_agent_waits_too(dock):
+    dock.view.set_apart(False)
+    dock.settle()
+    dock.open("exploring", "agent")
+    dock.sections.open_section("filtering")
+    dock.settle()
+    whole_dock(dock)
+    dock.open("exploring")
+    assert dock.shown() == ("exploring", "filtering")
+
+
+@pytest.mark.parametrize("page", ["exporting", "configuration"])
+@pytest.mark.parametrize("closed", [False, True], ids=["chain open", "chain closed"])
+def test_a_page_that_takes_the_dock_opened_by_code_under_agent_is_seen_and_agent_gives_way(dock, page, closed):
+    """The link of the agent to a setting opens CONFIGURATION from its own thread: the user must see it."""
+    dock.sections.set_duos({A: B})
+    if closed:
+        dock.view.set_apart(False)
+        dock.settle()
+    dock.open(A, "agent") if closed else dock.open(A, B, "agent")
+    dock.sections.open_section(page)
+    dock.settle()
+    assert dock.shown() == (None, page) and dock.sections._pages[page].isVisible()
+    assert not dock.sections._pages["agent"].isVisible()
+    dock.open(page)  # its button again: the panels as they were
+    assert dock.shown() == (A, B)
+
+
+def test_a_panel_opened_under_agent_while_a_session_of_the_layout_edits_is_seen(dock):
+    """The session brings the panels it edits into view (``show_exit``): AGENT gives way, nothing waits."""
+    dock.open(A, B, "agent")
+    dock.sections._dock._fm_layout_editor = types.SimpleNamespace(
+        editing=True, edited_duo=lambda: (), host_of=lambda _key: None)
+    try:
+        dock.sections.open_section(D)
+        dock.settle()
+        assert dock.shown() == (None, D)
+    finally:
+        del dock.sections._dock._fm_layout_editor
+
+
+def test_a_session_begun_under_agent_gives_the_dock_back_before_it_opens_what_it_edits(dock):
+    """``LayoutEditor.begin_panel`` opens the sections before the session is editing: AGENT leaves first, or the panel
+    waits and the session edits what nobody sees (review of 21/12/2026)."""
+    dock.view.set_apart(False)
+    dock.settle()
+    dock.open(D, "agent")
+    assert dock.sections.agent_has_the_dock()
+    dock.sections.give_back_dock()
+    dock.sections.open_section(D)  # what begin_panel does, the session not yet editing
+    dock.sections._dock._fm_layout_editor = types.SimpleNamespace(
+        editing=True, edited_duo=lambda: (), host_of=lambda _key: None)
+    try:
+        dock.sections.refresh_rails()  # then it is editing
+        dock.settle()
+        assert dock.shown() == (None, D) and not dock.sections.agent_has_the_dock()
+    finally:
+        del dock.sections._dock._fm_layout_editor
+
+
+@pytest.mark.parametrize("closed", [False, True], ids=["chain open", "chain closed"])
+def test_a_held_panel_removed_before_agent_leaves_gives_back_the_panel_that_was_below(dock, closed):
+    """Review of 21/12/2026: the agent makes a panel, which waits, then deletes it: B was overwritten by it."""
+    dock.sections.set_duos({A: B})
+    if closed:
+        dock.view.set_apart(False)
+        dock.settle()
+        dock.open(A)
+    else:
+        dock.open(A, B)
+    dock.open("agent")
+    dock.sections.open_section(D)
+    dock.settle()
+    dock.sections.remove_section(D)
+    dock.settle()
+    dock.open("agent")
+    assert dock.shown() == (A, B)
+
+
+@pytest.mark.parametrize("closed", [False, True], ids=["chain open", "chain closed"])
+def test_agent_moved_to_its_own_panel_gives_back_the_panels_it_held(dock, closed):
+    """Review of 21/12/2026: the lower stack was empty, EXPLORING (and FILTERING) came in the place of the panels."""
+    panels = importlib.import_module(PACKAGE + ".ui.layout.section_panels")
+    dock.sections.set_duos({A: B})
+    if closed:
+        dock.view.set_apart(False)
+        dock.settle()
+        dock.open(A)
+    else:
+        dock.open(A, B)
+    expected = dock.shown()
+    dock.open("agent")
+    owner = types.SimpleNamespace(_sections=lambda: dock.sections)
+    try:
+        assert panels.SectionPanels._out_of_dock(owner, "agent") is dock.sections._pages["agent"]
+        dock.sections.refresh_rails()
+        dock.settle()
+        assert dock.shown() == expected
+    finally:
+        dock.sections.detached.discard("agent")
+        dock.sections.place_top("agent")
+
+
+@pytest.mark.parametrize("closed", [False, True], ids=["chain open", "chain closed"])
+def test_a_panel_of_the_upper_stack_opened_by_code_under_agent_waits_and_comes_back(dock, closed):
+    """Decided on 21/12/2026: what code opens under AGENT waits, whatever its stack (the agent makes a panel while its
+    request is going on); a click of the user still takes the dock."""
+    dock.sections.set_duos({A: B})
+    if closed:
+        dock.view.set_apart(False)
+        dock.settle()
+        dock.open(A)
+    else:
+        dock.open(A, B)
+    expected = (C, None) if closed else (C, B)  # C goes alone with the chain closed, beside B with it open
+    dock.open("agent")
+    told = len(dock.modules.opened)
+    assert dock.sections.open_section(C) is False  # it did not open
+    dock.settle()
+    whole_dock(dock)
+    assert dock.modules.opened[told:] == [None]  # told what is true: nothing is open below
+    dock.open("agent")
+    assert dock.shown() == expected
+    dock.open("agent")
+    dock.open(A)  # a click on a tab takes the dock
+    assert dock.shown() == (A, B)
+
+
+@pytest.mark.parametrize("closed", [False, True], ids=["chain open", "chain closed"])
+def test_coming_back_to_a_panel_that_waited_above_filtering_says_it_to_filtering(dock, closed):
+    """Coordinator, 21/12/2026: the agent makes a panel above FILTERING while AGENT has the dock; when the user leaves
+    AGENT, FILTERING shows under it for the first time: ``on_explorer`` is told once (``_say_explorer``), so that
+    FILTERING takes the layer the panel reads at once. While it waits, the panel is what the dock comes back to."""
+    told = []
+    dock.view.on_explorer = told.append
+    dock.sections.set_duos({}, explorers=[C])
+    if closed:
+        dock.view.set_apart(False)
+        dock.settle()
+    if closed:
+        dock.open("exploring")  # the tab of EXPLORING and FILTERING (chain open, they are open already)
+    assert dock.shown() == ("exploring", "filtering")
+    del told[:]
+    dock.open("agent")
+    told_before = len(dock.modules.opened)
+    assert dock.sections.open_section(C) is False  # made by code: it waits
+    dock.settle()
+    whole_dock(dock)
+    assert told == []  # FILTERING is not under it yet: nothing to say
+    assert dock.view.showing() == (C, "filtering")  # what the tool reads to find the panel that is open
+    assert dock.view.served() == [C]  # and what the controller serves: it names it as the active one
+    assert dock.modules.opened[told_before:] == [None]
+    dock.open("agent")  # the user leaves AGENT by its tab
+    assert dock.shown() == (C, "filtering")
+    assert told == [C]
+    dock.open("agent")
+    dock.open("agent")  # and again: FILTERING stays under the same panel
+    assert dock.shown() == (C, "filtering") and told == [C]
+
+
+def test_a_panel_above_filtering_that_waits_brings_filtering_even_when_another_panel_was_below(dock):
+    """Chosen separately, a panel made above FILTERING and opened by code under AGENT comes back with FILTERING, as the
+    dock opens both when it makes one (``open_pair``), not with the panel that happened to be below."""
+    told = []
+    dock.view.on_explorer = told.append
+    dock.sections.set_duos({}, explorers=[C])
+    dock.open(A, B)
+    del told[:]  # A was above FILTERING for a moment, on its way
+    dock.open("agent")
+    dock.sections.open_section(C)
+    dock.settle()
+    assert dock.view.showing() == (C, "filtering")
+    dock.open("agent")
+    assert dock.shown() == (C, "filtering") and told == [C]
+
+
+@pytest.mark.parametrize("closed", [False, True], ids=["chain open", "chain closed"])
+def test_coming_back_from_agent_to_the_same_panel_above_filtering_says_nothing(dock, closed):
+    """The rule of ``_say_explorer``: the layer the user or the agent gave FILTERING meanwhile stays."""
+    told = []
+    dock.view.on_explorer = told.append
+    dock.sections.set_duos({}, explorers=[C])
+    if closed:
+        dock.view.set_apart(False)
+        dock.settle()
+    dock.open(C)
+    assert dock.shown() == (C, "filtering") and told == [C]
+    del told[:]
+    dock.open("agent")
+    dock.open("agent")
+    assert dock.shown() == (C, "filtering")
+    assert told == []
+
+
+def test_a_panel_above_filtering_opened_by_code_under_agent_comes_back_with_filtering(dock):
+    dock.sections.set_duos({}, {A})
+    dock.view.set_apart(False)
+    dock.sections.refresh_rails()
+    dock.settle()
+    dock.open("exploring", "agent")
+    dock.sections.open_section(A)
+    dock.settle()
+    whole_dock(dock)
+    dock.open("agent")
+    assert dock.shown() == (A, "filtering")
+
+
+def test_a_panel_of_the_upper_stack_opened_apart_by_code_under_agent_waits(dock):
+    dock.open(A, B, "agent")
+    dock.sections.open_section(C)
+    dock.settle()
+    whole_dock(dock)
+    assert dock.view.showing() == (C, B)
+    dock.open("agent")
+    assert dock.shown() == (C, B)
+
+
+def test_the_user_opening_a_panel_while_agent_has_the_dock_takes_it(dock):
+    dock.open(A, B, "agent")
+    assert dock.sections.open_section(C, by_user=True) is True
+    dock.settle()
+    assert dock.shown() == (C, B)
+    dock.open("agent")
+    assert dock.sections.open_section(D, by_user=True) is True
+    dock.settle()
+    assert dock.shown() == (C, D)
+
+
+def test_the_mate_of_a_panel_in_its_own_panel_is_held_under_agent_and_comes_back(dock):
+    """``_bring_mate``: A is in a panel of QGIS, B its mate stays in the dock."""
+    raised = []
+    dock.sections.raise_detached = raised.append
+    dock.sections.set_duos({A: B})
+    dock.view.set_apart(False)
+    dock.sections.detached.add(A)
+    dock.sections.refresh_rails()
+    dock.settle()
+    dock.open("agent")
+    dock.sections.open_section(A)  # A is raised in its panel, B is brought
+    dock.settle()
+    whole_dock(dock)
+    assert raised == [A]
+    dock.open("agent")
+    assert dock.shown() == (None, B)
+    dock.sections.detached.discard(A)
+
+
+def test_agent_opened_over_a_page_that_takes_the_dock_shows_agent(dock):
+    dock.open(A, B, "exporting", "agent")
+    whole_dock(dock)
+    dock.open("agent")
+    assert dock.shown() == (A, B)
+
+
+def test_a_click_on_a_panel_of_the_other_half_under_agent_gives_the_panels_back_and_shows_it(dock):
+    dock.open(A, B, "agent")
+    dock.view.choose(D)  # the list of the row names the panels of the half that has no row under AGENT
+    dock.settle()
+    assert dock.shown() == (A, D)
+
+
+def test_closing_the_chain_under_agent_keeps_the_panel_below_for_the_way_back(dock):
+    dock.open(A, B, "agent")
+    dock.view.set_apart(False)
+    dock.settle()
+    whole_dock(dock)
+    assert not dock.view.apart and dock.view._last == B
+    assert Settings.held[dock.view.set_apart.__globals__["APART_KEY"]] is False
+    dock.open("agent")
+    assert dock.shown() == (None, B)  # the panel that was below stays, as it did when AGENT stood over it
 
 
 def test_the_list_names_the_panels_whose_row_is_hidden(dock):
@@ -233,14 +645,6 @@ def test_a_section_out_of_the_dock_comes_back_by_either_row(dock):
     assert not dock.view._takes("exporting", "top")  # in the dock: not a panel to move
     assert dock.view._takes(A, "bottom")
     dock.sections.detached.discard("filtering")
-
-
-def test_closing_the_chain_under_agent_keeps_the_panel_below(dock):
-    dock.open(A, B, "agent")
-    dock.view.set_apart(False)
-    dock.settle()
-    assert dock.shown() == ("agent", B) and not dock.view.apart
-    assert Settings.held[dock.view.set_apart.__globals__["APART_KEY"]] is False
 
 
 def test_closing_the_chain_brings_the_pair_of_the_panel_above(dock):
@@ -526,7 +930,7 @@ def test_a_panel_whose_other_one_is_out_of_the_dock_is_not_said_alone(dock, link
     dock.sections.detached.discard(D)
 
 
-def test_under_agent_the_chain_says_the_panel_below(dock, linking):
+def test_under_agent_the_chain_is_not_drawn(dock, linking):
     dock.sections.set_duos({A: B})
     dock.view.set_apart(False)
     dock.open(A)
@@ -534,5 +938,4 @@ def test_under_agent_the_chain_says_the_panel_below(dock, linking):
     dock.open("agent")
     dock.sections.open_section(D)
     dock.settle()
-    assert dock.shown() == ("agent", D)
-    assert not dock.view.chain.isChecked() and "“D” opens alone" in dock.view.chain.toolTip()
+    assert dock.shown() == ("agent", None) and dock.view.chain.isHidden()  # the dock is AGENT's

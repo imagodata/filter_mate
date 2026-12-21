@@ -11,7 +11,7 @@ What it holds:
 - the bar serves both: one Filter, one Undo; the band says what both choose; a choice of one is not taken back by the
   other one;
 - EXPLORING stands above a panel of widgets, and a panel of widgets above FILTERING, which then has its own layer;
-- AGENT, EXPORTING and back; a half folds and opens; a tab goes from one half to the other;
+- AGENT (the whole dock), EXPORTING and back; a half folds and opens; a tab goes from one half to the other;
 - closed again on two panels that show, they stay and make a duo from then on, FILTERING under a panel included: the
   chain links what is seen, and is drawn closed over a duo only; what was chosen is kept for the next session.
 """
@@ -28,7 +28,7 @@ from qgis.core import (
 )
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QLabel, QToolButton
+from qgis.PyQt.QtWidgets import QLabel, QPushButton, QToolButton
 import qgis.utils
 
 faulthandler.enable()
@@ -475,18 +475,17 @@ def main():
     click(the_shops)
     click(species)
     click("agent")
-    check("AGENT takes the upper half only", shown() == ("agent", species) and view.lower_row.isVisible(), shown())
+    check("AGENT takes the whole dock (asked on 21/12/2026)", shown() == ("agent", None)
+          and not view.lower_row.isVisible() and not chain.isVisible() and view.band.isHidden()
+          and view.slot.isHidden(), (shown(), view.lower_row.isVisible(), chain.isVisible()))
+    check("its line has its name and no button", view.upper_line.key() == "agent"
+          and not [button for button in view.upper_line.findChildren(QPushButton) if button.isVisible()])
     shot("09_agent.png")
     click("agent")
-    check("its button gives the panel back", shown() == (the_shops, species), shown())
+    check("its button gives both halves back", shown() == (the_shops, species), shown())
     click("agent")
-    QTest.mouseClick(view.upper_line.whole, Qt.MouseButton.LeftButton)
-    settle(500)
-    check("or it takes the dock", shown() == ("agent", None) and not view.lower_row.isVisible()
-          and not chain.isVisible(), (shown(), view.lower_row.isVisible(), chain.isVisible()))
-    QTest.mouseClick(view.upper_line.close_button, Qt.MouseButton.LeftButton)
-    settle(500)
-    check("and gives both halves back", shown() == (the_shops, species), shown())
+    click(the_shops)
+    check("and a tab too", shown() == (the_shops, species), shown())
     click("exporting")
     check("EXPORTING takes the dock", shown() == (None, "exporting") and not view.lower_row.isVisible()
           and not chain.isVisible() and handle.height() == before, (shown(), chain.isVisible(), handle.height()))

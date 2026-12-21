@@ -1516,8 +1516,11 @@ class LayoutEditor(QObject):
             return False
         duo = self.duo_of(host)  # the session that ended may have changed the panels
         primary = self._primary(duo) if duo else host
+        sections = self.dock._fm_sections
+        if getattr(sections, "agent_has_the_dock", lambda: False)():
+            sections.give_back_dock()  # the session is not editing yet: a panel opened under AGENT would wait unseen
         for key in [key for key in duo if key != primary] + [primary]:
-            self.dock._fm_sections.open_section(key)  # both halves: they open together only outside a session
+            sections.open_section(key)  # both halves: they open together only outside a session
         modules = getattr(self.dock, "_fm_modules", None)
         if modules is not None:
             modules.section_opened(primary)
