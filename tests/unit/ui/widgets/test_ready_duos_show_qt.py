@@ -25,15 +25,34 @@ def scene(real_qt):  # noqa: F811
         said.append(("apart", apart))
         view.unchained = apart
     view.set_apart = set_apart
-    sections = SimpleNamespace(open_section=lambda key: said.append(("open", key)))
+    waits, asked = set(), []
+
+    def open_section(key, by_user=False):
+        said.append(("open", key))
+        asked.append(by_user)
+        return key not in waits  # False: AGENT has the whole dock and the panel waits there
+
+    sections = SimpleNamespace(open_section=open_section)
     panels = SimpleNamespace(_dock=SimpleNamespace(_fm_sections=sections), _view=view,
                              section_opened=lambda key: said.append(("opened", key)))
-    return SimpleNamespace(show=module.show_made, forms=module.ready_duos, panels=panels, view=view, said=said)
+    return SimpleNamespace(show=module.show_made, forms=module.ready_duos, panels=panels, view=view, said=said,
+                           waits=waits, asked=asked)
 
 
 def test_a_duo_opens_by_its_upper_panel(scene):
     scene.show(scene.panels, PAIR, ["m3", "m5"], scene.forms.DUO)
     assert scene.said == [("open", "module_m3"), ("opened", "module_m3")]
+
+
+def test_panels_of_a_card_wait_under_agent_and_those_of_the_plus_page_take_the_dock(scene):
+    """21/12/2026: made by the agent from a card, they wait while it has the whole dock (``open_section`` says so, and
+    the panels are not told it is open); made by the page of the button « + », they take the dock."""
+    scene.waits.add("module_m3")
+    scene.show(scene.panels, PAIR, ["m3", "m5"], scene.forms.DUO)
+    assert scene.said == [("open", "module_m3")] and scene.asked == [False]
+    del scene.said[:], scene.asked[:]
+    scene.show(scene.panels, PAIR, ["m3", "m5"], scene.forms.DUO, by_user=True)
+    assert scene.asked == [True]
 
 
 def test_a_duo_made_after_panels_made_apart_closes_the_chain(scene):
@@ -114,7 +133,7 @@ def test_panels_made_above_filtering_open_with_it_and_say_what_could_not_be_set(
     panels._flush_tabs, panels.modules, panels.save = lambda: None, lambda: [dict(id="m1", place="bottom")], saved.append
     panels.tab = lambda module_id: SimpleNamespace(
         set_status=lambda text, error=False: statuses.__setitem__(module_id, (text, error)))
-    panels.open_pair = lambda module_id, mate: scene.said.append(("pair", module_id, mate))
+    panels.open_pair = lambda module_id, mate, by_user=False: scene.said.append(("pair", module_id, mate))
     page = SimpleNamespace(_panels=panels)
     page._ready_filtering = lambda layers, project: module.ReadyDuos._ready_filtering(page, layers, project)
     assert module.ReadyDuos.create(page, ["around a"], form=scene.forms.ABOVE) == ["m3", "m5"]

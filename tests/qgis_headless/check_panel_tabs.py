@@ -616,6 +616,12 @@ def main():
     sections.open_section(b)  # opened by other code: it waits
     settle(500)
     check("a panel opened by other code under AGENT waits", shown() == ("agent", None), shown())
+    sections.open_section(a)  # the upper stack too
+    settle(500)
+    check("so does one of the upper stack", shown() == ("agent", None), shown())
+    click("agent")
+    check("and the dock comes back to it with its duo", shown() == (a, b), shown())
+    click("agent")
     click(a)
     check("a tab gives the panels back", shown() == (a, b), shown())
     click("exploring")
@@ -656,8 +662,11 @@ def main():
           and view.row.chip(last).text() != "", view.row.chip(last).text())
     menu = view.row.more_menu()
     listed = [action.objectName() for action in menu.actions() if action.objectName()]
-    check("every panel is in the list, with CONFIGURATION, the chain and the history of the project",
-          len(listed) == len(view.listed()) + 3 and listed[-1] == "action_duo_history", listed)
+    # One more entry when the button of the panels window gave its place to the tabs (``action_duo_window``)
+    extra = 3 + ("action_duo_window" in listed)
+    check("every panel is in the list, with CONFIGURATION, the chain, the panels window when its button gave its place"
+          " and the history of the project",
+          len(listed) == len(view.listed()) + extra and listed[-1] == "action_duo_history", listed)
     menu.deleteLater()
     shot("14_many.png")
 

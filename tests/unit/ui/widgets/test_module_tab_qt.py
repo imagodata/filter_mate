@@ -831,7 +831,8 @@ def test_filter_and_unfilter_follow_agent_having_the_whole_dock(monkeypatch):
     under = {"agent": True}
     dock._fm_sections = types.SimpleNamespace(view=types.SimpleNamespace(under_agent=lambda: under["agent"]),
                                               section_shown=lambda _key: True)
-    manager = types.SimpleNamespace(dockwidget=dock, _off_sections=lambda: ())
+    manager = types.SimpleNamespace(dockwidget=dock, _off_sections=lambda: (), _section_bars=None,
+                                    _detached_sections=lambda: ())
     frame.show()
     action_bar.ActionBarManager.sync_agent_trim(manager)
     away = {name for name in action_bar.ACTION_ORDER if getattr(dock, name).isHidden()}
@@ -840,6 +841,41 @@ def test_filter_and_unfilter_follow_agent_having_the_whole_dock(monkeypatch):
     action_bar.ActionBarManager.sync_agent_trim(manager)
     assert not any(getattr(dock, name).isHidden() for name in action_bar.ACTION_ORDER)
     frame.deleteLater()
+
+
+@pytest.mark.parametrize("owner", ["filtering", "module_m1"])
+def test_the_bar_that_went_with_its_section_keeps_filter_and_unfilter_under_agent(monkeypatch, owner):
+    """Review of 21/12/2026: FILTERING, or the custom panel that carries Filter, in a panel of its own: AGENT does not
+    stand over its bar, the two buttons stay."""
+    monkeypatch.setattr(sys.modules["qgis.PyQt"], "QtWidgets", QtWidgets, raising=False)
+    action_bar = importlib.import_module(PKG + ".ui.layout.action_bar_manager")
+    frame = QtWidgets.QFrame()
+    dock = types.SimpleNamespace(**{name: QtWidgets.QPushButton(frame) for name in action_bar.ACTION_ORDER})
+    dock._fm_sections = types.SimpleNamespace(view=types.SimpleNamespace(under_agent=lambda: True),
+                                              section_shown=lambda _key: True)
+    detached = {owner}
+    manager = types.SimpleNamespace(dockwidget=dock, _off_sections=lambda: (),
+                                    _detached_sections=lambda: tuple(detached),
+                                    _section_bars=types.SimpleNamespace(filter_owner=lambda: owner))
+    frame.show()
+    assert not action_bar.ActionBarManager.sync_agent_trim(manager)
+    assert not any(getattr(dock, name).isHidden() for name in action_bar.ACTION_ORDER)
+    detached.clear()  # back in the dock: AGENT stands over its bar
+    assert action_bar.ActionBarManager.sync_agent_trim(manager)
+    assert {name for name in action_bar.ACTION_ORDER if getattr(dock, name).isHidden()} == {
+        "pushButton_action_filter", "pushButton_action_unfilter"}
+    assert not action_bar.ActionBarManager.sync_agent_trim(manager)  # said again: nothing changes
+    frame.deleteLater()
+
+
+def test_the_rows_of_the_sections_are_said_again_when_the_trim_changed_by_sync_main(monkeypatch):
+    """After a path that only calls ``sync_main`` (the rails back), the rows of the sections show the buttons back."""
+    action_bar = importlib.import_module(PKG + ".ui.layout.action_bar_manager")
+    calls = []
+    manager = types.SimpleNamespace(sync_agent_trim=lambda: True, _section_bars=object(),
+                                    sync_sections=lambda: calls.append("sections"), _main=None)
+    action_bar.ActionBarManager.sync_main(manager)
+    assert calls == ["sections"]
 
 
 class Sections:
@@ -1065,7 +1101,7 @@ def test_creation_button_builds_multiple_project_tabs_without_touching_layers(ho
     assert [tab["title"] for tab in state.data] == ["Zones", "Câbles"]
     assert len(state.data[1]["rows"]) == 2 and state.data[1]["applied"] == {}
     assert ctrl.tab("m1") is not ctrl.tab("m2")
-    dock._fm_sections.open_section.assert_called_with("module_m2")
+    dock._fm_sections.open_section.assert_called_with("module_m2", by_user=True)  # made from the dialog: a click
 
 
 def test_creation_with_a_first_widget_is_atomic_and_rejects_an_invalid_widget(host, monkeypatch):

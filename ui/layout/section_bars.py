@@ -131,10 +131,12 @@ def _unseen(button: Any) -> bool:
     return _trimmed(button) or _hidden_by_code(button)
 
 
-def trim_for_agent(dock: Any, away: bool, off: Iterable[str] = ()) -> None:
+def trim_for_agent(dock: Any, away: bool, off: Iterable[str] = ()) -> bool:
     """Filter and Unfilter are out of the bar while AGENT has the whole dock, and back when it gives the dock up: Undo,
     Redo and Compare stay, they walk the steps of the agent (``AGENT_BUTTONS``). A button hidden for another reason
-    (FILTERING turned off, ``off``) is not touched and stays hidden. Idempotent: it is said again at each sync."""
+    (FILTERING turned off, ``off``) is not touched and stays hidden. Idempotent: it is said again at each sync. True
+    when a button changed."""
+    changed = False
     for name in AGENT_AWAY:
         button = getattr(dock, name, None)
         if button is None:
@@ -144,10 +146,13 @@ def trim_for_agent(dock: Any, away: bool, off: Iterable[str] = ()) -> None:
                 if _hidden_by_code(button):
                     continue
                 button.setProperty(TRIMMED, True)
+            changed = changed or not button.isHidden()
             button.setVisible(False)
         elif _trimmed(button):
             button.setProperty(TRIMMED, False)
             button.setVisible(not (name == AGENT_AWAY[0] and "filtering" in set(off)))
+            changed = True
+    return changed
 
 
 class SectionBars:

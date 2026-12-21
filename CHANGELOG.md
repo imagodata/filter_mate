@@ -7,10 +7,16 @@ All notable changes to FilterMate will be documented in this file.
 - AGENT always takes the whole dock. Its line no longer has the buttons « Above the panels », « On the whole dock »,
   the cross and « ⋯ » (its menu is the right click on its line, or on its button of the row): it has its name and the
   model its requests go to. While it is open the band of criteria is not shown (what was chosen stays chosen), and the
-  bar keeps Undo, Redo and Compare, which walk the steps of the agent, without Filter and Unfilter. A click on its
-  button, or on a tab, gives the panels back as they were, a half you had folded still folded. A panel that other
-  code opens below it meanwhile waits and is what comes back; EXPORTING and CONFIGURATION, opened by the link of an
-  agent to a setting for one, take the dock and AGENT gives way, so that you see what was asked.
+  bar keeps Undo, Redo and Compare without Filter and Unfilter (not the bar of a section that left the dock for a panel
+  of its own: it keeps both). Undo and Redo walk the steps of the agent; over a duo of custom panels they still walk
+  the history of those panels, which holds the turns of the agent. A click on its button, or on a tab, gives the
+  panels back as they were: with the two halves chosen separately, a half you had folded stays folded; with them
+  linked, both halves of the tab come back. A custom panel that other code opens meanwhile (the agent, a card of
+  the agent), above or below, waits and is what the dock comes back to, a panel above FILTERING with FILTERING under
+  it, which takes the layer that panel reads when the dock comes back; a click of yours (a tab, the list, « + », a menu of a tab) takes the dock, and so do EXPORTING, CONFIGURATION
+  (opened by the link of an agent to a setting for one) and a session of the layout, so that you see what was asked.
+  AGENT moved to a panel of its own leaves the dock to the panels it held; a panel that waited and is removed
+  before AGENT leaves gives back the panel that was under it.
 - French: the guillemets « » of 110 translations hold a non-breaking space inside, so a line of the dock no longer
   breaks just after « or just before ». A test keeps it so for the texts to come.
 - The welcome of AGENT without a model is the one of the mockup: « The agent reads your project and builds your

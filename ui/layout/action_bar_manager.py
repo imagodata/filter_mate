@@ -358,20 +358,28 @@ class ActionBarManager(LayoutManagerBase):
         finally:
             self.sync_agent_trim()
 
-    def sync_agent_trim(self) -> None:
-        """Filter and Unfilter are not shown while AGENT has the whole dock (``trim_for_agent``)."""
+    def sync_agent_trim(self) -> bool:
+        """Filter and Unfilter are not shown while AGENT has the whole dock (``trim_for_agent``). Not when the bar that
+        carries them went with its section to a panel of its own: AGENT does not stand over that one. True when a button
+        changed."""
         try:
             sections = getattr(self.dockwidget, '_fm_sections', None)
             view = getattr(sections, 'view', None)
             under = getattr(view, 'under_agent', None)
-            trim_for_agent(self.dockwidget, bool(under()) if callable(under) else False, self._off_sections())
+            away = bool(under()) if callable(under) else False
+            if away and self._section_bars is not None:
+                away = self._section_bars.filter_owner() not in self._detached_sections()
+            return trim_for_agent(self.dockwidget, away, self._off_sections())
         except RuntimeError:  # the dock is going away
             logger.debug("ActionBarManager: the buttons of AGENT were not trimmed", exc_info=True)
+            return False
 
     def sync_main(self, again: bool = False) -> None:
         """Filter written and in colour, or Export while EXPORTING is open, with the row of tabs. ``again``: the
         sizes or the icons of the buttons were just set anew."""
-        self.sync_agent_trim()
+        if self.sync_agent_trim() and self._section_bars is not None and not again:
+            self.sync_sections()  # the rows of the sections are spaced for the buttons they show: said again
+            return
         try:
             if self._main is None:
                 from .main_action import MainAction

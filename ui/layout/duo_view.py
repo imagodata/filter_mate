@@ -65,6 +65,7 @@ class DuoView(QObject):
         self._rest = [EXPLORING, FILTERING]  # what each half shows, or comes back to
         self._unfolded = [True, True]  # whether it was open before AGENT, EXPORTING or CONFIGURATION took its place
         self._agent_whole = False
+        self._held: Optional[tuple] = None  # (what the panels come back to, the panel that waits): see ``hold_above``
         self._told: tuple = ()  # what ``_tell_halves`` said last; nothing while the halves open together
         self.criteria: Any = None  # ui/controllers/panel_criteria.py: what the custom panels choose (``set_panels``)
         self.on_link: Any = None  # called with (the panel above, the one below or FILTERING) to make them a duo
@@ -505,6 +506,7 @@ class DuoView(QObject):
         if not self.on:
             return
         sections, (top, bottom) = self._sections, self._open_keys()
+        self._restore_held(top)
         self._hold_chain(self._has_custom() and bottom not in rules.ALONE
                          and not (top == AGENT and bottom is None))
         if self.apart:
@@ -836,7 +838,9 @@ class DuoView(QObject):
 
     def hold_below(self, key: str) -> None:
         """Other code opened ``key`` below while AGENT has the whole dock: it does not show, it is what the panels come
-        back to, with the half above as it was (a half the user had folded stays folded)."""
+        back to, with the half above as it was (a half the user had folded stays folded, the halves chosen
+        separately)."""
+        self._keep_before_holding(key)
         if self.apart:
             self._rest[1] = key
             self._unfolded[1] = True
@@ -845,6 +849,42 @@ class DuoView(QObject):
         tab = tab or next((entry for entry in self.listed() if entry.bottom == key), None)
         if tab is not None:
             self._last, self._rest = tab.key, [tab.top, tab.bottom]
+
+    def hold_above(self, key: str) -> None:
+        """Other code opened the custom panel ``key`` above while AGENT has the whole dock: it waits, as ``hold_below``
+        says, with the half below as ``open_tab`` shows it (FILTERING below a panel put above it)."""
+        self._keep_before_holding(key)
+        if self.apart:
+            self._rest[0] = key
+            self._unfolded[0] = True
+            if key in self._sections._explorers:  # it opens with FILTERING: they come back together, as it is made
+                self._rest[1] = FILTERING
+                self._unfolded[1] = True
+            return
+        tab = next((entry for entry in self.listed() if entry.key == self._last and entry.top == key), None)
+        tab = tab or next((entry for entry in self.listed() if entry.top == key), None)
+        if tab is not None:
+            self._last, self._rest = tab.key, [tab.top, tab.bottom]
+
+    def _keep_before_holding(self, key: str) -> None:
+        """What the panels came back to before the first panel that waits, and the one that waits last: should that
+        one go before AGENT leaves, the panels come back as they were (``_restore_held``)."""
+        before = self._held[0] if self._held is not None else (self._last, list(self._rest), list(self._unfolded))
+        self._held = (before, key)
+
+    def _restore_held(self, top: Optional[str]) -> None:
+        """Once AGENT has left, nothing waits. While it has the dock and the panel that waited is gone (removed, moved
+        out of the dock), the panels come back as they were before it, not as that panel left them."""
+        if self._held is None:
+            return
+        if top != AGENT:
+            self._held = None
+            return
+        (last, rest, unfolded), key = self._held
+        in_stacks = self._in_stacks()
+        if key not in in_stacks[0] + in_stacks[1]:
+            self._last, self._rest, self._unfolded = last, rest, unfolded
+            self._held = None
 
     # --- the menu of a tab --------------------------------------------------------------------
 
