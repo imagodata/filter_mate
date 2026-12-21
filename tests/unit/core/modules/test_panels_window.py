@@ -348,7 +348,7 @@ def test_a_huge_or_negative_number_of_pixels_is_no_setting_and_never_raises():
 
 # --- the map ------------------------------------------------------------------------------------------------------
 
-def test_beside_the_columns_the_map_needs_room_for_a_column_else_it_hides():
+def test_among_the_blocks_the_map_needs_room_for_a_column_else_it_hides():
     assert rules.map_beside_columns(rules.MAP_LEAST + rules.COLUMN_WIDTH)
     assert not rules.map_beside_columns(rules.MAP_LEAST + rules.COLUMN_WIDTH - 1)
     assert rules.map_beside_columns(900 - 4 - 6) and not rules.map_beside_columns(600 - 4 - 6)
@@ -369,6 +369,46 @@ def test_a_room_too_narrow_for_both_goes_to_the_map_and_nothing_is_negative():
     assert rules.map_split(300, None, 0, rules.TILE_WIDTH) == (rules.MAP_LEAST, 300 - rules.MAP_LEAST)
     assert rules.map_split(100, 400, 0, rules.TILE_WIDTH) == (100, 0)
     assert rules.map_split(-50, None, -50, rules.TILE_WIDTH) == (0, 0)
+
+
+def test_the_map_stands_in_the_middle_of_the_blocks_the_first_half_at_its_left():
+    """Chosen by Simon on 20/12/2026, as the mockup: blocks on both sides of the map; a block alone, then the map."""
+    assert rules.with_map([]) == [rules.MAP]
+    assert rules.with_map(["a"]) == ["a", rules.MAP]
+    assert rules.with_map(["a", "b"]) == ["a", rules.MAP, "b"]
+    assert rules.with_map(["a", "b", "c"]) == ["a", "b", rules.MAP, "c"]
+    assert rules.with_map(["a", "b", "c", "d"]) == ["a", "b", rules.MAP, "c", "d"]
+    assert rules.map_cut(["a", "b", "c"], ["c", "a"]) == 2  # an order without the map: the middle again
+
+
+def test_the_place_the_user_gave_the_map_is_kept_in_the_order_of_the_blocks():
+    order = ["a", rules.MAP, "b", "c"]
+    assert rules.with_map(["a", "b", "c"], order) == order
+    assert rules.with_map(["b", "c"], order) == [rules.MAP, "b", "c"]  # « a » in the dock: the others keep their side
+    assert rules.with_map(["a", "b", "c", "new"], order) == order + ["new"]  # a block never ordered: after it
+    assert rules.with_map(["a", "b"], ["a", "b", rules.MAP]) == ["a", "b", rules.MAP]  # at the right, as before
+    assert rules.with_map(["a", "b"], [rules.MAP, "a", "b"]) == [rules.MAP, "a", "b"]
+    # moved across it: the row of the window with the map counted as a place
+    assert rules.moved(rules.with_map(["a", "b", "c"]), "b", 2) == ["a", rules.MAP, "b", "c"]
+
+
+def test_the_place_of_the_map_is_read_and_pruned_with_the_order_of_the_blocks():
+    assert rules.clean_adjustments({"blocks": ["module_m1", rules.MAP, "module_m2"]}) == {
+        "blocks": ["module_m1", rules.MAP, "module_m2"]}
+    assert rules.clean_adjustments({"blocks": [rules.MAP]}) == {}  # a place among no block: the automatic one
+    kept = {"blocks": ["module_m1", rules.MAP, "module_m3"], "widths": {"module_m3": 400}}
+    assert rules.pruned(kept, [], ["module_m1", "module_m3"]) == kept  # the map is no panel gone
+    assert rules.pruned(kept, [], ["module_m1"]) == {"blocks": ["module_m1", rules.MAP]}
+    assert rules.forgotten(kept, ["module_m1", "module_m3"]) == {}
+
+
+def test_the_map_gives_way_to_the_blocks_of_both_sides_down_to_its_least():
+    """Half the room, unless that leaves the blocks less than they need side by side (decided on 20/12/2026)."""
+    room = 1500
+    assert rules.map_split(room, None, room // 2, 600) == (750, 750)  # both sides fit beside half the room
+    assert rules.map_split(room, None, room // 2, 1100) == (400, 1100)  # it gives way
+    assert rules.map_split(room, None, room // 2, 1400) == (rules.MAP_LEAST, room - rules.MAP_LEAST)  # then they scroll
+    assert rules.map_split(room, 1200, room // 2, 600) == (900, 600)  # a width set gives way the same
 
 
 def test_the_map_is_read_hidden_unless_the_layout_says_it_is_shown():

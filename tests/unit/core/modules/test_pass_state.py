@@ -1,4 +1,6 @@
 """What a pass of a panel starts from, and what Unfilter writes back."""
+from collections import Counter
+
 import pytest
 
 from core.modules import pass_state
@@ -103,8 +105,12 @@ def test_the_spatial_filter_a_pass_left_is_taken_out_of_a_layer_changed_since():
     spatial = entry(left, spatial=True, base=USER, left=left)
     assert pass_state.starting_point(left + ' AND ("x" = 1)', spatial) == (f'({USER}) AND ("x" = 1)', (), False)
     replaced = entry('"fid" IN (1, 2)', spatial=True, base=USER, left='"fid" IN (1, 2)')  # no combine: replaced
-    assert pass_state.starting_point('("fid" IN (1, 2)) AND ("x" = 1)', replaced) == (
+    claimed = Counter([fingerprint(USER)])  # what it replaced is still the own of another panel: it goes back
+    assert pass_state.starting_point('("fid" IN (1, 2)) AND ("x" = 1)', replaced, claimed=claimed) == (
         f'({USER}) AND ("x" = 1)', (), False)
+    # No one's any more (no panel holds it, the layer does not): not guessed, the pass builds on the layer as it is
+    assert pass_state.starting_point('("fid" IN (1, 2)) AND ("x" = 1)', replaced) == (
+        '("fid" IN (1, 2)) AND ("x" = 1)', (), True)
 
 
 def test_a_spatial_filter_no_longer_held_verbatim_is_left_and_said():
@@ -115,6 +121,143 @@ def test_a_spatial_filter_no_longer_held_verbatim_is_left_and_said():
     older = entry(left, conditions=['"t" = 1'], spatial=True, base="")  # no "left": kept before 5.2
     assert pass_state.starting_point(left + ' AND ("x" = 1)', older) == (
         left + ' AND ("x" = 1)', ('"t" = 1',), True)
+
+
+S, OLD, NEW, ZERO, PARK = '"fid" IN (1,2,3)', "\"rating\" IN ('old')", "\"rating\" IN ('new')", '"old" = 0', "\"kind\" = 'park'"
+
+
+def spatial_entry(base, held, conditions=()):
+    """What a spatial pass recorded on a layer it left holding ``held``, from ``base``."""
+    from core.agent.widgets import conjuncts
+    return entry(held, conditions=list(conditions), base=base, spatial=True,
+                 left=[fingerprint(part) for part in conjuncts(held)])
+
+
+def claims(*entries):
+    found = Counter()
+    for one in entries:
+        found.update(pass_state.own_prints(one))
+    return found
+
+
+def test_a_base_a_spatial_replace_took_off_and_no_panel_holds_any_more_leaves_the_layer_as_it_is():
+    """Review of 20/12/2026 (probe 1): « Ratings » filters the old places, « Areas » replaces that by its zone (its
+    base: the old places), « Ratings » now filters the new ones on the zone. Unfilter of « Areas » keeping the filter
+    of « Ratings » wrote (old) AND (new): an empty layer, the old places no one's. Not guessed: left as it is, and a
+    pass of « Areas » builds on the layer as it is."""
+    areas = spatial_entry(OLD, S)
+    ratings = entry(f"({S}) AND ({NEW})", conditions=[NEW], base=S)
+    current = f"({S}) AND ({NEW})"
+    assert pass_state.without_spatial(current, areas, claims(ratings)) is None
+    assert pass_state.unfilter_subset(current, areas) is None
+    assert pass_state.starting_point(current, areas, None, claims(ratings)) == (current, (), True)
+    # Left as it is, the zone still stands there: still the filter of « Areas »; not once it went, nor for a list
+    assert pass_state.holds_own(current, areas) and not pass_state.holds_own(NEW, areas)
+    assert not pass_state.holds_own(current, ratings)
+    # « Ratings » still holds the old places as its own (it did not filter again): they go back
+    ratings = entry(OLD, conditions=[OLD], base="")
+    assert pass_state.without_spatial(f"({S}) AND ({ZERO})", areas, claims(ratings)) == f"({OLD}) AND ({ZERO})"
+    assert pass_state.starting_point(f"({S}) AND ({ZERO})", areas, None, claims(ratings)) == (
+        f"({OLD}) AND ({ZERO})", (), False)
+
+
+def test_the_base_a_pass_records_never_holds_what_its_spatial_filter_left_there():
+    """Review of 21/12/2026 (probe 2): « Areas » replaced the old places of « Ratings » by its zone, « Ratings »
+    filtered the new ones on it since. A pass of « Areas » leaves the layer as it is (the old places are no one's), its
+    zone with it; it recorded that zone in its new base, and its Unfilter put it back, no one's. The base is the layer
+    without what « Areas » holds there as its own; the old places are still not guessed."""
+    from core.agent.widgets import recomposed
+    areas = spatial_entry(OLD, S)
+    ratings = entry(f"({S}) AND ({NEW})", conditions=[NEW], base=S)
+    current = f"({S}) AND ({NEW})"
+    text, own, left = pass_state.starting_point(current, areas, None, claims(ratings))
+    assert (text, own, left) == (current, (), True)
+    assert pass_state.pass_base(text, own, areas, left) == NEW
+    # Its field conditions with it; a zone another panel holds too stays once; the words of the widgets are read
+    fields = spatial_entry(OLD, f"({S}) AND ({ZERO})", conditions=[ZERO])
+    text, own, left = pass_state.starting_point(f"({S}) AND ({ZERO}) AND ({NEW})", fields, None, claims(ratings))
+    assert (own, left) == ((ZERO,), True) and pass_state.pass_base(text, own, fields, left) == NEW
+    assert pass_state.pass_base(f"({S}) AND ({S}) AND ({NEW})", (), areas, True) == f"({S}) AND ({NEW})"
+    rewritten = f"({S}) AND (rating = 'new')"
+    text, own, left = pass_state.starting_point(rewritten, areas, current, claims(ratings))
+    assert (text, left) == (current, True) and pass_state.pass_base(text, own, areas, left) == NEW
+    # Its zone gone, or not known (no "left", kept before 5.2), or an empty filter: nothing to take out
+    assert pass_state.pass_base(NEW, (), areas, True) == NEW
+    assert pass_state.pass_base(current, (), entry(S, spatial=True, base=OLD), True) == current
+    assert pass_state.pass_base("", (), areas, True) == ""
+    # Anywhere else the base is where the pass starts, as before
+    for text, own in [(OLD, ()), (current, (NEW,))]:
+        assert pass_state.pass_base(text, own, areas, False) == recomposed(text, own, ())
+        assert pass_state.pass_base(text, own, ratings, True) == recomposed(text, own, ())
+    assert pass_state.pass_base(current, (), None, False) == current
+
+
+def test_what_a_panel_unfiltered_in_the_same_click_held_never_comes_back_whatever_the_order():
+    """Probe 3: the panel above of a duo (T) filters the parks, the spatial « — » below (B) replaces that (its base: the
+    parks), T runs again on it, another block adds (old = 0). « Keep » of the duo: T, then B, put the parks back. Both
+    take back their own, in either order: what the other block wrote stays alone. The same with nothing added since
+    (the layer as B and T left it): nothing stays."""
+    below = spatial_entry(PARK, S)
+    above = entry(f"({S}) AND ({PARK})", conditions=[PARK], base=S)
+    other = entry(f"({S}) AND ({PARK}) AND ({ZERO})", conditions=[ZERO], base=f"({S}) AND ({PARK})")
+    current = f"({S}) AND ({PARK}) AND ({ZERO})"
+    from core.agent.widgets import recomposed
+    above_first = pass_state.without_spatial(recomposed(current, [PARK], ()), below, claims(other), claims(above))
+    below_first = recomposed(pass_state.without_spatial(current, below, claims(other), claims(above)), [PARK], ())
+    assert above_first == below_first == ZERO
+    # Unfilter of the bar, nothing added since: T puts back its base, then B its own, the parks going with T
+    current = f"({S}) AND ({PARK})"
+    above_first = pass_state.unfilter_subset(pass_state.unfilter_subset(current, above), below, None, Counter(),
+                                             claims(above))
+    below_first = recomposed(pass_state.without_spatial(current, below, Counter(), claims(above)), [PARK], ())
+    assert above_first == below_first == ""
+    # Alone, Unfilter of B on a layer it left as it is puts its base back, as always
+    assert pass_state.unfilter_subset(S, below) == PARK
+    assert pass_state.unfilter_subset(S, below, None, Counter(), Counter()) == PARK
+
+
+def test_what_a_replace_of_the_same_click_took_off_is_gone_with_it():
+    """Review of 21/12/2026: T wrote the parks, the « — » of B replaced them. Unfiltered in one click, B first left
+    the layer without them: T has nothing left there, it is not « Changed since »; B last, the same on its zone. A park
+    still on the layer beyond what the panels that stay hold, one B kept under an operator, one taken off before B, or
+    a panel holding nothing: not gone with the click."""
+    above, below = entry(PARK, conditions=[PARK], base=""), spatial_entry(PARK, S)
+    assert pass_state.taken_in_click("", above, Counter(), [below])
+    assert pass_state.taken_in_click(S, above, None, [None, below])
+    assert pass_state.taken_in_click(PARK, above, Counter([fingerprint(PARK)]), [below])  # another panel's park
+    assert not pass_state.taken_in_click(PARK, above, Counter(), [below])
+    assert not pass_state.taken_in_click(S, above, Counter(), [spatial_entry(PARK, f"({PARK}) AND ({S})")])
+    assert not pass_state.taken_in_click(S, above, Counter(), [spatial_entry(ZERO, S)])
+    assert not pass_state.taken_in_click(S, above, Counter(), [])
+    assert not pass_state.taken_in_click(S, entry("x", base=""), Counter(), [below])
+    # Two parks of T, one replaced: one is still to take back
+    twice = entry(f"({PARK}) AND ({PARK})", conditions=[PARK, PARK], base="")
+    assert not pass_state.taken_in_click(S, twice, Counter(), [below])
+    assert pass_state.taken_in_click(S, twice, Counter(), [spatial_entry(f"({PARK}) AND ({PARK})", S)])
+
+
+def test_a_condition_two_panels_hold_goes_back_as_many_times():
+    """Probe 4: the base a spatial « — » replaced held (stars >= 3) of one panel; a twin wrote it again on the zone.
+    Unfilter of the spatial filter keeps both: the twin taking back its own leaves the other's."""
+    stars = '"stars" >= 3'
+    areas = spatial_entry(stars, S)
+    first = entry(stars, conditions=[stars], base="")
+    twin = entry(f"({S}) AND ({stars})", conditions=[stars], base=S)
+    after = pass_state.without_spatial(f"({S}) AND ({stars})", areas, claims(first, twin))
+    assert after == f"({stars}) AND ({stars})"
+    # The same panel that wrote it again: once
+    assert pass_state.without_spatial(f"({S}) AND ({stars})", areas, claims(twin)) == stars
+
+
+def test_the_base_an_operator_kept_under_a_spatial_filter_is_the_others_own():
+    """An operator added the zone to what the layer held (the old places of « Ratings »): « Keep » of « Ratings » took
+    them out since. The zone still stands, the spatial filter is still seen there and takes back its zone alone."""
+    areas = spatial_entry(OLD, f"({OLD}) AND ({S})")
+    assert pass_state.own_prints(areas) == [fingerprint(S)]
+    assert pass_state.without_spatial(S, areas) == ""
+    assert pass_state.without_spatial(f"({OLD}) AND ({S}) AND ({ZERO})", areas) == f"({OLD}) AND ({ZERO})"
+    assert pass_state.own_prints(entry("x", conditions=['"a" >= 1 AND "a" <= 2'])) == [
+        fingerprint('"a" >= 1'), fingerprint('"a" <= 2')]
 
 
 def _quote(value):

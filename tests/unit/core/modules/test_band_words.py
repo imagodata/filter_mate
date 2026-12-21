@@ -80,6 +80,21 @@ def test_a_layer_another_panel_filtered_names_it():
             "46 of 800 trees by « Walk »"), lost
 
 
+def test_a_block_whose_layers_another_block_filtered_alone_is_grey_and_names_it():
+    """Decided on 20/12/2026: the band of a block of the panels window is blue for a filter of its own; a layer only
+    another block filtered is said with its name, in grey; one both filtered names the other « also », in blue."""
+    places = [Counted("L", "places", "57", "300", by="Sites", held=True)]
+    theirs = told(KEPT, places, filtered=True, theirs=True)
+    assert theirs.theirs and aspect(theirs) == REST and sentence(theirs) == "57 of 300 places kept by « Sites »"
+    assert aspect(told(KEPT, places, filtered=True, waiting=True, theirs=True)) == CHOSEN, "a choice waits over it"
+    assert not told(KEPT, places, theirs=True).theirs, "nothing filtered: nobody's filter"
+    both = told(KEPT, [places[0]._replace(also=True)], filtered=True)
+    assert aspect(both) == KEPT and sentence(both) == "57 of 300 places kept, also by « Sites »"
+    french = {"{said}, also by « {panel} »": "{said}, aussi par « {panel} »",
+              "{count} of {total} {layer} kept": "{count} {layer} gardés sur {total}"}
+    assert sentence(both, lambda text: french.get(text, text)) == "57 places gardés sur 300, aussi par « Sites »"
+
+
 def test_the_first_layer_then_each_with_its_verb():
     said = told(KEPT, [Counted("L", "places", "57", "300", held=True), Counted("T", "trees", "46", "800", held=True)],
                 filtered=True)

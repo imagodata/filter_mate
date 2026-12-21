@@ -395,13 +395,29 @@ class UnfilterMenuController(QObject):
     def _panels_hold(self, panels) -> bool:
         return self._served(panels) and bool(self._dock._fm_modules.filtering(panels))
 
-    def _release(self, layer_ids: Sequence[str], panels, whole: bool) -> set:
+    def _release(self, layer_ids: Sequence[str], panels, whole: bool, kept: Sequence[str] = ()) -> set:
         """What the custom panels wrote on these layers, taken back by them; the ids of those they held. The panels
         named, else every one that filters one of them, open or not: the open one alone left the filter of another
-        on, its layer gone from under it. With EXPLORING and FILTERING open, nothing is left on the layers."""
+        on, its layer gone from under it. With EXPLORING and FILTERING open, nothing is left on the layers.
+
+        ``kept``: those of them where the panels named take back what they wrote, and no other panel: the filter of
+        another block of the panels window stays there; the others lose their whole filter, given back by every panel
+        that holds one (« Unfilter » of a block answered « Keep », PanelsWindow.unfilter_block). Each panel makes one
+        step, put with the others as one click."""
         modules = getattr(self._dock, "_fm_modules", None)
         if modules is None:
             return set()
+        if kept and modules.working():
+            return set(modules.release(layer_ids, False, list(panels)))  # nothing taken: said once, by the panels
+        if kept:
+            cleared = [layer_id for layer_id in layer_ids if layer_id not in kept]
+            marks = modules.marks()
+            done = set(modules.release(layer_ids, cleared, list(panels)))
+            others = [name for name in modules.holding(cleared) if name not in panels] if cleared else []
+            if others:
+                done |= set(modules.release(cleared, True, others))
+                modules.together_since(marks)
+            return done
         names = list(panels) if panels else modules.holding(layer_ids)
         return set(modules.release(layer_ids, whole or not self._served(panels), names)) if names else set()
 
@@ -434,10 +450,11 @@ class UnfilterMenuController(QObject):
         except Exception:  # the layers are unfiltered: Undo takes them back in two steps
             logger.debug("Unfilter: steps not put together", exc_info=True)
 
-    def unfilter(self, layer_ids: Sequence[str]) -> None:
+    def unfilter(self, layer_ids: Sequence[str], kept: Sequence[str] = (), panels: Sequence[str] = ()) -> None:
         """These layers lose their whole filter, as when they are chosen in the menu: asked from elsewhere than the
-        button (the link of the band of the panels, ui/widgets/criteria_band.py)."""
-        self._unfilter(layer_ids, None, whole=True)
+        button (the link of the band of the panels, ui/widgets/criteria_band.py). ``kept``: those of them where the
+        panels ``panels`` alone take back what they wrote (``_release``), left with the rest of their filter."""
+        self._unfilter(layer_ids, list(panels) if kept else None, whole=True, kept=kept)
 
     def busy(self) -> bool:
         """FilterMate runs an operation or a task: no filter is given back meanwhile."""
@@ -471,10 +488,10 @@ class UnfilterMenuController(QObject):
             self._schedule_refresh()
         return list(report.done)
 
-    def _unfilter(self, layer_ids: Sequence[str], panels=None, whole: bool = False) -> None:
+    def _unfilter(self, layer_ids: Sequence[str], panels=None, whole: bool = False, kept: Sequence[str] = ()) -> None:
         """Put these layers back on their source with no filter, and say which ones changed. A layer a custom panel
         served filters is given back by the panel, that says it: its own conditions, or with ``whole`` all of them.
-        The rest is cleared here, in the same step of Undo (``_one_step``)."""
+        The rest is cleared here, in the same step of Undo (``_one_step``); not ``kept`` (``_release``)."""
         operations = _operations()
         reason = operations.busy_reason()  # in English: the API answers scripts and the agent too
         if reason:
@@ -484,8 +501,8 @@ class UnfilterMenuController(QObject):
             modules = getattr(self._dock, "_fm_modules", None)
             marks = modules.marks() if callable(getattr(modules, "marks", None)) else None
             before = self._step()
-            released = self._release(layer_ids, panels, whole)
-            layer_ids = [layer_id for layer_id in layer_ids if layer_id not in released]
+            released = self._release(layer_ids, panels, whole, kept)
+            layer_ids = [layer_id for layer_id in layer_ids if layer_id not in released and layer_id not in kept]
             if not layer_ids:
                 self._schedule_refresh()
                 return

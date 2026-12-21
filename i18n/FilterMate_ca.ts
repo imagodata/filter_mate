@@ -11479,6 +11479,11 @@ Vols activar el servidor MCP?</translation>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Finalitzeu l'edició de la disposició per moure les pestanyes.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="78"/>
+        <source>{said}, also by « {panel} »</source>
+        <translation>{said}, també per «{panel}»</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -22334,6 +22339,81 @@ Vé de {1}, es comprova amb el seu SHA-256 i va al vostre perfil del QGIS. Despr
         <location filename="../ui/layout/panels_window.py" line="677"/>
         <source>In each block, every widget by what it does: the figures, what chooses, what shows in tiles</source>
         <translation>En cada bloc, cada giny segons el que fa: les xifres, allò que tria, allò que es mostra en rajoles</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1633"/>
+        <source>“{other}” filters {layers} too.</source>
+        <translation>«{other}» també filtra {layers}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1635"/>
+        <source>Remove its filter too, or only what “{block}” filtered?</source>
+        <translation>Voleu treure també el seu filtre o només el que ha filtrat «{block}»?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1638"/>
+        <source>Remove it too</source>
+        <translation>Treu-lo també</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1639"/>
+        <source>Keep the filter of “{other}”</source>
+        <translation>Conserva el filtre de «{other}»</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1643"/>
+        <source>Other blocks filter {layers} too: {others}.</source>
+        <translation>Altres blocs també filtren {layers}: {others}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1645"/>
+        <source>Remove their filters too, or only what “{block}” filtered?</source>
+        <translation>Voleu treure també els seus filtres o només el que ha filtrat «{block}»?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1647"/>
+        <source>Remove them too</source>
+        <translation>Treu-los també</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1648"/>
+        <source>Keep their filters</source>
+        <translation>Conserva els seus filtres</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1622"/>
+        <source>“{other}” filters {layers}.</source>
+        <translation>«{other}» filtra {layers}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1624"/>
+        <source>Remove its filter?</source>
+        <translation>Voleu treure el seu filtre?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1625"/>
+        <source>Remove the filter of “{other}”</source>
+        <translation>Treu el filtre de «{other}»</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1628"/>
+        <source>Other blocks filter {layers}: {others}.</source>
+        <translation>Altres blocs filtren {layers}: {others}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1630"/>
+        <source>Remove their filters?</source>
+        <translation>Voleu treure els seus filtres?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1631"/>
+        <source>Remove their filters</source>
+        <translation>Treu els seus filtres</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1142"/>
+        <source>{panel} (dock)</source>
+        <translation>{panel} (panell acoblat)</translation>
     </message>
 </context>
 <context>

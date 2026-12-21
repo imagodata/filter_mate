@@ -11479,6 +11479,11 @@ Turn the MCP server on?</source>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>ትሮቹን ለማንቀሳቀስ የአቀማመጥ አርትዖቱን ይጨርሱ።</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="78"/>
+        <source>{said}, also by « {panel} »</source>
+        <translation>{said}፣ እንዲሁም በ«{panel}»</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -22334,6 +22339,81 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/layout/panels_window.py" line="677"/>
         <source>In each block, every widget by what it does: the figures, what chooses, what shows in tiles</source>
         <translation>በእያንዳንዱ ብሎክ ውስጥ፣ እያንዳንዱ ዊጅት በሚያደርገው መሠረት፦ ቁጥሮቹ፣ የሚመርጠው፣ በሰቆች የሚታየው</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1633"/>
+        <source>“{other}” filters {layers} too.</source>
+        <translation>ክፍል «{other}» እንዲሁ ያጣራል፦ {layers}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1635"/>
+        <source>Remove its filter too, or only what “{block}” filtered?</source>
+        <translation>የእሱም ማጣሪያ ይወገድ ወይስ «{block}» ክፍል ያጣራው ብቻ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1638"/>
+        <source>Remove it too</source>
+        <translation>እሱንም አስወግድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1639"/>
+        <source>Keep the filter of “{other}”</source>
+        <translation>የ«{other}» ማጣሪያ አቆይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1643"/>
+        <source>Other blocks filter {layers} too: {others}.</source>
+        <translation>ሌሎች ክፍሎች እንዲሁ ያጣራሉ፦ {layers}። ክፍሎቹ፦ {others}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1645"/>
+        <source>Remove their filters too, or only what “{block}” filtered?</source>
+        <translation>የእነሱም ማጣሪያዎች ይወገዱ ወይስ «{block}» ክፍል ያጣራው ብቻ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1647"/>
+        <source>Remove them too</source>
+        <translation>እነሱንም አስወግድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1648"/>
+        <source>Keep their filters</source>
+        <translation>ማጣሪያዎቻቸውን አቆይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1622"/>
+        <source>“{other}” filters {layers}.</source>
+        <translation>ክፍል «{other}» ያጣራል፦ {layers}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1624"/>
+        <source>Remove its filter?</source>
+        <translation>የእሱ ማጣሪያ ይወገድ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1625"/>
+        <source>Remove the filter of “{other}”</source>
+        <translation>የ«{other}» ማጣሪያ አስወግድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1628"/>
+        <source>Other blocks filter {layers}: {others}.</source>
+        <translation>ሌሎች ክፍሎች ያጣራሉ፦ {layers}። ክፍሎቹ፦ {others}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1630"/>
+        <source>Remove their filters?</source>
+        <translation>የእነሱ ማጣሪያዎች ይወገዱ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1631"/>
+        <source>Remove their filters</source>
+        <translation>ማጣሪያዎቻቸውን አስወግድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1142"/>
+        <source>{panel} (dock)</source>
+        <translation>{panel} (ዶክ)</translation>
     </message>
 </context>
 <context>

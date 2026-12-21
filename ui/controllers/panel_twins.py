@@ -357,7 +357,9 @@ class PanelTwins(QObject):
                 if layer is not None and layer_id not in taken:
                     taken[layer_id] = runner.snapshot(layer)
         for module in held:
-            result = runner.unfilter(module)
+            # One merge: what the others held goes with them, whichever goes first
+            result = runner.unfilter(module, released={other["id"]: other["applied"] for other in held
+                                                       if other is not module})
             if result.error:
                 self._put_back({key: (snapshot, None) for key, snapshot in taken.items()})
                 self._drop_steps(steps)

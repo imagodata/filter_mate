@@ -39,12 +39,17 @@ def duo(passes, monkeypatch):
     ctrl.save(model.with_duo(modules, "m1", "m2"))
     runner = importlib.import_module(PKG + ".adapters.modules.runner")
     history, ran, states = Histories(), [], {"m1": "none", "m2": "none"}
+    told, failing = {}, {}  # what each panel was told the others of its click held; {panel: its error}
     monkeypatch.setattr(runner, "steps", history.steps)
     monkeypatch.setattr(runner, "stacks", history.stacks)
     monkeypatch.setattr(runner, "state_of", lambda module, _project: states.get(module["id"], "none"))
 
-    def run(module_id, command, confirmed=False, only=None, whole=()):
+    def run(module_id, command, confirmed=False, only=None, whole=(), released=None):
         ran.append((module_id, command) if only is None else (module_id, command, sorted(only), sorted(whole)))
+        if released is not None:
+            told[module_id] = released
+        if module_id in failing:
+            return types.SimpleNamespace(error=failing[module_id])
         if command == "filter":
             history.add(module_id)
         elif command == "unfilter":
@@ -54,7 +59,8 @@ def duo(passes, monkeypatch):
             other.setdefault(module_id, []).append(source[module_id].pop())
         return types.SimpleNamespace(error="")
     monkeypatch.setattr(ctrl, "run", run)
-    return types.SimpleNamespace(ctrl=ctrl, ran=ran, history=history, states=states, passes=passes)
+    return types.SimpleNamespace(ctrl=ctrl, ran=ran, history=history, states=states, passes=passes, told=told,
+                                 failing=failing)
 
 
 def choose(duo, module_id, low):
@@ -255,7 +261,7 @@ def test_reset_takes_both_panels_back_in_one_step(duo):
         duo.history.add(name)
     plain = duo.ctrl.run
 
-    def run(module_id, command, confirmed=False):
+    def run(module_id, command, confirmed=False, released=None):
         result = plain(module_id, "unfilter" if command == "reset" else command)
         if command == "reset":
             duo.ran[-1] = (module_id, "reset")
@@ -715,6 +721,66 @@ def test_every_other_panel_that_filtered_the_layer_is_named_never_the_mate(duo, 
     assert _said(told, ["module_m1"]) == "40 of 300 places kept", "m2 is the mate of m1: the duo filtered it"
 
 
+def test_a_block_of_the_window_names_the_block_that_filtered_its_layer_in_grey_and_its_unfilter_keeps_that_filter(
+        duo, told, places, monkeypatch):
+    """A layer filtered by two blocks of the panels window (decided on 20/12/2026): the band of the block that did not
+    filter it names the one that did, as the window names it, in grey, not the blue of a filter of its own; the band
+    of a block that filtered it too names the other « also ». What its « Unfilter » asks about (``shared``, read once),
+    and « Keep »: the button takes back the conditions of its panels alone there. The band of the dock does not
+    change."""
+    from core.modules.band_words import KEPT, REST, aspect, sentence
+    from core.modules.cross import fingerprint
+    places.filter('"type" = 1', 57)
+    carried = {"print": fingerprint('"type" = 1'), "conditions": ['"type" = 1'], "base": ""}
+    modules = duo.ctrl.modules()
+    modules = model.with_module(modules, model.copy_module(modules, "m1", "Walk"))
+    walk = next(module["id"] for module in modules if module["title"] == "Walk")
+    walks = ["module_" + walk]
+    duo.ctrl.save([dict(module, applied={"L": carried}) if module["id"] == walk else module for module in modules])
+    blocks = {}  # the blocks as the window names them: {panel: (who, name)}
+    window = types.SimpleNamespace(named=lambda key, title: blocks.get(key, (key, title)),
+                                   follow_panels=lambda: None, flush_bands=lambda: None)
+    monkeypatch.setattr(duo.ctrl._dock, "_fm_panels", types.SimpleNamespace(_panels_window=window), raising=False)
+    alone = told.figures(KEYS, only=True)
+    assert sentence(alone) == "57 of 300 places kept by « Walk »"  # not in the window: the name of the panel
+    assert alone.filtered and alone.theirs and aspect(alone) == REST
+    blocks.update({walks[0]: (walks[0], "Walks"), "module_m1": ("module_m1", "Places"),
+                   "module_m2": ("module_m1", "Places")})
+    assert sentence(told.figures(KEYS, only=True)) == "57 of 300 places kept by « Walks »"
+    assert _said(told, KEYS) == "57 of 300 places kept by « Walk »"  # the band of the dock: as before
+    assert told.shared(KEYS) == (["L"], [("L", "places", ((walks[0], "Walks"),), False)], False)
+    assert told.shared(KEYS, "elsewhere") == ([], [], False)
+    own = told.figures(walks, only=True)  # the block that filtered it: its own filter, in blue
+    assert sentence(own) == "57 of 300 places kept" and not own.theirs and aspect(own) == KEPT
+    assert told.shared(walks)[:2] == (["L"], [])
+    # Filtered by the duo too: each block names the other « also », in blue; a duo is named once
+    duo.ctrl.save([dict(module, applied={"L": carried}) if module["id"] in (walk, "m1", "m2") else module
+                   for module in duo.ctrl.modules()])
+    both = told.figures(KEYS, only=True)
+    assert sentence(both) == "57 of 300 places kept, also by « Walks »" and not both.theirs and aspect(both) == KEPT
+    assert sentence(told.figures(walks, only=True)) == "57 of 300 places kept, also by « Places »"
+    assert told.shared(walks) == (["L"], [("L", "places", (("module_m1", "Places"),), True)], True)
+    assert _said(told, KEYS) == "57 of 300 places kept"  # the band of the dock: its own filter, not named
+    # Two blocks of one name are two: the question says both
+    blocks.update({walks[0]: (walks[0], "Places")})
+    copy = model.copy_module(duo.ctrl.modules(), "m1", "Walk again")
+    duo.ctrl.save(model.with_module(duo.ctrl.modules(), dict(copy, applied={"L": carried})))
+    again = ["module_" + copy["id"]]
+    assert told.shared(again)[1][0].others == (("module_m1", "Places"), (walks[0], "Places"))
+    # Its answer: the button takes the layers, the conditions of the panels of the block alone on those kept
+    asked = []
+    menu = types.SimpleNamespace(unfilter=lambda ids, kept=(), panels=(): asked.append((ids, list(kept), list(panels))))
+    monkeypatch.setattr(duo.ctrl._dock, "_unfilter_menu", menu, raising=False)
+    told.take(KEYS, ["L", "V"], ["L"])
+    told.take(KEYS, ["L"])
+    told.take(KEYS, [])
+    assert asked == [(["L", "V"], ["L"], ["m1", "m2"]), (["L"], [], [])]
+    duo.ctrl._feedback = object()  # a panel at work: nothing
+    told.take(KEYS, ["L"])
+    duo.ctrl._feedback = None
+    assert len(asked) == 2
+
+
 def test_the_figures_name_the_layer_the_duo_is_about_and_those_linked_under_it(duo, told, monkeypatch):
     layers = {"L": Layer("places", 36, key="L"), "V": Layer("visits", 90, key="V"), "D": Layer("districts", 4, key="D")}
     layers["L"].chosen, layers["V"].chosen, layers["D"].chosen = 12, 30, 1
@@ -753,6 +819,32 @@ def _filters(duo, **layers):
         module["applied"] = {layer: {"print": "p", "conditions": ["x"], "base": ""}
                              for layer in layers.get(module["id"], "")}
     duo.ctrl.save(modules)
+
+
+def test_some_layers_are_left_with_no_filter_the_others_with_what_was_there_before_the_panels(duo):
+    """« Unfilter » of a block of the panels window that keeps the filter of another block on ``L`` (20/12/2026): its
+    panels take back their conditions there, ``V``, theirs alone, is left with nothing; one step of Undo."""
+    _filters(duo, m1="LV", m2="L")
+    duo.history.add("m1")
+    duo.history.add("m2")
+    assert duo.ctrl.release(["L", "V"], ["V"], ["m1", "m2"]) == {"L", "V"}
+    assert duo.ran == [("m2", "unfilter", ["L"], []), ("m1", "unfilter", ["L", "V"], ["V"])]
+    assert [set(group) for group in duo.ctrl._duos._groups] == [{"m1", "m2"}]
+    # Each was told what the other held before the click, whichever went first (runner.unfilter, ``released``)
+    held = {"print": "p", "conditions": ["x"], "base": ""}
+    assert duo.told == {"m2": {"m1": {"L": held, "V": held}}, "m1": {"m2": {"L": held}}}
+
+
+def test_a_panel_that_fails_leaves_its_kept_layers_as_they_are_and_the_others_to_the_button(duo):
+    """Review of 20/12/2026: the panel failed where its own conditions were asked for; its layers to keep the filter
+    of another block stay as they are (``done``), not those to be left with no filter: the button clears them."""
+    _filters(duo, m1="LV", m2="L")
+    duo.history.add("m1")
+    duo.history.add("m2")
+    duo.failing["m2"] = "refused"
+    assert duo.ctrl.release(["L", "V"], ["V"], ["m1", "m2"]) == {"L"}
+    duo.ctrl.run = lambda *args, **kwargs: None  # being edited: all they hold stays as it is, as before
+    assert duo.ctrl.release(["L", "V"], ["V"], ["m1", "m2"]) == {"L", "V"}
 
 
 def test_a_layer_is_released_by_the_panels_that_filter_it_and_no_other_layer_is(duo):
@@ -831,7 +923,7 @@ def test_clear_of_the_band_is_one_step_of_undo_however_many_panels_it_resets(duo
     choose(duo, "m2", 5)
     choose(duo, "m3", 4)
     plain = duo.ctrl.run
-    monkeypatch.setattr(duo.ctrl, "run", lambda module_id, command, confirmed=False: plain(
+    monkeypatch.setattr(duo.ctrl, "run", lambda module_id, command, confirmed=False, released=None: plain(
         module_id, "unfilter" if command == "reset" else command))
     told.clear("module_m2")
     assert sorted(name for name, _command in duo.ran) == ["m1", "m2", "m3"]

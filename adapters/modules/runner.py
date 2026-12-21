@@ -1,4 +1,5 @@
 """The state of a panel on its layers, its Unfilter, Undo and Redo; Filtrer is a pass (panel_pass.PanelPass)."""
+from collections import Counter
 from dataclasses import dataclass, field
 from functools import lru_cache
 
@@ -12,7 +13,7 @@ except ImportError:  # loaded outside the plugin package (unit tests)
 from ...core.modules import model, raster_filter
 from ...core.modules.apply_plan import settings
 from ...core.modules.cross import fingerprint
-from ...core.modules.pass_state import unfilter_subset
+from ...core.modules.pass_state import holds_own, own_prints, taken_in_click, unfilter_subset, without_spatial
 from ...core.services.cross_filter_service import get_cross_filter_service
 from ..agent import agent_widgets
 from ..public_api import operations
@@ -93,6 +94,13 @@ def _cut_kept(text):
 def _cut(text):
     """``conjuncts``, kept for the texts the state of a panel reads twice a second (none longer than ``STATUS_CUTS``)."""
     return _cut_kept(text) if len(text) <= STATUS_CUTS else tuple(conjuncts(text))
+
+
+@lru_cache(maxsize=64)
+def _cut_prints(text):
+    """How many times a filter no longer than ``STATUS_CUTS`` holds the fingerprint of each of its conditions: read
+    twice a second by the bands of the panels window (``_left_standing``), worked out once for each text."""
+    return Counter(fingerprint(part) for part in _cut_kept(text))
 
 
 def _parts(conditions):
@@ -214,6 +222,33 @@ def carried(module, project=None):
             if project.mapLayer(key) is not None and _carried(project.mapLayer(key), applied[key])}
 
 
+def _left_standing(layer, state):
+    """``layer``, that a spatial list of the panel filtered, still holds each condition the list left there as its own
+    (``pass_state.own_prints``: not the base it kept under them), whatever was added on it since. Read twice a second
+    by the bands of the panels window: a filter longer than ``STATUS_CUTS`` (a list of thousands of ids) is not cut
+    at its ANDs, that froze the dock; it is not seen standing there, as before."""
+    prints = own_prints(state)
+    text = layer_filter.read(layer)
+    if not prints or len(text) > STATUS_CUTS:
+        return False
+    held = _cut_prints(text)
+    return all(held[part] >= count for part, count in Counter(prints).items())
+
+
+def standing(module, project=None):
+    """The ids of the layers where what the panel wrote still stands, whoever added to it since: those of ``carried``,
+    and a layer a spatial list of the panel filtered that still holds what the list left there, under the conditions
+    another panel added since (``_left_standing``). Who filters a layer, as the band of a block of the panels window
+    names it (PanelCriteria._owners, 20/12/2026); not what the panel says of itself (``state_of``)."""
+    project = project if project is not None else QgsProject.instance()
+    found = set()
+    for key, state in (module.get("applied") or {}).items():
+        layer = project.mapLayer(key)
+        if layer is not None and (_carried(layer, state) or state.get("spatial") and _left_standing(layer, state)):
+            found.add(key)
+    return found
+
+
 def unfilter_refusal(module, project=None):
     """Why the filter of ``module`` cannot be removed now; empty when it can be tried."""
     project = project if project is not None else QgsProject.instance()
@@ -225,7 +260,19 @@ def unfilter_refusal(module, project=None):
     return ""
 
 
-def unfilter(module, project=None, rows=None, picks=None, only=None, whole=(), said=""):
+def claims(modules, layer_id):
+    """What the panels ``modules`` hold as their own on the layer ``layer_id``, by the fingerprints of their conditions
+    (``pass_state.own_prints``), each as many times as they wrote it: what a spatial « — » that replaced them puts
+    back when it takes back its own (``pass_state.without_spatial``)."""
+    found = Counter()
+    for module in modules:
+        entry = (module.get("applied") or {}).get(layer_id)
+        if entry:
+            found.update(own_prints(entry))
+    return found
+
+
+def unfilter(module, project=None, rows=None, picks=None, only=None, whole=(), said="", released=None):
     """Unfilter of a panel: its layers back to what they held before it.
 
     Args:
@@ -239,6 +286,11 @@ def unfilter(module, project=None, rows=None, picks=None, only=None, whole=(), s
         said: ``record_pass``.
         picks: With ``rows``, the choices the charts of the panel show and do not apply yet ({row id: choice}):
             the step takes them back too, and its Undo shows them again (``RunReport.picks``).
+        released: ``{panel id: its applied}`` of the other panels unfiltered in the same click, as they were before
+            it: what they hold on a layer goes with them, never put back by a spatial « — » of this one that replaced
+            it (``pass_state.without_spatial``); the order of the click changes nothing. What this one wrote that a
+            « — » of one of them replaced goes with that one: it takes nothing back there, and says nothing
+            (``pass_state.taken_in_click``).
     """
     project = project if project is not None else QgsProject.instance()
     report = RunReport(applied=model._copy(module.get("applied", {})), settings=settings(dict(module, rows=[])))
@@ -255,6 +307,7 @@ def unfilter(module, project=None, rows=None, picks=None, only=None, whole=(), s
         return report
     layers = {key: project.mapLayer(key) for key in held if project.mapLayer(key) is not None}
     before = {key: snapshot(layer) for key, layer in layers.items()}
+    released, others = released or {}, None
     try:
         for key, layer in layers.items():
             # Only what a spatial list of the panel filtered ("spatial") was the panel's alone: a layer its lists
@@ -263,22 +316,53 @@ def unfilter(module, project=None, rows=None, picks=None, only=None, whole=(), s
                 write(layer, "")
                 continue
             state = held[key]
-            words = agent_widgets.filter_of(layer)
-            expression = unfilter_subset(layer_filter.read(layer), state, words)
-            if expression is None and not state.get("spatial"):
+            words, current = agent_widgets.filter_of(layer), layer_filter.read(layer)
+            claimed = together = None
+            if state.get("spatial") or released:
+                # What the other panels hold there: what a « — » replaced goes back where it is still theirs
+                if others is None:
+                    others = [other for other in read_modules(project)
+                              if other["id"] != module["id"] and other["id"] not in released]
+                claimed = claims(others, key)
+            if state.get("spatial"):
+                together = claims([{"applied": applied} for applied in released.values()], key)
+            if released and taken_in_click(current if state.get("spatial") else words, state, claimed,
+                                           [applied.get(key) for applied in released.values()]):
+                # A « — » of a panel of the same click replaced what it wrote there: that one does not put it back, or
+                # takes it off with its own. Nothing of it is left there, nothing to say (21/12/2026)
+                continue
+            expression = unfilter_subset(current, state, words, claimed, together)
+            if expression is None and state.get("spatial"):
+                # Changed since: what the spatial list holds as its own is taken out while the layer still holds all
+                # of it, what another panel added on it stays; what it replaced goes back where it is still someone's,
+                # else the layer is left as it is (a block of the panels window keeping the filter of another one,
+                # 20/12/2026)
+                expression = without_spatial(current, state, claimed, together)
+                if expression is not None:
+                    try:
+                        write(layer, expression)
+                    except Said:  # refused by the provider: left as it was, as before (the panel can still go)
+                        expression = None
+                    else:
+                        continue
+            elif expression is None:
                 # Changed since (FILTERING, another panel, the agent added theirs): the conditions of the panel are
                 # its own wherever they still stand. It takes back those that do, and leaves the rest.
                 rest = recomposed(words, _parts(state.get("conditions")), ())
                 expression = None if rest == words else rest
             if expression is None:
                 report.skipped[layer.name()] = "Changed since, left as is."
+                if holds_own(current, state):
+                    # What its spatial list left still stands there (a base no one holds any more, a write refused):
+                    # left as it is, it is still the panel's, its band names it and its Unfilter can come again
+                    left[key] = model._copy(state)
                 continue
             write(layer, expression)
         if rows is None:
             record_pass(module, before, layers, left, report, said=said)
         else:
             # The step applies the rows taken back (what Undo of a later pass goes back to), its charts choose nothing
-            operation = record_pass(dict(module, rows=rows), before, layers, {}, report, rows_before=module["rows"],
+            operation = record_pass(dict(module, rows=rows), before, layers, left, report, rows_before=module["rows"],
                                     choices=module["rows"] != rows or bool(picks), said=said)
             if operation is not None:
                 _CHOICES[operation.op_id] = (model._copy(module["rows"]), model._copy(rows), model._copy(picks or {}))

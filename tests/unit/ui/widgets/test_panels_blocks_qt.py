@@ -40,6 +40,11 @@ class FakeCriteria:
         self.found = {}
         self.kept = {}
         self.asked = []
+        self.held = {}  # {the panels of a block: the layers that hold a filter}; ["L"] when not said
+        # {the panels of a block: {layer id: (its name, the other blocks that filter it, whether the block does too)}}
+        self.shares = {}
+        self.own = {}  # {the panels of a block: whether it filtered one of its layers itself}; guessed when not said
+        self.busy = False
 
     def every(self):
         return self.found
@@ -50,7 +55,7 @@ class FakeCriteria:
         return told[0] if told else self.words.Said()
 
     def is_busy(self):
-        return False
+        return self.busy
 
     def title(self, key):
         return TITLES.get(key, key)
@@ -60,6 +65,19 @@ class FakeCriteria:
 
     def unfilter_layer(self, keys, layer_id, only=False):
         self.asked.append(("unfilter_layer", tuple(keys), layer_id, only))
+
+    def shared(self, keys, layer_id=None):
+        self.asked.append(("shared", tuple(keys), layer_id))
+        shared = importlib.import_module(PKG + ".ui.controllers.panel_criteria").Shared
+        shares = self.shares.get(tuple(keys), {})
+        layers = [key for key in self.held.get(tuple(keys), ["L", *shares]) if layer_id in (None, key)]
+        found = [shared(key, name, tuple((name, name) for name in others), mine)
+                 for key, (name, others, mine) in shares.items() if key in layers]
+        own = self.own.get(tuple(keys), any(one.mine for one in found) or any(key not in shares for key in layers))
+        return layers, found, own
+
+    def take(self, keys, layer_ids, kept=()):
+        self.asked.append(("take", tuple(keys), tuple(layer_ids), tuple(kept)))
 
     def drop(self, key, row_id):
         self.asked.append(("drop", key, row_id))
@@ -282,6 +300,45 @@ def test_a_block_dragged_by_its_title_lands_where_the_line_shows_and_escape_canc
     assert window.moving is None and window.block_names() == ["module_m3", "module_m5", "module_m1"]
 
 
+def test_a_block_dragged_by_its_title_or_moved_by_its_keys_crosses_the_map(blocked):
+    """The map in the middle of the blocks (chosen by Simon on 20/12/2026): a block dropped beyond its middle, or moved
+    beside it, stands on its other side from then on."""
+    from .test_panels_window_qt import fake_map
+    window = _fill(blocked)
+    fake_map(window)
+    window.set_map_shown(True)
+    _flush()
+    window_map, splitter = window.window_map, window.splitter
+
+    def row():
+        return [("map" if widget is window_map else widget.name)
+                for widget in map(splitter.widget, range(splitter.count())) if not widget.isHidden()]
+    assert row() == ["module_m1", "module_m3", "map", "module_m5"]  # the duos at its left, the panel alone at its right
+    block = window.block_of("module_m1")
+    head = block.header
+    start = QtCore.QPoint(20, head.height() // 2)
+    beyond = head.mapFrom(splitter, QtCore.QPoint(window_map.geometry().center().x() + 10, 5))
+    _mouse(head, QtCore.QEvent.Type.MouseButtonPress, start, LEFT, LEFT)
+    _mouse(head, QtCore.QEvent.Type.MouseMove, QtCore.QPoint(start.x() + 30, start.y()), LEFT, NONE)
+    _mouse(head, QtCore.QEvent.Type.MouseMove, beyond, LEFT, NONE)
+    line = window._drop_line
+    assert line is not None and line.isVisible()
+    viewport = window.columns_scroll.viewport()
+    assert line.geometry().left() > splitter.mapTo(viewport, window_map.geometry().topLeft()).x()  # beyond the map
+    _mouse(head, QtCore.QEvent.Type.MouseButtonRelease, beyond, NONE, LEFT)
+    _flush()
+    assert row() == ["module_m3", "map", "module_m1", "module_m5"]
+    assert window.adjustments["blocks"] == ["module_m3", "map", "module_m1", "module_m5"]
+    block.header.setFocus()
+    _key(block.header, QtCore.Qt.Key.Key_Left, QtCore.Qt.KeyboardModifier.AltModifier)
+    _flush()
+    assert row() == ["module_m3", "module_m1", "map", "module_m5"]  # back across it
+    window.set_map_shown(False)
+    _flush()
+    assert row() == ["module_m3", "module_m1", "module_m5"]  # hidden: the blocks join, the map keeps its place
+    assert window.adjustments["blocks"] == ["module_m3", "module_m1", "map", "module_m5"]
+
+
 def test_a_block_moved_ends_with_its_button_and_where_it_was_once_the_window_is_left_or_hidden(blocked):
     window = _fill(blocked)
     block = window.block_of("module_m1")
@@ -423,7 +480,7 @@ def test_the_band_of_each_block_says_its_duo_grey_at_rest_yellow_chosen_blue_fil
     _said(window)
     assert block.minimumSizeHint().width() == least  # its chips fit the block: they never hold it wider
     bands["module_m3"]._on_link()  # its link says « Unfilter »: the layers of its duo
-    assert ("unfilter", ("module_m3", "module_m4"), True) in criteria.asked
+    assert ("take", ("module_m3", "module_m4"), ("L",), ()) in criteria.asked
     bands["module_m1"].dropped.emit("module_m2", "m2.w1")
     bands["module_m5"].cleared.emit()
     assert ("drop", "module_m2", "m2.w1") in criteria.asked
@@ -449,8 +506,149 @@ def test_the_band_of_a_block_says_and_takes_back_its_own_panels_never_those_of_a
     criteria.asked.clear()
     trees._on_link()  # its link says « Clear », its own choices: those of the other block stay
     trees._unfilter()  # once its own layers hold a filter, « Unfilter » removes theirs alone
-    assert criteria.asked == [("clear", "module_m3", ("module_m3", "module_m4")),
-                              ("unfilter", ("module_m3", "module_m4"), True)]
+    keys = ("module_m3", "module_m4")
+    assert criteria.asked == [("clear", "module_m3", keys), ("shared", keys, None), ("take", keys, ("L",), ())]
+
+
+def test_unfilter_of_a_block_asks_once_when_another_block_filters_one_of_its_layers_too(blocked, monkeypatch):
+    """A layer filtered by two blocks (decided on 20/12/2026): « Unfilter » of the band of one of them asks first,
+    in a question of the window, whether the filter of the other goes too; « Keep » (the default) takes back what this
+    block filtered alone, the layers it filters alone whole as before. What the block reads once (``shared``) is what
+    it takes. Nothing shared: no question, as before; a panel at work: nothing, no question."""
+    window = _fill(blocked)
+    criteria, questions, answers = blocked.criteria, [], []
+    cancel = QtWidgets.QMessageBox.StandardButton.Cancel
+
+    def answer(box):
+        buttons = {button.text() for button in box.buttons() if button is not box.button(cancel)}
+        questions.append((box.parent() is window, box.objectName(), box.windowTitle(), box.text(),
+                          box.informativeText(), buttons, box.defaultButton().text()))
+        wanted = answers.pop(0)
+        next((button for button in box.buttons() if button.text() == wanted), box.button(cancel)).click()
+        return 0
+    monkeypatch.setattr(QtWidgets.QMessageBox, "exec", answer)
+    band = window.block_of("module_m3").band
+    keys = ("module_m3", "module_m4")
+    criteria.asked.clear()
+    band._unfilter()
+    assert questions == [] and criteria.asked == [("shared", keys, None), ("take", keys, ("L",), ())]
+    criteria.shares = {keys: {"P": ("places", ["Places"], True)}}
+    criteria.asked.clear()
+    answers.append("Keep the filter of “Places”")
+    band._unfilter()
+    assert questions == [(True, "messageBox_panels_window_unfilter", "Unfilter", "“Places” filters places too.",
+                          "Remove its filter too, or only what “Trees” filtered?",
+                          {"Remove it too", "Keep the filter of “Places”"}, "Keep the filter of “Places”")]
+    # What this block filtered alone: its own conditions on the shared layer, « L », its own, whole; read again once
+    # answered
+    assert criteria.asked == [("shared", keys, None), ("shared", keys, None), ("take", keys, ("L", "P"), ("P",))]
+    criteria.asked.clear()
+    answers.append("Remove it too")
+    band._unfilter()
+    assert criteria.asked[2:] == [("take", keys, ("L", "P"), ())]  # the whole filter, as without the other block
+    criteria.asked.clear()
+    answers.append(None)  # cancelled: nothing removed
+    band._unfilter()
+    assert criteria.asked == [("shared", keys, None)] and len(questions) == 3
+    # The cross of one layer: asked about that layer alone
+    criteria.shares = {keys: {"P": ("places", ["Places"], True), "Q": ("parks", ["Notes"], True)}}
+    criteria.asked.clear()
+    answers.append("Keep the filter of “Notes”")
+    band._unfilter_one("Q")
+    assert questions[-1][3] == "“Notes” filters parks too."
+    assert criteria.asked[2:] == [("take", keys, ("Q",), ("Q",))]
+    criteria.asked.clear()
+    band._unfilter_one("L")  # held by this block alone
+    assert len(questions) == 4 and criteria.asked[1:] == [("take", keys, ("L",), ())]
+    criteria.asked.clear()
+    answers.append("Keep their filters")  # two other blocks
+    band._unfilter()
+    assert questions[-1][3:] == ("Other blocks filter places, parks too: Places, Notes.",
+                                 "Remove their filters too, or only what “Trees” filtered?",
+                                 {"Remove them too", "Keep their filters"}, "Keep their filters")
+    assert criteria.asked[2:] == [("take", keys, ("L", "P", "Q"), ("P", "Q"))]
+    criteria.asked.clear()
+    criteria.busy = True  # a panel at work: no question, nothing taken
+    band._unfilter()
+    criteria.busy = False
+    assert criteria.asked == [] and len(questions) == 5
+    # A panel set to work while the question was open: the answer waits, said, never lost silently
+    warned = []
+    monkeypatch.setattr(importlib.import_module(PKG + ".infrastructure.feedback"), "show_warning", warned.append)
+    answers.append("Keep their filters")
+    monkeypatch.setattr(QtWidgets.QMessageBox, "exec", lambda box: setattr(criteria, "busy", True) or answer(box))
+    band._unfilter()
+    criteria.busy = False
+    assert criteria.asked == [("shared", keys, None)] and warned == ["Wait for filtering to finish."]
+
+
+def test_a_block_that_filtered_none_of_its_layers_asks_only_whether_to_remove_the_filter_of_the_other(
+        blocked, monkeypatch):
+    """Review of 20/12/2026: its layers hold the filter of another block alone (its band grey); « Keep » did nothing,
+    no message, no step of Undo. Asked only whether to remove that filter, the default; two blocks of one name are
+    two; a name is said as it is, in plain text, an « & » of it no shortcut key; a translation that lost a field is
+    said in English."""
+    window = _fill(blocked)
+    criteria, questions, answers = blocked.criteria, [], []
+    cancel = QtWidgets.QMessageBox.StandardButton.Cancel
+
+    def answer(box):
+        buttons = {button.text() for button in box.buttons() if button is not box.button(cancel)}
+        questions.append((box.text(), box.informativeText(), buttons, box.defaultButton().text()))
+        wanted = answers.pop(0)
+        next((button for button in box.buttons() if button.text() == wanted), box.button(cancel)).click()
+        return 0
+    monkeypatch.setattr(QtWidgets.QMessageBox, "exec", answer)
+    band = window.block_of("module_m3").band
+    keys = ("module_m3", "module_m4")
+    criteria.held = {keys: ["P"]}
+    criteria.shares = {keys: {"P": ("places", ["Places"], False)}}
+    answers.append("Remove the filter of “Places”")
+    band._unfilter()
+    assert questions == [("“Places” filters places.", "Remove its filter?", {"Remove the filter of “Places”"},
+                          "Remove the filter of “Places”")]
+    assert criteria.asked[-1] == ("take", keys, ("P",), ())
+    criteria.asked.clear()
+    answers.append(None)
+    band._unfilter()
+    assert criteria.asked == [("shared", keys, None)]
+    # Two blocks of one name: two blocks, said both
+    shared = importlib.import_module(PKG + ".ui.controllers.panel_criteria").Shared
+    two = [shared("P", "places", (("module_m1", "Places"), ("module_m5", "Places")), False)]
+    monkeypatch.setattr(criteria, "shared", lambda keys, layer_id=None: (["P"], two, False))
+    answers.append("Remove their filters")
+    band._unfilter()
+    assert questions[-1] == ("Other blocks filter places: Places, Places.", "Remove their filters?",
+                             {"Remove their filters"}, "Remove their filters")
+    # A name as it is: never HTML, an « & » shown
+    odd = [shared("P", "places", (("module_m1", "<b>Sites</b> & Bars"),), True)]
+    monkeypatch.setattr(criteria, "shared", lambda keys, layer_id=None: (["P"], odd, True))
+    monkeypatch.setattr(blocked.module, "_tr", lambda text: {
+        "Remove its filter too, or only what “{block}” filtered?": "Remove “{bloc}” too?"}.get(text, text))
+    monkeypatch.setattr(window, "title_of", lambda key: "<i>Trees</i>")
+    answers.append(None)
+    band._unfilter()
+    assert questions[-1][0] == "“<b>Sites</b> & Bars” filters places too."
+    assert questions[-1][1] == "<p>Remove its filter too, or only what “&lt;i&gt;Trees&lt;/i&gt;” filtered?</p>"
+    assert questions[-1][3] == "Keep the filter of “<b>Sites</b> && Bars”"
+    # Its other layer filtered by no panel of its own (FILTERING): it filtered nothing itself, the question says so
+    monkeypatch.setattr(criteria, "shared", lambda keys, layer_id=None: (
+        ["L", "P"], [shared("P", "places", (("module_m1", "Places"),), False)], False))
+    answers.append(None)
+    band._unfilter()
+    assert questions[-1][:2] == ("“Places” filters places.", "Remove its filter?")
+
+
+def test_a_panel_of_the_dock_with_the_name_of_a_block_is_never_named_as_that_block(blocked):
+    """Review of 20/12/2026: in the band of « Trees », a panel of the dock also named « Trees » read as the block
+    itself, one named « Places » as that block (« Places, Places »); each is said with « (dock) ». A block is named
+    once, by its panel above, for either panel of its duo."""
+    window = _fill(blocked, keys=("module_m1", "module_m2", "module_m3", "module_m4"))
+    assert window.named("module_m2", "Roads") == ("module_m1", "Places")
+    assert window.named("module_m1", "Places") == ("module_m1", "Places")
+    assert window.named("module_m9", "Trees") == ("module_m9", "Trees (dock)")
+    assert window.named("module_m9", "Places") == ("module_m9", "Places (dock)")
+    assert window.named("module_m5", "Notes") == ("module_m5", "Notes")  # in the dock: its title
 
 
 def test_the_band_of_a_block_has_the_relation_of_its_duo_and_what_is_set_there_is_in_the_next_filter(blocked):
@@ -668,7 +866,7 @@ def test_a_block_asks_the_width_of_its_wider_half_its_menu_is_one_of_the_plugin(
         blocked.pages[key]._rows = {"w1": {"kind": "chart"}, "w2": {"kind": "summary"}}
     window = _fill(blocked)
     assert window.block_of("module_m3").want() == words.WANTS[words.TILES]
-    assert words.BLOCK_LIMITS[0] == words.TILE_WIDTH  # in zones, never narrower than a tile
+    assert words.ZONE_LEAST == words.TILE_WIDTH  # in zones, never narrower than a tile
     block = window.block_of("module_m3")
     block.lower.setMaximumHeight(50)  # held as the half above of another block before
     block.fit_heights()

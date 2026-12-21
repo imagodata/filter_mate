@@ -130,6 +130,35 @@ All notable changes to FilterMate will be documented in this file.
   filter. », and it filters nothing, its source neither, until one is; Filter then takes off what it held. The
   locked line under the list no longer repeats the names of the layers, and the form no longer offers a table
   without geometries as a layer to filter.
+- In the window of panels the map stands in the middle of the blocks, as in the mockup, in Columns as in Zones: the
+  first half of them at its left (a block alone, then the map), the others at its right. Moved by its "⋯" menu,
+  Alt+arrows or its title, a block beside the map crosses it and stays on that side, kept with the project until
+  "Reset the layout of the window"; a project of before shows its blocks in their order, the map in their middle.
+  The map takes half the room unless the blocks of both sides would no longer show whole beside it: it gives way
+  first, down to 240 px, then the row scrolls across. Either of its handles sets its width (the block beside it keeps
+  the width it shows: in Zones a tile whole, the width kept is the one shown), and a double click gives it, and the
+  blocks beside it, their automatic widths again. Narrower than a column and the map, the window hides it as before;
+  hidden, the blocks join. A block moved among those of one side keeps no place of the map. In Columns a width set
+  by a handle is no longer raised to that of a tile (280 px).
+- A layer filtered by two blocks of the window of panels: the band of a block that did not filter it names the block
+  that did, as the window names it (« 57 of 300 places kept by « Sites » »), in grey, not the blue of a filter of its
+  own (grey too when the layer cannot be counted); a block that filtered it too says « kept, also by « Sites » ». Two
+  blocks of one name are two; a panel of the dock named as a block of the window is said « Sites (dock) ». A spatial
+  filter counts as long as what it wrote is on the layer, under the conditions another block added since, and its
+  panel then says « Filter applied ». Its « Unfilter », or the cross of that layer, asks once: « Remove it too »,
+  « Keep the filter of “Sites” » (the default) or Cancel; a block that filtered none of them itself asks only
+  « Remove the filter of “Sites” » or Cancel. « Keep »: on that layer each panel of the block takes back what it
+  wrote, and nothing else (see below); its other layers lose their whole filter, as before. One step of Undo either
+  way; nothing asked while a panel works, and an answer given while one set to work meanwhile waits, said.
+  The band of the dock does not change.
+- Unfilter of a panel whose spatial filter was added to since (another panel, FILTERING, the agent) took nothing
+  back (« Changed since, left as is »). Now what its filter wrote is taken out while the layer holds all of it, and
+  what others added stays. What the spatial filter found there stays too when an operator added to it; when « — »
+  replaced it, it comes back only where it is still a panel's own: each condition as many times as the panels that
+  stay hold it, beyond those on the layer now, never what panels unfiltered in the same click held. A condition no
+  panel holds any more (« Ratings » filtered other places since), or a filter set before the panels, is not guessed:
+  the layer is left as it is, and said, as before; its filter still there, the panel still holds it (its band names
+  it, « Remove it too » of the other block takes it). Filter of such a panel starts from the same place.
 - A panel of widgets above FILTERING, in the place of EXPLORING, is one or two gestures away. The menu of a
   panel starts with « Open with FILTERING » (above) or « Place above FILTERING » (below: it goes up and is
   linked at once, in one step, refused while a panel works). The dialog that creates a panel says where it
@@ -182,7 +211,7 @@ All notable changes to FilterMate will be documented in this file.
   « Clear » and « Unfilter » leave the layers and the choices of the other blocks as they are.
   The blocks follow the order of the tabs of the dock; each is as wide as what it shows asks (a chart wider than a
   list), and they fill the window; in a narrower one they give way down to what they need, then scroll across, the
-  map at their right. In Zones a block is never narrower than its widest widget. A tile with nothing to show is one
+  map in their middle. In Zones a block is never narrower than its widest widget. A tile with nothing to show is one
   line that says why, and unfolds. Drag the handle between two blocks, drag a block by its title, or use its "⋯"
   menu and Alt+arrows to move it or make it wider: kept with the project, until "Reset the layout of the window";
   a width set on a wide screen gives way on a smaller one. A panel deleted takes its place and its width
@@ -395,15 +424,15 @@ All notable changes to FilterMate will be documented in this file.
   from a spatial filter to each layer it filters; a grey one, its tip at the widget, from one that only shows. A
   widget clicked says which layers follow its choice, as the panels work it out, and the rest fades. The map changes
   nothing: the actions of the banner give way to its legend.
-- "Map" in the banner of the dashboard shows a map of the project in the window of panels: between the rail and the
-  tiles in zones (over the tiles when the window is too narrow for the three), at the right of the columns. It opens
+- "Map" in the banner of the dashboard shows a map of the project in the window of panels, in the middle of its
+  blocks, in zones as in columns. It opens
   on the view of QGIS, then keeps its own; "Same view as QGIS" takes that view again. What the panels filter, it
   draws filtered. Its handle sets its width, and the project keeps whether it shows and how wide; hidden until asked.
 - The map of the window of panels keeps its own view when the layers are unticked then ticked again: only the first
   layers of a project bring the view of QGIS back. "Same view as QGIS" shows what the map of QGIS shows when it is
   turned, no further out. The map shows the time and the heights the map of QGIS shows, is drawn with the rendering
   options of QGIS, and writes nothing of its own in the project file. Escape leaves full screen with the focus in
-  the map. In columns its handle leaves a column beside it, and a double click gives it its automatic width again;
+  the map. Its handles leave the blocks what they need beside it, and a double click gives it its automatic width again;
   in zones a drag across a column of tiles is no longer taken back. A map QGIS cannot make is said once, and "Map"
   is greyed, saying why.
 - Custom panels filter rasters. A raster of one band (heights, a land cover) takes a range of its values, over the bars

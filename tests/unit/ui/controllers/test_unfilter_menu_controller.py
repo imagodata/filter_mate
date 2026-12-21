@@ -276,6 +276,50 @@ def test_a_click_that_cleared_nothing_is_no_step_to_put_with_those_of_the_panels
     assert panels.together == []
 
 
+class _Blocks(_PanelsWithSteps):
+    """The panels of two blocks of the panels window: m1 and m2 hold ``id1``, m1 ``id2`` too, m3 ``id2`` from before."""
+
+    def __init__(self):
+        super().__init__({"id1", "id2"})
+        self.applied = {"m1": {"id1", "id2"}, "m2": {"id1"}, "m3": {"id2"}}
+        self.busy = False
+
+    def working(self):
+        return self.busy
+
+    def holding(self, layer_ids):
+        return [name for name, held in self.applied.items() if held & set(layer_ids)]
+
+    def release(self, layer_ids, whole=False, names=None):
+        self.asked.append((list(layer_ids), whole, names))
+        return {layer_id for name in names for layer_id in self.applied[name] & set(layer_ids)}
+
+
+def test_a_block_that_keeps_the_filter_of_another_takes_back_its_own_there_and_the_rest_whole(ctrl, ops, dock):
+    """« Unfilter » of a block of the panels window answered « Keep » (20/12/2026): on the layer the other block
+    filters too, its panels alone take back what they wrote; its other layers lose their whole filter, as from the
+    menu, given back by every panel that holds one, cleared by the button when none does. One step of Undo."""
+    dock._fm_modules = panels = _Blocks()
+    ops._api_service.return_value.history.peek_undo.side_effect = [None, SimpleNamespace(op_id=9)]
+    ops.clear_filters.return_value = SimpleNamespace(done={"id3": "L3"}, skipped={}, error="")
+    ctrl.unfilter(["id1", "id2", "id3"], kept=["id1"], panels=["m1"])
+    assert panels.asked == [(["id1", "id2", "id3"], ["id2", "id3"], ["m1"]), (["id2", "id3"], True, ["m3"])]
+    assert _cleared(ops, ["id3"])  # « id1 » keeps the filter of m2: never cleared
+    assert panels.together == [({"m1": 3}, None), ({"m1": 3}, {module.UNFILTER_KEY: 9})]
+
+
+def test_a_block_that_keeps_while_a_panel_works_asks_the_panels_once(ctrl, ops, dock):
+    """Review of 20/12/2026: a panel at work, the panels said « Wait for filtering to finish. » twice (the block's,
+    then those holding the rest): asked once, they say it once, and nothing is cleared."""
+    dock._fm_modules = panels = _Blocks()
+    panels.busy = True
+    panels.release = lambda layer_ids, whole=False, names=None: panels.asked.append(
+        (list(layer_ids), whole, names)) or set(layer_ids)  # as DuoActions.release while busy: said, all left
+    ctrl.unfilter(["id1", "id2", "id3"], kept=["id1"], panels=["m1"])
+    assert panels.asked == [(["id1", "id2", "id3"], False, ["m1"])]
+    ops.clear_filters.assert_not_called()
+
+
 def test_a_panel_shown_gives_back_the_layer_it_filters(ctrl, ops, dock):
     """Its own conditions, in a step of its Undo: what is left was there before it, and goes with another click."""
     dock._fm_modules = panels = _Panels({"id1"})

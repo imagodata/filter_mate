@@ -1,5 +1,6 @@
 """The state of a layer before a panel filtered it, and what a pass or Unfilter starts from. Pure: no Qt, no QGIS."""
-from typing import Mapping, Optional, Sequence, Tuple
+from collections import Counter
+from typing import List, Mapping, Optional, Sequence, Tuple
 
 from ..agent.widgets import conjuncts, recomposed
 from . import kinds
@@ -35,10 +36,17 @@ def starting_subset(current: str, entry: Optional[Mapping], words: Optional[str]
     return _before_it(current, entry, words), False
 
 
-def unfilter_subset(current: str, entry: Mapping, words: Optional[str] = None) -> Optional[str]:
-    """The subset Unfilter writes into a layer filtered by the panel; None when it changed since (left as is)."""
+def unfilter_subset(current: str, entry: Mapping, words: Optional[str] = None,
+                    claimed: Optional[Counter] = None, released: Optional[Counter] = None) -> Optional[str]:
+    """The subset Unfilter writes into a layer filtered by the panel; None when it changed since (left as is).
+
+    ``claimed`` and ``released``: what the other panels hold as their own on the layer (``own_prints``), those that
+    stay and those unfiltered in the same click; of the base a spatial « — » replaced, what the panels of the click
+    hold goes with them (``without_released``)."""
     subset, changed = starting_subset(current, entry, words)
-    return None if changed else subset
+    if changed:
+        return None
+    return without_released(subset, entry, claimed, released) if released else subset
 
 
 def _own(entry: Mapping) -> Tuple[str, ...]:
@@ -68,8 +76,8 @@ def _found(text: str, prints: Sequence[str]) -> Optional[Tuple[str, ...]]:
     return tuple(found)
 
 
-def starting_point(current: str, entry: Optional[Mapping], words: Optional[str] = None
-                   ) -> Tuple[str, Tuple[str, ...], bool]:
+def starting_point(current: str, entry: Optional[Mapping], words: Optional[str] = None,
+                   claimed: Optional[Counter] = None) -> Tuple[str, Tuple[str, ...], bool]:
     """Where a pass of the panel starts on a layer whose subset is ``current``: ``(text, own, left)``.
 
     The pass starts from ``text`` without the conditions ``own`` (``recomposed(text, own, ())``) and writes the
@@ -77,14 +85,14 @@ def starting_point(current: str, entry: Optional[Mapping], words: Optional[str] 
     the panel's conditions where they stood among what others added. ``left`` is True when the layer changed since
     and the panel cannot take out all it wrote there: the pass builds on it.
 
-    The filter a spatial pass left (``left`` of the entry, its conditions by their fingerprints) is taken out of a
-    layer that still holds it, condition by condition: what the panel replaced (its ``base``) goes back in its place,
-    what others added since stays.
+    The filter a spatial pass left is taken out of a layer that still holds it, condition by condition, what others
+    added since staying (``without_spatial``); a base it replaced that is no one's any more leaves the layer as it is.
 
     Args:
         current: The subset of the layer.
         entry: What the panel recorded on the layer (``applied``), None when it holds nothing there.
         words: The filter in the words the widgets wrote it with, when the provider rewrote it (else ``current``).
+        claimed: What the other panels hold as their own on the layer (``own_prints``).
     """
     words = current if words is None else words
     if not entry:
@@ -94,13 +102,143 @@ def starting_point(current: str, entry: Optional[Mapping], words: Optional[str] 
         return subset, (), False
     own = _own(entry)
     if entry.get("spatial"):
-        prints = left_prints(entry.get("left"))
-        left = _found(current, prints) if prints else None
-        if left is not None:
-            base = entry["base"] if isinstance(entry.get("base"), str) else ""
-            return recomposed(current, left, conjuncts(base), unique=True), (), False
+        subset = without_spatial(current, entry, claimed)
+        if subset is not None:
+            return subset, (), False
         return words, own, True
     return words, own, not _holds(words, own)
+
+
+def pass_base(text: str, own: Sequence[str], entry: Optional[Mapping], left: bool) -> str:
+    """The base a pass records on a layer it starts from ``(text, own, left)`` (``starting_point``): where it starts,
+    ``recomposed(text, own, ())``. On a layer a spatial pass of the panel (``entry``) filtered that it left as it is
+    (``left``: a base it replaced is no one's any more), what that pass holds there as its own (``own_prints``, all of
+    it found in ``text`` or none) stays on the layer, the base without it: else Unfilter would put it back, no one's
+    (review of 21/12/2026). The base it replaced is still not guessed."""
+    start = recomposed(text, own, ())
+    if not (left and entry and entry.get("spatial")):
+        return start
+    found = _found(text, own_prints(entry))
+    if not found:
+        return start
+    rest = list(found)  # its field conditions are among them, taken out once
+    for part in own:
+        if part in rest:
+            rest.remove(part)
+    return recomposed(text, list(own) + rest, ())
+
+
+def _base(entry: Mapping) -> str:
+    return entry["base"] if isinstance(entry.get("base"), str) else ""
+
+
+def _under(entry: Mapping, left: Sequence[str]) -> Optional[List[str]]:
+    """The fingerprints of the conditions of the base of a spatial pass (``entry``) that it kept under what it wrote, an
+    operator adding to them: each found among what it left (``left``). None when it replaced them (« — »)."""
+    prints = [fingerprint(part) for part in conjuncts(_base(entry))]
+    return prints if not Counter(prints) - Counter(left) else None
+
+
+def own_prints(entry: Mapping) -> List[str]:
+    """What a panel holds as its own on a layer (``entry``, of its ``applied``), by the fingerprints of its conditions,
+    each as many times as it wrote it: the conditions of its field widgets; of a spatial pass, what it left there
+    (``left``) but the base it kept under it, an operator adding to it: that is the others'."""
+    if not entry.get("spatial"):
+        return [fingerprint(part) for part in _own(entry)]
+    own = list(left_prints(entry.get("left")) or ())
+    for printed in _under(entry, own) or ():
+        own.remove(printed)
+    return own
+
+
+def holds_own(current: str, entry: Mapping) -> bool:
+    """``current``, the subset of a layer a spatial pass of the panel filtered (``entry``, of its ``applied``), still
+    holds each condition the pass holds there as its own (``own_prints``), whatever was added on it since."""
+    own = own_prints(entry) if entry.get("spatial") else []
+    return bool(own) and _found(current, own) is not None
+
+
+def without_spatial(current: str, entry: Mapping, claimed: Optional[Counter] = None,
+                    released: Optional[Counter] = None) -> Optional[str]:
+    """``current``, the subset of a layer a spatial pass of the panel filtered (``entry``, of its ``applied``) and that
+    changed since, without what the pass holds there as its own (``own_prints``), what others added since kept. None
+    when the layer no longer holds all of it, or the entry is not one of a spatial pass: left as it is.
+
+    A base the pass kept under what it wrote (an operator) stays as it is now. One it replaced (« — ») goes back where
+    it is still someone's, never guessed: each of its conditions as many times as the other panels hold it as their own
+    (``claimed``) beyond those the layer holds now; one the layer no longer holds that no panel holds, of those that
+    stay or of those unfiltered in the same click (``released``: theirs goes with them), leaves the layer as it is."""
+    if not entry.get("spatial"):
+        return None
+    left = left_prints(entry.get("left"))
+    if not left:
+        return None
+    under = _under(entry, left)
+    own = own_prints(entry)
+    found = _found(current, own) if own else None
+    if found is None:
+        return None
+    if under is not None:
+        return recomposed(current, found, ())
+    rest = conjuncts(current)
+    for part in found:
+        rest.remove(part)
+    back = _put_back(rest, conjuncts(_base(entry)), claimed or Counter(), released or Counter())
+    return None if back is None else recomposed(current, found, back)
+
+
+def _put_back(rest: Sequence[str], base: Sequence[str], claimed: Counter, released: Counter) -> Optional[List[str]]:
+    """The conditions of ``base`` a spatial « — » replaced that go back on a layer holding ``rest`` now: as many of each
+    as the panels that stay hold beyond those of ``rest``. None when one of them is in neither ``rest`` nor what a
+    panel holds (``claimed``, ``released``): no one's any more, it is not guessed."""
+    here, back, seen = Counter(fingerprint(part) for part in rest), [], Counter()
+    for part in base:
+        printed = fingerprint(part)
+        if not (here[printed] or claimed[printed] or released[printed]):
+            return None
+        if seen[printed] < claimed[printed] - here[printed]:
+            back.append(part)
+        seen[printed] += 1
+    return back
+
+
+def without_released(subset: str, entry: Mapping, claimed: Optional[Counter], released: Optional[Counter]) -> str:
+    """``subset``, the base a spatial « — » of the panel (``entry``) replaced and Unfilter puts back on a layer that
+    still holds what it wrote, without what the panels unfiltered in the same click hold as their own there
+    (``released``): they take it back too. Each condition as many times as the panels that stay hold it (``claimed``)
+    first; one no panel holds stays, as Unfilter puts the base back."""
+    if not released or not entry.get("spatial") or _under(entry, left_prints(entry.get("left")) or ()) is not None:
+        return subset
+    claimed, kept, dropped, going = claimed or Counter(), Counter(), Counter(), []
+    for part in conjuncts(subset):
+        printed = fingerprint(part)
+        if kept[printed] >= claimed[printed] and dropped[printed] < released[printed]:
+            going.append(part)
+            dropped[printed] += 1
+        else:
+            kept[printed] += 1
+    return recomposed(subset, going, ()) if going else subset
+
+
+def taken_in_click(text: str, entry: Mapping, claimed: Optional[Counter], released: Sequence[Optional[Mapping]]
+                   ) -> bool:
+    """Whether what a panel holds as its own on a layer (``entry``, ``own_prints``) went off it with the panels
+    unfiltered in the same click (``released``: their entries on that layer, as they were before it): a spatial « — »
+    of one of them replaced each of its conditions (its base holds them), and none of them stands on the layer
+    (``text``) beyond what the panels that stay hold there (``claimed``). That one, first, did not put them back
+    (``without_released``); last, takes its own off the layer: nothing of the panel is left there to take back, nor
+    to say (« Changed since »). Its condition the layer holds once more, or one taken off before that « — », is not."""
+    own = Counter(own_prints(entry))
+    if not own:
+        return False
+    here, claimed = Counter(fingerprint(part) for part in conjuncts(text)), claimed or Counter()
+    if any(here[printed] > claimed[printed] for printed in own):
+        return False
+    replaced = Counter()
+    for other in released:
+        if other and other.get("spatial") and _under(other, left_prints(other.get("left")) or ()) is None:
+            replaced.update(fingerprint(part) for part in conjuncts(_base(other)))
+    return not own - replaced
 
 
 def derived_stages(module: Mapping, quote_field, quote_value, carried, order: Optional[Sequence[str]] = None,
