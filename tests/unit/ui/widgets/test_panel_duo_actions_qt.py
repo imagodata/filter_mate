@@ -1074,7 +1074,8 @@ def apart(duo, monkeypatch):
 
     class View:
         apart, shown = True, ("", "")
-        _sections = types.SimpleNamespace(detached=set(), _is_custom=lambda key: str(key).startswith("module_"))
+        _sections = types.SimpleNamespace(detached=set(), _own=frozenset(),
+                                          _is_custom=lambda key: str(key).startswith("module_"))
         working, on = view_module.DuoView.working, True
         explorer, _above_filtering = view_module.DuoView.explorer, view_module.DuoView._above_filtering
 

@@ -378,6 +378,7 @@ class DockSections(QObject):
         self._mates, self._pairing = {}, False  # the custom panels that open together, both ways (set_duos)
         self._holding = False  # the lower stack is being emptied for AGENT (``_hold_for_agent``)
         self._explorers = frozenset()  # those that open with FILTERING, in the place of EXPLORING
+        self._own = frozenset()  # those that filter by themselves: FILTERING is not linked under them
         self._reopen = set()
         self._shown = {}
         self._source_row, self._source_origins = None, []
@@ -484,11 +485,12 @@ class DockSections(QObject):
 
     # --- the two stacks together (core/modules/duos.py) -----------------------------------------------------------
 
-    def set_duos(self, pairs: Any, explorers: Any = ()) -> None:
+    def set_duos(self, pairs: Any, explorers: Any = (), own: Any = ()) -> None:
         """The custom panels that open together, ``{upper key: lower key}``: each chip says the other one.
-        ``explorers``: those that open with FILTERING."""
+        ``explorers``: those that open with FILTERING. ``own``: those that filter by themselves, which never do
+        (core/modules/roles.py): the chain offers no link to FILTERING under one of them."""
         from ...core.modules.duos import FILTERING, both_ways
-        self._mates, self._explorers = both_ways(pairs), frozenset(explorers)
+        self._mates, self._explorers, self._own = both_ways(pairs), frozenset(explorers), frozenset(own)
         opens = {**self._mates, **dict.fromkeys(self._explorers, FILTERING)}
         try:
             for rail in (self.top_rail, self.bottom_rail):

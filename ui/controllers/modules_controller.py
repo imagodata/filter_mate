@@ -7,7 +7,7 @@ from qgis.PyQt.QtGui import QCursor
 from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout, QWidget, QWidgetAction
 
 from ...adapters.modules import store
-from ...core.modules import choosers, duo_links, duos, model, row_shape, similar_objects, split
+from ...core.modules import choosers, duo_links, duos, model, roles, row_shape, similar_objects, split
 from ...core.modules.apply_plan import follows, last_spatial, settings
 from ...core.modules.clicked_object import CLICKED_OBJECT, SHOWN as OBJECT_SHOWN
 from ...core.modules.similar_objects import CHOICES as ALIKE_CHOICES, SHOWN as ALIKE_SHOWN, SIMILAR_OBJECTS
@@ -65,6 +65,8 @@ class ModulesController(QObject):
         self._generation, self._loading, self._closed = 0, False, False
         self._read_once = None  # the panels of the project while refresh_status says them all (modules)
         self._view = None  # the row of tabs and the band (ui/layout/duo_view.py), set below
+        # The panels whose role changed while the layout was edited: their tab follows once the session is over
+        self._role_waits, self._role_editor = set(), None
         self._feedback = None
         self._confirming = None  # the panel whose question on large targets is open (_confirm_filter)
         self._pass = None  # the PanelPass under way (adapters/modules/panel_pass.py): the panel is busy meanwhile
@@ -767,8 +769,10 @@ class ModulesController(QObject):
         wanted = {module["id"] for module in modules}
         sections = self._dock._fm_sections
         pairs = {model.section_key(upper): model.section_key(lower) for upper, lower in model.duos(modules).items()}
-        explorers = [model.section_key(name) for name in model.explorers(modules)]
-        sections.set_duos(pairs, explorers)  # before a panel opens, or one that went leaves its place to another
+        # A panel that filters by itself opens alone, though the project links it to FILTERING (core/modules/roles.py)
+        explorers = [model.section_key(name) for name in roles.explorers(modules)]
+        own = [model.section_key(name) for name in roles.own(modules)]
+        sections.set_duos(pairs, explorers, own=own)  # before a panel opens, or one that went leaves its place
         for module_id in set(self._tabs) - wanted:
             self._remove(module_id)
         for module in modules:
@@ -809,7 +813,7 @@ class ModulesController(QObject):
                 if not heights:  # a widget given a height in a layout session draws taller: nothing to read again
                     self._driver.refresh(key)
             self._rendered[module_id] = model._copy(module)
-        sections.set_duos(pairs, explorers)  # each chip names the other panel: known now, under the titles of now
+        sections.set_duos(pairs, explorers, own=own)  # each chip names the other panel, under the titles of now
         self._driver.set_mates(self._duos.mates(modules))
         self._order(modules)
         self._say_splits(modules)
@@ -879,7 +883,78 @@ class ModulesController(QObject):
         self._sync(checked)
         if not exact:
             self._lead_first(previous, checked)
+        self._role_follows(previous, checked)
         return checked
+
+    def _role_follows(self, previous, modules):
+        """A panel the project links to FILTERING began to filter by itself by this save, or stopped (a layer ticked
+        in its spatial filter, the last one unticked: ``roles.explorers``): its tab follows (``_roles_shown``).
+
+        Not for a link the user writes or takes away (``set_mate``, ``above_filtering``, the chain: each opens what
+        it links). While the layout is edited the panels stay as the session shows them, and follow once it is over:
+        the parameters of a widget change there (review of 21/12/2026)."""
+        if self._view is None:
+            return
+        try:
+            before = list(previous.values())
+            linked = set(model.explorers(before)) & set(model.explorers(modules))
+            changed = linked & (set(roles.explorers(before)) ^ set(roles.explorers(modules)))
+            editor = getattr(self._dock, "_fm_layout_editor", None)
+            if editor is not None and editor.editing:
+                self._role_waits ^= changed  # changed back before the session ends (Undo, Discard): nothing to follow
+                if editor is not self._role_editor and hasattr(editor, "session_changed"):
+                    self._role_editor = editor
+                    editor.session_changed.connect(self._roles_after_session)
+                return
+            self._roles_shown(changed)
+        except Exception:  # noqa: BLE001 - the panels are saved: a tab that did not open again is no failure of it
+            logger.warning("The tab of a panel did not follow its role", exc_info=True)
+
+    def _roles_after_session(self):
+        """The layout session is over: the panels whose role changed in it follow, once the dock is back."""
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if self._closed or not self._role_waits or (editor is not None and editor.editing):
+            return
+        waiting, self._role_waits = self._role_waits, set()
+
+        def follow():
+            if self._closed or self._loading:
+                return
+            try:
+                self._roles_shown(waiting)
+            except Exception:  # noqa: BLE001 - a slot run later: a panel may have gone meanwhile
+                logger.warning("The tab of a panel did not follow its role", exc_info=True)
+        QTimer.singleShot(0, follow)
+
+    def _roles_shown(self, module_ids):
+        """The panels ``module_ids`` filter by themselves from now on, or no longer do. The one in view, above, has
+        its tab opened again: FILTERING leaves from under it, and the bar is its own; or FILTERING comes back there
+        with the bar, and takes the layer the panel reads as its source (``source_follows``), as when its tab is
+        clicked.
+
+        Only what the role decides is moved: FILTERING under a panel that filters by itself, an empty half under one
+        that explores again. Another panel open below, by the user or by the agent, stays. With the halves chosen
+        separately nothing moves, the user put them so: FILTERING left under the panel, the bar still goes to the one
+        that filters (``DuoView.explorer``). Not for a panel that is not the one in view, out of the dock, or in the
+        panels window, nor in a dock without its row of tabs."""
+        view = self._view
+        if view is None or not view.on:
+            return
+        sections = self._dock._fm_sections
+        explorers = set(roles.explorers(self.modules()))
+        for module_id in sorted(module_ids):
+            key = model.section_key(module_id)
+            if (self.tab(module_id) is None or not sections._open_in_stack(key)
+                    or key in getattr(sections, "detached", ()) or self._in_window(key)):
+                continue
+            explores, below = module_id in explorers, sections.bottom_key()
+            follows = not view.apart and below == (None if explores else duos.FILTERING)
+            if follows:
+                view.open_tab(key)
+            if follows or below == duos.FILTERING:
+                self.section_opened(key)
+            if follows and explores:
+                self.source_follows(module_id)
 
     def _lead_first(self, previous, modules):
         """The panel that shows above FILTERING reads one layer, by this save: that layer is the source of FILTERING,
@@ -891,8 +966,8 @@ class ModulesController(QObject):
         if getattr(getattr(self._dock, "_fm_layout_editor", None), "restoring", False):
             return
         try:
-            were = set(model.explorers(list(previous.values())))
-            for module_id in model.explorers(modules):
+            were = set(roles.explorers(list(previous.values())))
+            for module_id in roles.explorers(modules):
                 before = previous.get(module_id)
                 if before is None:
                     continue
@@ -1661,7 +1736,7 @@ class ModulesController(QObject):
         if module is None:
             return
         mates, titles = duos.both_ways(model.duos(modules)), {item["id"]: item["title"] for item in modules}
-        possible, explores = store.writable() and self._feedback is None, module_id in model.explorers(modules)
+        possible, explores = store.writable() and self._feedback is None, module_id in roles.explorers(modules)
 
         def entry(name, text, run, checked=None):
             action = menu.addAction(text)
@@ -1672,9 +1747,14 @@ class ModulesController(QObject):
                 action.setChecked(checked)
             action.triggered.connect(lambda _checked=False: self._ask_mate(module_id, run))
 
-        entry("none", _tr("No other panel"), lambda: self.set_mate(module_id),
-              checked=module_id not in mates and not explores)
-        if module["place"] == "top" and REGISTRY.get(duos.FILTERING) is not None:
+        alone = module_id not in mates and not explores
+        # Checked for a panel that filters by itself, which opens alone: a click on it takes nothing away, and the
+        # link to FILTERING the project keeps for it holds again once no layer is ticked (review of 21/12/2026)
+        kept = alone and module_id in model.explorers(modules)
+        entry("none", _tr("No other panel"), (lambda: None) if kept else (lambda: self.set_mate(module_id)),
+              checked=alone)
+        # Not for a panel that filters by itself: FILTERING does not open under it (core/modules/roles.py)
+        if module["place"] == "top" and REGISTRY.get(duos.FILTERING) is not None and not roles.filters(module):
             entry(duos.FILTERING, REGISTRY.get(duos.FILTERING).title,
                   lambda: self.set_mate(module_id, duos.FILTERING), checked=explores)
         for other in modules:
@@ -1703,11 +1783,13 @@ class ModulesController(QObject):
         """« Open with FILTERING », first in the menu of a panel of widgets: one entry for what « Opens with » does
         in three gestures, and for a panel of the lower stack, which is moved above first (asked by the user on
         20/12/2026: « filtering doit venir souvent avec des pannels optimisé spé widgets (mode exploring en haut),
-        donc faciliter duo avec filtering en bas »). None for the panel that opens with FILTERING already."""
+        donc faciliter duo avec filtering en bas »). None for the panel that opens with FILTERING already, and for one
+        that filters by itself, which opens alone whatever is written (core/modules/roles.py)."""
         modules = self.modules()
         module = next((item for item in modules if item["id"] == module_id), None)
         section = REGISTRY.get(duos.FILTERING)
-        if module is None or not self._has_filtering() or module_id in model.explorers(modules):
+        if (module is None or not self._has_filtering() or module_id in model.explorers(modules)
+                or roles.filters(module)):
             return None
         text = _tr("Open with {}") if module["place"] == "top" else _tr("Place above {}")
         action = menu.addAction(text.format(section.title))
