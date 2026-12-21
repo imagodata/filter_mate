@@ -25,6 +25,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from infrastructure.constants import PROVIDER_OGR, PROVIDER_POSTGRES, PROVIDER_SPATIALITE
+
 _PROJECT_ROOT = Path(__file__).resolve().parents[4]
 _TASK = _PROJECT_ROOT / "core" / "tasks" / "layer_management_task.py"
 _ROOT = "_pcreg_sandbox"
@@ -36,7 +38,7 @@ VECTOR_ONLY_API = frozenset({
 })
 VECTOR_ONLY_HELPERS = frozenset({
     "search_primary_key_from_layer", "_build_new_layer_properties",
-    "_migrate_legacy_geometry_field", "_create_spatial_index", "_detect_layer_metadata",
+    "_migrate_legacy_geometry_field", "_detect_layer_metadata",
 })
 
 POINT_CLOUD_PROVIDER_TYPE = "pointcloud"
@@ -217,6 +219,10 @@ def _load_task_module():
             safe_set_layer_variables_batch=MagicMock(),
             is_qgis_alive=MagicMock(return_value=True),
             is_sip_deleted=lambda layer: getattr(layer, "deleted", False) is True,
+            # The names of the backends, where the detection is (2026-12-21: the task kept its own, one wrong)
+            PROVIDER_POSTGRES=PROVIDER_POSTGRES,
+            PROVIDER_SPATIALITE=PROVIDER_SPATIALITE,
+            PROVIDER_OGR=PROVIDER_OGR,
         ),
         f"{_ROOT}.infrastructure.utils.type_utils": _module(
             f"{_ROOT}.infrastructure.utils.type_utils",

@@ -18,14 +18,11 @@ Dependencies:
 
 from qgis.core import (
     Qgis,
-    QgsFeatureRequest,
-    QgsFeatureSource,
     QgsTask,
     QgsVectorLayer
 )
 from qgis.PyQt.QtCore import pyqtSignal, QTimer
 from qgis.utils import iface
-from qgis import processing
 import logging
 import os
 import json
@@ -50,19 +47,16 @@ logger = setup_logger(
 # wrote before have their quotes doubled
 ROW_AS_IS = "v2-"
 
-# Import constants
-# Constants - previously from modules.constants
-PROVIDER_POSTGRES = "postgres"
-PROVIDER_SPATIALITE = "spatialite"
-PROVIDER_OGR = "ogr"
-
-# Import utilities (migrated from modules.appUtils)
+# Import utilities (migrated from modules.appUtils). The names of the backends come with the detection that answers
+# them: this task kept its own, and its "postgres" (the key of the QGIS provider) never met the "postgresql" of
+# detect_layer_provider_type, so none of its PostgreSQL branches ran (2026-12-21)
 from ...infrastructure.utils import (
-    get_datasource_connexion_from_layer,
     detect_layer_provider_type,
-    get_best_display_field
+    get_best_display_field,
+    PROVIDER_POSTGRES,
+    PROVIDER_SPATIALITE,
+    PROVIDER_OGR,
 )
-from ...infrastructure.database.sql_utils import sanitize_sql_identifier
 
 # Additional utilities from infrastructure
 try:
@@ -115,28 +109,6 @@ from ...infrastructure.database.spatialite_support import (
 # Import type utilities
 from ...infrastructure.utils.type_utils import can_cast, return_typed_value
 
-# Centralized psycopg2 availability (v2.8.6 refactoring)
-from ...infrastructure.database.postgresql_support import psycopg2, PSYCOPG2_AVAILABLE, POSTGRESQL_AVAILABLE
-
-# Import connection pool for optimized PostgreSQL operations
-try:
-    from ...infrastructure.database.connection_pool import (
-        get_pool,
-        register_pool,
-        get_pool_manager,
-        pooled_connection_from_layer,
-        get_pooled_connection_from_layer,
-        release_pooled_connection,
-    )
-    CONNECTION_POOL_AVAILABLE = True
-except ImportError:
-    CONNECTION_POOL_AVAILABLE = False
-    get_pool_manager = None
-    pooled_connection_from_layer = None
-    get_pooled_connection_from_layer = None
-    release_pooled_connection = None
-    get_pool = None
-    register_pool = None
 
 # BatchMetadataLoader is optional advanced feature
 BatchMetadataLoader = None
@@ -250,10 +222,6 @@ class LayersManagementEngineTask(QgsTask):
         self.layer_all_properties_flag = False
         self.outputs = {}
         self.message = None
-
-        # PERFORMANCE: Cache PostgreSQL connection availability per datasource URI
-        # This avoids opening/closing connections for each layer during init
-        self._postgresql_connection_cache = {}
 
         # THREAD SAFETY (v2.3.10): Queue for layer variable operations
         # QgsExpressionContextUtils calls must happen in main thread (finished() method)
@@ -740,6 +708,51 @@ class LayersManagementEngineTask(QgsTask):
         except (OSError, RuntimeError) as e:
             logger.warning(f"Could not persist the geometry column of {name_of(layer)}: {e}")
 
+    def _persist_postgresql_facts(self, infos, layer):
+        """Correct once what was stored for a PostgreSQL layer before 2026-12-21.
+
+        Until then this task compared the backend of a layer with ``"postgres"`` while the detection answers
+        ``"postgresql"``: every PostgreSQL layer was stored as one PostgreSQL does not filter
+        (``postgresql_connection_available`` False: the message of a filter said « OGR (fallback) ») and without its
+        schema (``'NULL'``). A layer already known keeps what is stored for it, so the fix of the name alone would
+        have changed nothing for the projects there are: both values are corrected here, in the infos in memory and
+        in the layer variables (deferred to the main thread). The registration that follows stores the infos again
+        (``insert_properties_to_spatialite``, rows replaced on conflict): the UPDATE below only holds the correction
+        were that insert to fail. Nothing is corrected once the values are right.
+        """
+        if provider_key_of(layer) != 'postgres':
+            return
+        right = {}
+        if infos.get("postgresql_connection_available") is not True:
+            right["postgresql_connection_available"] = True
+        if infos.get("layer_schema") in (None, '', 'NULL', 'None'):
+            try:
+                from qgis.core import QgsDataSourceUri
+                right["layer_schema"] = QgsDataSourceUri(source_of(layer)).schema() or 'public'
+            except (RuntimeError, AttributeError, TypeError):
+                pass  # its schema stays unknown: a filter reads it from the source, as before
+        if not right:
+            return
+        logger.info(f"PostgreSQL layer {name_of(layer)} corrected once: {right}")
+        infos.update(right)
+        for key, value in right.items():
+            self._deferred_layer_variables.append((id_of(layer), f"filterMate_infos_{key}", value))
+        try:
+            with self._safe_spatialite_connect() as conn:
+                cur = conn.cursor()
+                for key, value in right.items():
+                    cur.execute(
+                        """UPDATE fm_project_layers_properties
+                           SET meta_value = ?, _updated_at = datetime()
+                           WHERE fk_project = ? AND layer_id = ?
+                           AND meta_type = 'infos' AND meta_key = ?""",
+                        (str(value), str(self.project_uuid), id_of(layer), key)  # a flag as 'True', as it is inserted
+                    )
+                conn.commit()
+                cur.close()
+        except (OSError, RuntimeError, sqlite3.Error) as e:
+            logger.warning(f"Could not persist what was corrected for {name_of(layer)}: {e}")
+
     def _migrate_legacy_geometry_field(self, layer_variables, layer):
         """
         Migrate legacy properties and ensure all required properties exist.
@@ -765,6 +778,7 @@ class LayersManagementEngineTask(QgsTask):
             logger.info(f"Migrated geometry_field to layer_geometry_field for layer {id_of(layer)}")
 
         self._persist_verified_geometry_field(infos, layer)
+        self._persist_postgresql_facts(infos, layer)
 
         # Ensure all required exploring boolean flags exist
         exploring_booleans = {
@@ -1055,63 +1069,14 @@ class LayersManagementEngineTask(QgsTask):
         # Get actual source table name
         source_table_name = get_source_table_name(layer)
 
-        # Check PostgreSQL connection availability for PostgreSQL layers
-        # CRITICAL FIX v2.5.19: PostgreSQL layers are ALWAYS available for basic filtering
-        # via QGIS native API (setSubsetString) - this works without psycopg2!
-        # psycopg2 is only needed for ADVANCED features (materialized views, custom indexes)
-        #
-        # Two flags:
-        # - postgresql_connection_available: True for all valid PostgreSQL layers (basic filtering works)
-        # - psycopg2_connection_available: True only if psycopg2 can connect (for advanced features)
-        postgresql_connection_available = False
+        # A PostgreSQL layer valid and loaded in QGIS is filtered through the provider of QGIS (setSubsetString):
+        # FilterMate needs no connection of its own for it. The flag says so to the message of a filter, which read
+        # « OGR (fallback) » when it was False, as it was for every PostgreSQL layer until 2026-12-21.
+        postgresql_connection_available = layer_provider_type == PROVIDER_POSTGRES
+        # Stored False for every layer, as it always was. It said that psycopg2 could connect, to the only code that
+        # read it: the creation of indexes in the database of the user, which nothing called and which is gone
+        # (2026-12-21). No connection is opened here to find out: the key stays for what is stored to keep its shape.
         psycopg2_connection_available = False
-
-        # v3.0.5: CRITICAL FIX - PostgreSQL layers are ALWAYS filterable via QGIS native API
-        # psycopg2 is only needed for ADVANCED features (materialized views, indexes)
-        # Basic filtering via setSubsetString() works without psycopg2
-        if layer_provider_type == PROVIDER_POSTGRES:
-            # PostgreSQL layer is valid and loaded in QGIS = basic filtering ALWAYS works
-            # via setSubsetString() which uses QGIS native PostgreSQL provider
-            postgresql_connection_available = True
-            logger.debug(f"PostgreSQL layer {name_of(layer)}: basic filtering available via QGIS native API (psycopg2 not required)")
-
-            # Warn user if psycopg2 is not available (advanced features disabled)
-            if not POSTGRESQL_AVAILABLE:
-                logger.info(
-                    f"⚠️ PostgreSQL layer '{name_of(layer)}': psycopg2 not installed.\n"
-                    "   Basic filtering works, but for MUCH faster performance:\n"
-                    "   → Install: pip install psycopg2-binary\n"
-                    "   → Enables materialized views (10-100x faster for large datasets)"
-                )
-
-            # Only test psycopg2 connection for advanced features (if psycopg2 is available)
-            if POSTGRESQL_AVAILABLE and PSYCOPG2_AVAILABLE:
-                try:
-                    from qgis.core import QgsDataSourceUri
-                    from ...infrastructure.database.pg_connect import connection_identity
-                    uri = QgsDataSourceUri(source_of(layer))
-                    # 2026-11-12: host:port:database was "::" for every pg_service.conf
-                    # service; the identity also tells users and authentications apart
-                    cache_key = connection_identity(uri, uri.param('authcfg'))
-
-                    if cache_key in self._postgresql_connection_cache:
-                        psycopg2_connection_available = self._postgresql_connection_cache[cache_key]
-                        logger.debug(f"PostgreSQL connection for {name_of(layer)}: using cached psycopg2 result ({psycopg2_connection_available})")
-                    else:
-                        # Test connection once per datasource
-                        conn, _ = get_datasource_connexion_from_layer(layer)
-                        if conn is not None:
-                            psycopg2_connection_available = True
-                            conn.close()
-                            logger.debug(f"PostgreSQL layer {name_of(layer)}: psycopg2 connection available (advanced features enabled)")
-                        else:
-                            logger.info(f"PostgreSQL layer {name_of(layer)}: psycopg2 connection unavailable (advanced features disabled, basic filtering still works)")
-                        # Cache the result for other layers from same database
-                        self._postgresql_connection_cache[cache_key] = psycopg2_connection_available
-                except (RuntimeError, OSError, AttributeError) as e:
-                    logger.info(f"PostgreSQL psycopg2 connection test failed for {name_of(layer)}: {e} (advanced features disabled, basic filtering still works)")
-            else:
-                logger.debug(f"PostgreSQL layer {name_of(layer)}: psycopg2 not installed (advanced features disabled, basic filtering still works)")
 
         # Build properties from JSON templates
         # CRITICAL: Escape all string values to prevent JSON parsing errors
@@ -1134,9 +1099,7 @@ class LayersManagementEngineTask(QgsTask):
             )
         )
 
-        # Add PostgreSQL connection availability flags
-        # postgresql_connection_available: True = basic filtering via QGIS API works
-        # psycopg2_connection_available: True = advanced features (MVs, indexes) available
+        # postgresql_connection_available: True = the layer is filtered by PostgreSQL, through QGIS
         new_layer_variables["infos"]["postgresql_connection_available"] = postgresql_connection_available
         new_layer_variables["infos"]["psycopg2_connection_available"] = psycopg2_connection_available
 
@@ -1216,49 +1179,6 @@ class LayersManagementEngineTask(QgsTask):
                     value_typped = json.dumps(value_typped)
                 # THREAD SAFETY: Queue for main thread execution
                 self._deferred_layer_variables.append((id_of(layer), variable_key, value_typped))
-
-    def _create_spatial_index(self, layer, layer_props):
-        """
-        Create spatial index for layer based on provider type.
-
-        For PostgreSQL layers without connection, falls back to QGIS spatial index.
-
-        Args:
-            layer (QgsVectorLayer): Layer to index
-            layer_props (dict): Layer properties dictionary
-        """
-        layer_provider_type = layer_props.get("infos", {}).get("layer_provider_type")
-
-        if not layer_provider_type:
-            layer_provider_type = detect_layer_provider_type(layer)
-
-        if layer_provider_type == PROVIDER_POSTGRES:
-            # Check if psycopg2 connection is available for creating spatial indexes
-            # Note: Spatial index creation requires direct database access via psycopg2
-            # Basic filtering via setSubsetString works without this
-            psycopg2_connection_available = layer_props.get("infos", {}).get("psycopg2_connection_available", False)
-
-            if psycopg2_connection_available:
-                try:
-                    self.create_spatial_index_for_postgresql_layer(layer, layer_props)
-                except (AttributeError, KeyError) as e:
-                    logger.debug(f"Could not create spatial index for PostgreSQL layer {id_of(layer)}: {e}")
-                    # Fallback to QGIS spatial index
-                    self.create_spatial_index_for_layer(layer)
-                except Exception as e:  # catch-all safety net: includes psycopg2.Error and RuntimeError
-                    if POSTGRESQL_AVAILABLE and psycopg2 and isinstance(e, psycopg2.Error):
-                        logger.debug(f"PostgreSQL error creating spatial index: {e}")
-                    else:
-                        logger.debug(f"Error creating spatial index: {e}")
-                    # Fallback to QGIS spatial index
-                    self.create_spatial_index_for_layer(layer)
-            else:
-                # PostgreSQL layer but no psycopg2 connection - use QGIS spatial index
-                # Note: Basic filtering via setSubsetString still works fine
-                logger.info(f"Using QGIS spatial index for PostgreSQL layer {name_of(layer)} (psycopg2 unavailable)")
-                self.create_spatial_index_for_layer(layer)
-        else:
-            self.create_spatial_index_for_layer(layer)
 
     def add_project_layer(self, layer):
         """
@@ -1758,219 +1678,6 @@ class LayersManagementEngineTask(QgsTask):
             "   Recommendation: Add a PRIMARY KEY for optimal performance."
         )
         return ('ctid', -1, 'tid', False)
-
-    def create_spatial_index_for_postgresql_layer(self, layer, layer_props):
-        """
-        Create PostgreSQL spatial indexes (GIST + primary key) with performance optimizations.
-
-        PERFORMANCE OPTIMIZATIONS (v2.4.0):
-        - Uses connection pooling to avoid connection overhead
-        - Check if indexes already exist before creating (avoids slow CREATE IF NOT EXISTS)
-        - Skip CLUSTER operation at init (very slow on large tables, ~minutes for 100k+ rows)
-        - Only run ANALYZE if table has no statistics (check pg_statistic first)
-
-        Args:
-            layer (QgsVectorLayer): PostgreSQL layer
-            layer_props (dict): Layer properties with schema, table, geometry field, primary key
-
-        Returns:
-            bool: True if successful, False otherwise
-        """
-        if layer is None or layer_props is None:
-            return False
-
-        if "infos" not in layer_props:
-            logger.warning("layer_props missing 'infos' dictionary, skipping spatial index creation")
-            return False
-
-        required_keys = ["layer_schema", "layer_name", "layer_geometry_field", "primary_key_name"]
-        infos = layer_props["infos"]
-        missing_keys = [k for k in required_keys if k not in infos or infos[k] is None]
-
-        if missing_keys:
-            logger.warning(f"layer_props['infos'] missing required keys: {missing_keys}, skipping spatial index creation")
-            return False
-
-        schema = infos["layer_schema"]
-        table = infos["layer_name"]
-        geometry_field = infos["layer_geometry_field"]
-        primary_key_name = infos["primary_key_name"]
-
-        # PERFORMANCE v2.4.0: Use connection pooling if available
-        use_pooled = CONNECTION_POOL_AVAILABLE and pooled_connection_from_layer is not None
-
-        if use_pooled:
-            # Use pooled connection (auto-released on exit)
-            try:
-                with pooled_connection_from_layer(layer) as (connexion, source_uri):
-                    if connexion is None:
-                        logger.warning(f"Cannot create spatial index for PostgreSQL layer {name_of(layer)}: no database connection (pooled)")
-                        return False
-                    return self._create_postgresql_indexes(connexion, schema, table, geometry_field, primary_key_name, name_of(layer))
-            except (RuntimeError, OSError, AttributeError) as e:
-                logger.error(f"Pooled connection error for spatial index: {e}")
-                # Fallback to non-pooled connection
-                use_pooled = False
-
-        if not use_pooled:
-            connexion, source_uri = get_datasource_connexion_from_layer(layer)
-
-            # CRITICAL FIX: Check if connexion is None (PostgreSQL unavailable or connection failed)
-            if connexion is None:
-                logger.warning(f"Cannot create spatial index for PostgreSQL layer {name_of(layer)}: no database connection")
-                return False
-
-            try:
-                return self._create_postgresql_indexes(connexion, schema, table, geometry_field, primary_key_name, name_of(layer))
-            finally:
-                try:
-                    connexion.close()
-                except (OSError, AttributeError) as e:
-                    logger.debug(f"Could not close connection: {e}")
-
-        return True
-
-    def _create_postgresql_indexes(self, connexion, schema, table, geometry_field, primary_key_name, layer_name):
-        """
-        Internal method to create PostgreSQL indexes.
-
-        Args:
-            connexion: Active PostgreSQL connection
-            schema: Schema name
-            table: Table name
-            geometry_field: Geometry column name
-            primary_key_name: Primary key column name
-            layer_name: Layer name for logging
-
-        Returns:
-            bool: True if successful
-        """
-        try:
-            # Sanitize all identifiers from QGIS URI metadata
-            safe_schema = sanitize_sql_identifier(schema)
-            safe_table = sanitize_sql_identifier(table)
-            safe_geom = sanitize_sql_identifier(geometry_field)
-            safe_pk = sanitize_sql_identifier(primary_key_name)
-
-            with connexion.cursor() as cursor:
-                # PERFORMANCE: Check if GIST index already exists before creating
-                gist_index_name = sanitize_sql_identifier(f"{schema}_{table}_{geometry_field}_idx")
-                cursor.execute("""
-                    SELECT 1 FROM pg_indexes
-                    WHERE schemaname = %s AND tablename = %s AND indexname = %s
-                """, (schema, table, gist_index_name))
-                gist_exists = cursor.fetchone() is not None
-
-                if not gist_exists:
-                    logger.debug(f"Creating GIST spatial index on {safe_schema}.{safe_table}.{safe_geom}")
-                    cursor.execute(
-                        f'CREATE INDEX {gist_index_name} '
-                        f'ON "{safe_schema}"."{safe_table}" USING GIST ("{safe_geom}");'
-                    )
-                else:
-                    logger.debug(f"GIST index {gist_index_name} already exists, skipping")
-
-                # PERFORMANCE: Check if primary key index already exists
-                # Note: PostgreSQL auto-creates index for PRIMARY KEY, but not for manual 'id' fields
-                pk_index_name = sanitize_sql_identifier(f"{schema}_{table}_{primary_key_name}_idx")
-                cursor.execute("""
-                    SELECT 1 FROM pg_indexes
-                    WHERE schemaname = %s AND tablename = %s AND indexname = %s
-                """, (schema, table, pk_index_name))
-                pk_exists = cursor.fetchone() is not None
-
-                if not pk_exists and primary_key_name != 'ctid':
-                    logger.debug(f"Creating unique index on {safe_schema}.{safe_table}.{safe_pk}")
-                    try:
-                        cursor.execute(
-                            f'CREATE UNIQUE INDEX {pk_index_name} '
-                            f'ON "{safe_schema}"."{safe_table}" ("{safe_pk}");'
-                        )
-                    except (RuntimeError, OSError) as e:
-                        # May fail if column has duplicates - not critical
-                        logger.debug(f"Could not create unique index on {safe_pk}: {e}")
-                else:
-                    logger.debug(f"PK index for {safe_pk} already exists or not needed, skipping")
-
-                # PERFORMANCE: Skip CLUSTER at init - it's very slow on large tables
-                # CLUSTER will be done lazily during first filter if beneficial
-                # (Removed: ALTER TABLE ... CLUSTER ON ...)
-
-                # PERFORMANCE: Only ANALYZE if table has no statistics
-                cursor.execute("""
-                    SELECT 1 FROM pg_statistic s
-                    JOIN pg_class c ON s.starelid = c.oid
-                    JOIN pg_namespace n ON c.relnamespace = n.oid
-                    WHERE n.nspname = %s AND c.relname = %s
-                    LIMIT 1
-                """, (schema, table))
-                has_stats = cursor.fetchone() is not None
-
-                if not has_stats:
-                    logger.debug(f"Running ANALYZE on {safe_schema}.{safe_table} (no statistics found)")
-                    cursor.execute(f'ANALYZE "{safe_schema}"."{safe_table}";')
-                else:
-                    logger.debug(f"Table {safe_schema}.{safe_table} already has statistics, skipping ANALYZE")
-
-            connexion.commit()
-            logger.info(f"PostgreSQL layer {layer_name}: spatial index setup completed")
-        except (RuntimeError, OSError, AttributeError) as e:
-            logger.warning(f"Error creating spatial index for PostgreSQL layer {layer_name}: {e}")
-            return False
-
-        if self.isCanceled():
-            return False
-
-        return True
-
-    def create_spatial_index_for_layer(self, layer):
-        """
-        Create QGIS spatial index for a layer.
-
-        Args:
-            layer (QgsVectorLayer): Layer to index
-
-        Returns:
-            bool: True if successful or index already exists, False if canceled
-        """
-        try:
-            if not layer.isSpatial():
-                return True
-
-            if layer.hasSpatialIndex() != QgsFeatureSource.SpatialIndexPresence.SpatialIndexNotPresent:
-                return True
-
-            if layer.featureCount() == 0:
-                return True
-
-            # Check for at least one valid geometry (sample first 10 features max)
-            has_valid_geom = False
-            request = QgsFeatureRequest().setLimit(10)
-            for feature in layer.getFeatures(request):
-                if feature.hasGeometry() and not feature.geometry().isNull():
-                    has_valid_geom = True
-                    break
-                if self.isCanceled():
-                    return False
-
-            if not has_valid_geom:
-                return True
-
-            # Create spatial index
-            alg_params_createspatialindex = {"INPUT": layer}
-            from ...infrastructure.utils.processing_context import worker_processing_context
-            # 2026-10-17: an explicit context: never built from the project / canvas in the worker
-            processing.run('qgis:createspatialindex', alg_params_createspatialindex,
-                           context=worker_processing_context())
-
-            if self.isCanceled():
-                return False
-
-        except (RuntimeError, AttributeError) as e:
-            safe_log(logger, logging.WARNING,
-                    f"Failed to create spatial index for layer {name_of(layer)}: {str(e)}")
-
-        return True
 
     def save_variables_from_layer(self, layer, layer_properties=[]):
         """

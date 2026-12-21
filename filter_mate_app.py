@@ -1907,9 +1907,14 @@ class FilterMateApp:
                 provider_type = list(forced_types)[0]
                 is_fallback = (provider_type == 'ogr')
 
-        # Check PostgreSQL fallback
+        # Check PostgreSQL fallback, on the PostgreSQL layers of the filter. Read on the source alone, PostgreSQL
+        # targets filtered from a GeoPackage were said « OGR (fallback) »: the value of a layer that is not a
+        # PostgreSQL one is False (2026-12-21).
         if not is_fallback and provider_type == 'postgresql':
-            is_fallback = task_parameters["infos"].get("postgresql_connection_available", True) is False
+            is_fallback = any(
+                props.get("postgresql_connection_available", True) is False
+                for props in [task_parameters["infos"], *layers_props]
+                if props.get("layer_provider_type") == 'postgresql')
 
         show_backend_info(provider_type, len(layers) + 1, operation=task_name, is_fallback=is_fallback)
 
