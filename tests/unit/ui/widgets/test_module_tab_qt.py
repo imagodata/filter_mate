@@ -2026,6 +2026,13 @@ def test_dropping_a_custom_section_on_the_other_stack_saves_its_project_position
     chrome.DockSections._on_dropped_in(sections, 'module_m1', 0, 'top')
     assert state.data[0]['place'] == 'top'
     sections.top_rail.move.assert_called_once_with('module_m1', 0)
+    # Refused (the panel would lose the zone it keeps for its duo, audit of 21/12/2026): said in the panel, as from
+    # its menu, and neither its tab nor its place moves. It was said in the log alone.
+    ctrl.move = Mock(side_effect=model.ModuleError("Not moved: it would lose its zone."))
+    chrome.DockSections._on_dropped_in(sections, 'module_m1', 0, 'bottom')
+    assert ctrl.tab('m1').status() == ("Not moved: it would lose its zone.", True)
+    assert state.data[0]['place'] == 'top' and sections.bottom_rail.move.call_count == 0
+    sections.on_dropped.assert_called_once()
     state.writable = False
     assert not chrome.DockSections._takes_section(sections, 'module_m1', 'bottom')
 

@@ -945,7 +945,10 @@ class ModulesController(QObject):
             raise model.ModuleError(_tr("Add the widgets this panel needs."))
         module["applied_settings"] = settings(dict(module, rows=[]))
         candidates = model.with_module(candidates, module)
-        self.save(model.with_duo(candidates, module["id"], mate) if mate else candidates)
+        if mate:
+            candidates = model.with_duo(candidates, module["id"], mate)
+            self._zone_kept(modules, candidates)  # the panel it takes ``mate`` from may keep a zone for it
+        self.save(candidates)
         self._dock._fm_sections.open_section(model.section_key(module["id"]))
         self.section_opened(model.section_key(module["id"]))
         if mate == duos.FILTERING:
@@ -1517,17 +1520,24 @@ class ModulesController(QObject):
         module = next((item for item in self.modules() if item["id"] == module_id), None)
         if module is None:
             raise model.ModuleError(_tr("This panel no longer exists."))
-        if editor is not None and module.get("place") != place:
-            editor.links_change(module_id)  # the other stack parts its duo: the session of the duo ends first
+        if module.get("place") != place:  # the other stack parts its duo
+            self._zone_kept(self.modules(), model.changed_module(self.modules(), module_id, place=place), moved=True)
+            if editor is not None:
+                editor.links_change(module_id)  # the session of the duo ends first
+                self._zone_kept(self.modules(), model.changed_module(self.modules(), module_id, place=place),
+                                moved=True)  # as the session left them
         self.save(model.changed_module(self.modules(), module_id, place=place))
 
     def set_mate(self, module_id, mate_id=""):
         """``module_id`` and ``mate_id``, a panel of the other stack or FILTERING, open together from now on, and now;
         with no ``mate_id``, ``module_id`` opens alone again."""
         modules = self.modules()
+        self._zone_kept(modules, model.with_duo(modules, module_id, mate_id))
         editor = getattr(self._dock, "_fm_layout_editor", None)
         if editor is not None and model.with_duo(modules, module_id, mate_id) != modules:  # refused before it ends
             editor.links_change(module_id, mate_id, model.mate(modules, module_id))
+            modules = self.modules()
+            self._zone_kept(modules, model.with_duo(modules, module_id, mate_id))  # as the session left them
         self.save(model.with_duo(self.modules(), module_id, mate_id))
         if mate_id:
             self.open_pair(module_id, mate_id)
@@ -1600,10 +1610,7 @@ class ModulesController(QObject):
             if self.working():
                 raise model.ModuleError(_tr("Wait for the filtering operation of this panel to finish."))
             wanted = model.with_duo(modules, module_id, mate_id)
-            left = self._zone_left(modules, wanted)
-            if left is not None:
-                raise model.ModuleError(_tr("Not linked: “{panel}” would lose its zone, which “{mate}” reads.").format(
-                    panel=left[0], mate=left[1]))
+            self._zone_kept(modules, wanted)
             saved = self.save(wanted)
             # A duo it undid: « Duo undone: Undo » in the upper panel for a few seconds (Simon, 18/12/2026)
             try:
@@ -1627,6 +1634,17 @@ class ModulesController(QObject):
             if len(module["rows"]) < rows.get(module["id"], 0):
                 return module["title"], titles.get(model.mate(modules, module["id"]), "")
         return None
+
+    def _zone_kept(self, modules, wanted, moved=False):
+        """Refuses the panels ``wanted`` when one of them would lose the zone it keeps for a raster (``_zone_left``):
+        ``settled`` takes out the zone no widget of its duo reads any more, and no Undo brings it back. Asked by every
+        gesture that parts a duo: the chain, « Open with FILTERING », and since the audit of 21/12/2026 « Move to the
+        top / bottom » (``moved``), « Opens with » and « New panel below… », which took the zone without a word."""
+        left = self._zone_left(modules, wanted)
+        if left is not None:
+            text = (_tr("Not moved: “{panel}” would lose its zone, which “{mate}” reads.") if moved
+                    else _tr("Not linked: “{panel}” would lose its zone, which “{mate}” reads."))
+            raise model.ModuleError(text.format(panel=left[0], mate=left[1]))
 
     def fill_mates(self, menu, module_id):
         """The panels of the other stack ``module_id`` can open with, in ``menu`` (« Opens with »), the one it has
@@ -1706,20 +1724,14 @@ class ModulesController(QObject):
         moved = module["place"] != "top"
         wanted = model.changed_module(modules, module_id, place="top") if moved else modules
         wanted = model.with_duo(wanted, module_id, duos.FILTERING)
-        left = self._zone_left(modules, wanted)
-        if left is not None:
-            raise model.ModuleError(_tr("Not linked: “{panel}” would lose its zone, which “{mate}” reads.").format(
-                panel=left[0], mate=left[1]))
+        self._zone_kept(modules, wanted)
         editor = getattr(self._dock, "_fm_layout_editor", None)
         if editor is not None:  # the session of a duo it leaves ends first, as for a panel moved or linked
             editor.links_change(module_id, model.mate(modules, module_id))
             modules = self.modules()  # the session that ended wrote its rows: they are not written over
             wanted = model.changed_module(modules, module_id, place="top") if moved else modules
             wanted = model.with_duo(wanted, module_id, duos.FILTERING)
-            left = self._zone_left(modules, wanted)  # as the session left them
-            if left is not None:
-                raise model.ModuleError(_tr("Not linked: “{panel}” would lose its zone, which “{mate}” reads.").format(
-                    panel=left[0], mate=left[1]))
+            self._zone_kept(modules, wanted)  # as the session left them
         self.save(wanted)
         self.open_pair(module_id, duos.FILTERING)
 
