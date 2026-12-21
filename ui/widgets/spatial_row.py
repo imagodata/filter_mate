@@ -365,6 +365,9 @@ class SpatialRow(QWidget):
     target is the layer the pass finds for it (``layer_of``: by its id, else by its name), whatever id it bears
     now; one whose layer is no longer in the project is not listed and stays a target, for the day the layer comes
     back. With none ticked the row says so and filters nothing, its source neither (``spatial.acts``).
+
+    Beside a list of its layer in its panel, it shows no control of its own: it starts from what the list chooses,
+    and says so (:meth:`set_reads`, ``core/modules/shared_choice.py``).
     """
 
     changed = pyqtSignal(dict)
@@ -424,7 +427,15 @@ class SpatialRow(QWidget):
         self.error.setTextFormat(Qt.TextFormat.PlainText)
         self.error.setWordWrap(True)
         self.error.hide()
+        # The lists of its layer in its panel, by their titles: it reads their choice, and its own control is away
+        self._reads = ()
+        self.reads = QLabel(self)
+        self.reads.setObjectName("label_spatial_reads")
+        self.reads.setTextFormat(Qt.TextFormat.PlainText)
+        self.reads.setWordWrap(True)
+        self.reads.hide()
         self._build_control()
+        self._column.addWidget(self.reads)
         self._column.addWidget(self.targets)
         self._column.addWidget(self.summary)
         self._column.addWidget(self.error)
@@ -476,6 +487,28 @@ class SpatialRow(QWidget):
     def is_valid(self):
         return self._valid
 
+    def set_reads(self, titles):
+        """Start from what the lists of its layer choose, in its panel (``shared_choice.lists``).
+
+        The control of the row goes: the list is on the screen already, and the features were chosen twice. What was
+        chosen in the row stays in it, and is its choice again once no list is there.
+
+        Args:
+            titles: The titles of those lists; none: the row chooses by itself.
+        """
+        titles = tuple(str(title) for title in titles or () if title)
+        if titles == self._reads:
+            return
+        was, self._reads = bool(self._reads), titles
+        self.reads.setText(_tr("Reads the choice of « {} ».").format(", ".join(titles)))
+        self.reads.setVisible(bool(titles))
+        if self._slot is not None:
+            self._slot.setVisible(not titles)
+        if was != bool(titles):
+            self._timer.stop()  # an expression typed for a control that goes is not read
+            self._show_summary()
+            self.refill()
+
     def flush(self):
         """Apply now what waits: the layers just ticked, the expression typed, the feature stepped to, a name typed
         at the picker (an exact one only, as when the field is left); True when something was."""
@@ -493,7 +526,9 @@ class SpatialRow(QWidget):
     def _show_summary(self):
         # Without the layers to filter: the list above the line says them, ticked. But those it cannot offer, which
         # the pass filters all the same until the row is written again (review of 20/12/2026: they were said nowhere)
-        self.summary.set_full_text(summary_text(self.widget, targets=self._unlisted(self._offered)))
+        # Beside a list the layer is filtered by the list, not by this filter (``shared_choice.read``): « source kept »
+        row = dict(self.widget, filter_source=False) if self._reads else self.widget
+        self.summary.set_full_text(summary_text(row, targets=self._unlisted(self._offered)))
 
     def _unlisted(self, offered=None, own_layer=False):
         """The targets of the row whose layer is in the project and is none the list offers (a table without
@@ -685,7 +720,8 @@ class SpatialRow(QWidget):
         self._stage = subset
         self._unclonable = False
         old = self._take_clone()
-        pruned = self._prune() if subset is not None else False
+        # Beside a list, the choice of the row is not what the pass read: nothing of it is unchecked
+        pruned = self._prune() if subset is not None and not self._reads else False
         self.refill()
         self._drop_clone(old)  # after the controls read the new layer: none of them still holds it
         if pruned:
@@ -818,6 +854,7 @@ class SpatialRow(QWidget):
         if mode != SINGLE:
             layout.addWidget(self.control)
         self._column.insertWidget(0, slot)
+        slot.setVisible(not self._reads)
         guard_input_wheel(slot, lists=True)
 
     def _step_button(self, parent, name, step):
@@ -842,6 +879,16 @@ class SpatialRow(QWidget):
         self._user_acted = False  # what the picker reports from now on answers the program, until the user acts
         self._typed = False
         self._check_targets()
+        if self._reads:
+            # Nothing is listed in a control that is away. What it reports when it lets go of its layer is no gesture
+            # of the user, and the copy of the stage goes: it would hold its provider open for nothing.
+            was, self._loading = self._loading, True
+            try:
+                self._detach()
+            finally:
+                self._loading = was
+            self._drop_clone(self._take_clone())
+            return
         layer = self._read_layer()
         mode = self.widget.get("mode")
         if layer is None or (mode != CUSTOM and self._key_index(layer) < 0):
@@ -1017,6 +1064,8 @@ class SpatialRow(QWidget):
 
     def _commit(self):
         """What waited for its pause: the expression typed, or the feature stepped to."""
+        if self._reads:
+            return  # its control is away: nothing of it is the choice of the row
         if self.widget.get("mode") == CUSTOM:
             self._commit_expression()
         elif self.widget.get("chosen") != self.applied.get("chosen"):
@@ -1462,7 +1511,7 @@ class SpatialRow(QWidget):
             return False, ""  # the panel already says its layer is no longer in the project
         if classify_layer(layer).is_remote_service:
             return False, QCoreApplication.translate("Modules", WEB_SERVICE_SOURCE)
-        if self.widget.get("mode") != CUSTOM and self._key_index(layer) < 0:
+        if not self._reads and self.widget.get("mode") != CUSTOM and self._key_index(layer) < 0:
             return False, _tr("Its key field is no longer in the layer: edit the widget to choose another.")
         if not self.widget.get("targets"):
             # No layer to filter ticked: the row filters nothing (``spatial.acts``) and says what it waits for. The
@@ -1471,7 +1520,7 @@ class SpatialRow(QWidget):
         if not any(layer_of(target, self._project) is not None for target in self.widget.get("targets", ())):
             return False, _tr("None of its target layers is in the project any more.")
         expression = (self.widget.get("expression") or "").strip()
-        if self.widget.get("mode") == CUSTOM and expression and is_display_expression(expression):
+        if not self._reads and self.widget.get("mode") == CUSTOM and expression and is_display_expression(expression):
             # The rule EXPLORING shares (spatial.chooses) reads it as a display: no step, which was said nowhere.
             return True, _tr("Not read as a selection: the filter is skipped. Write a comparison, such as "
                              "starts_with(\"name\", 'A') = true.")

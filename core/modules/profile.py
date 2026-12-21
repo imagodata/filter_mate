@@ -25,7 +25,7 @@ import math
 import re
 from typing import Any, Callable, Dict, Optional, Sequence, Set, Tuple
 
-from . import kinds, model
+from . import icon_choice, kinds, model
 from .cross import MAX_TARGETS
 from .errors import WidgetError
 from .spatial import MULTIPLE
@@ -249,6 +249,7 @@ def to_module(proposal: Proposal, modules: Sequence[Dict[str, Any]] = ()) -> Dic
     tab = model.make_module(modules, proposal.title, **options)
     for spec in proposal.rows:
         tab["rows"].append(kinds.get(spec["kind"]).make(_base(spec, model.new_row_id(tab)), **spec["options"]))
+    tab["icon"] = icon_choice.panel_icon(tab, tab["icon"])  # its subject, as a panel the agent makes (22/12/2026)
     return model.with_module(modules, tab)[-1]
 
 

@@ -389,18 +389,57 @@ def test_a_field_widget_whose_condition_a_later_replace_took_off_says_so(env):
     project = Project(zones, buildings)
     engine = Engine(project)
     engine.by_settings = True
-    tab = _panel(env, _range(env, 1, 5, layer="B"), _values(env, ["a"], layer="Z"), _spatial(env, "Z", "B"))
+    tab = _panel(env, _range(env, 1, 5, layer="B"), _range(env, 2, 6, layer="Z"), _spatial(env, "Z", "B"))
 
     done = _run(env, tab, project, engine)
 
-    field, values, spatial = (row["id"] for row in tab["rows"])
+    field, other, spatial = (row["id"] for row in tab["rows"])
     assert buildings.subset == "\"near\" = 'Z'" and zones.subset == '"code" IN (3)'
-    assert done.reports[0].replaced == {field: ["B"], values: ["Z"]}  # the values on Z went with the source too
+    assert done.reports[0].replaced == {field: ["B"], other: ["Z"]}  # the range on Z went with the source too
     assert done.reports[0].applied["B"]["conditions"] == []
     tab = _panel(env, _range(env, 1, 5, layer="B"), _spatial(env, "Z", "B",
                                                               settings=_operators("AND", "AND")))
     zones.subset = buildings.subset = ""
     assert _run(env, tab, project, engine).reports[0].replaced == {}
+
+
+def test_a_spatial_filter_starts_from_what_the_list_of_its_layer_chooses(env):
+    """[Values on Z, Spatial Z→B]: the filter reads the values ticked, not the choice made in its own row, and leaves
+    Z to the list (core/modules/shared_choice.py): nothing of the list is replaced."""
+    zones, buildings = Layer("Z"), Layer("B")
+    project = Project(zones, buildings)
+    engine = Engine(project)
+    engine.by_settings = True
+    tab = _panel(env, _values(env, ["a"], layer="Z"), _spatial(env, "Z", "B"))
+
+    done = _run(env, tab, project, engine)
+
+    report = done.reports[0]
+    assert not report.error and len(engine.launched) == 1
+    assert env.read[-1]["mode"] == "custom_selection" and env.read[-1]["expression"] == '"t" IN (\'a\')'
+    assert env.read[-1]["keys"] == [] and env.read[-1]["subset"] == '"t" IN (\'a\')'  # read in the layer as listed
+    assert zones.subset == '"t" IN (\'a\')' and buildings.subset == "\"near\" = 'Z'"
+    assert report.replaced == {}
+    assert report.applied["Z"]["conditions"] == ['"t" IN (\'a\')'] and "spatial" not in report.applied["Z"]
+    assert report.applied["B"]["spatial"] is True
+
+
+def test_a_list_that_chooses_nothing_leaves_the_filter_without_a_step(env):
+    """Every value ticked: nothing is chosen, and what was chosen in the row of the filter is not read instead."""
+    zones, buildings = Layer("Z"), Layer("B")
+    project = Project(zones, buildings)
+    engine = Engine(project)
+    tab = _panel(env, _values(env, ["a", "b", "c"], layer="Z"), _spatial(env, "Z", "B", chosen=(3,)))
+
+    done = _run(env, tab, project, engine)
+
+    assert not done.reports[0].error and engine.launched == [] and env.read == []
+    assert zones.subset == "" and buildings.subset == ""
+    # The list turned off: the filter chooses by itself again
+    tab["rows"][0]["on"] = False
+    done = _run(env, tab, project, engine)
+    assert env.read[-1]["mode"] == "multiple_selection" and env.read[-1]["keys"] == [3]
+    assert zones.subset == '"code" IN (3)' and buildings.subset == "\"near\" = 'Z'"
 
 
 def test_relaunching_starts_from_the_state_before_the_panel(env):

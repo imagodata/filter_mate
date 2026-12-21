@@ -2288,6 +2288,16 @@ Rozimisiz?</translation>
         <translation>Ulanishingizni tekshiring, so'ng so'rovni qayta yuboring.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>FilterMate Cloud and this version of FilterMate do not match.</source>
+        <translation>FilterMate Cloud va FilterMate'ning ushbu versiyasi mos kelmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
+        <source>Update FilterMate in the plugin manager of QGIS, then send the request again.</source>
+        <translation>FilterMate'ni QGIS plaginlar boshqaruvchisida yangilang, so'ng so'rovni qayta yuboring.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
         <source>Check the address in the settings, and the date and time of this computer.</source>
         <translation>Sozlamalarda manzilni, shuningdek bu kompyuterning sana va vaqtini tekshiring.</translation>
@@ -17013,6 +17023,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <location filename="../ui/widgets/spatial_row.py" line="1342"/>
         <source>Tick the layers to filter.</source>
         <translation>Filtrlanadigan qatlamlarni belgilang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="503"/>
+        <source>Reads the choice of « {} ».</source>
+        <translation>“{}” tanlovini o‘qiydi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>

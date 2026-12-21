@@ -2288,6 +2288,16 @@ Do you agree?</source>
         <translation>接続を確認してから、リクエストをもう一度送信してください。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>FilterMate Cloud and this version of FilterMate do not match.</source>
+        <translation>FilterMate Cloud とこのバージョンの FilterMate が一致しません。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
+        <source>Update FilterMate in the plugin manager of QGIS, then send the request again.</source>
+        <translation>QGIS のプラグインマネージャで FilterMate を更新してから、リクエストをもう一度送信してください。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
         <source>Check the address in the settings, and the date and time of this computer.</source>
         <translation>設定でアドレスを確認し、このコンピューターの日付と時刻も確認してください。</translation>
@@ -17013,6 +17023,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <location filename="../ui/widgets/spatial_row.py" line="1342"/>
         <source>Tick the layers to filter.</source>
         <translation>フィルタするレイヤにチェックを入れます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="503"/>
+        <source>Reads the choice of « {} ».</source>
+        <translation>「{}」の選択を読み取ります。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>

@@ -13,6 +13,7 @@ from ...core.modules.band_words import CHOSEN, KEPT, Counted, Said, told
 from ...core.modules.criteria import Criterion, criteria, without_choice
 from ...core.modules.map_zone import MAP_ZONE
 from ...core.modules.errors import WidgetError
+from ...core.modules.shared_choice import as_read, lists
 from ...core.modules.spatial import CUSTOM, SPATIAL, chooses as spatial_chooses
 from ...core.modules.widget_types import EXTENT
 from ...adapters.qgis.point_cloud_capability import is_raster_layer
@@ -123,7 +124,8 @@ class PanelCriteria:
             if tab is None or model.section_key(name) not in wanted:
                 continue
             picks = tab.picks()
-            for row, still in zip(module["rows"], model.neutral(module)["rows"]):
+            # A spatial filter that reads the list of its layer says what the list chooses, as its pass reads it
+            for row, still in zip(as_read(module["rows"]), as_read(model.neutral(module)["rows"])):
                 said: Dict[str, Any] = {}
                 if not row.get("on", True):
                     pass
@@ -734,8 +736,11 @@ class PanelCriteria:
         if row.get("kind") == MAP_ZONE:
             panels._margin.clear_zone(name)  # one zone, kept for each raster
             return
-        if row.get("kind") == SPATIAL and row.get("mode") == CUSTOM:
-            row["on"] = False  # its expression is kept, as what defines it: its button turns it on again
+        if row.get("kind") == SPATIAL and (row.get("mode") == CUSTOM or lists(row, module["rows"])):
+            # Its expression is kept, as what defines it; so is the choice of the list it reads, which is the
+            # list's own to clear, and what the row chose by itself (``shared_choice.neutral``): its button turns it
+            # on again
+            row["on"] = False
         if row.get("kind") == "chart":
             control = tab.control(row_id)
             if getattr(control, "picked", None) is not None:

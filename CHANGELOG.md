@@ -7,14 +7,28 @@ All notable changes to FilterMate will be documented in this file.
 - The panels window shows its panels on one page. « Zones » gave each block its own figures, its own filters and
   its own tiles, side by side: a window with three panels was three narrow columns, each scrolling by itself. « Grid »
   takes its place: every widget of the panels is a tile on one page of twelve columns, under the head of its panel
-  (its name, its pencil, its « ⋯ », its way back to the dock, and the band of its criteria), each of the size of its
-  kind (a figure small, a chart or a list of results wide); the page scrolls down as one. The map of the window is a
-  tile too, at the top right. A narrow window shows six columns, a very narrow one a single column, in the same
-  order: it no longer falls back to the columns of the dock. A tile keeps its size whatever it holds: what is higher
-  scrolls in it, and one with nothing to show keeps its place and says why. A project that kept zones opens on the
-  page, its widgets in the same order and its tiles of the widths and the heights set there; what it kept stays in
-  the file, so that 5.1.5 still reads it. « Columns » is as before. Nothing is moved nor sized on the page yet:
-  that comes with « Edit ».
+  (its name, its pencil, its « ⋯ », its way back to the dock, and the band of its criteria); the page scrolls down
+  as one. A tile is as wide as its kind (a figure small, a chart or a list of results wide) and as high as what it
+  holds: a figure is shown whole, a drop-down list takes one line, a pie or a histogram draws larger in the rows of
+  its kind. A long record scrolls in its tile, and a widget with nothing to show stays and says why. The map of the
+  window is a tile too, at the top right. A narrow window shows six columns, a very narrow one a single column, in
+  the same order: it no longer falls back to the columns of the dock. A project that kept zones opens on the page,
+  its widgets in the same order and its tiles of the widths and the heights set there; what it kept stays in the
+  file, so that 5.1.5 still reads it. « Columns » is as before. Nothing is moved nor sized on the page yet: that
+  comes with « Edit ». The line that offers to undo a merge of twin panels shows over the page: over the zones it
+  was never seen.
+- A spatial filter beside the list of its layer starts from what the list chooses. In a panel that holds a list of
+  the layer a spatial filter starts from (« Choose », or its values to tick), the features were chosen twice: in the
+  list, then in the filter. The filter now reads the list. It says « Reads the choice of « Zone ». » where its own
+  selector stood, and Filter starts from the features the list keeps, with what was chosen on the map for that layer.
+  Several lists of the layer are read together. A list with nothing chosen, or with every value unticked, leaves the
+  filter nothing to start from: it is skipped, and its layers are given back. The layer of the list is filtered by
+  the list, not a second time by the filter, and the line under the filter says « source kept ». Nothing is written
+  in the project for it: the filter keeps its own choice, which neither « Reset all » nor the cross of its criterion
+  takes back, which is read again once the list is removed, and which a version that does not read the list still
+  filters with. A panel with such a list and such a filter, filtered by an earlier version, opens on « Changes to
+  apply »: its filter now starts from the list. In a duo, what is chosen on the map for that layer is kept in the
+  panel of the filter that reads it.
 - The results and the card of a feature turn into each other on the widget. « List · Card » stands on the results, or
   on the card, of a panel where they are the only view of their choice: a click shows the feature chosen as a card,
   another the list again, on its line, with its order and its lines. What each view has of its own (the columns and

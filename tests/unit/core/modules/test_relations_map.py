@@ -180,6 +180,12 @@ def test_a_spatial_filter_filters_its_targets_by_where_they_stand_and_its_duo_fo
     # One that chooses nothing yet leaves the duo to the links
     idle = build(panels_of(dict(spatial, chosen=[]), row(2, "stat", "V")), {"m1": "m2"}, names, links_of)
     assert idle.apart == frozenset() and followed(idle, idle.node("m2", "m2.w1")) == ["V"]
+    # Beside a list of its layer, it acts by what the list chooses (core/modules/shared_choice.py), not by its own
+    listed = dict(row(3, "values", "D", "name"), values=["a", "b"], chosen=["a"])
+    read = build(panels_of(dict(spatial, chosen=[]), listed), {"m1": "m2"}, names, links_of)
+    assert read.apart == {"m1", "m2"}
+    unread = build(panels_of(spatial, dict(listed, chosen=["a", "b"])), {"m1": "m2"}, names, links_of)
+    assert unread.apart == frozenset()
 
 
 def test_a_duo_is_about_what_the_panels_find_with_the_widgets_the_map_does_not_draw():

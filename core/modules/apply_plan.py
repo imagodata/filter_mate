@@ -5,6 +5,7 @@ from typing import Optional, Sequence, Tuple, Union
 
 from . import kinds
 from .cross import fingerprint
+from .shared_choice import as_read, read
 from .spatial import SPATIAL, acts, takes_over
 
 
@@ -59,15 +60,19 @@ def steps(module, quote_field, quote_value, *, order: Optional[Sequence[str]] = 
     Returns:
         A FieldStep for a field widget with a condition (a chart with the choice it applied), a SpatialStep for a
         spatial filter that chooses features (keys chosen with their field, or an expression that selects): an empty
-        choice is no step.
+        choice is no step. The row of a SpatialStep is the filter as its panel runs it (``shared_choice.read``): with
+        a list on its layer in the panel, it chooses by what the list chooses, written with ``quote_field`` and
+        ``quote_value``, never with the quotes of a layer: the engine reads its features by a QGIS expression.
     """
     found = []
     for row in _ordered(module["rows"], order):
         kind = kinds.get(row.get("kind"))
         if kind is None or not row.get("on", True):
             continue
-        if kind.role == kinds.SPATIAL and acts(row):
-            found.append(SpatialStep(row))
+        if kind.role == kinds.SPATIAL:
+            row = read(row, module["rows"], quote_field, quote_value)
+            if acts(row):
+                found.append(SpatialStep(row))
         elif kind.role in kinds.FILTERS and kind.condition is not None:
             quote = quote_value_for_layer(row["layer_id"]) if quote_value_for_layer is not None else quote_value
             condition = kind.condition(row, quote_field, quote)
@@ -113,17 +118,22 @@ def settings(module):
                                   sort_keys=True))
 
 
-def last_spatial(module, order: Optional[Sequence[str]] = None) -> Optional[dict]:
+def last_spatial(module, order: Optional[Sequence[str]] = None, quote_field=json.dumps, quote_value=json.dumps
+                 ) -> Optional[dict]:
     """The spatial filter whose step runs last in the pass of ``module`` (« Follow the choice » goes to its choice).
 
     Args:
         module: The panel, as its pass ran.
         order: The ids of its rows in the order the panel shows them, as for ``steps``.
+        quote_field: Quotes a field name, as for ``steps``: those of QGIS where the choice of the row is read in its
+            layer, since a filter that reads the list of its layer chooses by an expression written with them.
+        quote_value: Quotes a value, likewise.
 
     Returns:
-        The row; None when no spatial filter of the panel chooses features.
+        The row, as its panel runs it; None when no spatial filter of the panel chooses features.
     """
-    found = [step.row for step in steps(module, json.dumps, json.dumps, order=order) if isinstance(step, SpatialStep)]
+    found = [step.row for step in steps(module, quote_field, quote_value, order=order)
+             if isinstance(step, SpatialStep)]
     return found[-1] if found else None
 
 
@@ -131,7 +141,7 @@ def _filtered(rows) -> set:
     """The layers the widgets of ``rows`` can filter: that of each condition, the targets of a spatial filter and its
     source when it filters it too."""
     found = set()
-    for row in rows or ():
+    for row in as_read(rows):
         if not row.get("on", True) or not kinds.filters(row.get("kind")):
             continue
         if kinds.get(row.get("kind")).role in (kinds.SPATIAL, kinds.CROSS):
@@ -150,7 +160,8 @@ def follows(rows, others) -> bool:
     what they keep, and again after each of them (the duo « around » of 2026-12-18: a choice above, the layers around
     it below). One that filters its source (the default of the editor and of create_widget) would write over their
     conditions there, and one that shares its targets with them takes them over: either goes first
-    (``spatial.takes_over``).
+    (``spatial.takes_over``). One that reads the list of its layer leaves its source to the list
+    (``shared_choice.read``): it follows as well.
 
     Args:
         rows: The rows of a panel.
@@ -161,7 +172,7 @@ def follows(rows, others) -> bool:
                and not row.get("filter_source", True)
                and not filtered & {target.get("layer_id") for target in row.get("targets") or ()
                                    if isinstance(target, dict)}
-               for row in rows or ())
+               for row in as_read(rows))
 
 
 def pass_order(names: Sequence[str], rows) -> list:

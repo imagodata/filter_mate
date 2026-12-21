@@ -12,6 +12,7 @@ from .choosers import CHOOSE_ONE, PERIOD
 from .map_choice import MAP_CHOICE
 from .map_zone import MAP_ZONE
 from .raster_filter import area_text
+from .shared_choice import as_read, neutral
 from .spatial import chooses
 from .widget_types import PIXELS
 
@@ -24,8 +25,9 @@ class Criterion(NamedTuple):
 
 
 def without_choice(module: Dict[str, Any], row_id: str) -> Optional[Dict[str, Any]]:
-    """The row ``row_id`` choosing nothing (``model.neutral``), None when the panel has no such row."""
-    return next((row for row in model.neutral(module)["rows"] if row["id"] == row_id), None)
+    """The row ``row_id`` choosing nothing (``model.neutral``), None when the panel has no such row. A spatial filter
+    beside a list keeps what it chose by itself (``shared_choice.neutral``): it is not what the panel reads."""
+    return next((row for row in neutral(module)["rows"] if row["id"] == row_id), None)
 
 
 def criteria(module: Dict[str, Any], named: Optional[Callable[[Any], str]] = None,
@@ -39,7 +41,9 @@ def criteria(module: Dict[str, Any], named: Optional[Callable[[Any], str]] = Non
         period: The period a widget chose in the words of the user; None: its first and last days.
     """
     found, zoned = [], False
-    for row, still in zip(module["rows"], model.neutral(module)["rows"]):
+    # A spatial filter that reads the list of its layer is said by its title while the list chooses, as one that
+    # chooses by an expression: the choice made in the row itself is not what it filters by (``shared_choice``)
+    for row, still in zip(as_read(module["rows"]), as_read(model.neutral(module)["rows"])):
         if not row.get("on", True) or (row == still and not _custom(row)):
             continue
         text = _text(row, named, period)

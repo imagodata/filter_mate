@@ -14,7 +14,8 @@ from ...core.modules.similar_objects import CHOICES as ALIKE_CHOICES, SHOWN as A
 from ...core.modules.cloud_cut import CLOUD_CUT
 from ...core.modules.criteria import criteria
 from ...core.modules.errors import WidgetError
-from ...core.modules.spatial import chooses, form_targets, takes_over, ticks_only
+from ...core.modules import shared_choice
+from ...core.modules.spatial import chooses, form_targets, takes_over
 from ...core.modules.widget_types import pick_criterion, pick_refusal
 from ..layout.section_registry import REGISTRY, Section
 from ..layout.action_context import MODULE_ACTIONS, take_module_action
@@ -265,7 +266,7 @@ class ModulesController(QObject):
 
     def _in_window(self, key):
         """The panel of the section ``key`` is in the panels window, or shows there already while it is being put in
-        it: its Filter, Unfilter, Undo and Redo are those of the banner of the window (ui/layout/panels_zones.py)."""
+        it: its Filter, Unfilter, Undo and Redo are those of the banner of the window (ui/layout/panels_banner.py)."""
         panels = getattr(self._dock, "_fm_panels", None)
         inside = getattr(panels, "in_window", None)
         if callable(inside) and inside(key):
@@ -446,8 +447,8 @@ class ModulesController(QObject):
 
     @staticmethod
     def _holds(tab, widget):
-        """``widget`` is in the panel ``tab``: in its page, or in a control of it lent to the zones of the panels
-        window (ui/layout/panels_zones.py), which is no longer in its page."""
+        """``widget`` is in the panel ``tab``: in its page, or in a control of it lent to the page of the panels
+        window (ui/layout/panels_board.py), which is no longer in its page."""
         if widget is tab or tab.isAncestorOf(widget):
             return True
         owner = getattr(getattr(tab, "placer", None), "owner_of", None)
@@ -526,7 +527,7 @@ class ModulesController(QObject):
         return bool(names) and not any(self._has_to_filter(held[name]) for name in names)
 
     def panel_state(self, module_id):
-        """What the banner of the panels window says of a panel and offers for it (ui/layout/panels_zones.py), named:
+        """What the banner of the panels window says of a panel and offers for it (ui/layout/panels_banner.py), named:
         it acts on that panel only, whichever has the focus. Its title; whether it applies by itself; a choice that
         waits for Filter (a panel that does not apply by itself, or one held as slow); a filter it applied; its own
         Undo and Redo (the history of each panel is its own); busy. None for a panel the project does not have.
@@ -1315,8 +1316,9 @@ class ModulesController(QObject):
         # that holds no choice: saved, but no choice made in this panel. The selection of EXPLORING and the shared
         # bar stay where they are.
         # So are the results made a card, or a card the results (« List · Card », ``choosers.switched``).
-        if not result and not (saved is not None and (model.shows_only(saved, row) or ticks_only(saved, row)
-                                                      or choosers.turned(saved, row))):
+        if not result and not (saved is not None and (
+                model.shows_only(saved, row) or shared_choice.ticks_only(saved, row, before["rows"])
+                or choosers.turned(saved, row))):
             self._take_map()
             self._take_bar(tab)
         if self._feedback is not None and not result and before is not None and before.get("auto"):
@@ -2134,7 +2136,7 @@ class ModulesController(QObject):
             tab.footer.set_elsewhere(elsewhere)
             # « Reset all » while there is something to take back: a filter on the layers, or a choice of a row that
             # is on (a row turned off chooses nothing)
-            rest = model.neutral(picked)["rows"]
+            rest = shared_choice.neutral(picked)["rows"]  # not what a filter beside a list chose by itself
             tab.set_resettable(bool(module.get("applied")) or any(
                 row.get("on", True) and row != still for row, still in zip(picked["rows"], rest)))
         self._say_criteria()
@@ -2227,7 +2229,7 @@ class ModulesController(QObject):
             self._set_busy()
             if command == "reset":
                 self._slow.pop(module_id, None)
-                result = runner.unfilter(module, rows=model.neutral(module)["rows"], picks=tab.picks(),
+                result = runner.unfilter(module, rows=shared_choice.neutral(module)["rows"], picks=tab.picks(),
                                          said=f"{module['title']}: {_tr('Reset all')}", released=released)
             else:
                 result = (runner.unfilter(module, only=only, whole=whole, said=self._said_unfilter(module, only),
@@ -2286,8 +2288,9 @@ class ModulesController(QObject):
         with nothing checked is no choice.
         """
         from ...adapters.modules import runner
-        targets = [store.layer_of(target) for row in module["rows"] if row.get("kind") == "spatial"
-                   and row.get("on", True) and chooses(row) for target in row["targets"]]
+        targets = [store.layer_of(target) for row in shared_choice.as_read(module["rows"])
+                   if row.get("kind") == "spatial" and row.get("on", True) and chooses(row)
+                   for target in row["targets"]]
         return [layer.name() for layer in targets if layer is not None and layer.featureCount() > runner.SLOW_KEPT]
 
     def _set_busy(self, auto=False):
@@ -2627,7 +2630,9 @@ class ModulesController(QObject):
         current = next((item for item in self.modules() if item["id"] == module_id), None)
         if current is None or not self._margin.follows(module_id) or not getattr(report, "done", None):
             return
-        row = last_spatial(ran, self._displayed_order(ran))
+        from ...adapters.agent import agent_widgets
+        # In the quotes of QGIS: a filter that reads the list of its layer chooses by an expression written with them
+        row = last_spatial(ran, self._displayed_order(ran), agent_widgets.quote_field, agent_widgets.quote_value)
         from ...adapters.modules.result_zoom import zoom_to_choice
         try:
             if row is not None:
@@ -2782,7 +2787,7 @@ class ModulesController(QObject):
                 self._confirming = None  # answered either way: the next panel of a queue may go
                 if not answered:  # refused: the other panel of the duo does not filter alone
                     self._duos.over(canceled=True)
-        # Open: the queue of the panels window waits for the answer (ui/layout/panels_zones.py, _running).
+        # Open: the queue of the panels window waits for the answer (ui/layout/panels_banner.py, _running).
         self._confirming = module_id
         menu.aboutToHide.connect(closed)
         confirm.clicked.connect(accepted)
