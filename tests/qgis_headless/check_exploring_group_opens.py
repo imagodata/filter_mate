@@ -8,6 +8,7 @@ came back over the one the dock had just set (Simon, 21/12/2026). What it holds,
 
 - Several, then Expression, clicked for the first time: the group is open, checked, its field is seen;
 - one click configures the group once; back to One, then to Several again: open too;
+- in a low dock too, a group opened is as high as its rows;
 - nothing of these groups is saved in the settings of QGIS: the project keeps which one is in use.
 """
 import faulthandler
@@ -115,8 +116,6 @@ def main():
         check(f"{label}: the others are folded away", all(choice.group(other).isHidden() for other in KEYS
                                                           if other != key))
         check(f"{label}: configured once", by_click == [key], by_click)
-        print("HEIGHT", label, group.height(), group.minimumSizeHint().height(), group.minimumHeight(),
-              group.maximumHeight(), flush=True)
         dock.grab().save(str(WORK / f"{len(RESULTS):02d}_{key}.png"))
 
     choose("multiple_selection", "Several, first time")
@@ -124,6 +123,16 @@ def main():
     choose("single_selection", "back to One")
     choose("multiple_selection", "Several again")
     choose("custom_selection", "Expression again")
+    qgis.utils.iface.mainWindow().resize(1000, 560)  # a low dock: the rows scroll, a group is never squeezed
+    QTest.qWait(600)
+    dock.exploring_groupbox_changed("single_selection")  # the segments may be out of sight: no click there
+    for key in ("multiple_selection", "single_selection", "custom_selection", "single_selection"):
+        dock.exploring_groupbox_changed(key)
+        QTest.qWait(600)
+        group = choice.group(key)
+        check(f"low dock, {key}: open, as high as its rows",
+              not group.isCollapsed() and group.height() >= group.minimumSizeHint().height(),
+              (group.height(), group.minimumSizeHint().height(), group.minimumHeight()))
     check("the settings of QGIS keep nothing of the groups",
           not any(choice.group(key).saveCollapsedState() or choice.group(key).saveCheckedState() for key in KEYS))
     check("no exception", not ERRORS, ERRORS[:2])
