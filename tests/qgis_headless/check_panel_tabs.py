@@ -24,6 +24,7 @@ from pathlib import Path
 import sys
 import time
 import traceback
+from types import SimpleNamespace
 
 from qgis.core import (
     Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorFileWriter, QgsVectorLayer,
@@ -630,6 +631,27 @@ def main():
     shot("09_agent_native.png")
     click("agent")
     check("and gives EXPLORING and FILTERING back", shown() == ("exploring", "filtering"), shown())
+    # A widget the agent makes without a panel named, while AGENT has the dock (asked on 21/12/2026: its new panel
+    # stands above FILTERING): AGENT keeps the dock while it answers, the panel waits and is what the dock comes back to
+    from filter_mate.adapters.agent.modules_tools import ModuleTools
+    click("agent")
+    nobody = SimpleNamespace(name_of=lambda _id: None)
+    answer = ModuleTools(dock, nobody, {}).run("create_widget", {"kind": "values", "layer": layer.name(), "field": "type"})
+    settle(500)
+    made = answer["module"]
+    check("a widget the agent makes without a panel leaves the dock to AGENT", shown() == ("agent", None), shown())
+    check("its new panel stands above FILTERING", (made["place"], made.get("duo")) == ("top", "filtering"), made)
+    again = ModuleTools(dock, nobody, {}).run("create_widget", {"kind": "chart", "layer": layer.name(), "field": "type"})
+    settle(500)
+    check("a widget of another request goes to the panel that waits, AGENT still there",
+          again["module"]["id"] == made["id"] and shown() == ("agent", None), (again.get("note"), shown()))
+    click("agent")
+    check("leaving AGENT shows the panel made, FILTERING below",
+          shown() == (model.section_key(made["id"]), "filtering"), shown())
+    ModuleTools(dock, nobody, {}).run("remove_module", {"module_id": made["id"]})
+    settle(500)
+    click("exploring")
+    check("the panel removed, EXPLORING and FILTERING are back", shown() == ("exploring", "filtering"), shown())
 
     # --- EXPORTING and CONFIGURATION --------------------------------------------------------------------------------
     click("exporting")
