@@ -155,8 +155,6 @@ ICON_BODIES: Dict[str, str] = {
     'find_alike': '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6"/>',
     'cut_place': '<path d="M3 19h18M5 19v-6l4-4 4 4v6M17 19V9M14.5 11a2.5 3.5 0 1 0 5 0 2.5 3.5 0 1 0-5 0"/>',
     'layer_add': '<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M19 17v5M16.5 19.5h5"/>',
-    'half_above': '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M8 8h8"/>',
-    'half_whole': '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     'down': '<path d="M12 4v16M5 13l7 7 7-7"/>',
     'done': '<path d="M4 12l5 5L20 6"/>',
     'zone': '<rect x="3" y="5" width="18" height="14" rx="1" stroke-dasharray="2.5 2"/><path d="M8 19V5"/><path d="M3 10h18"/>',

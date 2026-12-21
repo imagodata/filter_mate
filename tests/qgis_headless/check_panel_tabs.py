@@ -10,7 +10,7 @@ What it holds:
 - no band is drawn behind the buttons beside the widgets; no panel of widgets has a button to turn one on; the upper
   one has the margin of actions of the mockup, Flash first; a right click on a button chooses the buttons it
   shows, for the panel and for every panel of its kind of layer;
-- AGENT stands above the panel of the duo or takes the dock, and the panels come back; EXPORTING takes the dock;
+- AGENT always takes the dock (no button on its line, no band, no Filter), and the panels come back; EXPORTING too;
 - the band over the splitter says the criteria of the duo and what they keep; a cross takes one back, « Clear » all;
 - the bar has one written button, Filter, or Export while EXPORTING is open;
 - with fourteen panels and a narrow dock, the open tab keeps its name and the others are in the list;
@@ -593,42 +593,37 @@ def main():
     tick("cafe", "bar")
 
     # --- AGENT ------------------------------------------------------------------------------------------------------
+    # Asked on 21/12/2026: AGENT always has the whole dock; its line has its name only; no band; no Filter nor Unfilter.
     click("agent")
-    check("AGENT opens above the panel", shown() == ("agent", b) and lines() == (("agent", True), None),
+    check("AGENT takes the whole dock", shown() == ("agent", None) and lines() == (("agent", True), None),
           (shown(), lines()))
-    shot("08_agent_above.png")
-    check("the bar still filters by the criteria in view", bar["filter"].isEnabled() and modules.active_id() == below,
-          (bar["filter"].isEnabled(), modules.active_id()))
-    press("filter")
-    check("Filter under AGENT", layer.subsetString() != "" and shown() == ("agent", b), (layer.subsetString(), shown()))
-    press("undo")
-    check("and Undo takes it back", layer.subsetString() == "", layer.subsetString())
-    QTest.mouseClick(view.upper_line.whole, Qt.MouseButton.LeftButton)
-    settle(500)
-    check("or on the whole dock", shown() == ("agent", None) and lines() == (("agent", True), None),
-          (shown(), lines()))
-    check("with its criteria in view, and Filter", view.band.isVisible() and bar["filter"].isEnabled(),
-          (view.band.isVisible(), bar["filter"].isEnabled()))
+    check("its line has its name and no button", view.upper_line.title.text() == "AGENT"
+          and not [button for button in view.upper_line.findChildren(QPushButton) if button.isVisible()],
+          [button.objectName() for button in view.upper_line.findChildren(QPushButton) if button.isVisible()])
+    check("no band of criteria", view.band.isHidden() and view.slot.isHidden() and not view.lower_row.isVisible(),
+          (view.band.isHidden(), view.slot.isHidden(), view.lower_row.isVisible()))
+    check("the bar keeps Undo, Redo and Compare, and nothing else", all(bar[name].isVisible() for name in
+                                                                         ("undo", "redo", "compare"))
+          and not bar["filter"].isVisible() and not bar["unfilter"].isVisible() and bar["export"].width() == 0,
+          {name: button.isVisible() for name, button in bar.items()})
     check("the tab to come back to has its name", view.row.chip(a).isVisible() and view.row.chip(a).text() == "Places",
           view.row.chip(a).text())
-    shot("09_agent_whole.png")
-    QTest.mouseClick(view.upper_line.above, Qt.MouseButton.LeftButton)
-    settle(500)
-    check("and above the panel again", shown() == ("agent", b), shown())
-    QTest.mouseClick(view.upper_line.close_button, Qt.MouseButton.LeftButton)
-    settle(500)
-    check("its cross gives the duo back", shown() == (a, b), shown())
+    shot("08_agent_whole.png")
     click("agent")
+    check("its button gives the duo back", shown() == (a, b) and bar["filter"].isVisible()
+          and bar["unfilter"].isVisible() and view.band.isVisible(), (shown(), bar["filter"].isVisible()))
     click("agent")
-    check("so does its button", shown() == (a, b), shown())
+    sections.open_section(b)  # opened by other code: it waits
+    settle(500)
+    check("a panel opened by other code under AGENT waits", shown() == ("agent", None), shown())
+    click(a)
+    check("a tab gives the panels back", shown() == (a, b), shown())
     click("exploring")
     click("agent")
-    check("over the duo of FilterMate, AGENT takes the dock", shown() == ("agent", None), shown())
-    shot("10_agent_native.png")
-    QTest.mouseClick(view.upper_line.above, Qt.MouseButton.LeftButton)
-    settle(500)
-    check("or stands above FILTERING", shown() == ("agent", "filtering"), shown())
-    shot("11_agent_filtering.png")
+    check("over the duo of FilterMate, AGENT takes the dock too", shown() == ("agent", None), shown())
+    shot("09_agent_native.png")
+    click("agent")
+    check("and gives EXPLORING and FILTERING back", shown() == ("exploring", "filtering"), shown())
 
     # --- EXPORTING and CONFIGURATION --------------------------------------------------------------------------------
     click("exporting")

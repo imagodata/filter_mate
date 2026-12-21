@@ -4,6 +4,13 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- AGENT always takes the whole dock. Its line no longer has the buttons « Above the panels », « On the whole dock »,
+  the cross and « ⋯ » (its menu is the right click on its line, or on its button of the row): it has its name and the
+  model its requests go to. While it is open the band of criteria is not shown (what was chosen stays chosen), and the
+  bar keeps Undo, Redo and Compare, which walk the steps of the agent, without Filter and Unfilter. A click on its
+  button, or on a tab, gives the panels back as they were, a half you had folded still folded. A panel that other
+  code opens below it meanwhile waits and is what comes back; EXPORTING and CONFIGURATION, opened by the link of an
+  agent to a setting for one, take the dock and AGENT gives way, so that you see what was asked.
 - French: the guillemets « » of 110 translations hold a non-breaking space inside, so a line of the dock no longer
   breaks just after « or just before ». A test keeps it so for the texts to come.
 - The welcome of AGENT without a model is the one of the mockup: « The agent reads your project and builds your

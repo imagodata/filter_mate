@@ -822,6 +822,26 @@ def test_empty_original_action_bar_can_be_rebuilt_after_lending_all_its_buttons(
     frame.deleteLater()
 
 
+def test_filter_and_unfilter_follow_agent_having_the_whole_dock(monkeypatch):
+    """21/12/2026: not shown under AGENT, back once the panels are back; Undo, Redo and Compare stay."""
+    monkeypatch.setattr(sys.modules["qgis.PyQt"], "QtWidgets", QtWidgets, raising=False)
+    action_bar = importlib.import_module(PKG + ".ui.layout.action_bar_manager")
+    frame = QtWidgets.QFrame()
+    dock = types.SimpleNamespace(**{name: QtWidgets.QPushButton(frame) for name in action_bar.ACTION_ORDER})
+    under = {"agent": True}
+    dock._fm_sections = types.SimpleNamespace(view=types.SimpleNamespace(under_agent=lambda: under["agent"]),
+                                              section_shown=lambda _key: True)
+    manager = types.SimpleNamespace(dockwidget=dock, _off_sections=lambda: ())
+    frame.show()
+    action_bar.ActionBarManager.sync_agent_trim(manager)
+    away = {name for name in action_bar.ACTION_ORDER if getattr(dock, name).isHidden()}
+    assert away == {"pushButton_action_filter", "pushButton_action_unfilter"}
+    under["agent"] = False
+    action_bar.ActionBarManager.sync_agent_trim(manager)
+    assert not any(getattr(dock, name).isHidden() for name in action_bar.ACTION_ORDER)
+    frame.deleteLater()
+
+
 class Sections:
     def __init__(self):
         self._pages, self.on_reordered = {}, None

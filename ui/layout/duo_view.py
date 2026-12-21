@@ -6,8 +6,9 @@ pages above and below the splitter, opened by the same rules. What changes is wh
 made the user put a pair together from two rows of icons, and the lower one stood in the middle of the dock; here a
 click opens both halves, whatever the number of panels.
 
-* AGENT is the first button of the row and never leaves it. Open, it stands above the lower panel of the duo, or takes
-  the whole dock; its cross, its button or a tab puts the panels back.
+* AGENT is the first button of the row and never leaves it. Open, it always takes the whole dock (asked on
+  21/12/2026): nothing below it, no band of criteria, and its line has its name only. Its button or a tab puts the
+  panels back as they were. A panel that other code opens below meanwhile waits, and is what comes back.
 * EXPORTING and CONFIGURATION take the whole dock: nothing above them helps to export.
 * The chain of the splitter opens: each half then has its own row of tabs, and the panels above and below are chosen
   separately. The two that show do not work on the same choice, unless they make a duo; the bar serves both. Closed
@@ -94,7 +95,6 @@ class DuoView(QObject):
             line.hide()
             line.fold_asked.connect(fold)
             line.menu_asked.connect(lambda place, asked=line: sections._on_chip_menu(asked.key(), place))
-            line.agent_asked.connect(self.place_agent)
         from ..widgets.criteria_band import CriteriaBand
         self.band = CriteriaBand(sections.top)
         self.band.hide()
@@ -285,10 +285,13 @@ class DuoView(QObject):
         self.unchained = apart
         QSettings().setValue(APART_KEY, apart)
         if not apart and self.on:
-            under = top == AGENT and bottom is not None and bottom not in rules.ALONE
+            below = bottom
+            if top == AGENT:  # it has the whole dock: the panel it gives back below, if that half was open
+                below = (self._rest[1] or None) if self._unfolded[1] else None
+            under = top == AGENT and below is not None and below not in rules.ALONE
             folded = top is None and bottom is not None and bottom not in rules.ALONE
-            # Under AGENT the panel below is the one that shows: it stays. So does it under a half the user folded:
-            # the panel that half would come back to brought its own, and sent away the only one in view
+            # Under AGENT the panel below is the one that comes back: it stays. So does it under a half the user
+            # folded: the panel that half would come back to brought its own, and sent away the only one in view
             tab = rules.current(self.listed(), None if under or folded else self._rest[0] or None,
                                 self._rest[1] or None)
             if tab is not None:
@@ -398,13 +401,18 @@ class DuoView(QObject):
             line.setVisible(named)
             if named:
                 line.set_section(key, titles.get(key, key), True, other is not None, dark)
-        self.upper_line.above.setEnabled(bool(below))
         self._say_criteria(self.listed(), found)
 
     def _choose_apart(self, key: str) -> None:
         """A click on a tab of either half: it opens there, and the other half stays. On the open tab, the half folds
         when the other one is open."""
         sections = self._sections
+        if self._open_keys()[0] == AGENT:
+            # It has the whole dock: the panels come back first (a panel opened below would wait, it is not a click),
+            # and a tab of the half that has no row under AGENT, named by the list, opens in it
+            self._back()
+            if sections._open_in_stack(key):
+                return
         if not sections._open_in_stack(key):
             sections.open_section(key, by_user=True)
         elif key == self._open_keys()[0]:
@@ -430,11 +438,15 @@ class DuoView(QObject):
             bottom = ""
         elif self._unfolded == [False, True] and bottom:
             top = ""
-        self._open_below(bottom)
+        agent = self._open_keys()[0] == AGENT  # above first: it gives the dock back, a panel opened under it waits
+        if not agent:
+            self._open_below(bottom)
         if top:
             sections._open_top(top)
         else:
             sections._open_top(None, fold=True)
+        if agent:
+            self._open_below(bottom)
 
     def _fixed(self) -> List[str]:
         sections = self._sections
@@ -520,8 +532,6 @@ class DuoView(QObject):
             line.setVisible(bool(key) and not (key == opened and sections._is_custom(key)))
             if key:
                 line.set_section(key, titles.get(key, key), key == opened, other is not None, dark)
-        last = next((entry for entry in listed if entry.key == self._last), None)
-        self.upper_line.above.setEnabled(last is not None and bool(last.bottom))
         self._say_criteria(listed, found)
         self._refreshed(top, bottom)
         self._tell_halves()
@@ -533,16 +543,15 @@ class DuoView(QObject):
         label = getattr(self._sections, "_agent_trailer", None)
         if label is not None:  # where the requests of AGENT go: on its line, not on the one of EXPLORING
             label.setVisible(self.above == AGENT)
-        self.upper_line.set_agent_place(whole=not self.below)
         self.show_slot()
         self._sync_main()
         self._hold_handle(top is not None and bottom is not None)
 
     def show_slot(self) -> None:
-        """The band that holds the relation is there while FILTERING or EXPLORING is, one of them folded or AGENT over
-        FILTERING included: what it filters by stays in view."""
+        """The band that holds the relation is there while FILTERING or EXPLORING is, one of them folded included:
+        what it filters by stays in view. Not under AGENT, which has the whole dock (21/12/2026)."""
         top, bottom = self._open_keys()
-        self.slot.setVisible(self._holds_band() and bottom not in rules.ALONE)
+        self.slot.setVisible(self._holds_band() and bottom not in rules.ALONE and top != AGENT)
         native = getattr(self._sections._dock, "_fm_native", None)
         self.export_band.setVisible(self.on and bottom == "exporting" and top != AGENT
                                     and native is not None and native.cards)
@@ -557,9 +566,10 @@ class DuoView(QObject):
         return tab is not None and tab.bottom == "filtering"
 
     def filter_in_view(self) -> bool:
-        """FILTERING is folded or under AGENT, and its band still says what Filter would keep: the button acts, as it
-        does for the custom panels whose band is in view (``served``)."""
-        return self._holds_band() and self._open_keys()[1] is None
+        """FILTERING is folded, and its band still says what Filter would keep: the button acts, as it does for the
+        custom panels whose band is in view (``served``). Not under AGENT: no band, no Filter."""
+        top, bottom = self._open_keys()
+        return self._holds_band() and bottom is None and top != AGENT
 
     def _hold_handle(self, both: bool) -> None:
         """The handle is there while both halves are open: there is nothing to share with one."""
@@ -629,7 +639,8 @@ class DuoView(QObject):
     def _say_criteria(self, listed: List[rules.Tab], found: Dict[str, list]) -> bool:
         """The band says the criteria of the duo, then those of the other panels: they share one choice, and what is
         chosen in a tab filters in all of them. True when it came, went or took another height."""
-        keys = self._said_by_band(listed) if self.criteria is not None else []
+        # Under AGENT, which has the whole dock, no band: what is chosen stays chosen
+        keys = self._said_by_band(listed) if self.criteria is not None and not self.under_agent() else []
         hidden = self.band.isHidden()
         if not keys:
             self.band.setVisible(False)
@@ -729,7 +740,7 @@ class DuoView(QObject):
                 self._back()
             else:
                 sections.open_section(key, by_user=True)
-                if self._open_keys()[0] is not None:  # AGENT stays above what other code opens, not above a click
+                if self._open_keys()[0] is not None:  # a panel above: nothing above them helps to export or to set up
                     sections._open_top(None, fold=True)
         elif self.apart:
             self._choose_apart(key)
@@ -794,6 +805,8 @@ class DuoView(QObject):
         if tab is None:
             return False
         self._last = tab.key
+        if self._open_keys()[0] == AGENT:  # it gives the dock back first: a panel opened below it would wait
+            sections._open_top(tab.top or None, fold=not tab.top)
         if tab.key in sections._explorers and not sections._open_in_stack(tab.top):
             sections._open_top(tab.top)  # first: FILTERING alone would bring EXPLORING
         if tab.bottom and not sections._open_in_stack(tab.bottom):
@@ -821,21 +834,17 @@ class DuoView(QObject):
         elif sections._may_fold_bottom():
             sections._toolbox.setCurrentWidget(sections._nothing)
 
-    def place_agent(self, place: str) -> None:
-        """``above`` the lower panel of the last duo, on the ``whole`` dock, or away (``close``)."""
-        sections = self._sections
-        if place == "close":
-            self._back()
-        elif place == "whole":
-            sections._toolbox.setCurrentWidget(sections._nothing)
-        elif self.apart:
-            below = self._rest[1] or next((tab.key for tab in self.halves()[1]), "")
-            self._open_below(below)
-        else:
-            tab = next((entry for entry in self.listed() if entry.key == self._last), None)
-            if tab is not None and tab.bottom:
-                sections._toolbox.setCurrentWidget(sections._pages[tab.bottom])
-        self.refresh()  # the button clicked stays pressed or not as the dock is
+    def hold_below(self, key: str) -> None:
+        """Other code opened ``key`` below while AGENT has the whole dock: it does not show, it is what the panels come
+        back to, with the half above as it was (a half the user had folded stays folded)."""
+        if self.apart:
+            self._rest[1] = key
+            self._unfolded[1] = True
+            return
+        tab = next((entry for entry in self.listed() if entry.key == self._last and entry.bottom == key), None)
+        tab = tab or next((entry for entry in self.listed() if entry.bottom == key), None)
+        if tab is not None:
+            self._last, self._rest = tab.key, [tab.top, tab.bottom]
 
     # --- the menu of a tab --------------------------------------------------------------------
 

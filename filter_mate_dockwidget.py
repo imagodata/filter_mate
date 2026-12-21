@@ -7602,8 +7602,9 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         """AGENT is open in the dock: Undo and Redo of the action bar, and Ctrl+Z / Ctrl+Y, walk the steps of the
         agent. Not while AGENT or FILTERING is in its own panel (ui/layout/section_panels.py): they show side by
         side then, Undo and Redo sit with FILTERING and keep walking its history; the steps of the agent are undone
-        from its own history. Nor while FILTERING is open under AGENT, which EXPLORING in its own panel allows, and the
-        row of tabs (ui/layout/duo_view.py): the buttons are those of the section they sit with."""
+        from its own history. Nor while FILTERING is open under AGENT, which EXPLORING in its own panel allows: the
+        buttons are those of the section they sit with. (With the row of tabs, ui/layout/duo_view.py, AGENT has the
+        whole dock: nothing is open under it.)"""
         modules = getattr(self, '_fm_modules', None)
         owns = getattr(modules, 'owns_actions', None)
         if callable(owns) and owns() is True:
