@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A project whose file names no selection colour (one made by a tool or kept in a database) is read by QGIS with a white
+  one: what a click in a chart or a list selects was drawn in white, not seen on white symbols. Such a project now takes
+  the default selection colour of QGIS (yellow, or the one of its options). A white chosen by hand after that stays.
 - AGENT always takes the whole dock. Its line no longer has the buttons « Above the panels », « On the whole dock »,
   the cross and « ⋯ » (its menu is the right click on its line, or on its button of the row): it has its name and the
   model its requests go to. While it is open the band of criteria is not shown (what was chosen stays chosen), and the

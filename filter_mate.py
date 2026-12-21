@@ -499,6 +499,13 @@ class FilterMate:
             # Note: layersAdded signal is NOT connected to avoid freeze issues
             logger.debug("FilterMate.initGui: Connecting auto-activation signals")
             self._connect_auto_activation_signals()
+            try:
+                from qgis.core import QgsProject
+                from .adapters.qgis.selection_colour import SelectionColour
+                # A project that names no selection colour is read with a white one: a selection nobody sees
+                self._selection_colour = SelectionColour(QgsProject.instance(), self.iface.mapCanvas())
+            except Exception as exc:  # nothing may stop the plugin from starting
+                logger.warning(f"The selection colour of the projects is not watched: {exc}")
 
             # v5.0: Discover and initialize extensions (QFieldCloud, etc.)
             logger.debug("FilterMate.initGui: Initializing extension system")
@@ -1643,6 +1650,9 @@ class FilterMate:
 
         # Disconnect project change signals using dedicated method
         self._disconnect_auto_activation_signals()
+        if getattr(self, '_selection_colour', None) is not None:
+            self._selection_colour.close()
+            self._selection_colour = None
 
         # FilterMate 5: put raster / point cloud layers back on their original
         # source (derived VRT / COPC live in the session cache) and drop the cache.
