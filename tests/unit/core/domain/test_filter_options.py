@@ -103,11 +103,21 @@ def test_the_widget_tool_of_the_agent_takes_every_predicate_of_the_catalog():
     assert predicates["maxItems"] == len(PREDICATE_LABELS)
 
 
-def test_the_agent_makes_no_spatial_widget_until_it_can_set_one():
-    from core.agent.tool_catalog import CHAT_ONLY, CREATE_WIDGET
+def test_the_agent_makes_a_spatial_filter_under_its_own_name():
+    """It was made as "cross", the spatial list of 5.1.5, until 21/12/2026: that name is still taken (a recipe saved
+    before says it) and handed as the one of today, and no longer said to the model."""
+    from core.agent.tool_catalog import CHAT_ONLY, CREATE_WIDGET, current_values, documented_arguments
     schema = next(tool for tool in CHAT_ONLY if tool.name == CREATE_WIDGET).input_schema
     kinds = schema["properties"]["kind"]["enum"]
-    assert "spatial" not in kinds and "cross" in kinds
+    assert "spatial" in kinds and "cross" not in kinds
+    asked = {"kind": "cross", "layer": "zones", "targets": ["cables"]}
+    assert current_values(CREATE_WIDGET, asked) == {"kind": "spatial", "layer": "zones", "targets": ["cables"]}
+    assert list(current_values(CREATE_WIDGET, asked)) == list(asked) and asked["kind"] == "cross"
+    assert documented_arguments(CREATE_WIDGET, dict(asked, module_id="m1")) == {
+        "kind": "spatial", "layer": "zones", "targets": ["cables"], "module": "m1"}
+    today = {"kind": "spatial", "layer": "zones"}
+    assert current_values(CREATE_WIDGET, today) is today and current_values("apply_filter", asked) is asked
+    assert current_values(CREATE_WIDGET, {"kind": ["cross"]}) == {"kind": ["cross"]}  # refused by the schema, as it is
 
 
 def test_only_some_providers_read_a_rectangle_by_the_box_of_the_features():

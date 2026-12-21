@@ -315,8 +315,10 @@ def main():
     require("Add widget opens the editor of a widget", widget_dialog is not None)
     form = widget_dialog.form
     first = [form.itemAt(row, QFormLayout.ItemRole.FieldRole).widget() for row in range(3)]
+    # The line of the catalogue (core/modules/catalogue.py): the kinds of the project stay behind it, not shown
     check("it asks the layer, its field, then the widget", first == [widget_dialog.layer, widget_dialog.field,
-                                                                     widget_dialog.kind], [name_of(w) for w in first])
+                                                                     widget_dialog.entry]
+          and not widget_dialog.kind.isVisible(), [name_of(w) for w in first])
     widget_dialog.layer.setCurrentIndex(widget_dialog.layer.findData(source.id()))
     check("every field of the layer is offered", widget_dialog.field.layer() == source
           and widget_dialog.field.filters() == QgsFieldProxyModel.AllTypes)

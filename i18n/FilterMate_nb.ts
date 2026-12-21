@@ -16890,6 +16890,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY definert.</translation>
         <translation>Ett tall</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="289"/>
+        <source>Figures</source>
+        <translation>Tall</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
         <source>Compared with the whole layer</source>
         <translation>Sammenlignet med hele laget</translation>
@@ -16898,6 +16903,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY definert.</translation>
         <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
         <source>A list</source>
         <translation>En liste</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="295"/>
+        <source>List</source>
+        <translation>Liste</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="288"/>

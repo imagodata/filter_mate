@@ -16890,6 +16890,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <translation>Bitta raqam</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="289"/>
+        <source>Figures</source>
+        <translation>Raqamlar</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
         <source>Compared with the whole layer</source>
         <translation>Butun qatlam bilan solishtirilgan</translation>
@@ -16897,6 +16902,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
     <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
         <source>A list</source>
+        <translation>Ro‘yxat</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="295"/>
+        <source>List</source>
         <translation>Ro‘yxat</translation>
     </message>
     <message>

@@ -7,10 +7,11 @@ import copy
 import os
 import runpy
 
-from qgis.PyQt.QtCore import QPoint, Qt
+from qgis.core import QgsProject, QgsVectorLayer
+from qgis.PyQt.QtCore import QCoreApplication, QPoint, Qt
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import (
-    QApplication, QCheckBox, QLabel, QLineEdit, QScrollArea, QStyle, QStyleOptionGroupBox, QToolButton,
+    QApplication, QCheckBox, QComboBox, QLabel, QLineEdit, QScrollArea, QStyle, QStyleOptionGroupBox, QToolButton,
 )
 
 os.environ['FM_ONLY'] = 'inline'
@@ -160,6 +161,16 @@ def s_edit_widgets():
     wanted = set(H['module']('core.modules.kinds').names()) - {'cross'}
     require('inline: Add widget proposes every kind of widget', len(proposed) == len(set(proposed))
             and set(proposed) == wanted, sorted(set(proposed) ^ wanted))
+    # ...and one line for the kinds that are one widget (asked on 21/12/2026): the figure asked, under its line
+    catalogue = H['module']('core.modules.catalogue')
+    lines = [draft.entry.itemData(n) for n in range(draft.entry.count())]
+    figures, views = draft.variants['stat'], draft.variants['results']
+    require('inline: Add widget lists one line for the kinds that are one widget',
+            lines == list(catalogue.entries()) and len(lines) == 11 and not draft.entry.isHidden()
+            and draft.kind.isHidden(), lines)
+    require('inline: a figure or its table is chosen under the line of the figures',
+            draft.entry.currentData() == 'stat' and not figures.isHidden() and figures.current() == 'stat'
+            and views.isHidden(), (draft.entry.currentData(), figures.isHidden(), figures.current(), views.isHidden()))
     draft.title.setText('New count')
     c._inline.flush()
     require('inline: a valid new widget keeps the form it was typed in',
@@ -264,4 +275,103 @@ def s_edit_widgets():
             not e.editing and not c._inline.forms and not c.modules())
 
 
-H['STEPS'][:] = [H['s_setup'], H['s_open_plugin'], s_edit_widgets, H['s_finish']]
+def s_catalogue():
+    """One line for the kinds that are one widget (asked on 21/12/2026), in the form of a widget, on layers of its own:
+    a range of numbers or a period as the field chosen says, a list or a card, a figure or its table."""
+    editor_module, catalogue = H['module']('ui.dialogs.module_editor'), H['module']('core.modules.catalogue')
+    own = QgsProject()
+    works = QgsVectorLayer('Point?crs=EPSG:4326&field=label:string&field=opened:date&field=seen:datetime'
+                           '&field=cost:double', 'Works', 'memory')
+    dated = QgsVectorLayer('Point?crs=EPSG:4326&field=label:string&field=opened:date', 'Dated', 'memory')
+    own.addMapLayers([works, dated])
+    form = editor_module.WidgetEditor(project=own, kind='range')
+    form.show()
+    yield H['later'](.3)
+
+    def state():
+        return (form.kind.currentData(), form.entry.currentData(), form.field.currentField()[:2], form.is_valid(),
+                form.description().get('kind'))
+
+    def offered():
+        combo = form.field.findChild(QComboBox)
+        return [combo.itemText(n) for n in range(combo.count())]
+
+    lines = [form.entry.itemData(n) for n in range(form.entry.count())]
+    words = [form.entry.itemText(n) for n in range(form.entry.count())]
+    require('catalogue: the form lists one line for the kinds that are one widget',
+            lines == list(catalogue.entries()) and len(lines) == 11 and form.kind.count() == 14
+            and form.entry.isVisible() and not form.kind.isVisible(), lines)
+    require('catalogue: a range, the results and the figures are named once',
+            (words[0], words[3], words[5]) == (QCoreApplication.translate('RasterExploringPanel', 'Range'),
+                                               QCoreApplication.translate('Modules', 'Results'),
+                                               QCoreApplication.translate('Modules', 'Figures'))
+            and len(set(words)) == 11, words)
+    form.layer.setCurrentIndex(form.layer.findData(works.id()))
+    yield H['later'](.2)
+    require('catalogue: the fields of a range are the numbers and the days, not the texts',
+            {'opened', 'seen', 'cost'} <= set(offered()) and 'label' not in offered(), offered())
+    require('catalogue: a range asked for starts on a number',
+            state() == ('range', 'range', ('cost', False), True, 'range'), state())
+    form.field.setField('opened')
+    yield H['later'](.2)
+    require('catalogue: a field of days makes it a period, on the same line',
+            state() == ('period', 'range', ('opened', False), True, 'period'), state())
+    require('catalogue: the numbers and the days stay offered once it is a period',
+            {'opened', 'seen', 'cost'} <= set(offered()) and 'label' not in offered(), offered())
+    form.field.setField('seen')
+    yield H['later'](.2)
+    require('catalogue: days with a time are a period too',
+            state() == ('period', 'range', ('seen', False), True, 'period'), state())
+    form.field.setField('cost')
+    yield H['later'](.2)
+    require('catalogue: and a number makes it a range again',
+            state() == ('range', 'range', ('cost', False), True, 'range'), state())
+    form.layer.setCurrentIndex(form.layer.findData(dated.id()))
+    yield H['later'](.2)
+    require('catalogue: on a layer without a number, the range is a period',
+            state() == ('period', 'range', ('opened', False), True, 'period'), state())
+    form.layer.setCurrentIndex(form.layer.findData(works.id()))
+    yield H['later'](.2)
+    views, figures = form.variants['results'], form.variants['stat']
+    require('catalogue: neither a list nor a figure to choose under a range',
+            not views.isVisible() and not figures.isVisible())
+    form.entry.setCurrentIndex(form.entry.findData('results'))
+    yield H['later'](.2)
+    require('catalogue: the results are a list or a card, chosen under their line',
+            form.kind.currentData() == 'results' and views.isVisible() and views.current() == 'results'
+            and not figures.isVisible(), (form.kind.currentData(), views.isVisible(), views.current()))
+    views.button('record').click()
+    yield H['later'](.2)
+    require('catalogue: the card of a feature is the same line',
+            (form.kind.currentData(), form.entry.currentData(), views.current(), form.description().get('kind'))
+            == ('record', 'results', 'record', 'record'), (form.kind.currentData(), form.entry.currentData()))
+    form.entry.setCurrentIndex(form.entry.findData('stat'))
+    yield H['later'](.2)
+    require('catalogue: a figure or its table, chosen under the line of the figures',
+            form.kind.currentData() == 'stat' and figures.isVisible() and figures.current() == 'stat'
+            and not views.isVisible(), (form.kind.currentData(), figures.isVisible(), figures.current()))
+    figures.button('summary').click()
+    yield H['later'](.2)
+    require('catalogue: the table of the statistics is the same line',
+            (form.kind.currentData(), form.entry.currentData(), figures.current()) == ('summary', 'stat', 'summary'),
+            (form.kind.currentData(), form.entry.currentData()))
+    form.entry.setCurrentIndex(form.entry.findData('results'))
+    yield H['later'](.2)
+    require('catalogue: a line picked again shows the view it showed last', form.kind.currentData() == 'record',
+            form.kind.currentData())
+    capture('catalogue-results', form)
+    held = editor_module.WidgetEditor({'kind': 'period', 'layer_id': works.id(), 'layer_name': 'Works',
+                                       'field': 'seen', 'title': 'Seen'}, project=own)
+    held.show()
+    yield H['later'](.3)
+    require('catalogue: a period kept by a project opens on the line of the ranges, as it was',
+            (held.kind.currentData(), held.entry.currentData(), held.field.currentField()[:2], held.is_valid(),
+             held.description().get('kind')) == ('period', 'range', ('seen', False), True, 'period'),
+            (held.kind.currentData(), held.entry.currentData(), held.field.currentField(), held.is_valid()))
+    for editor in (form, held):
+        editor.close()
+        editor.deleteLater()
+    yield H['later'](.3)  # the forms go before the layers they read
+
+
+H['STEPS'][:] = [H['s_setup'], H['s_open_plugin'], s_edit_widgets, s_catalogue, H['s_finish']]

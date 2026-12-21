@@ -4,6 +4,24 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The agent makes a spatial filter of a panel under its own name. Its tool asked it as « cross », the spatial list of
+  5.1.5, read afterwards as a spatial filter. It now asks « spatial », with the same arguments (labels, layers to
+  filter, predicates, buffer), and its options take what the form of the widget has: its choice (one feature,
+  several, those an expression keeps), its other settings and whether the layer itself is filtered. A setting out of
+  its bounds is refused by its name, a choice by an expression without its expression too, and a spatial filter made
+  without a layer to filter is answered that it filters none by itself. A model that still says « cross » is
+  understood.
+- Two panels of one title merged kept only one of two « Values of the zone » of the same raster, one measuring its
+  values and the other its slope, and said the second « already here ». They are two widgets, and both are kept.
+- The form of a widget lists 11 widgets where it listed 14. A numeric range and a period were two lines, the results
+  and the card of a feature two others, a statistic and the statistics of a field two more: one of two near names
+  had to be picked before the field was known. « Range » is now one line: its fields are the numbers and the dates
+  of the layer, and the field chosen says whether the widget is a range of numbers or a period. « Results » is one
+  line, with « List · Card » under it, and « Figures » another, with « A figure · Statistics ». Results made a card,
+  or a card made results, keep the feature chosen: it was lost. The button of an empty panel that starts a range is
+  named « Range » too, and so is the line that stands for a widget folded in a panel. Nothing changes in the
+  project: a widget is kept under the kind it had, a project saved before opens as it was, and the agent names the
+  kinds as before.
 - The row of tabs shows the icon of each panel. The icon chosen for a panel, alone or in a duo, never appeared there:
   the tab of a custom panel showed its name only, as most panels had the same icon. Each tab of a panel now shows its
   icon, the one of the upper panel for a duo, and only the open tab, or the one the dock comes back to, has its name

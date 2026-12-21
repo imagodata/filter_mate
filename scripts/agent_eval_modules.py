@@ -56,7 +56,7 @@ class SimulatedPanels:
                                                   and kinds.get(row["kind"]).role == kinds.FIELD
                                                   for row in panel["rows"]):
             raise ToolFailure(f"A row of this panel already filters {field!r} of this layer.")
-        if kind == "cross":
+        if kind in ("cross", "spatial"):  # "cross": the name the agent had for a spatial filter until 21/12/2026
             key = layer.get("key")
             if not key or key not in fields:
                 raise ToolFailure(f"The simulated layer {name!r} must declare a stable key field.")
@@ -78,6 +78,9 @@ class SimulatedPanels:
                 display = '"' + display.replace('"', '""') + '"'
             options.update(key=key, display=display, targets=targets,
                            predicates=args.get("predicates", ["Intersect"]), buffer=args.get("buffer", 0))
+            # Made as the list it was, read as a spatial filter. A simulation, not the tool: it reads no option
+            # (mode, expression, settings, filter_source) and wants a target, which adapters/modules/rows.py does not
+            descriptor = kinds.get("cross")
         base = dict(id=model.new_row_id(panel), kind=kind, layer_id=layer["id"], layer_name=name,
                     field=field, title=args.get("title", ""),
                     show_title=bool(args.get("show_title", kinds.named_when_new(kind))))  # as rows.create_row

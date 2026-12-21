@@ -1205,6 +1205,10 @@ class ModulesController(QObject):
                     row.update({name: model._copy(old[name]) for name in ("chosen", "name") if name in old})
                 elif row["kind"] == choosers.PERIOD:
                     row.update({name: old[name] for name in ("low", "high", "preset") if name in old})
+            elif old["kind"] != row["kind"] and choosers.same_choice(old, row):
+                # The results made a card, or a card the results (one line of the form, « List · Card » under it,
+                # core/modules/catalogue.py): the feature chosen, by the same key of the same layer, stays
+                row.update({name: model._copy(old[name]) for name in ("chosen", "name") if name in old})
             if old.get("applied_pick") and pick_criterion(old) == pick_criterion(row):
                 # The same condition (its shape, its labels changed): the choice it applied stays its own. Else the
                 # condition left on the layer is the panel's change to apply: the next Filter takes it back.

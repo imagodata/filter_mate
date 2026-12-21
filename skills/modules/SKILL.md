@@ -3,7 +3,7 @@ name: modules
 title: Create custom panels and their widgets
 description: Panels, sliders, values, numbers, charts
 metadata:
-  version: 13
+  version: 14
   plugin_min: 5.1.5
   audience: chat
   tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, split_module, set_layer_options, apply_filter, describe_layer, field_values, layer_statistics
@@ -75,12 +75,12 @@ a question), or to adjust what the card made; Create is undone like a turn.
      seen from the side (options.width in metres, options.at from 0, north, to 1, south);
    - on a photo: clicked_object (options.engine sam, colour), objects_alike (options.likeness %;
      options.near 10, 25 or 50 chooses the features of the duo within that many metres);
-   - cross: a list of the features of layer that filters targets (vector layers). display is a field or a QGIS
-     expression for its labels. predicates (Intersect by default) and buffer (metres around the chosen features)
-     say which features of the targets are kept. centroid_targets, among targets, are tested by their point on
-     surface: for shapes crossing the boundaries of the zones.
+   - spatial: a list of the features of layer that filters targets (vector layers). display: a field or
+     expression for its labels. predicates (default Intersect) and buffer (metres around the chosen features)
+     say which target features are kept. centroid_targets, among targets, are tested by their point on
+     surface, for shapes crossing the zones. options.mode single_selection: one feature.
    Titles in the user's words, short.
-4. Nested zones: one cross per level, widest first. Each lower zone layer is among the targets of the list above it,
+4. Nested zones: one spatial per level, widest first. Each lower zone layer is among the targets of the list above it,
    then the network layers. The widgets run from the top down.
 5. Then say how to use it, as module.auto says: choose the zones, set the bounds, tick the values or click a bar:
    the map selects them, then Filter filters (auto false), or the panel filters at each choice (auto true); creating
