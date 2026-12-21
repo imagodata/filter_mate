@@ -17015,6 +17015,11 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
         <translation>Marqueu les capes a filtrar.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="503"/>
+        <source>Reads the choice of « {} ».</source>
+        <translation>Llegeix la tria de «{}».</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>substitueix</translation>

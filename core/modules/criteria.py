@@ -12,6 +12,7 @@ from .choosers import CHOOSE_ONE, PERIOD
 from .map_choice import MAP_CHOICE
 from .map_zone import MAP_ZONE
 from .raster_filter import area_text
+from .shared_choice import as_read
 from .spatial import chooses
 from .widget_types import PIXELS
 
@@ -39,7 +40,9 @@ def criteria(module: Dict[str, Any], named: Optional[Callable[[Any], str]] = Non
         period: The period a widget chose in the words of the user; None: its first and last days.
     """
     found, zoned = [], False
-    for row, still in zip(module["rows"], model.neutral(module)["rows"]):
+    # A spatial filter that reads the list of its layer is said by its title while the list chooses, as one that
+    # chooses by an expression: the choice made in the row itself is not what it filters by (``shared_choice``)
+    for row, still in zip(as_read(module["rows"]), as_read(model.neutral(module)["rows"])):
         if not row.get("on", True) or (row == still and not _custom(row)):
             continue
         text = _text(row, named, period)

@@ -17015,6 +17015,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Отметнете слоевете за филтриране.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="503"/>
+        <source>Reads the choice of « {} ».</source>
+        <translation>Чете избора от „{}“.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>замяна</translation>

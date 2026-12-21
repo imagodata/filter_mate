@@ -17015,6 +17015,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>የሚጣሩ ንብርብሮችን ምልክት ያድርጉ።</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="503"/>
+        <source>Reads the choice of « {} ».</source>
+        <translation>የ“{}” ምርጫን ያነባል።</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>ተካ</translation>

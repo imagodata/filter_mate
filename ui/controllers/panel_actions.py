@@ -1807,11 +1807,15 @@ class PanelActions(QObject):
         layer.selectByIds(touched)
 
     def _start_of(self, module_id: str, layer: QgsVectorLayer) -> Tuple[str, Any]:
-        """The spatial filter of the duo that starts from ``layer``, with its panel."""
+        """The spatial filter of the duo that starts from ``layer``, with its panel. Not one that reads the list of
+        its layer (``shared_choice``): what is chosen in the row itself is not what it starts from, and what is
+        selected on the map is kept beside the list (``_kept``), which it reads too."""
+        from ...core.modules.shared_choice import lists
         for tab in self._tabs(module_id):
-            for row in tab.widgets():
+            rows = tab.widgets()
+            for row in rows:
                 if (row.get("kind") == SPATIAL and row.get("on", True) and row.get("layer_id") == layer.id()
-                        and row.get("mode") != CUSTOM and row.get("key")):
+                        and row.get("mode") != CUSTOM and row.get("key") and not lists(row, rows)):
                     return tab.module_id(), row
         return "", None
 

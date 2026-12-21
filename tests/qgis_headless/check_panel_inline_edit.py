@@ -431,4 +431,5 @@ def s_views():
     yield H['settled'](1)
 
 
-H['STEPS'][:] = [H['s_setup'], H['s_open_plugin'], s_edit_widgets, s_catalogue, s_views, H['s_finish']]
+# s_views first: s_edit_widgets ends on a cleared project (the layers of the stores go with it).
+H['STEPS'][:] = [H['s_setup'], H['s_open_plugin'], s_views, s_edit_widgets, s_catalogue, H['s_finish']]

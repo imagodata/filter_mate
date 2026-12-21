@@ -28,6 +28,9 @@ them), BAT (the targets of check_native_entry.py and buildings in the MRO):
    changed since is left as is, and said.
 7. A 5.1.5 project with a ``cross`` panel opens converted and filters the features the spatial list chose.
 
+Then, once: a spatial filter beside the list of its layer starts from what the list chooses, and shows no selector
+of its own (``FM_ONLY=reads`` runs it alone).
+
 On the GeoPackage store only: the use-time row with real widgets (a pick in the single picker with the mouse and
 the keyboard, a clear, a refill, typing; the ticks of the list; a typed expression), the list of a memory source
 after a pass, the agent's panel, what the runner checks of check_modules_workflow.py became (one step of Undo, a
@@ -56,7 +59,7 @@ from qgis.core import (
 )
 from qgis.PyQt.QtCore import QPoint, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QApplication, QComboBox, QDialogButtonBox, QMessageBox
+from qgis.PyQt.QtWidgets import QApplication, QComboBox, QDialogButtonBox, QMessageBox, QPushButton
 from qgis.utils import iface
 import qgis.utils
 
@@ -1083,6 +1086,59 @@ def s_targets_ticked():
     yield settled(0.5)
 
 
+def s_reads_the_list():
+    """A spatial filter beside the list of its layer, in its panel, starts from what the list chooses and shows no
+    selector of its own; what the row chose stays in the project, and is its choice again once the list is off
+    (lot 4 of the 21/12/2026 plan, core/modules/shared_choice.py)."""
+    pop, mro, bat = STATE['stores']['GeoPackage']
+    model = module('core.modules.model')
+    work = os.environ.get('FM_LAYOUT_GUI_WORK', tempfile.gettempdir())
+    panel_id = panel('Reads', [('values', pop, dict(field='name'), dict(chosen=['west'])),
+                               spatial(pop, [bat], ['east'])])
+    yield settled(1.0)
+    row = control_of(panel_id, 1)
+    check('reads: beside the list of its layer the filter shows no selector, and says whose choice it reads',
+          row.reads.isVisible() and row_of(panel_id)['title'] in row.reads.text() and not row._slot.isVisible()
+          and row.is_valid(), (row.reads.text(), row._slot.isVisible(), row.error.text()))
+    dock().grab().save(os.path.join(work, 'reads_list.png'))
+    run(panel_id, 'filter')
+    yield settled(1.5, over)
+    check('reads: Filter starts from what the list chooses, not from what the row chose',
+          names(pop) == {'west'} and names(bat) == touching(['west'], 'pop', 'bat'),
+          (status(panel_id), names(pop), names(bat)))
+    own = row_of(panel_id, 1)
+    check('reads: the row keeps its own choice in the project',
+          own['chosen'] == [key_of(pop, 'east')] and own['mode'] == 'multiple_selection', (own['mode'], own['chosen']))
+    controller().save(model.with_row(controller().modules(), panel_id, dict(row_of(panel_id), chosen=[])))
+    yield settled(1.0)
+    run(panel_id, 'filter')
+    yield settled(1.5, over)
+    check('reads: every value unticked, the list shows nothing and the filter has nothing to start from: its '
+          'target is given back', names(pop) == set() and not layer(bat).subsetString(),
+          (status(panel_id), names(pop), layer(bat).subsetString()))
+    tab = controller().tab(panel_id)
+    button = tab.findChild(QPushButton, module('ui.widgets.module_tab').ROW_BUTTON_PREFIX
+                           + row_of(panel_id)['id'].replace('.', '_'))
+    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+    yield settled(1.0)
+    row = control_of(panel_id, 1)
+    check('reads: the list turned off with the mouse, the filter shows its own selector again',
+          not row_of(panel_id)['on'] and not row.reads.isVisible() and row._slot.isVisible(),
+          (row_of(panel_id)['on'], row.reads.isVisible(), row._slot.isVisible()))
+    dock().grab().save(os.path.join(work, 'reads_own.png'))
+    run(panel_id, 'filter')
+    yield settled(1.5, over)
+    check('reads: and Filter starts from what the row chose',
+          names(pop) == {'east'} and names(bat) == touching(['east'], 'pop', 'bat'),
+          (status(panel_id), names(pop), names(bat)))
+    run(panel_id, 'unfilter')
+    yield settled(1.0, over)
+    check('reads: Unfilter gives the layers back', not layer(pop).subsetString() and not layer(bat).subsetString(),
+          subsets(pop, bat))
+    remove(panel_id)
+    yield settled(0.5)
+
+
 def s_agent_panel():
     """The panel the agent builds with its tools alone filters once a feature is chosen, and gives the layers back
     (from check_modules_workflow.py, test_agent_builds)."""
@@ -1341,13 +1397,14 @@ def s_open_plugin():
 
 def s_plan():
     only = {'editor': [s_editor_height], 'switch': [s_project_changed_during_pass],
-            'switch-filtering': [s_filtering_changed_during_task], 'targets': [s_targets_ticked]}
+            'switch-filtering': [s_filtering_changed_during_task], 'targets': [s_targets_ticked],
+            'reads': [s_reads_the_list]}
     steps = only.get(ONLY, [])
     if not ONLY:
         for label, (pop, mro, bat) in STATE['stores'].items():
             steps += store_steps(label, pop, mro, bat)
-        steps += [s_single_picker, s_list_and_expression, s_memory_source, s_targets_ticked, s_agent_panel,
-                  s_runner_checks, s_editor_height]
+        steps += [s_single_picker, s_list_and_expression, s_memory_source, s_targets_ticked, s_reads_the_list,
+                  s_agent_panel, s_runner_checks, s_editor_height]
         if not CRASHES_833 or os.environ.get('FM_SWITCH'):
             steps.append(s_project_changed_during_pass)
         else:

@@ -636,6 +636,111 @@ def test_a_panel_hands_its_stages_to_the_spatial_filters_and_to_the_rows_it_buil
     tab.deleteLater()
 
 
+def values_of(layer="Z", row_id="m1.w0", **more):
+    """Values to tick on a layer: a list a spatial filter of that layer reads (core/modules/shared_choice.py)."""
+    row = dict(id=row_id, kind="values", layer_id=layer, layer_name="Zones", title="Types", field="type", on=True,
+               icon="filter.png", show_title=False, values=["a", "b"], chosen=["a", "b"])
+    row.update(more)
+    return row
+
+
+def test_beside_a_list_of_its_layer_the_row_shows_no_control_and_says_what_it_reads(world):
+    control = world.build(make_row(chosen=[2, 5]))
+    signals = collected(control)
+    assert not control._slot.isHidden() and control.reads.isHidden()
+    control.set_reads(["Types"])
+    assert control._slot.isHidden() and not control.reads.isHidden()
+    assert control.reads.text() == "Reads the choice of « Types »."
+    assert control.control.layer is None  # nothing is listed in a control that is away
+    control.set_reads(["Types", "", "Zone"])
+    assert control.reads.text() == "Reads the choice of « Types, Zone »."
+    control.set_stage('"id" < 2')  # the source as a pass left it proposes neither key: none is unchecked
+    assert control.widget["chosen"] == [2, 5] and signals == []
+    control.set_stage(None)
+    control.set_reads([])  # the list went: the row chooses by itself again, by what was chosen in it
+    assert not control._slot.isHidden() and control.reads.isHidden()
+    assert control.control.getCheckedFeatureIds() == [2, 5] and signals == []
+
+
+def test_beside_a_list_the_control_of_another_mode_stays_away(world):
+    control = world.build(make_row(chosen=[2]))
+    control.set_reads(["Types"])
+    control.set_widget(make_row("single_selection", chosen=[2]))
+    assert isinstance(control.control, FakeFeaturePicker) and control._slot.isHidden()
+    assert control.control.layer is None
+    control.set_reads(())
+    assert not control._slot.isHidden() and control.control.layer is world.layers["Z"] and control.control.fid == 2
+
+
+def test_beside_a_list_neither_its_key_nor_its_expression_is_what_it_filters_by(world):
+    world.layers["Z"]._fields = FieldList(["name"])  # the key "id" was removed from the layer
+    control = world.build(make_row(chosen=[3]))
+    assert not control.is_valid()
+    control.set_reads(["Types"])
+    assert control.is_valid() and control.error.isHidden()  # its key is not read
+    control.set_reads([])
+    assert not control.is_valid() and "key field" in control.error.text()
+    display = world.build(make_row("custom_selection", expression="name"))
+    assert "Not read as a selection" in display.error.text()
+    display.set_reads(["Types"])
+    assert display.error.isHidden()
+    waiting = world.build(make_row(targets=[]))
+    waiting.set_reads(["Types"])
+    assert waiting.error.text() == "Tick the layers to filter."  # still what it waits for
+
+
+def test_a_panel_tells_its_spatial_filters_the_lists_of_their_layer(world):
+    icons = types.SimpleNamespace(set_button_icon=lambda *args: None)
+    row = make_row(id="m1.w1", chosen=[2])
+    tab = tab_module.ModuleTab(panel_of(values_of(), row, make_row(id="m1.w2", layer_id="Roads", key="id")), icons)
+    control, other = tab.control("m1.w1"), tab.control("m1.w2")
+    assert control.reads.text() == "Reads the choice of « Types »." and control._slot.isHidden()
+    assert other.reads.isHidden() and not other._slot.isHidden()  # no list on its layer
+    tab._toggled("m1.w0", False)  # the list turned off is read by no filter
+    assert control.reads.isHidden() and not control._slot.isHidden()
+    assert control.control.getCheckedFeatureIds() == [2]
+    tab._toggled("m1.w0", True)
+    assert not control.reads.isHidden()
+    tab.set_module(panel_of(row))  # the list taken away
+    again = tab.control("m1.w1")
+    assert again.reads.isHidden() and not again._slot.isHidden()
+    tab.set_module(panel_of(values_of(title="", field="type"), row))  # a list without a title is told by its field
+    assert tab.control("m1.w1").reads.text() == "Reads the choice of « type »."
+    tab.close()
+    tab.deleteLater()
+
+
+def test_a_filter_that_reads_a_list_is_said_by_its_title_and_its_cross_turns_it_off(world, request):
+    """What the panel says it filters by is what its pass reads: the list, then the filter by its title while the
+    list chooses. Its cross cannot empty the list for it: it turns the filter off, as one that chooses by an
+    expression, and its button turns it on again."""
+    panel = request.getfixturevalue("passes")
+    ctrl, state = panel.ctrl, panel.state
+    world.layers["L"] = FakeLayer("Zones", "L")
+    state.data[0]["rows"] += [values_of("L", "m1.w8", chosen=["a"]),
+                              make_row(id="m1.w9", layer_id="L", title="Around", chosen=[3])]
+    ctrl.reload()
+    control = ctrl.tab("m1").control("m1.w9")
+    assert control.reads.text() == "Reads the choice of « Types »." and control._slot.isHidden()
+    told = importlib.import_module(PKG + ".ui.controllers.panel_criteria").PanelCriteria(ctrl)
+    said = {entry.row_id: entry.text for entry in told.every()["module_m1"]}
+    assert said["m1.w8"] == "a" and said["m1.w9"] == "Around"
+    chosen = told.chosen(["module_m1"])
+    assert chosen[("module_m1", "m1.w9")][1] == '{"expression": "\\"type\\" IN (\\"a\\")"}'
+    told.drop("module_m1", "m1.w9")
+    settle()
+    row = next(row for row in ctrl.modules()[0]["rows"] if row["id"] == "m1.w9")
+    assert row["on"] is False
+    assert "m1.w9" not in {entry.row_id for entry in told.every()["module_m1"]}
+    # With every value ticked the list chooses nothing: the filter says nothing, whatever was chosen in its row
+    state.data[0]["rows"] = [dict(row, on=True, chosen=[3]) if row["id"] == "m1.w9"
+                             else dict(row, chosen=["a", "b"]) if row["id"] == "m1.w8" else row
+                             for row in ctrl.modules()[0]["rows"]]
+    ctrl.reload()
+    assert {"m1.w8", "m1.w9"}.isdisjoint(entry.row_id for entry in told.every()["module_m1"])
+    assert told.chosen(["module_m1"])[("module_m1", "m1.w9")][1] == ""
+
+
 def test_a_panel_starts_a_spatial_filter_by_its_own_name(world):
     tab = tab_module.ModuleTab(panel_of(), types.SimpleNamespace(set_button_icon=lambda *args: None))
     assert [kind for kind, _title in tab_module.STARTERS] == ["values", "range", "spatial"]
@@ -980,7 +1085,7 @@ def test_the_layers_to_filter_are_listed_as_filtering_lists_its_own_and_the_targ
     assert control.targets.toolTip() == "Layers to filter: Plots, Roads"
     layout = control.layout()
     assert [layout.itemAt(n).widget() for n in range(1, layout.count())] == [
-        control.targets, control.summary, control.error]  # under the choice, above the line that says the rest
+        control.reads, control.targets, control.summary, control.error]  # under the choice, above the rest
     control.set_widget(make_row(targets=targets("Lakes")))
     assert ticks(control) == {"Lakes": True, "Plots": False, "Roads": False}
     settle()

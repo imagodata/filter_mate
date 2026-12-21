@@ -17015,6 +17015,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>फ़िल्टर करने के लिए परतें चिह्नित करें।</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="503"/>
+        <source>Reads the choice of « {} ».</source>
+        <translation>“{}” का चयन पढ़ता है।</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>बदलें</translation>

@@ -119,6 +119,18 @@ def test_the_zone_of_a_spatial_filter_is_selected_until_it_is_filtered(spatial):
     assert spatial.waiting(made, Layer()) == []
 
 
+def test_a_filter_that_reads_the_list_of_its_layer_selects_nothing_of_its_own(spatial):
+    """The list selects what it chooses: the choice made in the row of the filter is not what it starts from."""
+    made = spatial_panel()
+    values = kinds.get("values").make(dict(id="m1.w2", kind="values", layer_id="L", layer_name="Layer", title="",
+                                           field="type"), values=["a", "b"])
+    made["rows"].append(dict(values, chosen=["a"]))
+    assert spatial.waiting(made, Layer()) == ['"type" IN (\'a\')']
+    assert spatial.waiting(made, Layer(), pointed=True) == []
+    made["rows"][1]["on"] = False  # the list turned off: the filter chooses by itself again
+    assert spatial.waiting(made, Layer()) == ['"id" = 3']
+
+
 def test_a_zone_that_leaves_its_layer_whole_is_shown_apart(spatial):
     made = spatial_panel()
     made["rows"][0]["filter_source"] = False

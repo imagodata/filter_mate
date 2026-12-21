@@ -17010,6 +17010,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
         <translation>Tick the layers to filter.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="503"/>
+        <source>Reads the choice of « {} ».</source>
+        <translation>Reads the choice of « {} ».</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>replace</translation>

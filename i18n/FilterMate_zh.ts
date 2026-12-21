@@ -17015,6 +17015,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>勾选要过滤的图层。</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="503"/>
+        <source>Reads the choice of « {} ».</source>
+        <translation>读取“{}”的选择。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>替换</translation>

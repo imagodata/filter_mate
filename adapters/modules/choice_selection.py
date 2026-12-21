@@ -6,6 +6,7 @@ picked selects on its layer, as a bar clicked in a chart always did. The express
 """
 from ...core.modules import kinds
 from ...core.modules.apply_plan import settings
+from ...core.modules.shared_choice import lists
 from ...core.modules.spatial import chooses
 from ...core.modules.widget_types import CHART
 from ..agent import agent_widgets
@@ -46,6 +47,8 @@ def waiting(module, layer, pointed=False):
         kind = kinds.get(row.get("kind"))
         if kind is None or row.get("layer_id") != layer_id or not row.get("on", True) or row["kind"] == CHART:
             continue
+        if kind.role == kinds.SPATIAL and lists(row, module["rows"]):
+            continue  # it reads the list of its layer, which selects what it chooses: nothing of its own
         if pointed != (kind.role == kinds.SPATIAL and not row.get("filter_source", True)):
             continue
         if kind.role == kinds.SPATIAL:

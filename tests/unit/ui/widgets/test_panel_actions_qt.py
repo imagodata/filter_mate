@@ -612,6 +612,21 @@ def test_a_layer_without_a_key_cannot_filter_and_says_so(world):
     assert kept(world) == []
 
 
+def test_what_is_selected_on_the_map_is_not_written_in_a_filter_that_reads_a_list(world):
+    """The choice made in the row of such a filter is not what it starts from (core/modules/shared_choice.py): what is
+    selected is kept beside the list, as in a panel without a spatial filter, and the filter reads it with the list."""
+    spatial = dict(id="m1.w8", kind="spatial", on=True, layer_id="L", mode="multiple_selection", key="id", chosen=[])
+    listed = dict(id="m1.w9", kind="values", on=True, layer_id="L", field="type")
+
+    def start(*rows):
+        tab = types.SimpleNamespace(widgets=lambda: list(rows), module_id=lambda: "m1")
+        return world.module.PanelActions._start_of(types.SimpleNamespace(_tabs=lambda name: [tab]), "m1", world.layer)
+    assert start(spatial) == ("m1", spatial)
+    assert start(listed, spatial) == ("", None)
+    assert start(dict(listed, on=False), spatial) == ("m1", spatial)
+    assert start(dict(listed, layer_id="M"), spatial) == ("m1", spatial)
+
+
 def test_its_criterion_is_taken_back_by_its_cross(world):
     world.actions.choose("m1", world.layer)
     told = importlib.import_module(PKG + ".ui.controllers.panel_criteria").PanelCriteria(world.ctrl)

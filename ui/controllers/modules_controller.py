@@ -14,7 +14,8 @@ from ...core.modules.similar_objects import CHOICES as ALIKE_CHOICES, SHOWN as A
 from ...core.modules.cloud_cut import CLOUD_CUT
 from ...core.modules.criteria import criteria
 from ...core.modules.errors import WidgetError
-from ...core.modules.spatial import chooses, form_targets, takes_over, ticks_only
+from ...core.modules import shared_choice
+from ...core.modules.spatial import chooses, form_targets, takes_over
 from ...core.modules.widget_types import pick_criterion, pick_refusal
 from ..layout.section_registry import REGISTRY, Section
 from ..layout.action_context import MODULE_ACTIONS, take_module_action
@@ -1315,8 +1316,9 @@ class ModulesController(QObject):
         # that holds no choice: saved, but no choice made in this panel. The selection of EXPLORING and the shared
         # bar stay where they are.
         # So are the results made a card, or a card the results (« List · Card », ``choosers.switched``).
-        if not result and not (saved is not None and (model.shows_only(saved, row) or ticks_only(saved, row)
-                                                      or choosers.turned(saved, row))):
+        if not result and not (saved is not None and (
+                model.shows_only(saved, row) or shared_choice.ticks_only(saved, row, before["rows"])
+                or choosers.turned(saved, row))):
             self._take_map()
             self._take_bar(tab)
         if self._feedback is not None and not result and before is not None and before.get("auto"):
@@ -2286,8 +2288,9 @@ class ModulesController(QObject):
         with nothing checked is no choice.
         """
         from ...adapters.modules import runner
-        targets = [store.layer_of(target) for row in module["rows"] if row.get("kind") == "spatial"
-                   and row.get("on", True) and chooses(row) for target in row["targets"]]
+        targets = [store.layer_of(target) for row in shared_choice.as_read(module["rows"])
+                   if row.get("kind") == "spatial" and row.get("on", True) and chooses(row)
+                   for target in row["targets"]]
         return [layer.name() for layer in targets if layer is not None and layer.featureCount() > runner.SLOW_KEPT]
 
     def _set_busy(self, auto=False):
@@ -2627,7 +2630,9 @@ class ModulesController(QObject):
         current = next((item for item in self.modules() if item["id"] == module_id), None)
         if current is None or not self._margin.follows(module_id) or not getattr(report, "done", None):
             return
-        row = last_spatial(ran, self._displayed_order(ran))
+        from ...adapters.agent import agent_widgets
+        # In the quotes of QGIS: a filter that reads the list of its layer chooses by an expression written with them
+        row = last_spatial(ran, self._displayed_order(ran), agent_widgets.quote_field, agent_widgets.quote_value)
         from ...adapters.modules.result_zoom import zoom_to_choice
         try:
             if row is not None:

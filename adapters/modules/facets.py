@@ -637,12 +637,13 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
             that waits for its Filter is read by QGIS as one applied: their duo is not counted either.
         refused: ``refused(row, choice)``: Filter leaves this choice of a chart out (``widget_types.pick_refusal``).
     """
+    from ...core.modules.shared_choice import as_read
     from ...core.modules.spatial import acts
     rows: Dict[Key, dict] = {}
     for panel in panels:
         if any(state.get("spatial") for state in panel.applied.values()):
             return None
-        for row in panel.rows:
+        for row in as_read(panel.rows):  # a filter that reads the list of its layer acts when the list chooses
             kind = kinds.get(row.get("kind"))
             if kind is None or not row.get("layer_id"):
                 continue
@@ -655,7 +656,7 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
     # stays in the filter of each layer. Their own reading says nothing either, so nothing here is taken from them.
     every = list(beside)
     held = {panel.name for panel in every if any(state.get("spatial") for state in panel.applied.values())
-            or any(_zone(row) for row in panel.rows)}
+            or any(_zone(row) for row in as_read(panel.rows))}
     beside = [panel for panel in every if not held & {panel.name, *panel.duo}]
     own_panels = list(panels)
     picks = {(panel.name, row_id): pick for panel in (*own_panels, *every) for row_id, pick in panel.picks.items()}
@@ -765,7 +766,7 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
         if panel.auto or any(panel.name == other.name for other in counted):
             continue
         zone_waits = not any(state.get("spatial") for state in panel.applied.values())
-        for row in panel.rows:
+        for row in as_read(panel.rows):
             key = (panel.name, row.get("id"))
             if _zone(row):
                 if zone_waits:

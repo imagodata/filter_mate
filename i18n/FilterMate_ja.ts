@@ -17015,6 +17015,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <translation>フィルタするレイヤにチェックを入れます。</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="503"/>
+        <source>Reads the choice of « {} ».</source>
+        <translation>「{}」の選択を読み取ります。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="81"/>
         <source>replace</source>
         <translation>置換</translation>
