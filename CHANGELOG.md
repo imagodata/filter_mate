@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The icons a panel or a widget can take are 80, by theme: filter and choose, layers, figures, map, territory, water and
+  nature, travel, networks, places and follow-up. 48 are new, 15 were already drawn in the plugin and never offered.
+  The grid showed 39 cells, five of them twice the same drawing and eleven still old pictures of another style, with the
+  name of the file for tooltip. The commands of the plugin (Undo, Unfilter…) are no longer offered; a project that uses
+  one keeps it, and the grid of that panel shows it. An icon picked for a widget is now always the one its button shows:
+  the funnel on a range, or the target on a chart, changed nothing. The agent proposes the same icons.
 - In EXPLORING, Several or Expression chosen for the first time in a session folded at once. QGIS keeps the state of a
   group in its own settings and reads it again the first time the group is shown, here by the click that chooses it:
   the state of an earlier session, folded, came back over the one just set. These groups are no longer saved there

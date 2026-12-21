@@ -97,6 +97,7 @@ SOURCES = \
     ../ui/widgets/height_grip.py \
     ../ui/widgets/scroll_cues.py \
     ../ui/dialogs/module_editor.py \
+    ../ui/widgets/icon_grid.py \
     ../ui/dialogs/dashboard_widget_creator.py \
     ../ui/widgets/spatial_row.py \
     ../ui/controllers/agent_error_texts.py \

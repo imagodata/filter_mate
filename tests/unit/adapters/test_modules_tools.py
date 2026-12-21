@@ -164,6 +164,13 @@ def test_a_widget_that_filters_by_itself_takes_its_panel_out_of_the_default(dock
     assert "note" not in again, "said once: the panel is where it must be"
 
 
+def test_the_agent_names_an_icon_by_its_word(dock, lists):  # noqa: F811
+    made = run(dock, "create_module", title="Parcelles", icon="parcel")["module"]["id"]
+    assert next(tab for tab in dock.saved["modules"] if tab["id"] == made)["icon"] == "theme_parcel.svg"
+    run(dock, "set_module", module_id=made, icon="map")
+    assert next(tab for tab in dock.saved["modules"] if tab["id"] == made)["icon"] == "map_black.png"
+
+
 def test_a_first_widget_that_filters_by_itself_makes_its_panel_on_its_own(dock, lists):  # noqa: F811
     dock._fm_modules.active_id.return_value = None
     answer = run(dock, "create_widget", **LIST)

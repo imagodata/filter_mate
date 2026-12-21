@@ -156,7 +156,7 @@ class ModuleEditors:
         from ..widgets.icon_grid import IconGrid
         grid = IconGrid(getattr(ctrl._dock, "_icon_manager", None), body)
         row = model.find_row(ctrl.modules(), row_id)[1]
-        grid.select(row["icon"])
+        grid.select(model.row_icon(row))  # the one its button shows
         column.addWidget(grid)
         # A count, statistics: a titled group without a key, so neither a name to hide nor an icon to choose.
         for choice in (named, icon_label, grid):
@@ -168,8 +168,9 @@ class ModuleEditors:
             self.commit(form)
             try:
                 current = model.find_row(ctrl.modules(), row_id)[1]
-                if grid.shown_name(current["icon"]) != name:
-                    ctrl.save(model.replaced_row(ctrl.modules(), dict(current, icon=name)))
+                changed = dict(current, icon=model.icon_to_store(current, name))
+                if grid.shown_name(model.row_icon(current)) != grid.shown_name(model.row_icon(changed)):
+                    ctrl.save(model.replaced_row(ctrl.modules(), changed))
                 menu.close()
             except (model.ModuleError, WidgetError) as exc:
                 form.show_error(str(exc))

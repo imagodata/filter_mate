@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-from core.modules import kinds, model
+from core.modules import icons as library, kinds, model
 
 pytestmark = pytest.mark.unit
 
@@ -240,11 +240,27 @@ def test_missing_targets_and_invalid_positions_report_module_errors():
             call()
 
 
-def test_icons_are_an_explicit_sorted_allowlist_of_existing_png_files():
+def test_icons_are_an_explicit_sorted_allowlist_of_file_names():
     assert model.ICONS == tuple(sorted(set(model.ICONS)))
     icons = Path(__file__).resolve().parents[4] / "icons"
-    assert all(name.endswith(".png") and (icons / name).is_file() for name in model.ICONS)
-    assert {"filter_multi.png", "filter.png", "layers.png", "identify_alt.png", "zoom.png"} <= set(model.ICONS)
+    assert all("/" not in name and (name.endswith(".svg") or (icons / name).is_file()) for name in model.ICONS)
+
+
+def test_the_icons_offered_are_eight_by_theme_and_no_icon_of_a_saved_project_is_lost():
+    assert all(len(names) == 8 for _theme, names in library.THEMES)
+    assert len(library.OFFERED) == len(set(library.OFFERED)) == 80 and not set(library.OFFERED) & set(library.KEPT)
+    # The names versions 5.1 let a panel store: never taken out of the list, or the panel would lose its icon.
+    before = """add add_multi auto_layer_black auto_layer_white buffer_type buffer_value centroid datatype export filter
+        filter_multi folder_black folder_white geo_predicates history icon identify identify_alt layer layers link logo
+        map_black map_white old parameters pointing_black pointing_white projection_black projection_white qfield redo
+        reset_properties save save_properties select_black selection_white styles_black styles_white track undo unfilter
+        zip zoom zoom_alt1""".split()
+    assert len(before) == 45 and {name + ".png" for name in before} <= set(model.ICONS)
+    assert set(library.SAME_DRAWING) <= set(library.KEPT) and set(library.SAME_DRAWING.values()) <= set(library.OFFERED)
+    assert len(library.WORDS) == 80 and library.file_name("parcel") == "theme_parcel.svg"
+    assert library.file_name("map") == "map_black.png" and library.file_name("zip.png") == "zip.png"
+    kept = model.make_module([], "Zones", "bottom", "old.png")
+    assert kept["icon"] == "old.png" and library.shown_name("old.png") == "old.png"
 
 
 def test_the_model_imports_without_qgis_or_qt():
@@ -421,3 +437,18 @@ def test_the_button_of_a_row_says_what_its_widget_does_unless_an_icon_was_chosen
     assert model.row_icon(dict(stored("values"), icon="../secret.png")) == "widget_values.svg"
     assert model.row_icon({"kind": "unknown", "icon": "zoom.png"}) == "zoom.png"
     assert model.row_icon({"kind": "unknown"}) == model.DEFAULT_ICON
+
+
+def test_an_icon_picked_for_a_row_is_always_the_one_shown():
+    for kind in kinds.names():
+        row = dict(id="m1.w1", kind=kind, icon=kinds.get(kind).icon)
+        for name in library.OFFERED:
+            shown = model.row_icon(dict(row, icon=model.icon_to_store(row, name)))
+            assert library.shown_name(shown) == name, (kind, name)
+    # The picture of the widget itself gives the icon back to the widget: a chart made a pie then shows a pie.
+    chart = dict(id="m1.w1", kind="chart", icon="zoom.png", mode="categories", shape="bars")
+    chart["icon"] = model.icon_to_store(chart, "chart_bars.svg")
+    assert chart["icon"] == kinds.get("chart").icon
+    assert model.row_icon(dict(chart, shape="pie")) == "chart_pie.svg"
+    assert model.icon_to_store(chart, "identify.png") == "identify.png"
+    assert model.icon_to_store({"kind": "unknown"}, "zoom.png") == "zoom.png"

@@ -327,6 +327,12 @@ def test_every_picture_of_a_row_button_is_drawn():
     model = import_module(f"{_PKG}.core.modules.model")
     names = list(model.ROW_PICTURES.values()) + list(model.CHART_PICTURES.values())
     assert len(set(names)) == 6
-    for name in names:
+    assert set(design.PNG_TO_ICON.values()) <= set(design.ICON_BODIES)  # a drawing removed leaves no name behind
+    library = import_module(f"{_PKG}.core.modules.icons")
+    offered = [design.ICON_BODIES[design.icon_key_for(name)] for name in library.OFFERED]
+    assert len(set(offered)) == len(library.OFFERED)  # no two cells of the grid with one drawing
+    for name, twin in library.SAME_DRAWING.items():
+        assert design.icon_key_for(name) == design.icon_key_for(twin), name
+    for name in names + list(library.OFFERED):
         assert design.icon_key_for(name) in design.ICON_BODIES, name
         assert "<svg" in design.svg_document(design.icon_key_for(name), "#000000")

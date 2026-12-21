@@ -13,11 +13,13 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 if __package__ == "agent":  # standalone evaluation scripts put core/ on sys.path, without QGIS
+    from modules import icons as module_icons
     from modules import kinds as widget_kinds
     from modules import model as module_model
     from modules.widget_types import CHART_FORMATS, MAX_WIDGET_EXPRESSION, PANEL_AGGREGATES, SUMMARY_SCOPES
     from modules.cross import PREDICATES
 else:
+    from ..modules import icons as module_icons
     from ..modules import kinds as widget_kinds
     from ..modules import model as module_model
     from ..modules.widget_types import CHART_FORMATS, MAX_WIDGET_EXPRESSION, PANEL_AGGREGATES, SUMMARY_SCOPES
@@ -686,7 +688,7 @@ CHAT_ONLY = (
             # neither place nor duo the panel is made above FILTERING (modules_tools.ModuleTools._above_filtering).
             "place": {"type": "string", "enum": ["top", "bottom"],
                       "description": "a panel on its own there; neither place nor duo: above FILTERING"},
-            "icon": {"type": "string", "enum": list(module_model.ICONS)},
+            "icon": {"type": "string", "enum": list(module_icons.WORDS)},
             "layout": {"type": "string", "enum": list(module_model.LAYOUTS), "default": module_model.DEFAULT_LAYOUT,
                        "description": "groups: each widget in a titled card"},
             # No default: it is the option of the whole dock, a panel made would turn it off
@@ -706,7 +708,7 @@ CHAT_ONLY = (
             "module_id": {"type": "string", "minLength": 1, "maxLength": 20},
             "title": {"type": "string", "minLength": 1, "maxLength": 24},
             "place": {"type": "string", "enum": ["top", "bottom"]},
-            "icon": {"type": "string", "enum": list(module_model.ICONS)},
+            "icon": {"type": "string", "enum": list(module_icons.WORDS)},
             "layout": {"type": "string", "enum": list(module_model.LAYOUTS)},
             "auto": {"type": "boolean", "description": "Filter directly, for the whole dock, not this panel alone"},
             "duo": {"type": "string", "maxLength": 24,

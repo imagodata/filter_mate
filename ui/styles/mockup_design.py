@@ -257,6 +257,82 @@ ICON_BODIES: Dict[str, str] = {
                      '<rect x="10.25" y="4" width="3.5" height="16"/><rect x="15.5" y="13" width="3.5" height="7"/>',
     'chart_histogram': '<path d="M3 20h18M4 20v-6h4v-6h4v-4h4v9h4v7M8 14v6M12 8v12M16 13v7"/>',
     'chart_pie': '<circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 6.4M12 12H3"/>',
+    # What the panels of a user are about (core/modules/icons.py): the themes of the grid of icons, read from 16 px.
+    'map': '<path d="M3 6l6-2.5L15 6l6-2.5V18l-6 2.5L9 18l-6 2.5zM9 3.5V18M15 6v14.5"/>',
+    'add': '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v9M7.5 12h9"/>',
+    'theme_parcel': '<path d="M3 5l10-2 8 4-2 13-14 1zM4 13l16 .5M13 3l-1 10.2M9 13.2l1 7.4"/>',
+    'theme_boundary': '<path d="M4 4h16v16H4z"/><path d="M12 4l-2.5 5 5 6L12 20" stroke-dasharray="2.5 2.2"/>',
+    'theme_zoning': '<path d="M3 3h7v7H3zM3 14h7v7H3zM14 3h7v18h-7zM14 10l7-7M14 17l7-7M17 21l4-4"/>',
+    'theme_building': '<path d="M5 21V3h9v18M14 9h5v12M2.5 21h19M8 7.5h3M8 12h3M8 16.5h3"/>',
+    'theme_house': '<path d="M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>',
+    'theme_pin': '<path d="M12 21.5S5 15 5 9.5a7 7 0 0 1 14 0C19 15 12 21.5 12 21.5z"/>'
+             '<circle cx="12" cy="9.5" r="2.5"/>',
+    'theme_relief': '<path d="M2 20L9 6l4.5 8.5L16.5 10 22 20zM6.5 11l2.5 2 2.6-2"/>',
+    'theme_worksite': '<path d="M10.5 3h3L18.5 20h-13zM8.8 9h6.4M7.3 14.5h9.4M3 20h18"/>',
+    'theme_water': '<path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z"/>'
+             '<path d="M9 14.5a3 3 0 0 0 3 3"/>',
+    'theme_river': '<path d="M3 7c3-2.4 6-2.4 9 0s6 2.4 9 0M3 12.5c3-2.4 6-2.4 9 0s6 2.4 9 0'
+             'M3 18c3-2.4 6-2.4 9 0s6 2.4 9 0"/>',
+    'theme_flood': '<path d="M5.5 12V9L12 3.5 18.5 9v3M3 16c3-2.4 6-2.4 9 0s6 2.4 9 0'
+             'M3 20.5c3-2.4 6-2.4 9 0s6 2.4 9 0"/>',
+    'theme_tree': '<circle cx="12" cy="9" r="6"/><path d="M12 21.5V9M12 14l2.8-2.8M8.5 21.5h7"/>',
+    'theme_forest': '<path d="M8 3L3.5 10H6l-3.5 7h11L10 10h2.5zM8 17v4M14.5 6L16 3.5 20.5 10H18l3.5 7h-4.5M17 17v4"/>',
+    'theme_leaf': '<path d="M6 18C3 10 9 4 20.5 3.5 21 15 14 21 6 18zM3 21L14 10"/>',
+    'theme_crop': '<path d="M12 21.5V9M12 9c-2.2-1.8-2.2-4.5 0-6.5 2.2 2 2.2 4.7 0 6.5z'
+             'M12 14.5c-3.5 0-5.5-1.8-5.5-5 3.5 0 5.5 1.8 5.5 5z'
+             'M12 14.5c3.5 0 5.5-1.8 5.5-5-3.5 0-5.5 1.8-5.5 5zM12 20c-3.5 0-5.5-1.8-5.5-5 3.5 0 5.5 1.8 5.5 5z'
+             'M12 20c3.5 0 5.5-1.8 5.5-5-3.5 0-5.5 1.8-5.5 5z"/>',
+    'theme_soil': '<path d="M3 4h18v16H3zM3 9.5c3-2.4 6-2.4 9 0s6 2.4 9 0M3 15c3-2.4 6-2.4 9 0s6 2.4 9 0"/>',
+    'theme_road': '<path d="M8 3L4 21M16 3l4 18M12 4v2.5M12 10.5v3M12 17.5V20"/>',
+    'theme_route': '<circle cx="5.5" cy="18" r="2.5"/><circle cx="18.5" cy="6" r="2.5"/>'
+             '<path d="M8 18h7.5a3 3 0 0 0 0-6h-7a3 3 0 0 1 0-6H16"/>',
+    'theme_bus': '<path d="M4.5 17H2.5V6H19l2.5 5.5V17h-2M9 17h6M2.5 11.5h19M8.5 6v5.5M14.5 6v5.5"/>'
+             '<circle cx="6.8" cy="17.5" r="2"/><circle cx="17.2" cy="17.5" r="2"/>',
+    'theme_train': '<path d="M6 9a6 6 0 0 1 12 0v8H6zM6 11h12M9 14h.01M15 14h.01M8.5 17L6 21.5M15.5 17l2.5 4.5'
+             'M7.5 19.5h9"/>',
+    'theme_bike': '<circle cx="5.8" cy="16" r="3.8"/><circle cx="18.2" cy="16" r="3.8"/>'
+             '<path d="M5.8 16L9.5 9h6L12 16zM15.5 9l2.7 7M9.5 9L8.7 6.5M7 6.5h3.5M15.5 9l-.8-3H17"/>',
+    'theme_walk': '<circle cx="13" cy="4.3" r="1.9"/>'
+             '<path d="M12.5 9l-2.5 5.5 4 2.5 1 4.5M10 14.5L9 18l-3 3.5M12.5 9l2.5 3.5 3.5 1'
+             'M12.5 9L8 10.5 7 14"/>',
+    'theme_truck': '<path d="M4.8 17H2V6h12v11H9.2M14 9.5h4l4 4V17h-1.8M14 17h1.8"/><circle cx="7" cy="17.5" r="2.2"/>'
+             '<circle cx="18" cy="17.5" r="2.2"/>',
+    'theme_parking': '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M9.5 17V7.5h3.5a3 3 0 0 1 0 6H9.5"/>',
+    'theme_power': '<path d="M10 3h4l4 18M10 3L6 21M4.5 8h15M4.5 8v2.5M19.5 8v2.5M8 12.5l9 5M16 12.5l-9 5"/>',
+    'theme_tap': '<path d="M3 8.5h10a5 5 0 0 1 5 5V15h-4v-1.5H3zM8.5 8.5V4M5.5 4h6M16 18.5V21"/>',
+    'theme_pipe': '<path d="M6.5 6.5H12a6 6 0 0 1 6 6V18M6.5 12.5H12V18"/>'
+             '<rect x="3" y="4.5" width="3.5" height="10"/><rect x="10" y="18" width="10" height="3.5"/>',
+    'theme_antenna': '<circle cx="12" cy="9" r="1.8"/>'
+             '<path d="M12 11v10.5M8.5 21.5h7M8 13a5.7 5.7 0 0 1 0-8M16 5a5.7 5.7 0 0 1 0 8'
+             'M5 16a10 10 0 0 1 0-14M19 2a10 10 0 0 1 0 14"/>',
+    'theme_lamp': '<path d="M5.5 21V7a3.5 3.5 0 0 1 3.5-3.5h3M3 21h5M12 3h7l1.5 4.5h-10zM11.5 11l-2 7M19.5 11l2 7'
+             'M15.5 11v7"/>',
+    'theme_solar': '<path d="M6 10h12l3 8H3zM4.5 14h15M12 10v11.5M9 21.5h6M12 3v3M6.5 4l1.5 2.5M17.5 4L16 6.5"/>',
+    'theme_wind': '<circle cx="12" cy="9.5" r="1.6"/>'
+             '<path d="M12 7.9V2M13.4 10.3l5.1 3M10.6 10.3l-5.1 3M12 11.1v10.4M9 21.5h6"/>',
+    'theme_waste': '<path d="M9.5 8C5 11 3 21 8 21h8c5 0 3-10-1.5-13zM8.5 8h7'
+             'M9.5 8L7.5 3.5l2.8 1.2L12 3l1.7 1.7 2.8-1.2L14.5 8"/>',
+    'theme_school': '<path d="M2 9l10-5 10 5-10 5zM6 11v5.5c3.5 3 8.5 3 12 0V11M22 9v6"/>',
+    'theme_health': '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+    'theme_shop': '<path d="M3.5 9L5.5 4h13l2 5zM3.5 9a2.8 2.8 0 0 0 5.6 0 2.9 2.9 0 0 0 5.8 0 2.8 2.8 0 0 0 5.6 0'
+             'M5.5 13.5V20.5h13v-7M10 20.5V16h4v4.5"/>',
+    'theme_industry': '<path d="M3 21V10l6 4v-4l6 4V3h4l1.5 18zM7 17.5h2M13 17.5h2"/>',
+    'theme_heritage': '<path d="M3 9l9-6 9 6zM6.5 9v9M12 9v9M17.5 9v9M4.5 18h15M3 21h18"/>',
+    'theme_sport': '<path d="M3 5h18v14H3zM12 5v14M3 9.5h3v5H3M21 9.5h-3v5h3"/><circle cx="12" cy="12" r="2.5"/>',
+    'theme_food': '<path d="M7 3v18M3.8 3v5a3.2 3.2 0 0 0 6.4 0V3M17.5 14V3c-3 1.5-4.5 5-4.5 11zM17.5 14v7"/>',
+    'theme_tent': '<path d="M12 5L2.5 20h19zM10 2.5L12 5l2-2.5M12 11.5L8 20M12 11.5l4 8.5"/>',
+    'theme_calendar': '<rect x="3" y="5" width="18" height="16" rx="2"/>'
+             '<path d="M3 10h18M8 2.5V7M16 2.5V7M7 13.8h2.5M14.5 13.8H17M7 17.3h2.5"/>',
+    'theme_survey': '<path d="M9 4.5H5V21h14V4.5h-4M9 2.5h6v4H9zM8.5 12.5l2 2 4.5-4.5M8.5 17.8h7"/>',
+    'theme_photo': '<path d="M3 7.5h4L9 4.5h6l2 3h4V20H3z"/><circle cx="12" cy="13.5" r="3.5"/>',
+    'theme_flag': '<path d="M5 21.5V4c4.5-2.5 9 2.5 14.5 0v9.5C14 16 9.5 11 5 13.5"/>',
+    'theme_tag': '<path d="M3 3h8.5L21 12.5 12.5 21 3 11.5z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+    'theme_people': '<circle cx="9" cy="8" r="3.5"/>'
+             '<path d="M2.5 20c0-4 2.8-6.5 6.5-6.5s6.5 2.5 6.5 6.5M15.5 4.8a3.5 3.5 0 0 1 0 6.4'
+             'M18 14.2c2.2 1 3.5 3 3.5 5.8"/>',
+    'theme_warning': '<path d="M12 3.5l9.5 17h-19zM12 10v4.5M12 17.5h.01"/>',
+    'theme_fire': '<path d="M12.5 2.5c.5 4.5 6 6.5 6 12a6.5 6.5 0 0 1-13 0c0-2.5 1.2-4.3 2.7-5.5.2 1.8.8 2.7 1.9 3 '
+             '-.4-3.5.4-7 2.4-9.5z"/>',
 }
 
 # PNG files of the plugin replaced by a mockup icon. Files not listed keep their artwork.
@@ -293,6 +369,13 @@ PNG_TO_ICON: Dict[str, str] = {
     'folder_black.png': 'folder', 'folder_white.png': 'folder',
     'zip.png': 'zip',
     'centroid.png': 'centroid',
+    # The grid of icons of a panel: what was still drawn from an old PNG, and the drawings it offers by theme
+    'add.png': 'add', 'history.png': 'history', 'layer.png': 'theme_pin', 'save_properties.png': 'save',
+    'map_black.png': 'map', 'map_white.png': 'map', 'pointing_black.png': 'pick', 'pointing_white.png': 'pick',
+    'zoom_alt1.png': 'zoom',
+    **{name + '.svg': name for name in ('layer_polygon', 'layer_line', 'layer_point', 'layer_raster', 'layer_cloud',
+                                        'layer_table', 'view_3d', 'star', 'preview')},
+    **{name + '.svg': name for name in ICON_BODIES if name.startswith('theme_')},
 }
 
 # Icons drawn in the danger color instead of the text color.
