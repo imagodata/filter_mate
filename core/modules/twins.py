@@ -24,6 +24,7 @@ from . import choosers, kinds, model
 from .duos import FILTERING
 from .map_zone import MAP_ZONE
 from .similar_objects import LIKENESS, SHOWN as ALIKE_SHOWN, SIMILAR_OBJECTS
+from .zone_values import ZONE_VALUES
 
 # What only shows a widget, beside ``model._SHOWN_KEYS``: a chart in bars or in a pie of one field is one widget, so are
 # the results of one layer whatever their columns. Not the mode of a chart: a histogram chooses bounds, bars values
@@ -37,6 +38,9 @@ _AMONG = {"values": ("values",), "range": ("minimum", "maximum", "integer")}
 # What goes with the choice of a widget: the objects a search found, of which some are rejected (``similar_objects``),
 # what the layer selector keeps beside the features chosen (``spatial``).
 _WITH_CHOICE = {SIMILAR_OBJECTS: ALIKE_SHOWN, "spatial": ("by_layer",)}
+# What parts two widgets though it only shows them (``model._SHOWN_KEYS``: a segment clicked asks no pass): the
+# values of a zone measure its pixels or their slope, two widgets of one raster (D10 of the audit of 21/12/2026)
+_PARTS = {ZONE_VALUES: ("quantity",)}
 # The choices of a widget (``model._CHOICE_KEYS``), and the one a chart applied (Filter applies it again)
 _CHOICES = model._CHOICE_KEYS + ("applied_pick",)
 # A card of the panel gone named by a code the panel kept has already: another code (« a », « c »: no title)
@@ -220,7 +224,7 @@ def identity(row: Dict[str, Any]) -> str:
     """What makes two widgets one: all but their choice, what only shows them and what they choose among."""
     kind = row.get("kind")
     skipped = set(_CHOICES + model._SHOWN_KEYS + ("id",) + _SHOWN.get(kind, ()) + _AMONG.get(kind, ())
-                  + _WITH_CHOICE.get(kind, ()))
+                  + _WITH_CHOICE.get(kind, ())) - set(_PARTS.get(kind, ()))
     held = {key: value for key, value in row.items() if key not in skipped and key not in ("layer_id", "layer_name")}
     held["layer"] = _layer_of(row)
     return json.dumps(held, sort_keys=True, ensure_ascii=False, default=str)
