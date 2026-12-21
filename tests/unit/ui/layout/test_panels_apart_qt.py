@@ -1182,3 +1182,32 @@ def test_under_agent_the_chain_is_not_drawn(dock, linking):
     dock.sections.open_section(D)
     dock.settle()
     assert dock.shown() == ("agent", None) and dock.view.chain.isHidden()  # the dock is AGENT's
+
+
+def test_a_panel_given_another_icon_shows_it_on_its_tab_at_once(dock):
+    """« pb lors de creation duo puis changement icone, icone n'apparait pas » (Simon, 21/12/2026): a tab of a panel
+    had no icon, and the rows of tabs were not drawn again when it changed. Each half has its row here."""
+    registry = importlib.import_module(PACKAGE + ".ui.layout.section_registry")
+    drawn = []
+
+    def draw(button, name):
+        button.setProperty("icon_name", name)
+        drawn.append((button.property("fm_section"), name))
+    dock.sections._dock._icon_manager.set_button_icon = draw
+    new = "module_m5"
+    try:
+        registry.REGISTRY.add(registry.Section(new, "E", "shop.png", "top", True))
+        dock.sections.add_section(registry.REGISTRY.get(new), QtWidgets.QWidget())
+        dock.open(new, B)
+        assert dock.view.row.chip(new).property("icon_name") == "shop.png", "a panel just made"
+        dock.sections.change_section(new, icon="star.png")
+        dock.settle()
+        assert dock.view.row.chip(new).property("icon_name") == "star.png"
+        dock.sections.change_section(B, icon="tree.png")
+        dock.settle()
+        assert dock.view.lower_row.chip(B).property("icon_name") == "tree.png"
+        assert dock.view.row.chip(new).text() == "E" and dock.view.lower_row.chip(B).text() == "B", "open: named"
+    finally:
+        dock.sections.change_section(B, icon="filter_multi.png")
+        dock.sections.remove_section(new)
+        registry.REGISTRY.remove(new)
