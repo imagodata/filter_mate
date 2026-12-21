@@ -132,6 +132,11 @@ def main():
     require("the other panel has its own tab", chip(alone) is not None, view.row.sections())
     QTest.mouseClick(chip(alone), Qt.MouseButton.LeftButton)  # opened as the user opens it
     QTest.qWait(900)
+    check("in a dock of 306 px, the duo is a square in the row or a name in the list",
+          (chip(above).isVisible() and chip(above).text() == "") or model.section_key(above) in view.row._over,
+          (chip(above).isVisible(), chip(above).text(), view.row._over))
+    qgis.utils.iface.mainWindow().resizeDocks([dock], [460], Qt.Orientation.Horizontal)
+    QTest.qWait(900)
     check("another panel open: the duo is its icon, its name in the tooltip",
           chip(above).isVisible() and chip(above).text() == "" and icon_key(above) is not None
           and "Places" in chip(above).toolTip(), (chip(above).text(), chip(above).toolTip()))
