@@ -1089,9 +1089,16 @@ def s_agent_panel():
     ModuleTools = module('adapters.agent.modules_tools').ModuleTools
     store = module('adapters.modules.store')
     tools = ModuleTools(dock(), type('Protection', (), {'name_of': staticmethod(lambda key: None)})())
-    built = tools.run('create_module', dict(title='Agent panel', layout='rows', place='bottom'))['module']
-    tools.run('create_widget', dict(kind='cross', layer='pop_gpkg', targets=['bat_gpkg'], display='name',
-                                    predicates=['Intersect'], module=built['id']))
+    # Without a place the agent makes a panel above FILTERING, where the Filter button runs FILTERING: its first list
+    # that filters other layers by itself takes it back on its own, as it was made before that default (21/12/2026)
+    built = tools.run('create_module', dict(title='Agent panel', layout='rows'))['module']
+    check('agent: a panel made without a place stands above FILTERING',
+          (built['place'], built.get('duo')) == ('top', 'filtering'), built)
+    listed = tools.run('create_widget', dict(kind='cross', layer='pop_gpkg', targets=['bat_gpkg'], display='name',
+                                             predicates=['Intersect'], module=built['id']))
+    check('agent: a list that filters by itself takes the panel back on its own, and the answer says it',
+          (listed['module']['place'], listed['module'].get('duo')) == ('bottom', None)
+          and 'on its own at the bottom' in listed.get('note', ''), (listed['module'], listed.get('note')))
     rows = store.read_modules()
     agent = next(item for item in rows if item['id'] == built['id'])
     model = module('core.modules.model')

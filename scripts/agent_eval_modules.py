@@ -14,6 +14,7 @@ class SimulatedPanels:
     def __init__(self, project, setup):
         self.project = project
         self.modules = []
+        self.defaulted = set()  # the panels made above FILTERING by default: ``ModuleTools.turn["defaulted"]``
         for panel in setup.get("modules", []):
             self.modules = model.with_module(self.modules, panel)
 
@@ -101,11 +102,21 @@ class SimulatedPanels:
     def _run(self, name, args):
         made, created = None, None
         if name == "create_module":
-            above = not args.get("place") and not args.get("duo")  # as ModuleTools: above FILTERING by default
-            panel = model.make_module(self.modules, **dict({"auto": True}, **args, **({"place": "top"} if above else {})))
+            # As ModuleTools: above FILTERING without a place nor a duo, an empty one being none; else with the panel
+            # it opens with, in the other stack unless a place is given
+            given = {key: value for key, value in args.items() if key not in ("place", "duo")}
+            beside = str(args.get("duo") or "").strip()
+            if beside:
+                beside = duos.FILTERING if beside.casefold() == duos.FILTERING else self._panel(beside)["id"]
+            above = not beside and not args.get("place")
+            below = {duos.FILTERING: "bottom", **{panel["id"]: panel["place"] for panel in self.modules}}.get(beside)
+            place = "top" if above else args.get("place") or ("top" if below == "bottom" else "bottom")
+            panel = model.make_module(self.modules, **dict({"auto": True}, **given, place=place))
             self.modules = model.with_module(self.modules, panel)
+            if above or beside:
+                self.modules = model.with_duo(self.modules, panel["id"], beside or duos.FILTERING)
             if above:
-                self.modules = model.with_duo(self.modules, panel["id"], duos.FILTERING)
+                self.defaulted.add(panel["id"])
             module_id = panel["id"]
         elif name == "set_module":
             module_id = self._panel(args["module_id"])["id"]
@@ -128,7 +139,13 @@ class SimulatedPanels:
                 modules = model.with_duo(model.with_module(modules, panel), panel["id"], duos.FILTERING)
             row = self._row(args, panel)
             module_id, made = panel["id"], row["id"]
-            self.modules = model.with_row(modules, module_id, row, args.get("position"))
+            modules = model.with_row(modules, module_id, row, args.get("position"))
+            # A widget that filters other layers by itself: its panel, above FILTERING by default, goes back on its own
+            if row.get("targets") and module_id in model.explorers(modules) and (
+                    not reference or module_id in self.defaulted):
+                modules = model.changed_module(modules, module_id, place="bottom")
+                self.defaulted.discard(module_id)
+            self.modules = modules
         elif name == "remove_widget":
             row_id = args["widget_id"]
             if "." not in row_id:

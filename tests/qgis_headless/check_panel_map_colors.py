@@ -41,10 +41,11 @@ from types import SimpleNamespace
 from qgis.core import (
     Qgis, QgsApplication, QgsCategorizedSymbolRenderer, QgsFeature, QgsFillSymbol, QgsGeometry,
     QgsGraduatedSymbolRenderer, QgsHeatmapRenderer, QgsLineSymbol, QgsMarkerSymbol, QgsPointClusterRenderer,
-    QgsPointXY, QgsProject, QgsRendererCategory, QgsRendererRange, QgsRuleBasedRenderer, QgsSingleSymbolRenderer,
-    QgsVectorFileWriter, QgsVectorLayer,
+    QgsPointXY, QgsProject, QgsRendererCategory, QgsRendererRange, QgsRuleBasedRenderer, QgsSimpleLineSymbolLayer,
+    QgsSingleSymbolRenderer, QgsVectorFileWriter, QgsVectorLayer,
 )
 from qgis.PyQt.QtCore import QCoreApplication, QDate, QEvent, QSettings, Qt
+from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtTest import QTest
 import qgis.utils
 
@@ -229,10 +230,14 @@ def main():
         return marker(fill, outline_color=ring, outline_style="dash", outline_width="0.4", **more)
     check("a white fill ringed in a colour gives the ring", symbology.symbol_color(ringed("255,255,255", "251,106,74"))
           == "#fb6a4a", symbology.symbol_color(ringed("255,255,255", "251,106,74")))
-    check("a white fill ringed in grey keeps white", symbology.symbol_color(ringed("255,255,255", "128,128,128"))
-          == "#ffffff", symbology.symbol_color(ringed("255,255,255", "128,128,128")))
+    # A grey ring is a code as a colour is (review of 21/12/2026: his status « to do » is a grey dashed ring); the
+    # ink of an outline, black or the dark grey QGIS gives by default, is none
+    check("a white fill ringed in grey gives the grey", symbology.symbol_color(ringed("255,255,255", "158,158,158"))
+          == "#9e9e9e", symbology.symbol_color(ringed("255,255,255", "158,158,158")))
     check("a white fill ringed in black keeps white", symbology.symbol_color(ringed("255,255,255", "0,0,0")) == "#ffffff",
           symbology.symbol_color(ringed("255,255,255", "0,0,0")))
+    check("a white fill with the outline QGIS gives by default keeps white",
+          symbology.symbol_color(marker("255,255,255")) == "#ffffff", symbology.symbol_color(marker("255,255,255")))
     check("a pale fill that is a colour keeps itself, whatever its ring",
           symbology.symbol_color(ringed("#ffe0e0", "251,106,74")) == "#ffe0e0",
           symbology.symbol_color(ringed("#ffe0e0", "251,106,74")))
@@ -241,17 +246,50 @@ def main():
           symbology.symbol_color(marker("255,255,255", outline_color="251,106,74", outline_style="no")))
     check("a white polygon ringed in a colour gives the ring", symbology.symbol_color(QgsFillSymbol.createSimple(
         {"color": "255,255,255", "outline_color": "251,106,74", "outline_width": "0.4"})) == "#fb6a4a")
+    # The ring may be another layer of the symbol: a polygon outlined by a line layer, a line over its white halo
+    outlined = QgsFillSymbol.createSimple({"color": "255,255,255", "outline_style": "no"})
+    outlined.appendSymbolLayer(QgsSimpleLineSymbolLayer(QColor(251, 106, 74), 0.6))
+    check("a white polygon outlined by a line layer of a colour gives that colour",
+          symbology.symbol_color(outlined) == "#fb6a4a", symbology.symbol_color(outlined))
+    inked = QgsFillSymbol.createSimple({"color": "255,255,255", "outline_style": "no"})
+    inked.appendSymbolLayer(QgsSimpleLineSymbolLayer(QColor(35, 35, 35), 0.26))
+    check("outlined in ink by a line layer, it keeps white", symbology.symbol_color(inked) == "#ffffff",
+          symbology.symbol_color(inked))
+    haloed = QgsLineSymbol.createSimple({"line_color": "255,255,255,200", "line_width": "2.6"})
+    haloed.appendSymbolLayer(QgsSimpleLineSymbolLayer(QColor(211, 47, 47), 1.6))
+    check("a line of a colour over its white halo gives the colour", symbology.symbol_color(haloed) == "#d32f2f",
+          symbology.symbol_color(haloed))
+    dotted = marker("255,255,255")
+    dot = marker("31,120,180").symbolLayer(0).clone()
+    dot.setSize(1)
+    dotted.appendSymbolLayer(dot)
+    check("a white disc outlined in ink with a dot of a colour gives the dot", symbology.symbol_color(dotted) == "#1f78b4",
+          symbology.symbol_color(dotted))
     status = QgsRuleBasedRenderer.Rule(None)
     for label, text, ring in (("Cafés", "\"type\" = 'cafe'", "251,106,74"), ("Bars", "\"type\" = 'bar'", "42,157,159")):
         status.appendChild(QgsRuleBasedRenderer.Rule(ringed("255,255,255", ring), 0, 0, text, label))
-    other = QgsRuleBasedRenderer.Rule(ringed("255,255,255", "128,128,128"), 0, 0, "", "others")
+    other = QgsRuleBasedRenderer.Rule(ringed("255,255,255", "158,158,158"), 0, 0, "", "others")
     other.setIsElse(True)
     status.appendChild(other)
     layer.setRenderer(QgsRuleBasedRenderer(status))
     read = symbology.value_colors(layer, "type", values)
-    check("rules that draw white symbols ringed in two colours: each value takes the colour of its ring, the white "
-          "of the grey ring stays",
-          read == ({"cafe": "#fb6a4a", "bar": "#2a9d9f", "museum": "#ffffff", "atm": "#ffffff"}, False), read)
+    check("rules that draw white symbols ringed in two colours and a grey: each value takes the colour of its ring",
+          read == ({"cafe": "#fb6a4a", "bar": "#2a9d9f", "museum": "#9e9e9e", "atm": "#9e9e9e"}, False), read)
+    # describe_layer says the field such a style is drawn by: what its rules read, the most read first
+    from filter_mate.adapters.public_api import introspection
+    said = introspection.describe_layer(layer.id())["style"]
+    check("describe_layer names the field the rules are drawn by, and no field of its own",
+          said.get("fields") == ["type"] and "field" not in said, said)
+    nested = QgsRuleBasedRenderer.Rule(None)
+    for label, text in (("Old", '"old" = 1'), ("New", '"old" = 0')):
+        group = QgsRuleBasedRenderer.Rule(None, 0, 0, text, label)
+        for kind, ring in (("cafe", "251,106,74"), ("bar", "42,157,159"), ("museum", "158,158,158")):
+            group.appendChild(QgsRuleBasedRenderer.Rule(ringed("255,255,255", ring), 0, 0, f"\"type\" = '{kind}'", kind))
+        nested.appendChild(group)
+    layer.setRenderer(QgsRuleBasedRenderer(nested))
+    said = introspection.describe_layer(layer.id())["style"]
+    check("rules within rules: the field read by more rules comes first", said.get("fields") == ["type", "old"], said)
+    layer.setRenderer(QgsRuleBasedRenderer(status))
 
     renderer = categorized({"cafe": ORANGE, "bar": TEAL, "museum": PURPLE}, other=GREY)
     layer.setRenderer(renderer)

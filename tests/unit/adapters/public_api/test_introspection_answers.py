@@ -253,20 +253,41 @@ def test_a_service_read_inside_another_operation_is_refused(service, monkeypatch
 
 # --- the fields a style is drawn by (21/12/2026) ------------------------------------------------------------------
 
-class _Renderer:
-    """A renderer of QGIS: its type, the field it classifies on when it has one (``classAttribute``), and the
-    attributes it reads."""
+class _Rule:
+    def __init__(self, text):
+        self._text = text
 
-    def __init__(self, kind, used=(), attribute=None):
-        self._kind, self._used = kind, set(used)
+    def filterExpression(self):
+        return self._text
+
+
+class _Renderer:
+    """A renderer of QGIS: its type, the field or the expression it classifies on when it has one
+    (``classAttribute``), and for one by rules the filters of its rules (``rootRule().descendants()``)."""
+
+    def __init__(self, kind, rules=None, attribute=None):
+        self._kind = kind
         if attribute is not None:
             self.classAttribute = lambda: attribute
+        if rules is not None:
+            self.rootRule = lambda: types.SimpleNamespace(descendants=lambda: [_Rule(text) for text in rules])
 
     def type(self):
         return self._kind
 
-    def usedAttributes(self, context):
-        return set(self._used)
+
+class _Expression:
+    """QgsExpression: the columns a text reads are its names in double quotes; ``$currentfeature`` reads them all."""
+
+    def __init__(self, text):
+        self._text = text
+
+    def referencedColumns(self):
+        if "broken" in self._text:
+            raise RuntimeError("a parser error")
+        import re
+        every = {"#!allattributes!#"} if "$currentfeature" in self._text else set()
+        return set(re.findall(r'"([^"]+)"', self._text)) | every
 
 
 class _Drawn:
@@ -292,7 +313,7 @@ class _Drawn:
 @pytest.fixture
 def drawn(monkeypatch):
     core = sys.modules["qgis.core"]
-    monkeypatch.setattr(core, "QgsRenderContext", lambda: object(), raising=False)
+    monkeypatch.setattr(core, "QgsExpression", _Expression, raising=False)
     monkeypatch.setattr(core, "QgsFeatureRequest", types.SimpleNamespace(ALL_ATTRIBUTES="#!allattributes!#"),
                         raising=False)
     from importlib import import_module
@@ -300,37 +321,65 @@ def drawn(monkeypatch):
     return lambda layer: introspection._style(layer, introspection.LayerKind.VECTOR)
 
 
-def test_a_rule_based_style_says_the_fields_it_is_drawn_by(drawn):
-    style = drawn(_Drawn(_Renderer("RuleRenderer", {"status", "kind", "not a field of the layer"})))
-    assert style["renderer"] == "RuleRenderer" and style["fields"] == ["kind", "status"]
+BY_STATUS = ['"kind" = \'cabinet\'', '"status" = \'todo\' OR "status" IS NULL', '"status" = \'done\'',
+             '"kind" = \'manhole\'', '"status" = \'todo\'', '"status" = \'done\' AND "gone" = 1', ""]
+
+
+def test_a_rule_based_style_says_the_fields_its_rules_read_the_most_read_first(drawn):
+    """The style of the product owner: rules by status within rules by kind of structure. The status is what the
+    colours follow, read by more rules than the kind: it comes first, whatever the alphabet says."""
+    style = drawn(_Drawn(_Renderer("RuleRenderer", BY_STATUS)))
+    assert style["renderer"] == "RuleRenderer" and style["fields"] == ["status", "kind"]
     assert "field" not in style
 
 
 def test_a_style_by_a_field_says_that_field_and_no_fields(drawn):
-    style = drawn(_Drawn(_Renderer("categorizedSymbol", {"status"}, attribute="status")))
+    style = drawn(_Drawn(_Renderer("categorizedSymbol", attribute="status")))
     assert style["field"] == "status" and "fields" not in style
 
 
 def test_a_style_by_an_expression_says_the_fields_the_expression_reads(drawn):
-    style = drawn(_Drawn(_Renderer("categorizedSymbol", {"status", "kind"}, attribute='"status" || "kind"')))
+    style = drawn(_Drawn(_Renderer("categorizedSymbol", attribute='"status" || "kind"')))
     assert style["fields"] == ["kind", "status"]
 
 
+def test_a_field_is_named_as_the_layer_writes_it(drawn):
+    style = drawn(_Drawn(_Renderer("RuleRenderer", ['"STATUS" = 1']), names=("Status", "kind")))
+    assert style["fields"] == ["Status"]
+
+
 def test_the_fields_of_a_style_are_eight_at_most_and_cut(drawn):
-    names = [f"f{number}" for number in range(12)] + ["x" * 300]
-    style = drawn(_Drawn(_Renderer("RuleRenderer", names), names))
-    assert len(style["fields"]) == 8 and style["fields"] == sorted(names)[:8]
-    long = drawn(_Drawn(_Renderer("RuleRenderer", ["x" * 300]), ["x" * 300]))
+    names = [f"f{number}" for number in range(12)] + ["zz", "x" * 300]
+    rules = [f'"{name}" = 1' for name in names] + ['"zz" = 2', '"zz" = 3']
+    style = drawn(_Drawn(_Renderer("RuleRenderer", rules), names))
+    assert len(style["fields"]) == 8 and style["fields"] == ["zz"] + sorted(names[:12])[:7]
+    long = drawn(_Drawn(_Renderer("RuleRenderer", ['"' + "x" * 300 + '" = 1']), ["x" * 300]))
     assert long["fields"] == ["x" * introspection.MAX_VALUE_CHARS]
 
 
-@pytest.mark.parametrize("used", [set(), {"#!allattributes!#"}, {"#!allattributes!#", "status"}, {"nothing"}])
-def test_a_style_that_reads_everything_or_no_field_says_no_fields(drawn, used):
-    assert "fields" not in drawn(_Drawn(_Renderer("RuleRenderer", used)))
+@pytest.mark.parametrize("rules", [
+    [], [""], ['"nothing of the layer" = 1'],
+    ['"status" = 1', "attribute($currentfeature, 'kind') = 2"],  # every attribute: no field to name
+])
+def test_a_style_that_reads_everything_or_no_field_says_no_fields(drawn, rules):
+    assert "fields" not in drawn(_Drawn(_Renderer("RuleRenderer", rules)))
+
+
+def test_a_style_that_draws_no_class_says_no_fields(drawn):
+    """A single symbol sized or turned by a field has one colour: a chart of that field takes nothing from it."""
+    assert "fields" not in drawn(_Drawn(_Renderer("singleSymbol")))
 
 
 def test_a_style_that_cannot_say_its_fields_is_no_failure(drawn):
-    renderer = _Renderer("RuleRenderer")
-    renderer.usedAttributes = lambda context: (_ for _ in ()).throw(RuntimeError("wrapped C++ object deleted"))
+    renderer = _Renderer("RuleRenderer", [])
+    renderer.rootRule = lambda: (_ for _ in ()).throw(RuntimeError("wrapped C++ object deleted"))
     style = drawn(_Drawn(renderer))
     assert style["renderer"] == "RuleRenderer" and "fields" not in style
+    style = drawn(_Drawn(_Renderer("RuleRenderer", ['"status" = 1', 'broken "kind"'])))
+    assert style["fields"] == ["status"], "a rule that cannot be read is left out"
+
+
+def test_a_build_of_qgis_without_the_mark_of_every_attribute_is_no_failure(drawn, monkeypatch):
+    monkeypatch.setattr(sys.modules["qgis.core"], "QgsFeatureRequest", types.SimpleNamespace(), raising=False)
+    assert drawn(_Drawn(_Renderer("RuleRenderer", ['"status" = 1'])))["fields"] == ["status"]
+    assert "fields" not in drawn(_Drawn(_Renderer("RuleRenderer", ["attribute($currentfeature, 'kind') = 2"])))

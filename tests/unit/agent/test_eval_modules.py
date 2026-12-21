@@ -122,6 +122,30 @@ def test_spatial_options_and_targets_survive_the_real_model(bench):
         assert project.custom_panels.modules == before
 
 
+def test_the_bench_places_a_panel_as_the_tool_does(bench):
+    """Above FILTERING by default, an empty place or duo being none given; a duo as asked; and a panel made there by
+    default goes back on its own with the first widget that filters other layers by itself (review of 21/12/2026:
+    an empty place crashed the bench, a duo was refused, and the lists of zones stayed above FILTERING)."""
+    case = next(case for case in bench.load_cases() if case["id"] == "panel_nested_zones")
+    project = bench.SimulatedProject(case["setup"])
+    handlers = project.handlers()
+    default = handlers["create_module"]({"title": "Network", "place": "", "duo": ""})["module"]
+    assert (default["place"], default["duo"]) == ("top", "filtering")
+    alone = handlers["create_module"]({"title": "Alone", "place": "top"})["module"]
+    assert alone["place"] == "top" and "duo" not in alone
+    asked = handlers["create_module"]({"title": "Types", "duo": "FILTERING"})["module"]
+    assert (asked["place"], asked["duo"]) == ("top", "filtering")
+    below = handlers["create_module"]({"title": "Below", "duo": alone["id"]})["module"]
+    assert (below["place"], below["duo"]) == ("bottom", alone["id"])
+    zones = dict(kind="cross", layer="POP", targets=["cables"])
+    moved = handlers["create_widget"](dict(zones, module=default["id"]))["module"]
+    assert moved["place"] == "bottom" and "duo" not in moved
+    kept = handlers["create_widget"](dict(zones, module=asked["id"]))["module"]
+    assert kept["duo"] == "filtering", "put there on purpose"
+    first = handlers["create_widget"](zones)["module"]
+    assert first["place"] == "bottom" and "duo" not in first
+
+
 def test_two_filtering_widgets_of_one_field_are_rejected(bench):
     project = bench.SimulatedProject(panel_setup())
     handlers = project.handlers()

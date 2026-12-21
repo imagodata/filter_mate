@@ -21,13 +21,27 @@ WIDGET_PLACE = {"open": "Added to the custom panel open, {title} ({id}).",
                 "new": "Added to a new custom panel, {title} ({id}), above FILTERING (the default): what is chosen "
                        "selects, FILTERING below filters from it. For a panel on its own, make it with create_module "
                        "and place.",
-                "alone": "Added to a new custom panel, {title} ({id}), on its own at the bottom (it could not be made "
-                         "above FILTERING): a choice selects on the map, Filter filters."}
+                "alone": "Added to a new custom panel, {title} ({id}), on its own at the bottom ({reason}): a choice "
+                         "selects on the map, Filter filters."}
 # What create_module says of a panel it made above FILTERING because neither place nor duo was given, and of the
 # panel it made alone instead when that was refused.
 ABOVE_FILTERING = ("Above FILTERING (the default): what is chosen selects, FILTERING below filters from it. For a "
                    "panel on its own, give place.")
 ABOVE_REFUSED = "Made on its own at the bottom: it could not be made above FILTERING ({reason})."
+NOT_ABOVE = "it could not be made above FILTERING: {reason}"
+# Where no panel stands above FILTERING (``ModulesController._has_filtering``): a panel linked to it would filter by
+# itself there, under an answer that says FILTERING filters (review of 21/12/2026).
+NO_FILTERING = "FILTERING is turned off, or this dock lists its sections without the row of tabs"
+# A widget that names the layers it filters (targets) filters them by itself, which a panel does only on its own:
+# above FILTERING the bar runs FILTERING from what is chosen, never the targets of a widget (review of 21/12/2026).
+# A panel this request made there by default goes back on its own; one put there on purpose stays, and is told.
+OWN_FILTER = "this widget filters its targets by itself, which a panel above FILTERING does not run"
+OWN_FILTER_MOVED = ("The panel {title} ({id}) is on its own at the bottom now, no longer above FILTERING: this widget "
+                    "filters its targets by itself, and above FILTERING the Filter button runs FILTERING, not the "
+                    "widgets.")
+OWN_FILTER_ABOVE = ("The panel {title} ({id}) stands above FILTERING: the Filter button runs FILTERING there from "
+                    "what is chosen, not the targets of this widget. For this widget to filter its targets by itself, "
+                    "call set_module with place bottom.")
 # create_widget without module, where it cannot go: the panels full, or the panel it would go to.
 WIDGET_PANELS_FULL = ("There are already {count} panels and no custom panel is open: name one with module ({panels}), "
                       "or remove a panel first.")
@@ -167,9 +181,14 @@ class ModuleTools:
 
     def _filtering_next(self, modules, module_id, row):
         """``FILTERING_NEXT`` for the first widget of a request on a vector layer with geometry, in a panel above
-        FILTERING; "" otherwise."""
+        FILTERING that reads that layer only (FILTERING takes its source from such a panel; one that reads several
+        waits for the choice that says which, ``ModulesController.source_follows``); "" otherwise."""
         told = self.turn.get("filtering_told", ())
         if module_id not in model.explorers(modules) or module_id in told:
+            return ""
+        read = {item.get("layer_id") for tab in modules if tab["id"] == module_id
+                for item in model.widget_rows(tab["rows"]) if item.get("layer_id")}
+        if len(read) != 1:
             return ""
         try:
             from qgis.core import QgsProject, QgsVectorLayer
@@ -186,23 +205,38 @@ class ModuleTools:
         self.turn["filtering_told"] = [*told, module_id]
         return FILTERING_NEXT.format(layer=layer.name(), metres=metres)
 
-    @staticmethod
-    def _above_filtering(modules, title, icon=model.DEFAULT_ICON, layout=model.DEFAULT_LAYOUT):
+    def _has_filtering(self):
+        """A panel can stand above FILTERING in this dock (``ModulesController._has_filtering``: FILTERING shown, the
+        row of tabs on). A dock that cannot say is taken to."""
+        asked = getattr(getattr(self.dock, "_fm_modules", None), "_has_filtering", None)
+        try:
+            return not callable(asked) or asked() is not False
+        except Exception:  # noqa: BLE001 - a dock being closed: the panel is made, as by default
+            logger.debug("The dock did not say whether a panel stands above FILTERING", exc_info=True)
+            return True
+
+    def _above_filtering(self, modules, title, icon=model.DEFAULT_ICON, layout=model.DEFAULT_LAYOUT):
         """A new panel in the place of EXPLORING, above FILTERING (``duos.FILTERING``): the form the agent makes by
-        default. Where that is refused it is the panel as it was made before, alone at the bottom: the default never
-        fails a call that succeeded.
+        default, remembered for the request (``turn["defaulted"]``: the first widget that filters by itself takes it
+        back out). Where no panel stands above FILTERING, or that is refused, it is the panel as it was made before,
+        alone at the bottom: the default never fails a call that succeeded.
 
         Returns:
             (the panels with the new one, the new one, why it is not above FILTERING: "" when it is).
         """
-        tab = model.make_module(modules, title, "top", icon, layout)
-        tab["applied_settings"] = settings(tab)  # nothing applied yet, as a panel made in the dock
-        try:
-            return model.with_duo(model.with_module(modules, tab), tab["id"], duos.FILTERING), tab, ""
-        except (model.ModuleError, ValueError) as exc:
-            tab = model.make_module(modules, title, "bottom", icon, layout)
-            tab["applied_settings"] = settings(tab)
-            return model.with_module(modules, tab), tab, str(exc).rstrip(".")
+        refused = "" if self._has_filtering() else NO_FILTERING
+        if not refused:
+            tab = model.make_module(modules, title, "top", icon, layout)
+            tab["applied_settings"] = settings(tab)  # nothing applied yet, as a panel made in the dock
+            try:
+                made = model.with_duo(model.with_module(modules, tab), tab["id"], duos.FILTERING)
+                self.turn["defaulted"] = [*self.turn.get("defaulted", ()), tab["id"]]
+                return made, tab, ""
+            except (model.ModuleError, ValueError) as exc:
+                refused = str(exc).rstrip(".")
+        tab = model.make_module(modules, title, "bottom", icon, layout)
+        tab["applied_settings"] = settings(tab)
+        return model.with_module(modules, tab), tab, refused
 
     def _save(self, modules):
         controller = getattr(self.dock, "_fm_modules", None)
@@ -356,8 +390,10 @@ class ModuleTools:
         active = getattr(controller, "active_id", None)
         module_id = active() if callable(active) else None
         if not isinstance(module_id, str):
-            showing = getattr(getattr(controller, "_view", None), "showing", None)
-            shown = showing() if callable(showing) else None
+            view = getattr(controller, "_view", None)
+            showing = getattr(view, "showing", None)
+            # Turned off (the sections listed the old way), the row keeps what it showed last: nothing is shown by it
+            shown = showing() if callable(showing) and getattr(view, "on", False) else None
             if isinstance(shown, tuple) and len(shown) == 2 and shown[1] == duos.FILTERING:
                 module_id = next((tab["id"] for tab in modules if model.section_key(tab["id"]) == shown[0]), None)
         return module_id if isinstance(module_id, str) and any(tab["id"] == module_id for tab in modules) else None
@@ -417,7 +453,7 @@ class ModuleTools:
             module_id = self._panel(modules, module_id)
         if name == "remove_widget" and "." not in str(arguments.get("widget_id", "")):
             raise ToolFailure(UNSCOPED_WIDGET)
-        made, created, found, flaw, note = None, None, None, "", ""
+        made, created, found, flaw, note, reason = None, None, None, "", "", ""
         try:
             if new_panel:
                 # Above FILTERING, as a panel made by create_module without place nor duo: a panel that cannot be
@@ -425,7 +461,7 @@ class ModuleTools:
                 modules, tab, refused = self._above_filtering(modules, "panel")
                 module_id = tab["id"]
                 if refused:
-                    place = "alone"
+                    place, reason = "alone", NOT_ABOVE.format(reason=refused)
             if name == "create_module":
                 # The panel does what « Filter directly » of the dock says, as one made in the dock: ``auto`` sets the
                 # option of the dock (``_set_direct``), not one of the panel
@@ -471,6 +507,16 @@ class ModuleTools:
                     modules = model.changed_module(modules, module_id, title=row.get("layer_name") or "panel")
                 modules = model.with_row(modules, module_id, row, arguments.get("position"))
                 made = row["id"]
+                if row.get("targets") and module_id in model.explorers(modules):
+                    if module_id in self.turn.get("defaulted", ()):
+                        modules = model.changed_module(modules, module_id, place="bottom")  # which leaves FILTERING
+                        self.turn["defaulted"] = [name for name in self.turn["defaulted"] if name != module_id]
+                        if new_panel:
+                            place, reason = "alone", OWN_FILTER
+                        else:
+                            note = OWN_FILTER_MOVED
+                    else:
+                        note = OWN_FILTER_ABOVE
                 from ..modules.project_profile import widget_note
                 flaw = widget_note(row)
             elif name == "remove_widget":
@@ -516,10 +562,12 @@ class ModuleTools:
                 said = ""
             if said:
                 answer["twins"] = said
+        said = [WIDGET_PLACE[place].format(reason=reason, **answer["module"])] if place else []
         if note:
-            answer["note"] = note
+            said.append(note.format(**answer["module"]) if made is not None else note)
+        if said:
+            answer["note"] = " ".join(said)
         if place:
-            answer["note"] = WIDGET_PLACE[place].format(**answer["module"])
             self.turn["panel"] = module_id  # the next widgets of the request without a panel go there too
             if new_panel:
                 self._show(module_id)

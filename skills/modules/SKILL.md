@@ -85,9 +85,9 @@ a question), or to adjust what the card made; Create is undone like a turn.
 5. Then say how to use it, as module.auto says: choose the zones, set the bounds, tick the values or click a bar:
    the map selects them, then Filter filters (auto false), or the panel filters at each choice (auto true); creating
    filters nothing. The widgets of one layer narrow it together, with the filter it has; a stat filters nothing.
-   Charts and lists take the colours of the layer's symbology (restyle the layer to change them), on the field the
-   layer is drawn by (describe_layer: style.field, or style.fields under rules); on another field the bars are grey:
-   with no field named, start with that one. The panel has its own Filter, Undo, Redo and Unfilter, and is renamed,
+   Charts and lists take the colours of the layer's symbology (restyle the layer to change them) on the field the
+   layer is drawn by (describe_layer: style.field, else the first of style.fields); on another field the bars are
+   grey: with no field named, start with that one. The panel has its own Filter, Undo, Redo and Unfilter, and is renamed,
    moved or deleted from its menu. For a chart in the thread, a
    file or a page, use the skill charts.
 

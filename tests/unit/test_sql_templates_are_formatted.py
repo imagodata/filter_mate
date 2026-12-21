@@ -29,6 +29,9 @@ ALLOWLIST = {
     ("adapters/agent/modules_tools.py", "SPLIT_CHAINED"),
     ("adapters/agent/modules_tools.py", "FILTERING_NEXT"),  # filled where the first widget above FILTERING is made
     ("adapters/agent/modules_tools.py", "ABOVE_REFUSED"),  # filled by create_module, with why the duo was refused
+    ("adapters/agent/modules_tools.py", "NOT_ABOVE"),  # filled by create_widget, with why its new panel is alone
+    ("adapters/agent/modules_tools.py", "OWN_FILTER_MOVED"),  # filled by run, with the panel of the answer
+    ("adapters/agent/modules_tools.py", "OWN_FILTER_ABOVE"),
     ("config/config.py", "_MARGIN_SETTINGS_KEY"),  # filled for each kind of layer by the functions that move them
     ("core/modules/band_words.py", "BY"),  # filled by band_words._said, with the sentences of WORDS
 }

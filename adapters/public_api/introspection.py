@@ -283,7 +283,7 @@ def _style(layer, kind: LayerKind) -> Dict[str, Any]:
         if attribute:
             style['field'] = str(attribute)[:MAX_VALUE_CHARS]
         if not attribute or str(attribute) not in (_safe(lambda: layer.fields().names(), []) or []):
-            if used := _style_fields(layer, renderer):  # rules, or an expression: no single field to name
+            if used := _style_fields(layer, renderer, attribute):  # rules, or an expression: no single field to name
                 style['fields'] = used
         for classes in ('categories', 'ranges'):
             if hasattr(renderer, classes):
@@ -306,16 +306,30 @@ def _style(layer, kind: LayerKind) -> Dict[str, Any]:
     return style
 
 
-def _style_fields(layer, renderer) -> List[str]:
-    """The fields of the layer a renderer reads, sorted, ``MAX_STYLE_FIELDS`` at most: what a rule-based style, or one by
-    an expression, is drawn by (asked on 21/12/2026: a chart of another field is grey where the map says nothing).
-    Nothing when the renderer reads every attribute; names only, never a value."""
-    from qgis.core import QgsFeatureRequest, QgsRenderContext
-    used = _safe(lambda: set(renderer.usedAttributes(QgsRenderContext())), None)
-    if not used or QgsFeatureRequest.ALL_ATTRIBUTES in used:
-        return []
-    names = set(_safe(lambda: layer.fields().names(), []) or [])
-    return [str(name)[:MAX_VALUE_CHARS] for name in sorted(used & names)[:MAX_STYLE_FIELDS]]
+def _style_fields(layer, renderer, attribute=None) -> List[str]:
+    """The fields the classes of a style are drawn by, where its renderer names no field of its own: those the filters
+    of its rules read, the most read first (rules by status within rules by type read the status more often: it is
+    what the colours follow, and what a chart starts with), or those of the expression its categories or ranges
+    classify on (``attribute``). ``MAX_STYLE_FIELDS`` at most, named as the layer writes them; names only, never a
+    value. Nothing for a style that draws no class (a single symbol, whatever sizes or turns it), or that reads every
+    attribute (asked on 21/12/2026: a chart of another field is grey where the map says nothing)."""
+    from qgis.core import QgsExpression, QgsFeatureRequest
+    if attribute:
+        texts = [str(attribute)]
+    else:
+        root = _safe(renderer.rootRule) if hasattr(renderer, 'rootRule') else None
+        rules = (_safe(root.descendants, []) or []) if root is not None else []
+        texts = [text for text in (_safe(rule.filterExpression, '') for rule in rules) if text]
+    every = getattr(QgsFeatureRequest, 'ALL_ATTRIBUTES', '#!allattributes!#')
+    names = {str(name).casefold(): str(name) for name in _safe(lambda: layer.fields().names(), []) or []}
+    read: Dict[str, int] = {}
+    for text in texts:
+        columns = _safe(lambda text=text: set(QgsExpression(text).referencedColumns()), None) or set()
+        if every in columns:
+            return []
+        for name in {names[str(column).casefold()] for column in columns if str(column).casefold() in names}:
+            read[name] = read.get(name, 0) + 1
+    return [name[:MAX_VALUE_CHARS] for name in sorted(read, key=lambda name: (-read[name], name))[:MAX_STYLE_FIELDS]]
 
 
 def _joins(layer) -> List[Dict[str, Any]]:

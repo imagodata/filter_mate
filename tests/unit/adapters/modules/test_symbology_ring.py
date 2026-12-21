@@ -2,9 +2,11 @@
 """A symbol with a white fill ringed in a colour is seen in the colour of the ring (asked on 21/12/2026).
 
 The product owner draws his layers by status with rules: most symbols are a white fill and a dashed outline of the
-colour of the status, and a chart of such a layer gave white bars. A white fill ringed in grey or black is an ink
-drawing: no colour code, it stays white. The module is loaded for real under a synthetic package; the symbol layers and
-their colours are small stand-ins (the real symbols are read by tests/qgis_headless/check_panel_map_colors.py).
+colour of the status, and a chart of such a layer gave white bars. A white fill ringed in black or dark grey is an
+ink drawing: no colour code, it stays white; a ring of a lighter grey is a code as a colour is (his status « to do » is
+a grey dashed ring: review of 21/12/2026). The ring may be another layer of the symbol. The module is loaded for real
+under a synthetic package; the symbol layers and their colours are small stand-ins (the real symbols are read by
+tests/qgis_headless/check_panel_map_colors.py).
 """
 import colorsys
 import importlib
@@ -64,6 +66,9 @@ class Part:
         self._fill, self._ring = Color(fill, fill_alpha), Color(ring, ring_alpha)
         self._brush, self._stroke = brush, stroke
 
+    def enabled(self):
+        return True
+
     def brushStyle(self):
         return self._brush
 
@@ -80,9 +85,34 @@ class Part:
         return self._ring
 
 
+class Picture:
+    """A marker without a pen style (an SVG, a font marker): its stroke is drawn only with a width."""
+
+    def __init__(self, fill, ring, width):
+        self._fill, self._ring, self._width = Color(fill), Color(ring), width
+
+    def enabled(self):
+        return True
+
+    def color(self):
+        return self._fill
+
+    def fillColor(self):
+        return self._fill
+
+    def strokeColor(self):
+        return self._ring
+
+    def strokeWidth(self):
+        return self._width
+
+
 class Line:
     def __init__(self, color, pen=SOLID):
         self._color, self._pen = Color(color), pen
+
+    def enabled(self):
+        return True
 
     def penStyle(self):
         return self._pen
@@ -100,10 +130,14 @@ def pens(monkeypatch):
 @pytest.mark.parametrize("fill, ring, seen", [
     ("#ffffff", "#fb6a4a", "#fb6a4a"),  # the layer of the product owner: white, ringed in a colour of status
     ("#fefefe", "#2a9d9f", "#2a9d9f"),  # near white
-    ("#ffffff", "#808080", "#ffffff"),  # a grey ring: ink, no colour code
-    ("#ffffff", "#000000", "#ffffff"),
-    ("#ffffff", "#232323", "#ffffff"),  # the default outline of QGIS
-    ("#ffffff", "#e0b0b0", "#ffffff"),  # a ring too pale to be a colour (saturation 0.22)
+    ("#ffffff", "#9e9e9e", "#9e9e9e"),  # his status « to do »: a grey ring is a code too
+    ("#ffffff", "#808080", "#808080"),
+    ("#ffffff", "#e0b0b0", "#e0b0b0"),  # a pale ring that is not white
+    ("#ffffff", "#500000", "#500000"),  # dark, but a colour
+    ("#ffffff", "#000000", "#ffffff"),  # ink: black
+    ("#ffffff", "#232323", "#ffffff"),  # ink: the default outline of QGIS
+    ("#ffffff", "#595959", "#ffffff"),  # ink: a dark grey (value 0.35)
+    ("#ffffff", "#fafafa", "#ffffff"),  # a white ring rings nothing
     ("#ffe0e0", "#fb6a4a", "#ffe0e0"),  # a pale fill that is a colour: the fill, as ever
     ("#d9783e", "#2a9d9f", "#d9783e"),  # a coloured fill: the fill, whatever the ring
     ("#cccccc", "#fb6a4a", "#cccccc"),  # a grey fill is not blank
@@ -126,18 +160,37 @@ def test_a_line_is_its_colour_whatever_it_is():
     assert symbology._part_color(Line("#fb6a4a", pen=NO_PEN)) is None
 
 
+class Symbol:
+    def __init__(self, *parts):
+        self._parts = parts
+
+    def symbolLayerCount(self):
+        return len(self._parts)
+
+    def symbolLayer(self, index):
+        return self._parts[index]
+
+
 def test_a_symbol_takes_the_ring_of_its_first_layer_that_draws():
-    class Symbol:
-        def __init__(self, *parts):
-            self._parts = parts
+    assert symbology.symbol_color(Symbol(Part("#ffffff", "#fb6a4a"), Part("#2a9d9f", "#000000"))) == "#fb6a4a"
 
-        def symbolLayerCount(self):
-            return len(self._parts)
 
-        def symbolLayer(self, index):
-            return self._parts[index]
+def test_a_stroke_without_a_pen_style_rings_only_with_a_width():
+    """An SVG or a font marker has no pen style: a stroke of no width draws nothing, its colour is no ring."""
+    assert symbology._part_color(Picture("#ffffff", "#fb6a4a", 0.4)) == "#fb6a4a"
+    assert symbology._part_color(Picture("#ffffff", "#fb6a4a", 0)) == "#ffffff"
+    assert symbology._part_color(Part("#ffffff", "#fb6a4a", stroke=SOLID)) == "#fb6a4a"  # a hairline is drawn
 
-    class Enabled(Part):
-        def enabled(self):
-            return True
-    assert symbology.symbol_color(Symbol(Enabled("#ffffff", "#fb6a4a"), Enabled("#2a9d9f", "#000000"))) == "#fb6a4a"
+
+@pytest.mark.parametrize("parts, seen", [
+    # a white fill without a stroke, outlined by a line layer of the symbol: a common way to ring a polygon
+    ((Part("#ffffff", "#000000", stroke=NO_PEN), Line("#fb6a4a")), "#fb6a4a"),
+    ((Part("#ffffff", "#000000", stroke=NO_PEN), Line("#9e9e9e")), "#9e9e9e"),
+    ((Part("#ffffff", "#000000", stroke=NO_PEN), Line("#000000")), "#ffffff"),  # an ink outline: white, as ever
+    ((Part("#ffffff", "#232323", stroke=SOLID), Part("#2a9d9f", "#2a9d9f")), "#2a9d9f"),  # a white disc, a dot in it
+    ((Part("#ffffff", "#232323", stroke=SOLID), Part("#ffffff", "#ffffff")), "#ffffff"),  # white all through
+    ((Part("#ffffff", "#232323", stroke=SOLID), Line("#fb6a4a", pen=NO_PEN)), "#ffffff"),  # a layer that draws nothing
+    ((Part("#d9783e", "#232323"), Part("#ffffff", "#2a9d9f")), "#d9783e"),  # a colour first: that colour, as ever
+])
+def test_a_blank_first_layer_takes_the_colour_another_layer_rings_it_with(parts, seen):
+    assert symbology.symbol_color(Symbol(*parts)) == seen
