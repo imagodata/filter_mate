@@ -196,3 +196,48 @@ def test_the_sections_of_filtermate_are_placed_by_what_they_hold_with_the_tabs_o
     assert made.moved([500, 300]) is False and made.sizes() is None, "dragged: the share of the dock keeps it"
     made.fit()
     assert made.sizes() == sizes
+
+
+def test_a_panel_made_by_hand_is_placed_by_what_its_session_shows(room):
+    """Audit of 21/12/2026: a panel made by hand opens, and its session 70 ms later. The handle was placed for the
+    panel as it opened, before the band of its criteria and the bar of the session were there, and the session froze
+    it: 48 px for the panel, all of them under the bar. Who opens the session of a panel just made says so
+    (``opens_edited``): it is placed by what it shows while it is followed; later in the session, a widget that comes
+    leaves the handle where it is."""
+    made = room()
+    editor = types.SimpleNamespace(editing=False)
+    made.sections._dock._fm_layout_editor = editor
+    assert opened(made, "module_a", "module_d")[0] == 120 + 40
+    made.again()  # the band of its criteria comes, and FILTERING takes its place under it: asked again, as in QGIS
+    editor.editing = True  # its session opens
+    made.opens_edited()
+    made.sections._pages["module_a"].asked = 206  # with the bar of the session over its rows
+    made._again()  # what a LayoutRequest of one of the two panels asks for, a moment later
+    assert made.sections.placed == 1 and made.sizes()[0] == 206 + 40
+    made._opened = 0.0  # later in the session: the pair opened more than five seconds ago
+    made.sections._pages["module_a"].asked = 500  # a widget added in the session, its form unfolded
+    made.changed("module_a", False)
+    made._again()
+    assert made.sections.placed == 1 and made.sizes()[0] == 206 + 40
+    editor.editing = False  # Done: placed by what the panel keeps
+    made.sections._pages["module_a"].asked = 300
+    made.again()
+    made._again()
+    assert made.sections.placed == 2 and made.sizes()[0] == 300 + 40
+
+
+def test_a_session_opened_on_a_panel_just_opened_leaves_the_handle(room):
+    """Review of 21/12/2026: a tab clicked, then its pencil a second later. The rows unfold to be edited, which is
+    not what the panel needs: the handle stays, as when the pencil comes later. So does it for a pair that opens
+    during a session (another tab clicked)."""
+    made = room()
+    editor = types.SimpleNamespace(editing=False)
+    made.sections._dock._fm_layout_editor = editor
+    assert opened(made, "module_a", "module_d")[0] == 120 + 40
+    editor.editing = True  # the pencil, within the five seconds the pair is followed
+    made.sections._pages["module_a"].asked = 500  # its rows unfolded
+    made._again()
+    assert made.sections.placed == 0 and made.sizes()[0] == 120 + 40
+    made.changed("module_a", False)  # a widget added at once
+    made._again()
+    assert made.sections.placed == 0 and made.sizes()[0] == 120 + 40
