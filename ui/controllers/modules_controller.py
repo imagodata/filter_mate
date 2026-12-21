@@ -253,11 +253,26 @@ class ModulesController(QObject):
         sections = self._dock._fm_sections
         shown = getattr(sections, "is_open", None)
         key = model.section_key(self._active)
+        if self._in_window(key):
+            return None  # sent there since it took the bar: the banner of the window has its buttons
         if key in getattr(sections, "detached", ()):
             return self._active if self._tabs[self._active].isVisible() else None
         if callable(shown) and not shown(key) and key not in self._served():
             return None
         return self._active
+
+    def _in_window(self, key):
+        """The panel of the section ``key`` is in the panels window, or shows there already while it is being put in
+        it: its Filter, Unfilter, Undo and Redo are those of the banner of the window (ui/layout/panels_zones.py)."""
+        panels = getattr(self._dock, "_fm_panels", None)
+        inside = getattr(panels, "in_window", None)
+        if callable(inside) and inside(key):
+            return True
+        window, tab = getattr(panels, "_panels_window", None), self._tabs.get(str(key)[len("module_"):])
+        try:
+            return window is not None and tab is not None and tab.window() is window
+        except RuntimeError:  # gone with its panel, or with the window
+            return False
 
     def _served(self):
         """The panels the bar serves though one is folded, or AGENT over them (ui/layout/duo_view.py)."""
@@ -286,6 +301,11 @@ class ModulesController(QObject):
             band.flush()  # the distance just set in the band is in this pass
         self._tell_window("flush_bands")  # and that set in the band of a block of the panels window
         return self._duos.act(module_id, command)
+
+    def acting(self, module_id):
+        """The panels a button of the bar acts on for ``module_id``: itself and the one it opens with, unless one of
+        them is edited (``DuoActions.acting``)."""
+        return self._duos.acting(module_id)
 
     def release(self, layer_ids, whole=False, names=None):
         """Unfilter of some layers: the panels served (or ``names``) take back what they wrote on them, in one step
@@ -374,6 +394,10 @@ class ModulesController(QObject):
             return
         self._follower.look()
         if isinstance(key, str) and key.startswith("module_") and key[7:] in self._tabs:
+            if self._in_window(key):
+                # Each column of the panels window that shows said so here, and took the bar of the dock from what the
+                # dock shows: its Filter, Unfilter and Undo went to a panel of the window (audit of 21/12/2026)
+                return
             active = key[7:]
             if self._view is not None and self._view.explorer() == key:
                 active = None  # it stands in the place of EXPLORING: FILTERING filters from what is chosen in it

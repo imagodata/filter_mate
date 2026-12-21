@@ -853,9 +853,9 @@ class PanelsWindow(QWidget):
             if not on:
                 self.zones.shown()  # its figures and charts are in view again: those that waited are read
             return
-        # Its columns in view again. A panel that shows becomes the one the dock acts on
-        # (ModulesController.section_opened): not for having been under the map, so they show in silence, and what
-        # they waited to read is asked for here.
+        # Its columns in view again. A panel that shows says so (ModulesController.section_opened, which read it as
+        # the one the dock acts on until 21/12/2026: the bar of the dock serves no panel of this window now): not for
+        # having been under the map, so they show in silence, and what they waited to read is asked for here.
         pages = [page for page in (self.page(key) for key in self.members) if page is not None]
         silent = [(page, page.blockSignals(True)) for page in pages]
         try:

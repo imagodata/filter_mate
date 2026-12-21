@@ -307,6 +307,26 @@ def test_a_panel_deleted_takes_its_selection_and_its_place_with_it(duo):
     assert gone == ["module_m2"] and room is duo.ctrl._dock._fm_sections.room
 
 
+def test_the_bar_of_the_dock_never_serves_a_panel_of_the_panels_window(duo):
+    """Audit of 21/12/2026: each panel that shows in the window, in columns, became the one the bar of the dock serves,
+    whatever the dock showed: Filter, Unfilter and Undo of the dock went to a panel of the window, which has the
+    buttons of its own banner."""
+    ctrl = duo.ctrl
+    ctrl.save(model.with_duo(ctrl.modules(), "m1", ""))
+    windowed = set()
+    ctrl._dock._fm_panels = types.SimpleNamespace(in_window=lambda key: key in windowed, _panels_window=None)
+    ctrl.section_opened("module_m1")
+    assert ctrl._active == "m1"
+    windowed.add("module_m2")
+    ctrl.section_opened("module_m2")  # shown there: a column, the window given back its size
+    assert ctrl._active == "m1"  # the panel of the dock keeps the bar
+    windowed.add("module_m1")  # sent there in its turn, before the dock says what it shows instead
+    assert ctrl.active_id() is None and not ctrl.owns_actions()
+    windowed.clear()
+    ctrl.section_opened("module_m2")  # back in the dock, and open there
+    assert ctrl._active == "m2"
+
+
 def test_a_panel_deleted_takes_its_block_in_the_panels_window_along(duo, monkeypatch):
     """Its place and its width there, the tiles of its widgets: a panel or a widget made later under the same name
     starts automatic; not one that Undo or Discard of a session of the layout brings back (review of 20/12/2026)."""
