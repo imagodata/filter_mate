@@ -575,7 +575,9 @@ _CHOICE_KEYS = ("on", "low", "high", "chosen", "name", "preset", "wkt", "area", 
 # The object of a « Clicked object » too (``clicked_object.SHOWN``): a click outlines it, nothing is chosen; and what a
 # search of « Similar objects » found (``similar_objects.SHOWN``)
 _SHOWN_KEYS = ("title", "show_title", "collapsed", "icon", "card", "sort", "descending", "lines", "quantity", "at",
-               "engine", "object_wkt", "object_area", "object_at", "found", "searched_from", "height")
+               "engine", "object_wkt", "object_area", "object_at", "found", "searched_from", "height",
+               # what the other view of the results, or of a card, keeps beside the row (``choosers.OTHER_VIEW``)
+               "other_view")
 
 
 def shows_only(old: Dict[str, Any], new: Dict[str, Any]) -> bool:

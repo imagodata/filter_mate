@@ -1233,3 +1233,53 @@ def test_a_panel_is_read_without_what_filter_of_filtering_added_for_its_choice(d
     assert [panel.applied for panel in facets._shown([own])] == [facets._applied(own)]
     ctrl._dock._fm_native = None
     assert facets._applied(own) is held
+
+
+# --- « List · Card » on the widget: the results and the card of a feature are one (21/12/2026) ----------------------
+
+
+def _view(duo, panel, kind, **more):
+    """Save a row of ``kind`` (the results, a card) of the layer L in ``panel``; its id."""
+    kinds = importlib.import_module(PKG + ".core.modules.kinds")
+    modules = duo.ctrl.modules()
+    tab = next(module for module in modules if module["id"] == panel)
+    base = dict(id=model.new_row_id(tab), kind=kind, layer_id="L", layer_name="Layer", title="", field="name")
+    duo.ctrl.save(model.with_row(modules, panel, kinds.get(kind).make(base, key="id", fields=["n"], **more)))
+    _APP.processEvents()
+    return base["id"]
+
+
+def _saved(duo, row_id):
+    return next(row for module in duo.ctrl.modules() for row in module["rows"] if row["id"] == row_id)
+
+
+def test_the_results_above_the_card_of_their_duo_do_not_offer_to_be_turned(duo):
+    """The classic duo: the results above, the card of the line clicked below. Turned, they would be two cards."""
+    results, card = _view(duo, "m1", "results"), _view(duo, "m2", "record")
+    duo.ctrl.reload()
+    assert duo.ctrl.tab("m1").control(results).views.isHidden()
+    assert duo.ctrl.tab("m2").control(card).views.isHidden()
+
+
+@pytest.mark.parametrize("direct", [False, True])
+def test_the_results_turned_into_a_card_keep_the_feature_chosen_and_ask_no_pass(duo, direct):
+    ctrl = duo.ctrl
+    results = _view(duo, "m1", "results", chosen=[7], name="Seven", lines=8)
+    if direct:
+        ctrl.save([dict(module, auto=True) for module in ctrl.modules()])
+        _APP.processEvents()
+    tab = ctrl.tab("m1")
+    control = tab.control(results)
+    assert type(control).__name__ == "ResultsControl" and not control.views.isHidden()
+    applied, ran = _saved(duo, results), list(duo.ran)
+    control.views.button("record").click()
+    _APP.processEvents()
+    row = _saved(duo, results)
+    assert (row["kind"], row["chosen"], row["name"]) == ("record", [7], "Seven")
+    assert row["other_view"]["lines"] == 8 and type(tab.control(results)).__name__ == "RecordControl"
+    assert duo.ran == ran and not ctrl._auto.get("m1"), "nothing is chosen: no pass, none waiting"
+    tab.control(results).views.button("results").click()
+    _APP.processEvents()
+    back = _saved(duo, results)
+    assert {name: back[name] for name in applied} == applied and type(tab.control(results)).__name__ == "ResultsControl"
+    assert duo.ran == ran

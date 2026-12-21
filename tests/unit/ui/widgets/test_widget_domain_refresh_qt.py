@@ -125,6 +125,25 @@ def test_a_list_made_a_card_keeps_the_feature_chosen(host, monkeypatch, was, now
     assert (saved["chosen"], saved.get("name")) == ([7], "Seven")
     assert saved_as(key="code")["chosen"] == [], "another key: its values are not those chosen"
     assert saved_as(entry=dict(layer_id="M"))["chosen"] == [], "another layer"
+    # What the view left had of its own is kept beside the other, as « List · Card » on the widget keeps it
+    choosers = importlib.import_module(PKG + ".core.modules.choosers")
+    assert saved["other_view"] == choosers.own(old) and "other_view" not in saved_as(key="code")
+
+
+@pytest.mark.parametrize("kind", ["results", "record"])
+def test_a_view_edited_in_the_form_keeps_what_its_other_view_had(host, monkeypatch, kind):
+    """The form holds the settings of the view it shows: those the other view keeps beside the row stay."""
+    ctrl = host[0]
+    factory = importlib.import_module(PKG + ".adapters.modules.rows")
+    choosers = importlib.import_module(PKG + ".core.modules.choosers")
+    old = choosers.switched(kinds.get(choosers.other(kind)).make(base(choosers.other(kind)), key="id", fields=["a"]))
+    assert old["kind"] == kind and old["other_view"]
+    tab = model.with_row([model.make_module([], "Zones")], "m1", old)
+    monkeypatch.setattr(ctrl, "modules", lambda: copy.deepcopy(tab))
+    fresh = kinds.get(kind).make(dict(base(kind), id="m1.w99", title="After"), key="id", fields=["a", "b"])
+    monkeypatch.setattr(factory, "create_row", lambda *args, **kwargs: copy.deepcopy(fresh))
+    saved = ctrl._prepared_widget("m1", {"kind": kind}, "m1.w1")[1]
+    assert (saved["kind"], saved["fields"], saved["other_view"]) == (kind, ["a", "b"], old["other_view"])
 
 
 def test_saving_a_spatial_filter_keeps_the_place_of_its_targets_and_those_whose_layer_is_away(host, monkeypatch):

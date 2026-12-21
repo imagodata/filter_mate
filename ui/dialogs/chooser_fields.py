@@ -16,8 +16,8 @@ from qgis.PyQt.QtWidgets import QCheckBox, QComboBox, QLabel, QLineEdit, QListWi
 
 from ...core.modules import model
 from ...core.modules.choosers import (
-    CHOOSE_ONE, LEAST_LINES, LINES, MAX_COLUMNS, MAX_FIELDS, MAX_RELATED, MOST_LINES, PERIOD, PICK, RECORD, RELATED,
-    RESULTS, TITLE,
+    CHOOSE_ONE, LEAST_LINES, LINES, MAX_COLUMNS, MAX_FIELDS, MAX_RELATED, MOST_LINES, OTHER_VIEW, PERIOD, PICK, RECORD,
+    RELATED, RESULTS, TITLE,
 )
 from ...core.modules.spatial import SPATIAL
 from ...core.modules.widget_types import COMPARE, PER, SEGMENTS, SHARE
@@ -131,7 +131,7 @@ class ChooserFields:
         self.lines = QSpinBox(editor)
         self.lines.setObjectName("spinBox_module_lines")
         self.lines.setRange(LEAST_LINES, MOST_LINES)
-        self.lines.setValue(self._row.get("lines", LINES))
+        self.lines.setValue(self._view(RESULTS).get("lines", LINES))
         self.card = QLineEdit(self._row.get("card", ""), editor)
         self.card.setObjectName("lineEdit_module_card")
         self.card.setMaxLength(model.MAX_ROW_TITLE)
@@ -239,6 +239,16 @@ class ChooserFields:
         row = self._row
         return row if layer is not None and row.get("layer_id") == layer.id() and row.get("kind") in kinds else {}
 
+    def _view(self, kind: str) -> Dict[str, Any]:
+        """What the results, or the card, of the widget edited have of their own: its row when it is that view, else
+        what that view keeps beside the row since « List · Card » turned it (``choosers.OTHER_VIEW``); {} for a
+        widget that is neither, or was never that view."""
+        row = self._row
+        if row.get("kind") == kind:
+            return row
+        kept = row.get(OTHER_VIEW) if row.get("kind") in (RECORD, RESULTS) else None
+        return kept if isinstance(kept, dict) else {}
+
     def show(self) -> None:
         """The settings the widget takes, filled for its layer and its field."""
         kind, aggregate, layer, field = self._state()
@@ -313,7 +323,8 @@ class ChooserFields:
         if self._once("subtitle", own):
             self.subtitle.blockSignals(True)
             self.subtitle.setLayer(layer)
-            self.subtitle.setField(self._stored(layer, RECORD).get("subtitle", ""))
+            self.subtitle.setField(self._view(RECORD).get("subtitle", "") if self._stored(layer, RECORD, RESULTS)
+                                   else "")
             self.subtitle.blockSignals(False)
         before = self._read.get("fields")
         if not self._once("fields", kind, own, field):
@@ -324,7 +335,8 @@ class ChooserFields:
         if before is not None and before[:2] == (kind, own):
             shown = self.fields.values()  # another title: what was ticked stays
         elif row:
-            shown = list(row.get("fields") or ())
+            # Those of the view asked: its own, or those it had before the widget was turned into the other
+            shown = list((self._view(kind) or row).get("fields") or ())
         else:
             shown = [name for name, _said in names][:chooser_rows.FIRST_FIELDS] if kind == RECORD else []
         self.fields.offer(names, shown[:MOST_SHOWN[kind]])
@@ -346,7 +358,7 @@ class ChooserFields:
         other = self._editor._layers.get(self.related.currentData() or "")
         if not self._once("related_fields", other.id() if other is not None else ""):
             return
-        held = self._row.get("related") or {}
+        held = self._view(RECORD).get("related") or self._row.get("related") or {}  # a card tells them, not a list
         ticked = held.get("fields") or () if other is not None and held.get("layer_id") == other.id() else ()
         self.related_fields.offer([(item.name(), other.attributeDisplayName(index) or item.name())
                                    for index, item in enumerate(other.fields())] if other is not None else [], ticked)
@@ -356,7 +368,7 @@ class ChooserFields:
         if not self._once("sort", tuple(shown), other):
             return
         first = self.sort.count() == 0
-        row = self._row if self._row.get("kind") == RESULTS else {}
+        row = self._view(RESULTS)
         held = row.get("sort") if first else self.sort.currentData()
         names = dict(zip(shown, self.fields.names()))
         self._fill(self.sort, [(_tr("Title"), TITLE)] + ([(self.related.currentText(), RELATED)] if other else [])

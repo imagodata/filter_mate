@@ -4,6 +4,14 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The results and the card of a feature turn into each other on the widget. « List · Card » stands on the results, or
+  on the card, of a panel where they are the only view of their choice: a click shows the feature chosen as a card,
+  another the list again, on its line, with its order and its lines. What each view has of its own (the columns and
+  the order of the results; the fields, the subtitle and the linked features of the card) is kept in the project
+  beside the other one, and the form of the widget finds it too. Nothing is chosen by it, and nothing is filtered.
+  Beside the card of the same choice, in the panel or in the other panel of its duo, the results offer nothing: they
+  would make two cards. A version that does not know what is kept beside the row reads the widget as the view it was
+  left as.
 - The form of a widget lists 11 widgets where it listed 14. A numeric range and a period were two lines, the results
   and the card of a feature two others, a statistic and the statistics of a field two more: one of two near names
   had to be picked before the field was known. « Range » is now one line: its fields are the numbers and the dates

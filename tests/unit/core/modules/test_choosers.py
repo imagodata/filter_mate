@@ -265,3 +265,79 @@ def test_the_children_of_each_parent():
     assert grouped({1: 10, 2: 20, 3: None}, {7: 10.0, 8: 10, 9: 30, 6: None}) == {1: [7, 8]}
     assert grouped({1: 10}, {7: "10", 8: "11"}) == {1: [7]}  # a key kept as a text
     assert grouped({1: 10, 2: 20}, {7: 10, 8: 10, 9: 20}, frozenset({8})) == {1: [8]}
+
+
+# --- « List · Card »: the results and the card of a feature are one widget (21/12/2026) -----------------------------
+
+RELATED = dict(layer_id="V", layer_name="visits", title="Visits")
+
+
+def a_list(**more):
+    return stored(dict(make("results", key="fid", fields=["kind", "day", "size"], related=RELATED, sort="day",
+                            descending=True, lines=8, chosen=[7], name="Seven"), **more))
+
+
+def test_the_results_made_a_card_keep_the_feature_chosen_and_come_back_as_they_were():
+    results = a_list(title="Places", show_title=True, card="Around")
+    card = choosers.switched(results)
+    assert card["kind"] == "record" and (card["chosen"], card["name"]) == ([7], "Seven")
+    assert (card["id"], card["layer_id"], card["field"], card["key"]) == ("m1.w1", "P", "name", "fid")
+    assert (card["title"], card["show_title"], card["card"], card["on"]) == ("Places", True, "Around", True)
+    assert card["fields"] == ["kind", "day", "size"] and card["related"]["layer_id"] == "V"
+    assert not {"sort", "descending", "lines"} & set(card), "what a card has no use for is not among its settings"
+    assert card["other_view"] == dict(fields=["kind", "day", "size"], related=results["related"], sort="day",
+                                      descending=True, lines=8)
+    assert stored(card) == card, "a project gives it back whole"
+    back = choosers.switched(card)
+    assert back == dict(results, other_view=choosers.own(card)), "as they were, the card kept beside them in turn"
+    assert stored(back) == back and choosers.switched(back) == card
+
+
+def test_a_card_made_the_results_keeps_its_own_settings_beside_them():
+    card = stored(make("record", key="fid", fields=["kind", "day", "size", "more", "last"], subtitle='"kind"',
+                       related=dict(RELATED, fields=["when", "who"], field="state", among=["to do"]), chosen=[3],
+                       name="Three"))
+    results = choosers.switched(card)
+    assert results["kind"] == "results" and (results["chosen"], results["name"]) == ([3], "Three")
+    assert results["fields"] == ["kind", "day", "size"], "three columns, the first fields of the card"
+    assert (results["sort"], results["descending"], results["lines"]) == (":related", True, 5), "as new results"
+    assert "subtitle" not in results and results["related"]["fields"] == []
+    assert results["other_view"]["fields"] == ["kind", "day", "size", "more", "last"]
+    assert results["other_view"]["subtitle"] == '"kind"' and results["other_view"]["related"]["fields"] == ["when", "who"]
+    sorted_since = dict(results, sort="kind", descending=False)  # a heading clicked while the list shows
+    again = choosers.switched(stored(sorted_since))
+    assert again == dict(card, other_view=choosers.own(sorted_since))
+    assert choosers.switched(again)["sort"] == "kind"
+
+
+def test_a_card_without_a_feature_chosen_makes_results_that_choose_none():
+    card = stored(make("record", key="fid", fields=["kind"]))
+    results = choosers.switched(card)
+    assert results["chosen"] == [] and "name" not in results and results["sort"] == ":title"
+    assert choosers.switched(results) == dict(card, other_view=choosers.own(results))
+
+
+def test_what_the_other_view_keeps_is_read_as_a_row_of_that_view():
+    """Its bounds are those of the view it is of; what is no setting of it goes, and so does one that is no object."""
+    kept = dict(fields=["a", "b", "c", "d", 7], related=dict(RELATED, fields=["x"]), sort="nowhere", descending="yes",
+                lines=10_000, subtitle="not of results", other_view=dict(fields=["nested"]), chosen=[1], key="else")
+    card = stored(dict(make("record", key="fid", fields=["kind"]), other_view=kept))
+    assert card["other_view"] == dict(fields=["a", "b", "c"], related=dict(layer_id="V", layer_name="visits",
+                                                                         fields=[], title="Visits"),
+                                      sort=":title", descending=True, lines=50)
+    assert "other_view" not in stored(dict(make("record", key="fid", fields=["kind"]), other_view=["fields"]))
+    assert "other_view" not in stored(dict(make("pick"), other_view=dict(fields=["a"]))), "of the two views only"
+
+
+def test_a_view_turned_is_no_choice_and_two_views_turned_alike_are_one_widget():
+    from core.modules import twins
+    results = a_list()
+    card = choosers.switched(results)
+    assert choosers.turned(results, card) and choosers.turned(card, results)
+    assert not choosers.turned(results, results) and not choosers.turned(None, card)
+    assert not choosers.turned(results, dict(card, chosen=[8])), "another feature: a choice"
+    assert not choosers.turned(results, dict(card, id="m1.w2")) and not choosers.turned(results, dict(card, key="x"))
+    assert model.shows_only(card, dict(card, other_view={})), "what the other view keeps only shows the row"
+    assert twins.identity(card) == twins.identity(dict(card, other_view=dict(fields=["kind"])))
+    with pytest.raises(choosers.WidgetError):
+        choosers.switched(dict(make("record", key="fid"), field=""))

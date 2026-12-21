@@ -473,6 +473,34 @@ def test_a_list_or_a_card_and_a_figure_or_its_table_are_chosen_under_one_line(mo
     editor.deleteLater()
 
 
+def test_the_form_finds_what_the_other_view_had_when_it_is_turned(monkeypatch):
+    """« List · Card » on the widget keeps beside the row what the view left had of its own (choosers.OTHER_VIEW):
+    the form turned to that view starts from it, not from a new card."""
+    editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    fields_module = importlib.import_module(PKG + ".ui.dialogs.chooser_fields")
+    monkeypatch.setattr(fields_module.links, "between", lambda layers, project=None: [])
+    monkeypatch.setattr(editor_module.store, "layer_of", lambda row, project=None: None)
+    held = {"kind": "results", "layer_id": "Zones", "layer_name": "Zones", "field": "label", "title": "Zones",
+            "key": "label", "fields": [], "sort": ":title", "descending": False, "lines": 9,
+            "other_view": {"fields": ["depth"], "subtitle": '"depth"'}}
+    editor = editor_module.WidgetEditor(held, project=fake_layers(monkeypatch, editor_module))
+    editor.layer.setCurrentIndex(editor.layer.findData("Zones"))
+    assert (editor.kind.currentData(), editor.description()["fields"], editor.description()["lines"]) == (
+        "results", [], 9)
+    editor.variants["results"].button("record").click()
+    described = editor.description()
+    assert (described["kind"], described["fields"], described["subtitle"]) == ("record", ["depth"], '"depth"')
+    editor.deleteLater()
+    card = dict(held, kind="record", fields=["depth"], other_view={"fields": [], "sort": ":title", "descending": True,
+                                                                   "lines": 12})
+    editor = editor_module.WidgetEditor(card, project=fake_layers(monkeypatch, editor_module))
+    editor.layer.setCurrentIndex(editor.layer.findData("Zones"))
+    editor.variants["results"].button("results").click()
+    described = editor.description()
+    assert (described["kind"], described["lines"], described["descending"]) == ("results", 12, True)
+    editor.deleteLater()
+
+
 def test_a_widget_whose_source_is_fixed_shows_neither_the_list_nor_its_segments(monkeypatch):
     editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
     monkeypatch.setattr(editor_module.store, "layer_of", lambda row, project=None: None)

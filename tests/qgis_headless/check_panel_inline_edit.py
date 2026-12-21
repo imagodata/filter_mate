@@ -374,4 +374,61 @@ def s_catalogue():
     yield H['later'](.3)  # the forms go before the layers they read
 
 
-H['STEPS'][:] = [H['s_setup'], H['s_open_plugin'], s_edit_widgets, s_catalogue, H['s_finish']]
+def s_views():
+    """« List · Card » on the widget (asked on 21/12/2026): the results that stand alone in a panel turn into the card
+    of the feature chosen and back as they were, and no filter moves; beside the card of the same choice they offer
+    nothing."""
+    c = H['controller']()
+    pid = H['panel']('One view', [('results', 'bat_gpkg', dict(field='name', fields=['n']), {})])
+    yield H['settled'](1.5)
+    tab, key = c.tab(pid), H['row_of'](pid)['id']
+    results = tab.control(key)
+    require('views: the results of the panel list its features',
+            type(results).__name__ == 'ResultsControl' and bool(results.table.lines), type(results).__name__)
+    words = [results.views.button(name).text() for name in results.views.keys()]
+    require('views: alone in their panel, they offer « List · Card »', results.views.isVisible()
+            and results.views.current() == 'results' and words == [
+                QCoreApplication.translate('Modules', 'List'), QCoreApplication.translate('ReadyDuos', 'Card')],
+            (results.views.isVisible(), words))
+    name = results.table.lines[0][0]
+    results.table.line_clicked.emit(0)
+    yield H['settled'](1.5)
+    chosen = H['row_of'](pid)['chosen']
+    require('views: a line clicked is the feature chosen', len(chosen) == 1 and H['row_of'](pid).get('name') == name,
+            H['row_of'](pid))
+    layers = ('pop_gpkg', 'bat_gpkg', 'mro_gpkg')
+    before, sorted_as = H['subsets'](*layers), {k: H['row_of'](pid)[k] for k in ('sort', 'descending', 'lines')}
+    scroll_to(results.views)
+    QTest.mouseClick(results.views.button('record'), Qt.MouseButton.LeftButton)
+    yield H['settled'](1.5)
+    card, row = tab.control(key), H['row_of'](pid)
+    require('views: « Card » clicked, the card of that feature takes the place of the results',
+            type(card).__name__ == 'RecordControl' and card.isVisible() and card.title.text() == name
+            and (row['kind'], row['chosen'], row.get('name')) == ('record', chosen, name),
+            (type(card).__name__, card.title.text() if hasattr(card, 'title') else '', row))
+    require('views: it shows « Card » pressed, and no filter moved', card.views.isVisible()
+            and card.views.current() == 'record' and H['subsets'](*layers) == before and H['over'](),
+            H['changed'](before, H['subsets'](*layers)))
+    capture('views_card', tab)
+    QTest.mouseClick(card.views.button('results'), Qt.MouseButton.LeftButton)
+    yield H['settled'](1.5)
+    again, row = tab.control(key), H['row_of'](pid)
+    shown = again.table.lines[again.table.current][0] if type(again).__name__ == 'ResultsControl' and (
+        0 <= again.table.current < len(again.table.lines)) else None
+    require('views: « List » clicked, the results come back as they were, on the line of that feature',
+            shown == name and (row['kind'], row['chosen']) == ('results', chosen)
+            and {k: row[k] for k in sorted_as} == sorted_as and H['subsets'](*layers) == before,
+            (type(again).__name__, shown, row))
+    rows, model = H['module']('adapters.modules.rows'), H['module']('core.modules.model')
+    modules = c.modules()
+    beside = rows.create_row(modules, pid, 'record', layer=H['layer']('bat_gpkg').id(), field='name')
+    c.save(model.with_row(modules, pid, beside))
+    yield H['settled'](1.5)
+    require('views: beside the card of the same choice, neither offers to be turned into the other',
+            not tab.control(key).views.isVisible() and not tab.control(beside['id']).views.isVisible(),
+            (tab.control(key).views.isVisible(), tab.control(beside['id']).views.isVisible()))
+    H['remove'](pid)
+    yield H['settled'](1)
+
+
+H['STEPS'][:] = [H['s_setup'], H['s_open_plugin'], s_edit_widgets, s_catalogue, s_views, H['s_finish']]

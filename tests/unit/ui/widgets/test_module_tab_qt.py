@@ -2549,3 +2549,89 @@ def test_the_row_of_a_refusal_is_found_by_its_layer(host):
     name = tab.widgets()[0]["layer_name"]
     assert ctrl._row_about(tab, [name]) == ctrl._row_about(tab, ["Other, " + name]) != ""
     assert ctrl._row_about(tab, []) == ctrl._row_about(tab, ["Other"]) == ""
+
+
+# --- « List · Card » on the widget: the results and the card of a feature are one (21/12/2026) ----------------------
+
+
+def _views_module(*made):
+    """A panel of the results of the layer L (m1.w1), then the rows ``made`` as ``(kind, layer)``."""
+    panel = model.make_module([], "Places")
+    for kind, layer in (("results", "L"), *made):
+        base = dict(id=model.new_row_id(panel), kind=kind, layer_id=layer, layer_name="Places", title="", field="name")
+        more = dict(sort="stars", descending=True, lines=8, chosen=[7], name="Café") if not panel["rows"] else {}
+        panel = model.with_row([panel], "m1", kinds.get(kind).make(base, key="id", fields=["stars"], **more))[0]
+    return panel
+
+
+def _views_tab(panel):
+    widget = tab_module.ModuleTab(panel, types.SimpleNamespace(set_button_icon=Mock()))
+    widget.show()
+    return widget
+
+
+def test_the_results_of_a_panel_turn_into_a_card_and_back_on_the_widget():
+    tab = _views_tab(_views_module())
+    said = []
+    tab.changed.connect(said.append)
+    results = tab.control("m1.w1")
+    assert type(results).__name__ == "ResultsControl" and not results.views.isHidden()
+    results.views.button("record").click()
+    card = tab.control("m1.w1")
+    assert type(card).__name__ == "RecordControl" and card is not results, "another control in its place"
+    assert not card.views.isHidden() and card.views.current() == "record"
+    assert [(row["id"], row["kind"], row["chosen"], row["name"]) for row in said] == [("m1.w1", "record", [7], "Café")]
+    assert tab.widgets()[0]["kind"] == "record" and tab.widgets()[0]["other_view"]["sort"] == "stars"
+    card.views.button("results").click()
+    again = tab.control("m1.w1")
+    assert type(again).__name__ == "ResultsControl" and again is not card
+    assert [(row["kind"], row.get("sort"), row.get("lines"), row["chosen"]) for row in said[1:]] == [
+        ("results", "stars", 8, [7])], "as they were: their order, their lines, the feature chosen"
+    tab.close()
+    tab.deleteLater()
+
+
+def test_the_host_gives_the_view_turned_what_it_shows():
+    """The row is saved by its host, which hands the panel back and reads its layer for the widgets (``show_read``):
+    the panel handed back as it stands keeps the new control, and what is read reaches it."""
+    tab = _views_tab(_views_module())
+    tab.changed.connect(lambda row: tab.set_module(dict(tab._module)))  # as ModulesController saves and syncs
+    tab.control("m1.w1").views.button("record").click()
+    card = tab.control("m1.w1")
+    assert type(card).__name__ == "RecordControl"
+    tab.show_read("m1.w1", "set_unread", "Read by the host")
+    assert card.note.text() == "Read by the host" and tab.control("m1.w1") is card
+    tab.close()
+    tab.deleteLater()
+
+
+def test_a_row_that_could_not_be_saved_as_its_other_view_stays_the_view_it_was():
+    tab = _views_tab(_views_module())
+    before = dict(tab._module)
+    tab.changed.connect(lambda row: tab.set_module(before))  # refused: the host hands back the panel as saved
+    results = tab.control("m1.w1")
+    results.views.button("record").click()
+    assert type(tab.control("m1.w1")).__name__ == "ResultsControl" and tab.widgets()[0]["kind"] == "results"
+    assert tab.control("m1.w1").views.current() == "results"
+    tab.close()
+    tab.deleteLater()
+
+
+@pytest.mark.parametrize("beside, where, offered", [
+    (("record", "L"), "panel", False),  # the card of the same choice stands under the results
+    (("record", "M"), "panel", True),  # the card of another layer
+    (("pick", "L"), "panel", True),  # a list to choose from is no view of that choice
+    (("record", "L"), "mate", False),  # the card of the same choice is in the other panel of the duo
+    (("record", "M"), "mate", True)])
+def test_list_card_is_offered_to_the_only_view_of_a_choice(beside, where, offered):
+    """Beside the card of the same choice, the results turned into a card would make two alike."""
+    panel = _views_module(beside) if where == "panel" else _views_module()
+    tab = tab_module.ModuleTab(model.make_module([], "Empty"), types.SimpleNamespace(set_button_icon=Mock()))
+    if where == "mate":
+        other = _views_module(beside)["rows"][1]
+        tab.mate_rows = lambda: [dict(other, id="m2.w1")]
+    tab.set_module(panel)
+    tab.show()
+    assert tab.control("m1.w1").views.isHidden() is not offered
+    tab.close()
+    tab.deleteLater()

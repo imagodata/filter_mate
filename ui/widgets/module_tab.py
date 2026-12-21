@@ -58,6 +58,12 @@ def _takes(control, row, shown):
     return callable(getattr(control, "take_row", None)) and shown is not None and definition(row) == definition(shown)
 
 
+def _of_another_kind(control, row):
+    """Whether ``control`` was made for a row of another kind than ``row``: it cannot show it."""
+    made_for = getattr(control, "widget", None)
+    return isinstance(made_for, dict) and "kind" in made_for and made_for["kind"] != row.get("kind")
+
+
 def _resized(row, shown):
     """Whether ``row`` is ``shown`` with another height alone (``row_shape``): its control is not built again, it is
     given that height (``ModuleTab._grow``)."""
@@ -97,6 +103,7 @@ class ModuleTab(QWidget):
         self._step_timer.setInterval(STEP_REST)
         self._step_timer.timeout.connect(self._steps_rest)
         self.layer_resolver = None
+        self.mate_rows = None  # the rows of the panel that opens with this one, given by its host; none without it
         self.row_acceptor = None
         # The zones of the panels window (ui/layout/panels_zones.py), while this panel is there or lends it a widget:
         # they show its controls elsewhere, the rows stay here. Told when its rows are built again and when what it
@@ -789,6 +796,32 @@ class ModuleTab(QWidget):
                     self.control(under["id"]).take_row(self._rows[under["id"]])
         self._emit_row(updated)
 
+    def _turned(self, row_id, row):
+        """« List · Card » clicked on the results, or on the card of a feature (``choosers.switched``): the row is
+        saved as its other view, as any change of it, and the control of that view takes the place of this one. The
+        host reads its layer for it right after (``show_read``)."""
+        if row_id not in self._views or row_id not in self._rows:
+            return
+        self._changed(row_id, row)
+        self.set_widgets(self.widgets())  # the row as it stands now: turned, or as before where it could not be saved
+
+    def show_turns(self):
+        """« List · Card » on the results and the cards that are the only view of their choice, as the panels stand
+        now (``_turns``). Its host says it again when another panel changed: a card made beside these results."""
+        for row_id, row in self._rows.items():
+            control = self.control(row_id) if row_id in self._views else None
+            if control is not None and hasattr(control, "set_turns"):
+                control.set_turns(self._turns(row))
+
+    def _turns(self, row):
+        """Whether the widget of ``row`` shows « List · Card »: the only view of its choice in this panel and in the
+        one beside it (``mate_rows``). Beside the card of the same choice, the results turned would make two cards."""
+        if row.get("kind") not in choosers.CARDS:
+            return False
+        beside = self.mate_rows() if callable(self.mate_rows) else ()
+        return not any(other.get("id") != row.get("id") and choosers.same_choice(row, other)
+                       for other in (*self._rows.values(), *beside))
+
     def _row_editing(self, row_id):
         editor = getattr(self, "_layout_editor", None)
         return editor.is_editing(editor.host_of(row_id)) if editor is not None else self._local_editing
@@ -1003,6 +1036,8 @@ class ModuleTab(QWidget):
             if hasattr(control, "asked"):
                 control.asked.connect(lambda chosen, name, key=row_id: self.feature_asked.emit(key, chosen, name))
                 control.sorted.connect(lambda value, key=row_id: self._changed(key, value))
+            if hasattr(control, "turned"):
+                control.turned.connect(lambda value, key=row_id: self._turned(key, value))
             if hasattr(control, "validity_changed"):
                 control.validity_changed.connect(lambda _valid: self.validity_changed.emit())
         button.toggled.connect(lambda on, key=row_id: self._toggled(key, on))
@@ -1056,7 +1091,8 @@ class ModuleTab(QWidget):
         availability = tuple(self.layer_resolver is None or kinds.get(row.get("kind")) is None
                              or self.layer_resolver(row) is not None for row in rows)
         if (order == self._row_order and availability == self._availability
-                and list(rows) == [self._rows.get(row_id) for row_id in order]):
+                and list(rows) == [self._rows.get(row_id) for row_id in order]
+                and not any(_of_another_kind(self.control(row["id"]), row) for row in rows if row["id"] in self._views)):
             return  # Keep layouts intact during metadata refreshes and Qt show/reparent passes.
         others = order != self._row_order
         self._row_order, self._availability = order, availability
@@ -1073,8 +1109,8 @@ class ModuleTab(QWidget):
         dropped = []
         for row_id in self._views:
             incoming, control = wanted.get(row_id), self.control(row_id)
-            if incoming is None:
-                dropped.append(row_id)
+            if incoming is None or _of_another_kind(control, incoming):
+                dropped.append(row_id)  # the results made a card (``_turned``): another control, for the same row
             elif _takes(control, incoming, self._rows.get(row_id)):
                 control.take_row(incoming)
             elif (incoming != self._rows.get(row_id) and incoming != getattr(control, "applied", None)
@@ -1122,6 +1158,7 @@ class ModuleTab(QWidget):
             button.setProperty("fm_keyless", row_id not in keyed)
             button.setVisible(row_id in keyed)
             holder.show()
+        self.show_turns()
         self._aligner._pairs = [(view[0], view[3]) for view in self._views.values()]
         self._aligner._top_spacer()
         self._aligner.reset()
