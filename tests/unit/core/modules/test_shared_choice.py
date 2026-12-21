@@ -172,3 +172,26 @@ def test_the_stage_of_a_later_filter_counts_the_layers_it_filters_as_its_panel_r
     assert "m1.w9" not in alone  # the first one filtered their source: the second reads it as it is
     shared = panel(pick(chosen=[4]), first, second, applied=module["applied"])
     assert "m1.w9" in derived_stages(shared, quoted, repr, {"zones"})
+
+
+def test_reset_takes_back_what_the_panel_shows_not_what_the_row_of_a_reader_holds():
+    """« Reset all » and the cross of a criterion (``shared_choice.neutral``): the list chooses nothing again, and
+    the filter beside it keeps what it chose by itself, which is not what the panel read."""
+    chooser, reader = values(chosen=["a"]), spatial(chosen=[7], mode=MULTIPLE)
+    other = spatial("m1.w8", layer="roads", chosen=[2], mode=MULTIPLE)  # no list on its layer: it chooses by itself
+    module = panel(chooser, reader, other)
+    still = {row["id"]: row for row in shared_choice.neutral(module)["rows"]}
+    assert still["m1.w2"]["chosen"] == ["a", "b", "c"]
+    assert still["m1.w9"] == reader and still["m1.w9"] is not reader
+    assert still["m1.w8"]["chosen"] == []
+    assert reader["chosen"] == [7] and module["rows"][0]["chosen"] == ["a"]  # nothing of the panel is changed
+    off = panel(dict(chooser, on=False), reader)  # a list turned off is read by no filter
+    assert shared_choice.neutral(off)["rows"][1]["chosen"] == []
+    assert shared_choice.neutral(panel())["rows"] == []
+
+
+def test_the_cross_of_a_reader_leaves_what_its_row_chose():
+    from core.modules.criteria import without_choice
+    reader = spatial(chosen=[7], mode=MULTIPLE)
+    assert without_choice(panel(pick(chosen=[4]), reader), "m1.w9") == reader
+    assert without_choice(panel(reader), "m1.w9")["chosen"] == []

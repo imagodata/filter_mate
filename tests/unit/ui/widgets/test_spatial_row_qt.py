@@ -685,8 +685,9 @@ def test_beside_a_list_neither_its_key_nor_its_expression_is_what_it_filters_by(
     display.set_reads(["Types"])
     assert display.error.isHidden()
     waiting = world.build(make_row(targets=[]))
+    assert "key field" in waiting.error.text()
     waiting.set_reads(["Types"])
-    assert waiting.error.text() == "Tick the layers to filter."  # still what it waits for
+    assert waiting.is_valid() and waiting.error.text() == "Tick the layers to filter."  # what it still waits for
 
 
 def test_a_panel_tells_its_spatial_filters_the_lists_of_their_layer(world):
@@ -731,14 +732,127 @@ def test_a_filter_that_reads_a_list_is_said_by_its_title_and_its_cross_turns_it_
     settle()
     row = next(row for row in ctrl.modules()[0]["rows"] if row["id"] == "m1.w9")
     assert row["on"] is False
+    assert row["chosen"] == [3] and row["mode"] == "multiple_selection"  # what it chose by itself is not taken back
     assert "m1.w9" not in {entry.row_id for entry in told.every()["module_m1"]}
     # With every value ticked the list chooses nothing: the filter says nothing, whatever was chosen in its row
-    state.data[0]["rows"] = [dict(row, on=True, chosen=[3]) if row["id"] == "m1.w9"
+    state.data[0]["rows"] = [dict(row, on=True) if row["id"] == "m1.w9"
                              else dict(row, chosen=["a", "b"]) if row["id"] == "m1.w8" else row
                              for row in ctrl.modules()[0]["rows"]]
     ctrl.reload()
     assert {"m1.w8", "m1.w9"}.isdisjoint(entry.row_id for entry in told.every()["module_m1"])
     assert told.chosen(["module_m1"])[("module_m1", "m1.w9")][1] == ""
+
+
+def test_a_view_made_again_beside_a_list_keeps_what_the_row_chose(world):
+    """The view of a filter edited in its form is made again, and told the stage of the last pass: the source as the
+    list left it. Beside the list that stage unchecks nothing of the row (review of 22/12/2026: it was told before
+    the view knew that it reads a list, and the choice of the row was saved empty)."""
+    icons = types.SimpleNamespace(set_button_icon=lambda *args: None)
+    row = make_row(id="m1.w1", chosen=[2, 5])
+    tab = tab_module.ModuleTab(panel_of(values_of(), row), icons)
+    emitted = []
+    tab.changed.connect(emitted.append)
+    control = tab.control("m1.w1")
+    tab.set_stages({"m1.w1": '"id" < 2'})
+    assert control.widget["chosen"] == [2, 5] and emitted == []
+    assert control._clone is None  # no copy of the source is held for a control that is away
+    tab.set_module(panel_of(values_of(), dict(row, title="Renamed")))
+    again = tab.control("m1.w1")
+    assert again is not control and again._reads == ("Types",)
+    assert again.widget["chosen"] == [2, 5] and emitted == [] and again._clone is None
+    tab.set_module(panel_of(dict(row, title="Renamed")))  # the list taken away: the row chooses by itself again
+    alone = tab.control("m1.w1")
+    assert alone.widget["chosen"] == [2, 5] and not alone._slot.isHidden()
+    tab.close()
+    tab.deleteLater()
+
+
+def test_a_filter_edited_beside_a_list_keeps_its_own_choice_in_the_project(world, request):
+    panel = request.getfixturevalue("passes")
+    ctrl, state = panel.ctrl, panel.state
+    world.layers["L"] = FakeLayer("Zones", "L")
+    state.data[0]["rows"] += [values_of("L", "m1.w8", chosen=["a"]),
+                              make_row(id="m1.w9", layer_id="L", title="Around", chosen=[3, 5])]
+    ctrl.reload()
+    ctrl._set_stages("m1", {"m1.w9": '"id" < 2'})  # the source as the list left it before the step of the filter
+    settle()
+    row = next(row for row in ctrl.modules()[0]["rows"] if row["id"] == "m1.w9")
+    ctrl.save(model.replaced_row(ctrl.modules(), dict(row, title="Renamed")))  # as its form does
+    settle()
+    row = next(row for row in ctrl.modules()[0]["rows"] if row["id"] == "m1.w9")
+    assert row["title"] == "Renamed" and row["chosen"] == [3, 5]
+
+
+def test_beside_a_list_the_line_says_that_the_source_is_kept(world):
+    """The layer is filtered by the list, not by this filter (shared_choice.read): the line under the row says what
+    the pass does."""
+    control = world.build(make_row(chosen=[2]))
+    assert "source kept" not in control.summary.full_text()
+    control.set_reads(["Types"])
+    assert control.summary.full_text() == "Intersect · source kept"
+    control.set_reads([])
+    assert control.summary.full_text() == "Intersect"
+
+
+def test_beside_a_list_nothing_typed_in_the_control_that_is_away_is_written(world):
+    typed = "\"name\" = 'x'"
+    control = world.build(make_row("custom_selection", expression=typed))
+    signals = collected(control)
+    control._expression_typed()
+    assert control._timer.isActive()  # an expression waits for its pause
+    control.set_reads(["Types"])
+    assert not control._timer.isActive()
+    control._timer.start()  # whatever the control reports once it let go of its layer
+    control.flush()
+    assert control.widget["expression"] == typed and signals == []
+
+
+def test_a_layer_ticked_in_a_filter_beside_a_list_is_a_choice_when_the_list_holds_one(world, request):
+    """Layers ticked in a filter that chooses nothing are no choice made in the panel: the selection of EXPLORING and
+    the shared bar stay where they are. Beside a list, what the filter chooses is what the list holds, not what was
+    chosen in its row (shared_choice.ticks_only)."""
+    panel = request.getfixturevalue("passes")
+    ctrl, state = panel.ctrl, panel.state
+    world.layers["L"] = FakeLayer("Zones", "L")
+    state.data[0]["rows"] += [values_of("L", "m1.w8"), make_row(id="m1.w9", layer_id="L", title="Around", chosen=[3])]
+    ctrl.reload()
+    taken = []
+    ctrl._take_map, ctrl._take_bar = lambda: taken.append("map"), lambda tab: taken.append("bar")
+
+    def tick(name):
+        row = next(row for row in ctrl.modules()[0]["rows"] if row["id"] == "m1.w9")
+        ctrl._row_changed(ctrl._generation, ctrl.tab("m1"), dict(row, targets=row["targets"] + targets(name)))
+        settle()
+    tick("Rails")
+    assert taken == []  # every value ticked: the list holds no choice, whatever the row chose by itself
+    listed = next(row for row in ctrl.modules()[0]["rows"] if row["id"] == "m1.w8")
+    ctrl.save(model.replaced_row(ctrl.modules(), dict(listed, chosen=["a"])))
+    settle()
+    tick("Paths")
+    assert taken == ["map", "bar"]
+
+
+def test_what_a_filter_beside_a_list_chose_by_itself_is_nothing_to_reset(world, request, monkeypatch):
+    """« Reset all » is offered for a choice the panel shows, and takes back those: not what the row of a filter
+    holds while it reads a list (shared_choice.neutral)."""
+    panel = request.getfixturevalue("passes")
+    ctrl, state = panel.ctrl, panel.state
+    world.layers["L"] = FakeLayer("Zones", "L")
+    own = make_row(id="m1.w9", layer_id="L", title="Around", chosen=[3])
+    state.data[0]["rows"] = [own]
+    ctrl.reload()
+    ctrl.refresh_status()
+    assert ctrl.tab("m1").resettable()  # alone, the features chosen in the row are a choice to take back
+    state.data[0]["rows"] = [values_of("L", "m1.w8"), own]
+    ctrl.reload()
+    ctrl.refresh_status()
+    assert not ctrl.tab("m1").resettable()
+    runner = importlib.import_module(PKG + ".adapters.modules.runner")
+    asked = {}
+    monkeypatch.setattr(runner, "unfilter", lambda module, **more: asked.update(more) or runner.RunReport(
+        applied={}, stages=None, done={}))
+    ctrl.run("m1", "reset")
+    assert next(row for row in asked["rows"] if row["id"] == "m1.w9")["chosen"] == [3]
 
 
 def test_a_panel_starts_a_spatial_filter_by_its_own_name(world):

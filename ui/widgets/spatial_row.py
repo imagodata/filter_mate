@@ -506,6 +506,7 @@ class SpatialRow(QWidget):
             self._slot.setVisible(not titles)
         if was != bool(titles):
             self._timer.stop()  # an expression typed for a control that goes is not read
+            self._show_summary()
             self.refill()
 
     def flush(self):
@@ -525,7 +526,9 @@ class SpatialRow(QWidget):
     def _show_summary(self):
         # Without the layers to filter: the list above the line says them, ticked. But those it cannot offer, which
         # the pass filters all the same until the row is written again (review of 20/12/2026: they were said nowhere)
-        self.summary.set_full_text(summary_text(self.widget, targets=self._unlisted(self._offered)))
+        # Beside a list the layer is filtered by the list, not by this filter (``shared_choice.read``): « source kept »
+        row = dict(self.widget, filter_source=False) if self._reads else self.widget
+        self.summary.set_full_text(summary_text(row, targets=self._unlisted(self._offered)))
 
     def _unlisted(self, offered=None, own_layer=False):
         """The targets of the row whose layer is in the project and is none the list offers (a table without
@@ -877,7 +880,14 @@ class SpatialRow(QWidget):
         self._typed = False
         self._check_targets()
         if self._reads:
-            self._detach()  # nothing is listed in a control that is away
+            # Nothing is listed in a control that is away. What it reports when it lets go of its layer is no gesture
+            # of the user, and the copy of the stage goes: it would hold its provider open for nothing.
+            was, self._loading = self._loading, True
+            try:
+                self._detach()
+            finally:
+                self._loading = was
+            self._drop_clone(self._take_clone())
             return
         layer = self._read_layer()
         mode = self.widget.get("mode")
@@ -1054,6 +1064,8 @@ class SpatialRow(QWidget):
 
     def _commit(self):
         """What waited for its pause: the expression typed, or the feature stepped to."""
+        if self._reads:
+            return  # its control is away: nothing of it is the choice of the row
         if self.widget.get("mode") == CUSTOM:
             self._commit_expression()
         elif self.widget.get("chosen") != self.applied.get("chosen"):

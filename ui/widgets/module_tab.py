@@ -825,12 +825,14 @@ class ModuleTab(QWidget):
     def show_reads(self):
         """Each spatial filter starts from what the lists of its layer choose, those the panel holds and that are on
         (``shared_choice.lists``), and shows no selector of its own beside them."""
-        rows = list(self._rows.values())
-        for row_id, row in self._rows.items():
-            control = self.control(row_id) if row_id in self._views else None
-            if control is not None and hasattr(control, "set_reads"):
-                control.set_reads([other.get("title") or other.get("field") or ""
-                                   for other in shared_choice.lists(row, rows)])
+        for row_id in self._rows:
+            self._show_reads(row_id)
+
+    def _show_reads(self, row_id):
+        control = self.control(row_id) if row_id in self._views else None
+        if control is not None and hasattr(control, "set_reads"):
+            control.set_reads([other.get("title") or other.get("field") or ""
+                               for other in shared_choice.lists(self._rows[row_id], list(self._rows.values()))])
 
     def _turns(self, row, beside=()):
         """Whether the widget of ``row`` shows « List · Card »: the only view of its choice in this panel and in the
@@ -1150,6 +1152,9 @@ class ModuleTab(QWidget):
             row_id = row["id"]
             if row_id not in self._views:
                 self._views[row_id] = self._make_view(row)
+                # Before its stage: beside a list, a stage unchecks nothing of what the row chose by itself (review
+                # of 22/12/2026: a filter edited in its form lost its own choice, saved empty)
+                self._show_reads(row_id)
                 self._stage_row(row_id)
                 self._step_icons(self._views[row_id][1])
             button, control, error, holder = self._views[row_id]

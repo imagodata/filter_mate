@@ -598,6 +598,27 @@ def test_a_pass_that_changed_the_layers_zooms_to_the_choice_of_the_last_spatial_
     assert [row["id"] for row in zooms] == ["m1.w3"] and zooms[0]["chosen"] == [2]
 
 
+def test_the_zoom_after_a_pass_goes_to_what_the_list_chose_in_the_quotes_of_qgis(listed, request, zooms, monkeypatch):
+    """A filter that reads the list of its layer chooses by an expression (core/modules/shared_choice.py): the map
+    goes to the features it selects, so its values are quoted as QGIS reads them, not as a field name."""
+    panel = request.getfixturevalue("passes")
+    ctrl, _control = spatial_panel(listed, panel, zoom=True)
+    widgets = importlib.import_module(PKG + ".adapters.agent.agent_widgets")
+    monkeypatch.setattr(widgets, "quote_field", lambda name: f'"{name}"')
+    monkeypatch.setattr(widgets, "quote_value", lambda value: f"'{value}'")
+    panel.state.data[0]["rows"].append(dict(
+        id="m1.w4", kind="values", layer_id="L", layer_name="Zones", title="Types", field="type", on=True,
+        icon="filter.png", show_title=False, values=["a", "b"], chosen=["a"]))
+    ctrl.reload()
+    settle()
+    ctrl._slow_targets = lambda module: []
+    ctrl.run("m1", "filter", confirmed=True)
+    panel.made[0].finish(applied=APPLIED, done={"L": "Zones"})
+    (row,) = zooms
+    assert row["id"] == "m1.w3" and row["mode"] == "custom_selection" and row["chosen"] == []
+    assert row["expression"] == "\"type\" IN ('a')"
+
+
 def test_no_zoom_without_the_option_without_a_change_or_without_a_spatial_filter(listed, request, zooms, monkeypatch):
     panel = request.getfixturevalue("passes")
     ctrl, control = spatial_panel(listed, panel)

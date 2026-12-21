@@ -738,7 +738,8 @@ class PanelCriteria:
             return
         if row.get("kind") == SPATIAL and (row.get("mode") == CUSTOM or lists(row, module["rows"])):
             # Its expression is kept, as what defines it; so is the choice of the list it reads, which is the
-            # list's own to clear: its button turns it on again
+            # list's own to clear, and what the row chose by itself (``shared_choice.neutral``): its button turns it
+            # on again
             row["on"] = False
         if row.get("kind") == "chart":
             control = tab.control(row_id)

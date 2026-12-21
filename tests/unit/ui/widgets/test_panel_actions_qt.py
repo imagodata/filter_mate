@@ -627,6 +627,27 @@ def test_what_is_selected_on_the_map_is_not_written_in_a_filter_that_reads_a_lis
     assert start(dict(listed, layer_id="M"), spatial) == ("m1", spatial)
 
 
+def test_in_a_duo_what_is_selected_on_the_map_is_kept_where_a_filter_reads_it(world):
+    """A filter that reads the list of its layer reads what was chosen on the map too, in its own panel only: the
+    choice is kept there, not in the upper panel where it goes otherwise (review of 22/12/2026: with the list and its
+    filter in the lower panel, what was selected on the map no longer reached the filter)."""
+    spatial = dict(id="m2.w8", kind="spatial", on=True, layer_id="L", mode="multiple_selection", key="id", chosen=[])
+    listed = dict(id="m2.w9", kind="values", on=True, layer_id="L", field="type")
+    seen = dict(id="m1.w1", kind="results", on=True, layer_id="L", field="name")
+    kept_above = dict(id="m1.w7", kind="map_choice", on=True, layer_id="L", field="id", chosen=[1])
+
+    def chooser(lower, upper=(seen,), hidden=()):
+        tabs = [types.SimpleNamespace(widgets=lambda rows=rows: list(rows), module_id=lambda name=name: name,
+                                      choices=lambda rows=rows, more=more: list(rows) + list(more))
+                for name, rows, more in (("m1", upper, hidden), ("m2", lower, ()))]
+        actions = types.SimpleNamespace(_tabs=lambda name: tabs, _upper=lambda name: "m1")
+        return world.module.PanelActions._chooser(actions, "m2", world.layer)
+    assert chooser([listed, spatial]) == "m2"
+    assert chooser([spatial]) == "m1"  # no list: the filter takes the selection in its row, or the upper panel does
+    assert chooser([dict(listed, layer_id="M"), spatial]) == "m1"
+    assert chooser([listed, spatial], hidden=[kept_above]) == "m1"  # never two in a duo: the one that is there
+
+
 def test_its_criterion_is_taken_back_by_its_cross(world):
     world.actions.choose("m1", world.layer)
     told = importlib.import_module(PKG + ".ui.controllers.panel_criteria").PanelCriteria(world.ctrl)

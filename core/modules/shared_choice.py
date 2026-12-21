@@ -100,6 +100,20 @@ def as_read(rows: Optional[Sequence[Dict[str, Any]]], quote_field: Quote = json.
             for row in rows]
 
 
+def neutral(module: Dict[str, Any]) -> Dict[str, Any]:
+    """``model.neutral(module)``, whose spatial filters beside a list keep what they chose by themselves.
+
+    That choice is not what the panel reads: neither « Reset all » nor the cross of a criterion takes it back, and
+    it leaves nothing to reset. It is the choice of the row again once no list is there.
+    """
+    from . import model  # model reads the kinds this module reads too: imported when asked
+    rows = module.get("rows") or ()
+    own = {row.get("id"): row for row in rows if isinstance(row, dict) and lists(row, rows)}
+    result = model.neutral(module)
+    result["rows"] = [model._copy(own[row["id"]]) if row.get("id") in own else row for row in result["rows"]]
+    return result
+
+
 def ticks_only(old: Dict[str, Any], new: Dict[str, Any], rows: Optional[Sequence[Dict[str, Any]]]) -> bool:
     """``spatial.ticks_only`` for a row of the panel of ``rows``: layers ticked in a filter that reads a list are a
     choice made in the panel as soon as the list holds one, since the filter then acts."""

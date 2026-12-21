@@ -2136,7 +2136,7 @@ class ModulesController(QObject):
             tab.footer.set_elsewhere(elsewhere)
             # « Reset all » while there is something to take back: a filter on the layers, or a choice of a row that
             # is on (a row turned off chooses nothing)
-            rest = model.neutral(picked)["rows"]
+            rest = shared_choice.neutral(picked)["rows"]  # not what a filter beside a list chose by itself
             tab.set_resettable(bool(module.get("applied")) or any(
                 row.get("on", True) and row != still for row, still in zip(picked["rows"], rest)))
         self._say_criteria()
@@ -2229,7 +2229,7 @@ class ModulesController(QObject):
             self._set_busy()
             if command == "reset":
                 self._slow.pop(module_id, None)
-                result = runner.unfilter(module, rows=model.neutral(module)["rows"], picks=tab.picks(),
+                result = runner.unfilter(module, rows=shared_choice.neutral(module)["rows"], picks=tab.picks(),
                                          said=f"{module['title']}: {_tr('Reset all')}", released=released)
             else:
                 result = (runner.unfilter(module, only=only, whole=whole, said=self._said_unfilter(module, only),

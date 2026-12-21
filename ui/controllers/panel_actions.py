@@ -1551,10 +1551,17 @@ class PanelActions(QObject):
 
     def _chooser(self, module_id: str, layer: QgsVectorLayer) -> str:
         """The panel of the duo of ``module_id`` that holds the choice on the map of ``layer``: the one that has one,
-        else the upper one (``_upper``), where the tools of the margin make theirs (``_kept``) wherever it stands:
-        never two in a duo."""
-        for tab in self._tabs(module_id):
+        else the one where a spatial filter reads the list of that layer (``shared_choice``: it reads this choice
+        with the list, in its own panel only), else the upper one (``_upper``), where the tools of the margin make
+        theirs (``_kept``) wherever it stands: never two in a duo."""
+        from ...core.modules.shared_choice import lists
+        tabs = self._tabs(module_id)
+        for tab in tabs:
             if any(row.get("kind") == MAP_CHOICE and row.get("layer_id") == layer.id() for row in tab.choices()):
+                return tab.module_id()
+        for tab in tabs:
+            rows = tab.widgets()
+            if any(row.get("layer_id") == layer.id() and lists(row, rows) for row in rows):
                 return tab.module_id()
         return self._upper(module_id)
 
