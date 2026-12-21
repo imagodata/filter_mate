@@ -3893,7 +3893,8 @@ class AgentChatController(QObject):
         # Measured on the form of the schemas the providers send (lot 2, core/agent/tool_schema.py).
         # The tools a skill or use_tools offers later are taken off it by the session (``shrinks_with_tools``).
         kind = PRESETS[values.preset][0]
-        limits = AgentLimits(max_history_chars=history_budget(kind, len(prompt) + tools_weight(tools)),
+        from ...core.agent.served import length as served_length
+        limits = AgentLimits(max_history_chars=history_budget(kind, served_length(prompt) + tools_weight(tools)),
                              shrinks_with_tools=kind == "ollama")
         if getattr(values, 'optimized_haiku', False):
             from ...core.agent.haiku_optimization import MAX_HISTORY_CHARS
@@ -3957,9 +3958,10 @@ class AgentChatController(QObject):
             from ...core.agent import preoffer
             from ...core.agent import skills as skill_registry
             from ...core.agent.session import tool_weight
+            from ...core.agent.served import length as served_length
             values = load_settings()
             facts = self._preoffer_facts(values, posture)
-            joinable = {name: len(skill.body) for name, skill in skill_registry.all_skills().items()
+            joinable = {name: served_length(skill.body) for name, skill in skill_registry.all_skills().items()
                         if skill.trust == "builtin" and "chat" in skill.audience
                         and set(skill.requires) <= set(self._by_name)} if not self._skill_needs_a_question() else {}
             loaded = set(skill_registry.loaded_skills(engine.session.messages))

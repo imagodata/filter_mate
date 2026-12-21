@@ -89,7 +89,7 @@ def test_cloud_wire_contains_only_personal_access_and_no_provider_or_refresh_key
     provider = create_provider(ProviderConfig('filtermate_cloud', 'claude-haiku-5-5',
         api_key='personal-access', base_url=DEFAULT_URL, haiku_optimized=True))
     request = provider.build_request('Specialized prompt', [], [])
-    assert request.url == DEFAULT_URL + '/v1/messages'
+    assert request.url == DEFAULT_URL + '/v1/agent/messages'  # the service composes FilterMate's agent there
     assert request.headers['Authorization'] == 'Bearer personal-access'
     assert 'x-api-key' not in {name.lower() for name in request.headers}
     assert 'personal' not in request.body.decode()
