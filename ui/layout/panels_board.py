@@ -4,8 +4,9 @@
 * One page for the window, that scrolls down: the tiles of all its panels on it, where the rules of the grid put
   them (core/modules/window_grid.py). With nothing set: the map at the top right when the user shows it, then panel
   after panel, in the order of the blocks, its head and its widgets in the order the zones gave them (the figures,
-  what chooses, what shows), each of the size of its kind. A project that kept zones opens with the order and the
-  sizes set there. A narrow window shows six columns, a very narrow one a single column, in the same order.
+  what chooses, what shows), each as wide as its kind and as high as what it holds needs. A project that kept
+  zones opens with the order and the sizes set there. A narrow window shows six columns, a very narrow one a single
+  column, in the same order.
 * A panel has a head on the page: its name, the pencil that edits its layout, its "⋯" and its way back to the dock;
   under them the band of its block (the criteria of its duo, as over the splitter of the dock), in the head of the
   lower panel of a duo, the one that filters. A panel with no widget yet offers one there.
@@ -15,9 +16,11 @@
   its panels, when the panel leaves the window or the plugin unloads. A row built again (another kind, its settings
   changed) has a new control: the one lent goes, the new one is lent. The same widgets as in the dock, never a copy.
   The band of a block and the map of the window are lent the same way, and go back the same way.
-* A tile has the size of its cells, whatever it holds: what is higher than it scrolls in it, what is lower leaves
-  the room under it (a chart, a range take it: RowControl.offer_height). A tile with nothing to show keeps its place
-  and says why. Folded by the user, it is as high as its name.
+* A tile has the size of its cells. With nothing set it takes the rows what it holds needs (``Board.sizes``): a
+  figure whole, a drop-down list one line, a list its lines; a pie, a histogram, the results take the rows of their
+  kind and draw in them (RowControl.offer_height). When what it holds asks for another height, the page is laid out
+  again. What is higher than its tile scrolls in it (a long record, a height the user set in zones). A tile with
+  nothing to show stays, and says why. Folded by the user, it is as high as its name.
 * What the margin button of a row did is in the "⋯" of its tile, and in its right click: use the row or not, fold
   what only shows; the commands of the panel, and the menu of its chip.
 * Nothing is moved nor sized by the user here yet: the page is laid out by itself, or as the project kept it
@@ -40,14 +43,19 @@ try:
 except ImportError:  # Qt 5: QAction is in QtWidgets
     from qgis.PyQt.QtWidgets import QAction
 
+from ...core.modules import row_shape
 from ...core.modules import window_grid as grid
 from ...core.modules.panels_window import FIGURES, GAP, MAP, RAIL, use_grid, zone_of
+from ..widgets.scroll_cues import ScrollCues
 from .panels_banner import Banner, _alive, _module_id, _tr
 
 logger = logging.getLogger("FilterMate")
 FIGURE_SCALE = 1.5  # a figure in its tile, larger than in the dock
 PAGE_MARGIN = 8  # around the tiles of the page
 FOLDED_ROWS = 2  # a tile folded by the user: as high as its name
+# What draws in the rows of its kind with nothing set, beside what grows (core/modules/row_shape.py): the lines of the
+# results come and go with each filter, and the tiles under them would go up and down with them.
+STEADY = ("results",)
 
 
 def _title(row: Dict[str, Any]) -> str:
@@ -103,8 +111,14 @@ class _Lent:
         self.owner, self.row_id, self.member, self.kind, self.frame = owner, row_id, member, kind, frame
         self.index = self.holder.layout().indexOf(self.control)  # its place in its group, after the heading
         self.font: Optional[Tuple[QFont, bool]] = None  # a figure: its font before it was made larger
-        self.natural = 0  # the height its control needs, nothing offered
+        self.natural = 0  # the height what the tile holds needs, nothing offered
+        self.bare = 0  # of it, the height its control asks for, nothing offered
+        self.grows = False  # it draws in the rows of its kind, and takes the height its tile offers
         self.folded = False  # folded by the user in its row: as high as its name
+
+    def asked(self) -> int:
+        """The height the control asks for as it is now: with what it took of the height its tile offered."""
+        return 0 if self.control.isHidden() else self.control.sizeHint().height()
 
     def current(self) -> bool:
         """The row still has this control, in a group that is still there: else it was built again, or went."""
@@ -123,6 +137,7 @@ class _Tile(QFrame):
         self.figure = zone_of(kind) == FIGURES
         self.setObjectName("frame_panels_window_figure" if self.figure else "frame_panels_window_tile")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)  # the keys of its panel act from the tile clicked last
         self.board, self.row_id, self.kind = board, row_id, kind
         column = QVBoxLayout(self)
         column.setContentsMargins(*((12, 8, 8, 10) if self.figure else (10, 6, 6, 10)))
@@ -159,11 +174,21 @@ class _Tile(QFrame):
         self.title.set_name(text)
         self.title.setVisible(bool(text) and shown)
 
+    def edges(self) -> int:
+        """The height of the tile around what it holds: its name, its margins."""
+        margins = self.layout().contentsMargins()
+        return (margins.top() + margins.bottom() + self.head.sizeHint().height() + self.layout().spacing()
+                + 2 * self.frameWidth())
+
     def room(self, high: int) -> int:
         """The height a tile ``high`` leaves what it holds: under its name, inside its margins."""
-        margins = self.layout().contentsMargins()
-        return max(0, high - margins.top() - margins.bottom() - self.head.sizeHint().height()
-                   - self.layout().spacing() - 2 * self.frameWidth())
+        return max(0, high - self.edges())
+
+    def need(self) -> int:
+        """The height what it holds needs at the width it has (a text on several lines), nothing offered to it."""
+        wide = self.inside.width()
+        high = self.body.heightForWidth(wide) if self.body.hasHeightForWidth() and self.isVisible() and wide > 0 else -1
+        return max(0, high if high >= 0 else self.body.sizeHint().height())
 
 
 class _PanelHead(QFrame):
@@ -213,7 +238,10 @@ class _PanelHead(QFrame):
 
     def need(self) -> int:
         """The height it needs at its width: its line, and what is under it (the chips of a band fit its width)."""
-        high = self.heightForWidth(self.width()) if self.hasHeightForWidth() and self.width() > 0 else -1
+        wide = self.width()
+        if not self.testAttribute(Qt.WidgetAttribute.WA_Resized) and self.parentWidget() is not None:
+            wide = self.parentWidget().width()  # never placed yet: the page, where it takes the row that is free
+        high = self.heightForWidth(wide) if self.hasHeightForWidth() and wide > 0 else -1
         return high if high >= 0 else self.sizeHint().height()
 
 
@@ -230,6 +258,11 @@ class _Surface(QWidget):
         super().resizeEvent(event)
         if event.size().width() != event.oldSize().width():
             self.board.place()  # another width: other columns, the same cells
+
+    def jump_rows(self) -> List[Tuple[str, QWidget]]:
+        """What the menu of the scroll bar of the page goes to (ui/widgets/scroll_cues.py): its tiles, as it is
+        read."""
+        return self.board.jump_rows()
 
 
 class Board(Banner):
@@ -257,10 +290,13 @@ class Board(Banner):
         self.area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.surface = _Surface(self)
         self.area.setWidget(self.surface)
-        self._refit = QTimer(self)  # a head needs another height (its band shows a line more), or has another width
+        self.cues = ScrollCues.attach(self.area)  # a shade says the page goes on below, above
+        # A head needs another height (its band shows a line more), a tile too (its list has other lines), or they
+        # have another width
+        self._refit = QTimer(self)
         self._refit.setSingleShot(True)
         self._refit.setInterval(0)
-        self._refit.timeout.connect(self._fit_heads)
+        self._refit.timeout.connect(self._fit_page)
 
     # --- what it reaches ---------------------------------------------------------------
 
@@ -279,6 +315,13 @@ class Board(Banner):
             try:
                 if widget is lent.frame or lent.frame.isAncestorOf(widget):
                     return lent.owner if _alive(lent.owner) else None
+            except RuntimeError:
+                continue
+        for key, head in self._heads.items():  # its pencil, the chips of its band: the head of one panel
+            try:
+                if widget is head or head.isAncestorOf(widget):
+                    tab = self.window.page(key)
+                    return tab if tab is not None and _alive(tab) else None
             except RuntimeError:
                 continue
         return None
@@ -307,7 +350,7 @@ class Board(Banner):
             for card in tab.cards.cards():
                 owners[card] = [(tab, row_id) for row_id in tab.cards.rows_of(card)]
         plan = []
-        for key in self.window.members:
+        for key in self.window.panel_order():
             values = getattr(self.window.page(key), "_values", None)
             if values is None:
                 return None
@@ -377,8 +420,8 @@ class Board(Banner):
         self.shown()
 
     def _leave(self) -> None:
+        self.window.show_board(False)  # first: the blocks are fitted to the width their area has when it shows
         self.release_all()
-        self.window.show_board(False)
         self.window.place_map()
         self.window.fit_soon()
 
@@ -386,7 +429,10 @@ class Board(Banner):
         """Every control back in its row, every band in its block, the map among the blocks: the window shows its
         columns again."""
         self.active = False
-        self._refit.stop()
+        try:
+            self._refit.stop()
+        except RuntimeError:  # the board went with the main window: what it lent goes back all the same
+            pass
         self._give_back(list(self._lent.values()))
         for key in list(self._heads):
             self._drop_head(key)
@@ -460,6 +506,7 @@ class Board(Banner):
         if self.active:
             self._restyle()
             self._hosts_shown()
+            self._refit.start()  # what the tiles need, drawn by the sheet and at the width they have
 
     def _restyle(self) -> None:
         """The scroll areas of the page and of its tiles drawn by the style sheet of the window. Under Qt 5, the sheet
@@ -475,8 +522,8 @@ class Board(Banner):
                     widget.updateGeometry()
 
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
-        if event.type() == QEvent.Type.LayoutRequest and self.active and isinstance(watched, _PanelHead):
-            self._refit.start()  # what it holds needs another height (a band shows its line, a chip more)
+        if event.type() == QEvent.Type.LayoutRequest and self.active:  # of a head, of what a tile holds
+            self._refit.start()  # it needs another height (a band shows its line, a list has other lines)
         return False
 
     # --- lent and given back -------------------------------------------------------------
@@ -540,6 +587,7 @@ class Board(Banner):
         lent.error.setVisible(not hidden[1])
         if frame.figure:
             self._enlarge(lent)
+        frame.inside.installEventFilter(self)  # what it holds asks for another height: the rows of its tile
         self._lent[row_id] = lent
         return True
 
@@ -617,13 +665,14 @@ class Board(Banner):
         on the page."""
         hosts = self.window.band_hosts()
         for key, head in self._heads.items():
+            if head.lender is not hosts.get(key):
+                self._band_home(head)  # first: a duo made, its band goes from the head of one panel to another
+        for key, head in self._heads.items():
             block = hosts.get(key)
-            if head.lender is not block:
-                self._band_home(head)
-                if block is not None and _alive(block.band):
-                    head.band, head.lender = block.band, block
-                    head.band_slot.addWidget(block.band)
-                    block.band.show()
+            if head.lender is not block and block is not None and _alive(block.band):
+                head.band, head.lender = block.band, block
+                head.band_slot.addWidget(block.band)
+                block.band.show()
             column = self.window.column(key)
             if column is not None:
                 column.seat_pencil(head.tools)
@@ -638,6 +687,7 @@ class Board(Banner):
         head.band_slot.removeWidget(band)
         if block is not None and _alive(block) and self.window.holds_block(block):
             block.band_slot.layout().addWidget(band)
+            band.show()  # taken from a head that was hidden: Qt keeps it hidden under its new parent
         else:
             self._drop(band)
 
@@ -651,12 +701,14 @@ class Board(Banner):
             lent.frame.set_title(_title(row), zone_of(lent.kind) != RAIL or bool(row.get("show_title", True)))
             lent.frame.setEnabled(lent.owner.values.isEnabled())  # busy: as its group in the column
             lent.folded = bool(getattr(lent.holder, "isCollapsed", lambda: False)())
-            lent.frame.setProperty("collapsed", lent.folded)  # its error line stays folded with it (set_error)
+            # Its error line stays folded with it: ModuleTab.set_error reads the parent of the line, the tile's body
+            lent.frame.inside.setProperty("collapsed", lent.folded)
+            lent.grows = row_shape.grows(row) or lent.kind in STEADY
             offer = getattr(lent.control, "offer_height", None)
             if callable(offer):
                 offer(0)
                 lent.control.updateGeometry()
-            lent.natural = lent.control.sizeHint().height()
+            lent.natural, lent.bare = lent.frame.need(), lent.asked()
         shown = {key: bool(rows) for key, rows in self._panels}
         for key, head in self._heads.items():
             head.title.set_name(self.window.title_of(key))
@@ -667,9 +719,46 @@ class Board(Banner):
         least = grid.least_of(grid.HEAD)[1]
         return {key: max(least, math.ceil((head.need() + GAP) / grid.ROW)) for key, head in self._heads.items()}
 
-    def _fit_heads(self) -> None:
-        if self.active and not self._syncing and self._measured() != self._head_rows:
+    def _fit_page(self) -> None:
+        """The page laid out again when a head or a tile needs another height than the one it was laid out for: a
+        list has other lines, a line says an error under a chart. What takes the height its tile offers asks for
+        that height too: of it, what its control needed with nothing offered is the one measured when the page
+        followed its panels (``sync``), and what is around the control is measured now."""
+        if not self.active or self._syncing:
+            return
+        changed = self._measured() != self._head_rows
+        for lent in self._lent.values():
+            if lent.folded or not _alive(lent.frame):
+                continue
+            need = lent.frame.need()
+            if lent.grows:
+                need = max(0, lent.bare + need - lent.asked())
+            if need != lent.natural:
+                lent.natural, changed = need, True
+        if changed:
             self.lay_out()
+
+    def sizes(self) -> Dict[str, grid.Size]:
+        """The columns and the rows of each tile and of each head on a page with nothing set: a tile as wide as its
+        kind and as high as what it holds needs (``grid.fitted_rows``), of the size the user gave it in zones when
+        they did, as high as its name when it is folded; a head as high as what it holds."""
+        adjustments = self.window.adjustments
+        kinds = {row: kind for _key, rows in self._panels for row, kind in rows if row in self._lent}
+        sizes = grid.zone_sizes(adjustments, kinds)
+        tiles = adjustments.get("tiles")
+        set_high = {name for name, kept in (tiles.items() if isinstance(tiles, dict) else ())
+                    if isinstance(kept, dict) and kept.get("height")}
+        for row, kind in kinds.items():
+            lent = self._lent[row]
+            wide, high = sizes.get(row) or grid.size_of(kind)
+            if lent.folded:
+                high = FOLDED_ROWS
+            elif row not in set_high:
+                high = grid.fitted_rows(kind, lent.frame.edges() + lent.natural, lent.grows, not lent.frame.figure)
+            sizes[row] = (wide, high)
+        for key, rows in self._head_rows.items():
+            sizes[grid.head_of(key)] = (grid.least_of(grid.HEAD)[0], rows)
+        return sizes
 
     def lay_out(self) -> None:
         """The cells of every tile: as the project kept them, or laid out by themselves; then each where they say."""
@@ -677,15 +766,8 @@ class Board(Banner):
             return
         window = self.window
         panels = [(key, [(row, kind) for row, kind in rows if row in self._lent]) for key, rows in self._panels]
-        kinds = {row: kind for _key, rows in panels for row, kind in rows}
-        sizes = grid.zone_sizes(window.adjustments, kinds)
-        for row, lent in self._lent.items():
-            if lent.folded and row in kinds:
-                sizes[row] = ((sizes.get(row) or grid.size_of(kinds[row]))[0], FOLDED_ROWS)
         self._head_rows = self._measured()
-        for key, rows in self._head_rows.items():
-            sizes[grid.head_of(key)] = (grid.least_of(grid.HEAD)[0], rows)
-        page = grid.arranged(panels, window.map_on_page(), window.adjustments.get("order", ()), sizes)
+        page = grid.arranged(panels, window.map_on_page(), window.adjustments.get("order", ()), self.sizes())
         if window.grid_items:
             folded = {row for row, lent in self._lent.items() if lent.folded}
             page = self._kept(window.grid_items, page, panels, self._head_rows, folded)
@@ -696,15 +778,21 @@ class Board(Banner):
     def _kept(kept: grid.Items, automatic: grid.Items, panels: List[Tuple[str, List[Tuple[str, Optional[str]]]]],
               head_rows: Dict[str, int], folded: Set[str]) -> grid.Items:
         """The page the project kept, with the tiles of now: those it no longer has are left out, a new one goes
-        after those of its panel; a head takes the rows it needs, a folded tile those of its name."""
+        after those of its panel; the map shown since at the top right, what it covers under it; a head takes the
+        rows it needs, a folded tile those of its name."""
         page = grid.pruned(kept, automatic)
         for key, rows in panels:
             mates = [grid.head_of(key)] + [row for row, _kind in rows]
             for name in mates:
                 if name not in page:
                     page = grid.added(page, name, automatic[name][2:], [mate for mate in mates if mate in page])
-        if MAP in automatic and MAP not in page:
-            page = grid.added(page, MAP, automatic[MAP][2:])
+        if MAP in automatic and MAP not in page:  # shown since: at the top right, as on a page with nothing set
+            wide, high = automatic[MAP][2:]
+            left = grid.COLUMNS - wide
+            for name, (x, y, across, rows) in list(page.items()):
+                if grid.panel_of(name) and x < left < x + across and y < high:
+                    page[name] = (x, y, left - x, rows)  # a head beside it: as wide as its row is free
+            page = grid.settled({**page, MAP: (left, 0, wide, high)}, MAP, grid.COLUMNS, grid.KEPT)
         for name in list(page):
             _x, _y, wide, high = page[name]
             rows = head_rows.get(grid.panel_of(name), high) if grid.panel_of(name) else (
@@ -721,7 +809,9 @@ class Board(Banner):
         self._placing = True
         try:
             width = max(1, self.surface.width() - 2 * PAGE_MARGIN)
-            columns = grid.columns_for(width)
+            # By the width of the area, its scroll bar in it or not: a page higher in twelve columns than in six
+            # would show its bar, lose its twelve columns with the width the bar takes, then its bar, and so on
+            columns = grid.columns_for(max(width, self.area.width() - 2 * PAGE_MARGIN))
             cells = grid.shown(self._cells, columns)
             window_map = getattr(self.window, "window_map", None)
             for name, cell in cells.items():
@@ -744,13 +834,23 @@ class Board(Banner):
             self._placing = False
         self._refit.start()  # the heads at the width they have now
 
+    def jump_rows(self) -> List[Tuple[str, QWidget]]:
+        """``[(name, tile)]``: the tiles of the page as it is read, as the window shows it now."""
+        out = []
+        for name in grid.reading(self.shown_cells):
+            lent = self._lent.get(name)
+            if lent is not None and _alive(lent.frame):
+                out.append((lent.frame.title.full(), lent.frame))
+        return out
+
     @staticmethod
     def _offer(lent: _Lent, high: int) -> None:
-        """The room a tile ``high`` leaves under what its control needs, offered to it: a taller chart, a taller
-        histogram. A control that takes none stays as in the dock, the room under it."""
+        """The room a tile ``high`` leaves under what its control needs, offered to what draws larger in it: a
+        taller pie, a taller histogram. Nothing is offered to a tile as high as what it holds: what it took would be
+        measured as what it needs, and the tile would take a row more each time."""
         offer = getattr(lent.control, "offer_height", None)
         if callable(offer):
-            offer(0 if lent.folded else max(0, lent.frame.room(high) - lent.natural))
+            offer(max(0, lent.frame.room(high) - lent.natural) if lent.grows and not lent.folded else 0)
 
     def retitle(self) -> None:
         if self.active:

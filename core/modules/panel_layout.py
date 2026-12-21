@@ -81,8 +81,8 @@ def _pixels(value: Any) -> Optional[int]:
 def _window(value: Any, in_panels: set) -> Optional[dict]:
     """The panels window (core/modules/panels_window.py): the panels it holds in their order, not one that is in a
     panel of QGIS too; the width of each column (none when they cannot be told apart); where it stands, maximized or
-    full screen; in columns or on its page (the grid), and the tiles of that page; its map shown or not, and its width. None when there is nothing of it to
-    read."""
+    full screen; in columns or on its page (the grid), and the tiles of that page; its map shown or not, and its
+    width. None when there is nothing of it to read."""
     if not isinstance(value, dict):
         return None
     raw = value.get("members")

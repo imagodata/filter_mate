@@ -627,7 +627,7 @@ def test_undo_hands_the_rows_of_before_the_first_step_only_when_it_undid_that_st
 
 
 def test_one_question_on_large_targets_at_a_time_and_it_is_known_while_it_is_open(passes, monkeypatch):
-    """The Filter of the panels window waits while it is open (ui/layout/panels_zones.py, Zones._running): a second
+    """The Filter of the panels window waits while it is open (ui/layout/panels_banner.py, Banner._running): a second
     panel never starts its pass under it, and the answer is never refused for a pass already running."""
     ctrl, tab = automatic(passes, on=False)
     monkeypatch.setattr(ctrl, "_slow_targets", lambda module: ["Roads"])

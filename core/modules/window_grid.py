@@ -2,9 +2,9 @@
 
 Plain rules, no Qt: the cells a tile takes, where a tile the user moved or sized goes and what makes room for it, the
 first free place for a new one, the page with nothing set (each panel under the one before: its head, then its
-widgets, the figures first, then what chooses, then what shows), what the zones of before give it, and the page of a
-window too narrow for twelve columns. What the user set is kept with the layout of the project, under ``grid`` of
-``window`` (``clean``).
+widgets, the figures first, then what chooses, then what shows; each as high as what it holds needs), what the
+zones of before give it, and the page of a window too narrow for twelve columns. What the user set is kept with the
+layout of the project, under ``grid`` of ``window`` (``clean``).
 
 A tile is ``(column, row, columns wide, rows high)``. Its name is the id of a widget, ``MAP`` for the map of the
 project, ``head_of(panel)`` for the head of a panel (its name, what it keeps, its actions). Moving a tile never
@@ -31,6 +31,7 @@ HALF = 6  # the columns of a page narrower than WIDE_FROM
 WIDE_FROM = 1100  # px: a page this wide shows its twelve columns
 NARROW_FROM = ZONES_FROM  # px: narrower than this, one column (the window showed the columns of the dock before)
 MOST_HIGH = 100  # the rows a tile is high at most: the highest tile of the zones
+MOST_FITTED = 20  # the rows a tile takes by itself for what it holds, at most: a longer list, a longer record scrolls
 MOST_ITEMS = 2048
 MOST_COLUMNS = 48  # the most columns a page kept by a project was laid on
 MOST_NUMBER = 1000000  # a number read larger is no cell, a page no wider than this many pixels
@@ -119,6 +120,24 @@ def rect_of(cell: Cell, width: float, columns: int = COLUMNS, gap: int = GAP) ->
     step = pitch(width, columns, gap)
     left = _near(x * step)
     return left, y * ROW, max(1, _near((x + wide) * step) - gap - left), max(1, high * ROW - gap)
+
+
+def rows_for(pixels: object, gap: int = GAP) -> int:
+    """The rows a tile takes to be ``pixels`` high at least."""
+    return max(1, min(MOST_HIGH, int(math.ceil((_pixels(pixels) + gap) / ROW))))
+
+
+def fitted_rows(kind: Optional[str], pixels: object, grows: bool = False, scrolls: bool = True) -> int:
+    """The rows a tile takes with nothing set, for the ``pixels`` it needs to show what it holds whole.
+
+    What draws larger in a higher tile (``grows``: a pie, a histogram) takes the rows of its kind, and more when it
+    needs more. Anything else takes the rows it needs and no more: a list of three values is not as high as one of
+    ten, a drop-down list is one line. Beyond ``MOST_FITTED`` rows it scrolls in its tile, unless it never does
+    (``scrolls``: a figure is shown whole)."""
+    rows = rows_for(pixels)
+    if grows:
+        return max(size_of(kind)[1], rows)
+    return min(rows, MOST_FITTED) if scrolls else rows
 
 
 def rows_of(items: Mapping[str, Cell]) -> int:

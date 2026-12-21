@@ -136,6 +136,34 @@ branches se croisent : fusionner `private/main` avant chaque PR.
 - **Vérifier.** Bancs `check_panels_window`, `check_window_actions` sur `ltr` et `4.4.0-trixie` ; captures à
   1 600 × 900, 1 000 × 700 et 600 × 800 ; un projet enregistré en zones se rouvre avec ses réglages.
 
+**Précisions faites en codant le 6b.**
+
+- Le fichier de la page est `ui/layout/panels_board.py` (classe `Board`, `window.board`), pas `panels_page.py` :
+  `window.page(clé)` nomme déjà la page d'un panneau venue du dock. Le bandeau est dans
+  `ui/layout/panels_banner.py`, repris tel quel. `ui/layout/panels_zones.py` est supprimé.
+- Le bouton de disposition « Zones » devient « Grille » ; « Colonnes » reste. Les blocs (un duo sous un titre) ne se
+  voient plus qu'en colonnes.
+- L'en-tête d'un panneau porte son nom, son crayon, son « ⋯ » et son retour au dock. La bande de critères d'un bloc
+  va dans l'en-tête du panneau du bas d'un duo, celui qui filtre, comme elle est au-dessus de lui dans le bloc ; dans
+  celui du panneau seul sinon. L'en-tête prend les lignes que demande ce qu'il contient.
+- Une tuile a la taille de ses cases dès ce sous-lot : ce qui est plus haut qu'elle y défile (décision 3). Le 6c fera
+  que chaque contrôle se serve de la place ; d'ici là seuls le graphique et la plage la prennent.
+- Une tuile sans rien à montrer garde sa place et dit pourquoi : le repli automatique des zones faisait sauter les
+  tuiles voisines. Repliée par l'utilisateur (« Replier » de son menu), elle fait deux lignes.
+- Rien ne se déplace ni ne se dimensionne entre le 6b et le 6d : les largeurs, les hauteurs et l'ordre réglés en
+  zones sont repris, mais ne se changent plus à la souris ni au clavier d'ici « Modifier ».
+- `window.grid` n'est écrit que s'il y a une page gardée ; au 6b rien ne l'écrit encore, mais il est lu, suivi, gardé
+  à l'enregistrement et vidé par « Rétablir la disposition ».
+- Les règles pures des zones que plus rien n'appelle (`flow`, `span_of`, `tile_columns`, `figure_columns`,
+  `reordered`…) restent dans `core/modules/panels_window.py` jusqu'au 6d, qui dira ce qu'il en reprend.
+- La carte affichée sur une page gardée qui ne l'avait pas va en haut à droite, comme sur une page que personne n'a
+  réglée : ce qu'elle recouvre passe dessous, et l'en-tête d'un panneau qui courait jusque-là s'arrête à son bord.
+  En bas de la page, elle ne se voyait pas sans défiler.
+- La page a les ombres de défilement du dock, et le clic droit sur sa barre liste ses tuiles dans l'ordre de lecture.
+  Une tuile prend le clavier au clic, comme la tuile d'une zone : les touches de son panneau agissent de là.
+- Quatre commentaires de `ui/controllers/modules_controller.py` et un de `ui/widgets/module_tab.py` citent encore
+  `panels_zones.py` : ces fichiers sont tenus par le lot 4, à corriger après sa dernière fusion.
+
 ### 6c — Les tailles des widgets
 
 - **But.** Un contrôle prend la taille de sa tuile : il dessine plus grand, montre plus de lignes, ou défile. Une

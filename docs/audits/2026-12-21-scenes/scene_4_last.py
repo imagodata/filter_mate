@@ -374,7 +374,7 @@ def main():
         holder.setGeometry(QRect(0, 0, 1500, 850))
         settle(1200)
         note("W1", "the duo in the window", moved=moved, windowed=panels.windowed(),
-             zones=holder.zones.active, layout=holder.chosen_layout, active=active_module_id(dock))
+             zones=holder.board.active, layout=holder.chosen_layout, active=active_module_id(dock))
         bar("museum")
         state = [(key, modules.panel_state(key[len("module_"):])) for key in panels.windowed()]
         shot("W1_2_window_museum_waits.png", holder)

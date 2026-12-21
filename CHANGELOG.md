@@ -4,6 +4,17 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The panels window shows its panels on one page. « Zones » gave each block its own figures, its own filters and
+  its own tiles, side by side: a window with three panels was three narrow columns, each scrolling by itself. « Grid »
+  takes its place: every widget of the panels is a tile on one page of twelve columns, under the head of its panel
+  (its name, its pencil, its « ⋯ », its way back to the dock, and the band of its criteria), each of the size of its
+  kind (a figure small, a chart or a list of results wide); the page scrolls down as one. The map of the window is a
+  tile too, at the top right. A narrow window shows six columns, a very narrow one a single column, in the same
+  order: it no longer falls back to the columns of the dock. A tile keeps its size whatever it holds: what is higher
+  scrolls in it, and one with nothing to show keeps its place and says why. A project that kept zones opens on the
+  page, its widgets in the same order and its tiles of the widths and the heights set there; what it kept stays in
+  the file, so that 5.1.5 still reads it. « Columns » is as before. Nothing is moved nor sized on the page yet:
+  that comes with « Edit ».
 - The results and the card of a feature turn into each other on the widget. « List · Card » stands on the results, or
   on the card, of a panel where they are the only view of their choice: a click shows the feature chosen as a card,
   another the list again, on its line, with its order and its lines. What each view has of its own (the columns and

@@ -174,8 +174,8 @@ def test_the_two_tabs_show_the_dashboard_or_the_map_of_the_relations(lone_window
     assert all(button.isHidden() for button in window.action_buttons.values()) and window.notes.isHidden()
     assert window.legend.geometry().right() > window.bar.width() - 60  # its legend at the right of the banner
     assert window.page("module_m1") is pages["module_m1"]  # its panels stay where they are under the map
-    window.set_layout("columns")  # columns or zones decided under the map: its menu stays out of the banner
-    window.set_layout("zones")
+    window.set_layout("columns")  # columns or the page decided under the map: its menu stays out of the banner
+    window.set_layout("grid")
     _flush()
     assert window.more_button.isHidden() and window.tab() == "relations"
     window.show_tab("dashboard")
@@ -183,7 +183,7 @@ def test_the_two_tabs_show_the_dashboard_or_the_map_of_the_relations(lone_window
     assert window.tab() == "dashboard" and window.legend.isHidden() and not window.relations.isVisible()
     assert all(button.isVisible() for button in window.layout_buttons.values())
     assert all(button.isVisible() for button in window.action_buttons.values()) and window.notes.isVisible()
-    assert window.more_button.isVisible() == window.shows_zones() and window.tab_gap.isHidden()
+    assert window.more_button.isVisible() == window.shows_board() and window.tab_gap.isHidden()
 
 
 def test_the_name_of_the_window_leaves_the_banner_to_its_tabs_when_it_is_narrow(lone_window, window_module):
@@ -304,7 +304,8 @@ def test_full_screen_by_its_button_or_f11_and_escape_leaves_it(lone_window):
     window.toggle_full_screen()
     _flush()
     assert not window.full_screen()
-    keys = [shortcut.key().toString() for shortcut in window.findChildren(getattr(QtGui, "QShortcut", None) or QtWidgets.QShortcut)]
+    shortcut_class = getattr(QtGui, "QShortcut", None) or QtWidgets.QShortcut
+    keys = [shortcut.key().toString() for shortcut in window.findChildren(shortcut_class)]
     assert "F11" in keys
 
 
@@ -423,16 +424,21 @@ def test_its_layout_is_said_and_put_back(setup):
     window.set_order(["module_m3", "module_m1", "module_m2"])
     # The widths the user gave two blocks (a handle dragged between them): what the window keeps of them
     window.set_adjustments({"widths": {"module_m3": 520, "module_m1": 300}}, by_user=True)
+    # The tiles of its page as the user set them (the head of a panel, a widget): kept with the layout too
+    page = {"columns": 12, "items": {"head:module_m1": [0, 0, 6, 2], "m1.w1": [6, 0, 6, 4]}}
+    window.set_grid(page, by_user=True)
     panels._note_widths()
     state = panels.window_state()
     assert state["members"] == ["module_m3", "module_m1", "module_m2"]
     assert len(state["sizes"]) == 3 and state["zones"]["widths"] == {"module_m3": 520, "module_m1": 300}
+    assert state["grid"] == page and window.is_set()
     assert len(state["geometry"]) == 4 and state["full_screen"] is False
     panels.attach_all(remember=False)
     assert panels.windowed() == () and not window.isVisible()
     came = panels.restore_window(state)
     assert came == ["module_m3", "module_m1", "module_m2"] and window.members == came
     assert window.isVisible() and window.adjustments["widths"] == {"module_m3": 520, "module_m1": 300}
+    assert window.grid_items == {"head:module_m1": (0, 0, 6, 2), "m1.w1": (6, 0, 6, 4)}
     window.resize(1600, 700)  # room enough for them (narrower, a width set gives way)
     _flush()
     assert [window.block_of(key).width() for key in ("module_m3", "module_m1")] == [520, 300]
@@ -700,7 +706,7 @@ def test_in_columns_the_map_stands_in_the_middle_of_the_blocks_their_widths_thei
     window.resize(1200, 600)
     window.show()
     _flush()
-    assert not window.shows_zones()  # pages that are not panels of the project: columns
+    assert not window.shows_board()  # pages that are not panels of the project: columns
     window.set_map_shown(True)
     _flush()
     window_map = window.window_map
@@ -769,7 +775,7 @@ def test_a_block_moved_beside_the_map_crosses_it_and_the_reset_brings_the_middle
     assert _row(window) == ["map", "module_m1", "module_m2", "module_m3"]  # all of them at its right
     actions = {action.objectName(): action for action in window.menu_of(first).actions()}
     assert actions["action_panels_window_move_left"].isEnabled()  # the map at its left: it can cross it back
-    window.zones.reset_layout()  # « Reset the layout of the window »
+    window.board.reset_layout()  # « Reset the layout of the window »
     _flush()
     assert _row(window) == ["module_m1", "module_m2", "map", "module_m3"] and window.adjustments == {}
 

@@ -906,7 +906,10 @@ class PanelsWindow(QWidget):
 
     def show_board(self, shown: bool) -> None:
         """Its page in the place of its blocks (the board lent it their controls), or its blocks again."""
-        self.stack.setCurrentWidget(self.board.area if shown else self.columns_area)
+        page = self.board.area if shown else self.columns_area
+        self.stack.setCurrentWidget(page)
+        if self.stack.isVisible():  # at once: what is fitted next reads its width, not the one it had when it left
+            page.setGeometry(self.stack.contentsRect())
         self.more_button.setVisible(shown and self.legend.isHidden())  # not over the map of the relations
         self.layout_buttons[self.chosen_layout].setChecked(True)
 
@@ -1189,6 +1192,11 @@ class PanelsWindow(QWidget):
         return blocks(self.members, stacks[0], stacks[1], mates if isinstance(mates, dict) else {},
                       self.adjustments.get("blocks", ()))
 
+    def panel_order(self) -> List[str]:
+        """Its panels block after block from the left, the upper one of a duo first: the order of its page."""
+        keys = [key for name in self.block_names() for key in self._blocks[name].keys() if key in self.members]
+        return keys + [key for key in self.members if key not in keys]
+
     def block_names(self) -> List[str]:
         """The blocks, from the left."""
         names = []
@@ -1241,6 +1249,8 @@ class PanelsWindow(QWidget):
         self._say_map_handles()
         self._fit_blocks()
         self.fit_soon()  # again once the layouts have taken what the halves show
+        # On the page: the panels in the order of the blocks, the band of a duo made or undone in its head of now
+        self.board.sync()
 
     def fit_soon(self) -> None:
         self._fit_timer.start()

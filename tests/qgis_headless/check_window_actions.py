@@ -7,7 +7,7 @@ of a point is the point of the same number in the other layers.
 
 What it holds:
 
-- the bar of the dock serves what the dock shows: with the panels in the window, in zones, in columns, the window
+- the bar of the dock serves what the dock shows: with the panels in the window, on its page, in columns, the window
   reduced and shown again, it serves no panel of the window and its buttons stay in the dock;
 - a duo « around » (a chart above, the layers around by the distance below) filters the layers around by the choice of
   the moment, from the bar of the dock and from the banner of the window alike.
@@ -199,8 +199,9 @@ def main():
     settle(1500)
     holder = panels._panels_window
     require("the two panels are in the window", holder is not None and len(panels.windowed()) == 2, panels.windowed())
-    check("the panels in the window, in zones: the bar of the dock serves none of them, its buttons in the dock",
-          served(holder) == (None, [True] * 4) and shown() == ("exploring", "filtering"), (served(holder), shown()))
+    check("the panels in the window, on its page: the bar of the dock serves none of them, its buttons in the dock",
+          holder.board.active and served(holder) == (None, [True] * 4) and shown() == ("exploring", "filtering"),
+          (holder.board.active, served(holder), shown()))
     holder.layout_buttons["columns"].click()
     settle(1200)
     check("in columns, each column shown: the same", served(holder) == (None, [True] * 4)
@@ -215,7 +216,7 @@ def main():
     QTest.mouseClick(modules.tab(columns[1]), Qt.MouseButton.LeftButton, pos=QPoint(12, 12))
     settle(600)
     check("a click in a column of the window: the same", served(holder) == (None, [True] * 4), served(holder))
-    holder.layout_buttons["zones"].click()
+    holder.layout_buttons["grid"].click()
     settle(600)
     panels.attach_all()
     settle(1200)
@@ -298,7 +299,7 @@ def main():
     holder = panels._panels_window
     holder.setGeometry(QRect(0, 0, 1500, 850))
     settle(1200)
-    require("the duo is in the window, in zones", all(moved) and holder.zones.active, (moved, panels.windowed()))
+    require("the duo is in the window, on its page", all(moved) and holder.board.active, (moved, panels.windowed()))
     bar("museum")
     holder.action_buttons["filter"].click()
     settle(300)

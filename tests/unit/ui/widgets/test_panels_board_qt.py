@@ -1,0 +1,1101 @@
+"""The panels window on its page: every control of the rows of its panels lent to a tile of a grid of twelve columns,
+under the head of its panel, and always given back to its row; its banner acts on the panels it names."""
+import importlib
+import itertools
+import types
+from unittest.mock import Mock
+
+import pytest
+
+from .test_module_tab_qt import (BINDING, PKG, QtCore, QtGui, QtWidgets, controller_module,  # noqa: F401
+                                 kinds, model, registry, real_qt, tab_module)
+from .test_panels_window_qt import _double_click, fake_map
+
+pytestmark = pytest.mark.unit
+KEYS = ("module_m1", "module_m2", "module_m3")
+TITLES = {"module_m1": "Choose", "module_m2": "Figures", "module_m3": "Mixed"}
+STATE = dict(auto=False, pending=False, valid=True, applied=False, undo=False, redo=False, busy=False)
+grid = importlib.import_module(PKG + ".core.modules.window_grid")
+
+
+def _app():
+    return QtWidgets.QApplication.instance()
+
+
+def _flush():
+    app = _app()
+    for _round in range(3):
+        app.processEvents()
+        app.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+
+
+def _row(module_id, number, kind, title, **args):
+    base = dict(id=f"{module_id}.w{number}", kind=kind, layer_id="L", layer_name="Layer", title=title, field="f")
+    return kinds.get(kind).make(base, **args)
+
+
+def _module(module_id, title, rows):
+    module = dict(model.make_module([], title), id=module_id)
+    for row in rows:
+        module = model.with_row([module], module_id, row)[0]
+    return module
+
+
+def _modules():
+    return {
+        "m1": _module("m1", "Choose", [_row("m1", 1, "range", "Age", field="n", minimum=0, maximum=10)]),
+        "m2": _module("m2", "Figures", [_row("m2", 1, "stat", "Count", field="")]),
+        "m3": _module("m3", "Mixed", [_row("m3", 1, "chart", "Types"), _row("m3", 2, "range", "Height", field="h",
+                                                                            minimum=0, maximum=5),
+                                      _row("m3", 3, "chart", "Kinds")]),
+    }
+
+
+class FakeModules:
+    """What the page asks of ModulesController: its panels, their state, and to run a command on one of them."""
+
+    def __init__(self, tabs):
+        self._tabs = tabs
+        self.states = {}
+        self.runs = []
+        self.acted = []  # asked as the bar of the dock asks: the panel with the one it opens with
+        self._feedback = None
+        self._confirming = None
+        self.on_run = None
+        self.series = False  # the passes of a duo, one after the other (DuoActions.running)
+        self.duos = {}  # the panel each one opens with
+
+    def panel_state(self, module_id):
+        if module_id not in self.states:
+            return None
+        return dict(STATE, title=TITLES["module_" + module_id], **self.states[module_id])
+
+    def run(self, module_id, command):
+        self.runs.append((module_id, command))
+        if self.on_run is not None:
+            self.on_run(module_id, command)
+
+    def act(self, module_id, command):
+        self.acted.append((module_id, command))
+        self.run(module_id, command)
+
+    def acting(self, module_id):
+        return [module_id] + ([self.duos[module_id]] if module_id in self.duos else [])
+
+    def working(self):
+        return self._feedback is not None or self._confirming is not None or self.series
+
+
+class FakeEditor(QtCore.QObject):
+    session_changed = QtCore.pyqtSignal()
+
+    def __init__(self):
+        super().__init__()
+        self.editing, self.editing_host, self.closed = False, None, False
+
+    def edit(self, host):
+        self.editing, self.editing_host = host is not False, (host if host is not False else None)
+        self.session_changed.emit()
+
+    def is_editing(self, host):  # what the pencil of a column follows (ui/controllers/layout_editor.py)
+        return self.editing and self.editing_host in (None, host)
+
+
+@pytest.fixture
+def registered():
+    for key in KEYS:
+        registry.REGISTRY.add(registry.Section(key, TITLES[key], "filter_multi.png", "top", custom=True))
+    yield
+    for key in KEYS:
+        registry.REGISTRY.remove(key)
+
+
+@pytest.fixture
+def boarded(registered):
+    window_module = importlib.import_module(PKG + ".ui.layout.panels_window")
+    icons = types.SimpleNamespace(set_button_icon=Mock())
+    tabs = {module_id: tab_module.ModuleTab(module, icons) for module_id, module in _modules().items()}
+    modules = FakeModules(tabs)
+    dock = types.SimpleNamespace(_fm_modules=modules, _fm_layout_editor=FakeEditor())
+    window = window_module.PanelsWindow(None, dock)
+    for module_id, tab in tabs.items():
+        window.add("module_" + module_id, tab)
+    window.resize(1300, 700)
+    window.show()
+    _flush()
+    yield types.SimpleNamespace(window=window, tabs=tabs, modules=modules, dock=dock, board=window.board)
+    for key in list(window.members):
+        page = window.take(key)
+        page.setParent(None)
+        page.deleteLater()
+    window.hide()
+    window.deleteLater()
+    _flush()
+
+
+def _board_module():
+    return importlib.import_module(PKG + ".ui.layout.panels_board")
+
+
+def _view(tab, row_id):
+    return tab._views[row_id]
+
+
+def _in_its_row(tab, row_id):
+    _button, control, error, holder = _view(tab, row_id)
+    layout = holder.layout()
+    return control.parentWidget() is holder and layout.indexOf(control) == 1 and layout.indexOf(error) == 2
+
+
+def _all_home(boarded):
+    return all(_in_its_row(tab, row_id) for tab in boarded.tabs.values() for row_id in tab._views)
+
+
+def _automatic(boarded, with_map=False, keys=KEYS):
+    """The page the rules lay out with nothing set: the panels ``keys`` in the order of their blocks, the rows of each
+    in the order of its column, the heads and the tiles as high as they were measured, what the zones of before
+    kept (``Board.sizes``)."""
+    window, board = boarded.window, boarded.board
+    panels = []
+    for key in keys:
+        tab = boarded.tabs[key[len("module_"):]]
+        panels.append((key, [(row_id, tab._rows[row_id]["kind"]) for row_id in tab._row_order]))
+    return grid.arranged(panels, with_map, window.adjustments.get("order", ()), board.sizes())
+
+
+def _widget(boarded, name):
+    if name == grid.MAP:
+        return boarded.window.window_map
+    key = grid.panel_of(name)
+    return boarded.board.head(key) if key else boarded.board.tile(name)
+
+
+def _assert_placed(boarded):
+    """Every tile where the rules put its cells on a page as wide as the window gives it; the columns it shows."""
+    board = boarded.board
+    margin = _board_module().PAGE_MARGIN
+    width = board.surface.width() - 2 * margin
+    columns = grid.columns_for(width)
+    assert board.shown_columns == columns and board.shown_cells == grid.shown(board._cells, columns)
+    for name, cell in board.shown_cells.items():
+        left, top, wide, high = grid.rect_of(cell, width, columns)
+        assert _widget(boarded, name).geometry() == QtCore.QRect(margin + left, margin + top, wide, high), name
+    assert board.surface.minimumHeight() == grid.page_height(board.shown_cells) + 2 * margin
+    assert not any(grid.overlap(board.shown_cells[one], board.shown_cells[other])
+                   for one, other in itertools.combinations(board.shown_cells, 2))
+    return columns
+
+
+@pytest.fixture
+def settings(monkeypatch):
+    """The lists and the ranges have a button in the margin, as the spatial filters of a panel of nothing else."""
+    monkeypatch.setattr(tab_module.model, "keyed", lambda rows: frozenset(
+        row["id"] for row in rows if not tab_module.shows_only(row)))
+
+
+def _duo(boarded):
+    """``module_m1`` above ``module_m2`` in one block, ``module_m3`` alone."""
+    boarded.dock._fm_sections = types.SimpleNamespace(
+        top_rail=types.SimpleNamespace(sections=lambda: ["module_m1", "module_m3"]),
+        bottom_rail=types.SimpleNamespace(sections=lambda: ["module_m2"]),
+        _mates={"module_m1": "module_m2", "module_m2": "module_m1"})
+    boarded.window._arrange()
+    _flush()
+
+
+BARS = [dict(value="a", count=4), dict(value="b", count=2), dict(value="c", count=1)]
+
+
+def _columns_chart(boarded, row_id="m3.w1"):
+    """The chart of ``row_id`` in columns, as its row says it: what draws larger takes the height its tile offers."""
+    tab = boarded.tabs[row_id.split(".")[0]]
+    tab._rows[row_id]["shape"] = "columns"
+    chart = _view(tab, row_id)[1].chart
+    chart.shape = "columns"
+    chart.set_bars(BARS)
+    chart._fit()
+    boarded.board.sync()
+    _flush()
+    return chart
+
+
+# --- the page ------------------------------------------------------------------------------------------------------
+
+def test_the_page_shows_every_control_of_its_panels_in_a_tile_the_same_instance(boarded):
+    board, tabs, window = boarded.board, boarded.tabs, boarded.window
+    assert window.shows_board() and board.active and window.stack.currentWidget() is board.area
+    assert window.chosen_layout == "grid" and window.layout_buttons["grid"].isChecked()
+    assert window.layout_buttons["grid"].objectName() == "pushButton_panels_window_grid"
+    # No copy: every control of a row is still the one its row has, and is in one place only.
+    assert {row_id: lent.control for row_id, lent in board._lent.items()} == {
+        row_id: view[1] for tab in tabs.values() for row_id, view in tab._views.items()}
+    for row_id, lent in board._lent.items():
+        tile = board.tile(row_id)
+        assert tile.parentWidget() is board.surface and tile.area.widget().isAncestorOf(lent.control)
+    figure = board.tile("m2.w1")
+    assert figure.objectName() == "frame_panels_window_figure" and _view(tabs["m2"], "m2.w1")[1].isVisible()
+    assert figure.area.verticalScrollBarPolicy() == QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff  # never scrolls
+    assert {board.tile(row).objectName() for row in ("m1.w1", "m3.w1", "m3.w2", "m3.w3")} == {
+        "frame_panels_window_tile"}
+    assert board.tile("m3.w1").area.verticalScrollBarPolicy() != QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+    # Clicked, a tile takes the keyboard: the keys of its panel act from there (``owner_of``)
+    assert {board.tile(row).focusPolicy() for row in board._lent} == {QtCore.Qt.FocusPolicy.ClickFocus}
+    # A head for each panel, named as it
+    assert sorted(board._heads) == sorted(KEYS)
+    for key in KEYS:
+        head = board.head(key)
+        assert head.objectName() == "frame_panels_window_head" and head.parentWidget() is board.surface
+        assert head.title.full() == TITLES[key] and head.isVisible()
+    assert not any(tab.isVisible() for tab in tabs.values())  # the pages of the panels: not shown on the page
+
+
+def test_the_page_is_laid_out_by_the_rules_each_panel_under_its_head(boarded):
+    board = boarded.board
+    assert board._cells == _automatic(boarded)
+    assert all(rows >= grid.least_of(grid.HEAD)[1] for rows in board._head_rows.values())
+    assert _assert_placed(boarded) == grid.COLUMNS
+    order = grid.reading(board._cells)
+    assert [name for name in order if grid.panel_of(name)] == [grid.head_of(key) for key in KEYS]
+    # Each panel under the one before, its head first; in it what chooses before what shows (the order of the zones)
+    for key, rows in (("module_m1", ["m1.w1"]), ("module_m2", ["m2.w1"]), ("module_m3", ["m3.w2", "m3.w1", "m3.w3"])):
+        assert order[order.index(grid.head_of(key)) + 1:][:len(rows)] == rows
+
+
+def test_the_order_and_the_sizes_set_in_zones_are_taken_up_by_the_page(boarded):
+    window, board = boarded.window, boarded.board
+    window.set_adjustments({"order": ["m3.w3", "m3.w1"], "tiles": {"m3.w1": {"span": 2, "height": 480}}})
+    sized = grid.zone_sizes(window.adjustments, {"m3.w1": "chart", "m3.w3": "chart"})["m3.w1"]
+    assert board._cells["m3.w1"][2:] == sized != grid.size_of("chart")
+    assert board._cells == _automatic(boarded)
+    order = grid.reading(board._cells)
+    assert order.index("m3.w3") < order.index("m3.w1")
+    _assert_placed(boarded)
+
+
+def test_a_narrow_window_shows_the_page_in_six_columns_then_in_one_in_the_same_order(boarded):
+    window, board = boarded.window, boarded.board
+    for button in window.action_buttons.values():
+        button.setText("")  # the icons of the buttons of the dock in QGIS, words without them
+    _flush()
+    assert window.minimumSizeHint().width() < 600  # neither the page nor the banner keep it wide
+    cells = dict(board._cells)
+    window.resize(900, 700)
+    _flush()
+    assert board.active and window.chosen_layout == "grid" and board._cells == cells  # the page of twelve kept
+    assert _assert_placed(boarded) == grid.HALF
+    assert grid.reading(board.shown_cells) == grid.reading(cells)
+    window.resize(600, 700)
+    _flush()
+    assert board.active and window.stack.currentWidget() is board.area  # never the columns again
+    assert _assert_placed(boarded) == 1
+    assert grid.reading(board.shown_cells) == grid.reading(cells)
+    assert all(cell[0] == 0 and cell[2] == 1 for cell in board.shown_cells.values())
+    window.resize(1300, 700)
+    _flush()
+    assert _assert_placed(boarded) == grid.COLUMNS and board.shown_cells == cells
+
+
+def test_a_page_kept_with_the_project_is_followed_a_tile_gone_left_out_a_new_one_after_its_panel(boarded):
+    board, window, tab = boarded.board, boarded.window, boarded.tabs["m3"]
+    automatic = dict(board._cells)
+    assert not window.is_set()
+    kept = grid.moved(automatic, "m3.w3", 0, automatic[grid.head_of("module_m3")][1])
+    assert kept != automatic
+    said = []
+    window.adjusted.connect(lambda: said.append(True))
+    window.set_grid(grid.written(kept), by_user=True)
+    assert said == [True] and window.is_set()
+    assert board._cells == window.grid_items == grid.read(grid.written(kept))
+    _assert_placed(boarded)
+    module = dict(tab._module)
+    module["rows"] = [row for row in module["rows"] if row["id"] != "m3.w3"] + [_row("m3", 4, "stat", "Total",
+                                                                                      field="")]
+    tab.set_module(module)
+    _flush()
+    left = grid.pruned(window.grid_items, set(window.grid_items) - {"m3.w3"})
+    mates = [name for name in (grid.head_of("module_m3"), "m3.w1", "m3.w2") if name in left]
+    assert board._cells == grid.added(left, "m3.w4", board.sizes()["m3.w4"], mates)
+    assert board.tile("m3.w3") is None and board.tile("m3.w4").objectName() == "frame_panels_window_figure"
+    _assert_placed(boarded)
+    # « Reset the layout of the window »: laid out by itself again
+    window.more_button.click()
+    menu = window.more_button.findChild(QtWidgets.QMenu, "menu_panels_window_more")
+    reset = next(action for action in menu.actions() if action.objectName() == "action_panels_window_reset_layout")
+    assert reset.isEnabled() and reset.text() == "Reset the layout of the window"
+    reset.trigger()
+    menu.close()
+    assert window.grid_items == {} and not window.is_set() and board._cells == _automatic(boarded)
+
+
+# --- lent and given back -------------------------------------------------------------------------------------------
+
+def test_the_figure_is_larger_in_its_tile_and_as_it_was_back_in_its_row(boarded):
+    value = _view(boarded.tabs["m2"], "m2.w1")[1].value
+    row_size = boarded.tabs["m2"].font().pointSizeF()
+    assert value.font().pointSizeF() == pytest.approx(boarded.board.tile("m2.w1").font().pointSizeF() * 1.5)
+    boarded.window.set_layout("columns")
+    assert not value.testAttribute(QtCore.Qt.WidgetAttribute.WA_SetFont)
+    assert value.font().pointSizeF() == pytest.approx(row_size)
+
+
+def test_columns_give_every_control_back_to_its_row_in_its_place(boarded):
+    window, board = boarded.window, boarded.board
+    chosen = []
+    window.layout_chosen.connect(lambda: chosen.append(window.chosen_layout))
+    window.layout_buttons["columns"].click()
+    assert chosen == ["columns"] and not board.active and not board._lent and not board._heads
+    assert window.stack.currentWidget() is window.columns_area
+    assert all(window.column(key).area.isVisibleTo(window) for key in window.members)
+    assert _all_home(boarded)
+    assert not board.surface.findChildren(QtWidgets.QFrame, "frame_panels_window_tile")
+    _flush()
+    assert _view(boarded.tabs["m3"], "m3.w1")[1].isVisible()
+    window.layout_buttons["grid"].click()
+    assert board.active and set(board._lent) == {"m1.w1", "m2.w1", "m3.w1", "m3.w2", "m3.w3"}
+    assert chosen == ["columns", "grid"]
+
+
+def test_a_panel_leaving_takes_all_its_rows_back_in_order(boarded):
+    board, tab = boarded.board, boarded.tabs["m3"]
+    page = boarded.window.take("module_m3")
+    assert page is tab and tab.placer is None
+    assert [tab._values.itemAt(index).widget() for index in range(tab._values.count())
+            if tab._values.itemAt(index).widget() is not None] == [_view(tab, row_id)[3] for row_id in
+                                                                   ("m3.w1", "m3.w2", "m3.w3")]
+    assert all(_in_its_row(tab, row_id) for row_id in tab._views)
+    assert board.head("module_m3") is None and not any(lent.owner is tab for lent in board._lent.values())
+    assert not any(grid.panel_of(name) == "module_m3" or name.startswith("m3.") for name in board._cells)
+    boarded.window.add("module_m3", page)  # back again: lent again
+    assert board._lent["m3.w1"].control is _view(tab, "m3.w1")[1] and board.head("module_m3") is not None
+
+
+def test_release_all_gives_every_control_band_pencil_and_the_map_back(boarded):
+    window, board = boarded.window, boarded.board
+    fake_map(window)
+    window.set_map_shown(True)
+    _flush()
+    board.release_all()
+    assert not board.active and not board._lent and not board._heads and _all_home(boarded)
+    assert window.splitter.indexOf(window.window_map) >= 0
+    for key in KEYS:
+        block = window.block_of(key)
+        assert block.band_slot.isAncestorOf(block.band) and block.header.isAncestorOf(window.column(key).pencil)
+    board.decide()
+    assert board.active and window.window_map.parentWidget() is board.surface
+
+
+def test_a_row_built_again_has_its_new_control_lent_in_a_new_tile_and_the_old_one_goes(boarded):
+    board, tab = boarded.board, boarded.tabs["m3"]
+    old, old_tile = _view(tab, "m3.w1")[1], board.tile("m3.w1")
+    old.setObjectName("old_chart")
+    module = dict(tab._module)
+    module["rows"] = [dict(row, title="Types renamed", mode="pie") if row["id"] == "m3.w1" else row
+                      for row in module["rows"]]
+    tab.set_module(module)
+    new = _view(tab, "m3.w1")[1]
+    assert new is not old and board._lent["m3.w1"].control is new and board.tile("m3.w1") is not old_tile
+    assert board.tile("m3.w1").title.full() == "Types renamed"
+    _flush()
+    assert not [widget for widget in _app().allWidgets() if widget.objectName() == "old_chart"]
+
+
+def test_a_row_whose_settings_are_open_in_its_group_has_no_tile(boarded):
+    window, board, tab = boarded.window, boarded.board, boarded.tabs["m3"]
+    window.set_layout("columns")
+    _button, control, _error, holder = _view(tab, "m3.w1")
+    holder.layout().removeWidget(control)  # what ``_borrow`` reads of a form in the place of its control
+    window.set_layout("grid")
+    assert board.active and board.tile("m3.w1") is None and "m3.w1" not in board._cells
+    assert control.parentWidget() is holder and board.tile("m3.w3") is not None
+    _assert_placed(boarded)
+    window.set_layout("columns")
+    holder.layout().insertWidget(1, control)
+    window.set_layout("grid")
+    assert board.tile("m3.w1") is not None and board._lent["m3.w1"].control is control
+
+
+def test_a_layout_session_on_its_panels_shows_columns_and_its_end_the_page(boarded):
+    board, editor = boarded.board, boarded.dock._fm_layout_editor
+    editor.edit("module_m1")
+    assert not board.active and _all_home(boarded)
+    assert boarded.window.stack.currentWidget() is boarded.window.columns_area
+    _flush()
+    notes = [label.text() for label in boarded.window.notes.findChildren(QtWidgets.QLabel)]
+    assert "Columns while the layout of its panels is edited" in notes
+    editor.edit(False)
+    assert board.active
+    editor.edit("module_elsewhere")  # a session on a panel of the dock: the window keeps its page
+    assert board.active
+    editor.edit(None)  # every panel edited
+    assert not board.active
+
+
+def test_under_the_map_of_the_relations_no_panel_is_in_view_and_what_waited_is_read_back_on_the_dashboard(boarded):
+    shown = []
+    boarded.modules._driver = types.SimpleNamespace(host_shown=shown.append)
+    board, tab = boarded.board, boarded.tabs["m2"]
+    assert board.active and board.in_view(tab) is True and boarded.window.more_button.isVisible()
+    boarded.window.show_tab("relations")
+    _flush()
+    # The page stays as it is under the map, and shows nothing: no figure is read for it meanwhile
+    assert board.active and board.in_view(tab) is False and not tab.in_view()
+    assert shown == [] and boarded.window.more_button.isHidden()
+    boarded.window.show_tab("relations")  # already there: nothing more
+    assert shown == []
+    boarded.window.show_tab("dashboard")
+    _flush()
+    assert board.in_view(tab) is True and boarded.window.more_button.isVisible()
+    assert sorted(set(shown)) == ["module_m1", "module_m2", "module_m3"]  # what waited is read
+    assert len(shown) == 6  # once: each panel of the window, and each one that lends its controls
+    boarded.window.set_layout("columns")
+    _flush()
+    assert board.in_view(tab) is None  # in columns: as in the dock, by what shows of the panel
+
+
+def test_back_from_the_map_the_columns_show_in_silence_and_read_what_waited(boarded):
+    boarded.window.set_layout("columns")
+    _flush()
+    opened, read = [], []
+    for key, tab in boarded.tabs.items():
+        tab.shown.connect(lambda key=key: opened.append(key))  # what makes a panel the one the dock acts on
+    boarded.modules._driver = types.SimpleNamespace(host_shown=read.append)
+    boarded.window.show_tab("relations")
+    _flush()
+    assert not boarded.tabs["m1"].isVisible() and opened == []
+    boarded.window.show_tab("dashboard")
+    _flush()
+    assert all(tab.isVisible() and not tab.signalsBlocked() for tab in boarded.tabs.values())
+    assert opened == []  # no panel is the one of the dock for having been under the map
+    assert read == ["module_m1", "module_m2", "module_m3"]  # and what each one waited to read is asked for
+    boarded.window.hide()
+    boarded.window.show()
+    _flush()
+    assert sorted(set(opened)) == ["m1", "m2", "m3"]  # the window shown again says so, as it did
+
+
+def test_a_tile_made_while_the_window_shows_is_drawn_by_its_sheet(boarded, monkeypatch):
+    """Review of 19/12/2026: what was made while the window shows was left as the platform draws it under Qt 5."""
+    window, board = boarded.window, boarded.board
+    styled = []
+    monkeypatch.setattr(board, "_restyle", lambda: styled.append(True))
+    page = window.take("module_m3")
+    _flush()
+    window.add("module_m3", page)
+    _flush()
+    assert styled and board.tile("m3.w1") is not None
+
+
+# --- the heads of the panels ---------------------------------------------------------------------------------------
+
+def test_each_head_holds_the_band_and_the_pencil_of_its_panel_and_gives_them_back_in_columns(boarded):
+    window, board = boarded.window, boarded.board
+    assert window.band_hosts() == {key: window.block_of(key) for key in KEYS}  # each panel alone
+    for key in KEYS:
+        head, block, pencil = board.head(key), window.block_of(key), window.column(key).pencil
+        assert head.band is block.band and head.isAncestorOf(block.band) and block.band.isVisible()
+        assert pencil.objectName() == "pushButton_panels_window_edit" and head.isAncestorOf(pencil)
+        assert not head.add.isVisibleTo(head)  # it has widgets: nothing offered
+    window.set_layout("columns")
+    for key in KEYS:
+        block = window.block_of(key)
+        assert block.band_slot.isAncestorOf(block.band) and block.header.isAncestorOf(window.column(key).pencil)
+
+
+def test_a_band_back_from_a_hidden_head_shows_in_its_block(boarded):
+    """Qt keeps a widget hidden under its new parent when it is taken from a hidden one."""
+    window, board = boarded.window, boarded.board
+    board.head("module_m1").hide()
+    _flush()
+    window.set_layout("columns")
+    _flush()
+    block = window.block_of("module_m1")
+    assert block.band_slot.isAncestorOf(block.band) and not block.band.isHidden() and block.band.isVisible()
+
+
+def test_the_band_of_a_duo_is_in_the_head_of_its_lower_panel_whatever_order_the_heads_came_in(boarded):
+    """The heads in another order than the blocks (a panel taken and added back): the page still follows the blocks,
+    and the band of a duo made meanwhile stays in the head of its lower panel, never taken back by the upper one."""
+    window, board = boarded.window, boarded.board
+    window.add("module_m1", window.take("module_m1"))
+    _flush()
+    assert window.members == ["module_m2", "module_m3", "module_m1"] and list(board._heads)[0] == "module_m2"
+    assert board._cells == _automatic(boarded)  # the order of the blocks, not that of the panels came
+    _duo(boarded)
+    duo, alone = window.block_of("module_m1"), window.block_of("module_m3")
+    assert duo is window.block_of("module_m2") and window.band_hosts() == {"module_m2": duo, "module_m3": alone}
+    upper, lower = board.head("module_m1"), board.head("module_m2")
+    assert lower.band is duo.band and lower.isAncestorOf(duo.band) and upper.band is None
+    assert board.head("module_m3").isAncestorOf(alone.band)
+    assert all(board.head(key).isAncestorOf(window.column(key).pencil) for key in KEYS)
+    assert board._cells == _automatic(boarded)
+    order = grid.reading(board._cells)
+    assert order.index(grid.head_of("module_m1")) < order.index(grid.head_of("module_m2"))
+    window.set_layout("columns")
+    assert duo.band_slot.isAncestorOf(duo.band) and alone.band_slot.isAncestorOf(alone.band)
+    for key in ("module_m1", "module_m2"):  # a duo: the pencil on the line of its half
+        assert window.column(key).header.isAncestorOf(window.column(key).pencil)
+    assert alone.header.isAncestorOf(window.column("module_m3").pencil)
+
+
+def test_a_panel_with_no_widget_keeps_its_head_and_offers_one(boarded):
+    board, tab = boarded.board, boarded.tabs["m2"]
+    asked = []
+    tab.widget_command.connect(lambda command, row: asked.append((command, row)))
+    module = dict(tab._module)
+    module["rows"] = []
+    tab.set_module(module)
+    _flush()
+    head = board.head("module_m2")
+    assert board.active and grid.head_of("module_m2") in board._cells and head.add.isVisibleTo(head)
+    assert head.add.objectName() == "pushButton_panels_window_add_widget" and head.add.text() == "Add widget"
+    assert not board.head("module_m1").add.isVisibleTo(board.head("module_m1"))
+    head.add.click()
+    assert asked == [("add", "")]
+
+
+# --- the map -------------------------------------------------------------------------------------------------------
+
+def test_the_map_is_a_tile_at_the_top_right_of_the_page_and_among_the_blocks_in_columns(boarded):
+    window, board = boarded.window, boarded.board
+    made, _let_go = fake_map(window)
+    window.set_map_shown(True)
+    _flush()
+    window_map = window.window_map
+    assert window_map.parentWidget() is board.surface and window_map.isVisible() and made
+    assert window.map_on_page() and not window.map_in_row() and window.splitter.indexOf(window_map) < 0
+    assert not window.map_squeezed
+    assert board._cells == _automatic(boarded, with_map=True)
+    x, y, wide, _high = board._cells["map"]
+    assert y == 0 and x + wide == grid.COLUMNS
+    _assert_placed(boarded)
+    window.set_layout("columns")
+    _flush()
+    assert window_map.parentWidget() is window.splitter and window_map.isVisible() and window.map_in_row()
+    window.set_layout("grid")
+    _flush()
+    assert window_map.parentWidget() is board.surface and window_map.isVisible()
+    _assert_placed(boarded)
+    window.set_map_shown(False)
+    _flush()
+    assert window_map.isHidden() and "map" not in board._cells and board._cells == _automatic(boarded)
+
+
+def test_the_map_shown_on_a_kept_page_is_at_its_top_right_the_heads_beside_it_the_tiles_it_covers_under_it(boarded):
+    window, board = boarded.window, boarded.board
+    fake_map(window)
+    window.set_grid(grid.written(board._cells))  # a page kept without the map
+    kept = dict(window.grid_items)
+    window.set_map_shown(True)
+    _flush()
+    wide, high = grid.size_of(grid.MAP)
+    left = grid.COLUMNS - wide
+    assert board._cells["map"] == (left, 0, wide, high) and window.grid_items == kept  # not written: shown only
+    for name, (x, y, across, _rows) in board._cells.items():
+        if grid.panel_of(name) and y < high:
+            assert x + across <= left, name  # a head beside it, never under it
+    assert board._cells[grid.head_of("module_m1")][:3] == (0, 0, left)
+    _assert_placed(boarded)
+    window.set_map_shown(False)
+    _flush()
+    assert "map" not in board._cells and board._cells == kept
+
+
+def test_back_in_columns_a_double_click_on_the_handle_of_the_map_gives_it_its_automatic_width(boarded):
+    window = boarded.window
+    fake_map(window)
+    window.set_map_shown(True)
+    _flush()
+    window.set_layout("columns", by_user=True)  # the map in the middle of the blocks again, its handles with it
+    _flush()
+    window_map, splitter = window.window_map, window.splitter
+    assert window_map.parentWidget() is splitter and window_map.isVisible()
+    assert splitter.indexOf(window_map) == 2
+    splitter.moveSplitter(window_map.x() + 60 - splitter.handleWidth(), splitter.indexOf(window_map))
+    _flush()
+    assert window.map_width == window_map.width()
+    handle = splitter.handle(splitter.indexOf(window_map))
+    assert handle.toolTip() == "Drag to size the map. Double-click: its automatic width again"
+    _double_click(handle)
+    _flush()
+    assert window.map_width is None and window.map_state() == {"shown": True}
+
+
+# --- a tile ------------------------------------------------------------------------------------------------------
+
+def test_with_nothing_set_a_tile_is_as_high_as_what_it_holds_needs(boarded):
+    """A figure cut at half its height, a drop-down list in a tile of twelve rows, a chart of three bars in one half
+    empty: the rows of a tile came from its kind alone (22/12/2026, the first captures of the page)."""
+    board = boarded.board
+    sizes, margin = board.sizes(), _board_module().PAGE_MARGIN
+    width = board.surface.width() - 2 * margin
+    for row_id, lent in board._lent.items():
+        tile, kind = lent.frame, lent.kind
+        wide, rows = board._cells[row_id][2:]
+        assert (wide, rows) == sizes[row_id] and wide == grid.size_of(kind)[0], row_id
+        assert rows == grid.fitted_rows(kind, tile.edges() + lent.natural, lent.grows, not tile.figure), row_id
+        high = grid.rect_of(board.shown_cells[row_id], width, board.shown_columns)[3]
+        assert tile.height() == high and lent.natural == tile.need() + (lent.bare - lent.asked()), row_id
+        if rows < grid.MOST_FITTED:
+            assert tile.room(high) >= lent.natural, row_id  # shown whole: nothing scrolls in it, nothing is cut
+        if not lent.grows:
+            assert tile.room(high) - lent.natural < grid.ROW, row_id  # and no row more than it needs
+    figure = board._lent["m2.w1"]
+    assert figure.frame.figure and not figure.grows
+    assert figure.control.height() >= figure.control.sizeHint().height()  # its number whole
+
+
+def test_a_tile_follows_what_its_control_asks_for(boarded):
+    board = boarded.board
+    lent = next(item for item in board._lent.values() if not item.grows and not item.frame.figure)
+    row_id, before = lent.row_id, board._cells[lent.row_id][3]
+    lent.control.setMinimumHeight(lent.control.sizeHint().height() + 3 * grid.ROW)  # its list has three lines more
+    _flush()
+    assert board._cells[row_id][3] == before + 3 == board.sizes()[row_id][1]
+    _assert_placed(boarded)
+    lent.control.setMinimumHeight(0)
+    _flush()
+    assert board._cells[row_id][3] == before
+    _assert_placed(boarded)
+
+
+def test_a_line_that_says_an_error_under_a_chart_takes_its_height_from_the_chart(boarded):
+    """What takes the height its tile offers took it all: the line of its error went under the edge of the tile."""
+    board, tab = boarded.board, boarded.tabs["m3"]
+    chart = _columns_chart(boarded)
+    board.sync()
+    _flush()
+    lent = board._lent["m3.w1"]
+    assert lent.grows and chart.offered > 0
+    rows, offered = board._cells["m3.w1"][3], chart.offered
+    tab.set_error("m3.w1", "Its layer is no longer in the project.")
+    _flush()
+    assert not lent.error.isHidden() and board._cells["m3.w1"][3] == rows  # the rows of its kind, as before
+    assert 0 < chart.offered < offered  # the chart gives the line its height
+    high = lent.frame.height()
+    assert lent.frame.room(high) >= lent.natural + chart.offered
+    tab.set_error("m3.w1", "")
+    _flush()
+    assert chart.offered == offered
+
+
+def test_a_tile_folded_by_the_user_is_as_high_as_its_name_its_error_line_folded_with_it(boarded, monkeypatch):
+    board, tab = boarded.board, boarded.tabs["m3"]
+    lent = board._lent["m3.w1"]
+    folded = [True]
+    monkeypatch.setattr(lent.holder, "isCollapsed", lambda: folded[0], raising=False)  # QgsCollapsibleGroupBox
+    board.sync()
+    _flush()
+    assert board._cells["m3.w1"][2:] == (grid.size_of("chart")[0], _board_module().FOLDED_ROWS)
+    _assert_placed(boarded)
+    tab.set_error("m3.w1", "Its layer is no longer in the project.")
+    assert lent.error.isHidden()  # folded with its tile, as in its row
+    folded[0] = False
+    board.sync()
+    _flush()
+    assert board._cells["m3.w1"][2:] == board.sizes()["m3.w1"] != (grid.size_of("chart")[0],
+                                                                   _board_module().FOLDED_ROWS)
+    tab.set_error("m3.w1", "Its layer is no longer in the project.")
+    assert not lent.error.isHidden()
+
+
+def test_a_chart_takes_the_height_its_tile_leaves_and_has_that_of_the_dock_again_in_columns(boarded):
+    window, board = boarded.window, boarded.board
+    chart = _columns_chart(boarded)
+    window.set_layout("columns")
+    _flush()
+    in_dock = chart.height()
+    window.set_layout("grid")
+    _flush()
+    lent = board._lent["m3.w1"]
+    width = board.surface.width() - 2 * _board_module().PAGE_MARGIN
+    high = grid.rect_of(board.shown_cells["m3.w1"], width, board.shown_columns)[3]
+    assert chart.offered == lent.frame.room(high) - lent.natural > 0 and chart.height() > in_dock
+    window.set_layout("columns")
+    _flush()
+    assert chart.offered == 0 and chart.height() == in_dock
+
+
+def test_the_menu_of_a_tile_does_what_its_margin_button_did(settings, boarded):
+    board, tab = boarded.board, boarded.tabs["m3"]
+    button = _view(tab, "m3.w1")[0]
+    rows = []
+    tab.changed.connect(rows.append)
+    menu = board.menu("module_m3", board._lent["m3.w1"])
+    use = next(action for action in menu.actions() if action.objectName() == "action_panels_window_use")
+    assert use.isCheckable() and use.isChecked() and use.text() == "Use “Types”"
+    use.trigger()
+    assert not button.isChecked() and rows[-1]["on"] is False
+    names = [action.objectName() for action in menu.actions()]
+    commands = ["action_panels_window_" + name for name in ("filter", "unfilter", "undo", "redo", "reset")]
+    assert commands == [name for name in names if name.startswith("action_panels_window_")
+                        and name not in ("action_panels_window_use", "action_panels_window_fold")]
+    head = board.menu("module_m3")  # the "⋯" of its head: the commands of the panel, its way back to the dock
+    names = [action.objectName() for action in head.actions() if action.objectName()]
+    assert names == commands + ["action_panels_window_back"]
+
+
+def test_a_figure_folds_from_its_menu(boarded):
+    tab, board = boarded.tabs["m2"], boarded.board
+    menu = board.menu("module_m2", board._lent["m2.w1"])
+    folds = [action for action in menu.actions() if action.objectName() == "action_panels_window_fold"]
+    if not hasattr(_view(tab, "m2.w1")[3], "setCollapsed"):  # a plain group box without QGIS: nothing folds
+        assert not folds
+        return
+    fold = folds[0]
+    rows = []
+    tab.changed.connect(rows.append)
+    fold.trigger()
+    assert rows and rows[-1].get("collapsed") is True
+
+
+def test_a_choice_of_the_menu_made_after_its_row_was_built_again_acts_on_the_new_one(settings, boarded):
+    tab, board = boarded.tabs["m3"], boarded.board
+    menu = board.menu("module_m3", board._lent["m3.w1"])
+    use = next(action for action in menu.actions() if action.objectName() == "action_panels_window_use")
+    old = _view(tab, "m3.w1")[0]
+    module = dict(tab._module)
+    module["rows"] = [dict(row, title="Renamed") if row["id"] == "m3.w1" else row for row in module["rows"]]
+    tab.set_module(module)
+    _flush()
+    assert _view(tab, "m3.w1")[0] is not old
+    use.trigger()  # it was checked: unchecked now
+    assert not _view(tab, "m3.w1")[0].isChecked()
+    module["rows"] = [row for row in module["rows"] if row["id"] != "m3.w1"]
+    tab.set_module(module)
+    _flush()
+    use.trigger()  # its row gone: nothing, no error
+
+
+def test_the_keyboard_in_a_lent_control_names_its_panel(boarded):
+    board, tabs = boarded.board, boarded.tabs
+    control = _view(tabs["m3"], "m3.w1")[1]
+    assert not tabs["m3"].isAncestorOf(control)
+    assert board.owner_of(control) is tabs["m3"] and board.owner_of(board.tile("m1.w1")) is tabs["m1"]
+    assert board.owner_of(boarded.window.heading) is None
+    holds = controller_module.ModulesController._holds
+    assert holds(tabs["m3"], control) and not holds(tabs["m1"], control)
+    boarded.window.set_layout("columns")
+    _flush()
+    assert board.owner_of(control) is None and holds(tabs["m3"], control)
+
+
+def test_a_lent_control_is_free_as_soon_as_its_panel_is(boarded):
+    """The focus it lost with the operation is given back right then: a control still disabled would not take it."""
+    tab, lent = boarded.tabs["m3"], boarded.board._lent["m3.w2"]
+    tab.set_busy(True)
+    boarded.board.refresh_banner()
+    assert not lent.control.isEnabled()
+    tab.set_busy(False)
+    assert lent.control.isEnabled()
+
+
+def test_the_focus_gone_to_the_banner_with_the_operation_is_given_back(boarded, monkeypatch):
+    """The tile of a filter disabled, Qt hands its focus to the next widget: there Space would undo once more."""
+    lost = controller_module.ModulesController._focus_lost
+    owner = types.SimpleNamespace(_tabs=boarded.tabs, _holds=controller_module.ModulesController._holds)
+    frame, other = boarded.board.tile("m3.w2"), boarded.board.tile("m1.w1")
+    elsewhere = QtWidgets.QPushButton()
+    for now, expected in ((None, True), (boarded.window.action_buttons["undo"], True), (other, False),
+                          (elsewhere, False)):  # the user went to another panel, or window: left there
+        monkeypatch.setattr(QtWidgets.QApplication, "focusWidget", staticmethod(lambda now=now: now))
+        assert lost(owner, frame) is expected, now
+
+
+# --- the banner: named actions -------------------------------------------------------------------------------------
+
+def test_filter_applies_the_panels_that_wait_for_it_one_after_the_other_and_no_other(boarded):
+    modules = boarded.modules
+    modules.states = {"m1": dict(pending=True), "m2": dict(), "m3": dict(pending=True, auto=False)}
+    boarded.board.refresh_banner()
+    button = boarded.window.action_buttons["filter"]
+    assert button.isEnabled() and button.toolTip() == "Filter the panels with changes to apply: Choose, Mixed"
+
+    def a_pass(module_id, command):  # the pass of a panel is under way until the next tick
+        modules._feedback = object()
+        modules.states[module_id]["pending"] = False
+        QtCore.QTimer.singleShot(0, lambda: setattr(modules, "_feedback", None))
+    modules.on_run = a_pass
+    button.click()
+    assert modules.runs == [("m1", "filter")]  # the second waits for the first
+    for _round in range(20):
+        _app().processEvents()
+        QtCore.QThread.msleep(10)
+    assert modules.runs == [("m1", "filter"), ("m3", "filter")]
+
+
+def test_filter_takes_a_panel_with_the_one_it_opens_with_as_the_bar_of_the_dock(boarded):
+    """Audit of 21/12/2026: the banner ran each panel alone. The spatial filter below a choice kept the layers around
+    on the choice of before, and the band said « + 2 layers ». Filter of the banner is asked as the bar of the dock
+    asks it, and the next panel waits for the passes of the duo; the Filter of one panel (its note, its menu),
+    Unfilter, Undo and Redo stay those of one panel."""
+    modules, board = boarded.modules, boarded.board
+    modules.states = {"m1": dict(pending=True), "m2": dict(), "m3": dict(pending=True, applied=True, undo=True)}
+
+    def a_duo(module_id, command):  # its passes follow each other: nothing else is said of them than ``working``
+        modules.series = True
+        modules.states[module_id]["pending"] = False
+    modules.on_run = a_duo
+    board.act("filter")
+    assert modules.acted == [("m1", "filter")]  # the second waits for the series of the first
+    for _round in range(10):
+        _app().processEvents()
+        QtCore.QThread.msleep(10)
+    assert modules.acted == [("m1", "filter")]
+    modules.series = False
+    for _round in range(20):
+        _app().processEvents()
+        QtCore.QThread.msleep(10)
+    assert modules.acted == [("m1", "filter"), ("m3", "filter")]
+    modules.on_run, modules.series = None, False
+    modules.states["m3"]["pending"] = True
+    board.refresh_banner()
+    apply = boarded.window.notes.findChild(QtWidgets.QPushButton, "pushButton_panels_window_apply_module_m3")
+    assert apply.isEnabled()
+    apply.click()  # the button of its note: Filter of that panel, and of no other
+    assert modules.runs[-1] == ("m3", "filter") and len(modules.acted) == 2
+    board.act("unfilter")
+    board.act("undo")
+    assert len(modules.acted) == 2 and modules.runs[-2:] == [("m3", "unfilter"), ("m3", "undo")]
+
+
+def test_a_duo_is_one_entry_of_the_filter_of_the_banner(boarded):
+    """Review of 21/12/2026: both halves of a duo waited in the queue. The first asked for the duo; its question on
+    large targets refused, or its pass failed, nothing was applied and the second half, still waiting, asked for the
+    duo again: the same question, the same error, a second time."""
+    modules = boarded.modules
+    modules.duos = {"m1": "m2", "m2": "m1"}
+    modules.states = {"m1": dict(pending=True), "m2": dict(pending=True), "m3": dict(pending=True)}
+    boarded.board.act("filter")  # nothing applied: the three still wait, as after a question refused
+    for _round in range(20):
+        _app().processEvents()
+        QtCore.QThread.msleep(10)
+    assert modules.acted == [("m1", "filter"), ("m3", "filter")]
+
+
+def test_filter_leaves_a_panel_that_applies_by_itself_and_a_choice_not_valid(boarded):
+    modules = boarded.modules
+    modules.states = {"m1": dict(auto=True), "m2": dict(pending=True, valid=False), "m3": dict(pending=True)}
+    boarded.board.act("filter")
+    assert modules.runs == [("m3", "filter")]
+    boarded.board.refresh_banner()
+    notes = [label.text() for label in boarded.window.notes.findChildren(QtWidgets.QLabel)]
+    assert "Applies automatically: Choose" in notes and "Mixed: changes to apply" in notes
+    apply = boarded.window.notes.findChild(QtWidgets.QPushButton, "pushButton_panels_window_apply_module_m3")
+    modules.runs.clear()
+    apply.click()
+    assert modules.runs == [("m3", "filter")]
+
+
+def test_filter_of_the_banner_writes_the_bands_of_the_blocks_first_the_panel_that_waits_then_in_the_pass(boarded):
+    """Review of 20/12/2026: the panels that wait were read before what was just set in the band of a block was
+    written: the panel that it made wait was left out of that Filter."""
+    modules = boarded.modules
+    modules.states = {"m1": dict(), "m2": dict(), "m3": dict()}
+    boarded.window.flush_bands = lambda: modules.states["m3"].update(pending=True)
+    boarded.board.act("filter")
+    del boarded.window.flush_bands
+    assert modules.runs == [("m3", "filter")]
+
+
+def _notes(boarded):
+    return boarded.window.notes.findChildren(QtWidgets.QLabel, "label_panels_window_note")
+
+
+def test_the_banner_says_the_line_of_a_panel_the_page_does_not_show(boarded):
+    modules, board = boarded.modules, boarded.board
+    modules.states = {"m1": dict(auto=True, applied=True), "m2": dict(), "m3": dict(pending=True)}
+    boarded.tabs["m1"].set_status("Filter applied · 2 layer(s) · Applies automatically")
+    boarded.tabs["m2"].set_status("The layers no longer carry this filter")
+    boarded.tabs["m3"].set_status("Changes to apply · click Filter")
+    board.refresh_banner()
+    said = [(note.property("fm_note"), note.text()) for note in _notes(boarded)]
+    assert said == [("pending", "Mixed: changes to apply"), ("status", "Choose: Filter applied · 2 layer(s)"),
+                    ("status", "Figures: The layers no longer carry this filter"),
+                    ("auto", "Applies automatically: Choose")]
+    for line, slow, waits in (("Changes to apply · click Filter · 3 bars left out", False,
+                               "Mixed: changes to apply · 3 bars left out"),
+                              ("Filter applied · 1 layer(s)", False, "Mixed: changes to apply"),  # not said again yet
+                              ("Slow on Roads · click Filter", True, "Mixed: Slow on Roads · click Filter")):
+        modules.states["m3"] = dict(pending=True, slow=slow)
+        boarded.tabs["m3"].set_status(line)
+        board.refresh_banner()
+        assert [note.text() for note in _notes(boarded) if note.property("fm_note") == "pending"] == [waits]
+    boarded.window.set_layout("columns")  # each panel shows its own line there
+    _flush()
+    board.refresh_banner()
+    assert not [note for note in _notes(boarded) if note.property("fm_note") == "status"]
+
+
+def test_a_note_without_room_is_cut_with_an_ellipsis_and_the_urgent_one_the_least(boarded):
+    modules, board = boarded.modules, boarded.board
+    modules.states = {"m1": dict(auto=True), "m2": dict(auto=True), "m3": dict(pending=True)}
+    for button in boarded.window.action_buttons.values():
+        button.setText("")  # icons in QGIS, not words: the room they leave is about what « Map » takes
+    boarded.window.resize(1600, 700)
+    board.refresh_banner()
+    _flush()
+    assert all(note.shown_text() == note.text() for note in _notes(boarded))
+    boarded.tabs["m1"].set_status("Filter applied on a great many layers of the project, one after the other")
+    boarded.window.resize(1180, 700)  # little is left
+    board.refresh_banner()
+    _flush()
+    urgent, *others = _notes(boarded)
+    assert any(note.shown_text().endswith("…") for note in others)
+    assert all(note.toolTip() == note.text() for note in _notes(boarded))
+    assert urgent.property("fm_note") == "pending" and urgent.width() >= urgent.minimumSizeHint().width()
+    assert boarded.window.heading.isHidden()  # the name of the window gave its room to the tabs and to what waits
+    assert all(tab.shown_text() == tab.text() for tab in boarded.window.tab_buttons.values())
+
+
+def test_short_of_room_the_notes_go_on_a_line_of_their_own_what_waits_never_cut_away(boarded):
+    """A dock whose buttons have no icon: Filter, Undo, Redo and Unfilter in words leave the notes no room in a window
+    of 900 px. They go under the line of the banner, as wide as it, what waits for Filter whole; back beside the
+    actions once the window is wide again, never under the width what waits is read in."""
+    modules, window = boarded.modules, boarded.window
+    modules.states = {"m1": dict(auto=True), "m2": dict(auto=True), "m3": dict(pending=True)}
+    assert [button.text() for button in window.action_buttons.values()] == ["Filter", "Undo", "Redo", "Unfilter"]
+    window.resize(900, 700)
+    boarded.board.refresh_banner()
+    _flush()
+    urgent = _notes(boarded)[0]
+    filter_button = window.action_buttons["filter"]
+    assert window.notes_below and urgent.property("fm_note") == "pending" and urgent.isVisible()
+    assert urgent.shown_text() == urgent.text() and urgent.width() >= urgent.minimumSizeHint().width()
+    assert window.notes.geometry().top() > filter_button.geometry().bottom()
+    assert all(tab.shown_text() == tab.text() for tab in window.tab_buttons.values())
+    # Their place in the line kept empty: the buttons keep their width (review of 19/12/2026, they stretched)
+    assert filter_button.width() <= filter_button.sizeHint().width() + 1
+    window.resize(1600, 700)  # room again for what they need beside the actions (cut with « … » there at most)
+    _flush()
+    assert not window.notes_below and urgent.width() >= urgent.minimumSizeHint().width()
+    assert abs(window.notes.geometry().center().y() - filter_button.geometry().center().y()) <= 2
+    window.resize(900, 700)
+    _flush()
+    window.show_tab("relations")  # hidden with the actions: no line of their own
+    _flush()
+    assert not window.notes_below and window.notes.isHidden()
+
+
+def test_with_words_on_its_buttons_beside_map_the_note_that_waits_is_never_cut_away(boarded):
+    """A dock whose buttons have no icon: Filter, Undo, Redo and Unfilter in words, and « Map », leave the notes
+    less room. What waits for Filter is never under its least width, its panel named (on the line of the banner or
+    under it); the tabs keep their words."""
+    modules, window = boarded.modules, boarded.window
+    modules.states = {"m1": dict(auto=True), "m2": dict(auto=True), "m3": dict(pending=True)}
+    assert [button.text() for button in window.action_buttons.values()] == ["Filter", "Undo", "Redo", "Unfilter"]
+    boarded.tabs["m1"].set_status("Filter applied on a great many layers of the project, one after the other")
+    window.resize(1180, 700)
+    boarded.board.refresh_banner()
+    _flush()
+    assert window.map_button.isVisible() and window.map_button.shown_text() == "Map"
+    urgent, *others = _notes(boarded)
+    assert urgent.property("fm_note") == "pending" and urgent.isVisible()
+    assert urgent.width() >= urgent.minimumSizeHint().width() and urgent.shown_text().startswith("Mixed")
+    assert all(note.toolTip() == note.text() for note in _notes(boarded))
+    assert all(tab.shown_text() == tab.text() for tab in window.tab_buttons.values())
+
+
+def test_unfilter_undo_and_redo_name_their_panels(boarded):
+    modules = boarded.modules
+    modules.states = {"m1": dict(applied=True, undo=True), "m2": dict(), "m3": dict(applied=True, undo=True,
+                                                                                   redo=True)}
+    boarded.board.refresh_banner()
+    buttons = boarded.window.action_buttons
+    assert buttons["undo"].toolTip() == "Undo in Choose, Mixed" and buttons["redo"].toolTip() == "Redo in Mixed"
+    buttons["unfilter"].click()
+    assert modules.runs == [("m1", "unfilter"), ("m3", "unfilter")]
+    modules.runs.clear()
+    buttons["redo"].click()
+    assert modules.runs == [("m3", "redo")]  # one panel can: it is the one
+    modules.runs.clear()
+    buttons["undo"].click()  # two can: the user says which, nothing is undone yet
+    assert modules.runs == []
+    menu = buttons["undo"].findChild(QtWidgets.QMenu, "menu_panels_window_undo")
+    assert [action.text() for action in menu.actions()] == ["Choose", "Mixed"]
+    menu.actions()[1].trigger()
+    assert modules.runs == [("m3", "undo")]
+    menu.hide()
+
+
+def test_nothing_waits_nothing_is_offered(boarded):
+    boarded.modules.states = {"m1": dict(), "m2": dict(), "m3": dict()}
+    boarded.board.refresh_banner()
+    assert not any(button.isEnabled() for button in boarded.window.action_buttons.values())
+    assert boarded.window.action_buttons["undo"].toolTip() == "Nothing to undo"
+
+
+def _wait_queue(board):
+    for _round in range(10):
+        _app().processEvents()
+        QtCore.QThread.msleep(board._wait.interval() + 5)
+    _app().processEvents()
+
+
+def test_the_apply_of_a_waiting_panel_is_named_by_its_title_in_any_language(boarded, monkeypatch):
+    banner_module = importlib.import_module(PKG + ".ui.layout.panels_banner")
+    words = {"{}: changes to apply": "{}：待应用", "Filter {}": "筛选 {}"}
+    monkeypatch.setattr(banner_module, "_tr", lambda text: words.get(text, text))
+    boarded.modules.states = {"m3": dict(pending=True)}
+    boarded.board._said_last = None
+    boarded.board.refresh_banner()
+    apply = boarded.window.notes.findChild(QtWidgets.QPushButton, "pushButton_panels_window_apply_module_m3")
+    assert apply is not None and apply.toolTip() == "筛选 Mixed"
+
+
+def test_the_queue_of_filter_waits_for_a_question_on_large_targets_and_for_the_busy_plugin(boarded):
+    modules, board = boarded.modules, boarded.board
+    modules.states = {"m1": dict(pending=True), "m3": dict(pending=True)}
+
+    def asks(module_id, _command):  # the first panel asks whether to filter its large targets
+        modules.states[module_id]["pending"] = False
+        if module_id == "m1":
+            modules._confirming = "m1"
+    modules.on_run = asks
+    board.act("filter")
+    _wait_queue(board)
+    assert modules.runs == [("m1", "filter")]  # the next one waits for the answer
+    boarded.dock._plugin_busy = True
+    modules._confirming = None  # answered
+    _wait_queue(board)
+    assert modules.runs == [("m1", "filter")]  # the plugin busy: it still waits, it is not passed
+    boarded.dock._plugin_busy = False
+    _wait_queue(board)
+    assert modules.runs == [("m1", "filter"), ("m3", "filter")]
+
+
+def test_unfilter_leaves_a_panel_that_is_busy_or_edited(boarded):
+    boarded.modules.states = {"m1": dict(applied=True, busy=True), "m3": dict(applied=True)}
+    boarded.board.act("unfilter")
+    assert boarded.modules.runs == [("m3", "unfilter")]
+
+
+def test_the_banner_is_offered_again_once_a_question_is_refused(boarded):
+    """Nothing tells the panels that a question on large targets was closed, or the plugin free again."""
+    modules = boarded.modules
+    modules.states = {"m1": dict(), "m2": dict(), "m3": dict(pending=True)}
+    modules._confirming = "m3"
+    boarded.board.refresh_banner()
+    button = boarded.window.action_buttons["filter"]
+    assert not button.isEnabled()
+    modules._confirming = None
+    for _round in range(60):
+        _app().processEvents()
+        QtCore.QThread.msleep(10)
+    assert button.isEnabled() and not boarded.board._again.isActive()
+
+
+def test_a_panel_that_leaves_is_no_longer_waiting_for_filter(boarded):
+    """Its id may be that of a panel of the next project."""
+    board, modules, window = boarded.board, boarded.modules, boarded.window
+    modules.states = {"m1": dict(pending=True), "m2": dict(), "m3": dict(pending=True)}
+    modules.on_run = lambda *_args: setattr(modules, "_feedback", object())
+    board.act("filter")
+    assert modules.runs == [("m1", "filter")] and board._queue == ["module_m3"]
+    page = window.take("module_m3")
+    assert board._queue == []
+    window.add("module_m3", page)
+    modules._feedback = None
+    for _round in range(20):
+        _app().processEvents()
+        QtCore.QThread.msleep(10)
+    assert modules.runs == [("m1", "filter")]
