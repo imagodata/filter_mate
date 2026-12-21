@@ -116,6 +116,10 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
   `ui/layout/relations_view.py`. Un plan écrit (`docs/superpowers/plans/`) avant le code : c'est le plus gros lot.
 - **À trancher ici** (reporté du lot 1 par Simon le 21/12) : la marge de boutons dans un bloc de la fenêtre des
   panneaux. Elle en est absente aujourd'hui, et `check_panels_window.py` tient cette absence.
+- **Plan écrit et validé** par Simon le 21/12 au soir : `2026-12-21-lot-6-tableau-de-bord-en-grille.md`, sept PR
+  (6a à 6g). Tranché : les outils de carte vont dans l'en-tête du panneau, en tuile ; glisser une tuile ne change
+  pas son panneau ; Relations s'édite par paliers, le premier avec le tiroir. Commencé dans la session du tableau de
+  bord, pendant que le lot 4 se code dans une autre : le 6e attend la fusion du lot 4.
 
 ### Lot 5 — Widget « Choisir » (Une · Plusieurs)
 
