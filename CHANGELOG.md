@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- French: the guillemets « » of 110 translations hold a non-breaking space inside, so a line of the dock no longer
+  breaks just after « or just before ». A test keeps it so for the texts to come.
 - After Filter of FILTERING under a panel of widgets, the charts of that panel on the layer chosen in keep all
   their bars, the one chosen put forward, with the figures they showed before Filter: the map alone shows the
   features kept. The chart kept the bar chosen alone, and another one could be chosen only after Unfilter. Another

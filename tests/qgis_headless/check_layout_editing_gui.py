@@ -186,7 +186,9 @@ def linked_panel_checks(dock, source):
             and editor.is_editing(first.host_id()), editor.editing_host)
     save = dialog.buttons.button(QDialogButtonBox.StandardButton.Save)
     dialog._targets_menu.set_checked(0, False)
-    check("no target, no Save", not save.isEnabled())
+    # No layer ticked is no refusal since 20/12/2026: the layers to filter are ticked in the row of the panel, as
+    # in FILTERING, and the row says to tick them while it has none (``WidgetForm._validate``)
+    check("no target, Save stays: the layers to filter are ticked in the row", save.isEnabled())
     target_item = next(dialog.targets.topLevelItem(n) for n in range(dialog.targets.topLevelItemCount())
                        if dialog.targets.topLevelItem(n).data(0, Qt.ItemDataRole.UserRole) == targets[1].id())
     target_item.setCheckState(0, Qt.CheckState.Checked)
