@@ -13,8 +13,8 @@ from .test_spatial_row_qt import QTest
 
 real_qt, host, passes, duo = support.real_qt, support.host, support.passes, duos_support.duo
 pytestmark = pytest.mark.unit
-BUTTONS = ["flash", "zoom", "follow", "pick", "drop", "object", "alike", "zone", "cut", "layer"]
-FEATURES = ("flash", "zoom", "follow", "pick", "zone", "layer")
+BUTTONS = ["zoom", "pick", "flash", "follow", "drop", "object", "alike", "zone", "cut", "layer", "more"]
+FEATURES = ("zoom", "pick", "flash", "follow", "zone", "layer")
 
 
 class Tool(QtCore.QObject):
@@ -138,21 +138,59 @@ def test_the_margin_holds_actions_of_one_size_and_takes_no_place_while_it_is_hid
     assert not actions.isHidden() and actions.room.width() == 32
     assert {(button.width(), button.height()) for button in actions.buttons.values()} == {(32, 32)}
     assert [name for name, button in actions.buttons.items() if button.isCheckable()] == [
-        "follow", "pick", "drop", "object", "zone", "cut"]
+        "pick", "follow", "drop", "object", "zone", "cut"]
 
 
 def test_the_margin_shows_the_buttons_it_is_told_and_is_as_high_as_they_are(margin):
     actions = margin.actions
     actions.set_shown(True)
     _APP.processEvents()
-    assert actions.tools() == FEATURES and actions.height() == actions.room.minimumHeight() == 6 * 32 + 5 * 2
-    assert [name for name, button in actions.buttons.items() if button.isVisible()] == list(FEATURES)
+    # More stands under them whatever they are: it is no button of the layers, and is not one of ``tools``
+    assert actions.tools() == FEATURES and actions.height() == actions.room.minimumHeight() == 7 * 32 + 6 * 2
+    assert [name for name, button in actions.buttons.items() if button.isVisible()] == list(FEATURES) + ["more"]
     actions.set_tools(name for name in ("cut", "zoom", "drop", "follow"))  # of a point cloud, in the order of the margin
     _APP.processEvents()
     assert actions.tools() == ("zoom", "follow", "drop", "cut")
-    assert [name for name, button in actions.buttons.items() if button.isVisible()] == ["zoom", "follow", "drop", "cut"]
-    assert actions.height() == actions.room.minimumHeight() == 4 * 32 + 3 * 2
-    assert [button.y() for button in actions.buttons.values() if button.isVisible()] == [0, 34, 68, 102]
+    assert [name for name, button in actions.buttons.items() if button.isVisible()] == [
+        "zoom", "follow", "drop", "cut", "more"]
+    assert actions.height() == actions.room.minimumHeight() == 5 * 32 + 4 * 2
+    assert [button.y() for button in actions.buttons.values() if button.isVisible()] == [0, 34, 68, 102, 136]
+    actions.set_tools(("more", "zoom"))  # More is not asked for: it is there
+    assert actions.tools() == ("zoom",) and actions.height() == 2 * 32 + 2
+
+
+def test_the_first_buttons_stand_as_those_of_exploring_with_its_icons_for_zoom_and_follow(margin):
+    """Zoom, what is chosen on the map, what shows it, Follow: the ranks of the rail of EXPLORING for a vector layer;
+    Zoom and Follow are drawn as there, Flash as its Identify (asked on 21/12/2026)."""
+    made = importlib.import_module(PKG + ".ui.widgets.action_margin")
+    rail = importlib.import_module(PKG + ".ui.controllers.exploring_tool_choice")
+    names = importlib.import_module(PKG + ".core.modules.margin_tools")
+    kinds = importlib.import_module(PKG + ".core.domain.exploring_tools")
+    actions = margin.actions
+    actions.set_shown(True)
+    _APP.processEvents()
+    first = sorted((name for name in actions.tools()), key=lambda name: actions.buttons[name].y())[:4]
+    assert first == ["zoom", "pick", "flash", "follow"]
+    assert [names.AS_EXPLORING[name] for name in first] == list(kinds.TOOLS[kinds.VECTOR][:4])
+    for name in names.SAME_AS_EXPLORING + ("flash",):
+        assert made.ICONS[name] == rail.icon_name(kinds.VECTOR, names.AS_EXPLORING[name]), name
+    assert (made.ICONS["zoom"], made.ICONS["follow"], made.ICONS["flash"]) == ("zoom", "track", "identify")
+
+
+def test_more_stands_at_the_foot_of_the_margin_and_asks_for_its_menu(margin):
+    actions = margin.actions
+    actions.set_shown(True)
+    _APP.processEvents()
+    more = actions.buttons["more"]
+    assert more.isVisible() and not more.isCheckable() and more.objectName() == "pushButton_module_action_more"
+    assert more.y() == max(button.y() for button in actions.buttons.values() if button.isVisible())
+    asked, menus = [], []
+    actions.asked.connect(lambda name, on: asked.append(name))
+    actions.menu_asked.connect(lambda name, place: menus.append((name, place)))
+    QTest.mouseClick(more, QtCore.Qt.MouseButton.LeftButton)
+    assert asked == [] and [name for name, _place in menus] == ["more"]
+    # under the button, where More of EXPLORING opens its own (``CoverageDockExtras._popup``)
+    assert menus[0][1] == more.mapToGlobal(more.rect().bottomLeft())
 
 
 def test_the_margin_stays_in_view_however_far_the_panel_is_scrolled(margin):
@@ -333,8 +371,11 @@ def test_the_margin_says_what_waits_and_on_which_layer(world):
     tab = world.ctrl.tab("m1")
     world.actions._say(tab, world.ctrl.modules()[0])
     buttons = tab.actions.buttons
-    assert buttons["zoom"].toolTip() == "Zoom to what is chosen" and buttons["layer"].isEnabled()
+    assert buttons["zoom"].toolTip() == "Zoom to the selected features" and buttons["layer"].isEnabled()
+    assert buttons["follow"].toolTip() == "Follow the features on the map"  # both in the words of EXPLORING
     assert buttons["pick"].toolTip() == "Choose on the map: Places"
+    assert buttons["more"].toolTip() == buttons["more"].accessibleName() == "Buttons of this panel"
+    assert buttons["more"].isEnabled()
     world.said.selected = []
     world.actions._say(tab, world.ctrl.modules()[0])
     assert buttons["zoom"].toolTip() == "Zoom to what is shown" and not buttons["layer"].isEnabled()
@@ -610,7 +651,7 @@ def test_flash_shows_what_is_chosen_as_identify_of_exploring(world):
     flashed, tab = flashing(world), world.ctrl.tab("m1")
     world.actions._say(tab, world.ctrl.modules()[0])
     button = tab.actions.buttons["flash"]
-    assert tab.actions.tools()[0] == "flash" and button.isEnabled() and button.toolTip() == "Flash what is chosen"
+    assert tab.actions.tools()[2] == "flash" and button.isEnabled() and button.toolTip() == "Flash what is chosen"
     assert not button.isCheckable()
     world.actions.act("m1", "flash", False)
     assert flashed == [(2, "EPSG:2154", (6, 400))]
@@ -665,8 +706,32 @@ def test_a_right_click_on_a_button_chooses_the_buttons_of_the_panel(world):
     tab = world.ctrl.tab("m1")
     world.actions._say(tab, world.ctrl.modules()[0])
     assert world.ctrl.modules()[0]["margin"] == {"follow": False}
-    assert tab.actions.tools() == ("flash", "zoom", "pick", "zone", "layer")
+    assert tab.actions.tools() == ("zoom", "pick", "flash", "zone", "layer")
     assert not world.ctrl._panel_editing("module_m1")
+
+
+def test_more_opens_the_choice_of_the_buttons_as_a_right_click_does(world):
+    tab = world.ctrl.tab("m1")
+    tab.isVisible = lambda: True
+    world.actions._say(tab, world.ctrl.modules()[0])
+    opened = []
+    world.actions._menu = lambda module_id, name, place: opened.append((module_id, name))
+    QTest.mouseClick(tab.actions.buttons["more"], QtCore.Qt.MouseButton.LeftButton)
+    assert opened == [("m1", "more")]
+    del world.actions._menu
+    menu, mine, kind = margin_menu(world, "more")
+    assert [action.menu() for action in menu.actions() if action.menu() is not None] == [mine, kind]
+    assert "action_margin_more" not in entries(mine) and "action_margin_more" not in entries(kind)
+    assert list(entries(mine)) == ["action_margin_" + name for name in FEATURES]
+
+
+def test_zoom_and_follow_of_a_panel_of_features_are_named_as_those_of_exploring(world):
+    _menu, mine, kind = margin_menu(world)
+    for menu in (mine, kind):
+        said = {name: action.text() for name, action in entries(menu).items()}
+        assert said["action_margin_zoom"] == "Zoom to the selected features"
+        assert said["action_margin_follow"] == "Follow the features on the map"
+        assert said["action_margin_pick"] == "Choose on the map" and said["action_margin_flash"] == "Flash"
 
 
 def test_the_last_button_shown_cannot_be_hidden_and_the_panel_goes_back_to_its_kind(world):
@@ -690,7 +755,7 @@ def test_a_button_hidden_for_a_kind_of_layer_goes_from_every_panel_of_that_kind_
     assert world.said.kinds == {"features": {"layer": False}}
     tab = world.ctrl.tab("m1")
     world.actions._say(tab, world.ctrl.modules()[0])
-    assert tab.actions.tools() == ("flash", "zoom", "follow", "pick", "zone")
+    assert tab.actions.tools() == ("zoom", "pick", "flash", "follow", "zone")
     _menu, mine, kind = margin_menu(world)
     assert not entries(kind)["action_margin_layer"].isChecked()
     entries(mine)["action_margin_layer"].trigger()  # this panel shows it all the same
@@ -718,10 +783,10 @@ def test_a_change_of_the_configuration_reaches_the_margins_open_as_a_right_click
     world.said.kinds["features"] = {"follow": False, "layer": False}
     assert tab.actions.tools() == FEATURES  # nothing is read again until the dock says so
     world.actions.kind_choices_changed()
-    assert tab.actions.tools() == ("flash", "zoom", "pick", "zone")
+    assert tab.actions.tools() == ("zoom", "pick", "flash", "zone")
     world.ctrl.save(model.changed_module(world.ctrl.modules(), "m1", margin={"layer": True}))  # the panel wins
     world.actions.kind_choices_changed()
-    assert tab.actions.tools() == ("flash", "zoom", "pick", "zone", "layer")
+    assert tab.actions.tools() == ("zoom", "pick", "flash", "zone", "layer")
     world.said.kinds.clear()
     world.ctrl.save(model.changed_module(world.ctrl.modules(), "m1", margin={}))
     world.actions.kind_choices_changed()
@@ -743,7 +808,7 @@ def test_a_choice_that_cannot_be_kept_holds_in_the_choices_in_use_not_in_a_stale
     world.actions._say(tab, world.ctrl.modules()[0])
     world.actions._show_kind("features", "layer", False)
     assert world.actions._kind_choices() == {"features": {"layer": False}}
-    assert tab.actions.tools() == ("flash", "zoom", "follow", "pick", "zone")
+    assert tab.actions.tools() == ("zoom", "pick", "flash", "follow", "zone")
     world.actions._show_kind("features", "layer", True)
     assert world.actions._kind_choices() == {} and tab.actions.tools() == FEATURES
 
@@ -774,7 +839,10 @@ def test_a_duo_of_a_raster_takes_the_pipette_and_the_zone_and_writes_the_pixels_
     assert drop.isEnabled() and drop.toolTip() == "Pipette: Height"
     zoned.vectors, read[:] = [zoned.layer], [zoned.layer, zoned.raster]  # features too
     zoned.actions.refresh()
-    assert tab.actions.tools() == ("flash", "zoom", "follow", "pick", "drop", "object", "zone", "layer")
+    assert tab.actions.tools() == ("zoom", "pick", "flash", "follow", "drop", "object", "zone", "layer")
+    # Features and pixels: what is chosen is not features alone, the words are those of the panels
+    assert tab.actions.buttons["zoom"].toolTip() == "Zoom to what is chosen"
+    assert tab.actions.buttons["follow"].toolTip() == "Follow the choice: the map goes to it each time it changes"
 
 
 def test_a_duo_of_a_point_cloud_takes_the_pipette_the_zone_and_the_place_of_its_section(clouded):
@@ -783,6 +851,7 @@ def test_a_duo_of_a_point_cloud_takes_the_pipette_the_zone_and_the_place_of_its_
     assert tab.actions.tools() == ("zoom", "follow", "drop", "object", "zone", "cut")
     buttons = tab.actions.buttons
     assert buttons["drop"].toolTip() == "Pipette: LiDAR" and buttons["cut"].toolTip() == "Move the section: LiDAR"
+    assert buttons["follow"].toolTip() == "Follow the choice: the map goes to it each time it changes"
     assert buttons["zone"].toolTip() == "Draw a zone: LiDAR"
     assert buttons["drop"].isEnabled() and buttons["zone"].isEnabled() and buttons["cut"].isEnabled()
 

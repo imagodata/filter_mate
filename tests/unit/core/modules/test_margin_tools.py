@@ -6,7 +6,7 @@ from core.modules import model
 
 pytestmark = pytest.mark.unit
 
-FEATURES = ("flash", "zoom", "follow", "pick", "zone", "layer")
+FEATURES = ("zoom", "pick", "flash", "follow", "zone", "layer")
 
 
 def test_no_choice_shows_every_button_the_layers_give():
@@ -16,7 +16,7 @@ def test_no_choice_shows_every_button_the_layers_give():
 
 def test_the_choice_of_a_kind_hides_its_buttons_and_that_of_the_panel_wins():
     defaults = {tools.FEATURES: {"follow": False, "layer": False}}
-    assert tools.shown(FEATURES, (tools.FEATURES,), None, defaults) == ("flash", "zoom", "pick", "zone")
+    assert tools.shown(FEATURES, (tools.FEATURES,), None, defaults) == ("zoom", "pick", "flash", "zone")
     assert tools.shown(FEATURES, (tools.FEATURES,), {"layer": True, "flash": False}, defaults) == (
         "zoom", "pick", "zone", "layer")
 
@@ -31,8 +31,8 @@ def test_a_duo_of_two_kinds_shows_a_button_one_of_them_shows():
 
 def test_one_button_always_shows():
     hidden = {name: False for name in FEATURES}
-    assert tools.shown(FEATURES, (tools.FEATURES,), hidden) == ("flash",)
-    assert tools.shown(FEATURES, (tools.FEATURES,), None, {tools.FEATURES: hidden}) == ("flash",)
+    assert tools.shown(FEATURES, (tools.FEATURES,), hidden) == ("zoom",)
+    assert tools.shown(FEATURES, (tools.FEATURES,), None, {tools.FEATURES: hidden}) == ("zoom",)
     assert tools.shown((), (tools.FEATURES,), hidden) == ()
 
 
@@ -53,10 +53,27 @@ def test_what_is_not_a_choice_is_dropped_when_read_and_refused_when_written():
 
 
 def test_each_kind_names_the_buttons_of_the_margin_in_its_order():
-    order = ("flash", "zoom", "follow", "pick", "drop", "object", "alike", "zone", "cut", "layer")
+    order = ("zoom", "pick", "flash", "follow", "drop", "object", "alike", "zone", "cut", "layer")
     for kind in tools.KINDS:
         names = tools.OF_KIND[kind]
         assert list(names) == [name for name in order if name in names], kind
+
+
+def test_the_first_buttons_of_a_panel_of_features_stand_where_those_of_exploring_do():
+    """Going from the EXPLORING tab to a panel moves no button: Zoom, then what is chosen on the map, then what
+    shows it (Identify, Flash), then Follow (asked on 21/12/2026)."""
+    from core.domain import exploring_tools as rail
+    mine, theirs = tools.OF_KIND[tools.FEATURES], rail.TOOLS[rail.VECTOR]
+    assert [tools.AS_EXPLORING[name] for name in mine[:4]] == list(theirs[:4])
+    assert set(tools.AS_EXPLORING) == set(mine[:4])
+    # Zoom and Follow are the same buttons on both sides: one name, one icon, one word
+    assert tools.SAME_AS_EXPLORING == ("zoom", "follow")
+    assert all(tools.AS_EXPLORING[name] == name for name in tools.SAME_AS_EXPLORING)
+    # The buttons only a panel has come after them
+    assert mine[4:] == ("zone", "layer")
+    # Zoom is first for every kind of layer, as on each rail of EXPLORING
+    for kind, other in ((tools.FEATURES, rail.VECTOR), (tools.RASTER, rail.RASTER), (tools.CLOUD, rail.POINT_CLOUD)):
+        assert tools.OF_KIND[kind][0] == rail.TOOLS[other][0] == "zoom", kind
 
 
 # --- kept with the panel ------------------------------------------------------------------------------------------
@@ -88,7 +105,7 @@ def test_a_choice_that_is_none_is_refused_when_written_and_dropped_when_read():
 
 def test_a_setting_names_the_buttons_it_hides_in_the_order_of_the_margin():
     assert tools.hidden_names(tools.FEATURES, " Layer; zoom|nothing ,zoom") == ("zoom", "layer")
-    assert tools.hidden_names(tools.FEATURES, ["pick", "FLASH", 3, None]) == ("flash", "pick")
+    assert tools.hidden_names(tools.FEATURES, ["pick", "FLASH", 3, None]) == ("pick", "flash")
     assert tools.hidden_names(tools.CLOUD, "pick, flash") == ()  # a name of another kind hides nothing
     assert tools.hidden_names(tools.CLOUD, None) == tools.hidden_names(tools.CLOUD, 3) == tools.hidden_names("x", "zoom") == ()
     assert tools.choice_of_text(tools.RASTER, "alike, zoom") == {"zoom": False, "alike": False}
