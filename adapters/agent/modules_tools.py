@@ -4,7 +4,7 @@ import logging
 from ...core.agent.tool_executor import ToolFailure
 from ...core.modules.clicked_object import ENGINES
 from ...core.modules.similar_objects import LEAST, MOST, NEAR
-from ...core.modules import duos, icons, kinds, model, profile, roles, split, twins
+from ...core.modules import duos, icon_choice, icons, kinds, model, profile, roles, split, twins
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
 from ...core.modules.ready_duos import ABOVE, DUO, FORMS, SINGLE, explained, there
@@ -179,6 +179,7 @@ def summary(modules, share_values=True, direct=None):
     # A panel that filters by itself opens alone, whatever link the project keeps for it (core/modules/roles.py)
     mates = {**duos.both_ways(model.duos(modules)), **dict.fromkeys(roles.explorers(modules), duos.FILTERING)}
     return [dict(id=tab["id"], title=tab["title"], place=tab["place"], layout=model.layout_of(tab),
+                 **({"icon": word} if (word := icon_choice.word_of(tab.get("icon"))) else {}),
                  auto=(tab.get("auto") if direct is None else direct) is True,
                  **({"duo": mates[tab["id"]]} if tab["id"] in mates else {}), rows=[
         dict({key: row.get(key, True if key == "on" else "") for key in
@@ -447,9 +448,21 @@ class ModuleTools:
                                                  size=split.PANEL_SIZE))
         return found
 
+    @staticmethod
+    def _picked(modules, module_id):
+        """``modules`` with the icon of the panel ``module_id`` chosen again from its title and its widgets."""
+        tab = next(tab for tab in modules if tab["id"] == module_id)
+        icon = icon_choice.panel_icon(tab, tab["icon"])
+        return modules if icon == tab["icon"] else model.changed_module(modules, module_id, icon=icon)
+
     def run(self, name, arguments, share_values=True):
+        # 22/12/2026: a panel the agent makes without naming its icon takes the one of its subject, its title first
+        # (icon_choice.py); its widgets of the same request set it again (``_picked``). An icon named is kept.
+        picked = name == "create_module" and "icon" not in arguments
         if "icon" in arguments:
             arguments = dict(arguments, icon=icons.file_name(arguments["icon"]))
+        elif picked:
+            arguments = dict(arguments, icon=icon_choice.title_icon(arguments.get("title"), model.DEFAULT_ICON))
         modules = self._modules()
         module_id = arguments.get("module_id", arguments.get("module", ""))
         new_panel, place = False, ""
@@ -555,6 +568,12 @@ class ModuleTools:
                 raise ToolFailure("Unknown custom tab tool.")
             if name in ("create_module", "set_module") and isinstance(arguments.get("auto"), bool):
                 self._set_direct(arguments["auto"])  # before: a refusal leaves the panels as they were
+            if picked or new_panel:
+                self.turn["picked_icons"] = [*self.turn.get("picked_icons", ()), module_id]
+            elif name == "set_module" and "icon" in arguments:  # named by the model: kept
+                self.turn["picked_icons"] = [kept for kept in self.turn.get("picked_icons", ()) if kept != module_id]
+            if name == "create_widget" and module_id in self.turn.get("picked_icons", ()):
+                modules = self._picked(modules, module_id)
             self._save(modules)
         except (WidgetError, model.ModuleError, ValueError) as exc:
             raise ToolFailure(str(exc)) from None

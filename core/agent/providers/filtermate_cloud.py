@@ -1,12 +1,21 @@
 # -*- coding: utf-8 -*-
-"""The paid FilterMate service: native personal token, never the owner's Claude key."""
+"""The paid FilterMate service: native personal token, never the owner's Claude key.
+
+Its requests go to ``AGENT_ROUTE``: the instructions, the descriptions of the tools and the instructions of the skills
+are named there, and the service puts its own texts in their place (core/agent/served.py, decided on 21/12/2026).
+"""
 from dataclasses import replace
 import hashlib
 import uuid
 
 from .anthropic_messages import AnthropicProvider
 from .base import HttpRequest
+from .. import served
 from ..messages import ERROR_AUTH, ERROR_NETWORK, REASON_IDENTITY, REASON_SESSION, ProviderError, RequestNotSent, TurnComplete
+
+# Where the Messages API of the Anthropic format would be (``AnthropicProvider``), and where the service composes.
+MESSAGES_ROUTE = "/v1/messages"
+AGENT_ROUTE = "/v1/agent/messages"
 
 
 class FilterMateCloudProvider:
@@ -24,13 +33,16 @@ class FilterMateCloudProvider:
         self._namespace = uuid.uuid4()
 
     def build_request(self, system, messages, tools):
-        request = self._provider.build_request(system, messages, tools)
+        request = self._provider.build_request(*served.tokenized(system, messages, tools))
         # A transport retry of the same serialized request must not run a second paid generation.
         request_id = str(uuid.uuid5(self._namespace, hashlib.sha256(request.body).hexdigest()))
         headers = dict(request.headers, **{'X-Request-ID': request_id})
         if self._access_token_source is not None:
             headers['Authorization'] = 'Bearer ' + self._access_token()
-        return HttpRequest(request.url, headers, request.body)
+        url = request.url
+        if url.endswith(MESSAGES_ROUTE):
+            url = url[:-len(MESSAGES_ROUTE)] + AGENT_ROUTE
+        return HttpRequest(url, headers, request.body)
 
     def _access_token(self):
         try:

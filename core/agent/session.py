@@ -11,6 +11,7 @@ import uuid
 from dataclasses import dataclass, field, replace
 from typing import Callable, Collection, Dict, List, Optional, Protocol, Sequence, Tuple, Union
 
+from . import served
 from .compaction import _size, compact, trim_results
 from .filtered_zip import filtered_zip
 from .mcp_client import PREFIX as CONNECTOR_TOOL_PREFIX
@@ -147,7 +148,7 @@ def history_budget(provider_kind: str, fixed_chars: int) -> int:
 
 def tool_weight(tool: ToolSpec) -> int:
     """Characters a tool adds to a request, in the form the providers send (a separator included)."""
-    return len(json.dumps([tool.name, tool.description, for_model(tool.input_schema)], ensure_ascii=False)) + 2
+    return served.length(json.dumps([tool.name, tool.description, for_model(tool.input_schema)], ensure_ascii=False)) + 2
 
 
 def tools_weight(tools: Sequence[ToolSpec]) -> int:
@@ -288,7 +289,7 @@ class AgentSession:
 
     def weight(self) -> int:
         """Characters a request weighs now: the instructions, the tools offered and the history."""
-        return len(self._system) + self._tools_weight() + sum(_size(message) for message in self._messages)
+        return served.length(self._system) + self._tools_weight() + sum(_size(message) for message in self._messages)
 
     def history_limit(self) -> int:
         """Characters of history before the compaction: ``max_history_chars``, less what the tools offered since the

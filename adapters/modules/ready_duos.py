@@ -12,7 +12,7 @@ from typing import Any, Callable, Collection, Dict, FrozenSet, List, Optional, S
 
 from qgis.core import QgsProject, QgsRelation
 
-from ...core.modules import model, profile, ready_duos
+from ...core.modules import icon_choice, model, profile, ready_duos
 from ...core.modules.apply_plan import settings
 from ...core.modules.duos import FILTERING
 from ...core.modules.errors import WidgetError
@@ -376,6 +376,11 @@ def panels(modules: Sequence[Dict[str, Any]], duos: Sequence[ready_duos.Duo], wo
             for widgets in groups:
                 kept, made = _filled(kept, module["id"], widgets, words, project)
                 whole = whole and made > 0  # what chooses without what filters, or half a duo, is none
+            # The icon of its subject, as a panel the agent makes (core/modules/icon_choice.py, 22/12/2026)
+            filled = next(tab for tab in kept if tab["id"] == module["id"])
+            icon = icon_choice.panel_icon(filled, filled["icon"])
+            if icon != filled["icon"]:
+                kept = model.changed_module(kept, module["id"], icon=icon)
             ids.append(module["id"])
         if not whole:
             continue

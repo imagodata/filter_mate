@@ -55,9 +55,10 @@ Les six points ci-dessous étaient proposés avec un avis ; sa validation est lu
 
 **Les règles** (`core/modules/window_grid.py`, sans Qt) :
 
-- *Poser* : une tuile déplacée ou dimensionnée garde la place demandée ; celles qu'elle recouvre descendent sous
-  elle ; puis tout remonte tant que rien ne gêne. Jamais deux tuiles l'une sur l'autre, jamais hors des colonnes.
-- *Première place libre* : en lisant de gauche à droite puis de haut en bas, pour une tuile neuve.
+- *Poser* : une tuile dimensionnée garde sa place, et celles qu'elle recouvre descendent sous elle ; une tuile
+  déplacée garde ses colonnes et prend sa place parmi les autres ; puis tout remonte tant que rien ne gêne. Jamais
+  deux tuiles l'une sur l'autre, jamais hors des colonnes.
+- *Tuile neuve* : à la première place libre à côté de la dernière tuile de son panneau, sinon sous lui.
 - *Rangement automatique* (pas de `grid`, ou « Rétablir la disposition ») : la carte en haut à droite quand elle est
   montrée ; puis, bloc après bloc, l'en-tête du panneau et ses widgets dans l'ordre des zones (chiffres, ce qui
   choisit, ce qui montre), chacun à la taille de son type, à la première place libre. Un widget neuf va après la
@@ -69,10 +70,28 @@ Les six points ci-dessous étaient proposés avec un avis ; sa validation est lu
 - *Identifiants* : un widget qui change de panneau garde sa tuile (l'entrée est reportée sous le nouvel
   identifiant) ; une tuile sans widget est jetée.
 
-**Tailles par type** (cases, largeur × hauteur ; minimum entre parenthèses) : chiffre 3 × 3 (2 × 2) ; valeurs 3 × 8
-(2 × 4) ; choix dans une liste 3 × 2 (2 × 2) ; plage 3 × 5 (3 × 3) ; période 3 × 3 (3 × 2) ; filtre spatial 4 × 5
-(3 × 4) ; graphique 6 × 9 (3 × 5) ; statistiques 4 × 6 (3 × 3) ; fiche 4 × 8 (3 × 4) ; résultats 6 × 9 (4 × 4) ; les
-autres 4 × 6 (3 × 3) ; en-tête 6 × 2 (3 × 2) ; carte 6 × 14 (3 × 8). À ajuster au 6c, une fois les contrôles mesurés.
+**Tailles par type** (cases, largeur × hauteur ; minimum entre parenthèses) : chiffre 3 × 4 (2 × 3) ; valeurs
+3 × 12 (2 × 5) ; choix dans une liste 3 × 4 (2 × 3) ; plage 3 × 8 (3 × 4) ; période 3 × 4 (3 × 3) ; filtre spatial
+4 × 8 (3 × 5) ; graphique 6 × 12 (3 × 6) ; statistiques 4 × 8 (3 × 4) ; fiche 4 × 12 (3 × 5) ; résultats 6 × 12
+(4 × 5) ; les autres 4 × 8 (3 × 4) ; en-tête 6 × 2 (3 × 2) ; carte 6 × 16 (3 × 8). Les hauteurs sont des tiers de
+la plus haute, pour que des tuiles voisines finissent sur la même ligne. À ajuster au 6c, les contrôles mesurés.
+
+**Précisions faites en codant le 6a.**
+
+- Une tuile lâchée sur la moitié haute d'une autre prend sa place ; sur sa moitié basse, ou sous elle, elle passe
+  après. Une tuile agrandie ne bouge pas : tout ce qu'elle recouvre passe sous elle. Dans les deux cas, deux autres
+  tuiles l'une au-dessus de l'autre le restent. À éprouver à la souris au 6d.
+- Une tuile neuve se pose à côté de la dernière de son panneau, si elle y reste ; sinon sous son panneau, et le
+  panneau suivant descend en entier. Elle ne prend la place d'aucune tuile qui commence plus haut qu'elle : ni la
+  carte, ni une tuile haute posée à côté.
+- Une tuile élargie jusque sur la carte fait descendre la carte : la carte est une tuile comme une autre. À éprouver
+  à la souris au 6d, avec la règle du lâcher.
+- Au clavier, haut et bas font passer la tuile avant celle du dessus ou après celle du dessous ; gauche et droite la
+  déplacent d'une colonne sans changer sa ligne, et ce qu'elle recouvre passe sous elle.
+- Une longueur qui n'est pas un nombre (vide, infinie, négative) donne quand même une page : rien ne lève.
+- La page sans réglage se lit dans l'ordre : l'en-tête de chaque panneau, puis ses widgets dans l'ordre des zones.
+  Une fenêtre étroite garde cet ordre.
+- `grid.columns` est gardé : une page gardée pour un autre nombre de colonnes est ramenée à douze à la lecture.
 
 ## Relations : ce qui s'y édite
 

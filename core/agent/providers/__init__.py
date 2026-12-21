@@ -8,6 +8,7 @@ from .ollama_chat import OllamaChatProvider
 from .openai_chat import OpenAIChatProvider
 from .filtermate_cloud import FilterMateCloudProvider
 from ..cloud_session import DEFAULT_URL as CLOUD_URL
+from .. import served
 
 KIND_ANTHROPIC = "anthropic"
 KIND_OPENAI_COMPATIBLE = "openai_compatible"
@@ -33,6 +34,10 @@ def create_provider(config: ProviderConfig) -> Provider:
     """
     if not config.model:
         raise ValueError("no model chosen")
+    if served.STUBBED and config.kind != KIND_FILTERMATE_CLOUD:
+        # The published plugin holds references, not the texts of the agent (core/agent/served.py): only the service
+        # that holds them can answer.
+        raise ValueError("This version of FilterMate works with a FilterMate Cloud account.")
     if config.kind == KIND_ANTHROPIC:
         return AnthropicProvider(config)
     if config.kind == KIND_OPENAI_COMPATIBLE:
