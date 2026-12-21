@@ -355,8 +355,11 @@ def test_an_icon_no_longer_offered_has_a_cell_in_the_grid_of_the_panel_that_hold
     grid.deleteLater()
 
 
-def test_each_theme_of_the_menu_is_a_title_and_a_line_of_eight():
+@pytest.mark.parametrize("room, scrolled", [(1080, False), (600, True)])
+def test_each_theme_of_the_menu_is_a_title_and_a_line_of_eight(monkeypatch, room, scrolled):
     grid_module = importlib.import_module(PKG + ".ui.widgets.icon_grid")
+    screen = types.SimpleNamespace(availableGeometry=lambda: QtCore.QRect(0, 0, 1600, room))
+    monkeypatch.setattr(grid_module, "QGuiApplication", types.SimpleNamespace(primaryScreen=lambda: screen))
     grid = grid_module.IconGrid(rows=0, columns=8)
     grid.show()
     QtWidgets.QApplication.processEvents()
@@ -365,6 +368,7 @@ def test_each_theme_of_the_menu_is_a_title_and_a_line_of_eight():
         assert len(set(tops[first + 1:first + 9])) == 1 and tops[first] < tops[first + 1], first
         assert first == 0 or tops[first] > tops[first - 1]
     assert grid.horizontalScrollBar().maximum() == 0
+    assert grid.verticalScrollBar().isVisible() is scrolled and (grid.verticalScrollBar().maximum() > 0) is scrolled
     grid.close()
     grid.deleteLater()
 

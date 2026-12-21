@@ -144,7 +144,12 @@ class IconGrid(QListWidget):
             height = lines * CELL + len(self._titles) * TITLE + edge
             screen = QGuiApplication.primaryScreen()
             most = int(screen.availableGeometry().height() * .7) if screen is not None else height
-            if height > most:  # a small screen: the end of the grid is scrolled to
+            # Said, not left to Qt: a bar it shows for a moment takes the place of the eighth icon, whose line then wraps
+            # and makes the grid long enough to keep the bar.
+            scrolled = height > most  # a small screen: the end of the grid is scrolled to
+            self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn if scrolled
+                                            else Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            if scrolled:
                 height = most
                 width += self.verticalScrollBar().sizeHint().width()
             self.setFixedHeight(height)

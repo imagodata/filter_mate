@@ -34,6 +34,7 @@ ALLOWLIST = {
     ("adapters/agent/modules_tools.py", "OWN_FILTER_ABOVE"),
     ("config/config.py", "_MARGIN_SETTINGS_KEY"),  # filled for each kind of layer by the functions that move them
     ("core/modules/band_words.py", "BY"),  # filled by band_words._said, with the sentences of WORDS
+    ("core/modules/band_words.py", "ALSO"),
 }
 # QSS templates use their own ``{token}`` substitution tables.
 # Tile templates keep their ``{z}``, ``{x}``, ``{y}``: QGIS replaces them, for each tile it asks.
