@@ -251,10 +251,11 @@ def main():
     dialog = next(item for item in dock.findChildren(QDialog) if item.objectName() == "dialog_module_editor"
                   and item.isVisible())
     save = dialog.buttons.button(QDialogButtonBox.StandardButton.Save)
-    asked = [dialog.form.itemAt(row, QFormLayout.ItemRole.FieldRole).widget() for row in range(dialog.form.rowCount())]
+    rows = [dialog.form.itemAt(row, QFormLayout.ItemRole.FieldRole).widget() for row in range(dialog.form.rowCount())]
+    asked = [widget for widget in rows if widget is not dialog.where]  # where the panel goes is said, not asked
     check("the dialog asks a title, a model and an icon, nothing else",
           asked == [dialog.title, dialog.source, dialog.icon] and all(widget.isVisible() for widget in asked)
-          and not dialog.fields_area.isVisible() and not save.isEnabled(), [name_of(widget) for widget in asked])
+          and not dialog.fields_area.isVisible() and not save.isEnabled(), [name_of(widget) for widget in rows])
     grid = dialog.icon
     check("the icons are pictures in a grid, one selected", grid.count() > 20 and grid.currentItem() is not None
           and all(not grid.item(n).icon().isNull() and grid.item(n).toolTip() for n in range(grid.count()))
