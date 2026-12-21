@@ -146,8 +146,6 @@ ICON_BODIES: Dict[str, str] = {
     'layer_cloud': '<path d="M5 8h.01M10 5h.01M15 8h.01M19 6h.01M7 13h.01M12 11h.01M17 13h.01M5 18h.01M10 17h.01'
                    'M14 19h.01M19 18h.01" stroke-width="2.4"/>',
     # The margin of the upper panel of a duo (ui/widgets/action_margin.py)
-    'zoom_choice': '<path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/>',
-    'follow': '<path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M12 9v6M9 12h6"/>',
     'pick': '<path d="M4 4h12v12H4zM13 13l8 3-3.5 1.5L16 21z"/>',
     'drop': '<path d="M14 4l6 6M12 6l6 6M15 9l-8.5 8.5L3 21l1-4.5L12.5 8"/>',
     'draw_zone': '<path d="M4 7l7-3 9 5-2 10-11 1z"/>',

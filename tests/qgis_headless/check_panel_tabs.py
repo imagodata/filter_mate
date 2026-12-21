@@ -8,8 +8,9 @@ What it holds:
 - a tab opens both its panels; a line names each half of FilterMate's own duo and folds it; the widgets of a custom
   panel name themselves in their cards, and its line is there while it is folded only;
 - no band is drawn behind the buttons beside the widgets; no panel of widgets has a button to turn one on; the upper
-  one has the margin of actions of the mockup, Flash first; a right click on a button chooses the buttons it
-  shows, for the panel and for every panel of its kind of layer;
+  one has the margin of actions of the mockup, its first four buttons where those of EXPLORING stand (Zoom, Choose on
+  the map for Select, Flash for Identify, Follow), Zoom and Follow drawn and named as there, More at its foot; More,
+  or a right click on a button, chooses the buttons it shows, for the panel and for every panel of its kind of layer;
 - AGENT always takes the dock (no button on its line, no band, no Filter), and the panels come back; EXPORTING too;
 - the band over the splitter says the criteria of the duo and what they keep; a cross takes one back, « Clear » all;
 - the bar has one written button, Filter, or Export while EXPORTING is open;
@@ -243,6 +244,21 @@ def main():
     check("the tools of EXPLORING are one under the other from the top, 2 px apart",
           len(tops) > 3 and tops[0].y() <= 1 and {low.y() - high.bottom() - 1 for high, low in zip(tops, tops[1:])} == {2}
           and {(box.width(), box.height()) for box in tops} == {(32, 32)}, tops)
+    # The rail of EXPLORING, top to bottom, as the margin of a panel is held to it further down (21/12/2026)
+    from filter_mate.core.domain import exploring_tools as rail_tools
+    from filter_mate.ui.controllers import exploring_tool_choice as rail_choice
+    rail_names = {name: key for key, name in rail_choice.BUTTONS[rail_tools.VECTOR].items()}
+
+    def drawing(button):
+        """What a button draws, at one size whatever its place."""
+        return button.icon().pixmap(18, 18).toImage()
+
+    rail = [(rail_names.get(button.objectName(), button.objectName()), drawing(button), button.toolTip())
+            for button in sorted((found for found in dock.widget_exploring_keys.findChildren(QPushButton)
+                                  if found.isVisible()), key=lambda found: found.y())]
+    check("the rail of EXPLORING starts with Zoom, Select, Identify, Follow and ends with More",
+          [name for name, _drawn, _said in rail[:4]] == ["zoom", "sync", "identify", "follow"]
+          and rail[-1][0] == "more", [name for name, _drawn, _said in rail])
     band_free("widget_filtering_keys")
     check("Filter is written at the left of the bar", bar["filter"].text() != "" and bar["filter"].x() < 20
           and bar["export"].width() == 0 and bar["undo"].x() > bar["filter"].geometry().right() + 8
@@ -476,8 +492,24 @@ def main():
         return QCoreApplication.translate("DockChrome", text)
 
     actions = modules.tab(above).actions
-    check("Flash is the first button of the margin, as Identify in EXPLORING", actions.tools()[0] == "flash"
-          and margin["flash"].isVisible() and margin["flash"].y() < margin["zoom"].y(), actions.tools())
+    from filter_mate.core.modules import margin_tools
+    stood = sorted((name for name, button in margin.items() if button.isVisible()), key=lambda name: margin[name].y())
+    check("the first four buttons of the margin stand where those of EXPLORING do: Zoom, Choose, Flash, Follow",
+          stood[:4] == ["zoom", "pick", "flash", "follow"] == list(actions.tools()[:4])
+          and [margin_tools.AS_EXPLORING[name] for name in stood[:4]] == [name for name, _drawn, _said in rail[:4]],
+          (stood, [name for name, _drawn, _said in rail]))
+    check("the buttons of the panels alone come after them, and More is at the foot as on the rail",
+          stood[4:] == ["zone", "layer", "more"] and rail[-1][0] == "more", stood)
+    drawn = {name: picture for name, picture, _said in rail}
+    check("Zoom and Follow are drawn as in EXPLORING, Flash as its Identify",
+          all(not drawing(margin[name]).isNull() and drawing(margin[name]) == drawn[margin_tools.AS_EXPLORING[name]]
+              for name in ("zoom", "follow", "flash")),
+          [name for name in ("zoom", "follow", "flash")
+           if drawing(margin[name]) != drawn[margin_tools.AS_EXPLORING[name]]])
+    # More of the rail is drawn by its own controller, in the colour of its text: three dots too, not the same pixels
+    check("Choose on the map keeps its own drawing, it is not Select; More has one",
+          drawing(margin["pick"]) != drawn["sync"] and not drawing(margin["more"]).isNull()
+          and drawing(margin["more"]) not in (drawing(margin[name]) for name in stood if name != "more"))
     until(lambda: not margin["flash"].isEnabled(), 10)  # the margin says it at its next turn, as below
     check("nothing chosen: nothing to flash", not margin["flash"].isEnabled()
           and margin["flash"].toolTip() == said("Nothing is chosen to flash"), margin["flash"].toolTip())
@@ -488,14 +520,22 @@ def main():
     until(lambda: margin["flash"].isEnabled(), 10)
     check("three chosen: Flash says so", margin["flash"].isEnabled()
           and margin["flash"].toolTip() == said("Flash what is chosen"), margin["flash"].toolTip())
+    told = {name: text for name, _drawn, text in rail}
+    check("Zoom and Follow say the words of EXPLORING",
+          bool(told["zoom"]) and margin["zoom"].toolTip() == told["zoom"]
+          and bool(told["follow"]) and margin["follow"].toolTip() == told["follow"],
+          (margin["zoom"].toolTip(), told["zoom"], margin["follow"].toolTip(), told["follow"]))
     QTest.mouseClick(margin["flash"], Qt.MouseButton.LeftButton)
     settle(300)
     shot("07c_flash.png")
     check("Flash makes the three features flash on the map", flashed == [(3, "EPSG:2154")], flashed)
     del canvas.flashGeometries
 
-    def margin_menu(name="zoom"):
-        margin[name].customContextMenuRequested.emit(QPoint(6, 6))
+    def margin_menu(name="zoom", clicked=False):
+        if clicked:
+            QTest.mouseClick(margin[name], Qt.MouseButton.LeftButton)
+        else:
+            margin[name].customContextMenuRequested.emit(QPoint(6, 6))
         settle(300)
         menu = QApplication.activePopupWidget() or next(
             (found for found in dock.findChildren(QMenu, "menu_module_actions") if found.isVisible()), None)
@@ -505,9 +545,26 @@ def main():
     def entry(menu, name):
         return next(action for action in menu.actions() if action.objectName() == "action_margin_" + name)
 
+    menu, mine, kind = margin_menu("more", clicked=True)
+    check("More opens the choice of the buttons, as a right click on one does",
+          menu is not None and mine is not None and kind is not None
+          and margin["more"].toolTip() == said("Buttons of this panel")
+          and [action.objectName() for action in mine.actions() if action.objectName()]
+          == ["action_margin_" + name for name in actions.tools()],
+          (menu, margin["more"].toolTip(), mine and [action.objectName() for action in mine.actions()]))
+    if menu is not None:
+        menu.grab().save(str(SHOTS / "07d_more_menu.png"))
+        menu.close()
+    settle(300)
     menu, mine, kind = margin_menu()
     require("a right click on a button opens the choice of the buttons", menu is not None and mine is not None
             and kind is not None, menu)
+    words = QCoreApplication.translate
+    check("in the menu too, Zoom and Follow are named as in EXPLORING",
+          entry(mine, "zoom").text() == entry(kind, "zoom").text() == told["zoom"]
+          and entry(mine, "follow").text() == entry(kind, "follow").text() == told["follow"]
+          and entry(mine, "pick").text() == words("DockChrome", "Choose on the map"),
+          [action.text() for action in mine.actions()])
     check("the menu names this panel and its kind of layer",
           mine.title() == said("Buttons of this panel")
           and kind.title() == said("Buttons of every panel of vector layers")
@@ -544,8 +601,8 @@ def main():
     menu.close()
     settle(600)
     held = next(item for item in store.read_modules(project) if item["id"] == above)
-    check("shown again: every button is back and no choice is left", actions.tools()[:3] == ("flash", "zoom", "follow")
-          and "layer" in actions.tools() and "margin" not in held and in_config() == ("", ""),
+    check("shown again: every button is back and no choice is left",
+          actions.tools()[:4] == ("zoom", "pick", "flash", "follow") and "layer" in actions.tools() and "margin" not in held and in_config() == ("", ""),
           (actions.tools(), held.get("margin"), in_config()))
     # the Configuration tab (here: what the tree does for the agent) reaches the margins open
     dock._config_model_manager.apply_settings({"APP.DOCKWIDGET.MARGIN_TOOLS." + path: "follow, pick"})
@@ -559,8 +616,8 @@ def main():
     menu.close()
     dock._config_model_manager.apply_settings({"APP.DOCKWIDGET.MARGIN_TOOLS." + path: ""})
     settle(600)
-    check("emptied in the configuration: every button is back", actions.tools()[:3] == ("flash", "zoom", "follow"),
-          actions.tools())
+    check("emptied in the configuration: every button is back",
+          actions.tools()[:4] == ("zoom", "pick", "flash", "follow"), actions.tools())
     # a choice kept by the version that used the settings of QGIS is moved once, when the configuration loads: here by
     # what the Configuration tab does when it opens (load_migrated_config, then the margins are said again)
     def reopen_configuration():
