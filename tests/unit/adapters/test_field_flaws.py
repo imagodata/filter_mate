@@ -112,6 +112,40 @@ def read_here(monkeypatch):
     monkeypatch.setattr(project_profile, "_READ", {})
 
 
+class MapsLayer(Layer):
+    """A layer whose ``props`` holds a map for each feature (json, hstore, an array): QGIS hands the distinct values
+    as a Python set, and a dict or a list is no element of one (seen 21/12/2026, QGIS 3.44 and 4)."""
+
+    def uniqueValues(self, index, limit):  # noqa: N802 - QGIS
+        if self._fields[index].name() == "props":
+            try:
+                {dict(a=1)}
+            except TypeError as cause:
+                raise SystemError("<built-in method uniqueValues of QgsVectorLayer object> returned a result with "
+                                  "an exception set") from cause
+        return super().uniqueValues(index, limit)
+
+
+def test_a_field_of_maps_is_technical_and_the_other_fields_are_read():
+    layer = MapsLayer(["name", "props", "kind"], [(f"Fort {n}", dict(a=n), "fort" if n % 2 else "tower")
+                                                  for n in range(40)])
+    name, props, kind = (dict(name=name, kind=found) for name, found in (
+        ("name", profile.TEXT), ("props", profile.OTHER), ("kind", profile.TEXT)))
+    for index, field in enumerate((name, props, kind)):
+        project_profile._read_values(layer, index, field)
+    assert name["distinct"] == 40 and kind["distinct"] == 2  # the field after it is read too
+    assert props["blob"] and "distinct" not in props and "values" not in props
+    assert project_profile._field(props, dict(key="", declared=[], feature_count=40)).technical
+
+
+def test_the_fields_of_a_layer_with_a_field_of_maps_are_told(read_here):
+    layer = MapsLayer(["name", "props"], [(f"Fort {n % 4}", dict(a=n)) for n in range(40)])
+    read = project_profile._read_fields(layer, project=object(), clock=lambda: 0.0)
+    assert [(field.name, field.technical, field.distinct) for field in read.fields] == [
+        ("name", False, 4), ("props", True, None)]
+    assert project_profile.layer_flaws(layer, project=object(), clock=lambda: 0.0) == {"props": profile.TECHNICAL}
+
+
 TOURISM = profile.LayerProfile("tourisme_1", "Tourisme", profile.POINT, 236, fields=(
     profile.FieldProfile("fid", profile.INTEGER, distinct=236, technical=True),
     profile.FieldProfile("osm_type", profile.TEXT, distinct=3, technical=True),

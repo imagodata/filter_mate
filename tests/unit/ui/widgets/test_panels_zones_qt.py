@@ -57,9 +57,12 @@ class FakeModules:
         self._tabs = tabs
         self.states = {}
         self.runs = []
+        self.acted = []  # asked as the bar of the dock asks: the panel with the one it opens with
         self._feedback = None
         self._confirming = None
         self.on_run = None
+        self.series = False  # the passes of a duo, one after the other (DuoActions.running)
+        self.duos = {}  # the panel each one opens with
 
     def panel_state(self, module_id):
         if module_id not in self.states:
@@ -70,6 +73,16 @@ class FakeModules:
         self.runs.append((module_id, command))
         if self.on_run is not None:
             self.on_run(module_id, command)
+
+    def act(self, module_id, command):
+        self.acted.append((module_id, command))
+        self.run(module_id, command)
+
+    def acting(self, module_id):
+        return [module_id] + ([self.duos[module_id]] if module_id in self.duos else [])
+
+    def working(self):
+        return self._feedback is not None or self._confirming is not None or self.series
 
 
 class FakeEditor(QtCore.QObject):
@@ -370,6 +383,55 @@ def test_filter_applies_the_panels_that_wait_for_it_one_after_the_other_and_no_o
         _app().processEvents()
         QtCore.QThread.msleep(10)
     assert modules.runs == [("m1", "filter"), ("m3", "filter")]
+
+
+def test_filter_takes_a_panel_with_the_one_it_opens_with_as_the_bar_of_the_dock(zoned):
+    """Audit of 21/12/2026: the banner ran each panel alone. The spatial filter below a choice kept the layers around
+    on the choice of before, and the band said « + 2 layers ». Filter of the banner is asked as the bar of the dock
+    asks it, and the next panel waits for the passes of the duo; the Filter of one panel (its note, its menu),
+    Unfilter, Undo and Redo stay those of one panel."""
+    modules = zoned.modules
+    modules.states = {"m1": dict(pending=True), "m2": dict(), "m3": dict(pending=True, applied=True, undo=True)}
+
+    def a_duo(module_id, command):  # its passes follow each other: nothing else is said of them than ``working``
+        modules.series = True
+        modules.states[module_id]["pending"] = False
+    modules.on_run = a_duo
+    zoned.zones.act("filter")
+    assert modules.acted == [("m1", "filter")]  # the second waits for the series of the first
+    for _round in range(10):
+        _app().processEvents()
+        QtCore.QThread.msleep(10)
+    assert modules.acted == [("m1", "filter")]
+    modules.series = False
+    for _round in range(20):
+        _app().processEvents()
+        QtCore.QThread.msleep(10)
+    assert modules.acted == [("m1", "filter"), ("m3", "filter")]
+    modules.on_run, modules.series = None, False
+    modules.states["m3"]["pending"] = True
+    zoned.zones.refresh_banner()
+    apply = zoned.window.notes.findChild(QtWidgets.QPushButton, "pushButton_panels_window_apply_module_m3")
+    assert apply.isEnabled()
+    apply.click()  # the button of its note: Filter of that panel, and of no other
+    assert modules.runs[-1] == ("m3", "filter") and len(modules.acted) == 2
+    zoned.zones.act("unfilter")
+    zoned.zones.act("undo")
+    assert len(modules.acted) == 2 and modules.runs[-2:] == [("m3", "unfilter"), ("m3", "undo")]
+
+
+def test_a_duo_is_one_entry_of_the_filter_of_the_banner(zoned):
+    """Review of 21/12/2026: both halves of a duo waited in the queue. The first asked for the duo; its question on
+    large targets refused, or its pass failed, nothing was applied and the second half, still waiting, asked for the
+    duo again: the same question, the same error, a second time."""
+    modules = zoned.modules
+    modules.duos = {"m1": "m2", "m2": "m1"}
+    modules.states = {"m1": dict(pending=True), "m2": dict(pending=True), "m3": dict(pending=True)}
+    zoned.zones.act("filter")  # nothing applied: the three still wait, as after a question refused
+    for _round in range(20):
+        _app().processEvents()
+        QtCore.QThread.msleep(10)
+    assert modules.acted == [("m1", "filter"), ("m3", "filter")]
 
 
 def test_filter_leaves_a_panel_that_applies_by_itself_and_a_choice_not_valid(zoned):

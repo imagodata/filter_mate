@@ -16782,6 +16782,11 @@ Győződjön meg róla, hogy a PostgreSQL tábla rendelkezik definiált PRIMARY 
         <translation>Nincs összekapcsolva: a(z) „{panel}” elveszítené a területét, amelyet a(z) „{mate}” olvas.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1640"/>
+        <source>Not moved: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Nincs áthelyezve: a(z) „{panel}” elveszítené a területét, amelyet a(z) „{mate}” olvas.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
         <source>{title} (now with “{mate}”)</source>
         <translation>{title} (most a(z) „{mate}” panellel)</translation>
