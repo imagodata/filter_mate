@@ -8,6 +8,13 @@ All notable changes to FilterMate will be documented in this file.
   its own thread (their fields, key, display expression, provider) while QGIS used them. They are now read on the main
   thread when the task is created; what reads features, to find a field with values or prove a key, still runs in the
   task, on an independent source. The features of a PostgreSQL layer are no longer counted there: nothing used it.
+- A bar clicked in a chart of a panel selected nothing, and Filter then said « No feature selected », when two
+  relations join the same two layers: cables that hold the structure they start from and the one they end at. Each
+  relation was followed as a link of its own: the choice made on the cables came back at them through the other
+  relation, and a structure had to be at both ends of a cable, so no cable and no structure was kept. The relations
+  between the same two layers are now one link: a status of the cables keeps those cables and the structures at
+  either end of one, a type of structure keeps the cables that start or end at one, and Filter of the panel writes
+  it in one condition (`"start" IN (…) OR "end" IN (…)`). The card of a structure lists the cables of both ends too.
 - A PostgreSQL layer was registered as one PostgreSQL does not filter, and without its schema: the message of a filter
   said « OGR (fallback) » though PostgreSQL filtered. The task that registers the layers compared their backend with
   the key of the QGIS provider (`postgres`) where the plugin says `postgresql`, so none of its PostgreSQL branches
