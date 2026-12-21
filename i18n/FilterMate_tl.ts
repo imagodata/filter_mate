@@ -11479,6 +11479,11 @@ I-on ang MCP server?</translation>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Tapusin ang pag-edit ng ayos para ilipat ang mga tab.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="78"/>
+        <source>{said}, also by « {panel} »</source>
+        <translation>{said}, na-filter din ng “{panel}”</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -22329,6 +22334,81 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
         <location filename="../ui/layout/panels_window.py" line="677"/>
         <source>In each block, every widget by what it does: the figures, what chooses, what shows in tiles</source>
         <translation>Sa bawat block, bawat widget ayon sa ginagawa nito: ang mga numero, ang pumipili, ang ipinapakita bilang tile</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1633"/>
+        <source>“{other}” filters {layers} too.</source>
+        <translation>Fina-filter din ng “{other}” ang {layers}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1635"/>
+        <source>Remove its filter too, or only what “{block}” filtered?</source>
+        <translation>Alisin din ang filter nito, o ang na-filter lang ng “{block}”?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1638"/>
+        <source>Remove it too</source>
+        <translation>Alisin din ito</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1639"/>
+        <source>Keep the filter of “{other}”</source>
+        <translation>Panatilihin ang filter ng “{other}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1643"/>
+        <source>Other blocks filter {layers} too: {others}.</source>
+        <translation>Fina-filter din ng ibang block ang {layers}: {others}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1645"/>
+        <source>Remove their filters too, or only what “{block}” filtered?</source>
+        <translation>Alisin din ang mga filter nila, o ang na-filter lang ng “{block}”?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1647"/>
+        <source>Remove them too</source>
+        <translation>Alisin din sila</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1648"/>
+        <source>Keep their filters</source>
+        <translation>Panatilihin ang mga filter nila</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1622"/>
+        <source>“{other}” filters {layers}.</source>
+        <translation>Fina-filter ng “{other}” ang {layers}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1624"/>
+        <source>Remove its filter?</source>
+        <translation>Alisin ang filter nito?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1625"/>
+        <source>Remove the filter of “{other}”</source>
+        <translation>Alisin ang filter ng “{other}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1628"/>
+        <source>Other blocks filter {layers}: {others}.</source>
+        <translation>Fina-filter ng ibang block ang {layers}: {others}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1630"/>
+        <source>Remove their filters?</source>
+        <translation>Alisin ang mga filter nila?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1631"/>
+        <source>Remove their filters</source>
+        <translation>Alisin ang mga filter nila</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1142"/>
+        <source>{panel} (dock)</source>
+        <translation>{panel} (dock)</translation>
     </message>
 </context>
 <context>

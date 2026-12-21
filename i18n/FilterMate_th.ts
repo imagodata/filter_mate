@@ -11479,6 +11479,11 @@ Turn the MCP server on?</source>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>แก้ไขเค้าโครงให้เสร็จก่อน จึงจะย้ายแท็บได้</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="78"/>
+        <source>{said}, also by « {panel} »</source>
+        <translation>{said} และกรองโดย “{panel}” ด้วย</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -22329,6 +22334,81 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/layout/panels_window.py" line="677"/>
         <source>In each block, every widget by what it does: the figures, what chooses, what shows in tiles</source>
         <translation>ในแต่ละบล็อก วิดเจ็ตทุกตัวจัดตามหน้าที่: ตัวเลข สิ่งที่ใช้เลือก สิ่งที่แสดงเป็นไทล์</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1633"/>
+        <source>“{other}” filters {layers} too.</source>
+        <translation>“{other}” กรอง {layers} ด้วยเช่นกัน</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1635"/>
+        <source>Remove its filter too, or only what “{block}” filtered?</source>
+        <translation>จะลบตัวกรองของบล็อกนั้นด้วย หรือลบเฉพาะที่ “{block}” กรองไว้?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1638"/>
+        <source>Remove it too</source>
+        <translation>ลบด้วย</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1639"/>
+        <source>Keep the filter of “{other}”</source>
+        <translation>เก็บตัวกรองของ “{other}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1643"/>
+        <source>Other blocks filter {layers} too: {others}.</source>
+        <translation>บล็อกอื่นก็กรอง {layers} ด้วยเช่นกัน: {others}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1645"/>
+        <source>Remove their filters too, or only what “{block}” filtered?</source>
+        <translation>จะลบตัวกรองของบล็อกเหล่านั้นด้วย หรือลบเฉพาะที่ “{block}” กรองไว้?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1647"/>
+        <source>Remove them too</source>
+        <translation>ลบด้วย</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1648"/>
+        <source>Keep their filters</source>
+        <translation>เก็บตัวกรองไว้</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1622"/>
+        <source>“{other}” filters {layers}.</source>
+        <translation>“{other}” กรอง {layers} อยู่</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1624"/>
+        <source>Remove its filter?</source>
+        <translation>จะลบตัวกรองของบล็อกนั้นไหม?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1625"/>
+        <source>Remove the filter of “{other}”</source>
+        <translation>ลบตัวกรองของ “{other}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1628"/>
+        <source>Other blocks filter {layers}: {others}.</source>
+        <translation>บล็อกอื่นกรอง {layers} อยู่: {others}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1630"/>
+        <source>Remove their filters?</source>
+        <translation>จะลบตัวกรองของบล็อกเหล่านั้นไหม?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1631"/>
+        <source>Remove their filters</source>
+        <translation>ลบตัวกรองเหล่านั้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1142"/>
+        <source>{panel} (dock)</source>
+        <translation>{panel} (ด็อก)</translation>
     </message>
 </context>
 <context>
