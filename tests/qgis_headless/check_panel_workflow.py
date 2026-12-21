@@ -257,10 +257,16 @@ def main():
           asked == [dialog.title, dialog.source, dialog.icon] and all(widget.isVisible() for widget in asked)
           and not dialog.fields_area.isVisible() and not save.isEnabled(), [name_of(widget) for widget in rows])
     grid = dialog.icon
-    check("the icons are pictures in a grid, one selected", grid.count() > 20 and grid.currentItem() is not None
-          and all(not grid.item(n).icon().isNull() and grid.item(n).toolTip() for n in range(grid.count()))
-          and grid.visualItemRect(grid.item(1)).left() > grid.visualItemRect(grid.item(0)).left(),
-          (grid.count(), grid.size()))
+    cells = [item for item in map(grid.item, range(grid.count())) if item.data(Qt.ItemDataRole.UserRole)]
+    titles = [item for item in map(grid.item, range(grid.count())) if not item.data(Qt.ItemDataRole.UserRole)]
+    check("the icons are pictures in a grid, one selected", len(cells) == 80 and grid.currentItem() in cells
+          and all(not item.icon().isNull() and item.toolTip() for item in cells)
+          and grid.visualItemRect(cells[1]).left() > grid.visualItemRect(cells[0]).left(),
+          (len(cells), grid.size()))
+    check("each theme of the icons has its title, over its icons", len(titles) == 10 and grid.item(0) is titles[0]
+          and all(item.text() for item in titles)
+          and grid.visualItemRect(titles[0]).bottom() <= grid.visualItemRect(cells[0]).top(),
+          [item.text() for item in titles])
     check("the dialog fits what it asks", dialog.height() <= 380 and grid.width() >= 6 * 32,
           (dialog.size(), grid.size()))
     QTest.mouseClick(grid.viewport(), Qt.MouseButton.LeftButton, pos=grid.visualItemRect(grid.item(3)).center())
