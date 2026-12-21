@@ -67,7 +67,8 @@ def test_a_widget_without_a_panel_goes_to_a_new_one_named_after_its_layer_that_a
     {"module": "m1", "kind": "range", "layer": "communes", "field": "nom"},
     {"module": "m1", "kind": "range", "layer": "communes", "field": "missing"},
     {"module": "m1", "kind": "stat", "layer": "mnt"},
-    {"module": "m1", "kind": "cross", "layer": "communes", "targets": ["routes"]},
+    {"module": "m1", "kind": "spatial", "layer": "communes", "targets": ["routes"]},
+    {"module": "m1", "kind": "cross", "layer": "communes", "targets": ["routes"]},  # its name until 21/12/2026
 ])
 def test_invalid_widget_calls_fail_without_changing_the_project(bench, arguments):
     project = bench.SimulatedProject(panel_setup())
@@ -127,7 +128,7 @@ def test_spatial_options_and_targets_survive_the_real_model(bench):
     assert second["targets"] == [{"layer_id": "cables_c3", "layer_name": "cables", "centroid": True}]
     before = copy.deepcopy(project.custom_panels.modules)
     for extra in ({"targets": ["POP"]}, {"centroid_targets": ["MRO"]}):
-        arguments = dict(module="m1", kind="cross", layer="POP", targets=["cables"])
+        arguments = dict(module="m1", kind="spatial", layer="POP", targets=["cables"])
         arguments.update(extra)
         with pytest.raises(bench.ToolFailure):
             handlers["create_widget"](arguments)
@@ -149,7 +150,7 @@ def test_the_bench_places_a_panel_as_the_tool_does(bench):
     assert (asked["place"], asked["duo"]) == ("top", "filtering")
     below = handlers["create_module"]({"title": "Below", "duo": alone["id"]})["module"]
     assert (below["place"], below["duo"]) == ("bottom", alone["id"])
-    zones = dict(kind="cross", layer="POP", targets=["cables"])
+    zones = dict(kind="spatial", layer="POP", targets=["cables"])
     for there in (default, asked):  # made there by default, or on purpose: the same
         alone = handlers["create_widget"](dict(zones, module=there["id"]))["module"]
         assert alone["place"] == "top" and "duo" not in alone

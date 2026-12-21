@@ -8,6 +8,7 @@ from ...core.modules import duos, icons, kinds, model, profile, roles, split, tw
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
 from ...core.modules.ready_duos import ABOVE, DUO, FORMS, SINGLE, explained, there
+from ...core.modules.spatial import MAX_EXPRESSION, MODES, SETTING_KEYS, fits as setting_fits
 from ..modules import rows, runner, store, twins_store
 
 logger = logging.getLogger("FilterMate.agent")
@@ -80,6 +81,8 @@ WIDGET_OPTIONS = {
     "pick": ("key",), "record": ("key", "fields", "subtitle", "related"),
     "results": ("key", "fields", "related", "sort", "descending", "lines"),
     "stat": ("among", "per", "look"), "values": ("look",),
+    # Its choice and the settings create_widget has no argument for (core/modules/spatial.py: SETTING_KEYS)
+    "spatial": ("mode", "expression", "settings", "filter_source"),
     "zone_values": ("above", "quantity"), "cloud_cut": ("width", "at"),
     "clicked_object": ("engine",), "objects_alike": ("likeness", "near")}
 # A panel above FILTERING, in the place of EXPLORING (duo filtering): its first widget on a layer tells the agent how
@@ -89,6 +92,10 @@ FILTERING_NEXT = ("FILTERING under this panel filters from what is chosen in {la
                   "with layers_to_filter (the layers to filter), geometric_predicates [\"Intersect\"] and buffer_value "
                   "{metres} (twice the distance between its features), unless the user said otherwise.")
 RELATED_KEYS = ("layer", "fields", "field", "among", "title")
+SETTING_BOUNDS = {"simplify_tolerance": "a number, 0 or more", "use_centroids_source_layer": "true or false",
+                  "buffer_value_expression": f"a text of {MAX_EXPRESSION} characters at most"}
+NO_TARGETS = ("This spatial filter names no layer to filter (targets): it filters none until the user ticks some in "
+              "its row. What is chosen in it selects, and FILTERING under its panel filters from it.")
 
 
 def widget_options(kind, given):
@@ -105,9 +112,21 @@ def widget_options(kind, given):
     if related is not None and (not isinstance(related, dict) or not related.get("layer")
                                 or set(related) - set(RELATED_KEYS)):
         raise ToolFailure(f"related takes {', '.join(RELATED_KEYS)}; layer is the linked layer.")
-    for name in ("key", "subtitle", "sort", "look", "card"):
+    for name in ("key", "subtitle", "sort", "look", "card", "expression"):
         if name in given and not isinstance(given[name], str):
             raise ToolFailure(f"{name} is a text.")
+    if "mode" in given and given["mode"] not in MODES:
+        raise ToolFailure(f"mode is one of {', '.join(MODES)}.")
+    if "settings" in given and (not isinstance(given["settings"], dict) or set(given["settings"]) - set(SETTING_KEYS)):
+        raise ToolFailure(f"settings takes {', '.join(SETTING_KEYS)}.")
+    if kind == "spatial" and len(given.get("expression") or "") > MAX_EXPRESSION:
+        raise ToolFailure(f"expression is a text of {MAX_EXPRESSION} characters at most.")
+    # Those the options of a panel do not check (rows._spatial_options): named here, not refused as a whole later
+    for name, bound in SETTING_BOUNDS.items():
+        if name in (given.get("settings") or {}) and not setting_fits(name, given["settings"][name]):
+            raise ToolFailure(f"settings.{name} is {bound}.")
+    if "filter_source" in given and not isinstance(given["filter_source"], bool):
+        raise ToolFailure("filter_source is true or false.")
     if "engine" in given and given["engine"] not in ENGINES:
         raise ToolFailure(f"engine is one of {', '.join(ENGINES)}.")
     if "likeness" in given and (isinstance(given["likeness"], bool) or not isinstance(given["likeness"], (int, float))
@@ -512,6 +531,8 @@ class ModuleTools:
                 opened = module_id in roles.explorers(modules)  # with FILTERING under it, before this widget
                 modules = model.with_row(modules, module_id, row, arguments.get("position"))
                 made = row["id"]
+                if row["kind"] == "spatial" and not row.get("targets"):
+                    note = NO_TARGETS  # taken, as the form takes it: said, for a model that forgot them
                 if opened and module_id not in roles.explorers(modules):
                     # Its first widget that filters other layers by itself: the panel stays where it stands, with
                     # its margin of buttons, and opens on its own (said once)

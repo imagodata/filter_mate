@@ -1094,7 +1094,7 @@ def s_agent_panel():
     built = tools.run('create_module', dict(title='Agent panel', layout='rows'))['module']
     check('agent: a panel made without a place stands above FILTERING',
           (built['place'], built.get('duo')) == ('top', 'filtering'), built)
-    listed = tools.run('create_widget', dict(kind='cross', layer='pop_gpkg', targets=['bat_gpkg'], display='name',
+    listed = tools.run('create_widget', dict(kind='spatial', layer='pop_gpkg', targets=['bat_gpkg'], display='name',
                                              predicates=['Intersect'], module=built['id']))
     check('agent: with a list that filters by itself the panel opens on its own, above, and the answer says it',
           (listed['module']['place'], listed['module'].get('duo')) == ('top', None)

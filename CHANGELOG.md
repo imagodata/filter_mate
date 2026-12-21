@@ -4,6 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The agent makes a spatial filter of a panel under its own name. Its tool asked it as « cross », the spatial list of
+  5.1.5, read afterwards as a spatial filter. It now asks « spatial », with the same arguments (labels, layers to
+  filter, predicates, buffer), and its options take what the form of the widget has: its choice (one feature,
+  several, those an expression keeps), its other settings and whether the layer itself is filtered. A setting out of
+  its bounds is refused by its name, a choice by an expression without its expression too, and a spatial filter made
+  without a layer to filter is answered that it filters none by itself. A model that still says « cross » is
+  understood.
+- Two panels of one title merged kept only one of two « Values of the zone » of the same raster, one measuring its
+  values and the other its slope, and said the second « already here ». They are two widgets, and both are kept.
 - In a duo, the margin of buttons stands in the panel that chooses. It was always in the upper one: with figures or
   results above the list that chooses, the buttons that zoom to the choice and choose on the map were beside the panel
   that chooses nothing. The margin is now beside the list, in the lower panel, and never in both; with two panels that

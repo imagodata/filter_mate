@@ -186,6 +186,11 @@ def _clean_settings(stored):
                 use_centroids_source_layer=own["use_centroids_source_layer"], simplify_tolerance=tolerance)
 
 
+def fits(name, value):
+    """Whether ``value`` is one the setting ``name`` of a spatial filter takes, judged alone (``_clean_settings``)."""
+    return name in SETTING_KEYS and _clean_settings({name: value}) is not None
+
+
 def _clean_targets(targets, source):
     """The targets of a spatial filter, each once: ``MAX_TARGETS`` at most, and none while the user has ticked no
     layer to filter in its row (a duo of « + » starts so, as FILTERING does: decided on 20/12/2026). The row then

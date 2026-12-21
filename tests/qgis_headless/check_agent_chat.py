@@ -2590,8 +2590,10 @@ def check_modules(chat, provider, settings, ask, layer):
         tabs = store.read_modules()
         check("modules agent: tab and scoped row created", len(tabs) == 1 and len(tabs[0]["rows"]) == 2
               and tabs[0]["rows"][0]["id"] == "m1.w1", tabs)
-        check("modules agent: cross row describes its targets", tabs[0]["rows"][1]["kind"] == "cross"
-              and tabs[0]["rows"][1]["targets"][0]["layer_id"] == target.id())
+        # Asked as "cross", the name a spatial filter had for the agent until 21/12/2026: made a spatial filter
+        check("modules agent: a spatial filter asked under its former name describes its targets",
+              tabs[0]["rows"][1]["kind"] == "spatial"
+              and tabs[0]["rows"][1]["targets"][0]["layer_id"] == target.id(), tabs[0]["rows"][1])
         check("modules agent: creation leaves filters intact", layer.subsetString() == "")
         chat._on_undo()
         check("modules agent: turn undo removes its tab", store.read_modules() == [], store.read_modules())

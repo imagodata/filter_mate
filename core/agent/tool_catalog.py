@@ -50,6 +50,11 @@ NOT_IN_CHAT_ARGUMENTS = {"apply_filter": ("source",)}
 ARGUMENT_ALIASES = {"apply_filter": {"layer": "layer_name"}, "preview_filter": {"layer": "layer_name"},
                     # set_module and remove_module say module_id: a model that had just called one wrote it here too
                     "create_widget": {"module_id": "module"}}
+# A value an argument had under another name, still taken and no longer said: a spatial filter of a panel was made as
+# "cross" (the spatial list of 5.1.5) until 21/12/2026, and a model that read it in a thread of before says it again.
+# Handed under the name of today with the aliases (``documented_arguments``), before anything judges the call: what is
+# judged is what runs. No recipe replays create_widget (recipes.NOT_KEPT), so the executor reads no former value.
+FORMER_VALUES = {"create_widget": {"kind": {"cross": "spatial"}}}
 
 
 @dataclass(frozen=True)
@@ -132,13 +137,25 @@ def alias_conflicts(name: str, arguments: Any) -> List[str]:
             and arguments[alias] != arguments[documented]]
 
 
+def current_values(name: str, arguments: Any) -> Any:
+    """``arguments`` of a call of ``name`` with each value under the name it has today (``FORMER_VALUES``), in the
+    order given; ``arguments`` itself when none had another."""
+    former = FORMER_VALUES.get(name)
+    if not former or not isinstance(arguments, dict):
+        return arguments
+    renamed = {key: names[arguments[key]] for key, names in former.items()
+               if isinstance(arguments.get(key), str) and arguments[key] in names}
+    return {**arguments, **renamed} if renamed else arguments
+
+
 def documented_arguments(name: str, arguments: Any) -> Any:
     """``arguments`` of a call of ``name`` under the names its schema documents (``ARGUMENT_ALIASES``), in the order
-    given.
+    given, their values under the names of today (``current_values``).
 
     Unchanged when no alias is given, and when the two names disagree: that call is answered its mistake
     (``alias_conflicts``, checked by the executor), never run on one of the two layers.
     """
+    arguments = current_values(name, arguments)
     aliases = ARGUMENT_ALIASES.get(name)
     if not aliases or not isinstance(arguments, dict) or not any(alias in arguments for alias in aliases):
         return arguments
@@ -637,20 +654,23 @@ CHAT_ONLY = (
         description=("Save one widget in a custom panel: module, else the open one, else new. "
                      "Its choices select; Filter filters. Returns widget, module."),
         input_schema={"type": "object", "properties": {
-            # A spatial filter is made as "cross" until the agent sets its choice and settings (PR 7).
-            "kind": {"type": "string", "enum": [name for name in widget_kinds.names()
-                                                 if name != widget_kinds.SPATIAL]},
+            # A spatial filter is asked under its own name since 21/12/2026; "cross", the spatial list of 5.1.5 it
+            # was made as, is still taken and no longer said (FORMER_VALUES). Its choice and its other settings go in
+            # ``options`` (modules_tools.WIDGET_OPTIONS).
+            "kind": {"type": "string", "enum": [name for name in widget_kinds.names() if name != "cross"]},
             "module": {"type": "string", "maxLength": 24, "description": "Panel id (m1) or title"},
-            "display": {"type": "string", "maxLength": 1000, "description": "cross: label"},
-            "targets": {"type": "array", "minItems": 1, "maxItems": 50, "description": "cross: layers to filter",
+            "display": {"type": "string", "maxLength": 1000, "description": "spatial: label"},
+            "targets": {"type": "array", "minItems": 1, "maxItems": 50, "description": "spatial: layers to filter",
                         "items": {"type": "string", "minLength": 1, "maxLength": 1000}},
             "centroid_targets": {"type": "array", "maxItems": 50,
-                                 "description": "cross",
+                                 "description": "spatial",
                                  "items": {"type": "string", "minLength": 1, "maxLength": 1000}},
             "predicates": {"type": "array", "minItems": 1, "maxItems": len(PREDICATES),
-                           "description": "cross; default Intersect",
+                           "description": "spatial; default Intersect",
                            "items": {"type": "string", "enum": list(PREDICATES)}},
-            "buffer": {"type": "number", "minimum": 0, "maximum": 1000000, "description": "cross: metres"},
+            # "spatial" is two letters more than "cross" five times over: the tool weighs 2000 at most
+            # (test_tool_weight.py), and the buffer follows the predicates it goes with
+            "buffer": {"type": "number", "minimum": 0, "maximum": 1000000, "description": "metres"},
             "position": {"type": "integer", "minimum": 0, "maximum": 11,
                          "description": "0 top; default last"},
             # No words on the layer: a vector, a raster or a point cloud, and a refusal says what a kind takes.
