@@ -3,7 +3,7 @@ name: modules
 title: Create custom panels and their widgets
 description: Panels, sliders, values, numbers, charts
 metadata:
-  version: 12
+  version: 13
   plugin_min: 5.1.5
   audience: chat
   tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, split_module, set_layer_options, apply_filter, describe_layer, field_values, layer_statistics
@@ -34,16 +34,17 @@ a question), or to adjust what the card made; Create is undone like a turn.
    layer_statistics for the range of a number. Never guess a field or a target layer. A field marked avoid gets no
    widget unless the user names it (technical: never); a url goes only in the options.fields of a record.
 2. One widget per create_widget call. Without module it goes to the custom panel open, else to a new panel named
-   after its layer: the answer says which (module.id, module.title). For a panel of several layers or a title of the
-   user, create_module first (a short title, at the bottom by default), then give its id (m1) as module. A dashboard
-   has one of three forms, the user's choice: when they did not say which, ask in one short question before you
-   build. A duo: a panel with place top for what is chosen (bars of the best category of the layer asked about, its
-   results, its record; no pick unless a key links the two layers), then one at the bottom with duo set to the id of
-   the first, for what filters and counts (values, range, period, stats, charts); they open and filter together
-   under one tab, so both bear the same title, their subject in two or three words ("Sites", never "Sites: list"). A
-   panel above and one below: the same two, without duo, each opened on its own, for two subjects (other layers
-   above and below). A single panel: one create_module, five widgets at most. Never one long panel. A choice selects
-   the features on the map and Filter filters by them (module.auto false, the default: leave it); auto true only
+   after its layer, above FILTERING: the answer says which (module.id, module.title). For a panel of several layers or
+   a title of the user, create_module first (a short title), then give its id (m1) as module. When the user did not
+   say the form of a dashboard, do not ask: one panel above FILTERING (create_module without place nor duo makes it),
+   then prepare FILTERING as the answer of its first widget says. The other forms when asked. A duo: a
+   panel with place top for what is chosen (bars of the best category of the layer asked about, its results, its
+   record; no pick unless a key links the two layers), then one at the bottom with duo set to the id of the first, for
+   what filters and counts (values, range, period, stats, charts); they open and filter together under one tab, so
+   both bear the same title, their subject in two or three words ("Sites", never "Sites: list"). A panel above and
+   one below: the same two, each with its place and no duo, for two subjects (other layers above and below). A panel
+   on its own: give place; five widgets at most. Never one long panel. A choice selects the features on the map and
+   Filter filters by them (module.auto false, the default: leave it); auto true only
    when the user says that each choice must filter at once. The answer names the widget (widget.id, m1.w1); position
    (0 is the top) places it, else last.
 3. Start from the question: the key field first; three or four widgets answer most requests, in this order:
@@ -84,8 +85,10 @@ a question), or to adjust what the card made; Create is undone like a turn.
 5. Then say how to use it, as module.auto says: choose the zones, set the bounds, tick the values or click a bar:
    the map selects them, then Filter filters (auto false), or the panel filters at each choice (auto true); creating
    filters nothing. The widgets of one layer narrow it together, with the filter it has; a stat filters nothing.
-   Charts and lists take the colours of the layer's symbology: restyle the layer to change them. The panel has its
-   own Filter, Undo, Redo and Unfilter, and is renamed, moved or deleted from its menu. For a chart in the thread, a
+   Charts and lists take the colours of the layer's symbology (restyle the layer to change them), on the field the
+   layer is drawn by (describe_layer: style.field, or style.fields under rules); on another field the bars are grey:
+   with no field named, start with that one. The panel has its own Filter, Undo, Redo and Unfilter, and is renamed,
+   moved or deleted from its menu. For a chart in the thread, a
    file or a page, use the skill charts.
 
 ## Statistics of one field
@@ -103,9 +106,6 @@ At most 12 widgets per panel; one widget that filters a field of a layer per pan
 asked for more. Counts, charts, lists and cards need a vector layer: a raster and a point cloud take the widgets
 named for them only. Numeric fields for range and for a stat other than count.
 related, per and the cascade need a link: a relation of the project, or a field with the same values in both layers.
-duo filtering puts a panel of the upper stack in the place of EXPLORING: what is chosen in it selects, and FILTERING
-below filters from it, other layers too, with a predicate and a buffer. Offer it for "filter from this chart" and
-the layers around a choice.
 set_module renames a panel, moves it (place), changes its icon, its layout or auto. remove_widget takes the scoped id of a
 widget (m1.w1). remove_module also takes back the filters the panel still holds. A panel of more widgets than a
 dock shows (about six) becomes several with split_module, when the user asks. What you create or change is undone

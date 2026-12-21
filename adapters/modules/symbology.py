@@ -11,7 +11,8 @@ A panel reads the renderer of its layer, never writes it. Three readings, from t
 
 A colour is ``"#rrggbb"``; None where the map says nothing clear (a value drawn in several colours without a
 majority, hidden by its category or its rule, a heatmap). Data-defined colours are not evaluated: the colour of the
-symbol is. The scale ranges of rules are not either: a colour does not change with the zoom.
+symbol is: its fill, or its stroke when the fill is blank (white) and the stroke is a colour. The scale ranges of
+rules are not either: a colour does not change with the zoom.
 """
 import logging
 import time
@@ -27,6 +28,12 @@ SCAN = 20_000  # the features one reading goes through at most, on the main thre
 BUDGET = 0.25  # and the seconds it may take there (a slow provider): what is read by then is what is known
 MAJORITY = 0.5  # a value drawn in several colours takes one only when more than this share of its features has it
 _FAINT = 25  # the alpha under which a symbol layer draws nothing a chart can show
+# A symbol with a white fill ringed in a colour is seen in the colour of the ring (asked on 21/12/2026: symbols drawn
+# by status, a white fill and a dashed outline of the colour of the status, gave white bars). A fill is blank when it
+# is near white (saturation under _BLANK_SATURATION, value over _BLANK_VALUE) and a ring is a colour when its
+# saturation is at least _RING_SATURATION: the grey or black outline of an ink drawing is no colour code.
+_BLANK_SATURATION, _BLANK_VALUE = 0.08, 0.92
+_RING_SATURATION = 0.25
 # Renderers that draw another one (clusters, displacement, inverted polygons, merged features).
 _WRAPPERS = ("pointCluster", "pointDisplacement", "invertedPolygonRenderer", "mergedFeatureRenderer")
 
@@ -54,25 +61,42 @@ def _style(part, name):
         return None
 
 
+def _seen(part, name):
+    """The colour ``part`` gives by ``name`` when it draws something a chart can show (valid, not faint); else None."""
+    read = getattr(part, name, None)
+    color = read() if callable(read) else None
+    return color if color is not None and color.isValid() and color.alpha() > _FAINT else None
+
+
+def _is_blank(color) -> bool:
+    return color.hsvSaturationF() < _BLANK_SATURATION and color.valueF() > _BLANK_VALUE
+
+
 def _part_color(part) -> Optional[str]:
     """The colour one symbol layer draws with: its fill unless it has none (an outline only), else its stroke unless
-    it has none; None when it draws nothing a chart can show."""
+    it has none; None when it draws nothing a chart can show. A blank fill (near white) ringed in a colour is seen in
+    that colour: the stroke."""
     brush, stroke, pen = _style(part, "brushStyle"), _style(part, "strokeStyle"), _style(part, "penStyle")
     if brush is None and stroke is None and pen is not None:  # a line
-        names = () if pen == Qt.PenStyle.NoPen else ("color",)
+        fills, rings = (), (() if pen == Qt.PenStyle.NoPen else ("color",))
     else:
-        names = (() if brush == Qt.BrushStyle.NoBrush else ("color", "fillColor")) + (
-            () if stroke == Qt.PenStyle.NoPen else ("strokeColor",))
-    for name in names:
-        read = getattr(part, name, None)
-        color = read() if callable(read) else None
-        if color is not None and color.isValid() and color.alpha() > _FAINT:
-            return color.name()
+        fills = () if brush == Qt.BrushStyle.NoBrush else ("color", "fillColor")
+        rings = () if stroke == Qt.PenStyle.NoPen else ("strokeColor",)
+    for name in fills + rings:
+        color = _seen(part, name)
+        if color is None:
+            continue
+        if name in fills and rings and _is_blank(color):
+            ring = _seen(part, rings[0])
+            if ring is not None and ring.hsvSaturationF() >= _RING_SATURATION:
+                return ring.name()
+        return color.name()
     return None
 
 
 def symbol_color(symbol) -> Optional[str]:
-    """The colour a symbol is seen in: that of its first layer that draws something (its fill, else its stroke)."""
+    """The colour a symbol is seen in: that of its first layer that draws something (its fill, else its stroke; its
+    stroke too when its fill is blank and ringed in a colour)."""
     if symbol is None:
         return None
     try:

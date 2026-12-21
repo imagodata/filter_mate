@@ -18,7 +18,16 @@ NEWER_FORMAT = "This project uses a newer custom tab format."
 # widgets of this request went to, or a new one.
 WIDGET_PLACE = {"open": "Added to the custom panel open, {title} ({id}).",
                 "turn": "Added to the custom panel {title} ({id}), with the widgets made before in this request.",
-                "new": "Added to a new custom panel, {title} ({id}): a choice selects on the map, Filter filters."}
+                "new": "Added to a new custom panel, {title} ({id}), above FILTERING (the default): what is chosen "
+                       "selects, FILTERING below filters from it. For a panel on its own, make it with create_module "
+                       "and place.",
+                "alone": "Added to a new custom panel, {title} ({id}), on its own at the bottom (it could not be made "
+                         "above FILTERING): a choice selects on the map, Filter filters."}
+# What create_module says of a panel it made above FILTERING because neither place nor duo was given, and of the
+# panel it made alone instead when that was refused.
+ABOVE_FILTERING = ("Above FILTERING (the default): what is chosen selects, FILTERING below filters from it. For a "
+                   "panel on its own, give place.")
+ABOVE_REFUSED = "Made on its own at the bottom: it could not be made above FILTERING ({reason})."
 # create_widget without module, where it cannot go: the panels full, or the panel it would go to.
 WIDGET_PANELS_FULL = ("There are already {count} panels and no custom panel is open: name one with module ({panels}), "
                       "or remove a panel first.")
@@ -176,6 +185,24 @@ class ModuleTools:
             return ""
         self.turn["filtering_told"] = [*told, module_id]
         return FILTERING_NEXT.format(layer=layer.name(), metres=metres)
+
+    @staticmethod
+    def _above_filtering(modules, title, icon=model.DEFAULT_ICON, layout=model.DEFAULT_LAYOUT):
+        """A new panel in the place of EXPLORING, above FILTERING (``duos.FILTERING``): the form the agent makes by
+        default. Where that is refused it is the panel as it was made before, alone at the bottom: the default never
+        fails a call that succeeded.
+
+        Returns:
+            (the panels with the new one, the new one, why it is not above FILTERING: "" when it is).
+        """
+        tab = model.make_module(modules, title, "top", icon, layout)
+        tab["applied_settings"] = settings(tab)  # nothing applied yet, as a panel made in the dock
+        try:
+            return model.with_duo(model.with_module(modules, tab), tab["id"], duos.FILTERING), tab, ""
+        except (model.ModuleError, ValueError) as exc:
+            tab = model.make_module(modules, title, "bottom", icon, layout)
+            tab["applied_settings"] = settings(tab)
+            return model.with_module(modules, tab), tab, str(exc).rstrip(".")
 
     def _save(self, modules):
         controller = getattr(self.dock, "_fm_modules", None)
@@ -382,29 +409,40 @@ class ModuleTools:
             module_id = self._panel(modules, module_id)
         if name == "remove_widget" and "." not in str(arguments.get("widget_id", "")):
             raise ToolFailure(UNSCOPED_WIDGET)
-        made, created, found, flaw = None, None, None, ""
+        made, created, found, flaw, note = None, None, None, "", ""
         try:
             if new_panel:
-                tab = model.make_module(modules, "panel")
-                # Nothing applied yet, as a panel made in the dock (ModulesController.create)
-                tab["applied_settings"] = settings(tab)
-                modules = model.with_module(modules, tab)
+                # Above FILTERING, as a panel made by create_module without place nor duo: a panel that cannot be
+                # is made as it was before, alone at the bottom
+                modules, tab, refused = self._above_filtering(modules, "panel")
                 module_id = tab["id"]
+                if refused:
+                    place = "alone"
             if name == "create_module":
                 # The panel does what « Filter directly » of the dock says, as one made in the dock: ``auto`` sets the
                 # option of the dock (``_set_direct``), not one of the panel
                 beside = self._mate(modules, arguments["duo"]) if arguments.get("duo") else ""
-                # With the panel it opens with and no place, the other stack is the only one there is
-                place_of = {duos.FILTERING: "bottom", **{panel["id"]: panel["place"] for panel in modules}}.get(beside)
-                usual = "top" if place_of == "bottom" else "bottom"
-                tab = model.make_module(modules, arguments.get("title", ""), arguments.get("place", usual),
-                                        arguments.get("icon", model.DEFAULT_ICON),
-                                        arguments.get("layout", model.DEFAULT_LAYOUT))
-                tab["applied_settings"] = settings(tab)  # nothing applied yet, as a panel made in the dock
-                modules = model.with_module(modules, tab)
-                module_id = tab["id"]
-                if beside:
-                    modules = model.with_duo(modules, module_id, beside)
+                if not beside and not arguments.get("place"):
+                    # Neither place nor duo (asked on 21/12/2026): above FILTERING, as the user prefers. A place
+                    # given is a panel on its own, as it always was.
+                    modules, tab, refused = self._above_filtering(
+                        modules, arguments.get("title", ""), arguments.get("icon", model.DEFAULT_ICON),
+                        arguments.get("layout", model.DEFAULT_LAYOUT))
+                    module_id = tab["id"]
+                    note = ABOVE_REFUSED.format(reason=refused) if refused else ABOVE_FILTERING
+                else:
+                    # With the panel it opens with and no place, the other stack is the only one there is
+                    place_of = {duos.FILTERING: "bottom",
+                                **{panel["id"]: panel["place"] for panel in modules}}.get(beside)
+                    usual = "top" if place_of == "bottom" else "bottom"
+                    tab = model.make_module(modules, arguments.get("title", ""), arguments.get("place", usual),
+                                            arguments.get("icon", model.DEFAULT_ICON),
+                                            arguments.get("layout", model.DEFAULT_LAYOUT))
+                    tab["applied_settings"] = settings(tab)  # nothing applied yet, as a panel made in the dock
+                    modules = model.with_module(modules, tab)
+                    module_id = tab["id"]
+                    if beside:
+                        modules = model.with_duo(modules, module_id, beside)
             elif name == "set_module":
                 modules = model.changed_module(modules, module_id, **{
                     key: value for key, value in arguments.items() if key not in ("module_id", "duo", "auto")})
@@ -470,6 +508,8 @@ class ModuleTools:
                 said = ""
             if said:
                 answer["twins"] = said
+        if note:
+            answer["note"] = note
         if place:
             answer["note"] = WIDGET_PLACE[place].format(**answer["module"])
             self.turn["panel"] = module_id  # the next widgets of the request without a panel go there too

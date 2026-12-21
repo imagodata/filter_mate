@@ -222,6 +222,36 @@ def main():
           symbology.symbol_color(QgsLineSymbol.createSimple({"line_color": RED, "line_style": "no"})) is None
           and symbology.symbol_color(QgsFillSymbol.createSimple(
               {"color": RED, "style": "no", "outline_color": TEAL, "outline_style": "no"})) is None)
+    # A white fill ringed in a colour is seen in the colour of the ring (asked on 21/12/2026: a layer drawn by status
+    # with white symbols and a dashed outline of the colour of the status gave white bars)
+
+    def ringed(fill, ring, **more):
+        return marker(fill, outline_color=ring, outline_style="dash", outline_width="0.4", **more)
+    check("a white fill ringed in a colour gives the ring", symbology.symbol_color(ringed("255,255,255", "251,106,74"))
+          == "#fb6a4a", symbology.symbol_color(ringed("255,255,255", "251,106,74")))
+    check("a white fill ringed in grey keeps white", symbology.symbol_color(ringed("255,255,255", "128,128,128"))
+          == "#ffffff", symbology.symbol_color(ringed("255,255,255", "128,128,128")))
+    check("a white fill ringed in black keeps white", symbology.symbol_color(ringed("255,255,255", "0,0,0")) == "#ffffff",
+          symbology.symbol_color(ringed("255,255,255", "0,0,0")))
+    check("a pale fill that is a colour keeps itself, whatever its ring",
+          symbology.symbol_color(ringed("#ffe0e0", "251,106,74")) == "#ffe0e0",
+          symbology.symbol_color(ringed("#ffe0e0", "251,106,74")))
+    check("a white fill whose ring is not drawn keeps white",
+          symbology.symbol_color(marker("255,255,255", outline_color="251,106,74", outline_style="no")) == "#ffffff",
+          symbology.symbol_color(marker("255,255,255", outline_color="251,106,74", outline_style="no")))
+    check("a white polygon ringed in a colour gives the ring", symbology.symbol_color(QgsFillSymbol.createSimple(
+        {"color": "255,255,255", "outline_color": "251,106,74", "outline_width": "0.4"})) == "#fb6a4a")
+    status = QgsRuleBasedRenderer.Rule(None)
+    for label, text, ring in (("Cafés", "\"type\" = 'cafe'", "251,106,74"), ("Bars", "\"type\" = 'bar'", "42,157,159")):
+        status.appendChild(QgsRuleBasedRenderer.Rule(ringed("255,255,255", ring), 0, 0, text, label))
+    other = QgsRuleBasedRenderer.Rule(ringed("255,255,255", "128,128,128"), 0, 0, "", "others")
+    other.setIsElse(True)
+    status.appendChild(other)
+    layer.setRenderer(QgsRuleBasedRenderer(status))
+    read = symbology.value_colors(layer, "type", values)
+    check("rules that draw white symbols ringed in two colours: each value takes the colour of its ring, the white "
+          "of the grey ring stays",
+          read == ({"cafe": "#fb6a4a", "bar": "#2a9d9f", "museum": "#ffffff", "atm": "#ffffff"}, False), read)
 
     renderer = categorized({"cafe": ORANGE, "bar": TEAL, "museum": PURPLE}, other=GREY)
     layer.setRenderer(renderer)
@@ -454,6 +484,9 @@ def main():
     made = next(tab for tab in store.read_modules(project) if tab["id"] == answer["module"]["id"])
     check("a panel made by create_module waits for Filter, and the model is told",
           "auto" not in made and answer["module"]["auto"] is False, (made, answer["module"]))
+    check("without place nor duo it is above FILTERING, and the model is told how to make it alone",
+          (made["place"], made.get("duo")) == ("top", "filtering") and "give place" in answer.get("note", ""),
+          (made, answer.get("note")))
     answer = tools.run("create_module", {"title": "At once", "auto": True})
     made = next(tab for tab in store.read_modules(project) if tab["id"] == answer["module"]["id"])
     check("auto true is kept, and told", made.get("auto") is True and answer["module"]["auto"] is True

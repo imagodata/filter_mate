@@ -4,6 +4,21 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A panel the agent makes stands above FILTERING by default, as asked: create_module without place nor duo makes it
+  as with duo « filtering » (in the upper stack, in the place of EXPLORING: what is chosen in it selects, FILTERING
+  below filters from it), and so does the new panel of a create_widget without a panel. A place given (top or bottom)
+  without a duo is still a panel on its own, and a duo given is made as before; where a panel cannot be made above
+  FILTERING it is made alone at the bottom as it was, and the answer says so, never a failure. The answer says what the
+  model got and how to ask the other form, the skill no longer asks which form a dashboard takes: it makes one panel
+  above FILTERING, the duo of two panels, the panel above and one below, and the panel on its own being made when
+  they are asked for.
+- A symbol with a white fill ringed in a colour is seen in the colour of its ring by the charts and lists of a panel:
+  the layers drawn by status with white symbols and a dashed outline of the colour of the status gave white bars. A
+  fill that is near white (saturation under 0.08, value over 0.92) takes the stroke when it is a colour (saturation
+  from 0.25); a ring of grey or black, an ink outline, keeps the white, and so does a pale fill that is a colour.
+- describe_layer says the fields a style is drawn by, style.fields (eight at most, names only), for a renderer that
+  names no field of its own: rules, or categories on an expression. The skill modules says a chart on that field takes
+  the colours of the map, on another its bars are grey, and starts with it when the user named no field.
 - French: the guillemets « » of 110 translations hold a non-breaking space inside, so a line of the dock no longer
   breaks just after « or just before ». A test keeps it so for the texts to come.
 - The welcome of AGENT without a model is the one of the mockup: « The agent reads your project and builds your

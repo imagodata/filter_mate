@@ -249,3 +249,88 @@ def test_a_service_read_inside_another_operation_is_refused(service, monkeypatch
         assert service.reads == [] and service.running == ["local_copy"]
     finally:
         service.running.clear()
+
+
+# --- the fields a style is drawn by (21/12/2026) ------------------------------------------------------------------
+
+class _Renderer:
+    """A renderer of QGIS: its type, the field it classifies on when it has one (``classAttribute``), and the
+    attributes it reads."""
+
+    def __init__(self, kind, used=(), attribute=None):
+        self._kind, self._used = kind, set(used)
+        if attribute is not None:
+            self.classAttribute = lambda: attribute
+
+    def type(self):
+        return self._kind
+
+    def usedAttributes(self, context):
+        return set(self._used)
+
+
+class _Drawn:
+    def __init__(self, renderer, names=("status", "kind", "name")):
+        self._renderer, self._names = renderer, names
+
+    def renderer(self):
+        return self._renderer
+
+    def fields(self):
+        return types.SimpleNamespace(names=lambda: list(self._names))
+
+    def labelsEnabled(self):
+        return False
+
+    def opacity(self):
+        return 1.0
+
+    def hasScaleBasedVisibility(self):
+        return False
+
+
+@pytest.fixture
+def drawn(monkeypatch):
+    core = sys.modules["qgis.core"]
+    monkeypatch.setattr(core, "QgsRenderContext", lambda: object(), raising=False)
+    monkeypatch.setattr(core, "QgsFeatureRequest", types.SimpleNamespace(ALL_ATTRIBUTES="#!allattributes!#"),
+                        raising=False)
+    from importlib import import_module
+    monkeypatch.setattr(import_module(f"{_PKG}.adapters.public_api.map_coherence"), "layer_colors", lambda layer: [])
+    return lambda layer: introspection._style(layer, introspection.LayerKind.VECTOR)
+
+
+def test_a_rule_based_style_says_the_fields_it_is_drawn_by(drawn):
+    style = drawn(_Drawn(_Renderer("RuleRenderer", {"status", "kind", "not a field of the layer"})))
+    assert style["renderer"] == "RuleRenderer" and style["fields"] == ["kind", "status"]
+    assert "field" not in style
+
+
+def test_a_style_by_a_field_says_that_field_and_no_fields(drawn):
+    style = drawn(_Drawn(_Renderer("categorizedSymbol", {"status"}, attribute="status")))
+    assert style["field"] == "status" and "fields" not in style
+
+
+def test_a_style_by_an_expression_says_the_fields_the_expression_reads(drawn):
+    style = drawn(_Drawn(_Renderer("categorizedSymbol", {"status", "kind"}, attribute='"status" || "kind"')))
+    assert style["fields"] == ["kind", "status"]
+
+
+def test_the_fields_of_a_style_are_eight_at_most_and_cut(drawn):
+    names = [f"f{number}" for number in range(12)] + ["x" * 300]
+    style = drawn(_Drawn(_Renderer("RuleRenderer", names), names))
+    assert len(style["fields"]) == 8 and style["fields"] == sorted(names)[:8]
+    long = drawn(_Drawn(_Renderer("RuleRenderer", ["x" * 300]), ["x" * 300]))
+    assert long["fields"] == ["x" * introspection.MAX_VALUE_CHARS]
+
+
+@pytest.mark.parametrize("used", [set(), {"#!allattributes!#"}, {"#!allattributes!#", "status"}, {"nothing"}])
+def test_a_style_that_reads_everything_or_no_field_says_no_fields(drawn, used):
+    assert "fields" not in drawn(_Drawn(_Renderer("RuleRenderer", used)))
+
+
+def test_a_style_that_cannot_say_its_fields_is_no_failure(drawn):
+    renderer = _Renderer("RuleRenderer")
+    renderer.usedAttributes = lambda context: (_ for _ in ()).throw(RuntimeError("wrapped C++ object deleted"))
+    style = drawn(_Drawn(renderer))
+    assert style["renderer"] == "RuleRenderer" and "fields" not in style

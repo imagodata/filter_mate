@@ -199,7 +199,7 @@ def test_agent_builds(project):
     dock = types.SimpleNamespace(_fm_modules=types.SimpleNamespace(save=store.write_modules))
     tools = ModuleTools(dock, types.SimpleNamespace(name_of=lambda key: None))
 
-    panel = tools.run("create_module", dict(title="Network", layout="groups"))["module"]
+    panel = tools.run("create_module", dict(title="Network", layout="groups", place="bottom"))["module"]
     check("agent: a panel is made with the layout asked", panel["id"] == "m1" and panel["layout"] == "groups")
     asked = (("cross", dict(layer="Zones", targets=["Assets"], centroid_targets=["Assets"], display="name",
                             predicates=["Intersect", "Are within"], buffer=25)),

@@ -6,7 +6,7 @@ explicitly: sample values alone cannot prove that a field uniquely identifies ev
 """
 
 from agent.tool_executor import ToolFailure
-from modules import kinds, model, split
+from modules import duos, kinds, model, split
 from modules.errors import WidgetError
 
 
@@ -84,8 +84,9 @@ class SimulatedPanels:
         return descriptor.make(base, **options)
 
     def summary(self):
+        mates = {**duos.both_ways(model.duos(self.modules)), **dict.fromkeys(model.explorers(self.modules), duos.FILTERING)}
         return [dict(id=panel["id"], title=panel["title"], place=panel["place"], layout=panel.get("layout", "rows"),
-                     auto=panel.get("auto") is True,
+                     auto=panel.get("auto") is True, **({"duo": mates[panel["id"]]} if panel["id"] in mates else {}),
                      rows=[dict({key: row.get(key, True if key == "on" else "")
                                  for key in ("id", "kind", "title", "layer_name", "on")},
                                 **(kinds.get(row["kind"]).summary(row, True) if kinds.get(row["kind"]) else {}))
@@ -100,8 +101,11 @@ class SimulatedPanels:
     def _run(self, name, args):
         made, created = None, None
         if name == "create_module":
-            panel = model.make_module(self.modules, **dict({"auto": True}, **args))  # as ModuleTools: auto unless said
+            above = not args.get("place") and not args.get("duo")  # as ModuleTools: above FILTERING by default
+            panel = model.make_module(self.modules, **dict({"auto": True}, **args, **({"place": "top"} if above else {})))
             self.modules = model.with_module(self.modules, panel)
+            if above:
+                self.modules = model.with_duo(self.modules, panel["id"], duos.FILTERING)
             module_id = panel["id"]
         elif name == "set_module":
             module_id = self._panel(args["module_id"])["id"]
@@ -119,9 +123,9 @@ class SimulatedPanels:
             # by itself, as adapters/agent/modules_tools.py makes it.
             modules = self.modules
             panel = self._panel(reference) if reference else model.make_module(
-                modules, self.project._layer(args["layer"])[0], auto=True)
+                modules, self.project._layer(args["layer"])[0], "top", auto=True)
             if not reference:
-                modules = model.with_module(modules, panel)
+                modules = model.with_duo(model.with_module(modules, panel), panel["id"], duos.FILTERING)
             row = self._row(args, panel)
             module_id, made = panel["id"], row["id"]
             self.modules = model.with_row(modules, module_id, row, args.get("position"))

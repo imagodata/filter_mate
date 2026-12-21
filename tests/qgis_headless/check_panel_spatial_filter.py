@@ -1089,7 +1089,7 @@ def s_agent_panel():
     ModuleTools = module('adapters.agent.modules_tools').ModuleTools
     store = module('adapters.modules.store')
     tools = ModuleTools(dock(), type('Protection', (), {'name_of': staticmethod(lambda key: None)})())
-    built = tools.run('create_module', dict(title='Agent panel', layout='rows'))['module']
+    built = tools.run('create_module', dict(title='Agent panel', layout='rows', place='bottom'))['module']
     tools.run('create_widget', dict(kind='cross', layer='pop_gpkg', targets=['bat_gpkg'], display='name',
                                     predicates=['Intersect'], module=built['id']))
     rows = store.read_modules()

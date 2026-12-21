@@ -344,6 +344,9 @@ def main():
     check("two widgets of one request without a panel: one panel", [len(tab["rows"]) for tab in panels] == [2]
           and first["module"]["id"] == second["module"]["id"], (panels, first.get("note"), second.get("note")))
     check("the panel made is open", panels and modules.active_id() == panels[0]["id"], modules.active_id())
+    check("the panel made for a widget is above FILTERING, as create_module makes one without place nor duo",
+          panels and (panels[0]["place"], panels[0].get("duo")) == ("top", "filtering")
+          and "above FILTERING" in first.get("note", ""), (panels, first.get("note")))
 
     # --- what the dashboard was checked for, for a panel ------------------------------------------------------------
     def panel_of(widgets, auto=False):

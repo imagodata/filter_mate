@@ -94,7 +94,7 @@
   {
    "name": "describe_layer",
    "title": "Describe a layer",
-   "description": "What a layer is and what a filter can test on it: its fields (filterable false: virtual or joined, a filter cannot test it), bands or point attributes, and its style with its colors.",
+   "description": "What a layer is and what a filter can test on it: its fields (filterable false: virtual or joined, a filter cannot test it), bands or point attributes, and its style with its colors and the fields it is drawn by.",
    "read_only": true,
    "destructive": false,
    "idempotent": false,

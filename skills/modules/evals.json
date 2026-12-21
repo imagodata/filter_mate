@@ -5,7 +5,7 @@
       "prompt": "Crée un panneau vide Zones, enregistré dans le projet, sans filtrer mes couches.",
       "expect": [[{"tool": "create_module", "args": {"title": "Zones"}, "call_args": {"title": "Zones"}}]],
       "forbid": ["run_pyqgis", "set_exploring", "set_layer_options"],
-      "project_after": {"modules": [{"id": "m1", "title": "Zones", "place": "bottom", "rows": []}], "filters": {}}
+      "project_after": {"modules": [{"id": "m1", "title": "Zones", "place": "top", "duo": "filtering", "rows": []}], "filters": {}}
     },
     {
       "id": "rename_tab",

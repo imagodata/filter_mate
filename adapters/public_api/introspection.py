@@ -23,6 +23,7 @@ logger = logging.getLogger('FilterMate.Introspection')
 MAX_FIELDS = 500
 MAX_CLASSES = 100
 MAX_VALUE_CHARS = 200
+MAX_STYLE_FIELDS = 8  # the fields a style is drawn by, when it names no single one
 MAX_VALUES = 200
 MAX_SELECTIONS = 50
 MAX_STAT_FEATURES = 500_000  # one pass on the main thread: beyond, QGIS would freeze for too long
@@ -281,6 +282,9 @@ def _style(layer, kind: LayerKind) -> Dict[str, Any]:
         attribute = _safe(renderer.classAttribute) if hasattr(renderer, 'classAttribute') else None
         if attribute:
             style['field'] = str(attribute)[:MAX_VALUE_CHARS]
+        if not attribute or str(attribute) not in (_safe(lambda: layer.fields().names(), []) or []):
+            if used := _style_fields(layer, renderer):  # rules, or an expression: no single field to name
+                style['fields'] = used
         for classes in ('categories', 'ranges'):
             if hasattr(renderer, classes):
                 style['classes'] = len(_safe(getattr(renderer, classes), []) or [])
@@ -300,6 +304,18 @@ def _style(layer, kind: LayerKind) -> Dict[str, Any]:
         # QGIS names them the other way round: minimumScale is the most zoomed out the layer still shows at.
         style.update({'min_scale': _safe(layer.minimumScale), 'max_scale': _safe(layer.maximumScale)})
     return style
+
+
+def _style_fields(layer, renderer) -> List[str]:
+    """The fields of the layer a renderer reads, sorted, ``MAX_STYLE_FIELDS`` at most: what a rule-based style, or one by
+    an expression, is drawn by (asked on 21/12/2026: a chart of another field is grey where the map says nothing).
+    Nothing when the renderer reads every attribute; names only, never a value."""
+    from qgis.core import QgsFeatureRequest, QgsRenderContext
+    used = _safe(lambda: set(renderer.usedAttributes(QgsRenderContext())), None)
+    if not used or QgsFeatureRequest.ALL_ATTRIBUTES in used:
+        return []
+    names = set(_safe(lambda: layer.fields().names(), []) or [])
+    return [str(name)[:MAX_VALUE_CHARS] for name in sorted(used & names)[:MAX_STYLE_FIELDS]]
 
 
 def _joins(layer) -> List[Dict[str, Any]]:
