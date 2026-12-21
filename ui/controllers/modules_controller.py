@@ -391,6 +391,7 @@ class ModulesController(QObject):
         if not self._closed and not self._loading:
             self._driver.set_mates(self._duos.mates())
             self._margin.place()
+            self._show_turns()
 
     def section_opened(self, key):
         if self._closed or self._loading:
@@ -785,6 +786,7 @@ class ModulesController(QObject):
                 tab.bind_actions({key: getattr(self._dock, name) for key, name in MODULE_ACTIONS.items()
                                   if getattr(self._dock, name, None) is not None})
                 tab.layer_resolver = store.layer_of
+                tab.mate_rows = lambda name=module_id: self._mate_rows(name)
                 tab.set_module(module)
                 self._tabs[module_id] = tab
                 tab.row_acceptor = lambda source, row_id, page=tab: self.can_move_row(source, page, row_id)
@@ -816,6 +818,7 @@ class ModulesController(QObject):
                     self._driver.refresh(key)
             self._rendered[module_id] = model._copy(module)
         sections.set_duos(pairs, explorers, own=own)  # each chip names the other panel, under the titles of now
+        self._show_turns(modules)
         self._driver.set_mates(self._duos.mates(modules))
         self._margin.place(modules)  # in a duo, in the half that explores: never in both (core/modules/roles.py)
         self._order(modules)
@@ -1202,13 +1205,16 @@ class ModulesController(QObject):
                 elif row["kind"] == CLOUD_CUT:
                     row.update(at=old["at"], width=old["width"])  # where its handle is left
                 elif row["kind"] in choosers.CHOOSE_ONE and old.get("key") == row["key"]:
-                    row.update({name: model._copy(old[name]) for name in ("chosen", "name") if name in old})
+                    # With what its other view keeps beside it (« List · Card »): the form does not hold it
+                    row.update({name: model._copy(old[name]) for name in ("chosen", "name", choosers.OTHER_VIEW)
+                                if name in old})
                 elif row["kind"] == choosers.PERIOD:
                     row.update({name: old[name] for name in ("low", "high", "preset") if name in old})
             elif old["kind"] != row["kind"] and choosers.same_choice(old, row):
                 # The results made a card, or a card the results (one line of the form, « List · Card » under it,
                 # core/modules/catalogue.py): the feature chosen, by the same key of the same layer, stays
                 row.update({name: model._copy(old[name]) for name in ("chosen", "name") if name in old})
+                row[choosers.OTHER_VIEW] = model._copy(choosers.own(old))  # found again when it is turned back
             if old.get("applied_pick") and pick_criterion(old) == pick_criterion(row):
                 # The same condition (its shape, its labels changed): the choice it applied stays its own. Else the
                 # condition left on the layer is the panel's change to apply: the next Filter takes it back.
@@ -1276,6 +1282,22 @@ class ModulesController(QObject):
             if host in self._view.showing() and self._dock._fm_sections.is_open(host):
                 self.section_opened(host)
 
+    def _show_turns(self, modules=None):
+        """« List · Card » on the results and the cards of every panel, as the panels work together now: not beside
+        the card of the same choice, in the panel it works with too. The project is read once for them all."""
+        modules = self.modules() if modules is None else modules
+        for module_id, tab in self._tabs.items():
+            tab.show_turns(self._mate_rows(module_id, modules))
+
+    def _mate_rows(self, module_id, modules=None):
+        """The rows of the panel ``module_id`` works with; none for a panel on its own. The results of one and the
+        card of the other show one choice: neither offers to be turned into the other. The panel it works with is the
+        one a feature chosen in it goes to (``_one_choice``, ``PanelDuos.of``): its mate in a duo, or the panel shown
+        in the other half of the dock when the halves are chosen separately."""
+        modules = self.modules() if modules is None else modules
+        beside = [name for name in self._duos.of(module_id, modules) if name != module_id]
+        return [row for module in modules if module["id"] in beside for row in module["rows"]]
+
     def _row_changed(self, generation, tab, row, ask=True):
         """Save a row its tab changed; for a panel that applies by itself, a choice that changes what it writes asks
         for its pass (``_auto_apply``).
@@ -1292,7 +1314,9 @@ class ModulesController(QObject):
         # The handle of a section, a segment of the values of a zone, the layers to filter ticked in a spatial filter
         # that holds no choice: saved, but no choice made in this panel. The selection of EXPLORING and the shared
         # bar stay where they are.
-        if not result and not (saved is not None and (model.shows_only(saved, row) or ticks_only(saved, row))):
+        # So are the results made a card, or a card the results (« List · Card », ``choosers.switched``).
+        if not result and not (saved is not None and (model.shows_only(saved, row) or ticks_only(saved, row)
+                                                      or choosers.turned(saved, row))):
             self._take_map()
             self._take_bar(tab)
         if self._feedback is not None and not result and before is not None and before.get("auto"):

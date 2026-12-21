@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 from typing import Any, List, Sequence, Tuple
 
+from . import served
 from .messages import ROLE_ASSISTANT, ROLE_USER, Message, TextPart, ToolCallPart, ToolResultPart
 from .skills import MAX_ACTIVE_SKILLS, loaded_skills
 
@@ -29,7 +30,7 @@ def _size(message: Message) -> int:
         if isinstance(part, TextPart):
             total += len(part.text)
         elif isinstance(part, ToolResultPart):
-            total += len(part.content)
+            total += served.length(part.content)  # a skill of FilterMate is named in the published plugin
         elif isinstance(part, ToolCallPart):
             total += len(part.name) + len(json.dumps(part.arguments, ensure_ascii=False, default=str))
         else:
@@ -171,10 +172,11 @@ def trim_results(messages: Sequence[Message], keep: int = 2, writes: Sequence[st
                 else:
                     name = calls[rank].name if rank < len(calls) else "the tool"
                 rank += 1
-                if (name != "ask_user" and (index, position) not in retained and len(part.content) > MIN_TRIMMED
+                if (name != "ask_user" and (index, position) not in retained
+                        and served.length(part.content) > MIN_TRIMMED
                         and not part.content.startswith(_TRIMMED_START)):
                     line = TRIMMED_DONE if name in writes and not part.is_error else TRIMMED
-                    part = ToolResultPart(part.call_id, line.format(len(part.content), name), part.is_error)
+                    part = ToolResultPart(part.call_id, line.format(served.length(part.content), name), part.is_error)
                     count += 1
             parts.append(part)
         messages[index] = Message(message.role, tuple(parts))

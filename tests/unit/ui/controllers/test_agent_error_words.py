@@ -297,6 +297,21 @@ def test_a_refusal_of_the_cloud_service_names_its_code_not_its_json():
     assert "{" not in words(error, cloud=True).title
 
 
+@pytest.mark.parametrize("status, body", ((422, b'{"error": {"code": "agent_text_unknown"}}'),
+                                          (422, b'{"error": {"code": "agent_instructions_required"}}'),
+                                          (410, b'{"error": {"code": "plugin_update_required"}}'),
+                                          (404, b'{"detail": "Not Found"}')))
+def test_a_cloud_service_that_does_not_match_this_version_asks_for_an_update_not_a_new_try(status, body):
+    answer = words(base.error_from_response(status, body), cloud=True)
+    assert answer.title == "FilterMate Cloud and this version of FilterMate do not match."
+    assert "Update FilterMate" in answer.advice and answer.action == texts.SETTINGS
+
+
+def test_another_provider_that_answers_not_found_still_points_at_its_address():
+    answer = words(base.error_from_response(404, b'{"detail": "Not Found"}'))
+    assert "not found" in answer.title and "address" in answer.advice
+
+
 def test_a_sentence_of_the_provider_wins_over_a_bare_code():
     body = b'{"error": {"code": "x"}, "message": "A sentence for a person."}'
     assert base.error_from_response(400, body).message == "A sentence for a person."

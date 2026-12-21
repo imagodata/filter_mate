@@ -10,7 +10,7 @@ from qgis.PyQt.QtGui import QColor, QFont, QFontMetrics, QPainter, QPalette
 from qgis.PyQt.QtWidgets import QPushButton, QSizePolicy, QWidget
 
 from ...core.modules.choosers import MOST_LINES, RELATED, TITLE
-from .record_control import Words, label_of, told
+from .record_control import ViewSegments, Words, label_of, told
 from .row_controls import RowControl, _tr, number_text
 
 LINE, GAP, EDGE = 24, 12, 4  # px: a line, between two columns, beside the words of a line
@@ -163,11 +163,14 @@ class LinesTable(QWidget):
 class ResultsControl(RowControl):
     asked = pyqtSignal(object, str)  # the key and the name of the line clicked, None for the one clicked again
     sorted = pyqtSignal(dict)  # the row as it is shown now: its order, how many lines
+    turned = pyqtSignal(dict)  # the row as its other view, the card of a feature (``ViewSegments``)
 
     def __init__(self, widget: Dict[str, Any], parent: Optional[QWidget] = None) -> None:
         super().__init__(widget, parent)
         self.results: Any = None
         column = self._column()
+        self.views = ViewSegments(self)
+        column.addWidget(self.views)
         self.table = LinesTable(self)
         column.addWidget(self.table)
         self.more = QPushButton(self)
@@ -209,6 +212,9 @@ class ResultsControl(RowControl):
         self.more.setEnabled(row["lines"] < MOST_LINES)
         self.note.setText(note or ("" if lines else _tr("No feature is left.")))
         self.note.setVisible(bool(self.note.text()))
+
+    def set_turns(self, turns: bool) -> None:
+        self.views.setVisible(turns)
 
     def counted(self) -> str:
         """How many features are left; "" while they are not read."""

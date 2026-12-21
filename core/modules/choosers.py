@@ -17,6 +17,11 @@ PICK, PERIOD, RECORD, RESULTS = "pick", "period", "record", "results"
 CHOOSE_ONE = (PICK, RECORD, RESULTS)
 CHOOSERS = (PICK, PERIOD, RECORD, RESULTS)
 CARDS = (RECORD, RESULTS)  # two views of one choice: the line clicked in the results is the one the card shows
+# One widget of the catalogue (core/modules/catalogue.py, asked on 21/12/2026): « List · Card » on the widget makes one
+# of the other (``switched``). What each has of its own; the one not shown keeps its part beside the row, under
+# ``OTHER_VIEW``, and finds it when it is shown again. A version that does not know that key leaves it out.
+OTHER_VIEW = "other_view"
+OWN = {RECORD: ("fields", "subtitle", "related"), RESULTS: ("fields", "related", "sort", "descending", "lines")}
 MAX_FIELDS, MAX_COLUMNS, MAX_RELATED = 12, 3, 3
 MAX_AMONG = 50
 MAX_NAME, MAX_FIELD, MAX_SUBTITLE = 200, 200, 2000
@@ -161,7 +166,7 @@ def clean_record(stored: Dict[str, Any], entry: Dict[str, Any]) -> Optional[Dict
     if not key or not entry.get("field"):
         return None
     row = dict(entry, key=key, fields=_names(stored.get("fields"), MAX_FIELDS), **_choice(stored))
-    return _completed(row, stored, MAX_RELATED)
+    return _with_other(_completed(row, stored, MAX_RELATED), stored, RESULTS)
 
 
 def _completed(row: Dict[str, Any], stored: Dict[str, Any], most: int) -> Dict[str, Any]:
@@ -201,19 +206,80 @@ def clean_results(stored: Dict[str, Any], entry: Dict[str, Any]) -> Optional[Dic
     row = _completed(dict(entry, key=key, fields=columns, **_choice(stored)), stored, 0)
     row.pop("subtitle", None)
     sort, lines = stored.get("sort"), stored.get("lines")
+    if not isinstance(sort, str):
+        sort = TITLE  # a list, a dict: no name of a field. Looked up, it stopped every panel of the project opening
     if sort not in row["fields"]:
         sort = {"title": TITLE, "related": RELATED}.get(sort, sort)  # as they were first written
     row["sort"] = sort if sort in row["fields"] or sort == RELATED and row.get("related") else TITLE
     row["descending"] = bool(stored.get("descending"))
     row["lines"] = max(LEAST_LINES, min(MOST_LINES, lines)) if isinstance(lines, int) and not isinstance(
         lines, bool) else LINES
-    return row
+    return _with_other(row, stored, RECORD)
 
 
 def summary_results(row: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
     told = summary_record(row, share_values)
     told.update(sort=row["sort"].lstrip(":"), descending=row["descending"])
     return told
+
+
+# --- the results and the card: two views of one widget ----------------------------------------------
+
+
+def other(kind: str) -> str:
+    return RESULTS if kind == RECORD else RECORD
+
+
+def own(row: Dict[str, Any]) -> Dict[str, Any]:
+    """What the results, or the card, have that the other view has not, or not alike (``OWN``)."""
+    return {name: row[name] for name in OWN.get(row.get("kind"), ()) if name in row}
+
+
+def _with_other(row: Dict[str, Any], stored: Dict[str, Any], wanted: str) -> Dict[str, Any]:
+    """``row`` with what its other view keeps beside it (``OTHER_VIEW``), read as that view is: its bounds are those
+    of a row of that kind."""
+    kept = stored.get(OTHER_VIEW)
+    if not isinstance(kept, dict):
+        return row
+    clean = clean_record if wanted == RECORD else clean_results
+    made = clean({**{name: kept[name] for name in OWN[wanted] if name in kept}, "key": row["key"]},
+                 dict(kind=wanted, layer_id=row.get("layer_id", ""), field=row["field"]))
+    if made is not None:
+        row[OTHER_VIEW] = own(made)
+    return row
+
+
+def switched(row: Dict[str, Any]) -> Dict[str, Any]:
+    """The results as the card of a feature, the card as the results: the other view of the same choice.
+
+    The feature chosen, the field of its names, its key, its title and what only shows the row stay. What the view
+    left has of its own is kept beside the other one (``OTHER_VIEW``) and comes back with it; a view never shown
+    starts with what the two have alike, the fields and the linked layer, and the order of new results.
+    """
+    kind = row["kind"]
+    wanted = other(kind)
+    rest = {name: value for name, value in row.items() if name not in OWN[kind] + (OTHER_VIEW,)}
+    kept = row.get(OTHER_VIEW)
+    if not isinstance(kept, dict):
+        kept = dict(fields=list(row.get("fields") or ()), related=row.get("related"))
+        if wanted == RESULTS:
+            sort = RELATED if kept["related"] else TITLE
+            kept.update(sort=sort, descending=sort != TITLE, lines=LINES)
+    clean = clean_record if wanted == RECORD else clean_results
+    made = clean({**kept, "key": row["key"], "chosen": row.get("chosen"), "name": row.get("name")},
+                 dict(rest, kind=wanted))
+    if made is None:
+        raise WidgetError("Only the results and the card of a feature are two views of one widget.")
+    made[OTHER_VIEW] = own(row)
+    return made
+
+
+def turned(old: Optional[Dict[str, Any]], new: Dict[str, Any]) -> bool:
+    """Whether ``new`` is ``old`` shown as its other view (``switched``): nothing is chosen then, nothing waits for
+    Filter."""
+    return (old is not None and old.get("kind") in CARDS and new.get("kind") == other(old["kind"])
+            and old.get("id") == new.get("id") and same_choice(old, new) and old.get("field") == new.get("field")
+            and old.get("chosen") == new.get("chosen"))
 
 
 # --- what they read together -----------------------------------------------------------------------
