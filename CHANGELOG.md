@@ -4,6 +4,13 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A PostgreSQL layer was registered as one PostgreSQL does not filter, and without its schema: the message of a filter
+  said « OGR (fallback) » though PostgreSQL filtered. The task that registers the layers compared their backend with
+  the key of the QGIS provider (`postgres`) where the plugin says `postgresql`, so none of its PostgreSQL branches
+  ran. A layer is now registered with its schema, its geometry column and as filtered by PostgreSQL; the layers of a
+  project there is are corrected the first time it opens. The code that created indexes in the database of the user
+  (a GiST index, a unique index, ANALYZE), which nothing called any more, is removed with the connection test that
+  fed it: registering a layer opens no connection of FilterMate to its database.
 - A project whose file names no selection colour (one made by a tool or kept in a database) is read by QGIS with a white
   one: what a click in a chart or a list selects was drawn in white, not seen on white symbols. Such a project now takes
   the default selection colour of QGIS (yellow, or the one of its options). A white chosen by hand after that stays.
