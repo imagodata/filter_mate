@@ -64,7 +64,9 @@ def test_a_panel_takes_the_place_of_exploring_above_filtering(dock):  # noqa: F8
     assert (made["place"], made["duo"]) == ("top", "filtering")
     assert model.explorers(dock.saved["modules"]) == [made["id"]]
     assert run(dock, "set_module", module_id=made["id"], duo="m1")["module"]["duo"] == "m1"
-    assert run(dock, "set_module", module_id=made["id"], duo="filtering")["module"]["duo"] == "filtering"
+    linked = run(dock, "set_module", module_id=made["id"], duo="filtering")
+    assert linked["module"]["duo"] == "filtering"
+    assert "note" not in linked, "it filters nothing by itself: FILTERING opens under it, nothing more to say"
     with pytest.raises(ToolFailure, match="upper stack"):
         run(dock, "set_module", module_id="m1", duo="filtering")
 
@@ -132,15 +134,17 @@ def test_a_dock_that_cannot_say_keeps_the_default(dock):  # noqa: F811
 
 @pytest.fixture
 def lists(monkeypatch):
-    """create_row of a spatial list: a row that names the layers it filters by itself when ``targets`` is asked."""
+    """create_row of a spatial list: a spatial filter of the layers named in ``targets``, which it filters by itself;
+    a range without them."""
     kinds = modules_tools.kinds
 
     def create_row(modules, module_id, **arguments):
         tab = next(tab for tab in modules if tab["id"] == module_id)
-        row = kinds.get("range").make(dict(id=model.new_row_id(tab), kind="range", layer_id="L",
-                                           layer_name=arguments["layer"], field=arguments["field"], title=""),
-                                      minimum=0, maximum=100)
-        return dict(row, targets=[dict(layer_id=name) for name in arguments.get("targets", ())])
+        base = dict(id=model.new_row_id(tab), layer_id="L", layer_name=arguments["layer"], title="")
+        if arguments.get("targets"):
+            return kinds.get("spatial").make(dict(base, kind="spatial", field=""), key="id", targets=[
+                dict(layer_id=name, layer_name=name) for name in arguments["targets"]])
+        return kinds.get("range").make(dict(base, kind="range", field=arguments["field"]), minimum=0, maximum=100)
 
     monkeypatch.setattr(modules_tools.rows, "create_row", create_row)
 
@@ -148,20 +152,26 @@ def lists(monkeypatch):
 LIST = dict(RANGE, targets=["MRO", "cables"])
 
 
-def test_a_widget_that_filters_by_itself_takes_its_panel_out_of_the_default(dock, lists):  # noqa: F811
-    """Above FILTERING the bar runs FILTERING from what is chosen, never the targets of a widget: a panel this request
-    made there by default goes back on its own with the first widget that filters other layers by itself, as it was
-    made before the default (review of 21/12/2026: « une liste POP filtre MRO et cables »)."""
+@pytest.mark.parametrize("how", ["by default", "on purpose", "before this request"])
+def test_a_widget_that_filters_by_itself_makes_its_panel_open_on_its_own_where_it_stands(dock, lists, how):  # noqa: F811
+    """core/modules/roles.py, decided on 21/12/2026: a panel that filters other layers by itself opens without
+    FILTERING under it, and the Filter button runs its widgets. Until then a panel this request had made above
+    FILTERING by default was moved to the bottom, where it has no margin of buttons, and one put there on purpose
+    kept FILTERING, whose Filter never ran the targets (review of 21/12/2026: « une liste POP filtre MRO et
+    cables »). The link stays written: it holds again once no widget has a target."""
     tools = modules_tools.ModuleTools(dock, MagicMock(), turn={})
-    made = tools.run("create_module", {"title": "Zones"})["module"]
-    assert made["duo"] == "filtering"
-    answer = tools.run("create_widget", {"module": made["id"], **LIST})
-    assert (answer["module"]["place"], "duo" in answer["module"]) == ("bottom", False)
-    assert model.explorers(dock.saved["modules"]) == []
-    assert "filters its targets by itself" in answer["note"] and "on its own at the bottom" in answer["note"]
-    assert "filtering" not in answer
-    again = tools.run("create_widget", {"module": made["id"], **LIST})
-    assert "note" not in again, "said once: the panel is where it must be"
+    maker = modules_tools.ModuleTools(dock, MagicMock(), turn={}) if how == "before this request" else tools
+    made = maker.run("create_module", {"title": "Zones", **({"duo": "filtering"} if how == "on purpose" else {})})
+    assert made["module"]["duo"] == "filtering"
+    answer = tools.run("create_widget", {"module": made["module"]["id"], **LIST})
+    assert (answer["module"]["place"], "duo" in answer["module"]) == ("top", False), "it opens alone, above"
+    assert model.explorers(dock.saved["modules"]) == [made["module"]["id"]], "the link stays in the project"
+    assert "opens on its own from now on" in answer["note"] and "filters its targets by itself" in answer["note"]
+    assert "filtering" not in answer, "no word on how to prepare FILTERING: it is not under the panel"
+    again = tools.run("create_widget", {"module": made["module"]["id"], **LIST})
+    assert "note" not in again, "said once"
+    plain = tools.run("create_widget", {"module": made["module"]["id"], **RANGE})
+    assert "note" not in plain and "filtering" not in plain
 
 
 def test_the_agent_names_an_icon_by_its_word(dock, lists):  # noqa: F811
@@ -174,21 +184,27 @@ def test_the_agent_names_an_icon_by_its_word(dock, lists):  # noqa: F811
 def test_a_first_widget_that_filters_by_itself_makes_its_panel_on_its_own(dock, lists):  # noqa: F811
     dock._fm_modules.active_id.return_value = None
     answer = run(dock, "create_widget", **LIST)
-    assert (answer["module"]["place"], "duo" in answer["module"]) == ("bottom", False)
-    assert "new custom panel" in answer["note"] and "filters its targets by itself" in answer["note"]
-    assert "filtering" not in answer
+    assert (answer["module"]["place"], "duo" in answer["module"]) == ("top", False)
+    assert "new custom panel" in answer["note"] and "opens on its own" in answer["note"]
+    assert "above FILTERING" not in answer["note"] and "filtering" not in answer
 
 
-@pytest.mark.parametrize("asked", [True, False])  # the duo asked in this request, or a panel of before
-def test_a_panel_put_above_filtering_on_purpose_stays_and_the_answer_warns(dock, lists, asked):  # noqa: F811
+def test_a_widget_that_only_chooses_leaves_filtering_under_its_panel(dock, lists):  # noqa: F811
     tools = modules_tools.ModuleTools(dock, MagicMock(), turn={})
-    above = (tools if asked else modules_tools.ModuleTools(dock, MagicMock(), turn={})).run(
-        "create_module", {"title": "Zones", **({"duo": "filtering"} if asked else {})})["module"]["id"]
-    answer = tools.run("create_widget", {"module": above, **LIST})
-    assert answer["module"]["duo"] == "filtering"
-    assert "not the targets of this widget" in answer["note"] and "place bottom" in answer["note"]
+    above = tools.run("create_module", {"title": "Zones"})["module"]["id"]
     plain = tools.run("create_widget", {"module": above, **RANGE})
-    assert "note" not in plain, "a widget that only chooses says nothing"
+    assert plain["module"]["duo"] == "filtering" and "note" not in plain
+
+
+def test_filtering_asked_for_a_panel_that_filters_by_itself_is_written_and_the_answer_says_it_waits(dock, lists):  # noqa: F811
+    tools = modules_tools.ModuleTools(dock, MagicMock(), turn={})
+    alone = tools.run("create_module", {"title": "Zones", "place": "top"})["module"]["id"]
+    tools.run("create_widget", {"module": alone, **LIST})
+    answer = tools.run("set_module", {"module_id": alone, "duo": "filtering"})
+    assert "duo" not in answer["module"] and model.explorers(dock.saved["modules"]) == [alone]
+    assert "filters its targets by itself" in answer["note"] and "Zones (m" in answer["note"]
+    plain = tools.run("set_module", {"module_id": alone, "title": "Areas"})
+    assert "note" not in plain
 
 
 def fake_layers(monkeypatch):

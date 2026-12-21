@@ -89,6 +89,18 @@ def test_rename_and_remove_use_the_panels_that_really_exist(bench):
     assert project.filters == panel_setup()["filters"]
 
 
+def test_set_module_links_a_panel_as_the_tool_does(bench):
+    """Review of 21/12/2026: ``duo`` went to ``model.changed_module``, which does not take it, and the bench stopped
+    on a TypeError no scenario could catch."""
+    project = bench.SimulatedProject(panel_setup())
+    handlers = project.handlers()
+    above = handlers["set_module"]({"module_id": "Zones", "place": "top", "duo": "FILTERING"})["module"]
+    assert (above["place"], above["duo"]) == ("top", "filtering")
+    assert "duo" not in handlers["set_module"]({"module_id": "Zones", "duo": ""})["module"]
+    with pytest.raises(bench.ToolFailure):
+        handlers["set_module"]({"module_id": "Zones", "duo": "m9"})
+
+
 def test_partial_panel_assertions_still_require_the_exact_rows_and_order(bench):
     project = bench.SimulatedProject(panel_setup())
     handlers = project.handlers()
@@ -123,9 +135,9 @@ def test_spatial_options_and_targets_survive_the_real_model(bench):
 
 
 def test_the_bench_places_a_panel_as_the_tool_does(bench):
-    """Above FILTERING by default, an empty place or duo being none given; a duo as asked; and a panel made there by
-    default goes back on its own with the first widget that filters other layers by itself (review of 21/12/2026:
-    an empty place crashed the bench, a duo was refused, and the lists of zones stayed above FILTERING)."""
+    """Above FILTERING by default, an empty place or duo being none given; a duo as asked; and a panel there opens on
+    its own, where it stands, with the first widget that filters other layers by itself (core/modules/roles.py; it
+    was moved to the bottom until 21/12/2026, or kept FILTERING when it was put there on purpose)."""
     case = next(case for case in bench.load_cases() if case["id"] == "panel_nested_zones")
     project = bench.SimulatedProject(case["setup"])
     handlers = project.handlers()
@@ -138,12 +150,13 @@ def test_the_bench_places_a_panel_as_the_tool_does(bench):
     below = handlers["create_module"]({"title": "Below", "duo": alone["id"]})["module"]
     assert (below["place"], below["duo"]) == ("bottom", alone["id"])
     zones = dict(kind="cross", layer="POP", targets=["cables"])
-    moved = handlers["create_widget"](dict(zones, module=default["id"]))["module"]
-    assert moved["place"] == "bottom" and "duo" not in moved
-    kept = handlers["create_widget"](dict(zones, module=asked["id"]))["module"]
-    assert kept["duo"] == "filtering", "put there on purpose"
+    for there in (default, asked):  # made there by default, or on purpose: the same
+        alone = handlers["create_widget"](dict(zones, module=there["id"]))["module"]
+        assert alone["place"] == "top" and "duo" not in alone
     first = handlers["create_widget"](zones)["module"]
-    assert first["place"] == "bottom" and "duo" not in first
+    assert first["place"] == "top" and "duo" not in first
+    kept = {panel["id"]: panel.get("duo") for panel in project.custom_panels.modules}
+    assert [kept[name] for name in (default["id"], asked["id"], first["id"])] == ["filtering"] * 3, "the link stays"
 
 
 def test_two_filtering_widgets_of_one_field_are_rejected(bench):
