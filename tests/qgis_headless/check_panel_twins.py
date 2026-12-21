@@ -17,7 +17,9 @@ What it holds:
   says why and stays, and takes the merge back once it can;
 - the menu of a panel says « Merge with “Aménités” (duo with “Quality”) » while its twin stands;
 - Keep both is kept in the project: two panels « Notes » kept apart are not offered again once the project is read
-  again; the entry of their menu stays.
+  again; the entry of their menu stays;
+- merged while « Filter directly » is on, the panel kept waits for the line that offers Undo before it filters by
+  itself: Undo gives both panels back, and the line closed, the filter that came with the merge is applied.
 
 Every text is compared through QCoreApplication.translate: the bench passes in French and in English.
 """
@@ -370,6 +372,61 @@ def main():
     menu.deleteLater()
     click(model.section_key(notes[0]))
     shot("07_kept_apart_after_reading_again.png")
+
+    # --- Merged while « Filter directly » is on (audit of 21/12/2026) ------------------------------------------------
+    # The panel kept filters by itself what came with the merge. Its pass started 400 ms after it, stamped the panel
+    # and filtered the layers again: « Undo », offered for eight seconds, answered « Nothing to undo: these panels
+    # changed since ». The pass waits for the line.
+    shops = project.mapLayersByName("shops")[0]  # the project was read again: its layers are others
+    stars = shops.featureCount()
+    older = ids["Quality"]
+    newer = modules.create("Quality", place="bottom", widget=dict(kind="range", layer=shops.id(), field="stars",
+                                                                 title="More stars"))
+    settle(800)
+    editor = dock._fm_layout_editor
+    if editor.editing:
+        editor.finish()
+        settle(400)
+    click(model.section_key(newer))
+    low(newer, shops, 20)
+    press_filter()
+    fewer = shops.featureCount()
+    require("a second « Quality » filters the shops further", 0 < fewer < stars, (stars, fewer, shops.subsetString()))
+    direct = modules.direct()[1]
+    modules.set_direct(True)
+    settle(1200)
+    until(lambda: idle() and not modules.working(), 30)
+    require("« Filter directly » on, the twins say it", modules.direct()[1] and until(
+        lambda: modules.twins.note(newer) is not None, 6) and shops.featureCount() == fewer, shops.subsetString())
+
+    def merged():
+        QTest.mouseClick(modules.twins.note(newer).buttons["merge"], Qt.MouseButton.LeftButton)
+        settle(2500)  # well past the 400 ms a pass waits for
+        until(lambda: idle() and not modules.working(), 30)
+        return shown_line(modules.tab(older)) if modules.tab(older) is not None else None
+
+    count = len(held())
+    line = merged()
+    check("merged while « Filter directly » is on: its line offers Undo, the layers stay as the merge left them",
+          line is not None and line.offers() and line.button.isVisible() and len(held()) == count - 1
+          and shops.featureCount() == stars, (line and line.text(), len(held()), shops.subsetString()))
+    shot("08_merged_directly.png")
+    QTest.mouseClick(line.button, Qt.MouseButton.LeftButton)
+    settle(900)
+    until(lambda: idle() and not modules.working(), 30)
+    check("Undo gives back both panels and the filter of the one merged away", len(held()) == count
+          and shops.featureCount() == fewer and modules.tab(newer) is not None,
+          (titles(), shops.subsetString(), shown_line(modules.tab(older)) and shown_line(modules.tab(older)).text()))
+    require("twins again, they say it again", until(lambda: modules.twins.note(newer) is not None, 6))
+    line = merged()
+    require("merged again", line is not None and len(held()) == count - 1 and shops.featureCount() == stars,
+            (len(held()), shops.subsetString()))
+    QTest.mouseClick(line.close_button, Qt.MouseButton.LeftButton)
+    check("its line closed, the panel kept filters by itself what came with the merge", until(
+        lambda: idle() and not modules.working() and shops.featureCount() == fewer, 30), shops.subsetString())
+    shot("09_merged_directly_applied.png")
+    modules.set_direct(direct)
+    settle(600)
     check("no exception", not ERRORS, ERRORS[:2])
 
 
