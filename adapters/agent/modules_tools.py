@@ -4,7 +4,7 @@ import logging
 from ...core.agent.tool_executor import ToolFailure
 from ...core.modules.clicked_object import ENGINES
 from ...core.modules.similar_objects import LEAST, MOST, NEAR
-from ...core.modules import duos, kinds, model, profile, split, twins
+from ...core.modules import duos, icons, kinds, model, profile, split, twins
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
 from ...core.modules.ready_duos import ABOVE, DUO, FORMS, SINGLE, explained, there
@@ -430,6 +430,8 @@ class ModuleTools:
         return found
 
     def run(self, name, arguments, share_values=True):
+        if "icon" in arguments:
+            arguments = dict(arguments, icon=icons.file_name(arguments["icon"]))
         modules = self._modules()
         module_id = arguments.get("module_id", arguments.get("module", ""))
         new_panel, place = False, ""
