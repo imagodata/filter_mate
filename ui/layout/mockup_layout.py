@@ -1016,11 +1016,16 @@ class _CollapsedBand(QObject if QObject is not None else object):
                     group.setMaximumHeight(BAND)
                 self._keep_edge()
             else:
-                if self._collapsed:
+                opened, self._collapsed = self._collapsed, False
+                if opened:
                     group.setMinimumHeight(self._expanded_min)
-                    self._collapsed = False
                 if group.maximumHeight() == BAND:
                     group.setMaximumHeight(QWIDGETSIZE_MAX)
+                if opened and group.layout() is not None:
+                    # The layout had already written the height its rows need as the minimum of the group: the older
+                    # one, just given back, let a low dock squeeze the group to less than its first row.
+                    group.layout().invalidate()
+                    group.layout().activate()
         except RuntimeError:
             pass  # group deleted
 
