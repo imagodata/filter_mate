@@ -78,7 +78,8 @@ def main():
 
     white, orange, bare = written("white.qgs", WHITE), written("orange.qgs", ORANGE), str(WORK / "bare.qgs")
     text = Path(orange).read_text(encoding="utf-8")
-    text, gone = re.subn(r"<SelectionColor\w+Part[^>]*>[^<]*</SelectionColor\w+Part>", "", text)
+    # QGIS 4.5 writes it twice: <SelectionColorRedPart> and <properties name="SelectionColorRedPart">
+    text, gone = re.subn(r'<(SelectionColor\w+Part|properties name="SelectionColor\w+Part")[^>]*>[^<]*</\w+>', "", text)
     require("the file of a project that names no selection colour", gone >= 4, gone)
     Path(bare).write_text(text, encoding="utf-8")
     without = read(white)
