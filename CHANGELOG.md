@@ -29,6 +29,22 @@ All notable changes to FilterMate will be documented in this file.
   connect… » beside « Set up FilterMate, no model needed »; « Without the agent » closes the welcome: filter,
   explore, export and build the panels by hand, free, no account. From a dock of 300 px every text wraps: an e-mail
   address after its punctuation, a long word every 24 characters, never before a combining mark (Thai, Hindi).
+- After Filter of FILTERING under a panel of widgets, the charts of that panel on the layer chosen in keep all
+  their bars, the one chosen put forward, with the figures they showed before Filter: the map alone shows the
+  features kept. The chart kept the bar chosen alone, and another one could be chosen only after Unfilter. Another
+  bar clicked, or another choice made in the panel (or in one that chooses with it) on that layer or on one that
+  leads to it, first takes back the
+  filter made from the choice of before, with those of the layers filtered with it, in one step of Undo: it is
+  selected and filtered in its turn without unfiltering. A filter made from a choice on another layer of the panel
+  stays, and so does the filter of a choice only taken back (the cross of its criterion in the band, its bar
+  clicked again), whatever the other widgets still choose: « Unfilter » gives the features back, as before. The
+  bar of a chart over the extent of the map, which goes when the map moves, neither keeps the filter nor loses the
+  bars. The panel reads its layer as it is filtered, as
+  before, once it chooses something else than what the
+  filter was made from (Undo, Redo, « Clear », a selection made on the map), and for a filter that replaced the one
+  the layer held or takes features away (« AND NOT »), a raster or a point cloud filtered with the layer, what was
+  chosen in EXPLORING, and a layer the panels cannot read aside from its filter (a web service, too many
+  features). The widgets of the panel on the layers Filter filtered show what is left there.
 - Enter in the expression of EXPLORING keeps what is typed, with « Filter directly » off too, in every layout of
   the dock: it emptied the field, and Filter then ran with no expression. Nothing is filtered by Enter there;
   Filter applies it.

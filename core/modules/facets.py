@@ -94,6 +94,20 @@ def ancestors(links: Sequence[Link], layer_id: str) -> Set[str]:
     return found
 
 
+def linked(links: Sequence[Link], layer_id: str, other: str) -> bool:
+    """Whether links lead from ``layer_id`` to ``other``, up or down: a choice made on one changes what is kept of
+    the other."""
+    reached, waiting = {layer_id}, [layer_id]
+    while waiting:
+        here = waiting.pop()
+        for link in links:
+            for there in ((link.child,) if link.parent == here else (link.parent,) if link.child == here else ()):
+                if there not in reached:
+                    reached.add(there)
+                    waiting.append(there)
+    return other in reached
+
+
 def from_the_top(layers: Iterable[str], links: Sequence[Link]) -> List[str]:
     """The layers, each one after its parents; those of a loop in the order given."""
     left, placed = list(dict.fromkeys(layers)), []

@@ -439,6 +439,38 @@ class UnfilterMenuController(QObject):
         button (the link of the band of the panels, ui/widgets/criteria_band.py)."""
         self._unfilter(layer_ids, None, whole=True)
 
+    def busy(self) -> bool:
+        """FilterMate runs an operation or a task: no filter is given back meanwhile."""
+        try:
+            return bool(_operations().busy_reason())
+        except Exception:  # noqa: BLE001 - not told: as busy
+            return True
+
+    def give_back(self, filters) -> List[str]:
+        """These layers get back the filter each held, ``{layer id: its filter}`` ("" for none), in one step of Undo,
+        as a click on Unfilter: asked when the choice a filter of FILTERING was made from changes in its panel
+        (``NativeDuo.give_back``). Not a word in the message bar: the band says what is chosen now. What a panel
+        wrote by itself is not asked of it: it is part of the filters given back.
+
+        Returns:
+            The layers that changed; none while FilterMate is busy.
+        """
+        operations = _operations()
+        try:
+            if not filters or operations.busy_reason():
+                return []
+            known = {row.layer_id: row.name for row in self._rows()}
+            names = [known[layer_id] for layer_id in filters if layer_id in known]
+            report = operations.clear_filters(list(filters), history_key=UNFILTER_KEY, subsets=dict(filters),
+                                              said=_tr("Unfilter: {names}").format(names=", ".join(names)))
+        except Exception:  # the layers keep their filter: the choice waits under it
+            logger.warning("The filter of a choice was not taken back", exc_info=True)
+            return []
+        if report.done:
+            self._ask_bar()
+            self._schedule_refresh()
+        return list(report.done)
+
     def _unfilter(self, layer_ids: Sequence[str], panels=None, whole: bool = False) -> None:
         """Put these layers back on their source with no filter, and say which ones changed. A layer a custom panel
         served filters is given back by the panel, that says it: its own conditions, or with ``whole`` all of them.

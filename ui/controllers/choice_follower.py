@@ -56,6 +56,7 @@ class ChoiceFollower(QObject):
         self._host = ""  # the panel of the last asking
         self._given = ""  # the layer whose choice they hold: taken back in the panel, it is taken back there
         self._given_host = ""  # the panel that choice was made in: its criteria say whether it still holds
+        self._given_count = 0  # how many features that choice handed over
         self._tries = 0
         self._bare = False  # what is asked now is the layer of a panel, nothing was chosen in it (``leads``)
         self._watched: Any = None  # the layer of ``_given``, whose selection is followed until it is taken back
@@ -149,6 +150,40 @@ class ChoiceFollower(QObject):
             self._hand_over(layer, host=self._given_host)
         except (RuntimeError, AttributeError, TypeError):
             logger.debug("EXPLORING did not take back what was chosen", exc_info=True)
+
+    def given_by(self, layer: Any, group: str = "", count: Any = None) -> str:
+        """The panel EXPLORING and FILTERING hold the choice of, for ``layer``: what Filter filters by was chosen in
+        it, the panel that stands above FILTERING. "" when they hold no choice of such a panel for that layer, when
+        the panel no longer chooses anything, when
+        the layer shows another selection than its choices made (features picked by hand on the map since), while a
+        choice of a panel is on its way to them, or when EXPLORING is about to filter by something else than what it
+        was handed (review of 20/12/2026: an expression typed, a feature unticked in its list, which leave the
+        selection of the map alone when « Select » is off).
+
+        Args:
+            group: The group of EXPLORING that chooses, "" when it is not known.
+            count: How many features it chose, None or 0 when unknown.
+        """
+        host = self._given_host if self._given and self._given == _id(layer) else ""
+        if not host or self._chosen_here(host) is not True or self._choice_waits():
+            return ""
+        if not self._stands_above(host):
+            # A panel shown beside EXPLORING, in its own panel of QGIS or in the panels window: the user may choose
+            # other features in the lists of EXPLORING, « Select » off, and Filter filters by them (review of
+            # 20/12/2026). Above FILTERING, the panel stands for EXPLORING, which does not show.
+            return ""
+        # A count of 0 says nothing: the list of EXPLORING may not have told its features yet, and Filter filters by
+        # those it was handed all the same (seen in the headless scene of 20/12/2026, at the second Filter)
+        if group == "custom_selection" or (count and self._given_count and count != self._given_count):
+            return ""
+        driver = getattr(self._panels, "_driver", None)
+        try:
+            # Nothing selected: Filter spent it (some providers), EXPLORING holds what it was handed
+            if layer.selectedFeatureCount() and not driver._selected_by(layer, driver._together(host)):
+                return ""
+        except (RuntimeError, AttributeError, TypeError):
+            return ""
+        return host
 
     def chosen(self, host_id: str, layer_id: str) -> None:
         """The user chose something in a widget of ``host_id`` that reads ``layer_id``."""
@@ -492,6 +527,7 @@ class ChoiceFollower(QObject):
         else:
             explorer._sync_widgets_from_qgis_selection(group=group)
         self._given, self._given_host = (layer.id(), host) if count else ("", "")
+        self._given_count = count  # how many features they were handed: Filter by another count is not that choice
         self._watch(layer if count and features else None)
         extras = getattr(dock, "_fm_native", None)
         if extras is not None:

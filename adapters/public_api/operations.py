@@ -966,7 +966,7 @@ def filter_point_clouds(layers: Sequence, criteria, operator: Optional[str] = No
 
 @_exclusive()
 def clear_filters(layers: Sequence, project=None, service=None, history_key: str = "",
-                  said: str = "") -> OperationReport:
+                  said: str = "", subsets: Optional[Dict[str, str]] = None) -> OperationReport:
     """Put layers of any kind back on their original source with no subset.
 
     Recorded in the automation history, not the dock's.
@@ -975,6 +975,8 @@ def clear_filters(layers: Sequence, project=None, service=None, history_key: str
         history_key: The key of that history it goes under; the first layer when not given. The Unfilter button has
             its own (``history_timeline.UNFILTER_KEY``), that Undo of the dock walks.
         said: What the history calls it.
+        subsets: ``{layer id: the filter it goes back to}`` for the layers that get back a filter they held before,
+            not none (``NativeDuo.give_back``).
     """
     project = _project(project)
     report = OperationReport()
@@ -997,6 +999,8 @@ def clear_filters(layers: Sequence, project=None, service=None, history_key: str
         report.error = "no layer to clear"
         return report
     described = dict(description=said) if said else {}
+    if subsets and any(subsets.values()):
+        described["subsets"] = dict(subsets)
     restored = (service or _api_service()).unfilter(history_key or ids[0], ids, kinds, project=project, **described)
     for layer_id in restored:
         report.done[layer_id] = _report_label(report, names.get(layer_id, layer_id), layer_id)
