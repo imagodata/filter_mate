@@ -24,6 +24,9 @@ HAND_LISTS = (
     re.compile(r"""[\(\[]\s*["']Intersect["']\s*,\s*["']Contain"""),
     re.compile(r"""["']Are within["']\s*[,\)\]]"""),
 )
+# A label given to ``_tr`` is a word to translate, written out for the catalogues to find it
+# (``ui/widgets/spatial_row.predicate_word``): no list of the predicates there are.
+TRANSLATED = re.compile(r"""_tr\(\s*["'][^"']+["']\s*\)""")
 
 
 def test_the_listed_labels_keep_their_indexes_and_end_with_bbox():
@@ -64,7 +67,7 @@ def test_no_module_keeps_its_own_list_of_predicates():
             if name == CATALOG:
                 continue
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-                if any(pattern.search(line) for pattern in HAND_LISTS):
+                if any(pattern.search(TRANSLATED.sub("_tr()", line)) for pattern in HAND_LISTS):
                     offenders.append(f"{name}:{number}")
     assert offenders == []
 

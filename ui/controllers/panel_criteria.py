@@ -2,16 +2,19 @@
 """What the band over the splitter says of the panels, and what its crosses take back (ui/layout/duo_view.py)."""
 from __future__ import annotations
 
+import json
 import logging
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
+from ...core.agent.widgets import CHART
 from ...core.modules import facet_rows, model
 from ...core.modules.apply_plan import settings
 from ...core.modules.band_words import CHOSEN, KEPT, Counted, Said, told
 from ...core.modules.criteria import Criterion, criteria, without_choice
 from ...core.modules.map_zone import MAP_ZONE
 from ...core.modules.errors import WidgetError
-from ...core.modules.spatial import CUSTOM, SPATIAL
+from ...core.modules.spatial import CUSTOM, SPATIAL, chooses as spatial_chooses
+from ...core.modules.widget_types import EXTENT
 from ...adapters.qgis.point_cloud_capability import is_raster_layer
 
 logger = logging.getLogger("FilterMate.Modules")
@@ -19,6 +22,46 @@ logger = logging.getLogger("FilterMate.Modules")
 DEFAULT_RELATION = "Intersect"
 
 SHOWN_BUDGET = 0.3  # seconds, once for a filter: reading what a filtered GeoPackage shows (``_showing``)
+
+
+def _picked(pick: Any) -> Dict[str, Any]:
+    """What the choice a chart shows selects, {} for none: its bars, « the others » with the bars they are the others
+    of, or its range. The bars named are no part of it without « the others »: the same bar clicked in a chart that
+    shows fewer bars (its layer filtered) is the same choice (fourth review of 20/12/2026)."""
+    if not isinstance(pick, dict):
+        return {}
+    if "low" in pick or "high" in pick:
+        return {key: pick[key] for key in ("low", "high", "last")
+                if pick.get(key) is not None and pick.get(key) is not False}
+    values, others = pick.get("values") or [], pick.get("others") is True
+    if not values and not others:
+        return {}
+    return dict(values=values, **({"others": True, "named": pick.get("named") or []} if others else {}))
+
+
+def _order(item: Any) -> Tuple[int, Any, str]:
+    if isinstance(item, bool):
+        return 0, int(item), ""
+    if isinstance(item, (int, float)):
+        return 1, item if item == item else float("inf"), ""
+    return 2, 0, str(item)
+
+
+def _plain(value: Any) -> Any:
+    """``value`` with its lists of plain values in one order, each value once, a whole number written one way:
+    ticked or clicked in another order, read as 1 or as 1.0, they choose the same (``condition_values`` compares
+    them as sets)."""
+    if isinstance(value, dict):
+        return {key: _plain(item) for key, item in value.items()}
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, (list, tuple)):
+        items = [_plain(item) for item in value]
+        if all(item is None or isinstance(item, (str, int, float, bool)) for item in items):
+            ordered = sorted(items, key=_order)
+            return [item for at, item in enumerate(ordered) if not at or _order(item) != _order(ordered[at - 1])]
+        return items
+    return value
 
 
 class PanelCriteria:
@@ -46,6 +89,40 @@ class PanelCriteria:
         from ..widgets.period_control import said_period
         return {model.section_key(name): criteria(module, class_name, said_period)
                 for name, module in self._shown().items()}
+
+    def chosen(self, keys: Sequence[str]) -> Dict[Tuple[str, str], Tuple[str, str, bool]]:
+        """``{(section key, row id): (its layer, what it chooses, whether that choice passes)}`` for the widgets of
+        the panels ``keys``, what each one chooses as it is stored ("" for nothing): what tells a choice from
+        another one, where the words of the band say both the same (« Types: 3 », review of 20/12/2026).
+
+        The bars of a chart are those it shows (``ModuleTab.picks``), whether a condition can say them or not: a
+        chart over an expression, of more values than a filter lists selects all the same, and Filter of FILTERING
+        filters by that selection (third review of 20/12/2026: such a choice was told from no other one). The
+        choice of a chart over the extent of the map passes: it goes when the map moves, as it does when Filter
+        zooms on what it kept (``WidgetsDriver._on_extent_changed``), and nobody took it back. The values ticked,
+        the bars clicked are the same in any order; a custom spatial filter chooses by its expression, which its
+        row keeps when it chooses nothing."""
+        found: Dict[Tuple[str, str], Tuple[str, str, bool]] = {}
+        panels, wanted = self._panels, set(keys)
+        for module in panels.modules():
+            name, tab = module["id"], panels.tab(module["id"])
+            if tab is None or model.section_key(name) not in wanted:
+                continue
+            picks = tab.picks()
+            for row, still in zip(module["rows"], model.neutral(module)["rows"]):
+                said: Dict[str, Any] = {}
+                if not row.get("on", True):
+                    pass
+                elif row.get("kind") == CHART:
+                    said = _picked(picks.get(row["id"]))
+                elif row.get("kind") == SPATIAL and row.get("mode") == CUSTOM:
+                    said = {"expression": row.get("expression")} if spatial_chooses(row) else {}
+                else:
+                    said = {key: value for key, value in row.items() if _plain(still.get(key)) != _plain(value)}
+                words = json.dumps(_plain(said), sort_keys=True, default=str) if said else ""
+                found[(model.section_key(name), row["id"])] = (
+                    str(row.get("layer_id") or ""), words, row.get("kind") == CHART and row.get("scope") == EXTENT)
+        return found
 
     def is_busy(self) -> bool:
         """An operation of a panel under way, or its question on large targets: a cross would be lost."""

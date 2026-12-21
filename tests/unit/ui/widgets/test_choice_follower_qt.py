@@ -887,3 +887,40 @@ def test_the_layers_saved_in_another_order_are_not_saved_again(swapped):
     lead("module_m1", "L")
     lead("module_m2", "V")
     assert "L" in saved and swapped.options("L")["layers_to_filter"] == ["V"]
+
+
+def test_the_panel_whose_choice_filter_filters_by_is_told(scene):
+    """What Filter of FILTERING filters by under a panel was chosen in that panel: the panel then reads its layer
+    without the filter it made, and keeps all its bars (decided on 20/12/2026). Not what was chosen by hand on the
+    map since, nor once the panel chooses nothing."""
+    follower, layers = scene.follower, scene.layers
+    criteria = scene.panels._view.criteria.every()
+    selected = {"L": ("module_m1", [3])}
+    scene.panels._driver = SimpleNamespace(
+        facets=None, _together=lambda host: [host],
+        _selected_by=lambda layer, hosts: selected.get(layer.id(), ("", None))[0] in hosts
+        and selected[layer.id()][1] == layer.selectedFeatureIds())
+    assert follower.given_by(layers["L"]) == "", "nothing handed over"
+    criteria["module_m1"] = ["Port"]
+    scene.choose("L", 3)
+    # A panel shown beside EXPLORING: the user may choose other features in its lists, and Filter filters by them
+    assert follower.given_by(layers["L"]) == "", "the panel does not stand above FILTERING"
+    scene.panels._view.explorer = lambda: "module_m1"
+    assert follower.given_by(layers["L"]) == "module_m1"
+    assert follower.given_by(layers["V"]) == "" and follower.given_by(None) == ""
+    layers["L"].selected = [8]  # picked by hand on the map since
+    assert follower.given_by(layers["L"]) == ""
+    layers["L"].selected = []  # Filter spent the selection: EXPLORING holds what it was handed
+    assert follower.given_by(layers["L"]) == "module_m1"
+    # What EXPLORING is about to filter by is not what it was handed (review of 20/12/2026): an expression typed, a
+    # feature unticked in its list. « Select » off, the selection of the map is still the one of the panel
+    assert follower.given_by(layers["L"], "multiple_selection", follower._given_count) == "module_m1"
+    assert follower.given_by(layers["L"], "custom_selection", None) == ""
+    assert follower.given_by(layers["L"], "multiple_selection", follower._given_count + 1) == ""
+    assert follower.given_by(layers["L"], "multiple_selection", 0) == "module_m1", "its list has not told yet"
+    follower.chosen("module_m1", "L")  # another choice on its way: EXPLORING still holds the one of before
+    assert follower.given_by(layers["L"]) == ""
+    follower._timer.stop()
+    assert follower.given_by(layers["L"]) == "module_m1"
+    criteria.clear()  # « Clear », Undo: the panel chooses nothing
+    assert follower.given_by(layers["L"]) == ""

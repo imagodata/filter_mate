@@ -404,6 +404,21 @@ class TestUnfilterEnrichedCloud:
         assert env.project.write()[1][cloud.id()].datasource == "./data/lidar.copc.laz"
         assert env.reg.restore_all(env.project) == 1 and cloud.source() == pristine
 
+    def test_a_layer_gets_back_the_subset_it_held_and_undo_gives_the_filter_again(self, env):
+        """What a filter added to a layer is taken back, the rest stays (20/12/2026, ``NativeDuo.give_back``)."""
+        cloud = _cloud(env)
+        assert cloud.setSubsetString("Classification = 2 AND Z > 10")
+        service, kinds = service_mod.CrossFilterService(), {cloud.id(): LayerKind.POINT_CLOUD}
+        assert service.unfilter("src", [cloud.id()], kinds, project=env.project,
+                                subsets={cloud.id(): "Classification = 2"}) == [cloud.id()]
+        assert cloud.subsetString() == "Classification = 2"
+        service.undo("src", project=env.project)
+        assert cloud.subsetString() == "Classification = 2 AND Z > 10"
+        service.redo("src", project=env.project)
+        assert cloud.subsetString() == "Classification = 2"
+        assert service.unfilter("src", [cloud.id()], kinds, project=env.project,
+                                subsets={cloud.id(): "Classification = 2"}) == [], "it holds it already: no step"
+
     def test_enriched_cloud_with_a_subset_only(self, env):
         cloud = _cloud(env)
         pristine = cloud.source()

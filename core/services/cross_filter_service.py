@@ -194,13 +194,15 @@ class CrossFilterService:
         return self._restore(operation.changes, use_before=False, project=project)
 
     def unfilter(self, source_layer_id: str, layer_ids: Iterable[str], kinds: dict, project=None,
-                 record: bool = True, description: str = 'unfilter') -> List[str]:
+                 record: bool = True, description: str = 'unfilter', subsets: Optional[dict] = None) -> List[str]:
         """Put layers back on their original source with no subset (undoable).
 
         Args:
             source_layer_id: History key.
             layer_ids: Layers to clear (source and targets).
             kinds: ``{layer_id: LayerKind}``.
+            subsets: ``{layer_id: the subset it goes back to}`` for a layer that gets back a filter it held, not
+                none: what a filter added to it is taken back, the rest stays.
         """
         from qgis.core import QgsProject
         from ...adapters.qgis.coverage_layers.snapshots import base_snapshot, restore_snapshot, take_snapshot
@@ -219,7 +221,7 @@ class CrossFilterService:
                 # A tile style FilterMate cannot filter: never filtered by it either.
                 logger.info(f"[FM5] '{layer.name()}' not cleared: {exc}")
                 continue
-            original = base_snapshot(before)
+            original = base_snapshot(before, (subsets or {}).get(layer_id) or '')
             if original.same_state(before):
                 continue
             try:

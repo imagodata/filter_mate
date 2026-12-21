@@ -109,9 +109,30 @@ class PanelFacets:
         panels = self._panels
         every = panels.modules()
         tabs = [(module, panels.tab(module["id"])) for module in modules]
-        return [Panel(module["id"], tab.choices(), tab.picks(), module.get("applied") or {}, bool(module.get("auto")),
+        return [Panel(module["id"], tab.choices(), tab.picks(), self._applied(module), bool(module.get("auto")),
                       tuple(panels._duos.of(module["id"], every)))
                 for module, tab in tabs if tab is not None]
+
+    def _applied(self, module: dict) -> Dict[str, Any]:
+        """What a panel has on each layer: the conditions its own Filter wrote, and those Filter of FILTERING under it
+        added to the layer of its choice (``NativeDuo.left_by``). Its widgets are read without both: its charts keep
+        all their bars once its choice filters, whichever Filter applied it (decided on 20/12/2026)."""
+        applied = module.get("applied") or {}
+        native = getattr(self._panels._dock, "_fm_native", None)
+        left_by = getattr(native, "left_by", None)
+        try:
+            left = left_by(model.section_key(module["id"])) if callable(left_by) else {}
+        except Exception:  # noqa: BLE001 - the panel reads its layers as they are filtered
+            logger.debug("What Filter left under a panel was not read", exc_info=True)
+            left = {}
+        if not isinstance(left, dict) or not left:
+            return applied
+        applied = dict(applied)
+        for layer_id, parts in left.items():
+            state = dict(applied.get(layer_id) or {})
+            state["conditions"] = [*(state.get("conditions") or ()), *parts]
+            applied[layer_id] = state
+        return applied
 
     def _read(self, modules: List[dict], beside: List[dict]) -> Optional[Reading]:
         panels, shown = self._panels, self._shown(modules)

@@ -27,6 +27,8 @@ ALLOWLIST = {
     ("adapters/agent/modules_tools.py", "WIDGET_PANEL_FULL"),
     ("adapters/agent/modules_tools.py", "SPLIT_SMALL"),
     ("adapters/agent/modules_tools.py", "SPLIT_CHAINED"),
+    ("adapters/agent/modules_tools.py", "FILTERING_NEXT"),  # filled where the first widget above FILTERING is made
+    ("config/config.py", "_MARGIN_SETTINGS_KEY"),  # filled for each kind of layer by the functions that move them
     ("core/modules/band_words.py", "BY"),  # filled by band_words._said, with the sentences of WORDS
 }
 # QSS templates use their own ``{token}`` substitution tables.
@@ -57,6 +59,20 @@ def _enclosing_function(node: ast.AST) -> ast.AST:
     while node is not None and not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Module)):
         node = getattr(node, "_parent", None)
     return node
+
+
+def _named(node: ast.AST) -> ast.AST:
+    """The assignment a string goes to through ``_tr(…)`` and a choice between two (``… if … else …``); ``node``
+    itself otherwise."""
+    found = node
+    while True:
+        if isinstance(found, ast.Call) and isinstance(found.func, ast.Name) and found.func.id == "_tr":
+            found = getattr(found, "_parent", None)
+        elif isinstance(found, ast.IfExp):
+            found = getattr(found, "_parent", None)
+        else:
+            break
+    return found if isinstance(found, ast.Assign) else node
 
 
 def _unformatted_templates(path: str) -> Iterator[Tuple[int, str]]:
@@ -93,6 +109,9 @@ def _unformatted_templates(path: str) -> Iterator[Tuple[int, str]]:
         stmt_src = ast.get_source_segment(src, stmt) or ""
         if ".format(" in stmt_src or " % " in stmt_src:
             continue
+        # A sentence translated, kept under a name and filled further down: ``text = _tr("… {title} …")``, or one
+        # of two (``text = _tr(…) if … else _tr(…)``), then ``text.format(title=…)``.
+        parent = _named(parent)
         if isinstance(parent, ast.Assign) and parent.targets and isinstance(parent.targets[0], ast.Name):
             name = parent.targets[0].id
             rel = os.path.relpath(path, PROJECT_ROOT).replace(os.sep, "/")
