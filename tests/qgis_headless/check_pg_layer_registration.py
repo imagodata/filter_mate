@@ -151,14 +151,23 @@ def stored():
         conn.close()
 
 
-def message_of_a_filter():
-    """What the message of a filter says of the backend, for the layer as it is registered."""
+def message_of_a_filter(as_a_target=False):
+    """What the message of a filter says of the backend, for the layer as it is registered.
+
+    Filtered alone, or ``as_a_target`` of a layer that is not a PostgreSQL one (a memory layer, with what is
+    registered for such a layer: ``postgresql_connection_available`` False).
+    """
     module = sys.modules[type(app()).__module__]
     said, real = [], module.show_backend_info
     module.show_backend_info = lambda provider_type, count=1, operation='filter', is_fallback=False: said.append(
         (provider_type, is_fallback))
     try:
-        app()._show_filter_start_message('filter', {'infos': dict(infos())}, [], [], layer())
+        if as_a_target:
+            zones = QgsVectorLayer('Polygon?crs=EPSG:2154', 'zones', 'memory')
+            source = {'layer_id': zones.id(), 'layer_provider_type': 'ogr', 'postgresql_connection_available': False}
+            app()._show_filter_start_message('filter', {'infos': source}, [dict(infos())], [layer()], zones)
+        else:
+            app()._show_filter_start_message('filter', {'infos': dict(infos())}, [], [], layer())
     finally:
         module.show_backend_info = real
     return said[0] if said else None
@@ -214,6 +223,9 @@ def said_of_the_layer(label):
     said = message_of_a_filter()
     check(f'{label}: the message of a filter names PostgreSQL, not « OGR (fallback) »', said == ('postgresql', False),
           repr(said))
+    said = message_of_a_filter(as_a_target=True)
+    check(f'{label}: the same when it is filtered from a layer that is not a PostgreSQL one',
+          said == ('postgresql', False), repr(said))
     check(f'{label}: the database of FilterMate holds the same',
           stored() == {'postgresql_connection_available': 'True', 'layer_schema': SCHEMA}, repr(stored()))
 

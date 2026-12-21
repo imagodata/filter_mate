@@ -715,9 +715,10 @@ class LayersManagementEngineTask(QgsTask):
         ``"postgresql"``: every PostgreSQL layer was stored as one PostgreSQL does not filter
         (``postgresql_connection_available`` False: the message of a filter said « OGR (fallback) ») and without its
         schema (``'NULL'``). A layer already known keeps what is stored for it, so the fix of the name alone would
-        have changed nothing for the projects there are: both values are corrected here, in the infos in memory, in
-        the layer variables (deferred to the main thread) and in the FilterMate database. Nothing is written once
-        they are right.
+        have changed nothing for the projects there are: both values are corrected here, in the infos in memory and
+        in the layer variables (deferred to the main thread). The registration that follows stores the infos again
+        (``insert_properties_to_spatialite``, rows replaced on conflict): the UPDATE below only holds the correction
+        were that insert to fail. Nothing is corrected once the values are right.
         """
         if provider_key_of(layer) != 'postgres':
             return

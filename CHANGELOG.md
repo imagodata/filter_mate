@@ -11,6 +11,10 @@ All notable changes to FilterMate will be documented in this file.
   project there is are corrected the first time it opens. The code that created indexes in the database of the user
   (a GiST index, a unique index, ANALYZE), which nothing called any more, is removed with the connection test that
   fed it: registering a layer opens no connection of FilterMate to its database.
+- PostgreSQL layers filtered from another kind of layer were still announced « OGR (fallback) ». The message of a
+  filter that starts read `postgresql_connection_available` on the source layer alone: from a GeoPackage, a memory
+  layer or a raster, whose value is False, PostgreSQL targets were said filtered by OGR. It is read on the
+  PostgreSQL layers of the filter, source and targets.
 - A project whose file names no selection colour (one made by a tool or kept in a database) is read by QGIS with a white
   one: what a click in a chart or a list selects was drawn in white, not seen on white symbols. Such a project now takes
   the default selection colour of QGIS (yellow, or the one of its options). A white chosen by hand after that stays.
