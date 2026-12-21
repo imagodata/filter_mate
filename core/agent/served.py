@@ -44,7 +44,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
-TOKEN = "{{fm:%s}}"
+TOKEN = "{{fm:%s}}"  # nosec B105 - the mark of a reference to a served text, not a secret
 TOKEN_PATTERN = re.compile(r"\{\{fm:([A-Za-z0-9_.-]{1,80})\}\}")
 # Any "{{fm:", with what follows when it is a whole reference: what ``neutral`` looks at.
 _OPENING = re.compile(r"\{\{fm:(?:([A-Za-z0-9_.-]{1,80})\}\})?")
