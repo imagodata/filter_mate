@@ -133,12 +133,15 @@ def test_panels_made_above_filtering_open_with_it_and_say_what_could_not_be_set(
     panels._flush_tabs, panels.modules, panels.save = lambda: None, lambda: [dict(id="m1", place="bottom")], saved.append
     panels.tab = lambda module_id: SimpleNamespace(
         set_status=lambda text, error=False: statuses.__setitem__(module_id, (text, error)))
-    panels.open_pair = lambda module_id, mate, by_user=False: scene.said.append(("pair", module_id, mate))
+    pairs = []  # « + » is a click: the panels it makes take the dock from AGENT, ``show_made`` and ``open_pair`` both
+    panels.open_pair = lambda module_id, mate, by_user=False: (
+        scene.said.append(("pair", module_id, mate)), pairs.append(by_user))
     page = SimpleNamespace(_panels=panels)
     page._ready_filtering = lambda layers, project: module.ReadyDuos._ready_filtering(page, layers, project)
     assert module.ReadyDuos.create(page, ["around a"], form=scene.forms.ABOVE) == ["m3", "m5"]
     assert [item["id"] for item in saved[0]] == ["m1", "m3", "m5"]
     assert scene.said == [("open", "module_m3"), ("opened", "module_m3"), ("pair", "m3", "filtering")]
+    assert scene.asked == [True] and pairs == [True]
     assert list(statuses) == ["m5"] and statuses["m5"][1] is True and "FILTERING" in statuses["m5"][0]
     # What FILTERING is set to cannot be read: the panels are made all the same, and each says it
     statuses.clear()

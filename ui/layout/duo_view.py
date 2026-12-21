@@ -426,6 +426,15 @@ class DuoView(QObject):
         sections = self._sections
         sections._toolbox.setCurrentWidget(sections._pages.get(key, sections._nothing))
 
+    def give_back(self) -> None:
+        """AGENT, EXPORTING or CONFIGURATION leaves the dock to the panels it held, by other means than the click on its
+        button of the row (AGENT moved to a panel of its own, a session of the layout, a click on a section). As that
+        click does, a panel that waited above FILTERING says it (``_say_explorer``): it is the first time FILTERING
+        shows under it."""
+        above = self._above_filtering()
+        self._back()
+        self._say_explorer(above)
+
     def _back(self) -> None:
         """From AGENT, EXPORTING or CONFIGURATION, to the panels that were there."""
         if not self.apart:
@@ -857,14 +866,15 @@ class DuoView(QObject):
         if self.apart:
             self._rest[0] = key
             self._unfolded[0] = True
-            if key in self._sections._explorers:  # it opens with FILTERING: they come back together, as it is made
-                self._rest[1] = FILTERING
+            if key in self._sections._explorers and FILTERING in self._in_stacks()[1]:
+                self._rest[1] = FILTERING  # it opens with FILTERING, when the dock has it: they come back together
                 self._unfolded[1] = True
-            return
-        tab = next((entry for entry in self.listed() if entry.key == self._last and entry.top == key), None)
-        tab = tab or next((entry for entry in self.listed() if entry.top == key), None)
-        if tab is not None:
-            self._last, self._rest = tab.key, [tab.top, tab.bottom]
+        else:
+            tab = next((entry for entry in self.listed() if entry.key == self._last and entry.top == key), None)
+            tab = tab or next((entry for entry in self.listed() if entry.top == key), None)
+            if tab is not None:
+                self._last, self._rest = tab.key, [tab.top, tab.bottom]
+        self.refresh()  # the row names what the panels come back to, and the controllers are told, as for a panel below
 
     def _keep_before_holding(self, key: str) -> None:
         """What the panels came back to before the first panel that waits, and the one that waits last: should that

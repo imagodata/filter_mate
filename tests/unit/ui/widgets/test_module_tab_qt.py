@@ -1104,6 +1104,34 @@ def test_creation_button_builds_multiple_project_tabs_without_touching_layers(ho
     dock._fm_sections.open_section.assert_called_with("module_m2", by_user=True)  # made from the dialog: a click
 
 
+def test_the_menus_of_a_tab_open_what_they_link_as_a_click_and_open_pair_passes_it_on(host, monkeypatch):
+    """Review of 21/12/2026: ``by_user`` is what lets a panel take the dock from AGENT. The menus of a tab (the mate,
+    above FILTERING) are clicks; ``open_pair`` passes the word on to both of its ``open_section``."""
+    ctrl, state, project, dock, driver = host
+    sections = dock._fm_sections
+    ctrl.open_pair("m1", "filtering")
+    sections.open_section.assert_called_with("module_m1", by_user=False)  # by the program: it waits under AGENT
+    with monkeypatch.context() as patched:
+        patched.setattr(ctrl, "_view", types.SimpleNamespace(apart=True, explorer=lambda: ""))  # each half by itself
+        sections.open_section.reset_mock()
+        ctrl.open_pair("m1", "filtering", by_user=True)
+        assert [call.kwargs for call in sections.open_section.call_args_list] == [{"by_user": True}] * 2
+    asked = []
+    # Only a panel of the upper stack opens with FILTERING
+    state.data = model.changed_module(state.data, "m1", place="top")
+    ctrl.reload()
+    with monkeypatch.context() as patched:
+        patched.setattr(ctrl, "open_pair", lambda module_id, mate_id, by_user=False: asked.append(
+            (module_id, mate_id, by_user)))
+        ctrl.above_filtering("m1")  # an entry of the menu
+        assert asked == [("m1", "filtering", True)]
+        del asked[:]
+        state.data = model.with_duo(state.data, "m1", "")
+        ctrl.reload()
+        ctrl.set_mate("m1", "filtering")  # the other entry
+        assert asked == [("m1", "filtering", True)]
+
+
 def test_creation_with_a_first_widget_is_atomic_and_rejects_an_invalid_widget(host, monkeypatch):
     ctrl, state, *_ = host
     adapters = importlib.import_module(PKG + ".adapters.modules.rows")

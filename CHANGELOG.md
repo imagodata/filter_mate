@@ -13,8 +13,10 @@ All notable changes to FilterMate will be documented in this file.
   panels back as they were: with the two halves chosen separately, a half you had folded stays folded; with them
   linked, both halves of the tab come back. A custom panel that other code opens meanwhile (the agent, a card of
   the agent), above or below, waits and is what the dock comes back to, a panel above FILTERING with FILTERING under
-  it, which takes the layer that panel reads when the dock comes back; a click of yours (a tab, the list, « + », a menu of a tab) takes the dock, and so do EXPORTING, CONFIGURATION
-  (opened by the link of an agent to a setting for one) and a session of the layout, so that you see what was asked.
+  it, which takes the layer that panel reads when the dock comes back (by the tab of AGENT, by a click, by a session
+  of the layout, or by AGENT moved to a panel of its own); a click of yours (a tab, the list, « + », a menu of a tab,
+  « Merge with … ») takes the dock, and so do EXPORTING, CONFIGURATION (opened by the link of an agent to a setting
+  for one) and a session of the layout, so that you see what was asked.
   AGENT moved to a panel of its own leaves the dock to the panels it held; a panel that waited and is removed
   before AGENT leaves gives back the panel that was under it.
 - French: the guillemets « » of 110 translations hold a non-breaking space inside, so a line of the dock no longer

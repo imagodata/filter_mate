@@ -1657,10 +1657,10 @@ class SectionPanels:
         was_open = sections.is_open(key)
         sections.release_top(key)
         sections.detached.add(key)
-        if was_open and "exploring" not in sections.detached:
-            if key == "agent":
+        if was_open:
+            if key == "agent" and sections.has_tabs():
                 sections.give_back_dock()  # the panels it held come back, as when its button is clicked again
-            else:
+            elif "exploring" not in sections.detached:
                 sections.rest_top()  # in its own panel, EXPLORING stays where the user put it
         return page
 
@@ -2562,7 +2562,7 @@ class SectionPanels:
         sections = self._sections()
         if holder is not self._dock and sections is not None and not self._restoring:
             try:
-                sections.pair(state)  # chosen in the rail of its panel: the one it makes a duo with comes too
+                sections.pair(state, by_user=True)  # chosen in the rail of its panel: its mate comes too, as a click
             except RuntimeError:  # the dock or the panel went away
                 return
         self._resize_soon([holder])
