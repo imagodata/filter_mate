@@ -290,7 +290,6 @@ def main():
     layer.setRenderer(QgsRuleBasedRenderer(nested))
     said = introspection.describe_layer(layer.id())["style"]
     check("rules within rules: the field read by more rules comes first", said.get("fields") == ["type", "old"], said)
-    layer.setRenderer(QgsRuleBasedRenderer(status))
 
     renderer = categorized({"cafe": ORANGE, "bar": TEAL, "museum": PURPLE}, other=GREY)
     layer.setRenderer(renderer)
