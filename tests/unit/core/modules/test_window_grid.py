@@ -1,0 +1,599 @@
+"""The page of the panels window: the cells of a tile, where a tile moved or sized goes and what makes room for it,
+the page with nothing set, what the zones give it, a narrow window, what a project keeps."""
+import json
+import random
+
+import pytest
+
+from core.modules import kinds
+from core.modules import panels_window
+from core.modules import window_grid as grid
+
+pytestmark = pytest.mark.unit
+
+MAP = grid.MAP
+PANELS = [("m1", [("m1.w1", "chart"), ("m1.w2", "stat"), ("m1.w3", "values")]), ("m2", [("m2.w1", "results")])]
+
+
+def one_on_another(items):
+    names = sorted(items)
+    return [(one, other) for index, one in enumerate(names) for other in names[index + 1:]
+            if grid.overlap(items[one], items[other])]
+
+
+def past_the_page(items, columns=grid.COLUMNS):
+    return [name for name, (x, y, wide, high) in items.items()
+            if x < 0 or y < 0 or wide < 1 or high < 1 or x + wide > columns]
+
+
+def with_room_above(items):
+    return [name for name, (x, y, wide, high) in items.items()
+            if y > 0 and not any(grid.overlap((x, y - 1, wide, high), cell)
+                                 for other, cell in items.items() if other != name)]
+
+
+def sound(items, columns=grid.COLUMNS):
+    return not one_on_another(items) and not past_the_page(items, columns) and not with_room_above(items)
+
+
+def above(items, but=None):
+    """The pairs of tiles one above the other: they share a column, and the first ends where the second starts or
+    higher."""
+    names = [name for name in sorted(items) if name != but]
+    return {(one, other) for one in names for other in names
+            if one != other and items[one][0] < items[other][0] + items[other][2]
+            and items[other][0] < items[one][0] + items[one][2]
+            and items[one][1] + items[one][3] <= items[other][1]}
+
+
+# --- pixels ------------------------------------------------------------------------------------------------------
+
+def test_a_tile_stands_on_its_cells_less_the_gap():
+    assert grid.pitch(1188) == 100
+    assert grid.rect_of((0, 0, 3, 4), 1188) == (0, 0, 288, 84)
+    assert grid.rect_of((3, 4, 6, 12), 1188) == (300, 96, 588, 276)
+    assert grid.rect_of((9, 0, 3, 2), 1188) == (900, 0, 288, 36)
+
+
+@pytest.mark.parametrize("width", range(300, 2600, 37))
+def test_the_tiles_of_a_row_fill_the_page_whatever_its_width(width):
+    rects = [grid.rect_of((column, 0, 1, 1), width) for column in range(grid.COLUMNS)]
+    assert rects[0][0] == 0
+    assert rects[-1][0] + rects[-1][2] == width
+    assert all(after[0] - (before[0] + before[2]) == grid.GAP for before, after in zip(rects, rects[1:]))
+
+
+@pytest.mark.parametrize("width", (700, 1188, 1600, 1921))
+def test_a_tile_dragged_to_where_it_stands_stays(width):
+    for cell in ((0, 0, 3, 4), (3, 4, 6, 12), (9, 20, 3, 2), (11, 7, 1, 1), (0, 3, 12, 100)):
+        left, top, wide, high = grid.rect_of(cell, width)
+        assert grid.cell_at(left, top, width) == cell[:2]
+        assert grid.span_at(wide, high, width) == cell[2:]
+
+
+def test_a_corner_dragged_goes_to_the_nearest_cell():
+    assert grid.cell_at(149, 11, 1188) == (1, 0)
+    assert grid.cell_at(150, 12, 1188) == (2, 1)  # a half goes on
+    assert grid.cell_at(-80, -80, 1188) == (0, 0)
+    assert grid.cell_at(5000, 240, 1188) == (11, 10)
+    assert grid.span_at(0, 0, 1188) == (1, 1)
+    assert grid.span_at(5000, 50000, 1188) == (12, grid.MOST_HIGH)
+
+
+def test_a_length_that_is_none_gives_a_page_all_the_same():
+    most = grid.MOST_NUMBER
+    assert grid.rect_of((11, 3, 1, 2), float("inf")) == grid.rect_of((11, 3, 1, 2), most)
+    assert grid.rect_of((11, 3, 1, 2), most)[0] + grid.rect_of((11, 3, 1, 2), most)[2] == most
+    for width in (float("nan"), -500, None, "wide"):
+        assert grid.rect_of((11, 3, 1, 2), width) == grid.rect_of((11, 3, 1, 2), 0) == (11, 72, 1, 36)
+    assert grid.pitch(float("inf")) == grid.pitch(most)
+    assert grid.pitch(float("nan")) == grid.pitch(-3) == grid.pitch(0) == 1
+    assert grid.pitch(0, 12, 0) == 1  # never nothing: it divides
+    assert grid.cell_at(float("inf"), float("inf"), 1188) == grid.cell_at(most, most, 1188) == (11, 41667)
+    assert grid.cell_at(float("nan"), None, 1188) == grid.cell_at("left", -3, float("nan")) == (0, 0)
+    assert grid.span_at(float("inf"), float("inf"), 1188) == (12, grid.MOST_HIGH)
+    assert grid.span_at(float("nan"), None, float("inf")) == (1, 1)
+
+
+def test_the_page_is_as_high_as_its_lowest_tile():
+    assert grid.page_height({}) == 0
+    assert grid.rows_of({"a": (0, 0, 3, 4), "b": (3, 0, 3, 16)}) == 16
+    assert grid.page_height({"a": (0, 0, 3, 4), "b": (3, 0, 3, 16)}) == 16 * 24 - 12
+
+
+def test_a_narrow_window_shows_six_columns_then_one():
+    assert [grid.columns_for(width) for width in (1600, 1100, 1099, 700, 699, 0)] == [12, 12, 6, 6, 1, 1]
+    assert grid.NARROW_FROM == panels_window.ZONES_FROM  # where the window showed its columns before
+
+
+# --- no tile on another ------------------------------------------------------------------------------------------
+
+def test_tiles_one_on_another_go_under_each_other_as_they_are_read():
+    assert grid.settled({"b": (3, 2, 6, 4), "a": (0, 0, 6, 4)}) == {"a": (0, 0, 6, 4), "b": (3, 4, 6, 4)}
+
+
+def test_every_tile_goes_up_while_nothing_is_in_the_way():
+    assert grid.settled({"a": (0, 5, 3, 2), "b": (6, 9, 3, 2), "c": (0, 20, 3, 1)}) == {
+        "a": (0, 0, 3, 2), "b": (6, 0, 3, 2), "c": (0, 2, 3, 1)}
+
+
+def test_a_tile_past_the_edge_of_the_page_comes_back_in():
+    assert grid.settled({"a": (10, 0, 6, 2)}) == {"a": (6, 0, 6, 2)}
+    assert grid.settled({"a": (0, 0, 40, 2)}) == {"a": (0, 0, 12, 2)}
+    assert grid.settled({"a": (-3, -3, 0, 0)}) == {"a": (0, 0, 1, 1)}
+    assert grid.settled({"a": (0, 0, 3, 5000)}) == {"a": (0, 0, 3, grid.MOST_HIGH)}
+
+
+def test_a_page_has_one_column_at_least():
+    for columns in (0, -1):
+        assert grid.settled({"a": (3, 0, 4, 2), "b": (0, 0, 2, 2)}, None, columns) == {
+            "a": (0, 0, 1, 2), "b": (0, 2, 1, 2)}
+        assert grid.moved({"a": (3, 0, 4, 2)}, "a", 5, 0, columns) == {"a": (0, 0, 1, 2)}
+        assert grid.added({}, "a", (3, 2), (), columns) == {"a": (0, 0, 1, 2)}
+        assert grid.flowed({"a": (3, 0, 4, 2)}, columns) == {"a": (0, 0, 1, 2)}
+        assert grid.arranged([("m1", [])], True, (), None, columns) == {MAP: (0, 0, 1, 16), "head:m1": (0, 16, 1, 2)}
+
+
+def test_a_tile_moved_takes_the_place_and_those_it_covers_go_under_it():
+    items = {"a": (0, 0, 6, 4), "b": (6, 0, 6, 4), "c": (0, 4, 12, 3)}
+    assert grid.moved(items, "c", 0, 0) == {"c": (0, 0, 12, 3), "a": (0, 3, 6, 4), "b": (6, 3, 6, 4)}
+
+
+def test_a_tile_dropped_on_the_upper_half_of_another_takes_its_place_on_its_lower_half_goes_under_it():
+    items = {"tall": (0, 0, 6, 12), "small": (6, 0, 3, 4)}
+    assert grid.moved(items, "small", 0, 5) == {"small": (0, 0, 3, 4), "tall": (0, 4, 6, 12)}
+    assert grid.moved(items, "small", 0, 6) == {"tall": (0, 0, 6, 12), "small": (0, 12, 3, 4)}
+    assert grid.moved(items, "small", 0, 11) == {"tall": (0, 0, 6, 12), "small": (0, 12, 3, 4)}
+    assert grid.moved(items, "small", 3, 0) == {"small": (3, 0, 3, 4), "tall": (0, 4, 6, 12)}
+
+
+def test_a_tile_dropped_under_everything_comes_up_under_the_last():
+    items = {"a": (0, 0, 12, 4), "b": (0, 4, 6, 4)}
+    assert grid.moved(items, "a", 0, 50) == {"b": (0, 0, 6, 4), "a": (0, 4, 12, 4)}
+
+
+def test_a_tile_moved_past_the_page_stays_on_it():
+    assert grid.moved({"a": (0, 0, 4, 2)}, "a", 99, 0) == {"a": (8, 0, 4, 2)}
+    assert grid.moved({"a": (5, 0, 4, 2)}, "a", -5, -5) == {"a": (0, 0, 4, 2)}
+
+
+def test_the_tiles_a_tile_covers_keep_their_order_under_it():
+    items = {"a": (0, 0, 6, 2), "b": (0, 2, 6, 2), "c": (0, 4, 6, 2), "d": (0, 6, 6, 2), "new": (6, 0, 6, 6)}
+    assert grid.moved(items, "new", 0, 0) == {
+        "new": (0, 0, 6, 6), "a": (0, 6, 6, 2), "b": (0, 8, 6, 2), "c": (0, 10, 6, 2), "d": (0, 12, 6, 2)}
+
+
+def test_a_tile_dropped_where_it_comes_back_to_its_place_moves_nothing_else():
+    page = grid.arranged([("m1", [("m1.w1", "results")]), ("m2", [("m2.w1", "results"), ("m2.w2", "results")])])
+    assert page["m2.w2"] == (6, 16, 6, 12)
+    assert grid.moved(page, "m1.w1", 0, 14) == page  # on the head of the next panel: before it, where it was
+    under = {"head:m1": (0, 0, 12, 2), "head:m2": (0, 2, 12, 2), "m1.w1": (0, 4, 6, 12), "m2.w2": (6, 4, 6, 12),
+             "m2.w1": (0, 16, 6, 12)}
+    assert grid.moved(page, "m1.w1", 0, 15) == under  # on the lower half of that head: after it
+    assert grid.moved(page, "m1.w1", 0, 16) == under
+
+
+def test_a_tile_under_one_that_is_covered_stays_under_it():
+    items = {"held": (0, 0, 4, 4), "covered": (4, 0, 4, 2), "under": (6, 2, 4, 2)}
+    assert grid.settled(items) == items
+    assert grid.sized(items, "held", 6, 4) == {"held": (0, 0, 6, 4), "covered": (4, 4, 4, 2), "under": (6, 6, 4, 2)}
+
+
+def test_a_page_with_tiles_one_on_another_is_settled_before_a_tile_is_moved():
+    items = {"a": (0, 0, 6, 4), "b": (0, 1, 6, 4), "held": (6, 0, 6, 2)}
+    assert grid.moved(items, "held", 0, 5) == {"a": (0, 0, 6, 4), "held": (0, 4, 6, 2), "b": (0, 6, 6, 4)}
+
+
+def test_a_tile_made_wider_keeps_its_place_and_a_taller_one_beside_it_goes_under():
+    items = {"top": (0, 0, 3, 2), "left": (0, 2, 3, 4), "right": (3, 0, 3, 8)}
+    assert grid.settled(items) == items
+    assert grid.sized(items, "left", 6, 4) == {"top": (0, 0, 3, 2), "left": (0, 2, 6, 4), "right": (3, 6, 3, 8)}
+
+
+def test_a_tile_made_lower_lets_those_under_it_come_up():
+    assert grid.sized({"a": (0, 0, 6, 8), "b": (0, 8, 6, 4)}, "a", 6, 4) == {"a": (0, 0, 6, 4), "b": (0, 4, 6, 4)}
+
+
+def test_a_tile_is_never_smaller_than_the_least_asked_nor_wider_than_the_page():
+    assert grid.sized({"a": (0, 0, 6, 8)}, "a", 1, 1, (3, 4)) == {"a": (0, 0, 3, 4)}
+    assert grid.sized({"a": (0, 0, 6, 8)}, "a", 0, -3) == {"a": (0, 0, 1, 1)}
+    assert grid.sized({"a": (4, 0, 2, 4)}, "a", 40, 4) == {"a": (4, 0, 8, 4)}
+    assert grid.sized({"a": (4, 0, 2, 4)}, "a", 2, 500) == {"a": (4, 0, 2, grid.MOST_HIGH)}
+    # the least it is given goes past the right edge: its left moves in
+    assert grid.sized({"a": (10, 0, 2, 4)}, "a", 2, 4, (3, 4)) == {"a": (9, 0, 3, 4)}
+
+
+def test_a_tile_the_page_has_not_changes_nothing():
+    items = {"a": (0, 0, 6, 4), "b": (0, 4, 6, 4)}
+    assert grid.moved(items, "none", 0, 0) == items
+    assert grid.sized(items, "none", 3, 3) == items
+    assert grid.stepped(items, "none", across=1) == items
+    assert grid.settled(items, "none") == items
+
+
+# --- the keys ----------------------------------------------------------------------------------------------------
+
+def test_the_keys_move_a_tile_after_the_one_under_it_and_before_the_one_above():
+    items = {"a": (0, 0, 6, 4), "b": (0, 4, 6, 4), "c": (6, 0, 6, 8)}
+    swapped = {"b": (0, 0, 6, 4), "a": (0, 4, 6, 4), "c": (6, 0, 6, 8)}
+    assert grid.stepped(items, "a", down=1) == swapped
+    assert grid.stepped(items, "b", down=-1) == swapped
+    assert grid.stepped(items, "a", down=-1) == items  # nothing above it
+    assert grid.stepped(items, "b", down=1) == items  # nothing under it
+    assert grid.stepped(items, "a") == items
+
+
+def test_the_keys_move_a_tile_one_column_and_what_it_covers_goes_under_it():
+    items = {"a": (0, 0, 6, 4), "b": (0, 4, 6, 4), "c": (6, 0, 6, 8)}
+    after = grid.stepped(items, "a", across=1)
+    assert after["a"] == (1, 0, 6, 4)
+    assert after["c"] == (6, 4, 6, 8)
+    assert sound(after)
+    # at its row, even on the lower half of a tall tile: a step to the side never sends it down
+    tall = {"top": (0, 0, 6, 8), "held": (0, 8, 6, 4), "tall": (6, 0, 6, 12)}
+    assert grid.stepped(tall, "held", across=1) == {"top": (0, 0, 6, 8), "held": (1, 8, 6, 4), "tall": (6, 12, 6, 12)}
+    assert grid.moved(tall, "held", 1, 8) == {"top": (0, 0, 6, 8), "tall": (6, 0, 6, 12), "held": (1, 12, 6, 4)}
+    assert grid.stepped(items, "a", across=-1) == items  # at the left edge
+    assert grid.stepped(items, "c", across=1) == items  # at the right edge
+
+
+# --- a new tile --------------------------------------------------------------------------------------------------
+
+def test_a_new_tile_goes_beside_the_last_of_its_panel():
+    items = {"head:m1": (0, 0, 12, 2), "m1.w1": (0, 2, 3, 4), "head:m2": (0, 6, 12, 2), "m2.w1": (0, 8, 6, 12)}
+    after = grid.added(items, "m1.w2", (3, 4), ["head:m1", "m1.w1"])
+    assert after == dict(items, **{"m1.w2": (3, 2, 3, 4)})
+
+
+def test_a_new_tile_with_no_room_beside_goes_under_its_panel_and_the_next_panel_under_it():
+    items = {"head:m1": (0, 0, 12, 2), "m1.w1": (0, 2, 12, 4), "head:m2": (0, 6, 12, 2), "m2.w1": (0, 8, 6, 12)}
+    assert grid.added(items, "m1.w2", (6, 12), ["head:m1", "m1.w1"]) == {
+        "head:m1": (0, 0, 12, 2), "m1.w1": (0, 2, 12, 4), "m1.w2": (0, 6, 6, 12),
+        "head:m2": (0, 18, 12, 2), "m2.w1": (0, 20, 6, 12)}
+
+
+def test_the_whole_of_the_next_panel_goes_under_a_new_tile_with_no_room_beside():
+    items = {"head:m1": (0, 0, 12, 2), "m1.w1": (0, 2, 12, 4), "head:m2": (0, 6, 12, 2), "m2.w1": (0, 8, 6, 12),
+             "m2.w2": (6, 8, 6, 12)}
+    assert grid.added(items, "m1.w2", (6, 12), ["head:m1", "m1.w1"]) == {
+        "head:m1": (0, 0, 12, 2), "m1.w1": (0, 2, 12, 4), "m1.w2": (0, 6, 6, 12),
+        "head:m2": (0, 18, 12, 2), "m2.w1": (0, 20, 6, 12), "m2.w2": (6, 20, 6, 12)}
+
+
+def test_a_new_tile_never_goes_up_above_its_panel():
+    items = {"head:p1": (0, 0, 12, 2), "p1.w": (0, 2, 3, 4), "head:p2": (0, 6, 3, 2), "p2.w1": (0, 8, 3, 4)}
+    assert grid.settled(items) == items
+    # beside the last of its panel it would go up to the row of the first panel: under its panel then
+    assert grid.added(items, "p2.w2", (3, 4), ["head:p2", "p2.w1"]) == dict(items, **{"p2.w2": (0, 12, 3, 4)})
+    right = {"head:p1": (0, 0, 12, 2), "head:p2": (6, 2, 6, 2), "p2.w1": (6, 4, 6, 4), "p1.w": (0, 2, 6, 12)}
+    assert grid.added(right, "p2.w2", (8, 4), ["head:p2", "p2.w1"])["p2.w2"] == (4, 14, 8, 4)
+
+
+def test_a_new_tile_takes_the_place_of_no_tile_that_started_above_it():
+    page = grid.arranged([("m1", [("m1.w1", "stat"), ("m1.w2", "stat")])], True)
+    assert page == {MAP: (6, 0, 6, 16), "head:m1": (0, 0, 6, 2), "m1.w1": (0, 2, 3, 4), "m1.w2": (3, 2, 3, 4)}
+    mates = ["head:m1", "m1.w1", "m1.w2"]
+    assert grid.added(page, "m1.w3", (12, 4), mates) == dict(page, **{"m1.w3": (0, 16, 12, 4)})  # under the map
+    assert grid.added(page, "m1.w3", (6, 4), mates) == dict(page, **{"m1.w3": (0, 6, 6, 4)})
+    # a tile made wider is held, and the map is a tile as any other: it goes under it
+    assert grid.sized(page, "m1.w2", 9, 4) == dict(page, **{"m1.w2": (3, 2, 9, 4), MAP: (6, 6, 6, 16)})
+
+
+def test_a_new_tile_of_a_panel_with_no_tile_goes_under_everything():
+    items = {"head:m1": (0, 0, 12, 2), "m1.w1": (0, 2, 3, 4)}
+    assert grid.added(items, "m9.w1", (4, 8), ["head:m9"]) == dict(items, **{"m9.w1": (0, 6, 4, 8)})
+    assert grid.added({}, "m9.w1", (40, 500)) == {"m9.w1": (0, 0, 12, grid.MOST_HIGH)}
+    again = grid.added(items, "m1.w1", (3, 4), ["head:m1"])  # made again: as a new one
+    assert again == {"head:m1": (0, 0, 12, 2), "m1.w1": (0, 2, 3, 4)}
+
+
+# --- the page with nothing set -----------------------------------------------------------------------------------
+
+def test_with_nothing_set_each_panel_is_under_the_one_before_its_head_first():
+    assert grid.arranged(PANELS) == {
+        "head:m1": (0, 0, 12, 2), "m1.w2": (0, 2, 3, 4), "m1.w3": (3, 2, 3, 12), "m1.w1": (6, 2, 6, 12),
+        "head:m2": (0, 14, 12, 2), "m2.w1": (0, 16, 6, 12)}
+
+
+def test_the_widgets_of_a_panel_come_as_the_zones_ordered_them():
+    page = grid.arranged(PANELS)
+    assert [name for name in grid.reading(page) if name.startswith("m1.")] == ["m1.w2", "m1.w3", "m1.w1"]
+    charts = [("m1", [("a", "chart"), ("b", "chart")])]
+    assert grid.reading(grid.arranged(charts)) == ["head:m1", "a", "b"]
+    assert grid.reading(grid.arranged(charts, order=["b", "a"])) == ["head:m1", "b", "a"]
+
+
+def test_the_map_is_at_the_top_right_and_the_heads_as_wide_as_what_is_left():
+    assert grid.arranged(PANELS, with_map=True) == {
+        MAP: (6, 0, 6, 16), "head:m1": (0, 0, 6, 2), "m1.w2": (0, 2, 3, 4), "m1.w3": (3, 2, 3, 12),
+        "m1.w1": (0, 14, 6, 12), "head:m2": (0, 26, 12, 2), "m2.w1": (0, 28, 6, 12)}
+    assert grid.arranged([], with_map=True) == {MAP: (6, 0, 6, 16)}
+    assert grid.arranged([]) == {}
+
+
+def test_a_size_given_replaces_that_of_the_kind():
+    page = grid.arranged(PANELS, sizes={"m1.w1": (12, 8), "m2.w1": (99, 999)})
+    assert page["m1.w1"] == (0, 14, 12, 8)
+    assert page["head:m2"] == (0, 22, 12, 2)
+    assert page["m2.w1"] == (0, 24, 12, grid.MOST_HIGH)
+
+
+@pytest.mark.parametrize("seed", range(25))
+def test_the_page_with_nothing_set_is_sound_and_holds_every_widget(seed):
+    rng = random.Random(seed)
+    names = sorted(kinds.names()) + ["unknown", None]
+    panels = [("m%d" % panel, [("m%d.w%d" % (panel, row), rng.choice(names)) for row in range(rng.randrange(0, 13))])
+              for panel in range(rng.randrange(1, 7))]
+    with_map = rng.random() < 0.5
+    page = grid.arranged(panels, with_map)
+    widgets = [widget for _panel, rows in panels for widget, _kind in rows]
+    assert sorted(page) == sorted(widgets + ["head:" + panel for panel, _rows in panels] + ([MAP] if with_map else []))
+    assert sound(page)
+    assert grid.settled(page) == page
+    order = rng.sample(widgets, len(widgets))[:rng.randrange(0, len(widgets) + 1)] + [{}, 3, None]
+    given = {widget: (rng.randrange(-2, 30), rng.randrange(-2, 130)) for widget in widgets if rng.random() < 0.3}
+    for columns, ordered, sizes in ((12, (), None), (12, order, given), (6, order, None), (1, (), given),
+                                    (5, order, given), (24, order, given)):
+        page = grid.arranged(panels, with_map, ordered, sizes, columns)
+        names_only = [name for name in ordered if isinstance(name, str)]  # what is no name is left out of the order
+        read = [name for panel, rows in panels
+                for name in ["head:" + panel] + [widget for widget, _zone in panels_window.half_rows(rows, names_only)]]
+        assert [name for name in grid.reading(page) if name != MAP] == read  # the page is read in that order
+        assert sound(page, columns)
+        assert grid.settled(page, None, columns) == page
+        for narrow in (6, 1):
+            flowed = grid.flowed(page, narrow) if columns == 12 else page
+            assert [name for name in grid.reading(flowed) if name != MAP] == read
+
+
+# --- what the zones give -----------------------------------------------------------------------------------------
+
+def test_a_tile_of_the_zones_gives_its_span_and_its_height():
+    adjustments = {"tiles": {"m1.w1": {"span": 2, "height": 240}, "m2.w1": {"span": 4}, "gone": {"span": 3}}}
+    assert grid.zone_sizes(adjustments, {"m1.w1": "chart", "m2.w1": "results", "m1.w2": "stat"}) == {
+        "m1.w1": (6, 11), "m2.w1": (12, 12)}
+    assert grid.zone_sizes({"tiles": {"a": {"height": 48}}}, {"a": "chart"}) == {"a": (6, 6)}  # never under the least
+    assert grid.zone_sizes({"tiles": {"a": {"span": True, "height": "240"}}}, {"a": "chart"}) == {"a": (6, 12)}
+    assert grid.zone_sizes({"tiles": {"a": 3}}, {"a": "chart"}) == {}
+    assert grid.zone_sizes({"tiles": [1]}, {"a": "chart"}) == {}
+    assert grid.zone_sizes({}, {"a": "chart"}) == {}
+    assert grid.ZONE_COLUMN * panels_window.MOST_TILES == grid.COLUMNS
+
+
+def test_a_project_that_kept_zones_finds_its_order_and_its_sizes():
+    panels = [("m1", [("a", "chart"), ("b", "chart")])]
+    adjustments = panels_window.clean_adjustments({"order": ["b", "a"], "tiles": {"b": {"span": 4}},
+                                                   "widths": {"module_m1": 900}, "blocks": ["map", "module_m1"]})
+    assert grid.from_zones(panels, adjustments) == {
+        "head:m1": (0, 0, 12, 2), "b": (0, 2, 12, 12), "a": (0, 14, 6, 12)}
+    assert grid.from_zones(panels, {}) == grid.arranged(panels)
+    assert grid.from_zones(panels, {"order": "ba"}, True) == grid.arranged(panels, True)
+    for wrong in (None, [], "zones", {"order": [{}, 3, None, ["a"]], "tiles": None}):
+        assert grid.from_zones(panels, wrong) == grid.arranged(panels)
+        assert grid.zone_sizes(wrong, {"a": "chart"}) == {}
+
+
+# --- a narrow window ---------------------------------------------------------------------------------------------
+
+def test_in_one_column_the_tiles_follow_each_other_as_the_page_is_read():
+    page = grid.arranged(PANELS)
+    assert grid.flowed(page, 1) == {
+        "head:m1": (0, 0, 1, 2), "m1.w2": (0, 2, 1, 4), "m1.w3": (0, 6, 1, 12), "m1.w1": (0, 18, 1, 12),
+        "head:m2": (0, 30, 1, 2), "m2.w1": (0, 32, 1, 12)}
+
+
+def test_in_six_columns_a_tile_keeps_its_share_of_the_page():
+    page = grid.arranged(PANELS)
+    narrow = grid.flowed(page, 6)
+    assert {name: cell[2] for name, cell in narrow.items()} == {
+        "head:m1": 6, "m1.w2": 2, "m1.w3": 2, "m1.w1": 3, "head:m2": 6, "m2.w1": 3}
+    assert {name: cell[3] for name, cell in narrow.items()} == {name: cell[3] for name, cell in page.items()}
+    assert grid.reading(narrow) == grid.reading(page)
+    assert sound(narrow, 6)
+
+
+def test_a_page_of_twelve_columns_is_shown_as_it_is():
+    page = grid.arranged(PANELS, with_map=True)
+    assert grid.shown(page, 12) == page
+    assert grid.shown(page, 6) == grid.flowed(page, 6)
+    assert sound(grid.shown(page, 1), 1)
+
+
+# --- what a project keeps ----------------------------------------------------------------------------------------
+
+def test_a_widget_moved_to_another_panel_keeps_its_tile():
+    items = {"m1.w1": (0, 0, 3, 4), "m2.w1": (3, 0, 3, 4)}
+    assert grid.renamed(items, "m1.w1", "m2.w2") == {"m2.w2": (0, 0, 3, 4), "m2.w1": (3, 0, 3, 4)}
+    assert grid.renamed(items, "m1.w1", "m2.w1") == items  # the name is taken
+    assert grid.renamed(items, "m9.w9", "m2.w2") == items
+    assert grid.renamed(items, "m1.w1", "m1.w1") == items
+
+
+def test_the_tiles_of_what_is_gone_go_and_those_under_them_come_up():
+    items = {"a": (0, 0, 12, 2), "b": (0, 2, 12, 4), "c": (0, 6, 12, 2)}
+    assert grid.pruned(items, ["a", "c", "z"]) == {"a": (0, 0, 12, 2), "c": (0, 2, 12, 2)}
+    assert grid.pruned(items, []) == {}
+
+
+def test_the_head_of_a_panel_is_named_after_it():
+    assert grid.head_of("m1") == "head:m1"
+    assert grid.panel_of("head:m1") == "m1"
+    assert grid.panel_of("m1.w1") == grid.panel_of("head:") == grid.panel_of(MAP) == ""
+
+
+def test_what_is_read_from_a_project_is_well_formed_and_no_tile_is_on_another():
+    value = {"columns": 12, "items": {
+        "a": [0, 0, 6, 4], "b": [3, 2, 6, 4], "far": [0, 999999, 2, 2], "wide": [8, 0, 40, 2],
+        "short": [0, 0, 6], "left": [-1, 0, 2, 2], "flag": [True, 0, 2, 2], "": [0, 0, 1, 1], "text": "0,0,1,1",
+        "huge": [0, 10 ** 9, 2, 2], "flat": [0, 0, 2, 0], "out": [12, 0, 2, 2], "real": [0.0, 0, 2, 2]}}
+    assert grid.read(value) == {"a": (0, 0, 6, 4), "wide": (8, 0, 4, 2), "b": (3, 4, 6, 4), "far": (0, 4, 2, 2)}
+    for wrong in (None, [], "grid", {}, {"items": []}, {"columns": "12", "items": {"a": [0, 0, 1, 1]}},
+                  {"columns": 0, "items": {"a": [0, 0, 1, 1]}}, {"columns": True, "items": {"a": [0, 0, 1, 1]}},
+                  {"columns": 49, "items": {"a": [0, 0, 1, 1]}}):
+        assert grid.read(wrong) == {}
+    assert grid.read({"items": {"a": (0, 0, 3, 4)}}) == {"a": (0, 0, 3, 4)}  # no count of columns: twelve
+
+
+def test_a_long_page_is_read_again_as_it_was():
+    page = {"t%02d" % index: (0, 100 * index, 6, 100) for index in range(41)}
+    page.update({"b": (0, 4100, 6, 10), "a": (0, 4110, 6, 10)})
+    assert grid.settled(page) == page
+    assert grid.read(grid.written(page)) == page
+    assert grid.clean(grid.written(page)) == grid.written(page)
+
+
+def test_no_more_tiles_are_read_than_a_window_may_hold():
+    many = {"columns": 12, "items": {"t%05d" % index: [index % 12, index, 1, 1] for index in range(3000)}}
+    read = grid.read(many)
+    assert len(read) == grid.MOST_ITEMS
+    assert sound(read)
+
+
+def test_a_huge_document_is_not_gone_through_to_its_end():
+    taken = []
+
+    class Huge(dict):
+        def items(self):
+            for index in range(10 ** 7):
+                taken.append(index)
+                yield "t%d" % index, [index % 12, index, 1, 1]
+
+    assert len(grid.read({"items": Huge()})) == grid.MOST_ITEMS
+    assert len(taken) <= grid.MOST_ITEMS + 1
+
+
+def test_tiles_kept_for_another_count_of_columns_take_the_same_share():
+    assert grid.read({"columns": 6, "items": {"a": [0, 0, 3, 4], "b": [3, 0, 3, 4]}}) == {
+        "a": (0, 0, 6, 4), "b": (6, 0, 6, 4)}
+    assert grid.read({"columns": 24, "items": {"a": [0, 0, 5, 4], "b": [18, 0, 6, 4]}}) == {
+        "a": (0, 0, 3, 4), "b": (9, 0, 3, 4)}
+
+
+def test_what_a_project_keeps_is_read_again_as_it_was():
+    page = grid.arranged(PANELS, with_map=True)
+    kept = grid.written(page)
+    assert kept["columns"] == 12
+    assert list(kept["items"]) == sorted(page)
+    assert kept["items"]["m1.w2"] == [0, 2, 3, 4]
+    assert grid.read(json.loads(json.dumps(kept))) == page
+    assert grid.clean(kept) == kept
+    assert grid.written({}) == grid.clean({"columns": 12, "items": {}}) == grid.clean(None) == {}
+
+
+# --- the sizes ---------------------------------------------------------------------------------------------------
+
+def test_every_size_is_that_of_a_kind_of_widget_and_fits_the_page():
+    assert all(kinds.get(name) is not None for name in grid.SIZES)
+    for kind in (*kinds.names(), "unknown", None, MAP, grid.HEAD):
+        wide, high = grid.size_of(kind)
+        least_wide, least_high = grid.least_of(kind)
+        assert 1 <= least_wide <= wide <= grid.COLUMNS
+        assert 2 <= least_high <= high <= grid.MOST_HIGH
+    assert grid.size_of("unknown") == grid.size_of(None) == grid.OTHER[0]
+    assert grid.size_of(MAP) == (6, 16)
+    assert grid.least_of(grid.HEAD) == (3, 2)
+
+
+# --- whatever is done --------------------------------------------------------------------------------------------
+
+def a_page(rng, count):
+    return {"t%d" % index: (rng.randrange(-1, 14), rng.randrange(-1, 30), rng.randrange(0, 14), rng.randrange(0, 12))
+            for index in range(count)}
+
+
+def shuffled(rng, items):
+    names = list(items)
+    rng.shuffle(names)
+    return {name: items[name] for name in names}
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_whatever_is_read_the_page_is_sound_and_settling_it_again_changes_nothing(seed):
+    rng = random.Random(seed)
+    raw = a_page(rng, rng.randrange(0, 30))
+    page = grid.settled(raw)
+    assert sorted(page) == sorted(raw)
+    assert sound(page)
+    assert grid.settled(page) == page
+    assert grid.settled(shuffled(rng, raw)) == page  # whatever the order they are given in
+    assert all(page[name][2:] == (max(1, min(raw[name][2], 12)), max(1, raw[name][3])) for name in raw)
+    for columns in (6, 1):
+        narrow = grid.settled(raw, None, columns)
+        assert sorted(narrow) == sorted(raw) and sound(narrow, columns)
+        assert grid.settled(narrow, None, columns) == narrow
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_whatever_is_moved_or_sized_no_tile_is_on_another_and_the_one_held_keeps_its_place(seed):
+    rng = random.Random(1000 + seed)
+    page = grid.settled(a_page(rng, rng.randrange(1, 25)))
+    for _step in range(30):
+        name = rng.choice(sorted(page))
+        x, y, wide, high = page[name]
+        if rng.random() < 0.5:
+            column, row = rng.randrange(-2, 15), rng.randrange(-2, 60)
+            after = grid.moved(page, name, column, row)
+            assert after[name][2:] == (wide, high)
+            assert after[name][0] == max(0, min(column, grid.COLUMNS - wide))
+            assert grid.moved(shuffled(rng, page), name, column, row) == after
+            if after[name][1] > max(0, row):  # lower than it was dropped: it was dropped on the lower half of a tile
+                held = (after[name][0], max(0, row), wide, high)
+                assert any(grid.overlap(held, cell) and cell[1] < held[1] and 2 * (held[1] - cell[1]) >= cell[3]
+                           for other, cell in page.items() if other != name)
+        else:
+            asked = rng.randrange(0, 15), rng.randrange(0, 20)
+            after = grid.sized(page, name, *asked)
+            assert after[name][0] == x
+            assert after[name][2:] == (max(1, min(asked[0], grid.COLUMNS - x)), max(1, asked[1]))
+            assert after[name][1] <= y
+            if after[name][2] >= wide:
+                assert after[name][1] == y  # wider or as wide: its row too
+        assert sorted(after) == sorted(page)
+        assert sound(after)
+        assert grid.settled(after) == after
+        assert above(page, name) <= above(after, name)  # two other tiles one above the other stay so
+        page = after
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_in_a_narrow_page_too_a_tile_moved_or_sized_leaves_it_sound(seed):
+    rng = random.Random(3000 + seed)
+    columns = rng.choice((1, 6))
+    page = grid.settled(a_page(rng, rng.randrange(1, 20)), None, columns)
+    for _step in range(20):
+        name = rng.choice(sorted(page))
+        x, y, wide, high = page[name]
+        if rng.random() < 0.4:
+            after = grid.moved(page, name, rng.randrange(-2, 9), rng.randrange(-2, 60), columns)
+            assert after[name][2:] == (wide, high)
+        elif rng.random() < 0.5:
+            after = grid.sized(page, name, rng.randrange(0, 9), rng.randrange(0, 20), (1, 1), columns)
+            assert after[name][0] == x and after[name][1] <= y
+            assert after[name][1] == y or after[name][2] < wide  # as wide or wider: its row too
+        else:
+            after = grid.stepped(page, name, rng.choice((-1, 0, 1)), rng.choice((-1, 0, 1)), columns)
+        assert sorted(after) == sorted(page)
+        assert sound(after, columns)
+        assert above(page, name) <= above(after, name)
+        page = after
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_whatever_is_added_or_flowed_the_page_is_sound(seed):
+    rng = random.Random(2000 + seed)
+    page = grid.settled(a_page(rng, rng.randrange(0, 20)))
+    for index in range(10):
+        mates = rng.sample(sorted(page), min(len(page), rng.randrange(0, 4)))
+        size = rng.randrange(1, 14), rng.randrange(1, 14)
+        after = grid.added(page, "n%d" % index, size, mates)
+        assert sorted(after) == sorted([*page, "n%d" % index])
+        assert after["n%d" % index][2:] == (min(size[0], grid.COLUMNS), size[1])
+        assert sound(after)
+        assert above(page) <= above(after)  # what was there keeps its order
+        if mates:
+            assert after["n%d" % index][1] >= min(page[mate][1] for mate in mates)  # never above its panel
+        page = after
+    for columns in (6, 1):
+        narrow = grid.flowed(page, columns)
+        assert grid.reading(narrow) == grid.reading(page)  # read in the same order
+        assert sound(narrow, columns)
