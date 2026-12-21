@@ -2288,6 +2288,16 @@ Acconsenti?</translation>
         <translation>Controlla la connessione, poi invia di nuovo la richiesta.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>FilterMate Cloud and this version of FilterMate do not match.</source>
+        <translation>FilterMate Cloud e questa versione di FilterMate non corrispondono.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
+        <source>Update FilterMate in the plugin manager of QGIS, then send the request again.</source>
+        <translation>Aggiorna FilterMate nel gestore dei plugin di QGIS, poi invia di nuovo la richiesta.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
         <source>Check the address in the settings, and the date and time of this computer.</source>
         <translation>Controlla l'indirizzo nelle impostazioni, e la data e l'ora di questo computer.</translation>

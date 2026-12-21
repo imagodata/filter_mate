@@ -2592,6 +2592,16 @@ Acceptez-vous ?</translation>
         <translation>Vérifiez votre connexion, puis renvoyez la demande.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>FilterMate Cloud and this version of FilterMate do not match.</source>
+        <translation>FilterMate Cloud et cette version de FilterMate ne correspondent pas.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
+        <source>Update FilterMate in the plugin manager of QGIS, then send the request again.</source>
+        <translation>Mettez FilterMate à jour dans le gestionnaire d'extensions de QGIS, puis renvoyez la demande.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
         <source>Check the address in the settings, and the date and time of this computer.</source>
         <translation>Vérifiez l'adresse dans les réglages, ainsi que la date et l'heure de cet ordinateur.</translation>
