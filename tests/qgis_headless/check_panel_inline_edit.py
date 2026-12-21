@@ -1,4 +1,4 @@
-"""PR 4: edit the five widget kinds inside a real panel, with the spatial bench's disposable project and plugin.
+"""PR 4: edit six widget kinds inside a real panel, with the spatial bench's disposable project and plugin.
 
 Run with the same Docker/Xvfb command as check_panel_spatial_filter.py, replacing its script name with this one.
 Only GeoPackage fixtures are needed; no native task is running when the final project-change check clears them.
@@ -153,8 +153,13 @@ def s_edit_widgets():
 
     current = d.current_layer.id() if d.current_layer is not None else ''
     draft = c.edit_widget(pid, kind='stat')
-    require('inline: Add widget proposes the current layer and all six kinds',
-            not draft.isWindow() and draft.layer.currentData() == current and draft.kind.count() == 6)
+    require('inline: Add widget opens in the panel, on the current layer',
+            not draft.isWindow() and draft.layer.currentData() == current, (draft.isWindow(), current))
+    # Every kind registered, once: "cross" is only read, a project that holds one opens it as a spatial filter.
+    proposed = [draft.kind.itemData(n) for n in range(draft.kind.count())]
+    wanted = set(H['module']('core.modules.kinds').names()) - {'cross'}
+    require('inline: Add widget proposes every kind of widget', len(proposed) == len(set(proposed))
+            and set(proposed) == wanted, sorted(set(proposed) ^ wanted))
     draft.title.setText('New count')
     c._inline.flush()
     require('inline: a valid new widget keeps the form it was typed in',
