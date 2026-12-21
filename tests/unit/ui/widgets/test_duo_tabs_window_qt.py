@@ -162,3 +162,36 @@ def test_the_open_panel_whole_before_it(row):
         if without and not window_of(bar).isVisible():
             gave.append(width)
     assert gave, "a width where the button gave its place to the open panel"
+
+
+@pytest.mark.parametrize("current", ["module_t0", "exploring", "agent"])
+def test_the_arrows_reach_both_ends_beside_it(row, current):
+    """Sixteen panels and the button of the window in the row: « › » stayed lit and moved nothing at some widths (525,
+    540, 615, 630 and 705 pixels of 17 with a panel open; a band of 36 pixels with EXPLORING or AGENT open: audit of
+    21/12/2026). The row tries itself without the button, and each try started from where the other one had left the
+    names."""
+    names = [f"Panneau {number}" for number in range(16)]
+    bar = row(720, names, current=current)
+    rows.narrowed(bar, 720)
+    bar.set_window(False, lambda: None)
+    stuck, stepped = [], 0
+    for width in range(330, 721, 15):
+        bar.around.resize(width, bar.height())
+        bar.setGeometry(0, 0, width, bar.height())
+        bar.set_current("module_t1")
+        bar.set_current(current)  # the names back where the row puts them for the tab that opens
+        rows.settled()
+        if not rows.arrows(bar)[0]:
+            continue
+        stepped += 1
+        turns = 0
+        while bar.scroll(1) and turns < 3 * len(names):
+            turns += 1
+        if rows.named(bar)[-1:] != [len(names) - 1] or rows.arrows(bar)[3]:
+            stuck.append((width, "forth"))
+        turns = 0
+        while bar.scroll(-1) and turns < 3 * len(names):
+            turns += 1
+        if rows.named(bar)[:1] != [0] or rows.arrows(bar)[1]:
+            stuck.append((width, "back"))
+    assert stepped > 5 and not stuck, stuck

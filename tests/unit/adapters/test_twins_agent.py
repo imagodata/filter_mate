@@ -25,7 +25,7 @@ def apart(monkeypatch):
 
 
 def test_a_panel_made_beside_one_of_its_title_is_said_with_the_offer(dock, apart):  # noqa: F811
-    made = run(dock, "create_module", title=" zones ")  # m1 « Zones » is in the lower stack
+    made = run(dock, "create_module", title=" zones ", place="bottom")  # m1 « Zones » is in the lower stack
     assert made["module"]["id"] == "m2" and "lower stack" in made["twins"] and "Zones (m1)" in made["twins"]
     assert "do not merge them yourself" in made["twins"]
     assert "twins" not in run(dock, "create_module", title="Zones", place="top")  # the other stack: no twin
@@ -36,12 +36,12 @@ def test_a_panel_made_beside_one_of_its_title_is_said_with_the_offer(dock, apart
 
 def test_a_pair_kept_apart_is_not_said_again(dock, apart):  # noqa: F811
     apart.add("m1|m2")
-    assert "twins" not in run(dock, "create_module", title="Zones")
+    assert "twins" not in run(dock, "create_module", title="Zones", place="bottom")
 
 
 def test_a_project_that_cannot_be_read_takes_nothing_from_the_tool(dock, monkeypatch):  # noqa: F811
     monkeypatch.setattr(modules_tools.twins_store, "read_apart", MagicMock(side_effect=RuntimeError("gone")))
-    made = run(dock, "create_module", title="Zones")
+    made = run(dock, "create_module", title="Zones", place="bottom")
     assert made["module"]["id"] == "m2" and "twins" not in made
 
 

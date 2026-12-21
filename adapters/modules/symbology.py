@@ -11,7 +11,8 @@ A panel reads the renderer of its layer, never writes it. Three readings, from t
 
 A colour is ``"#rrggbb"``; None where the map says nothing clear (a value drawn in several colours without a
 majority, hidden by its category or its rule, a heatmap). Data-defined colours are not evaluated: the colour of the
-symbol is. The scale ranges of rules are not either: a colour does not change with the zoom.
+symbol is: its fill, or what rings it when the fill is blank (white): its stroke, or another layer of the symbol,
+unless that is the ink of an outline. The scale ranges of rules are not either: a colour does not change with the zoom.
 """
 import logging
 import time
@@ -27,6 +28,14 @@ SCAN = 20_000  # the features one reading goes through at most, on the main thre
 BUDGET = 0.25  # and the seconds it may take there (a slow provider): what is read by then is what is known
 MAJORITY = 0.5  # a value drawn in several colours takes one only when more than this share of its features has it
 _FAINT = 25  # the alpha under which a symbol layer draws nothing a chart can show
+# A symbol with a white fill ringed in a colour is seen in the colour of the ring (asked on 21/12/2026: symbols drawn
+# by status, a white fill and a dashed outline of the colour of the status, gave white bars). A fill is blank when it
+# is near white (saturation under _BLANK_SATURATION, value over _BLANK_VALUE). What rings it is seen unless it is
+# blank too, or the ink of an outline: dark (value under _INK_VALUE) and no colour (saturation under
+# _RING_SATURATION), as the default outline of QGIS (35, 35, 35). A lighter grey is a code as a colour is: the status
+# drawn with a grey dashed ring (158, 158, 158) gave a white bar still (review of 21/12/2026).
+_BLANK_SATURATION, _BLANK_VALUE = 0.08, 0.92
+_RING_SATURATION, _INK_VALUE = 0.25, 0.4
 # Renderers that draw another one (clusters, displacement, inverted polygons, merged features).
 _WRAPPERS = ("pointCluster", "pointDisplacement", "invertedPolygonRenderer", "mergedFeatureRenderer")
 
@@ -54,36 +63,81 @@ def _style(part, name):
         return None
 
 
-def _part_color(part) -> Optional[str]:
-    """The colour one symbol layer draws with: its fill unless it has none (an outline only), else its stroke unless
-    it has none; None when it draws nothing a chart can show."""
+def _seen(part, name):
+    """The colour ``part`` gives by ``name`` when it draws something a chart can show (valid, not faint); else None."""
+    read = getattr(part, name, None)
+    color = read() if callable(read) else None
+    return color if color is not None and color.isValid() and color.alpha() > _FAINT else None
+
+
+def _is_blank(color) -> bool:
+    return color.hsvSaturationF() < _BLANK_SATURATION and color.valueF() > _BLANK_VALUE
+
+
+def _rings(color) -> bool:
+    """``color`` around or over a blank fill says something: neither blank itself nor the ink of an outline."""
+    ink = color.hsvSaturationF() < _RING_SATURATION and color.valueF() < _INK_VALUE
+    return not ink and not _is_blank(color)
+
+
+def _stroked(part, stroke) -> bool:
+    """The stroke of ``part`` is drawn: with a pen style (``stroke``) whatever its width, 0 being a hairline; without
+    one (an SVG, a font marker), only with a width."""
+    if stroke is not None:
+        return True
+    width = _style(part, "strokeWidth")
+    return width is None or width > 0
+
+
+def _part_seen(part):
+    """The colour (a QColor) one symbol layer draws with: its fill unless it has none (an outline only), else its
+    stroke unless it has none; None when it draws nothing a chart can show. A blank fill (near white) ringed by its
+    stroke is seen in the colour of the stroke (``_rings``)."""
     brush, stroke, pen = _style(part, "brushStyle"), _style(part, "strokeStyle"), _style(part, "penStyle")
     if brush is None and stroke is None and pen is not None:  # a line
-        names = () if pen == Qt.PenStyle.NoPen else ("color",)
+        fills, rings = (), (() if pen == Qt.PenStyle.NoPen else ("color",))
     else:
-        names = (() if brush == Qt.BrushStyle.NoBrush else ("color", "fillColor")) + (
-            () if stroke == Qt.PenStyle.NoPen else ("strokeColor",))
-    for name in names:
-        read = getattr(part, name, None)
-        color = read() if callable(read) else None
-        if color is not None and color.isValid() and color.alpha() > _FAINT:
-            return color.name()
+        fills = () if brush == Qt.BrushStyle.NoBrush else ("color", "fillColor")
+        rings = () if stroke == Qt.PenStyle.NoPen else ("strokeColor",)
+    for name in fills + rings:
+        color = _seen(part, name)
+        if color is None:
+            continue
+        if name in fills and rings and _is_blank(color):
+            ring = _seen(part, rings[0])
+            if ring is not None and _stroked(part, stroke) and _rings(ring):
+                return ring
+        return color
     return None
 
 
+def _part_color(part) -> Optional[str]:
+    """``_part_seen`` as ``"#rrggbb"``."""
+    color = _part_seen(part)
+    return None if color is None else color.name()
+
+
 def symbol_color(symbol) -> Optional[str]:
-    """The colour a symbol is seen in: that of its first layer that draws something (its fill, else its stroke)."""
+    """The colour a symbol is seen in: that of its first layer that draws something (its fill, else its stroke; its
+    stroke too when its fill is blank and ringed by it). A first layer that is blank takes the colour of the next
+    layer that rings it (an outline drawn as a line layer, a dot in a white disc); blank when none does."""
     if symbol is None:
         return None
     try:
         count = symbol.symbolLayerCount()
+        blank = None
         for index in range(count):
             part = symbol.symbolLayer(index)
             if not part.enabled():
                 continue
-            color = _part_color(part)
-            if color is not None:
-                return color
+            color = _part_seen(part)
+            if color is None:
+                continue
+            if blank is None and not _is_blank(color) or blank is not None and _rings(color):
+                return color.name()
+            blank = color if blank is None else blank
+        if blank is not None:
+            return blank.name()
         if count:
             return None  # every layer is off, transparent or without pen and brush
         color = symbol.color()

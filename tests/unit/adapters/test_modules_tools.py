@@ -69,8 +69,123 @@ def test_a_panel_takes_the_place_of_exploring_above_filtering(dock):  # noqa: F8
         run(dock, "set_module", module_id="m1", duo="filtering")
 
 
-def test_the_first_widget_above_filtering_says_how_filtering_is_made_ready(dock, rows, monkeypatch):  # noqa: F811
-    """« améliorer agent et skills » (18/12/2026): the layer, Intersect and the distance between its features."""
+def test_a_panel_without_place_nor_duo_is_made_above_filtering(dock):  # noqa: F811
+    """Asked by the product owner on 21/12/2026: « un filtre FILTERING associé comme duo », by default."""
+    answer = run(dock, "create_module", title="Network")
+    made = answer["module"]
+    assert (made["place"], made["duo"]) == ("top", "filtering")
+    assert model.explorers(dock.saved["modules"]) == [made["id"]]
+    assert answer["note"].startswith("Above FILTERING (the default)") and "give place" in answer["note"]
+
+
+@pytest.mark.parametrize("place", ["top", "bottom"])
+def test_a_panel_with_a_place_and_no_duo_stays_on_its_own(dock, place):  # noqa: F811
+    answer = run(dock, "create_module", title="Alone", place=place)
+    assert answer["module"]["place"] == place and "duo" not in answer["module"]
+    assert model.explorers(dock.saved["modules"]) == [] and "note" not in answer
+
+
+def test_a_panel_with_a_duo_asked_is_made_as_it_was(dock):  # noqa: F811
+    answer = run(dock, "create_module", title="Above", duo="m1")
+    assert (answer["module"]["place"], answer["module"]["duo"]) == ("top", "m1") and "note" not in answer
+    answer = run(dock, "create_module", title="Types", duo="filtering")
+    assert (answer["module"]["place"], answer["module"]["duo"]) == ("top", "filtering") and "note" not in answer
+    answer = run(dock, "create_module", title="Empty duo", duo="")  # an empty duo is no duo asked: the default
+    assert answer["module"]["duo"] == "filtering"
+
+
+def test_the_default_above_filtering_never_fails_a_call_that_worked(dock, monkeypatch):  # noqa: F811
+    with_duo = model.with_duo
+
+    def refused(modules, module_id, mate_id=""):
+        if mate_id == "filtering":
+            raise model.ModuleError("Only a panel of the upper stack opens with FILTERING.")
+        return with_duo(modules, module_id, mate_id)
+    monkeypatch.setattr(model, "with_duo", refused)
+    answer = run(dock, "create_module", title="Network")
+    assert (answer["module"]["place"], "duo" in answer["module"]) == ("bottom", False)
+    assert "on its own at the bottom" in answer["note"] and "Only a panel of the upper stack" in answer["note"]
+    assert [tab["place"] for tab in dock.saved["modules"]] == ["bottom", "bottom"]
+    with pytest.raises(ToolFailure, match="upper stack"):  # a duo asked still fails as before
+        run(dock, "create_module", title="Types", duo="filtering")
+
+
+@pytest.mark.parametrize("name, arguments", [("create_module", {"title": "Network"}), ("create_widget", RANGE)])
+def test_where_nothing_stands_above_filtering_the_default_is_a_panel_on_its_own(dock, rows, name, arguments):  # noqa: F811
+    """FILTERING turned off, or a dock that lists its sections without the row of tabs: a panel linked to FILTERING
+    filters by itself there (``ModulesController._has_filtering``), and the answer promised « FILTERING below filters
+    from it » (review of 21/12/2026). The panel is made as before the default, and the answer says it."""
+    dock._fm_modules.active_id.return_value = None
+    dock._fm_modules._has_filtering.return_value = False
+    answer = run(dock, name, **arguments)
+    assert (answer["module"]["place"], "duo" in answer["module"]) == ("bottom", False)
+    assert "on its own at the bottom" in answer["note"] and "FILTERING is turned off" in answer["note"]
+    assert "filtering" not in answer, "no FILTERING to make ready"
+    asked = run(dock, "create_module", title="Types", duo="filtering")["module"]  # asked, it is made as asked
+    assert (asked["place"], asked["duo"]) == ("top", "filtering")
+
+
+def test_a_dock_that_cannot_say_keeps_the_default(dock):  # noqa: F811
+    dock._fm_modules._has_filtering.side_effect = RuntimeError("deleted")
+    assert run(dock, "create_module", title="Network")["module"]["duo"] == "filtering"
+
+
+@pytest.fixture
+def lists(monkeypatch):
+    """create_row of a spatial list: a row that names the layers it filters by itself when ``targets`` is asked."""
+    kinds = modules_tools.kinds
+
+    def create_row(modules, module_id, **arguments):
+        tab = next(tab for tab in modules if tab["id"] == module_id)
+        row = kinds.get("range").make(dict(id=model.new_row_id(tab), kind="range", layer_id="L",
+                                           layer_name=arguments["layer"], field=arguments["field"], title=""),
+                                      minimum=0, maximum=100)
+        return dict(row, targets=[dict(layer_id=name) for name in arguments.get("targets", ())])
+
+    monkeypatch.setattr(modules_tools.rows, "create_row", create_row)
+
+
+LIST = dict(RANGE, targets=["MRO", "cables"])
+
+
+def test_a_widget_that_filters_by_itself_takes_its_panel_out_of_the_default(dock, lists):  # noqa: F811
+    """Above FILTERING the bar runs FILTERING from what is chosen, never the targets of a widget: a panel this request
+    made there by default goes back on its own with the first widget that filters other layers by itself, as it was
+    made before the default (review of 21/12/2026: « une liste POP filtre MRO et cables »)."""
+    tools = modules_tools.ModuleTools(dock, MagicMock(), turn={})
+    made = tools.run("create_module", {"title": "Zones"})["module"]
+    assert made["duo"] == "filtering"
+    answer = tools.run("create_widget", {"module": made["id"], **LIST})
+    assert (answer["module"]["place"], "duo" in answer["module"]) == ("bottom", False)
+    assert model.explorers(dock.saved["modules"]) == []
+    assert "filters its targets by itself" in answer["note"] and "on its own at the bottom" in answer["note"]
+    assert "filtering" not in answer
+    again = tools.run("create_widget", {"module": made["id"], **LIST})
+    assert "note" not in again, "said once: the panel is where it must be"
+
+
+def test_a_first_widget_that_filters_by_itself_makes_its_panel_on_its_own(dock, lists):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    answer = run(dock, "create_widget", **LIST)
+    assert (answer["module"]["place"], "duo" in answer["module"]) == ("bottom", False)
+    assert "new custom panel" in answer["note"] and "filters its targets by itself" in answer["note"]
+    assert "filtering" not in answer
+
+
+@pytest.mark.parametrize("asked", [True, False])  # the duo asked in this request, or a panel of before
+def test_a_panel_put_above_filtering_on_purpose_stays_and_the_answer_warns(dock, lists, asked):  # noqa: F811
+    tools = modules_tools.ModuleTools(dock, MagicMock(), turn={})
+    above = (tools if asked else modules_tools.ModuleTools(dock, MagicMock(), turn={})).run(
+        "create_module", {"title": "Zones", **({"duo": "filtering"} if asked else {})})["module"]["id"]
+    answer = tools.run("create_widget", {"module": above, **LIST})
+    assert answer["module"]["duo"] == "filtering"
+    assert "not the targets of this widget" in answer["note"] and "place bottom" in answer["note"]
+    plain = tools.run("create_widget", {"module": above, **RANGE})
+    assert "note" not in plain, "a widget that only chooses says nothing"
+
+
+def fake_layers(monkeypatch):
+    """A project with one layer, Aménités (272 features, spatial), and the span the distance is read from."""
     import sys
     import types
 
@@ -92,6 +207,11 @@ def test_the_first_widget_above_filtering_says_how_filtering_is_made_ready(dock,
     package = modules_tools.__name__.rsplit(".adapters.", 1)[0]
     profile = importlib.import_module(package + ".adapters.modules.project_profile")
     monkeypatch.setattr(profile, "layer_span", lambda layer, project=None: (1150.0, 1060.0))
+
+
+def test_the_first_widget_above_filtering_says_how_filtering_is_made_ready(dock, rows, monkeypatch):  # noqa: F811
+    """« améliorer agent et skills » (18/12/2026): the layer, Intersect and the distance between its features."""
+    fake_layers(monkeypatch)
     tools = modules_tools.ModuleTools(dock, MagicMock(), turn={})
     above = tools.run("create_module", {"title": "Aménités", "duo": "FILTERING"})["module"]["id"]
     first = tools.run("create_widget", {"module": above, **RANGE})
@@ -99,6 +219,15 @@ def test_the_first_widget_above_filtering_says_how_filtering_is_made_ready(dock,
     assert "filtering" not in tools.run("create_widget", {"module": above, **dict(RANGE, field="area")}), "once"
     below = tools.run("create_widget", {"module": "m1", **RANGE})
     assert "filtering" not in below, "a panel that is not above FILTERING"
+
+
+def test_the_first_widget_of_a_panel_above_filtering_by_default_says_how_filtering_is_made_ready(
+        dock, rows, monkeypatch):  # noqa: F811
+    fake_layers(monkeypatch)
+    tools = modules_tools.ModuleTools(dock, MagicMock(), turn={})
+    above = tools.run("create_module", {"title": "Aménités"})["module"]["id"]
+    first = tools.run("create_widget", {"module": above, **RANGE})
+    assert "set_layer_options on Aménités" in first["filtering"]
 
 
 def test_two_panels_of_the_same_stack_are_refused_as_a_duo(dock):  # noqa: F811
@@ -177,6 +306,28 @@ def test_a_widget_without_a_panel_goes_to_the_custom_panel_open(dock, rows):  # 
     assert [tab["id"] for tab in dock.saved["modules"]] == ["m1"]
 
 
+def test_a_dock_without_its_row_of_tabs_shows_no_panel_above_filtering(dock, rows):  # noqa: F811
+    """``DuoView.showing`` keeps what the row showed last when it is turned off (the sections listed the old way)."""
+    dock._fm_modules.active_id.return_value = None
+    dock._fm_modules._view.on = False
+    dock._fm_modules._view.showing.return_value = ("module_m1", "filtering")
+    assert run(dock, "create_widget", **RANGE)["module"]["id"] == "m2"
+
+
+@pytest.mark.parametrize("shown, target", [
+    (("module_m1", "filtering"), "m1"),  # above FILTERING the dock names no active panel: it is the one open
+    (("exploring", "filtering"), "m2"),  # the duo of FilterMate: no custom panel open, a new one
+    (("module_m1", "module_m9"), "m2"),  # two panels, none active (EXPORTING open): a new one, as before
+    (("module_m9", "filtering"), "m2"),  # a panel gone since
+])
+def test_a_widget_without_a_panel_goes_to_the_panel_above_filtering(dock, rows, shown, target):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    dock._fm_modules._view.showing.return_value = shown
+    made = run(dock, "create_widget", **RANGE)
+    assert made["module"]["id"] == target
+    assert ("Zones (m1)" in made["note"]) is (target == "m1")
+
+
 @pytest.mark.parametrize("open_id", [None, "m9", MagicMock()])  # none open, one gone, a controller that cannot say
 def test_a_widget_without_a_panel_open_makes_a_panel_named_after_its_layer(dock, rows, open_id):  # noqa: F811
     dock._fm_modules.active_id.return_value = open_id
@@ -190,6 +341,52 @@ def test_a_widget_without_a_panel_open_makes_a_panel_named_after_its_layer(dock,
     assert made["module"]["id"] == "m2" and made["widget"]["id"] == "m2.w1"
     assert "new custom panel" in made["note"] and "(m2)" in made["note"]
     dock._fm_modules.save.assert_called_once()  # the panel and its widget, saved as one change
+    # Above FILTERING, as a panel made by create_module without place nor duo (asked on 21/12/2026)
+    assert (panel["place"], panel["duo"]) == ("top", "filtering") and model.explorers(dock.saved["modules"]) == ["m2"]
+    assert "above FILTERING" in made["note"] and "FILTERING below filters from it" in made["note"]
+
+
+def test_a_widget_without_a_panel_never_fails_for_the_default_above_filtering(dock, rows, monkeypatch):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    with_duo = model.with_duo
+
+    def refused(modules, module_id, mate_id=""):
+        if mate_id == "filtering":
+            raise model.ModuleError("Only a panel of the upper stack opens with FILTERING.")
+        return with_duo(modules, module_id, mate_id)
+    monkeypatch.setattr(model, "with_duo", refused)
+    made = run(dock, "create_widget", **RANGE)
+    assert (made["module"]["place"], "duo" in made["module"]) == ("bottom", False)
+    assert "new custom panel" in made["note"] and "on its own at the bottom" in made["note"]
+    assert made["widget"]["id"] == "m2.w1"
+
+
+def test_the_hint_of_filtering_is_for_a_panel_that_reads_one_layer(dock, monkeypatch):  # noqa: F811
+    """FILTERING takes its source from a panel that reads one layer; one that reads two waits for a choice
+    (``ModulesController.source_follows``): « that layer becomes its source » would be untrue."""
+    fake_layers(monkeypatch)
+    kinds = modules_tools.kinds
+
+    def create_row(modules, module_id, **arguments):
+        tab = next(tab for tab in modules if tab["id"] == module_id)
+        return kinds.get("range").make(dict(
+            id=model.new_row_id(tab), kind="range", layer_id="L" if arguments["layer"] == "communes" else "other",
+            layer_name=arguments["layer"], field=arguments["field"], title=""), minimum=0, maximum=100)
+    monkeypatch.setattr(modules_tools.rows, "create_row", create_row)
+    above = run(dock, "create_module", title="Aménités", duo="filtering")["module"]["id"]
+    run(dock, "create_widget", module=above, **dict(RANGE, layer="routes"))  # a request of before, on another layer
+    answer = run(dock, "create_widget", module=above, **RANGE)
+    assert "filtering" not in answer
+
+
+def test_a_panel_made_for_a_widget_gets_the_hint_of_filtering_at_its_first_widget(dock, rows, monkeypatch):  # noqa: F811
+    fake_layers(monkeypatch)
+    dock._fm_modules.active_id.return_value = None
+    turn = {}
+    first = modules_tools.ModuleTools(dock, MagicMock(), turn).run("create_widget", dict(RANGE, field="pop"))
+    assert "set_layer_options on Aménités" in first["filtering"]
+    second = modules_tools.ModuleTools(dock, MagicMock(), turn).run("create_widget", dict(RANGE, field="area"))
+    assert "filtering" not in second and "before in this request" in second["note"]
 
 
 def test_a_widget_named_to_a_panel_says_no_more_than_before(dock, rows):  # noqa: F811
@@ -259,7 +456,7 @@ def test_the_panel_of_the_request_removed_since_is_not_taken(dock, rows):  # noq
     dock._fm_modules.active_id.return_value = None
     turn = {"panel": "m5"}
     made = modules_tools.ModuleTools(dock, MagicMock(), turn).run("create_widget", RANGE)
-    assert made["module"]["id"] == "m2" and "new custom panel" in made["note"] and turn == {"panel": "m2"}
+    assert made["module"]["id"] == "m2" and "new custom panel" in made["note"] and turn["panel"] == "m2"
 
 
 def test_requests_apart_keep_nothing_of_each_other(dock, rows):  # noqa: F811

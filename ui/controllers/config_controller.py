@@ -575,7 +575,7 @@ class ConfigController(BaseController):
                 # Re-apply dynamic dimensions with new profile
                 if hasattr(self.dockwidget, 'apply_dynamic_dimensions'):
                     self.dockwidget.apply_dynamic_dimensions()
-                # ...and its splitter settings (collapsible in COMPACT): the sizes they impose are part of the profile.
+                # ...and its splitter settings (handle, least heights): the sizes they impose are part of the profile.
                 splitter_manager = getattr(self.dockwidget, '_splitter_manager', None)
                 if splitter_manager:
                     splitter_manager.apply()
