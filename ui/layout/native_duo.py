@@ -1020,12 +1020,24 @@ class NativeDuo(QObject):
             return "", ()
         return (host, tuple(words)) if isinstance(words, (tuple, list)) and words else ("", ())
 
-    def _still(self, said: tuple) -> bool:
-        """The panels still choose what a filter was made from (``ModulesController.choice_still``)."""
+    def _still(self, host: str, source: str, said: tuple) -> bool:
+        """The panels still choose on ``source`` what a filter was made from (``ModulesController.choice_still``)."""
         still = getattr(getattr(self._dock, "_fm_modules", None), "choice_still", None)
         try:
-            return bool(said) and callable(still) and still(said) is True
+            return bool(said) and callable(still) and still(said, host, source) is True
         except Exception:  # noqa: BLE001 - read as it is filtered
+            logger.debug("The choices of a panel were not read", exc_info=True)
+            return False
+
+    def chooses(self, host: str, source: str) -> bool:
+        """Whether the panel of widgets ``host``, or one that chooses with it, chooses anything now on ``source`` or
+        on a layer that leads to it. A choice only taken back (the cross of its criterion in the band, its bar
+        clicked again, « Clear ») leaves the filter made from it: « its cross takes the choice back, the filter
+        stays », as before the panel kept its bars (``WidgetsDriver._free``)."""
+        said = getattr(getattr(self._dock, "_fm_modules", None), "choice_said", None)
+        try:
+            return bool(host) and callable(said) and bool(said(host, source))
+        except Exception:  # noqa: BLE001 - nothing is taken back
             logger.debug("The choices of a panel were not read", exc_info=True)
             return False
 
@@ -1149,16 +1161,11 @@ class NativeDuo(QObject):
         the map or by « Clear »: the panel would put forward a choice the map is not filtered by, review of
         20/12/2026): the panel reads the layer as it is filtered then (``_added`` for the other cases)."""
         found: Dict[str, Tuple[str, ...]] = {}
-        still: Dict[tuple, bool] = {}
         for source, (before, chosen_in, said, left, _own) in self._traces().items():
             if not host or chosen_in != host or not said:
                 continue
             added = self._added(source, before, left)
-            if not added:
-                continue
-            if said not in still:
-                still[said] = self._still(said)
-            if still[said]:
+            if added and self._still(host, source, said):
                 found[source] = added
         return found
 

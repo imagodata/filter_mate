@@ -107,7 +107,10 @@ class _Native:
 
     def __init__(self, driver, made, back, kept=(), refused=()):
         self.driver, self.made, self.back, self.kept, self.refused = driver, dict(made), dict(back), set(kept), refused
-        self.asked = []
+        self.asked, self.nothing = [], set()
+
+    def chooses(self, host, source):
+        return source not in self.nothing
 
     def made_by(self, hosts):
         return {source: host for source, host in self.made.items() if host in hosts}
@@ -164,6 +167,22 @@ def test_nothing_is_taken_back_while_the_host_still_chooses_what_the_filter_was_
     selection.host.picks_changed.emit("c1")
     assert native.asked == []
     native.kept.clear()
+    selection.host.picks_changed.emit("c1")
+    assert len(native.asked) == 1
+
+
+def test_a_choice_only_taken_back_leaves_the_filter_made_from_it(env, selection):
+    """« Its cross takes the choice back, the filter stays » (``check_choice_follow``, the rule of before the panel
+    kept its bars): the cross of a criterion in the band, a bar clicked again choose nothing new. The filter was
+    given back with the choice, and the band of the panel lost its « Unfilter »."""
+    driver = env.driver
+    native = driver._dock._fm_native = _Native(driver, {"L": "module"}, {"L": {"L": ""}})
+    native.nothing.add("L")
+    selection.host.choices = {}
+    selection.host.picks_changed.emit("c1")
+    assert native.asked == [] and "L" in native.made
+    native.nothing.clear()  # another bar: something is chosen again
+    selection.host.choices = {"c1": picked("école")}
     selection.host.picks_changed.emit("c1")
     assert len(native.asked) == 1
 

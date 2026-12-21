@@ -205,15 +205,18 @@ class WidgetsDriver(QObject):
         districts keeps), with the layers Filter filtered with it: not the one made from a choice on another layer
         of the panel, which still holds (review of 20/12/2026). The panels that choose with the host count as it.
         Nothing is taken back while the host still chooses what the filter was made from (a widget folded, a field
-        changed: nothing new is chosen).
+        changed: nothing new is chosen), nor when it chooses nothing any more there (the cross of its criterion in
+        the band, its bar clicked again, a list emptied): a choice only taken back leaves its filter, as before the
+        panel kept its bars (« its cross takes the choice back, the filter stays », ``check_choice_follow``). The
+        panel then reads its layer as it is filtered, and « Unfilter » of the band gives its features back.
 
         The layers lose their filter and QGIS their selection: neither is a choice taken back by the user, the
         charts of the host keep theirs (``_on_subset_changed``, ``_on_selection_changed``). A layer whose filter was
         not given back keeps what was known of its selection."""
         native = getattr(self._dock, "_fm_native", None)
-        made_by, left_by, taken_back, give_back = (getattr(native, name, None) for name in (
-            "made_by", "left_by", "taken_back", "give_back"))
-        if self._closed or not layer_id or not all(map(callable, (made_by, left_by, taken_back, give_back))):
+        made_by, left_by, taken_back, give_back, chooses = (getattr(native, name, None) for name in (
+            "made_by", "left_by", "taken_back", "give_back", "chooses"))
+        if self._closed or not layer_id or not all(map(callable, (made_by, left_by, taken_back, give_back, chooses))):
             return
         try:
             hosts = self._together(host_id) or [host_id]
@@ -224,7 +227,7 @@ class WidgetsDriver(QObject):
             joined = getattr(reading, "joined", None)
             sources = [source for source, origin in made.items()
                        if (source == layer_id or (callable(joined) and joined(layer_id, source)))
-                       and source not in (left_by(origin) or {})]
+                       and source not in (left_by(origin) or {}) and chooses(origin, source) is True]
             back = taken_back(hosts, sources) if sources else {}
             if not isinstance(back, dict) or not back:
                 return

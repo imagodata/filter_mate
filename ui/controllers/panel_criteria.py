@@ -6,6 +6,7 @@ import json
 import logging
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
+from ...core.agent.widgets import CHART
 from ...core.modules import facet_rows, model
 from ...core.modules.apply_plan import settings
 from ...core.modules.band_words import CHOSEN, KEPT, Counted, Said, told
@@ -20,6 +21,26 @@ logger = logging.getLogger("FilterMate.Modules")
 DEFAULT_RELATION = "Intersect"
 
 SHOWN_BUDGET = 0.3  # seconds, once for a filter: reading what a filtered GeoPackage shows (``_showing``)
+
+
+def _picks(pick: Any) -> bool:
+    """Whether the choice a chart shows holds anything (bars, a range of them)."""
+    if not isinstance(pick, dict):
+        return bool(pick)
+    return any(value is not None and value is not False and value != [] and value != {} and value != ""
+               for value in pick.values())
+
+
+def _plain(value: Any) -> Any:
+    """``value`` with its lists of plain values in one order: ticked or clicked in another, they choose the same."""
+    if isinstance(value, dict):
+        return {key: _plain(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        items = [_plain(item) for item in value]
+        if all(item is None or isinstance(item, (str, int, float, bool)) for item in items):
+            return sorted(items, key=lambda item: (type(item).__name__, str(item)))
+        return items
+    return value
 
 
 class PanelCriteria:
@@ -51,14 +72,29 @@ class PanelCriteria:
     def chosen(self, keys: Sequence[str]) -> Dict[Tuple[str, str], Tuple[str, str]]:
         """``{(section key, row id): (its layer, what it chooses)}`` for the widgets of the panels ``keys``, what
         each one chooses as it is stored ("" for nothing): what tells a choice from another one, where the words of
-        the band say both the same (« Types: 3 », review of 20/12/2026)."""
+        the band say both the same (« Types: 3 », review of 20/12/2026).
+
+        The bars of a chart are those it shows (``ModuleTab.picks``), whether a condition can say them or not: a
+        chart over the extent of the map, over an expression, of more values than a filter lists selects all the
+        same, and Filter of FILTERING filters by that selection (third review of 20/12/2026: such a choice was told
+        from no other one). A period chosen by its name is that name, not its dates, which change at midnight; the
+        values ticked, the bars clicked are the same in any order."""
         found: Dict[Tuple[str, str], Tuple[str, str]] = {}
-        for name, module in self._shown(keys).items():
+        panels, wanted = self._panels, set(keys)
+        for module in panels.modules():
+            name, tab = module["id"], panels.tab(module["id"])
+            if tab is None or model.section_key(name) not in wanted:
+                continue
+            picks = tab.picks()
             for row, still in zip(module["rows"], model.neutral(module)["rows"]):
-                words = ""
-                if row.get("on", True) and row != still:
-                    words = json.dumps({key: value for key, value in row.items() if still.get(key) != value},
-                                       sort_keys=True, default=str)
+                said: Dict[str, Any] = {}
+                if row.get("on", True):
+                    said = {key: value for key, value in row.items() if _plain(still.get(key)) != _plain(value)}
+                    if row.get("kind") == CHART:
+                        said = {"picked": picks[row["id"]]} if _picks(picks.get(row["id"])) else {}
+                    elif said.get("preset"):
+                        said = {"preset": said["preset"]}
+                words = json.dumps(_plain(said), sort_keys=True, default=str) if said else ""
                 found[(model.section_key(name), row["id"])] = (str(row.get("layer_id") or ""), words)
         return found
 
