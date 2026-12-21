@@ -109,6 +109,25 @@ def starting_point(current: str, entry: Optional[Mapping], words: Optional[str] 
     return words, own, not _holds(words, own)
 
 
+def pass_base(text: str, own: Sequence[str], entry: Optional[Mapping], left: bool) -> str:
+    """The base a pass records on a layer it starts from ``(text, own, left)`` (``starting_point``): where it starts,
+    ``recomposed(text, own, ())``. On a layer a spatial pass of the panel (``entry``) filtered that it left as it is
+    (``left``: a base it replaced is no one's any more), what that pass holds there as its own (``own_prints``, all of
+    it found in ``text`` or none) stays on the layer, the base without it: else Unfilter would put it back, no one's
+    (review of 21/12/2026). The base it replaced is still not guessed."""
+    start = recomposed(text, own, ())
+    if not (left and entry and entry.get("spatial")):
+        return start
+    found = _found(text, own_prints(entry))
+    if not found:
+        return start
+    rest = list(found)  # its field conditions are among them, taken out once
+    for part in own:
+        if part in rest:
+            rest.remove(part)
+    return recomposed(text, list(own) + rest, ())
+
+
 def _base(entry: Mapping) -> str:
     return entry["base"] if isinstance(entry.get("base"), str) else ""
 

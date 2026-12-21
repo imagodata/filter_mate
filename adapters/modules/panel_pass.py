@@ -12,7 +12,7 @@ from ...core.agent.widgets import conjuncts, recomposed
 from ...core.modules import kinds, model
 from ...core.modules.apply_plan import FieldStep, SpatialStep, settings, steps
 from ...core.modules.cross import fingerprint
-from ...core.modules.pass_state import starting_point
+from ...core.modules.pass_state import pass_base, starting_point
 from ...core.modules.spatial import filtering_settings, replacing
 try:
     from ...filtermate_core.domain.source_capability import classify_layer
@@ -232,7 +232,8 @@ class PanelPass:
             if left:
                 self._report.skipped[layer.name()] = CHANGED
             start = recomposed(text, own, ())
-            self._bases[key] = start
+            # Left as it is, a layer may hold the zone of a spatial « — » of the panel: its own, not its base
+            self._bases[key] = pass_base(text, own, applied.get(key), left)
             self._slots[key] = (text, own, (), start)
             runner.write(layer, start)
 

@@ -161,6 +161,37 @@ def test_a_base_a_spatial_replace_took_off_and_no_panel_holds_any_more_leaves_th
         f"({OLD}) AND ({ZERO})", (), False)
 
 
+def test_the_base_a_pass_records_never_holds_what_its_spatial_filter_left_there():
+    """Review of 21/12/2026 (probe 2): « Areas » replaced the old places of « Ratings » by its zone, « Ratings »
+    filtered the new ones on it since. A pass of « Areas » leaves the layer as it is (the old places are no one's), its
+    zone with it; it recorded that zone in its new base, and its Unfilter put it back, no one's. The base is the layer
+    without what « Areas » holds there as its own; the old places are still not guessed."""
+    from core.agent.widgets import recomposed
+    areas = spatial_entry(OLD, S)
+    ratings = entry(f"({S}) AND ({NEW})", conditions=[NEW], base=S)
+    current = f"({S}) AND ({NEW})"
+    text, own, left = pass_state.starting_point(current, areas, None, claims(ratings))
+    assert (text, own, left) == (current, (), True)
+    assert pass_state.pass_base(text, own, areas, left) == NEW
+    # Its field conditions with it; a zone another panel holds too stays once; the words of the widgets are read
+    fields = spatial_entry(OLD, f"({S}) AND ({ZERO})", conditions=[ZERO])
+    text, own, left = pass_state.starting_point(f"({S}) AND ({ZERO}) AND ({NEW})", fields, None, claims(ratings))
+    assert (own, left) == ((ZERO,), True) and pass_state.pass_base(text, own, fields, left) == NEW
+    assert pass_state.pass_base(f"({S}) AND ({S}) AND ({NEW})", (), areas, True) == f"({S}) AND ({NEW})"
+    rewritten = f"({S}) AND (rating = 'new')"
+    text, own, left = pass_state.starting_point(rewritten, areas, current, claims(ratings))
+    assert (text, left) == (current, True) and pass_state.pass_base(text, own, areas, left) == NEW
+    # Its zone gone, or not known (no "left", kept before 5.2), or an empty filter: nothing to take out
+    assert pass_state.pass_base(NEW, (), areas, True) == NEW
+    assert pass_state.pass_base(current, (), entry(S, spatial=True, base=OLD), True) == current
+    assert pass_state.pass_base("", (), areas, True) == ""
+    # Anywhere else the base is where the pass starts, as before
+    for text, own in [(OLD, ()), (current, (NEW,))]:
+        assert pass_state.pass_base(text, own, areas, False) == recomposed(text, own, ())
+        assert pass_state.pass_base(text, own, ratings, True) == recomposed(text, own, ())
+    assert pass_state.pass_base(current, (), None, False) == current
+
+
 def test_what_a_panel_unfiltered_in_the_same_click_held_never_comes_back_whatever_the_order():
     """Probe 3: the panel above of a duo (T) filters the parks, the spatial « — » below (B) replaces that (its base: the
     parks), T runs again on it, another block adds (old = 0). « Keep » of the duo: T, then B, put the parks back. Both

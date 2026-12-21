@@ -993,6 +993,35 @@ def test_a_target_changed_beyond_recognition_is_left_and_said(env):
     assert tab["applied"]["T"]["base"] == rewritten
 
 
+@pytest.mark.parametrize("replace", [True, False])
+def test_a_pass_left_on_its_own_old_zone_does_not_record_it_as_its_base(env, monkeypatch, replace):
+    """Review of 21/12/2026 (probe 2): another panel filtered the old places, the « — » of the panel replaced them
+    by its zone, the other one filtered the new ones on it since. Filter of the panel leaves the layer as it is (the
+    old places are no one's) and says so; its new base held its own old zone, and its Unfilter put that zone back,
+    no one's. Its base is the new places now: its Unfilter leaves them, the other one's Unfilter leaves nothing."""
+    zone, old, new = "\"near\" = 'Z'", "\"r\" = 1", "\"r\" = 2"
+    target = Layer("T", subset=f"({zone}) AND ({new})")
+    project = Project(Layer("Z"), target)
+    other = dict(env.model.make_module([], "Ratings"), id="m9",
+                 applied={"T": dict(print=env.fingerprint(target.subset), conditions=[new], base=zone)})
+    monkeypatch.setattr(env.panel_pass, "read_modules", lambda project=None: [other])
+    monkeypatch.setattr(env.runner, "read_modules", lambda project=None: [other])
+    applied = {"T": dict(print=env.fingerprint(zone), conditions=[], spatial=True, base=old,
+                         left=[env.fingerprint(zone)])}
+    engine = Engine(project)
+    engine.replace = replace
+
+    tab, report = _again(env, _panel(env, applied=applied), project, _spatial(env, "Z", "T", chosen=(4,)),
+                         engine=engine)
+
+    assert report.skipped == {"T": "Changed since, left as is."}
+    assert tab["applied"]["T"]["base"] == new
+    env.runner.unfilter(tab, project)
+    assert target.subset == new
+    env.runner.unfilter(other, project)
+    assert target.subset == ""
+
+
 def test_a_changed_list_without_its_step_is_taken_out_or_said(env):
     held, entry = _left_by_a_list(env, '"fid" IN (1, 2)')
     target, other = Layer("T", subset=held + ' AND ("x" = 1)'), Layer("U", subset='"fid" IN (5) OR "y" = 2')
