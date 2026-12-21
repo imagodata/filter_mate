@@ -2100,11 +2100,13 @@ def check_card_in_view(chat, provider, settings, ask, layer):
         card = next((item.widget for item in reversed(thread._items)
                      if isinstance(item.widget, kind) and not item.widget.done and item.widget.isVisible()), None)
         if card is not None:
-            # 80 ms after it shows (before anything of the script could scroll), then settled.
-            wait(lambda: False, 0.08)  # the thread fits its height, then settles its view
-            first = _shown(thread, card)
+            # The thread fits its height, then settles its view: nothing of the script scrolls it. Waited for, not
+            # read after a fixed time: 80 ms were not enough on a loaded machine (2026-12-21). It must then stay.
+            started = time.monotonic()
+            wait(lambda: _shown(thread, card), 3)
+            delay = round((time.monotonic() - started) * 1000)
             wait(lambda: False, 0.5)
-            seen.append((kind.__name__, _in_view(thread, card), first and _shown(thread, card), first,
+            seen.append((kind.__name__, _in_view(thread, card), _shown(thread, card), f"{delay} ms",
                          thread.verticalScrollBar().value(), thread.verticalScrollBar().maximum()))
             action(card)
         elif tries:
@@ -2127,8 +2129,9 @@ def check_card_in_view(chat, provider, settings, ask, layer):
         provider.reset((200, {}, tool_turn("apply_filter", call)), (200, {}, text_turn(longer)))
         when_card(ConfirmCard, lambda card: card.yes_button.click())
         ask("filtre les communes")
-        wait(lambda: False, 0.4)
         bar = thread.verticalScrollBar()
+        wait(lambda: bar.maximum() > 2 * thread.viewport().height() and bar.value() >= bar.maximum() - 4, 3)
+        wait(lambda: False, 0.4)
         check("card in view: the thread is long", bar.maximum() > 2 * thread.viewport().height(),
               (bar.maximum(), thread.viewport().height()))
         check("card in view: the view follows the end of a first request", bar.value() >= bar.maximum() - 4,
@@ -2139,7 +2142,7 @@ def check_card_in_view(chat, provider, settings, ask, layer):
         when_card(ConfirmCard, lambda card: card.no_button.click())
         ask("encore")
         wait(lambda: False, 0.6)  # the answer is drawn a moment after the turn: nothing of it pending at the next one
-        kind, where, shown, first, value, maximum = seen[-1]
+        kind, where, shown, delay, value, maximum = seen[-1]
         check("card in view: the permission card of a second request is in view", kind == "ConfirmCard" and shown,
               seen[-1])
 
