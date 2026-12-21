@@ -2,7 +2,8 @@
 
 Ce fichier est un prompt. Pour reprendre le travail, ouvrir une session Claude Code dans le dépôt et écrire :
 « Lis `docs/superpowers/plans/2026-12-21-suite-des-developpements-prompt.md` et fais le lot N. »
-Un lot par session ; le mettre à jour à la fin de chaque lot (section « État »).
+Un lot par session, sauf si Simon demande d'enchaîner (il l'a fait pour les lots 1 et 2) ; le mettre à jour à la
+fin de chaque lot (section « État »).
 
 ---
 
@@ -23,21 +24,26 @@ vérifies dans un vrai QGIS, tu le fusionnes, tu rends compte.
 3. Les notes de mémoire du projet (chargées à chaque session) : audit des panneaux du 21/12, journaux du 21/12,
    banc QGIS de la machine, dépôt privé, fusion au fur et à mesure, validation de l'archive.
 
-## État au 21/12/2026 en fin de soirée (`main` du dépôt privé)
+## État au 21/12/2026, dans la nuit (`main` du dépôt privé)
 
 Fait et fusionné :
 
 - Rapport d'audit (#78) et son lot 1, huit défauts graves (#81, #82, #85, #86).
-- Proposition (#79) et ses décisions (#89). **Son lot 1 est codé (#99) ; les lots 2 à 6 ne le sont pas.**
+- Proposition (#79) et ses décisions (#89). **Ses lots 1 et 2 sont codés (#99 ; #104, #106, #109, #110) ; les lots 3
+  à 6 ne le sont pas.**
 - Journaux : `propose_panels` (#80), traces des refus PostgreSQL (#83), couche PostgreSQL mal enregistrée et faux
   « OGR (fallback) » (#91, #92), couleur de sélection (#88), tâche des couches hors du fil principal (#94).
 - Clic sur une barre puis Filtrer sans effet quand deux relations joignent les deux mêmes couches (#95, test de
   suite #96) : les liens d'un même couple de couches sont maintenant une seule relation, suivie par l'un ou l'autre.
 - Lot 1 de la proposition, la marge d'un panneau rangée comme celle d'EXPLORING (#99). Aucune chaîne nouvelle, aucun
   format changé ; ce qui a été tranché, vérifié et laissé est dans la section du lot 1.
+- Lot 2 de la proposition, les rôles déduits, en trois PR et un suivi : le dock (#104), l'agent (#106), la marge
+  d'un duo (#109, suivi #110). Aucun format changé, aucune chaîne nouvelle à traduire (deux textes neufs, en
+  anglais, pour le modèle de l'agent) ; ce qui a été choisi, vérifié et laissé est dans la section du lot 2.
 
-Le 21/12 au soir, Simon a demandé de reprendre le développement : le lot 1 est fait. **Le lot suivant est le lot 2.**
-Demande-lui le feu vert en ouvrant la session, sauf s'il te donne le lot dans son message.
+Le 21/12 au soir, Simon a demandé de reprendre le développement, puis d'enchaîner sur le lot 2 dans la même
+session : les lots 1 et 2 sont faits. **Le lot suivant est le lot 4.** Demande-lui le feu vert en ouvrant la session,
+sauf s'il te donne le lot dans son message.
 
 ## Les lots, dans l'ordre décidé par Simon : 1, 2, 4, 3, 6, 5
 
@@ -55,29 +61,27 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
   configuration). La règle d'affichage de la marge (`ui/widgets/module_tab.py`) n'a pas bougé : c'est le lot 2.
 - **Tranché par Simon le 21/12.** Au rang 2, « Choisir sur la carte » tient la place de « Sélection ». Pas de marge
   dans un bloc de la fenêtre des panneaux dans ce lot : à trancher avec la grille du lot 6.
-- **Vérifié.** Tests unitaires sous PyQt5 et PyQt6 ; `check_panel_tabs.py` sous QGIS LTR (3.44), rouge sur un export
-  de `main` d'avant, vert avec le lot, avec sept contrôles nouveaux qui comparent les deux marges (rangs, dessins,
-  mots, menu de ⋯) ; `check_panels_window.py` sous QGIS LTR ; archive validée. Les autres bancs voisins et QGIS 4.4
-  sont en commentaire de la #99. **Pas vérifié** : QGIS 3.28 ; un vrai pointeur de souris.
-- **Points connus, laissés.** La marge d'un panneau d'entités est plus haute d'un bouton (236 px contre 202). Les
-  rangs ne coïncident qu'avec la marge d'EXPLORING par défaut : un bouton masqué ou ajouté dans EXPLORING décale les
-  deux. ⋯ n'est pas dessiné au pixel près comme celui d'EXPLORING, et son menu n'en a pas la bulle. Dans un duo
-  mixte (entités et raster), les sous-menus par type de couche nomment Zoom et Suivre chacun à sa façon. Le menu
-  d'une session de mise en page dit encore « Follow the choice ». Non vérifié : un clic sur ⋯ pendant que son menu
-  est ouvert le rouvre peut-être.
-
-### Lot 2 — Rôles déduits (Explorer · Filtrer · Lire)
-
-- **But.** Le rôle se calcule à partir de `rows`, `place` et `duo`, sans changer le format du projet. Un panneau
-  « Filtrer » (filtre spatial à cibles cochées) ne montre pas FILTERING sous lui ; un panneau qui choisit et filtre
-  s'ouvre seul sur toute la hauteur ; dans un duo la marge est sur la moitié « Explorer », jamais en double.
-- **Où.** Un module pur pour la règle (dans `core/modules/`, testé sans QGIS), puis `ui/layout/duo_view.py`,
-  `ui/layout/native_duo.py`, `ui/controllers/modules_controller.py` (`above_filtering`, `set_mate`),
-  `ui/layout/action_context.py` (à qui va le bouton Filtrer).
-- **Attention.** Le bouton Filtrer sert le panneau qui possède la barre, sinon FILTERING, qui filtre depuis ce qui est
-  choisi au-dessus (`ui/controllers/choice_follower.py`). Un projet de la 5.1 doit se relire tel quel.
-- **Vérifier.** `check_panel_duos.py`, `check_duo_walk.py`, `check_panel_spatial_filter.py`, plus un contrôle par
-  règle de la table des rôles.
+- **Vérifié.** Tests unitaires sous PyQt5 et PyQt6 (1914 sur les fichiers touchés et leurs voisins, des deux côtés) ;
+  `check_panel_roles.py` (nouveau, 37 contrôles) sous QGIS 3.28, 3.44 et 4.4.0, rouge sur un export de `main` d'avant
+  la #104 (9 échecs), d'avant la #109 (2 échecs) et d'avant la #110 (1 échec) ; `check_panel_spatial_filter.py` sous
+  QGIS 3.44 et 4.4.0 ; `check_panel_duos.py`, `check_duo_walk.py`, `check_panel_tabs.py` et `check_panels_window.py`
+  sous QGIS 3.44 ; archive validée sur le lot entier ; une revue indépendante par partie, deux pour la marge,
+  constats corrigés ou listés ci-dessous. La suite large avec `-n 4` échoue aux mêmes tests qu'un export de `main`
+  d'avant le lot (voir « Suite unitaire »). Le détail est en commentaire des #104, #109 et #110. **Pas vérifié** :
+  QGIS 4.5 (pas d'image) ; un vrai pointeur de souris ; un échange réel avec le modèle pour les deux textes de
+  l'agent ; les correctifs de la #110 n'ont pas eu de revue indépendante à eux.
+- **Points connus, laissés.** FILTERING replié à la main sous un panneau se rouvre après une couche cochée puis
+  décochée. Trois libellés nomment encore le lien écrit et non ce qui s'ouvre (`duo_links.links`,
+  `panel_twins._fill_menu`, le refus de fusion de `twins.py`). Un panneau dont toutes les couches cibles ont quitté
+  le projet compte encore comme « filtre seul ». Dans le dock classique, sans rangée d'onglets, FILTERING reste
+  visible sous un tel panneau ; le bouton Filtrer est le bon. Le résumé que lit l'agent ne dit pas le lien qui dort,
+  rien ne lui dit que FILTERING revient quand il retire le filtre spatial, et ses skills n'ont pas été relus contre
+  la règle. Un panneau du bas seul qui choisit n'a pas de marge ; « Résultats » et « Objet cliqué » ne comptent pas
+  comme choisir pour la marge. Quand la marge change de moitié outil en main, un clic en cours de lecture est perdu,
+  et un détourage déjà lancé continue. La marge voulue en haut, le haut replié ou avec sa propre colonne de boutons :
+  aucune marge en vue, comme avant le lot. Pendant la session d'édition du panneau du bas qui tient la marge, pas de
+  marge (voulu : elle ne saute pas en haut le temps de la session). Au premier affichage du dock, la marge passe
+  peut-être un instant par le haut selon l'ordre d'apparition des moitiés (non vérifié dans le vrai dock).
 
 ### Lot 4 — Catalogue : fusions à l'affichage
 
@@ -97,7 +101,10 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
   sa raison. Elle remplace « Déplacer en haut / en bas » et « Ouvrir avec FILTERING » ; « S'ouvre avec ▸ » ne garde
   que le choix du partenaire. Quatre vignettes (Seul, Sur FILTERING, Duo, Tableau de bord) dans la page « + » et
   dans le menu du panneau.
-- **Dépend du lot 2.** La promotion écrit `place` et `duo` comme le font `above_filtering` et `set_mate`.
+- **Dépend du lot 2, fait.** La promotion écrit `place` et `duo` comme le font `above_filtering` et `set_mate`. Le
+  rôle déduit se lit par `roles.role(module)` ; `roles.own`, `roles.explorers`, `roles.picks` et `roles.margin`
+  existent. « Filtrer » ne s'écrit pas dans le projet : il vient des couches cochées d'un filtre spatial, et la
+  raison d'un rôle grisé est à dire à partir de là.
 
 ### Lot 6 — Tableau de bord en grille, mode « Modifier », tiroir
 
@@ -163,10 +170,21 @@ Petits lots indépendants, à prendre entre deux lots ou quand Simon le demande.
   fichiers passent quand on les lance seuls sur `main` : des tests qui dépendent de l'ordre. La comparaison de la
   suite entière avec l'état d'avant #91 n'a pas abouti (plus de 55 minutes sur la machine chargée). À refaire en
   gardant la liste, puis isoler le test qui pollue les autres.
-- Même cause sans doute pour quatre échecs vus le 21/12 avec `-n 4` sur `tests/unit/ui`, `tests/unit/core/modules`,
-  `tests/unit/core/domain` et `tests/unit/adapters/modules` : deux dans `tests/unit/ui/widgets/test_duo_edit_qt.py`,
-  deux dans `tests/unit/ui/widgets/test_panel_inline_edit_qt.py`. Les mêmes quatre sur un export de `main` d'avant
-  #99, avec la même commande ; les deux fichiers passent quand on les lance seuls.
+- Même cause sans doute pour les échecs vus le 21/12 avec `-n 4` sur `tests/unit/ui`, `tests/unit/core/modules`,
+  `tests/unit/core/domain`, `tests/unit/adapters/modules` et `tests/unit/agent` : six sous PyQt5 et sept sous PyQt6,
+  avec le lot 2 comme sur un export de `main` d'avant lui (#100), avec la même commande. Deux dans
+  `tests/unit/ui/widgets/test_duo_edit_qt.py`, deux dans `tests/unit/ui/widgets/test_panel_inline_edit_qt.py`, un dans
+  `tests/unit/ui/widgets/test_module_tab_qt.py` (PyQt5), un ou deux dans
+  `tests/unit/ui/widgets/test_choice_follower_qt.py`. Ces fichiers passent quand on les lance seuls (258 tests, sous
+  PyQt5 comme sous PyQt6). Les tests qui les polluent restent à isoler ; piste notée par la session des icônes :
+  trois tests de contrôleurs faussent `qgis.core` pour les suivants.
+
+**Bancs**
+
+- `check_panel_scroll.py` : un échec sur 74 sous QGIS 3.44 (« alone in its tab, it has the height of the dock and
+  no more »), sur un export de `main` d'avant le lot 1 comme après.
+- `check_panel_cut.py` ne rend rien sur le poste WSL de Simon (ni contrôle réussi, ni échec) : à relancer ailleurs
+  ou à réparer.
 
 ## Règles de travail
 
@@ -183,7 +201,9 @@ Petits lots indépendants, à prendre entre deux lots ou quand Simon le demande.
   pas tous. Pas de `pytest` nu (la mémoire sature) : `bash ~/dev/fm-audit-2026-12-18/finish/ut.sh <worktree> <5|6>
   <tests…>`. Bancs : `LG=en bash ~/dev/fm-audit-2026-12-18/finish/bench.sh <worktree> <nom> <ltr|4.4.0-trixie>
   <check_…>`, qui prend le verrou commun et copie le worktree à ce moment-là (ne pas y toucher tant qu'un banc
-  attend). Pas d'image QGIS 4.5 : `4.4.0-trixie` à la place, `latest` y est une 4.3.
+  attend). `bash ~/dev/fm-lots-2026-12-21/bench_at.sh <dépôt> <commit> <nom> <image> <check_…>` joue un banc sur
+  l'export d'un commit, et `BENCH_FROM=<commit>` y pose les bancs d'un autre : le rouge sur `main` d'avant. Pas
+  d'image QGIS 4.5 : `4.4.0-trixie` à la place, `latest` y est une 4.3 ; `release-3_28` y est.
 - **Fusionner au fur et à mesure.** Dès qu'un lot ou une PR est vérifié : `bash scripts/prepare_plugin_zip.sh` puis
   `python3 scripts/publish_qgis.py dist/filter_mate_v*.zip --validate-only` (plus de cinq minutes, en arrière-plan),
   pousser, ouvrir la PR, fusionner dans une commande à part (`gh pr merge N -R … --merge`), sans redemander. Les
