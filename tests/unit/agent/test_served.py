@@ -107,7 +107,7 @@ def test_a_request_to_the_service_names_the_texts_and_says_the_same_once_they_ar
     for text in TEXTS.values():
         if len(text) >= 120:
             assert served.escaped(text) not in body
-    assert json.loads(body)['system'][0]['text'].startswith(served.token(served.openers()[1 if haiku else 0]))
+    assert json.loads(body)['system'][0]['text'].startswith(served.token(served.openers()[0]))  # the chat's
     assert put_back(sent.body) == json.loads(plain(haiku).build_request(system, messages, tools).body)
 
 
