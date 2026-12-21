@@ -343,7 +343,18 @@ def main():
     panels = store.read_modules(project)
     check("two widgets of one request without a panel: one panel", [len(tab["rows"]) for tab in panels] == [2]
           and first["module"]["id"] == second["module"]["id"], (panels, first.get("note"), second.get("note")))
-    check("the panel made is open", panels and modules.active_id() == panels[0]["id"], modules.active_id())
+    # Above FILTERING the dock names no active panel (the bar serves FILTERING): the panel is the one the row shows
+    key = model.section_key(panels[0]["id"]) if panels else ""
+    view = getattr(modules, "_view", None)
+    check("the panel made is open, above FILTERING", bool(panels) and sections.is_open(key)
+          and (view is None or view.showing() == (key, "filtering")),
+          (key, view.showing() if view is not None else None, modules.active_id()))
+    third = ModuleTools(dock, SimpleNamespace(name_of=lambda _id: None), {}).run(
+        "create_widget", {"kind": "stat", "layer": "agent", "aggregate": "count", "title": "Again"})
+    settle(300)
+    check("a widget of another request without a panel goes to it: the panel above FILTERING is the panel open",
+          third["module"]["id"] == first["module"]["id"] and len(store.read_modules(project)) == 1
+          and "new custom panel" not in third.get("note", ""), (third.get("note"), len(store.read_modules(project))))
     check("the panel made for a widget is above FILTERING, as create_module makes one without place nor duo",
           panels and (panels[0]["place"], panels[0].get("duo")) == ("top", "filtering")
           and "above FILTERING" in first.get("note", ""), (panels, first.get("note")))

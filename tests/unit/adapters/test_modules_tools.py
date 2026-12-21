@@ -232,6 +232,20 @@ def test_a_widget_without_a_panel_goes_to_the_custom_panel_open(dock, rows):  # 
     assert [tab["id"] for tab in dock.saved["modules"]] == ["m1"]
 
 
+@pytest.mark.parametrize("shown, target", [
+    (("module_m1", "filtering"), "m1"),  # above FILTERING the dock names no active panel: it is the one open
+    (("exploring", "filtering"), "m2"),  # the duo of FilterMate: no custom panel open, a new one
+    (("module_m1", "module_m9"), "m2"),  # two panels, none active (EXPORTING open): a new one, as before
+    (("module_m9", "filtering"), "m2"),  # a panel gone since
+])
+def test_a_widget_without_a_panel_goes_to_the_panel_above_filtering(dock, rows, shown, target):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    dock._fm_modules._view.showing.return_value = shown
+    made = run(dock, "create_widget", **RANGE)
+    assert made["module"]["id"] == target
+    assert ("Zones (m1)" in made["note"]) is (target == "m1")
+
+
 @pytest.mark.parametrize("open_id", [None, "m9", MagicMock()])  # none open, one gone, a controller that cannot say
 def test_a_widget_without_a_panel_open_makes_a_panel_named_after_its_layer(dock, rows, open_id):  # noqa: F811
     dock._fm_modules.active_id.return_value = open_id

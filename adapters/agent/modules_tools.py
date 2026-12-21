@@ -348,10 +348,18 @@ class ModuleTools:
         return [module for module in candidates if module["id"] not in before], uppers
 
     def _open_panel(self, modules):
-        """The id of the custom panel open in the dock, None when none is: a section of FilterMate is never one."""
+        """The id of the custom panel open in the dock, None when none is: a section of FilterMate is never one. A
+        panel that stands above FILTERING is open too, though the dock names no active panel then (the bar serves
+        FILTERING under it, ``ModulesController.section_opened``): it is the one the row of tabs shows, or comes
+        back to once AGENT closes (``DuoView.showing``)."""
         controller = getattr(self.dock, "_fm_modules", None)
         active = getattr(controller, "active_id", None)
         module_id = active() if callable(active) else None
+        if not isinstance(module_id, str):
+            showing = getattr(getattr(controller, "_view", None), "showing", None)
+            shown = showing() if callable(showing) else None
+            if isinstance(shown, tuple) and len(shown) == 2 and shown[1] == duos.FILTERING:
+                module_id = next((tab["id"] for tab in modules if model.section_key(tab["id"]) == shown[0]), None)
         return module_id if isinstance(module_id, str) and any(tab["id"] == module_id for tab in modules) else None
 
     def _show(self, module_id):
