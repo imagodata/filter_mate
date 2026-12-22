@@ -471,6 +471,16 @@ class ChoiceFollower(QObject):
         for key in list(took) if options is None else options:
             took.pop(key, None)
 
+    def carried(self, layer_id: str) -> Dict[str, Any]:
+        """A copy of what the layer took of FILTERING kept under another panel (``_keep_filtering``)."""
+        return dict(self._carried.get(layer_id) or {})
+
+    def carry(self, layer_id: str, took: Dict[str, Any]) -> None:
+        """``took`` is again what the layer took of FILTERING under another panel: the Undo of an offer of « + »
+        whose ``set_otherwise`` had made it the layer's own (22/12/2026)."""
+        if took:
+            self._carried.setdefault(layer_id, {}).update(took)
+
     def _hand_over(self, layer: Any, bare: bool = False, host: Optional[str] = None) -> None:
         """EXPLORING and FILTERING take ``layer`` and what is chosen in it. ``bare``: the layer was asked for by the
         panel that stands above FILTERING (``leads``), and its selection is handed over only if that panel chose
