@@ -114,7 +114,9 @@ ROWS, GROUPS = "__rows__", "__groups__"  # the two empty models of a panel; any 
 
 
 class ModuleEditor(_Editor):
-    """Create a panel: its title, what it starts with and its icon.
+    """Create a panel: its title and what it starts with. No icon is asked (« Empty panel… » of the menu of « + »,
+    22/12/2026): a new panel takes the one of its subject (``ModulesController.create``), a copy the one of the panel it
+    copies, held by the grid ``icon``, which stays hidden (the icon of a panel changes from its tab).
 
     Where it goes is not asked: what it starts with says it, in a line under it (``_where``). As EXPLORING, it
     stands above and opens with FILTERING (asked by the user on 20/12/2026: « filtering doit venir souvent avec des
@@ -144,6 +146,7 @@ class ModuleEditor(_Editor):
         from ..widgets.icon_grid import IconGrid
         self.icon = IconGrid(icons, self)
         self.icon.setAccessibleName(_tr("Icon"))
+        self.icon.hide()
         self.form.addRow(_tr("Title"), self.title)
         self.form.addRow(_tr("Start with"), self.source)
         self.where = QLabel(self)
@@ -151,7 +154,6 @@ class ModuleEditor(_Editor):
         self.where.setProperty("fm_muted", "true")
         self.where.setWordWrap(True)
         self.form.addRow("", self.where)
-        self.form.addRow(_tr("Icon"), self.icon)
         self._mate = next((module for module in modules if module["id"] == mate), None)
         if self._mate is not None:
             beside = QLabel(self._mate["title"], self)
