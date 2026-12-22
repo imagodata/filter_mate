@@ -20,6 +20,7 @@ from ...core.agent.widgets import (
 )
 from ...core.modules import choosers, kinds, map_zone, raster_filter
 from ...core.modules.clicked_object import CLICKED_OBJECT
+from ...core.modules.ready_duos import MOST_PICKED
 from ...core.modules.similar_objects import SIMILAR_OBJECTS
 from ...core.modules.cloud_cut import CLOUD_CUT, WIDTH
 from ...core.modules.widget_types import COMPARE, EXTENT, PER, SELECTION, SHARE, SUMMARY, ZONE_VALUES
@@ -907,24 +908,24 @@ class WidgetsDriver(QObject):
         panel = host.module_id()
         if reading is None or not reading.counts(row):
             reading, panel = self.facets.alone(row) if self.facets is not None else None, ""
+        searched = (row["kind"] == choosers.PICK and choosers.mode_of(row) == choosers.SINGLE
+                    and not is_web_service(layer))
+        too_many = QCoreApplication.translate("AgentWidgets", "This layer has too many features to list them.")
         if reading is None:
-            if (row["kind"] == choosers.PICK and choosers.mode_of(row) == choosers.SINGLE
-                    and not is_web_service(layer)):
-                # Too many features to list: searched as EXPLORING does, by QGIS (``PickControl.set_searched``), in
-                # the layer without what its panel wrote on it: its own choice does not hide the others
-                unwritten = getattr(self.facets, "unwritten", None)
-                try:
-                    base = unwritten(host.module_id(), layer) if callable(unwritten) else None
-                except (AttributeError, RuntimeError, TypeError, ValueError):
-                    logger.debug("The filter of a layer searched was not read", exc_info=True)
-                    base = None
-                show(row["id"], "set_searched", base)
+            if searched:
+                self._search(host, row, layer, show)
                 return
-            show(row["id"], "set_unread", QCoreApplication.translate(
-                "AgentWidgets", "This layer has too many features to list them."))
+            show(row["id"], "set_unread", too_many)
             return
         if row["kind"] == choosers.PICK:
-            show(row["id"], "set_options", reading.options(panel, row))
+            options = reading.options(panel, row)
+            if len(options) > MOST_PICKED:  # more than a list holds: the last ones could not be chosen
+                if searched:
+                    self._search(host, row, layer, show)
+                else:
+                    show(row["id"], "set_unread", too_many)
+                return
+            show(row["id"], "set_options", options)
             return
         if row["kind"] == choosers.PERIOD:
             show(row["id"], "set_dates", reading.dates(panel, row))
@@ -939,6 +940,17 @@ class WidgetsDriver(QObject):
         other = agent_widgets.widget_layer({"layer_id": related["layer_id"]}) if related else None
         show(row["id"], "set_record", reading.record(panel, row), words,
              field_words(other, related["fields"]) if other is not None else {})
+
+    def _search(self, host, row, layer, show):
+        """Too many features to list: searched as EXPLORING does, by QGIS (``PickControl.set_searched``), in the layer
+        without what its panel wrote on it: its own choice does not hide the others."""
+        unwritten = getattr(self.facets, "unwritten", None)
+        try:
+            base = unwritten(host.module_id(), layer) if callable(unwritten) else None
+        except (AttributeError, RuntimeError, TypeError, ValueError):
+            logger.debug("The filter of a layer searched was not read", exc_info=True)
+            base = None
+        show(row["id"], "set_searched", base)
 
     @staticmethod
     def _color_period(host, row):

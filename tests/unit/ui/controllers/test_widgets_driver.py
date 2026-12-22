@@ -623,3 +623,22 @@ def test_a_list_of_several_or_a_web_service_is_still_not_read(env, monkeypatch):
     assert ("m1.w1", "set_unread") in _pick_host(env, mode="multiple_selection")
     monkeypatch.setattr(env.module, "is_web_service", lambda layer: True)
     assert ("m1.w1", "set_unread") in _pick_host(env)
+
+
+def test_a_list_of_one_read_with_more_options_than_it_holds_searches_its_layer(env):
+    import types as _types
+    reading = _types.SimpleNamespace(counts=lambda row: True,
+                                     options=lambda panel, row: [(key, str(key)) for key in range(20_001)])
+    env.driver.facets = _types.SimpleNamespace(alone=lambda row: None, of=lambda host_id: reading, turn=lambda: None,
+                                               unwritten=lambda module_id, layer: "")
+    assert ("m1.w1", "set_searched", "") in _pick_host(env)
+    reading.options = lambda panel, row: [(key, str(key)) for key in range(20_000)]
+    assert ("m1.w1", "set_options") in _pick_host(env)
+
+
+def test_several_of_more_options_than_a_list_holds_says_the_layer_is_too_large(env):
+    import types as _types
+    reading = _types.SimpleNamespace(counts=lambda row: True,
+                                     options=lambda panel, row: [(key, str(key)) for key in range(20_001)])
+    env.driver.facets = _types.SimpleNamespace(alone=lambda row: None, of=lambda host_id: reading, turn=lambda: None)
+    assert ("m1.w1", "set_unread") in _pick_host(env, mode="multiple_selection")

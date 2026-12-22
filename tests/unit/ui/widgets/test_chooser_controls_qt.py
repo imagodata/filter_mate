@@ -679,6 +679,10 @@ class _Expression:
     def quotedColumnRef(name):  # noqa: N802 - QGIS name
         return '"' + name.replace('"', '""') + '"'
 
+    @staticmethod
+    def quotedValue(value):  # noqa: N802 - QGIS name
+        return str(value) if isinstance(value, int) else "'" + str(value).replace("'", "''") + "'"
+
 
 @pytest.fixture
 def big(monkeypatch):
@@ -708,7 +712,8 @@ def test_a_layer_too_large_is_searched_in_place_of_the_list(big):
     assert control.searching and not control.picker.isHidden()
     assert control.picker.objectName() == "mFeaturePickerWidget_widget_pick"
     assert control.picker.layer is big and control.picker.display == '"name"' and control.picker.null
-    assert control.list.isHidden() and control.previous.isHidden() and control.next.isHidden()
+    assert control.list.isHidden() and not control.previous.isHidden() and not control.next.isHidden()
+    assert not control.previous.isEnabled() and control.next.isEnabled()  # nothing chosen: « All » is first
     assert not control.modes.isHidden() and not control.shown_by.isHidden()
 
 
@@ -789,3 +794,31 @@ def test_the_search_reads_a_copy_of_the_layer_without_what_its_panel_wrote(big):
     control.set_searched('"type" = 2')
     control.set_options(PLACES)
     assert control.picker.layer is None and big.copies[-1].deleted  # out of the search, nothing is held
+
+
+def test_the_arrows_of_a_search_go_to_the_next_name_through_the_layer(big, monkeypatch):
+    control = build("pick", key="id", chosen=[3], name="Place 3")
+    control.set_searched()
+    control.layout().activate()
+    lefts = [part.mapTo(control, QtCore.QPoint(0, 0)).x() for part in (control.previous, control.picker, control.next)]
+    assert lefts == sorted(lefts) and not control.previous.isHidden() and not control.next.isHidden()
+    asked = []
+    monkeypatch.setattr(control, "_neighbour", lambda forward: asked.append(forward) or (
+        _Feature(104) if forward else None))
+    assert control.next.isEnabled() and control.previous.isEnabled()
+    control.next.click()
+    assert asked == [True] and control.told[-1]["chosen"] == [4] and control.told[-1]["name"] == "Place 4"
+    assert control.picker.fid == 104
+    control.previous.click()  # before the first one: « All »
+    assert control.told[-1]["chosen"] == [] and not control.previous.isEnabled()
+
+
+def test_the_next_name_is_asked_after_the_one_chosen_then_by_its_key():
+    neighbour = _module("ui.widgets.pick_control").neighbour_expression
+    quote_field = _Expression.quotedColumnRef
+    quote_value = _Expression.quotedValue
+    assert neighbour("name", "id", "Place 3", 3, True, quote_field, quote_value) == (
+        "\"name\" > 'Place 3' OR (\"name\" = 'Place 3' AND \"id\" > 3)")
+    assert neighbour("name", "id", "Place 3", 3, False, quote_field, quote_value) == (
+        "\"name\" < 'Place 3' OR (\"name\" = 'Place 3' AND \"id\" < 3)")
+    assert neighbour("name", "id", None, None, True, quote_field, quote_value) == ""
