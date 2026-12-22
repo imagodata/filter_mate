@@ -109,6 +109,27 @@ class PanelFacets:
             return None
         return found if found is not None and found.counts(row) else None
 
+    def unwritten(self, module_id: str, layer: Any, row: Optional[dict] = None) -> Optional[str]:
+        """The filter of ``layer`` a list too large to read searches: without its own condition (``row``), the other
+        choices of the panel kept, or without all the panel ``module_id`` and those it works with wrote on it while
+        its choice waits for Filter (``choosers.search_base``). None to search the layer as it is filtered: they wrote
+        nothing there, or the layer is being edited."""
+        from ...core.modules.choosers import search_base
+        panels = self._panels
+        modules = {module["id"]: module for module in panels.modules()}
+        if module_id not in modules or layer.isEditable():
+            return None
+        names = {module_id, *panels._duos.of(module_id, list(modules.values()))}
+        written = tuple(part for name in names if name in modules
+                        for condition in (self._applied(modules[name]).get(layer.id()) or {}).get("conditions") or ()
+                        for part in cut(condition))
+        kind = kinds.get(row.get("kind")) if row else None
+        own = cut(kind.condition(row, agent_widgets.quote_field, agent_widgets.value_quoter(layer))) \
+            if kind is not None and kind.condition is not None else ()
+        text = agent_widgets.filter_of(layer)
+        base = search_base(text, own, written)
+        return None if base == text else base
+
     def known(self, host_id: str) -> Optional[Reading]:
         """What ``of`` found last for the panel shown as ``host_id``, without reading anything; None for nothing."""
         return next((reading for kept in (self._held, self._last) for names, reading in kept.items()

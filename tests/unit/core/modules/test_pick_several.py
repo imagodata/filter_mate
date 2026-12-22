@@ -236,3 +236,12 @@ def test_values_made_with_a_choice_keep_it_among_their_values():
     assert make("values", field="kind", values=["a", "b"])["chosen"] == ["a", "b"]
     # none of them among the values read: all ticked, as a new list; none would keep no feature
     assert make("values", field="kind", values=["a", "b"], chosen=["z"])["chosen"] == ["a", "b"]
+
+
+def test_a_list_searched_reads_its_layer_without_its_own_choice_only():
+    text = '"district" = 2 AND "id" IN (7)'
+    # its own condition is in the filter: the other choices of the panel (the district) stay
+    assert choosers.search_base(text, ('"id" IN (7)',), ('"district" = 2', '"id" IN (7)')) == '"district" = 2'
+    # its choice waits for Filter: what the panel wrote all goes, as the figures of the panel read it
+    assert choosers.search_base(text, ('"id" IN (9)',), ('"district" = 2', '"id" IN (7)')) == ""
+    assert choosers.search_base("", (), ()) == ""

@@ -409,3 +409,14 @@ def choose(row: Dict[str, Any], key: Any = None, name: str = "") -> Dict[str, An
     """``row`` with another choice; None for none."""
     row = {field: value for field, value in row.items() if field != "name"}
     return dict(row, chosen=[key], name=str(name)[:MAX_NAME]) if key is not None else dict(row, chosen=[])
+
+
+def search_base(text: str, own: Any, written: Any) -> str:
+    """The filter ``text`` a list too large to read searches in: without its own condition ``own`` when the filter
+    holds it, the other choices of its panel kept (the places of the district chosen); else without all the panel
+    ``written`` there, as its figures read it (its choice waits for Filter)."""
+    from ..agent.widgets import conjuncts, recomposed
+    held = set(conjuncts(text))
+    own, written = tuple(own or ()), tuple(written or ())
+    parts = own if own and all(part in held for part in own) else written
+    return recomposed(text, parts, ()) if parts else text
