@@ -126,6 +126,15 @@ def native_filter(duo: Duo) -> Optional[Dict[str, Any]]:
     return None
 
 
+def panel_count(duos: Sequence[Duo], form: str) -> int:
+    """How many panels Add makes of ``duos`` in the form ``form``, read in the duos alone (the button of the page,
+    22/12/2026): one for each in a single panel, one above FILTERING for a duo it can stand for, two otherwise. A duo
+    whose layers turn out to hold no widget makes none: what was made is said after (``ReadyDuos.made``)."""
+    if form == SINGLE:
+        return len(duos)
+    return sum(1 if form == ABOVE and native_filter(duo) is not None else 2 for duo in duos)
+
+
 @dataclass(frozen=True)
 class Offer:
     """One line of « + ». ``links``: the links guessed, to add to the project once confirmed; ``plain``: the duos

@@ -116,7 +116,9 @@ class ReadyDuos(QObject):
             self.page = ReadyDuosPage(host, view.row)
             self.page.set_forms(forms())
             self.page.added.connect(self._add)
-            self.page.by_hand.connect(self._by_hand)
+            # The number of panels on Add, read in the duos alone (no layer is read again)
+            self.page.counter = lambda rank, confirmed, form: ready_duos.panel_count(
+                self._offers[rank].made(confirmed), form) if 0 <= rank < len(self._offers) else 0
             self.page.to_agent.connect(self._to_agent)
             self.page.closed.connect(lambda: self._told(False))
             for row in (view.row, view.lower_row):
@@ -287,10 +289,6 @@ class ReadyDuos(QObject):
                 tab.set_status(_tr("FILTERING could not be set for this panel: choose its layers to filter."),
                                error=True)
         return uppers
-
-    def _by_hand(self) -> None:
-        self.close()
-        self._panels.edit_module()
 
     def _to_agent(self) -> None:
         """AGENT opens with the request written, not sent: a request costs the user something."""
