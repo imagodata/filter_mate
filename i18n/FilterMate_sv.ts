@@ -22978,6 +22978,31 @@ Den kommer från {1}, kontrolleras mot sin SHA-256 och hamnar i din QGIS-profil.
         <source>{panel} (dock)</source>
         <translation>{panel} (docka)</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1184"/>
+        <source>Widen the window to move the tiles: it shows fewer than twelve columns</source>
+        <translation>Gör fönstret bredare för att flytta rutorna: det visar färre än tolv kolumner</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1185"/>
+        <source>Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it</source>
+        <translation>Dra en ruta för att flytta den, dess kanter för att ändra storlek; Alt+piltangenter flyttar, Alt+Skift+piltangenter ändrar storlek</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="752"/>
+        <source>Reset</source>
+        <translation>Återställ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="785"/>
+        <source>Done</source>
+        <translation>Klar</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_banner.py" line="160"/>
+        <source>Edit the page</source>
+        <translation>Redigera sidan</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

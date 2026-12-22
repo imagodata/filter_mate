@@ -22978,6 +22978,31 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>{panel} (dock)</source>
         <translation>{panel}(도크)</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1184"/>
+        <source>Widen the window to move the tiles: it shows fewer than twelve columns</source>
+        <translation>타일을 이동하려면 창을 넓히세요. 표시된 열이 12개 미만입니다</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1185"/>
+        <source>Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it</source>
+        <translation>타일을 끌어 이동하고 가장자리를 끌어 크기를 조정합니다. Alt+화살표로 이동, Alt+Shift+화살표로 크기 조정</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="752"/>
+        <source>Reset</source>
+        <translation>초기화</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="785"/>
+        <source>Done</source>
+        <translation>완료</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_banner.py" line="160"/>
+        <source>Edit the page</source>
+        <translation>페이지 편집</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

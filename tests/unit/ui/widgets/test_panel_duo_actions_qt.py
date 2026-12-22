@@ -5,7 +5,7 @@ import types
 import pytest
 
 from . import test_module_tab_qt as support
-from .test_module_tab_qt import _APP, PKG, model
+from .test_module_tab_qt import _APP, PKG, kinds, model
 
 real_qt, host, passes = support.real_qt, support.host, support.passes
 pytestmark = pytest.mark.unit
@@ -355,6 +355,34 @@ def test_a_panel_deleted_takes_its_block_in_the_panels_window_along(duo, monkeyp
     session.restoring = True
     duo.ctrl.save(before)
     assert forgotten == []  # brought back: what was set for it stays
+
+
+def test_a_widget_gone_to_another_panel_keeps_its_tile_a_widget_made_takes_none(duo, monkeypatch):
+    """Lot 6d: the tile of a widget on the page of the panels window follows it to its new panel (a new id there);
+    a widget made in a panel that was there already, under the id of one deleted, does not inherit its tile."""
+    forgotten, followed, told = [], [], []
+    duo.ctrl._dock._fm_panels = types.SimpleNamespace(
+        forget_panels=lambda keys, rows=(): (forgotten.append((list(keys), list(rows))), told.append("forget")),
+        follow_rows=lambda moved: (followed.append(dict(moved)), told.append("follow")))
+    monkeypatch.setattr(duo.ctrl, "_sync", lambda modules: None)
+    before = duo.ctrl.modules()
+    source = next(module for module in before if module["id"] == "m1")["rows"][0]
+    count = kinds.get("stat").make(dict(id="m1.w9", kind="stat", layer_id=source["layer_id"],
+                                        layer_name=source.get("layer_name", ""), title="Count", field=""))
+    duo.ctrl.save(model.with_row(before, "m1", count))
+    assert followed == [] and forgotten == [([], ["m1.w9"])]  # made: what was set under its id is not its own
+    forgotten.clear()
+    duo.ctrl.save(model.moved_row(duo.ctrl.modules(), "m1.w9", "m2", 0))
+    (moved,) = followed
+    assert list(moved) == ["m1.w9"] and moved["m1.w9"].startswith("m2.w")
+    # what a widget deleted left under the id it takes there is forgotten first, then its own follows it
+    assert forgotten == [([], [moved["m1.w9"]])] and told[-2:] == ["forget", "follow"]
+    followed.clear()
+    forgotten.clear()
+    session = types.SimpleNamespace(panels_came=lambda ids: None, forget_later=lambda ids: True, restoring=True)
+    monkeypatch.setattr(duo.ctrl._dock, "_fm_layout_editor", session, raising=False)
+    duo.ctrl.save(model.moved_row(duo.ctrl.modules(), moved["m1.w9"], "m1", 0))  # Undo of a session
+    assert followed and list(followed[0].values())[0].startswith("m1.w") and forgotten == []
 
 
 # --- what the band says -------------------------------------------------------------------------------------------

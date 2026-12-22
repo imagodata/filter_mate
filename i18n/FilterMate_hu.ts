@@ -22978,6 +22978,31 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
         <source>{panel} (dock)</source>
         <translation>{panel} (dokk)</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1184"/>
+        <source>Widen the window to move the tiles: it shows fewer than twelve columns</source>
+        <translation>Szélesítse ki az ablakot a csempék áthelyezéséhez: tizenkettőnél kevesebb oszlopot mutat</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1185"/>
+        <source>Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it</source>
+        <translation>Húzza a csempét az áthelyezéshez, a széleit az átméretezéshez; az Alt+nyilak áthelyezik, az Alt+Shift+nyilak átméretezik</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="752"/>
+        <source>Reset</source>
+        <translation>Visszaállítás</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="785"/>
+        <source>Done</source>
+        <translation>Kész</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_banner.py" line="160"/>
+        <source>Edit the page</source>
+        <translation>Oldal szerkesztése</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

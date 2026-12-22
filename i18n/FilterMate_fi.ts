@@ -22978,6 +22978,31 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <source>{panel} (dock)</source>
         <translation>{panel} (telakka)</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1184"/>
+        <source>Widen the window to move the tiles: it shows fewer than twelve columns</source>
+        <translation>Levennä ikkunaa siirtääksesi ruutuja: siinä näkyy alle kaksitoista saraketta</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1185"/>
+        <source>Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it</source>
+        <translation>Vedä ruutua siirtääksesi sitä, sen reunoja muuttaaksesi kokoa; Alt+nuolet siirtävät, Alt+Vaihto+nuolet muuttavat kokoa</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="752"/>
+        <source>Reset</source>
+        <translation>Palauta</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="785"/>
+        <source>Done</source>
+        <translation>Valmis</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_banner.py" line="160"/>
+        <source>Edit the page</source>
+        <translation>Muokkaa sivua</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

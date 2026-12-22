@@ -22978,6 +22978,31 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
         <source>{panel} (dock)</source>
         <translation>{panel} (dock)</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1184"/>
+        <source>Widen the window to move the tiles: it shows fewer than twelve columns</source>
+        <translation>Mở rộng cửa sổ để di chuyển các ô: cửa sổ hiển thị ít hơn mười hai cột</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1185"/>
+        <source>Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it</source>
+        <translation>Kéo một ô để di chuyển, kéo các cạnh để đổi kích thước; Alt+mũi tên để di chuyển, Alt+Shift+mũi tên để đổi kích thước</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="752"/>
+        <source>Reset</source>
+        <translation>Đặt lại</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="785"/>
+        <source>Done</source>
+        <translation>Xong</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_banner.py" line="160"/>
+        <source>Edit the page</source>
+        <translation>Chỉnh sửa trang</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

@@ -737,6 +737,32 @@ def moved_row(modules, row_id: str, target_id: str, position: int) -> List[Dict[
     return with_row(without_row(modules, row_id), target_id, row, position)
 
 
+def renamed_rows(before, after) -> Dict[str, str]:
+    """The widgets that went to another panel between two states of the panels, ``{id before: id after}``: a row
+    that is no longer under its id, and the same row, all but its id, under an id that was not there (``moved_row``
+    gives it one of its new panel). What the user set for the widget out of the panels follows it by this: its tile
+    on the page of the panels window. Rows that are the same but for their ids are not told apart: none of them is
+    followed."""
+    def rows_of(modules) -> Dict[str, Dict[str, Any]]:
+        found = {}
+        for module in modules if isinstance(modules, (list, tuple)) else ():
+            rows = module.get("rows") if isinstance(module, dict) else None
+            for row in rows if isinstance(rows, (list, tuple)) else ():
+                if isinstance(row, dict) and isinstance(row.get("id"), str):
+                    found[row["id"]] = {name: value for name, value in row.items() if name != "id"}
+        return found
+
+    old, new = rows_of(before), rows_of(after)
+    gone = {row_id: row for row_id, row in old.items() if row_id not in new}
+    came = {row_id: row for row_id, row in new.items() if row_id not in old}
+    out = {}
+    for row_id, row in gone.items():
+        same = [name for name, other in came.items() if other == row]
+        if len(same) == 1 and sum(1 for other in gone.values() if other == row) == 1:
+            out[row_id] = same[0]
+    return out
+
+
 def section_key(module_id: str) -> str:
     return "module_" + _module_id(module_id)
 

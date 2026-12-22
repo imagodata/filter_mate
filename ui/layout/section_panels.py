@@ -1264,6 +1264,10 @@ class SectionPanels:
             state["zones"] = self._known_adjustments(state["zones"])
             if not state["zones"]:
                 del state["zones"]
+        if "grid" in state:
+            state["grid"] = self._known_tiles(state["grid"])
+            if not state["grid"]:
+                del state["grid"]
         state["members"] = members
         known = self._window_widths
         state["sizes"] = column_sizes(members, list(known), list(known.values())) if members else []
@@ -1584,6 +1588,7 @@ class SectionPanels:
                 window.set_adjustments(forgotten(window.adjustments, keys, rows), by_user=True)  # the memory follows
                 if gone & set(window.grid_items):
                     window.set_grid(tiles_left(written(window.grid_items)), by_user=True)
+                self._page_changed(window)
             except RuntimeError:  # the window gone with the main window of QGIS, before the plugin unloads
                 pass
             return
@@ -1595,6 +1600,78 @@ class SectionPanels:
             self._window_memory["grid"] = clean_grid(tiles_left(self._window_memory["grid"]))
             if not self._window_memory["grid"]:
                 del self._window_memory["grid"]
+
+    def follow_rows(self, moved: Dict[str, str]) -> None:
+        """Widgets gone to another panel (``{id before: id now}``, model.renamed_rows): each keeps its tile on the page
+        of the window under its new id, and what the zones kept of it; what was kept under that id before (a widget
+        deleted) is not inherited."""
+        from ...core.modules.panels_window import followed as zones_followed
+        from ...core.modules.window_grid import clean as clean_grid, read as read_grid, renamed, written
+
+        def followed(items: Dict[str, Any]) -> Dict[str, Any]:
+            kept = {name: cell for name, cell in items.items() if name not in moved.values()}
+            for old, new in moved.items():
+                kept = renamed(kept, old, new)
+            return kept
+
+        if not moved:
+            return
+        window = self._panels_window
+        if window is not None:
+            try:
+                zones = zones_followed(window.adjustments, moved)
+                if zones != window.adjustments:
+                    window.set_adjustments(zones, by_user=True)
+                items = followed(window.grid_items)
+                if items != window.grid_items:
+                    window.set_grid(written(items), by_user=True)  # the memory follows
+                self._page_changed(window)
+            except RuntimeError:  # the window gone with the main window of QGIS, before the plugin unloads
+                pass
+            return
+        if self._window_memory.get("zones"):
+            self._window_memory["zones"] = zones_followed(self._window_memory["zones"], moved)
+        if self._window_memory.get("grid"):
+            self._window_memory["grid"] = clean_grid(written(followed(read_grid(self._window_memory["grid"]))))
+            if not self._window_memory["grid"]:
+                del self._window_memory["grid"]
+
+    @staticmethod
+    def _page_changed(window: Any) -> None:
+        """The page of ``window`` changed by something else than its edit: the steps of its edit before are
+        forgotten (PanelsBoard.page_changed)."""
+        changed = getattr(getattr(window, "board", None), "page_changed", None)
+        if callable(changed):
+            changed()
+
+    def _known_tiles(self, value: Any) -> Dict[str, Any]:
+        """The tiles of the page (``grid``) of the widgets and the panels the project still has, and of the map: a tile
+        left by a widget deleted is not kept with the project."""
+        from ...core.modules.panels_window import MAP
+        from ...core.modules.window_grid import clean as clean_grid, head_of, read as read_grid, written
+        modules = getattr(self._dock, "_fm_modules", None)
+        tabs = getattr(modules, "_tabs", None)
+        if not isinstance(tabs, dict) or not tabs:  # its panels not read yet: nothing is known gone
+            return clean_grid(value)
+        known = {MAP} | {row_id for tab in tabs.values() for row_id in getattr(tab, "_rows", {})}
+        known |= {head_of("module_" + module_id) for module_id in tabs}
+        return written({name: cell for name, cell in read_grid(value).items() if name in known})
+
+    def page_step(self, command: str) -> bool:
+        """Ctrl+Z (``undo``) or Ctrl+Y (``redo``) with the keyboard in the panels window while its page is edited: a
+        step of the page, not of a filter. False elsewhere: the keys do what they do."""
+        from qgis.PyQt.QtWidgets import QApplication
+        window = self._panels_window
+        try:
+            if window is None or not window.board.editing:
+                return False
+            focus = QApplication.focusWidget()
+            if not (QApplication.activeWindow() is window or (focus is not None and window.isAncestorOf(focus))):
+                return False
+            (window.board.page_undo if command == "undo" else window.board.page_redo)()
+            return True
+        except RuntimeError:
+            return False
 
     def _attach_window_closed(self) -> None:
         window, main = self._panels_window, self._main_window()
