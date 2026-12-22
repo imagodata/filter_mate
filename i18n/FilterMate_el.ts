@@ -22689,6 +22689,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Ο πίνακάς του επεξεργάζεται στο dock: Τέλος, Αναίρεση και Απόρριψη βρίσκονται εκεί.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="368"/>
+        <source>Add a widget on {field}</source>
+        <translation>Προσθήκη στοιχείου για το {field}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="149"/>
+        <source>{count} of {total}</source>
+        <translation>{count} από {total}</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
         <translation>Πίνακας ελέγχου</translation>

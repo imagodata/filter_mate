@@ -22689,6 +22689,16 @@ Pochodzi z {1}, jest sprawdzany przez SHA-256 i trafia do twojego profilu QGIS. 
         <translation>Jego panel jest edytowany w doku: Gotowe, Cofnij i Odrzuć są tam.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="368"/>
+        <source>Add a widget on {field}</source>
+        <translation>Dodaj widżet dla {field}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="149"/>
+        <source>{count} of {total}</source>
+        <translation>{count} z {total}</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
         <translation>Pulpit</translation>

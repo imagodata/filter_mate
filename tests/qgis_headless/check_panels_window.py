@@ -1892,10 +1892,27 @@ def relations_checks(scope):
               (mixed, row_id(mixed, "Bars")), (mixed, row_id(mixed, "Old ones"))}
     check("a row for each of their widgets", wanted <= set(drawn.node_buttons), sorted(drawn.node_buttons))
     card = drawn.cards.get(layer.id())
+    # What it shows, out of what its file holds without the filter of the panels (« 12 of 48 »): both read here
+    whole = layer.clone()
+    whole.setSubsetString("")
+    shown, total = (number_text(sum(1 for _feature in one.getFeatures())) for one in (layer, whole))
+    figure = QCoreApplication.translate("SectionPanels", "{count} of {total}").format(count=shown, total=total) \
+        if subset else shown
     check("the layer they read is one card, with its features and the fields read", card is not None
           and list(drawn.cards) == [layer.id()] and card.name.text() == layer.name()
-          and card.figure.text() == number_text(layer.featureCount()) and {"type", "old"} <= set(card.fields),
-          (list(drawn.cards), card and (card.figure.text(), sorted(card.fields))))
+          and card.figure.text() == figure and {"type", "old"} <= set(card.fields),
+          (list(drawn.cards), figure, card and (card.figure.text(), sorted(card.fields))))
+    # Edited from the map (Relations A2): the « ⋯ » of each panel and its menu, the « + » of each field it reads
+    menu = page.panel_menu(filters)
+    entries = menu and [action.objectName() or action.menu().objectName() for action in menu.actions()]
+    check("each panel has its « ⋯ », whose menu renames it, opens it with another and adds a widget to it",
+          sorted(drawn.band_more) == sorted(drawn.band_labels) and entries is not None
+          and {"action_relations_panel_rename", "menu_relations_panel_mates", "action_relations_panel_add_widget"}
+          <= set(entries), (sorted(drawn.band_more), entries))
+    if menu is not None:
+        menu.deleteLater()
+    check("each field read has its « + »: a widget on it", card is not None and sorted(card.adds) == sorted(
+        card.fields), card and (sorted(card.adds), sorted(card.fields)))
     check("one layer: no link", not drawn.pills and not drawn.plan.bonds)
     check("the padding of the frames of the dock does not reach the map", page.geometry() == holder.pages.rect()
           and page.area.contentsRect() == page.area.rect() and card.contentsRect().adjusted(-1, -1, 1, 1) == card.rect()

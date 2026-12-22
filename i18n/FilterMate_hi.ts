@@ -22689,6 +22689,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>इसका पैनल डॉक में संपादित हो रहा है: पूर्ण, पूर्ववत करें और त्यागें वहीं हैं।</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="368"/>
+        <source>Add a widget on {field}</source>
+        <translation>{field} पर एक विजेट जोड़ें</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="149"/>
+        <source>{count} of {total}</source>
+        <translation>{total} में से {count}</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
         <translation>Dashboard</translation>

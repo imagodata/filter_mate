@@ -22689,6 +22689,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>このパネルはドックで編集中です：完了・元に戻す・破棄はそちらにあります。</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="368"/>
+        <source>Add a widget on {field}</source>
+        <translation>{field} にウィジェットを追加</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="149"/>
+        <source>{count} of {total}</source>
+        <translation>{total} 件中 {count} 件</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
         <translation>Dashboard</translation>

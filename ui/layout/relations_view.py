@@ -10,10 +10,13 @@ it, nothing declares it) is dotted, its key a button « field ? ».
 
 It draws and says. It changes a guessed link whose key the user clicks: once its values, read again, still tell it, it
 becomes a relation of the project, which a second click takes back while the window is open, in that project. And, in
-the panels window, the widgets (palier A of lot 6): the "⋯" of a widget, a right click on it, offer « Edit widget »,
-« Move to ▸ » and « Remove widget », a double click edits it, by the commands of the panels and in their layout
-sessions (``RelationsPage.edit``, ``move``, ``remove``). ``core/modules/relations_map.py`` says what there is to draw
-and where; ``source`` gives the panels and the layers of the project.
+the panels window, the widgets and the panels (palier A of lot 6): the "⋯" of a widget, a right click on it, offer
+« Edit widget », « Move to ▸ » and « Remove widget », a double click edits it (``RelationsPage.edit``, ``move``,
+``remove``); the "⋯" of a panel, a right click on its name, offer « Rename… », « Opens with ▸ », « Split into
+panels… » and « Add widget » (``panel_menu``); the « + » of a field makes a widget on it (``add_on_field``), by the
+commands of the panels and in their layout sessions. A layer says what its filter keeps of its features, « 12 of 48 »
+(``figures_of``). ``core/modules/relations_map.py`` says what there is to draw and where; ``source`` gives the panels
+and the layers of the project.
 """
 from __future__ import annotations
 
@@ -90,7 +93,6 @@ def read_project(dock: Any) -> Optional[Tuple[Map, Dict[str, str], Dict[str, str
 
     from ...adapters.modules import links, ready_duos, store
     from ...core.modules import model
-    from ..widgets.row_controls import number_text
     project = controller._project
     layers = dict(project.mapLayers())
     names = {key: layer.name() for key, layer in layers.items()}
@@ -131,13 +133,21 @@ def read_project(dock: Any) -> Optional[Tuple[Map, Dict[str, str], Dict[str, str
 
     vectors = [key for key, layer in layers.items() if isinstance(layer, QgsVectorLayer)]
     drawn = relations_map.build(modules, model.duos(modules), names, links_of, vectors, guessed_of)
-    figures = {}
-    for card in drawn.cards:
-        count = layers[card.layer].featureCount() if card.layer in vectors else -1
-        if count >= 0:
-            figures[card.layer] = number_text(count)
+    criteria = getattr(getattr(controller, "_view", None), "criteria", None)  # what counts for the band of the dock
+    figures = figures_of(criteria, [layers[card.layer] for card in drawn.cards if card.layer in vectors])
     # The names of the layers drawn only: another layer of the project renamed draws nothing again
     return drawn, {card.layer: card.name for card in drawn.cards}, figures
+
+
+def figures_of(criteria: Any, layers: List[Any]) -> Dict[str, str]:
+    """``{layer id: what its card says of its features}``: « 12 of 48 », those its filter keeps of those it has, when
+    both are known; else those it shows. Nothing for a layer whose features are not known, a web service above all,
+    which is never asked, nor without ``criteria``, which counts them as the band of the dock does
+    (ui/controllers/panel_criteria.py ``counted``)."""
+    if criteria is None:
+        return {}
+    return {said.layer_id: _tr("{count} of {total}").format(count=said.count, total=said.total) if said.total
+            else said.count for said in criteria.counted(layers)}
 
 
 def _colours(widget: QWidget) -> Dict[str, str]:
@@ -300,11 +310,14 @@ class _Row(QPushButton):
 
 
 class _Card(QFrame):
-    """A layer: its name over its features, then the fields read."""
+    """A layer: its name over its features, then the fields read. A field that takes a widget (``addable``) has a
+    « + » at its right, that asks for one."""
 
     NAME_MOST = 130  # a field keeps its name whole up to this width; what reads it has the rest
+    add_asked = pyqtSignal(str, object)  # the « + » of a field: its name, where on the screen
 
-    def __init__(self, card: Any, figure: str, parent: QWidget) -> None:
+    def __init__(self, card: Any, figure: str, parent: QWidget,
+                 addable: Optional[Callable[[str], bool]] = None) -> None:
         super().__init__(parent)
         self.layer = card.layer
         self.setObjectName("frame_relations_layer_" + _name(card.layer))
@@ -325,6 +338,7 @@ class _Card(QFrame):
         column.addWidget(head)
         self.fields: Dict[str, _Cut] = {}
         self.said: Dict[str, _Cut] = {}
+        self.adds: Dict[str, QToolButton] = {}
         for field in card.fields:
             line = QFrame(self)
             line.setObjectName("frame_relations_field")
@@ -344,6 +358,21 @@ class _Card(QFrame):
             said.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             row.addWidget(name)
             row.addWidget(said, 1)
+            # Not on the key of a link: a list of its ids, read from the whole table, says nothing
+            if addable is not None and not field.key and addable(field.name):
+                plus = QToolButton(line)
+                plus.setObjectName("toolButton_relations_field_add")
+                plus.setText("+")
+                plus.setAutoRaise(True)
+                plus.setCursor(Qt.CursorShape.PointingHandCursor)
+                plus.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+                tip = _tr("Add a widget on {field}").format(field=field.name)
+                plus.setToolTip(tip)
+                plus.setAccessibleName(tip)
+                plus.clicked.connect(lambda _checked=False, named=field.name, plus=plus: self.add_asked.emit(
+                    named, plus.mapToGlobal(QPoint(0, plus.height()))))
+                row.addWidget(plus)
+                self.adds[field.name] = plus
             column.addWidget(line)
             self.fields[field.name] = name
             self.said[field.name] = said
@@ -358,12 +387,16 @@ class RelationsMap(QWidget):
     take_back_asked = pyqtSignal(object)  # the key of a link of ``added`` clicked: the link, to take back
     edit_asked = pyqtSignal(object)  # a widget double clicked: (its panel, its id)
     menu_asked = pyqtSignal(object, object)  # the "⋯" of a widget, a right click on it: (its panel, its id), where
+    panel_menu_asked = pyqtSignal(object, object)  # the "⋯" of a panel, a right click on its name: its id, where
+    field_add_asked = pyqtSignal(object, object)  # the « + » of a field: (its layer, its name), where
 
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.setObjectName("widget_relations_map")
         self.setMinimumWidth(LEAST_WIDTH)
         self.editable = False  # its widgets have a menu and are edited from here: ``RelationsPage.edit_with``
+        # (layer, field) -> whether the field takes a widget, its « + »: ``RelationsPage.edit_with``
+        self.addable: Optional[Callable[[str, str], bool]] = None
         self.drawn: Map = relations_map.build([], {}, {}, lambda layers: [])
         self.plan: Plan = relations_map.place(self.drawn, LEAST_WIDTH)
         self.names: Dict[str, str] = {}
@@ -378,6 +411,7 @@ class RelationsMap(QWidget):
         self._carried: Set[Any] = set()  # the links the choice of the widget clicked goes through
         self._labels: Dict[Any, int] = {}  # link -> the width of its label
         self.band_labels: Dict[str, QLabel] = {}
+        self.band_more: Dict[str, QToolButton] = {}  # the "⋯" of each panel, when the map edits it
         self.node_buttons: Dict[Tuple[str, str], _Row] = {}
         self.cards: Dict[str, _Card] = {}
         self.pills: List[QWidget] = []  # one for each link drawn: ``plan.bonds``; a button for one guessed
@@ -397,13 +431,16 @@ class RelationsMap(QWidget):
             self._focus = None  # gone, or another widget under its name: that of another project
         self.drawn, self.names, self._figures, self._kept = drawn, dict(names), dict(figures), frozenset(self.added)
         held = next((key for key, button in self.node_buttons.items() if button.hasFocus()), None)
+        held_band = next((panel for panel, label in self.band_labels.items() if label.hasFocus()), None)
         # A key clicked with the keyboard: the one of the same link has it again, guessed or added
         held_link = next((bond.link for pill, bond in zip(self.pills, self.plan.bonds) if pill.hasFocus()), None)
-        for child in (*self.band_labels.values(), *self.node_buttons.values(), *self.cards.values(), *self.pills):
+        for child in (*self.band_labels.values(), *self.band_more.values(), *self.node_buttons.values(),
+                      *self.cards.values(), *self.pills):
             child.hide()
             child.setParent(None)
             child.deleteLater()
-        self.band_labels, self.node_buttons, self.cards, self.pills, self._labels = {}, {}, {}, [], {}
+        self.band_labels, self.band_more, self.node_buttons, self.cards = {}, {}, {}, {}
+        self.pills, self._labels = [], {}
         for band in drawn.bands():
             words = _tr("{panel}, bottom") if band.side == BOTTOM else _tr("{panel}, top")
             label = _Cut(words.format(panel=band.title), "label_relations_band_" + _name(band.panel), self)
@@ -411,6 +448,8 @@ class RelationsMap(QWidget):
             label.setToolTip(label.text())
             label.show()
             self.band_labels[band.panel] = label
+            if self.editable:
+                self.band_more[band.panel] = self._panel_menu_on(label, band.panel)
             for node in band.nodes:
                 button = _Row(node, names.get(node.layer, node.layer), self, self.editable)
                 key = (node.panel, node.row)
@@ -420,7 +459,11 @@ class RelationsMap(QWidget):
                 button.show()
                 self.node_buttons[node.panel, node.row] = button
         for card in drawn.cards:
-            frame = _Card(card, figures.get(card.layer, ""), self)
+            addable = self.addable
+            frame = _Card(card, figures.get(card.layer, ""), self, None if addable is None else (
+                lambda field, layer=card.layer: addable(layer, field)))
+            frame.add_asked.connect(
+                lambda field, place, layer=card.layer: self.field_add_asked.emit((layer, field), place))
             frame.show()
             self.cards[card.layer] = frame
         for bond in relations_map.place(drawn, self.width()).bonds:
@@ -435,10 +478,32 @@ class RelationsMap(QWidget):
         self._say_focus()
         if held in self.node_buttons:  # the keyboard stays on the widget it was on
             self.node_buttons[held].setFocus(Qt.FocusReason.OtherFocusReason)
+        if held_band in self.band_labels:  # or on the name of the panel it was on: renamed, say
+            self.band_labels[held_band].setFocus(Qt.FocusReason.OtherFocusReason)
         for pill, bond in zip(self.pills, self.plan.bonds):
             if held_link is not None and bond.link == held_link and isinstance(pill, QPushButton):
                 pill.setFocus(Qt.FocusReason.OtherFocusReason)
         self.focus_changed.emit()
+
+    def _panel_menu_on(self, label: QLabel, panel: str) -> QToolButton:
+        """The menu of the panel ``panel`` on its name ``label``: a right click on it, the key of the menu once Tab gave
+        it the keyboard; and its "⋯" at its right, which this returns."""
+        label.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        label.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        label.customContextMenuRequested.connect(
+            lambda point: self.panel_menu_asked.emit(panel, label.mapToGlobal(point)))
+        more = QToolButton(self)
+        more.setObjectName("toolButton_relations_panel_more")
+        more.setText("⋯")
+        more.setAutoRaise(True)
+        more.setCursor(Qt.CursorShape.PointingHandCursor)
+        more.setFocusPolicy(Qt.FocusPolicy.NoFocus)  # the keyboard opens the menu from the name: its menu key
+        more.setToolTip(_tr("More"))
+        more.setAccessibleName(_tr("More"))
+        more.clicked.connect(lambda _checked=False: self.panel_menu_asked.emit(
+            panel, more.mapToGlobal(QPoint(0, more.height()))))
+        more.show()
+        return more
 
     def _pill(self, bond: Any, names: Dict[str, str]) -> Tuple[QWidget, int]:
         """(the key of a link, on its line; the width it asks): a label, but for a link only guessed, a button that adds
@@ -523,7 +588,11 @@ class RelationsMap(QWidget):
         self.plan = plan = relations_map.place(self.drawn, self.width(), self._labels.get)
         self.setMinimumHeight(plan.size[1])
         for panel, (x, y, wide, _tall) in plan.bands.items():
-            self.band_labels[panel].setGeometry(x + PAD + 3, y + 3, wide - 2 * PAD - 6, HEAD - 6)
+            more = self.band_more.get(panel)
+            room = HEAD - 6 if more is not None else 0  # its "⋯", square, at the right of its name
+            self.band_labels[panel].setGeometry(x + PAD + 3, y + 3, wide - 2 * PAD - 6 - room, HEAD - 6)
+            if more is not None:
+                more.setGeometry(x + wide - PAD - 3 - room, y + 3, room, HEAD - 6)
         for key, rect in plan.nodes.items():
             self.node_buttons[key].setGeometry(*rect)
         for layer, rect in plan.cards.items():
@@ -653,6 +722,9 @@ class RelationsPage(QWidget):
         # Once the double click is over: the session it opens, the map drawn again
         self.map.edit_asked.connect(self.edit, Qt.ConnectionType.QueuedConnection)
         self.map.menu_asked.connect(self._popup)
+        self.map.panel_menu_asked.connect(self._panel_popup)
+        # Once the click is over: the map drawn again replaces the « + » that was clicked
+        self.map.field_add_asked.connect(self._field_asked, Qt.ConnectionType.QueuedConnection)
         self._poll = QTimer(self)
         self._poll.setInterval(POLL_MS)
         self._poll.timeout.connect(self.refresh)
@@ -683,6 +755,7 @@ class RelationsPage(QWidget):
             QFrame[fm_relations="layer"] QLabel#label_relations_field_said {{ color: {fm_text_muted}; }}
             QLabel[fm_relations="band"] {{ background: transparent; border: none; color: {fm_text};
                 font-weight: 600; }}
+            QLabel[fm_relations="band"]:focus {{ color: {fm_accent}; }}
             QLabel[fm_relations="key"] {{ background: {fm_field}; color: {fm_text};
                 border: 1px solid {fm_field_hover}; border-radius: 12px; }}
             QPushButton[fm_relations="guess"], QPushButton[fm_relations="added"] {{ background: {fm_field};
@@ -704,9 +777,14 @@ class RelationsPage(QWidget):
             QLabel#label_relations_widget_name {{ background: transparent; border: none; color: {fm_text};
                 font-weight: 600; }}
             QLabel#label_relations_widget_what {{ background: transparent; border: none; color: {fm_text_muted}; }}
-            QToolButton#toolButton_relations_widget_more {{ background: transparent; border: none; color: {fm_text};
-                padding: 0px 2px; }}
-            QToolButton#toolButton_relations_widget_more:hover {{ background: {fm_field_hover}; border-radius: 4px; }}
+            QToolButton#toolButton_relations_widget_more, QToolButton#toolButton_relations_panel_more {{
+                background: transparent; border: none; color: {fm_text}; padding: 0px 2px; }}
+            QToolButton#toolButton_relations_widget_more:hover, QToolButton#toolButton_relations_panel_more:hover {{
+                background: {fm_field_hover}; border-radius: 4px; }}
+            QToolButton#toolButton_relations_field_add {{ background: transparent; border: none;
+                color: {fm_text_muted}; padding: 0px 2px; }}
+            QToolButton#toolButton_relations_field_add:hover, QToolButton#toolButton_relations_field_add:focus {{
+                background: {fm_field_hover}; border-radius: 4px; color: {fm_text}; }}
             QFrame[fm_relations="told"] {{ background: {fm_strip_vector_bg};
                 border: 1px solid {fm_strip_vector_border}; border-radius: 6px; }}
             QLabel#label_relations_told_title {{ background: transparent; border: none; color: {fm_text};
@@ -797,10 +875,12 @@ class RelationsPage(QWidget):
 
     def edit_with(self, window: Any) -> None:
         """Its widgets edited by the panels of ``window`` (ui/layout/panels_window.py): the "⋯" of each one and a right
-        click on it offer « Edit widget », « Move to ▸ » and « Remove widget »; a double click edits it. Before the map
-        is drawn: its rows are made with their "⋯"."""
+        click on it offer « Edit widget », « Move to ▸ » and « Remove widget »; a double click edits it. Its panels too,
+        by their "⋯" and a right click on their names (``panel_menu``), and a field of a layer takes a widget by its
+        « + » (``add_on_field``). Before the map is drawn: its rows are made with their "⋯"."""
         self.panels = window
         self.map.editable = True
+        self.map.addable = lambda layer, field: self._field_layer(layer, field) is not None
         # Undo, Redo and Discard of the session in the banner: the map drawn again at once, not at the next turn of
         # its timer (after the board, connected first, put the widgets back)
         for button in getattr(window, "edit_actions", {}).values():
@@ -1029,6 +1109,228 @@ class RelationsPage(QWidget):
         self.refresh()
         if not inside and not self._still(key):  # removed: refused, its panel said why in the dock
             self._say_in_dock(title)
+
+    # --- its panels, and a widget on a field (lot 6, Relations, palier A) ---------------------------------------------
+
+    def _panel_title(self, panel: str) -> str:
+        return next((band.title for band in self.map.drawn.bands() if band.panel == panel), "")
+
+    def panel_menu(self, panel: str) -> Optional[QMenu]:
+        """The menu of the panel ``panel``, on its name on the map: « Rename… », « Opens with ▸ » the panels it can open
+        with (``ModulesController.fill_mates``: greyed while it cannot), « Split into panels… » when a split is proposed
+        for it, « Add widget » (``rename``, ``split``, ``add_widget``); the words of the menu of its chip and of the bar
+        of its session. None when the map edits nothing."""
+        controller, tab, _editor = self._reached(panel)
+        if tab is None:
+            return None
+        from ..controllers.modules_controller import menu_label
+        menu = QMenu(self)
+        menu.setObjectName("menu_relations_panel")
+        rename = menu.addAction(menu_label("rename"))
+        rename.setObjectName("action_relations_panel_rename")
+        rename.triggered.connect(lambda _checked=False: self.rename(panel))
+        mates = menu.addMenu(QCoreApplication.translate("Modules", "Opens with"))
+        mates.setObjectName("menu_relations_panel_mates")
+        controller.fill_mates(mates, panel)
+        # Once its entry has done what it does: the map drawn again, with the duo it made or undid
+        mates.triggered.connect(lambda _action: QTimer.singleShot(0, self.refresh))
+        mates.setEnabled(any(action.isEnabled() for action in mates.actions() if not action.isSeparator()))
+        if controller.split_proposal(panel) is not None:  # a panel of many widgets
+            split = menu.addAction(menu_label("split"))
+            split.setObjectName("action_relations_panel_split")
+            split.triggered.connect(lambda _checked=False: self.split(panel))
+        add = menu.addAction(QCoreApplication.translate("Modules", "Add widget"))
+        add.setObjectName("action_relations_panel_add_widget")
+        add.triggered.connect(lambda _checked=False: self.add_widget(panel))
+        return menu
+
+    def _panel_popup(self, panel: str, place: Any) -> None:
+        menu = self.panel_menu(panel)
+        if menu is None:
+            return
+        menu.aboutToHide.connect(menu.deleteLater)
+        from ..widgets.bubble_menu import CURSOR, bubble
+        bubble(menu, CURSOR)
+        menu.popup(place)
+
+    def _asked(self, panel: str, command: str, then: Optional[Callable[[], None]] = None) -> None:
+        """``command`` of the menu of the panel ``panel`` (« rename », « split »), as its chip runs it
+        (ModulesController.menu_command): its question under the pointer, the name to type or the split to confirm;
+        the map read again once it is answered, or put away, then ``then``."""
+        controller, tab, _editor = self._reached(panel)
+        if tab is None:
+            return
+        before = list(controller._menus)
+        controller.menu_command(panel, command)
+
+        def answered() -> None:
+            self.refresh()
+            if then is not None:
+                then()
+        for menu in controller._menus:
+            if menu not in before:  # closed after what it asked is done: the map read again at the next turn of events
+                menu.aboutToHide.connect(lambda: QTimer.singleShot(0, answered))
+
+    def rename(self, panel: str) -> None:
+        """« Rename… »: the name of the panel ``panel`` typed in the little form of the menu of its chip, under the
+        pointer; out of any session, as from that menu."""
+        self._asked(panel, "rename")
+
+    def split(self, panel: str) -> None:
+        """« Split into panels… »: the split proposed for the panel ``panel``, asked first, as from the menu of its
+        chip; made in a session of every panel of the dock (ModulesController.split), which is shown once the split is
+        made when it is hidden: its bar, Undo and Discard are there. Refused or put away, the dock stays as it is."""
+        def shown() -> None:
+            _controller, _tab, editor = self._reached(panel)
+            if editor is not None and editor.editing and editor.editing_host is None:  # the session of every panel
+                self._dock_shown()
+        self._asked(panel, "split", shown)
+
+    def add_widget(self, panel: str) -> None:
+        """« Add widget » of the panel ``panel``: the form of a new widget in the drawer at the right of the map for a
+        panel of the panels window, in the session of its page, as the « + » of the head of a panel; in a new row of the
+        panel in the dock for another one, in the session of that panel there, which the words under the map say."""
+        controller, tab, _editor = self._reached(panel)
+        if tab is None:
+            return
+        try:
+            if self.in_window(panel, ""):
+                if self._page_session():
+                    controller.edit_widget(panel)
+            else:
+                self._dock_shown()
+                if controller.edit_widget(panel) is not None:
+                    self._say_in_dock(self._panel_title(panel))
+        except ValueError as error:  # a ModuleError: the panel went meanwhile
+            title = self._panel_title(panel)
+            self.refresh()
+            self._say(title, str(error))
+
+    def _field_layer(self, layer: str, field: str) -> Any:
+        """The layer ``layer`` of the project when it has the field ``field``, by its exact name, as the kind it suits
+        and the panels that take it read it (``proposed_kind``, ``_takes``); None for none: not a vector layer (the band
+        of a raster), an expression a widget reads, a layer gone, and a web service, whose values a widget made would
+        read from the server (``rows.create_row`` refuses it)."""
+        controller = getattr(getattr(self.panels, "dock", None), "_fm_modules", None)
+        try:
+            found = controller._project.mapLayer(layer) if controller is not None else None
+            fields = getattr(found, "fields", None)
+            if not callable(fields) or not any(item.name() == field for item in fields()):
+                return None
+            from ...adapters.qgis.source_capability_probe import capability_for_layer
+            capability = capability_for_layer(found)
+            return None if capability is not None and capability.is_remote_service else found
+        except (AttributeError, RuntimeError, TypeError):  # a layer deleted meanwhile
+            return None
+
+    def _kind_on(self, layer: str, field: str) -> Optional[str]:
+        """The kind of widget the field ``field`` of the layer ``layer`` suits (``rows.proposed_kind``); None for no
+        such field (``_field_layer``)."""
+        found = self._field_layer(layer, field)
+        if found is None:
+            return None
+        from ...adapters.modules.rows import proposed_kind
+        try:
+            return proposed_kind(found, field)
+        except (AttributeError, RuntimeError, TypeError):
+            return None
+
+    @staticmethod
+    def _takes(controller: Any, module: Dict[str, Any], layer: str, field: str, kind: str) -> bool:
+        """Whether the panel ``module`` takes a widget of ``kind`` on ``field`` of ``layer``, as the project would
+        (``rows.create_row``, ``model.with_row``): the project is read and written, the panel is not full and does not
+        filter that field already. Asked before a session opens: one opened for a widget refused would stay open."""
+        from ...adapters.modules import store
+        from ...core.modules import kinds, model
+        rows = module.get("rows") or ()
+        if getattr(controller, "_loading", False) or getattr(controller, "_closed", False):
+            return False
+
+        def filters(row: Dict[str, Any]) -> bool:
+            found = kinds.get(row.get("kind"))
+            return found is not None and found.role == kinds.FIELD
+        return store.writable() and len(model.widget_rows(rows)) < model.MAX_ROWS and not (
+            filters(dict(kind=kind)) and any(filters(row) and (row.get("layer_id"), row.get("field")) == (layer, field)
+                                             for row in rows))
+
+    def field_menu(self, layer: str, field: str) -> Optional[QMenu]:
+        """The panels a widget on ``field`` of ``layer`` can go to, for its « + » when no widget in view says which: a
+        panel that cannot take it (full, or that filters that field already) is greyed. None when the map edits
+        nothing, or the layer no longer has that field."""
+        controller = getattr(getattr(self.panels, "dock", None), "_fm_modules", None)
+        kind = self._kind_on(layer, field) if controller is not None else None
+        if kind is None:
+            return None
+        menu = QMenu(self)
+        menu.setObjectName("menu_relations_field_add")
+        for module in controller.modules():
+            target = module["id"]
+            action = menu.addAction(str(module.get("title") or target).replace("&", "&&"))
+            action.setObjectName("action_relations_field_add_" + target)
+            action.setEnabled(controller.tab(target) is not None and self._takes(controller, module, layer, field, kind))
+            action.triggered.connect(lambda _checked=False, to=target: self.add_on_field(layer, field, to))
+        return menu
+
+    def _field_asked(self, key: Tuple[str, str], place: Any) -> None:
+        """The « + » of a field: a widget on it in the panel of the widget in view, when that panel takes it; else the
+        menu of the panels, to choose one (``field_menu``)."""
+        layer, field = key
+        node = self.map.focus()
+        controller = getattr(getattr(self.panels, "dock", None), "_fm_modules", None)
+        if node is not None and controller is not None and controller.tab(node.panel) is not None:
+            module = next((item for item in controller.modules() if item["id"] == node.panel), None)
+            kind = self._kind_on(layer, field)
+            if module is not None and kind is not None and self._takes(controller, module, layer, field, kind):
+                self.add_on_field(layer, field, node.panel)
+                return
+        menu = self.field_menu(layer, field)
+        if menu is None:
+            self.refresh()  # the layer lost the field meanwhile: the map says what is now
+            return
+        menu.aboutToHide.connect(menu.deleteLater)
+        from ..widgets.bubble_menu import CURSOR, bubble
+        bubble(menu, CURSOR)
+        menu.popup(place)
+
+    def add_on_field(self, layer: str, field: str, panel: str) -> None:
+        """A widget on the field ``field`` of the layer ``layer`` in the panel ``panel``, of the kind its field suits (a
+        range for a number, a period for days, a list of values otherwise: ``rows.proposed_kind``, as the form of a
+        widget proposes it), then in view on the map. For a panel of the panels window, a step of the session of its
+        page; for one of the dock, a step of the session of that panel there (opened as by its pencil), which the words
+        under the map say: its Undo and Discard are there. A widget the project refuses (a web service) is said under
+        the map."""
+        controller, tab, editor = self._reached(panel)
+        if tab is None:
+            return
+        kind = self._kind_on(layer, field)
+        module = next((item for item in controller.modules() if item["id"] == panel), None)
+        if kind is None or module is None or not self._takes(controller, module, layer, field, kind):
+            self.refresh()  # a menu open while the panels or the layer changed: the map says what is now
+            return
+        inside = self.in_window(panel, "")
+        # Struck with the keyboard: the keyboard goes on to the widget made
+        keyed = any(plus.hasFocus() for card in self.map.cards.values() for plus in card.adds.values())
+        try:
+            if inside:
+                if not self._page_session():
+                    return
+            else:
+                host = controller._widget_host(panel)
+                self._dock_shown()
+                if editor is not None and not editor.is_editing(host) and not editor.begin_panel(host):
+                    return
+            row = controller.save_widget(panel, dict(kind=kind, layer=layer, field=field))
+        except ValueError as error:  # a WidgetError, a ModuleError: what the project refused says itself
+            self.refresh()
+            self._say(field, str(error))
+            return
+        self.refresh()
+        if self.map.drawn.node(panel, row["id"]) is not None:
+            self.map.click((panel, row["id"]))  # the widget made, in view
+            if keyed:
+                self.map.node_buttons[panel, row["id"]].setFocus(Qt.FocusReason.OtherFocusReason)
+        if not inside:
+            self._say_in_dock(self._panel_title(panel))
 
     def changeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().changeEvent(event)

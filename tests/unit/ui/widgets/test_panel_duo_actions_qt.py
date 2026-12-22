@@ -584,6 +584,87 @@ def test_a_total_that_cannot_be_counted_is_left_out(duo, told, places):
     assert _said(told, KEYS) == "57 places kept" and places.copies == 0, "a database read by OGR is a database"
 
 
+def test_a_layer_of_the_map_of_the_relations_is_counted_as_the_band_counts_it(duo, told, places):
+    """« 12 of 48 » on the card of a layer of the map of the relations (ui/layout/relations_view.py, lot 6): what its
+    filter keeps, whoever wrote it, of what it has, never asked of a service."""
+    assert told.counted([places]) == [("L", "places", "300", "", "", False, False)]  # no filter: what it has
+    places.filter('"type" = 1', 57)
+    assert told.counted([places]) == [("L", "places", "57", "300", "", False, False)]
+    assert places.copies == 0, "counted before its filter: no copy"
+    told._wholes.clear()
+    assert told.counted([places])[0][2:4] == ("57", "300") and places.copies == 1, "its file read without its filter"
+    places.provider = "WFS"
+    assert told.counted([places]) == [], "a service is not asked what it shows"
+
+
+def test_the_map_of_the_relations_forgets_what_was_counted_in_another_project(duo, told, places):
+    assert told.counted([places])[0][2] == "300"
+    places.filter('"type" = 1', 57)
+    assert told.counted([places])[0][2:4] == ("57", "300")
+    places.every = 100
+    duo.ctrl._generation += 1  # what ``reload`` does when a project is read
+    assert told.counted([places])[0][2:4] == ("57", "100")
+
+
+@pytest.fixture
+def served(places, monkeypatch):
+    """« L » a PostgreSQL layer with estimated metadata: its own count is the guess of the planner, what its filter
+    keeps is read on the server (``readings``), each reading taking ``step`` seconds of a clock of its own."""
+    feature_count = importlib.import_module(PKG + ".adapters.qgis.feature_count")
+    clock = types.SimpleNamespace(now=1000.0, step=0.01, readings=0)
+
+    def read(layer, budget=None):
+        clock.readings += 1
+        clock.now += clock.step
+        return layer.shown
+
+    monkeypatch.setattr(feature_count, "_estimated_postgres", lambda layer: layer.providerType() == "postgres")
+    monkeypatch.setattr(feature_count, "exact_feature_count", read)
+    monkeypatch.setattr(importlib.import_module(PKG + ".ui.controllers.panel_criteria"), "_now", lambda: clock.now)
+    places.provider = "postgres"
+    return clock
+
+
+def test_what_the_filter_of_a_table_keeps_is_read_once_then_kept_a_while(served, told, places):
+    """Read on the server, not at each turn of the band or of the map (review of 22/12/2026): ``SHOWN_LIFE`` seconds
+    for its filter, never while it is edited."""
+    assert told.counted([places])[0][2:4] == ("300", "") and served.readings == 0, "no filter: what QGIS says"
+    places.filter('"type" = 1', 57)
+    for _turn in range(5):
+        assert told.counted([places])[0][2:4] == ("57", "300")
+    assert served.readings == 1
+    places.shown = 58  # on the server meanwhile
+    served.now += 29
+    assert told.counted([places])[0][2] == "57" and told._showing(places) == 57 and served.readings == 1, \
+        "the band and the map say the same reading"
+    served.now += 2
+    assert told.counted([places])[0][2] == "58" and served.readings == 2, "read again once its life is over"
+    places.filter('"type" = 2', 75)
+    assert told.counted([places])[0][2] == "75" and served.readings == 3, "another filter: read"
+    places.edited, places.shown = True, 76
+    assert [told.counted([places])[0][2] for _turn in range(2)] == ["76", "76"] and served.readings == 5, \
+        "being edited: read each time, its edits change what it shows"
+
+
+def test_a_reading_past_its_budget_is_kept_for_its_filter_and_one_with_no_number_puts_none_on_the_map(
+        served, told, places, monkeypatch):
+    places.filter('"type" = 1', 57)
+    monkeypatch.setattr(places, "featureCount", lambda: 1 if places.subset else places.every)  # the planner
+    served.step = 1.0  # a filter that keeps few features of a large table: read through it
+    for _turn in range(3):
+        assert told.counted([places])[0][2] == "57", "the number it ended with, not the guess (#130)"
+    served.now += 60
+    assert told._showing(places) == 57 and served.readings == 1, "late: not read again at each turn, nor later"
+    places.filter('"type" = 2', 75)
+    places.shown = None  # past its budget with no number
+    for _turn in range(3):
+        assert told.counted([places]) == [], "not its guess on the map"
+    assert told._showing(places) == 1 and served.readings == 2, "the band says the count of the provider, once read"
+    served.step, places.shown = 0.01, 80
+    places.filter('"type" = 3', 80)
+    assert told.counted([places])[0][2] == "80" and served.readings == 3, "another filter is read"
+
+
 def test_another_project_forgets_what_was_counted(duo, told, places):
     """The same layer id on a file that changed: « 57 of 300 » would be said of 100 places."""
     places.filter('"type" = 1', 57)

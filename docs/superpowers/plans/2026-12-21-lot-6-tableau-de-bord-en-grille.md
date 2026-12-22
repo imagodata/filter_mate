@@ -357,6 +357,80 @@ branches se croisent : fusionner `private/main` avant chaque PR.
   en ▸ » n'est pas dans le menu de Relations ; le reste du palier A (menu d'un panneau, « + » sur un champ, « 12 sur
   48 ») est à faire.
 
+**Précisions faites en codant Relations A2** (palier A, la partie « panneaux et champs » ;
+`ui/layout/relations_view.py`).
+
+- Le « ⋯ » d'un panneau (`RelationsMap.band_more`) est toujours visible, à droite de son nom dans sa bande : le nom a
+  la place, et l'en-tête d'un panneau sur la page montre aussi le sien. Le clic droit sur le nom et la touche menu
+  ouvrent le même menu ; le nom prend le clavier par Tab (en couleur d'accent) et le garde quand la carte se redessine
+  (un renommage). **À confirmer par Simon.**
+- Le menu (`RelationsPage.panel_menu`) reprend les libellés et les chemins existants : « Renommer… », « S’ouvre avec
+  ▸ », « Scinder en panneaux… » (seulement si `split_proposal` en propose une), « Ajouter un widget ». « Duo avec ▸ » du
+  plan est le sous-menu « Opens with » de la barre de session (`ModulesController.fill_mates`), tel quel : « Aucun autre
+  panneau », les panneaux de l'autre pile, ceux de sa propre pile seulement quand les deux sont dans le dock (aucun
+  panneau ne change de pile hors du dock), « Nouveau panneau en bas… » ; tout grisé quand le projet ne s'écrit pas ou
+  qu'une passe tourne. **À confirmer par Simon** (garder « S’ouvre avec » ou dire « Duo avec »). Rôle, Placement, Icône,
+  Dupliquer et Supprimer restent à la puce et à l'en-tête : Relations édite le câblage, pas la présentation.
+- Renommer : la petite saisie du menu de la puce (`menu_command("rename")`), sous le pointeur, hors session, comme
+  depuis la puce. Choisie parce que c'est l'édition de nom qui existe, non modale, avec ses règles (nom vide refusé,
+  `MAX_TITLE`) ; une saisie sur la bande aurait été un second chemin pour la même chose, un `QInputDialog` une fenêtre
+  modale, que le plugin évite. La carte se relit quand la saisie se ferme ; un refus se dit dans le panneau (sa
+  `set_status`), pas sous la carte.
+- « S’ouvre avec ▸ » et « Renommer » ne passent par aucune session, comme depuis la puce ; la carte se relit aussitôt
+  (le duo fait ou défait est dessiné en une bande ; le sous-menu est grisé quand toutes ses entrées le sont).
+  « Scinder » pose d'abord sa question, puis scinde dans une session de tous les panneaux du dock
+  (`ModulesController.split`) ; le dock n'est montré qu'une fois la question fermée et cette session ouverte (refusée
+  ou rangée : le dock reste comme il est) ; pour un panneau de la fenêtre, cette session ramène au tableau de bord,
+  comme depuis sa puce (même suivi que celui de A1).
+- « Ajouter un widget » : pour un panneau de la fenêtre, la session de la page et le formulaire d'un nouveau widget
+  dans le tiroir, comme le « + » d'un en-tête (6e-2), sans quitter Relations ; pour un panneau du dock, sa session là
+  et une nouvelle rangée, et la carte le dit sous elle (« Its panel is edited in the dock… »).
+- La carte dessine, sous chaque couche, les champs que lit un widget et les clés de ses liens (pas tous ses champs).
+  Chacun de ces champs qui est un champ d'une couche vecteur du projet, sous son nom exact (pas une expression qu'un
+  widget lit, pas la bande d'un raster), a un « + » à droite de sa ligne, toujours visible, atteint au clavier ; frappé
+  au clavier, le clavier passe au widget créé. **À confirmer par Simon.** Pas de « + » sur la clé d'un lien (une liste
+  de ses identifiants, lue sur toute la table, ne dit rien), ni sur une couche d'un service web (WFS, ArcGIS… :
+  `capability_for_layer(...).is_remote_service`), dont le widget lirait ses valeurs sur le serveur et que `create_row`
+  refuse ; `project_profile.field_refusal` ne servait pas ici (il juge un champ d'une seule couche pour l'agent).
+  Les autres champs d'une couche ne sont pas montrés : les ajouter grandirait chaque carte, et c'est le glisser du
+  palier B qui en a le plus besoin.
+- Le type vient de la règle du formulaire, sortie de `ModuleEditor._propose_kind` dans `rows.proposed_kind` : une
+  plage pour un nombre, une période pour des jours, une liste de valeurs sinon (la règle propre d'un nuage ou d'un
+  raster). Le widget est créé aussitôt, sans formulaire (`ModulesController.save_widget`), une étape de session
+  qu'Annuler reprend, puis mis en valeur sur la carte. **À confirmer par Simon** (ouvrir plutôt son formulaire,
+  prérempli). Comme l'enregistrement du formulaire, la création lit le minimum et le maximum d'un nombre, ou au plus 51
+  valeurs distinctes, sur le fil principal ; un refus du projet est dit sous la carte.
+- Le panneau : celui du widget en valeur, s'il le prend ; sinon un petit menu de tous les panneaux
+  (`RelationsPage.field_menu`), grisés ceux qui ne le prennent pas : pleins (`MAX_ROWS`), qui filtrent déjà ce champ
+  (un widget qui filtre de la même couche et du même champ, que `create_row` refuserait), quand le projet ne s'écrit
+  pas, ou pendant qu'un projet se lit (`controller._loading`) ou se ferme : refusé avant qu'une session s'ouvre. Le
+  menu aussi quand le panneau du widget en valeur n'a plus d'onglet. Un panneau de la fenêtre : une étape de la session
+  de la page ; un panneau du dock : de sa session là, que la carte dit, comme « Modifier » de A1.
+- « 12 sur 48 » : `PanelCriteria.counted` compte les couches de la carte comme le bandeau du dock compte les siennes,
+  avec son état (la même instance, `controller._view.criteria`) : ce que la couche montre (`_showing` : jamais un
+  service web, qui n'a plus aucun chiffre ; un GeoPackage filtré ou une table PostgreSQL filtrée en estimatedmetadata
+  comptés exactement en 0,3 s au plus, voir plus bas au-delà), sur ce qu'elle a sans son filtre quand on le
+  sait (noté tant qu'elle n'avait pas de filtre, ou son fichier local relu une fois sans filtre ; jamais une base
+  relue). Sans filtre, ou sans total connu, le chiffre seul, comme avant. A1 appelait `featureCount()` de chaque couche
+  vecteur, service web compris, toutes les 1,5 s. Le chiffre dit le filtre, pas une sélection en attente de Filtrer.
+  `counted` repart de `_fresh()` (un autre projet oublie ce qui était compté).
+- Le coût de ce compte sur le fil principal (revue du 22/12) : pour une table PostgreSQL filtrée en estimatedmetadata,
+  ce que montre son filtre, lu en 0,3 s au plus, est gardé 30 s (`SHOWN_LIFE`) par (couche, source) et pour ce filtre,
+  jamais pendant qu'elle est éditée ; vidé par `_fresh()`, repris au changement de filtre. Le cache vaut pour le
+  bandeau du dock aussi (même chemin, `_showing`). Une lecture qui finit après son budget (un filtre qui ne garde
+  rien, lu sur toute la table) n'est plus relancée pour ce filtre (`_unread`) ; le nombre exact qu'elle a donné est
+  gardé pour ce filtre, sans durée, plutôt que l'estimation du planificateur (#130). `_read_ids` est inchangé : ses
+  autres appelants (comptes des cibles, agent, API) gardent un nombre exact arrivé tard. Une lecture qui n'a rien
+  donné : la carte ne montre pas de chiffre pour une telle couche, le bandeau montre `featureCount()` comme avant, sans
+  relire à chaque tour. Un GeoPackage
+  garde le cache de son fichier (`feature_count`), sans le cache de 30 s. **À confirmer par Simon** (la durée de 30 s).
+- Restes : le palier B (6g) ; le refus d'un renommage ou d'un duo se dit dans le panneau, pas sous la carte ; le
+  « + » d'un champ d'un panneau du dock en duo avec un panneau de la fenêtre suit le suivi de A1 (la session du duo
+  ramène au tableau de bord). Laissés en suivi à la revue du 22/12 : un menu resté ouvert pendant un changement de
+  projet ; le rôle LIRE → EXPLORER d'un panneau après un « + » ; le total (`reltuples`) d'une table PostgreSQL non
+  filtrée ; la couche virtuelle. Les « + » d'une carte sont ceux de son dernier dessin : une couche qui perd un champ
+  garde son « + » tant que la carte n'a pas changé (le menu ne s'ouvre pas, la création est refusée).
+
 ### 6f — Les outils de carte dans l'en-tête
 
 - **But.** Dans l'en-tête de chaque panneau qui choisit, les boutons de sa marge (`ui/controllers/panel_actions.py`)
