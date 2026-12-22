@@ -365,6 +365,7 @@ class DockSections(QObject):
         self.top_rail.dropped_in.connect(lambda key, index: self._on_dropped_in(key, index, "top"))
         self.top_rail.dropped_out.connect(self._on_dropped_out)
         self.top_rail.menu_requested.connect(self._on_chip_menu)
+        self.top_rail.on_rename = self._rename_from_chip
         self.top_rail.set_sections(["exploring"])
         # "Nothing open" below: QToolBox always has a current page, so an empty one, its header never shown.
         self._nothing = QWidget()
@@ -405,6 +406,7 @@ class DockSections(QObject):
         self.bottom_rail.dropped_in.connect(lambda key, index: self._on_dropped_in(key, index, "bottom"))
         self.bottom_rail.dropped_out.connect(self._on_dropped_out)
         self.bottom_rail.menu_requested.connect(self._on_chip_menu)
+        self.bottom_rail.on_rename = self._rename_from_chip
         from ..widgets.section_rail import parse_order
         present = [key for key in BOTTOM_KEYS if key in self._pages]
         self.bottom_rail.set_sections(parse_order(_saved_order(BOTTOM_ORDER_KEY), present))
@@ -1230,6 +1232,11 @@ class DockSections(QObject):
             except (RuntimeError, TypeError):
                 pass
         self._told_open(key)
+
+    def _rename_from_chip(self, key: str) -> bool:
+        """A double click on the chip or the tab of a section: its rename, when it is a custom panel."""
+        modules = getattr(self._dock, "_fm_modules", None)
+        return modules is not None and bool(modules.rename_from_tab(key))
 
     def _on_top_chip(self, key: str) -> None:
         """A click on the chip of a folded section opens it; on the open one, it leaves it open: one section

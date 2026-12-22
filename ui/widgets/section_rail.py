@@ -181,6 +181,9 @@ def _rail_class():
             self._trailer: Any = None
             self._dragging = False
             self._editing = None  # None keeps standalone/legacy rails compatible; the shared editor sets it.
+            # Called with the key of a chip double clicked: True when it renamed what the chip names (a custom panel,
+            # 22/12/2026), and the double click is then no second click; None: a double click is two clicks
+            self.on_rename: Optional[Callable[[str], bool]] = None
             self._retired: List[Any] = []  # chips that left while one of them was dragged: deleted once it ends
             self._row_hover = None
             self._row_timer = QTimer(self)
@@ -505,6 +508,17 @@ def _rail_class():
             elif kind == QEvent.Type.DragLeave:
                 self._row_timer.stop()
                 self._row_hover = None
+            if (kind == QEvent.Type.MouseButtonDblClick and event.button() == Qt.MouseButton.LeftButton
+                    and self.on_rename is not None):
+                # The first click opened the chip: the second one renames its panel, it does not click again (a
+                # second click on an open chip of a rail folds it)
+                self._press = None
+                try:
+                    renamed = bool(self.on_rename(str(chip.property("fm_section"))))
+                except Exception:  # noqa: BLE001 - an event filter of Qt: the double click stays two clicks
+                    renamed = False
+                if renamed:
+                    return True
             if kind == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
                 self._press = (chip, event.pos())
             elif kind == QEvent.Type.MouseButtonRelease:

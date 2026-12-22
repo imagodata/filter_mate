@@ -1079,3 +1079,17 @@ def test_discard_of_the_chip_is_greyed_while_an_operation_runs(layout_editor):
         assert actions["action_section_edit_done"].isEnabled()
     finally:
         ctrl._feedback = None
+
+
+# --- « Autour » (PR 4 of the simplified creation, 22/12/2026) -------------------------------------------------------
+
+def test_a_double_click_on_the_tab_of_a_panel_opens_its_rename_out_of_a_session(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert not ctrl.rename_from_tab("filtering") and not ctrl.rename_from_tab("module_gone")
+    assert not ctrl._menus
+    assert ctrl.rename_from_tab("module_m1") and not editor.editing  # no session for a title
+    field = ctrl._menus[-1].findChild(QtWidgets.QLineEdit)
+    assert field.text() == "Zones"
+    field.setText("Mes zones")
+    ctrl._menus[-1].findChild(QtWidgets.QPushButton, "pushButton_module_confirm").click()
+    assert ctrl.modules()[0]["title"] == "Mes zones"

@@ -1644,6 +1644,17 @@ class ModulesController(QObject):
     def rename(self, module_id, title):
         self.save(model.changed_module(self.modules(), module_id, title=title))
 
+    def rename_from_tab(self, key):
+        """A double click on the tab or the chip of a section (22/12/2026, « Autour »): for a custom panel, the little
+        form of « Rename… » under the pointer, out of a session as in one. False for a section that is no panel here."""
+        if self._closed or not str(key).startswith("module_"):
+            return False
+        module_id = str(key)[len("module_"):]
+        if self.tab(module_id) is None or not any(module["id"] == module_id for module in self.modules()):
+            return False
+        self.menu_command(module_id, "rename")
+        return True
+
     def set_icon(self, module_id, icon):
         self.save(model.changed_module(self.modules(), module_id, icon=icon))
 
