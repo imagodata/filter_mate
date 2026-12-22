@@ -90,7 +90,9 @@ class ModuleEditors:
                     host = ctrl._widget_host(module["id"], row["id"])
                     layout = getattr(ctrl._dock, "_fm_layout_editor", None)
                     tab = ctrl.tab(module["id"])
-                    editing = layout.is_editing(host) if layout is not None else tab._local_editing
+                    # Not on the page of the panels window being edited: its tiles show the widgets, not their forms
+                    editing = (getattr(layout, "edits_rows", layout.is_editing)(host) if layout is not None
+                               else tab._local_editing)
                     if editing:
                         wanted[row["id"]] = (tab, row)
             for row_id, form in list(self.forms.items()):

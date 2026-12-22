@@ -16061,6 +16061,11 @@ Pastikan tabel PostgreSQL memiliki PRIMARY KEY yang didefinisikan.</translation>
         <translation>Ubah menjadi</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2903"/>
+        <source>Move to</source>
+        <translation>Pindahkan ke</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/layout_editor.py" line="2465"/>
         <source>“{panel}” is full: a panel holds {count} widgets at most.</source>
         <translation>“{panel}” penuh: satu panel maksimal berisi {count} widget.</translation>

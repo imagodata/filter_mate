@@ -16061,6 +16061,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Змінити на</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2903"/>
+        <source>Move to</source>
+        <translation>Перемістити до</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/layout_editor.py" line="2465"/>
         <source>“{panel}” is full: a panel holds {count} widgets at most.</source>
         <translation>«{panel}» заповнена: у панелі може бути щонайбільше {count} віджетів.</translation>

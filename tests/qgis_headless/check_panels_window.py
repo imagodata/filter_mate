@@ -2266,6 +2266,12 @@ def edit_checks(scope):
           and not any(button.isVisible() for button in holder.action_buttons.values()),
           (board.editing, sorted(set(board.shown_cells) - set(board._grips)), holder.edit_button.isVisible()))
     shot("13_grid_edit.png")
+    editor = dock._fm_layout_editor
+    check("the edit of the page is one session of the panels of the window: the page stays, no bar in the dock",
+          editor.editing and editor.edits_window() and board.active and holder.shows_board()
+          and not editor.toolbar.isVisible()
+          and all(editor.is_editing(key) for key in holder.members),
+          (editor.editing, editor.edits_window(), board.active, editor.toolbar.isVisible()))
 
     # A real drag of the tile of a list by its grip, two columns aside on its row
     holder.raise_()
@@ -2353,7 +2359,8 @@ def edit_checks(scope):
     page = dict(holder.grid_items)
     holder.edit_button.click()
     settle(600)
-    check("Done ends the edit: no grip, the ⋯ of the banner back", not board.editing and not board._grips
+    check("Done ends the edit and its session: no grip, the ⋯ of the banner back", not editor.editing
+          and not board.editing and not board._grips
           and not holder.edit_button.isVisible() and holder.more_button.isVisible()
           and not any(button.isVisible() for button in holder.edit_actions.values()))
 

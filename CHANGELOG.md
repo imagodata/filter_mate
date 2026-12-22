@@ -39,7 +39,10 @@ All notable changes to FilterMate will be documented in this file.
   shows), and a double click on an edge gives it its automatic size again. With the keyboard, Alt+arrows move the
   tile that has the focus and Alt+Shift+arrows size it. Each change is a step that Ctrl+Z and Ctrl+Y, or the two
   arrows of the banner, undo and do again, and « Reset » lays the page out by itself again. Escape in a drag puts
-  the tile back; « Done », Escape, « Relations » or « Columns » end the edit. The page is moved at twelve columns
+  the tile back; « Done », Escape, « Relations » or « Columns » end the edit. The edit of the page is one session of
+  layout of every panel of the window: the page stays a page, and the menu of a tile offers « Change to ▸ », « Move
+  to ▸ » (another panel of the window: the widget keeps its tile) and « Remove widget ». Its steps are those of the
+  session, with those of the page; « Discard » in the banner puts the widgets and the page back as they were. The page is moved at twelve columns
   only: a narrower window says so. The page set is kept with the project; a widget moved to another panel keeps its
   tile, a new widget takes the place the page gives it. The line that offers to undo a merge of twin panels shows over the page: over the zones it
   was never seen.
