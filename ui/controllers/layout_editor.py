@@ -1494,6 +1494,11 @@ class LayoutEditor(QObject):
         """Whether the session open is that of the page of the panels window (« Edit the page »)."""
         return self.editing and bool(self._window)
 
+    def page_window(self):
+        """The panels window whose page is edited (« Edit the page »): its drawer shows the settings of a widget
+        (ui/controllers/module_editors.py). None in any other session, and without one."""
+        return self._page_window if self.edits_window() else None
+
     def _window_members(self):
         try:
             return tuple(self._page_window.members) if self._page_window is not None else ()
@@ -2890,10 +2895,10 @@ class LayoutEditor(QObject):
 
     def page_row_actions(self, menu, row_id):
         """What the "⋯" of a tile of the page of the panels window offers while its session is open (ui/layout/
-        panels_board.py): « Change to ▸ », « Move to ▸ » the other panels of the window, « Remove widget », each a
-        step of the session, as in the menu of a row of the dock (``row_menu``, ``add_shape_commands``). The actions,
-        made in ``menu``; none for a row this session does not edit, nor out of it. « Edit widget » waits for the
-        drawer of its settings: its form would have nowhere to show."""
+        panels_board.py): « Edit widget », its settings in the drawer at the right of the page, each one saved a step
+        of the session; « Change to ▸ », « Move to ▸ » the other panels of the window, « Remove widget », each a step
+        of the session, as in the menu of a row of the dock (``row_menu``, ``add_shape_commands``). The actions, made
+        in ``menu``; none for a row this session does not edit, nor out of it."""
         if not self.edits_window() or row_id not in self.rows or not self.is_editing(self.host_of(row_id)):
             return []
         actions = []
@@ -2915,6 +2920,11 @@ class LayoutEditor(QObject):
         owner = self.rows[row_id].owner
         if row is not None and modules is not None:
             tab = modules.tab(owner[len("module_"):])
+            edit = QAction(QCoreApplication.translate("Modules", "Edit widget"), menu)
+            edit.setObjectName("action_layout_row_edit")
+            edit.triggered.connect(lambda _checked=False: tab is not None and modules.widget_command(
+                modules._generation, tab, "edit", row_id))
+            actions.insert(0, edit)
             remove = QAction(QCoreApplication.translate("Modules", "Remove widget"), menu)
             remove.setObjectName("action_layout_row_remove")
             remove.triggered.connect(lambda _checked=False: tab is not None and modules.widget_command(

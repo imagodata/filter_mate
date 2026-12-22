@@ -42,7 +42,11 @@ All notable changes to FilterMate will be documented in this file.
   the tile back; « Done », Escape, « Relations » or « Columns » end the edit. The edit of the page is one session of
   layout of every panel of the window: the page stays a page, and the menu of a tile offers « Change to ▸ », « Move
   to ▸ » (another panel of the window: the widget keeps its tile) and « Remove widget ». Its steps are those of the
-  session, with those of the page; « Discard » in the banner puts the widgets and the page back as they were. The page is moved at twelve columns
+  session, with those of the page; « Discard » in the banner puts the widgets and the page back as they were. A
+  click on a tile (or Enter on it, or « Edit widget » of its menu) opens its settings in a drawer at the right of the
+  page, which keeps its twelve columns: the widget stays in its tile and is drawn again as its settings are typed,
+  each change a step of the session. The « + » of the head of a panel opens a new widget there; saved, it takes its
+  tile. The button of the drawer, Escape out of a field and « Done » close it, keeping what was typed. The page is moved at twelve columns
   only: a narrower window says so. The page set is kept with the project; a widget moved to another panel keeps its
   tile, a new widget takes the place the page gives it. The line that offers to undo a merge of twin panels shows over the page: over the zones it
   was never seen.
