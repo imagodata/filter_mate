@@ -38,7 +38,6 @@ def install_widgets_driver(dock):
     return driver
 
 
-
 def is_web_service(layer) -> bool:
     """Whether ``layer`` is served by a web service: a list does not search it (its panels do not read it)."""
     try:
@@ -46,6 +45,7 @@ def is_web_service(layer) -> bool:
         return bool(classify_layer(layer).is_remote_service)
     except Exception:  # nosec B110 - a layer the capabilities do not know: not a web service
         return False
+
 
 class WidgetsDriver(QObject):
     layer_changed = pyqtSignal(str)
