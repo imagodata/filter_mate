@@ -297,6 +297,23 @@ branches se croisent : fusionner `private/main` avant chaque PR.
 - Un duo dont une moitié seulement est dans la fenêtre : seule celle-ci est éditée.
 - Laissés au 6e-2, faute de tiroir : « Modifier » d'un widget et le « + » des en-têtes, cachés pendant l'édition.
 
+**Précisions faites en codant le 6e-2.**
+
+- Le tiroir (`panels_board.Drawer`, 360 px fixes, sans poignée) est **à côté** de la page, à droite de la fenêtre,
+  pas superposé : la page garde le nombre de colonnes qu'elle aurait sans lui (`Board.place` compte sa largeur comme la
+  sienne, `PanelsWindow.drawer_room`), ses tuiles plus étroites, aux mêmes cellules ; ses poignées restent. Une tuile
+  dont le texte passe à la ligne peut prendre une rangée de plus. **À confirmer par Simon.**
+- L'ouvrent : « Modifier le widget » du ⋯ d'une tuile (`action_layout_row_edit`, en tête du menu), un clic sur sa
+  poignée (relâché sans glisser), Entrée sur sa poignée ; le « + » de chaque en-tête pour un nouveau widget. Le ⋯ d'une
+  tuile, le « + » et le ⋯ d'un en-tête restent au-dessus des poignées (`over_grip`) : cliquables pendant l'édition.
+- Un formulaire à la fois (`ModuleEditors._drawn`) : en ouvrir un autre garde d'abord ce qui est tapé et valide. Les
+  rangées du dock ne passent pas en édition ; le contrôle reste dans sa tuile, redessiné à chaque enregistrement
+  (400 ms après la saisie), chacun une étape de la session. Un nouveau widget enregistré a sa tuile, et le tiroir
+  garde son formulaire.
+- Se ferme : sa croix, Échap hors d'un champ de saisie (dans un champ, Échap ne fait rien : ni le tiroir ni l'édition),
+  « Terminé » et toute fin de la session, le widget retiré ou défait par Annuler ; ce qui est tapé et valide est gardé
+  d'abord. Fermer le tiroir ne termine pas l'édition de la page.
+
 ### 6f — Les outils de carte dans l'en-tête
 
 - **But.** Dans l'en-tête de chaque panneau qui choisit, les boutons de sa marge (`ui/controllers/panel_actions.py`)

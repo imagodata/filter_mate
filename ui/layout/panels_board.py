@@ -30,8 +30,10 @@
   tile may be set lower than what it holds, which scrolls in it; never a figure lower than its number. « Edit » is
   one layout session of every panel of the window (LayoutEditor.begin_window, decided on 22/12/2026): the page
   stays, the controls under the tiles are not used, the "⋯" of a tile changes its type, moves it to another panel of
-  the window or removes it; the banner offers Undo, Redo (Ctrl+Z, Ctrl+Y), the automatic layout again and Discard,
-  every change of the page a step of the session with those of the widgets. The page set is kept with the window
+  the window, removes it, or opens its settings in a drawer at the right of the page (``Drawer``: « Edit widget », a
+  click on the tile or Enter on it; the "+" of the head of a panel for a new widget), its tile showing the widget
+  drawn again as they are saved; the banner offers Undo, Redo (Ctrl+Z, Ctrl+Y), the automatic layout again and
+  Discard, every change of the page a step of the session with those of the widgets. The page set is kept with the window
   (``grid``), and written with the project; a widget gone to another panel keeps its tile
   (ModulesController._forget_in_window). Only at twelve columns: a narrower window shows the page, and says it is too
   narrow to move it.
@@ -46,7 +48,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QRect, QRectF, Qt, QTimer
 from qgis.PyQt.QtGui import QColor, QFont, QKeySequence, QPainter, QPalette, QPen
-from qgis.PyQt.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QRubberBand,
+from qgis.PyQt.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QRubberBand,
                                  QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 try:
@@ -59,6 +61,7 @@ from ...core.modules import window_grid as grid
 from ...core.modules.panels_window import FIGURES, GAP, MAP, RAIL, use_grid, zone_of
 from ..widgets.scroll_cues import ScrollCues
 from ..widgets.undo_line import LINE_NAME as UNDO_LINE
+from ..widgets.wheel_guard import guard_input_wheel
 from .panels_banner import Banner, _alive, _module_id, _tr
 
 logger = logging.getLogger("FilterMate")
@@ -73,6 +76,7 @@ EDGE = 7  # px: the band along the right edge, the bottom edge of a tile that si
 RIGHT, BOTTOM = 1, 2  # the edges a gesture sizes
 MOVE, SIZE = "move", "size"
 DRAG_SCROLL = 40  # px: a tile dragged this near the top or the bottom of the view scrolls the page
+DRAWER_WIDTH = 360  # px: the drawer of the settings of a widget, at the right of the page
 KEYS = {Qt.Key.Key_Left: (-1, 0), Qt.Key.Key_Right: (1, 0), Qt.Key.Key_Up: (0, -1), Qt.Key.Key_Down: (0, 1)}
 
 
@@ -176,6 +180,7 @@ class _Tile(QFrame):
         self.menu_button.clicked.connect(
             lambda: board.row_menu(row_id, self.menu_button.mapToGlobal(QPoint(0, self.menu_button.height()))))
         self.head.addWidget(self.menu_button, 0, Qt.AlignmentFlag.AlignTop)
+        self.over_grip = (self.menu_button,)  # its "⋯" is clicked while the page is edited too
         column.addLayout(self.head)
         self.area = QScrollArea(self)
         self.area.setObjectName("scrollArea_panels_window_tile")
@@ -239,10 +244,22 @@ class _PanelHead(QFrame):
         self.tools.setContentsMargins(0, 0, 0, 0)
         self.tools.setSpacing(2)
         row.addLayout(self.tools)
+        # While the page is edited: a new widget, its settings in the drawer
+        self.plus = QToolButton(self)
+        self.plus.setObjectName("toolButton_panels_window_add")
+        self.plus.setText("+")
+        self.plus.setAutoRaise(True)
+        self.plus.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.plus.setToolTip(QCoreApplication.translate("Modules", "Add widget"))
+        self.plus.setAccessibleName(self.plus.toolTip())
+        self.plus.clicked.connect(lambda: board.add_widget(key))
+        self.plus.hide()
+        row.addWidget(self.plus, 0, Qt.AlignmentFlag.AlignVCenter)
         self.menu_button = _menu_button(self)
         self.menu_button.clicked.connect(
             lambda: board.panel_menu(key, self.menu_button.mapToGlobal(QPoint(0, self.menu_button.height()))))
         row.addWidget(self.menu_button, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.over_grip = (self.plus, self.menu_button)  # clicked while the page is edited too
         self.back = board.window.back_button(self)
         self.back.clicked.connect(lambda: board.window.bring_back_panel(key))
         row.addWidget(self.back, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -272,8 +289,10 @@ class _PanelHead(QFrame):
 
 class _Grip(QWidget):
     """Over a tile, the head of a panel or the map while the page is edited: dragged, it moves what it covers (the
-    controls under it are not used meanwhile); its edges size it (``_Edge``); with the focus, Alt+arrows move it and
-    Alt+Shift+arrows size it; a right click opens the menu of the tile."""
+    controls under it are not used meanwhile, but the "⋯" and the "+" it leaves above it: ``over_grip``); its edges
+    size it (``_Edge``); with the focus, Alt+arrows move it and Alt+Shift+arrows size it; a right click opens the menu
+    of the tile; clicked without being dragged, or Enter with the focus, the settings of its widget open in the
+    drawer."""
 
     def __init__(self, board: "Board", name: str, host: QWidget, edges: Tuple[int, ...], said: str) -> None:
         super().__init__(host)
@@ -315,6 +334,13 @@ class _Grip(QWidget):
             edge.show()
             edge.raise_()
         self.raise_()
+        self._under()
+
+    def _under(self) -> None:
+        """What it covers but leaves above it: the "⋯" of a tile, the "+" and the "⋯" of the head of a panel."""
+        for widget in getattr(self.host, "over_grip", ()):
+            if _alive(widget):
+                widget.raise_()
 
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
         if watched is self.host:
@@ -322,6 +348,7 @@ class _Grip(QWidget):
                 self.fit()
             elif event.type() == QEvent.Type.ChildAdded and event.child() is not self:
                 self.raise_()  # a band seated in a head, made after it, would be above it
+                self._under()
         return False
 
     def held(self) -> bool:
@@ -350,9 +377,14 @@ class _Grip(QWidget):
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        clicked = self._press is not None and event.button() == Qt.MouseButton.LeftButton
         self._press = None
         if self.held():
             self.board.end_gesture(True)
+            return
+        if clicked:  # let go where it was pressed, never dragged: a click
+            self.board.grip_clicked(self.name)
+            event.accept()
             return
         super().mouseReleaseEvent(event)
 
@@ -371,6 +403,9 @@ class _Grip(QWidget):
                 and not modifiers & Qt.KeyboardModifier.ControlModifier):
             across, down = KEYS[event.key()]
             self.board.key(self.name, SIZE if modifiers & Qt.KeyboardModifier.ShiftModifier else MOVE, across, down)
+            event.accept()
+            return
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and self.board.grip_clicked(self.name):
             event.accept()
             return
         super().keyPressEvent(event)
@@ -499,6 +534,112 @@ class _Surface(QWidget):
         """What the menu of the scroll bar of the page goes to (ui/widgets/scroll_cues.py): its tiles, as it is
         read."""
         return self.board.jump_rows()
+
+
+class Drawer(QFrame):
+    """At the right of the page while it is edited (« Edit the page »): the settings of one widget, under its name
+    (ui/controllers/module_editors.py), scrolling when they are higher than the window. The page keeps its columns
+    beside it (``Board.place``), the tile of the widget showing it drawn again as they are saved. Its button, and
+    Escape out of a field one types in, close it (``hold``: what was typed and is valid is kept first), as Done and the
+    end of the edit do; never the edit of the page: Escape in it does not reach the window."""
+
+    def __init__(self, parent: QWidget) -> None:
+        super().__init__(parent)
+        self.setObjectName("frame_panels_window_drawer")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setFixedWidth(DRAWER_WIDTH)
+        self.form: Optional[QWidget] = None  # the settings shown
+        self._closing: Any = None  # what its button and Escape ask
+        column = QVBoxLayout(self)
+        column.setContentsMargins(10, 6, 4, 8)
+        column.setSpacing(4)
+        head = QHBoxLayout()
+        head.setContentsMargins(0, 0, 0, 0)
+        head.setSpacing(4)
+        self.title = _Name("label_panels_window_drawer", self)
+        head.addWidget(self.title, 1)
+        self.close_button = QToolButton(self)
+        self.close_button.setObjectName("toolButton_panels_window_drawer_close")
+        self.close_button.setText("\u2715")
+        self.close_button.setAutoRaise(True)
+        self.close_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.close_button.setToolTip(QCoreApplication.translate("DockChrome", "Close"))
+        self.close_button.setAccessibleName(self.close_button.toolTip())
+        self.close_button.clicked.connect(self.ask_close)
+        head.addWidget(self.close_button, 0, Qt.AlignmentFlag.AlignTop)
+        column.addLayout(head)
+        self.area = QScrollArea(self)
+        self.area.setObjectName("scrollArea_panels_window_drawer")
+        self.area.setWidgetResizable(True)
+        self.area.setFrameShape(QFrame.Shape.NoFrame)
+        self.area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.body = QWidget(self.area)
+        self.body.setObjectName("widget_panels_window_drawer_body")
+        self._column = QVBoxLayout(self.body)
+        self._column.setContentsMargins(0, 0, 4, 0)
+        self._column.addStretch(1)  # settings lower than the window: the room left under them
+        self.area.setWidget(self.body)
+        column.addWidget(self.area, 1)
+        self.hide()
+
+    def hold(self, form: QWidget, title: str, closing: Any) -> None:
+        """``form`` shown under ``title``; ``closing``: what its button and Escape call (the form kept, then let go)."""
+        if self.form is not None and self.form is not form and _alive(self.form):
+            self._column.removeWidget(self.form)
+            self.form.hide()
+        self.form, self._closing = form, closing
+        self.title.set_name(title)
+        self.setAccessibleName(title)
+        if form.parentWidget() is not self.body:
+            self._column.insertWidget(0, form)
+            guard_input_wheel(form, lists=True)  # the wheel over a list scrolls the drawer, it does not change it
+        form.show()
+        self.show()
+
+    def release(self, form: QWidget, home: Optional[QWidget] = None) -> None:
+        """``form`` out of the drawer, hidden, in ``home`` (its panel), and the drawer closed; nothing for another."""
+        if form is not self.form:
+            return
+        self.form = self._closing = None
+        row_id = getattr(form, "_row_id", "") if _alive(form) else ""
+        had_focus = _alive(form) and form.isAncestorOf(QApplication.focusWidget()) or self.isAncestorOf(
+            QApplication.focusWidget())
+        if _alive(form):
+            self._column.removeWidget(form)
+            form.hide()
+            form.setParent(home)
+        self.hide()
+        if had_focus:  # the keyboard back on the tile it came from, not on a tab of the banner Escape would leave by
+            grip = getattr(getattr(self.window(), "board", None), "_grips", {}).get(row_id)
+            if grip is not None and _alive(grip) and grip.isVisible():
+                grip.setFocus(Qt.FocusReason.OtherFocusReason)
+
+    def ask_close(self) -> None:
+        if callable(self._closing):
+            self._closing()
+        elif self.form is None:
+            self.hide()
+
+    def keyPressEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        # Escape no field took: the drawer closes, unless it was typed in a field (as Escape in the form of a widget of
+        # the dock, ui/controllers/layout_editor.py); in neither case does it end the edit of the page.
+        if event.key() == Qt.Key.Key_Escape:
+            if not _types_in(self.focusWidget()):
+                self.ask_close()
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+
+def _types_in(widget: Any) -> bool:
+    """Whether ``widget`` is a field the user types in, Escape there being for it: a line, a number, a text, an editable
+    list (a field or an expression: the list has the focus, not its line), an editor of code of QGIS."""
+    from ..controllers.layout_editor import _typing
+    if widget is None or _typing(widget):
+        return True
+    if isinstance(widget, QComboBox) and widget.isEditable():
+        return True
+    return any(kind.__name__ == "QsciScintilla" for kind in type(widget).__mro__)
 
 
 class Board(Banner):
@@ -999,11 +1140,12 @@ class Board(Banner):
         self._say_adds()
 
     def _say_adds(self) -> None:
-        """« Add widget » in the head of a panel with no widget yet; not while the page is edited, where its form would
-        have nowhere to show (the drawer of the settings comes after)."""
+        """« Add widget » in the head of a panel with no widget yet; while the page is edited, the "+" of every head
+        instead, above its grip: the settings of the new widget in the drawer."""
         shown = {key: bool(rows) for key, rows in self._panels}
         for key, head in self._heads.items():
             head.add.setVisible(not shown.get(key, False) and not self.editing)
+            head.plus.setVisible(self.editing)
 
     def _measured(self) -> Dict[str, int]:
         """The rows each head needs, at the width it has."""
@@ -1108,7 +1250,9 @@ class Board(Banner):
             width = self.page_width()
             # The columns by the width of the area, its scroll bar in it or not: a page higher in twelve columns than
             # in six would show its bar, lose its twelve columns with the width the bar takes, then its bar, and so on
-            columns = grid.columns_for(max(width, self.area.width() - 2 * PAGE_MARGIN))
+            # and the drawer of the settings beside it counted as its own: it keeps the columns it has without it (its
+            # tiles narrower), never fewer under the hands of the one who edits it
+            columns = grid.columns_for(max(width, self.area.width() - 2 * PAGE_MARGIN) + self.window.drawer_room())
             cells = grid.shown(self._cells, columns)
             self._put(cells, columns, width)
             window_map = getattr(self.window, "window_map", None)
@@ -1371,6 +1515,23 @@ class Board(Banner):
             else:
                 grip.set_edges(self._edges_of(name))
                 grip.fit()
+
+    def grip_clicked(self, name: str) -> bool:
+        """A grip clicked, not dragged, or Enter on it: the settings of the widget of its tile, in the drawer. False for
+        the head of a panel, the map."""
+        if name not in self._lent or not self.editing:
+            return False
+        editor = self._session()
+        if editor is None or editor._edited_row(name) is None:
+            return False  # a row a panel of the dock lends: not edited by the session of the page, as its menu says
+        self.edit_row(name)
+        return True
+
+    def edit_row(self, row_id: str) -> None:
+        """The settings of the widget of a tile, in the drawer (ModulesController.edit_widget)."""
+        lent = self._lent.get(row_id)
+        if lent is not None and _alive(lent.owner) and hasattr(lent.owner, "widget_command"):
+            lent.owner.widget_command.emit("edit", row_id)
 
     def grip_menu(self, name: str, place: Any) -> None:
         key = grid.panel_of(name)

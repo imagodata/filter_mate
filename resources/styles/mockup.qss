@@ -1637,7 +1637,8 @@
 }
 #dockWidgetContents QFrame#frame_panels_window_figure,
 #dockWidgetContents QFrame#frame_panels_window_tile,
-#dockWidgetContents QFrame#frame_panels_window_map {
+#dockWidgetContents QFrame#frame_panels_window_map,
+#dockWidgetContents QFrame#frame_panels_window_drawer {
     background-color: {fm_group};
     border: 1px solid {fm_group_border};
     border-radius: 6px;
@@ -1648,7 +1649,8 @@
     border-bottom: 1px solid {fm_group_border};
     border-radius: 0px;
 }
-#dockWidgetContents QLabel#label_panels_window_panel {
+#dockWidgetContents QLabel#label_panels_window_panel,
+#dockWidgetContents QLabel#label_panels_window_drawer {
     background: transparent;
     color: {fm_text};
     font-weight: 600;
@@ -1656,7 +1658,10 @@
 /* What a tile holds scrolls in it when the tile is lower: on the surface of the tile. */
 #dockWidgetContents QScrollArea#scrollArea_panels_window_tile,
 #dockWidgetContents QScrollArea#scrollArea_panels_window_tile > QWidget#qt_scrollarea_viewport,
-#dockWidgetContents QWidget#widget_panels_window_tile_body {
+#dockWidgetContents QWidget#widget_panels_window_tile_body,
+#dockWidgetContents QScrollArea#scrollArea_panels_window_drawer,
+#dockWidgetContents QScrollArea#scrollArea_panels_window_drawer > QWidget#qt_scrollarea_viewport,
+#dockWidgetContents QWidget#widget_panels_window_drawer_body {
     background: transparent;
     border: none;
 }
@@ -1683,7 +1688,9 @@
 }
 #dockWidgetContents QToolButton#toolButton_panels_window_menu,
 #dockWidgetContents QToolButton#toolButton_panels_window_more,
-#dockWidgetContents QToolButton#toolButton_panels_window_same_view {
+#dockWidgetContents QToolButton#toolButton_panels_window_same_view,
+#dockWidgetContents QToolButton#toolButton_panels_window_add,
+#dockWidgetContents QToolButton#toolButton_panels_window_drawer_close {
     background: transparent;
     border: none;
     color: {fm_text_muted};
@@ -1691,7 +1698,9 @@
 }
 #dockWidgetContents QToolButton#toolButton_panels_window_menu:hover,
 #dockWidgetContents QToolButton#toolButton_panels_window_more:hover,
-#dockWidgetContents QToolButton#toolButton_panels_window_same_view:hover {
+#dockWidgetContents QToolButton#toolButton_panels_window_same_view:hover,
+#dockWidgetContents QToolButton#toolButton_panels_window_add:hover,
+#dockWidgetContents QToolButton#toolButton_panels_window_drawer_close:hover {
     background-color: {fm_hover};
     border-radius: 4px;
     color: {fm_text};
