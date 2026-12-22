@@ -2,6 +2,7 @@
 """The widgets of a duo that choose one thing, or show it: their lists, segments, dates, card and lines."""
 import collections
 import importlib
+import re
 import types
 
 import pytest
@@ -551,3 +552,210 @@ def test_a_field_alone_in_the_expression_says_it_filters_nothing():
     assert control.expression.toolTip().startswith("Not read as a selection")
     control.expression.setEditText("\"n\" > 2")
     assert control.expression.toolTip() == ""
+
+
+# --- a layer too large to read: searched as in EXPLORING (PR 0 of the simplified creation) --------------------------
+
+
+class _Field:
+    def __init__(self, name):
+        self._name = name
+
+    def name(self):
+        return self._name
+
+    def isNumeric(self):  # noqa: N802 - QGIS name
+        return self._name == "id"
+
+
+class _Feature:
+    def __init__(self, fid):
+        self._id = fid
+
+    def id(self):
+        return self._id
+
+    def isValid(self):  # noqa: N802 - QGIS name
+        return self._id is not None
+
+    def attribute(self, name):
+        return {"id": self._id - 100, "name": "Place %d" % (self._id - 100)}.get(name)
+
+
+class _Request:
+    class Flag:
+        NoGeometry = 1
+
+    def __init__(self):
+        self.expression, self.limit = "", -1
+
+    def setFilterExpression(self, expression):  # noqa: N802 - QGIS name
+        self.expression = expression
+        return self
+
+    def setFlags(self, _flags):  # noqa: N802 - QGIS name
+        return self
+
+    def setLimit(self, limit):  # noqa: N802 - QGIS name
+        self.limit = limit
+        return self
+
+
+class _BigLayer:
+    """25 000 features: their ids 100 and on, their key ``id`` 0 and on, their name « Place <id> »."""
+
+    def __init__(self):
+        self.requests = []
+
+    def fields(self):
+        return [_Field("id"), _Field("name")]
+
+    def getFeature(self, fid):  # noqa: N802 - QGIS name
+        return _Feature(fid)
+
+    def getFeatures(self, request=None):  # noqa: N802 - QGIS name
+        self.requests.append(request)
+        found = re.fullmatch(r'"id" = (\d+)', getattr(request, "expression", ""))
+        key = int(found.group(1)) if found else -1
+        return iter([_Feature(key + 100)] if 0 <= key < 25_000 else [])
+
+
+class _Picker(QtWidgets.QWidget):
+    """QgsFeaturePickerWidget as the control uses it."""
+    featureChanged = QtCore.pyqtSignal(object)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.layer, self.display, self.fid, self.null = None, None, None, False
+        line = QtWidgets.QHBoxLayout(self)
+        self.edit = QtWidgets.QLineEdit(self)  # where the user types and clicks
+        self.combo = QtWidgets.QComboBox(self)  # whose popup is a window of its own
+        self.combo.addItem("a")
+        line.addWidget(self.edit)
+        line.addWidget(self.combo)
+
+    def setAllowNull(self, allowed):  # noqa: N802 - QGIS name
+        self.null = allowed
+
+    def setDisplayExpression(self, expression):  # noqa: N802 - QGIS name
+        self.display = expression
+
+    def setLayer(self, layer):  # noqa: N802 - QGIS name
+        self.layer = layer
+
+    def setFeature(self, fid):  # noqa: N802 - QGIS name
+        self.fid = None if fid is None or fid < 0 else fid
+
+    def feature(self):
+        return _Feature(self.fid)
+
+    def defer(self, feature):
+        """What a real picker does: report a change later, from its model, when the program set it."""
+        QtCore.QTimer.singleShot(0, lambda: self.featureChanged.emit(feature))
+
+    def pick(self, fid):
+        """What the user does: choose a feature of the list."""
+        self.fid = fid
+        self.featureChanged.emit(_Feature(fid))
+
+
+class _Expression:
+    @staticmethod
+    def quotedColumnRef(name):  # noqa: N802 - QGIS name
+        return '"' + name.replace('"', '""') + '"'
+
+
+@pytest.fixture
+def big(monkeypatch):
+    layer = _BigLayer()
+    monkeypatch.setattr(support.sys.modules["qgis.gui"], "QgsFeaturePickerWidget", _Picker, raising=False)
+    monkeypatch.setattr(support.sys.modules["qgis.core"], "QgsFeatureRequest", _Request, raising=False)
+    monkeypatch.setattr(support.sys.modules["qgis.core"], "QgsExpression", _Expression, raising=False)
+    monkeypatch.setattr(_module("ui.widgets.pick_control").PickControl, "_layer", lambda self: layer)
+    return layer
+
+
+def _press(widget):
+    QtWidgets.QApplication.sendEvent(widget, real_qt_mouse_press(widget))
+
+
+def real_qt_mouse_press(widget):
+    point = QtCore.QPointF(2, 2)
+    return support.QtGui.QMouseEvent(QtCore.QEvent.Type.MouseButtonPress, point, QtCore.QPointF(widget.mapToGlobal(point.toPoint())),
+                                     QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.MouseButton.LeftButton,
+                                     QtCore.Qt.KeyboardModifier.NoModifier)
+
+
+def test_a_layer_too_large_is_searched_in_place_of_the_list(big):
+    control = build("pick", key="id")
+    assert control.picker is None and not control.searching
+    control.set_searched()
+    assert control.searching and not control.picker.isHidden()
+    assert control.picker.objectName() == "mFeaturePickerWidget_widget_pick"
+    assert control.picker.layer is big and control.picker.display == '"name"' and control.picker.null
+    assert control.list.isHidden() and control.previous.isHidden() and control.next.isHidden()
+    assert not control.modes.isHidden() and not control.shown_by.isHidden()
+
+
+def test_a_feature_found_is_chosen_by_its_key_and_its_name(big):
+    control = build("pick", key="id")
+    control.set_searched()
+    _press(control.picker.edit)
+    control.picker.pick(112)
+    assert control.told[-1]["chosen"] == [12] and control.told[-1]["name"] == "Place 12"
+    assert control.widget["chosen"] == [12]
+
+
+def test_what_the_picker_says_by_itself_is_no_choice(big):
+    control = build("pick", key="id", chosen=[3], name="Place 3")
+    control.set_searched()
+    control.picker.defer(None)
+    _APP.processEvents()
+    control.picker.featureChanged.emit(_Feature(140))
+    assert control.told == [] and control.widget["chosen"] == [3]
+
+
+def test_the_list_comes_back_once_the_layer_is_read(big):
+    control = build("pick", key="id", chosen=[3], name="Gare")
+    control.set_searched()
+    control.set_options(PLACES)
+    assert not control.searching and control.picker.isHidden()
+    assert not control.list.isHidden() and control.list.currentText() == "Gare"
+
+
+def test_several_on_a_layer_too_large_says_so_and_one_searches_again(big):
+    control = build("pick", key="id")
+    control.set_searched()
+    control.modes.button("multiple_selection").click()
+    assert not control.several.isHidden() and not control.several.isEnabled()
+    assert control.several.toolTip() == "This layer has too many features to list them."
+    assert control.picker.isHidden()
+    control.modes.button("single_selection").click()
+    assert control.searching and not control.picker.isHidden() and control.several.isHidden()
+
+
+def test_the_chosen_feature_is_shown_in_the_search(big):
+    control = build("pick", key="id", chosen=[3], name="Place 3")
+    control.set_searched()
+    assert control.picker.fid == 103
+    assert big.requests[-1].expression == '"id" = 3' and big.requests[-1].limit == 1
+    gone = build("pick", key="id", chosen=[99_999], name="Gone")
+    gone.set_searched()
+    assert gone.picker.fid is None and gone.widget["chosen"] == [99_999] and gone.told == []
+
+
+def test_a_name_being_typed_is_no_choice_until_an_entry_is_taken(big):
+    control = build("pick", key="id", chosen=[3], name="Place 3")
+    control.set_searched()
+    _press(control.picker.edit)
+    control.picker.edit.textEdited.emit("Place 1")  # the picker shows the first that contains it
+    control.picker.featureChanged.emit(_Feature(101))
+    assert control.told == []
+    control.picker.edit.editingFinished.emit()  # left: the picker back on the choice
+    _APP.processEvents()
+    assert control.picker.fid == 103 and control.told == []
+    control.picker.edit.textEdited.emit("Place 12")
+    control.picker.fid = 112
+    control.picker.combo.activated.emit(0)  # an entry of its list taken
+    _APP.processEvents()
+    assert control.told[-1]["chosen"] == [12] and control.told[-1]["name"] == "Place 12"
