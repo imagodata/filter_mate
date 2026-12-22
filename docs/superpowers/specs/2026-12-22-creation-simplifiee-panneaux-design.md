@@ -1,6 +1,6 @@
 # Création simplifiée des panneaux — conception (lot 4 de l'audit, axe A)
 
-État : à approuver par Simon. Rapport d'origine : `docs/audits/2026-12-21-panneaux-onglets-duos-ergonomie.md`
+État : approuvé par Simon le 22/12/2026 (« oui »), avec une remarque à préciser : « choisir peut etre avec icones de exploring ». Rapport d'origine : `docs/audits/2026-12-21-panneaux-onglets-duos-ergonomie.md`
 (« A. Simplifier la création des panneaux », constats C2, C5, C7).
 
 ## Pourquoi
