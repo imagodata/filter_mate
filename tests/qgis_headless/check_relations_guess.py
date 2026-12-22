@@ -332,7 +332,7 @@ def main():
     require("the map draws the two places", until(lambda: big.id() in drawn.cards and read.id() in drawn.cards, 20),
             list(drawn.cards))
     settle(1200)
-    page._poll.stop()
+    page._soon.stop()  # nothing read meanwhile: the reads timed are those below
     timings = []
     for _turn in range(2):
         ready_duos.forget()  # nothing kept: every layer read again
@@ -347,7 +347,6 @@ def main():
     check("a layer of more than 100 000 features is not read when the tab opens",
           not any(big.id() in (link.parent, link.child) for link in drawn.drawn.guessed), drawn.drawn.guessed)
     check("the tab opens within its time, its layers read", max(timings) < 2500 and kept < 200, (timings, kept))
-    page._poll.start()
 
     # --- another project: nothing the map added to the last one is taken back --------------------------------------
     target = next((link for link in drawn.drawn.guessed if read.id() in (link.parent, link.child)), None)
