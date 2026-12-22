@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The Relations tab of the panels window is no longer read again every 1.5 s. It is read once, a moment after the
+  panels change, a layer comes or goes, is renamed, filtered or edited, gains or loses a field, or the relations of the
+  project change; hidden, it reads nothing until it shows. Only what changed is drawn again: the rows, layers, names
+  and keys that stay the same keep their place, the keyboard and what is pointed.
 - On the page of the panels window, the head of the panel that holds the margin of buttons (the half that explores
   of a duo, or an upper panel alone, as in the dock) shows those buttons in a row beside its name: Zoom, Choose on the
   map, Flash, Follow and the others its layers give it, with More. They are the same buttons as in the dock, lent to
