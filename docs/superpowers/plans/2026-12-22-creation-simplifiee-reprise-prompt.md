@@ -1,4 +1,4 @@
-# Prompt : reprise de la création simplifiée des panneaux (après la PR 2, 22/12/2026)
+# Prompt : reprise de la création simplifiée des panneaux (après la PR 3, 22/12/2026)
 
 Ce fichier est un prompt. Pour reprendre, ouvrir une session Claude Code dans le dépôt et écrire :
 « Lis `docs/superpowers/plans/2026-12-22-creation-simplifiee-reprise-prompt.md` et fais la PR 3 » (puis « la PR 4 »).
@@ -8,7 +8,7 @@ Le mettre à jour à la fin de chaque PR (section « État »).
 
 ## Ta mission
 
-Tu reprends le lot 4 de l'audit des panneaux du 21/12 (axe A : créer un panneau en un clic) là où la PR 2 l'a laissé.
+Tu reprends le lot 4 de l'audit des panneaux du 21/12 (axe A : créer un panneau en un clic) là où la PR 3 l'a laissé.
 La conception est approuvée par Simon et fusionnée : tu ne la refais pas. Il reste deux PR : la page des duos (PR 3),
 puis « Autour » (PR 4). Pour chacune : test qui échoue d'abord, code, banc QGIS (LTR et QGIS 4), archive validée,
 CHANGELOG, fusion sur le dépôt privé sans redemander.
@@ -35,10 +35,16 @@ Fait et fusionné :
 - **PR 2** (#144) : « Filtrer “couche” par ▸ champ » (widget selon le type du champ : période, plage, valeurs, sinon
   « Choisir ») et « Chiffres de “couche” » (panneau du bas, compte et graphique). Le profil de la seule couche active
   est lu au clic.
+- **PR 3** (la page des duos, voir « PR 3 » plus bas) : la page s'appelle « Add panels », son bouton dit combien de
+  panneaux il crée (`ready_duos.panel_count`, « Add 6 panels », « Add the panel »), la ligne « N panels added · Undo »
+  au-dessus du premier panneau reprend panneaux, relations et options de FILTERING écrits (`ReadyDuos.made` / `undo`,
+  `ChoiceFollower.carried` / `carry`), « Build one by hand » est parti (« Empty panel… » du menu), `ModuleEditor` ne
+  demande plus d'icône (un panneau neuf prend celle de son sujet). Bancs `check_ready_duos` (63 PASS) et
+  `check_smart_duos` (49 PASS) verts en LTR et QGIS 4.4, rouges sur `main` (7 et 6 FAIL).
 - Le profil QGIS 4 de Simon a `main` jusqu'à #142 (sauvegarde `fm_backups/filter_mate_20261222-174844`, ligne dans
   `CURRENT.txt`). À remettre à jour après la PR 3 si Simon ferme QGIS.
 
-## PR 3 — la page des duos (suivante)
+## PR 3 — la page des duos (faite)
 
 Plan : `2026-12-22-page-des-duos.md`, quatre tâches. Ce que la lecture du code a appris :
 
@@ -79,7 +85,7 @@ Décisions prises, à porter au ledger de la PR (`Ruling:`) :
 - Annuler refuse dès qu'un panneau fait n'est plus tel que sauvé (un choix fait dedans compte comme un changement).
   Une option de FILTERING changée depuis par l'utilisateur reste la sienne.
 
-## PR 4 — Autour
+## PR 4 — Autour (suivante)
 
 D'après la conception (« Autour ») :
 
@@ -104,6 +110,25 @@ PR 1 :
 - « premier panneau » suit l'ordre de stockage ;
 - `_same` compare des enveloppes Python.
 
+PR 3 (revue Opus du 22/12, corrigés : un pli ou un tri d'un panneau fait ne bloque plus Annuler, seules les options
+qu'une offre écrit reviennent, une option apportée par l'ajout sort aussi des variables enregistrées, Annuler attend
+pendant le chargement d'un projet) :
+
+- `still_added` ne compare que couches et paires de champs : une relation renommée ou dont la force a changé par
+  l'utilisateur est retirée quand même ; un panneau fait après l'ajout et qui s'appuie sur la relation ne l'empêche
+  pas ;
+- l'état de `ChoiceFollower` (`_above`, `_host`, `_given_host`) n'est pas remis par Annuler (comme pour `delete`) : un
+  panneau créé ensuite sous le même id peut être pris pour « le panneau d'avant » ;
+- Annuler retire les panneaux avant de remettre FILTERING : un `look()` du suiveur entre les deux pourrait lire les
+  options de l'ajout (non vérifié qu'il en ait l'occasion) ;
+- la remise de FILTERING sur la couche courante recharge EXPLORING (`_show`), comme l'ajout ;
+- une clé absente avant l'ajout, retirée sans autre option à remettre, n'est pas montrée de nouveau dans FILTERING
+  pour la couche courante (cas rare : les options par défaut ont toutes les clés) ;
+- un panneau vide ne prend l'icône de son sujet que d'après son titre, jamais recalculée quand ses widgets viennent ;
+- le nombre du bouton ignore `MAX_MODULES` / `MAX_ROWS` : près de la limite, « Add 6 panels » puis un refus ;
+- une page sans offre et sans AGENT n'offre plus que sa croix (« Empty panel… » est dans le menu de « + ») ;
+- trou du banc : Annuler d'une relation écrite (offre devinée cochée) n'est vérifié qu'en test unitaire.
+
 PR 2 :
 
 - un panneau de chiffres à moitié fait reste en compte seul ;
@@ -126,6 +151,10 @@ PR 2 :
   - des tests qui dépendent de l'ordre : `test_choice_follower_qt` ×2, `test_duo_edit_qt` ×2,
     `test_panel_inline_edit_qt` ×2 ;
 - `tests/unit/core/tasks` ×9.
+
+Un passage de tout `tests/unit/ui` d'un coup sous PyQt5 s'est arrêté net le 22/12 (« Fatal Python error: Aborted »
+dans le démontage de la fixture `real_qt`, vers 52 %) ; en deux morceaux (`tests/unit/ui/widgets`, puis le reste) il
+va au bout. Non rejoué sur `main`.
 
 ## Règles de travail
 
