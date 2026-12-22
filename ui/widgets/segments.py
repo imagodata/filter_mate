@@ -40,6 +40,9 @@ class Segments(QFrame):
         """``choices``: ``(key, word, tooltip)``."""
         super().__init__(parent)
         self.setObjectName("frame_segments")
+        # Its look (mockup.qss) reads this, not its name: a control that renames it keeps it (22/12/2026, « One ·
+        # Several · Expression » of a panel took the padding of a frame and lost the foot of its words).
+        self.setProperty("fm_segments", "true")
         self.setFixedHeight(HEIGHT)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         row = QHBoxLayout(self)

@@ -330,7 +330,7 @@
     background-color: {fm_group_on};
 }
 /* A choice among a few words (ui/widgets/segments.py). */
-#dockWidgetContents QFrame#frame_segments {
+#dockWidgetContents QFrame[fm_segments="true"] {
     background-color: {fm_group};
     border: 1px solid {fm_group_border};
     border-radius: 5px;
