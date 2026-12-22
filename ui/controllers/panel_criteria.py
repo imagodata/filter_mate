@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import logging
+import math
+import time
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 from ...core.agent.widgets import CHART
@@ -23,6 +25,7 @@ logger = logging.getLogger("FilterMate.Modules")
 DEFAULT_RELATION = "Intersect"
 
 SHOWN_BUDGET = 0.3  # seconds, once for a filter: reading what a filtered GeoPackage shows (``_showing``)
+SHOWN_LIFE = 30.0  # seconds a count read within that budget is kept for the same filter (``_showing``)
 
 # (the layers the panels of a band filtered, {layer id: (who, name) of each other panel that filtered it}): who is one
 # block of the panels window, or one panel of the dock (PanelCriteria._owners)
@@ -79,6 +82,10 @@ def _plain(value: Any) -> Any:
     return value
 
 
+def _now() -> float:
+    return time.monotonic()
+
+
 class PanelCriteria:
     """Reads the panels of a ``ModulesController`` as they show: their rows, with the bars their charts show."""
 
@@ -87,6 +94,8 @@ class PanelCriteria:
         # (layer, source): (the filter it had when counted, its features without one)
         self._wholes: Dict[Tuple[str, str], Tuple[str, Optional[int]]] = {}
         self._unread: Dict[Tuple[str, str], str] = {}  # the filter under which what it shows was not read in time
+        # (layer, source): (the filter, when, what it showed): read in time, not read again for ``SHOWN_LIFE``
+        self._shown_counts: Dict[Tuple[str, str], Tuple[str, float, int]] = {}
         self._generation: Any = None
         self._proposals: Dict[str, Dict[str, Any]] = {}  # {panel: the spatial filter the band proposes it}
         self._near: Dict[str, Tuple[str, float]] = {}  # {layer: (its source, the distance proposed around it)}
@@ -152,6 +161,16 @@ class PanelCriteria:
         web service). Empty when no layer tells. ``only``: the panels of ``keys`` alone, and their layers (the band
         of a block of the panels window); else every panel, as the band of the dock says them."""
         return self._read(keys, only)[0]
+
+    def counted(self, layers: Sequence[Any]) -> List[Counted]:
+        """The features each of ``layers`` shows, with those it has without its filter when they are known (« 12 of
+        48 »): the layers of the map of the relations (ui/layout/relations_view.py), counted as the band counts them,
+        never by a request to a service (``_showing``), the whole of those that hold no filter noted for the day they
+        hold one. A layer whose features are not known is not in it."""
+        self._fresh()
+        layers = list(layers)
+        self._note_wholes(layer for layer in layers if not self._filtered([layer]))
+        return self._counted(layers, "featureCount", guess=False)
 
     def filtered(self, keys: Sequence[str], only: bool = False) -> List[str]:
         """The layers of the panels that hold a filter, that the link of the band removes: those they filter, the
@@ -275,6 +294,7 @@ class PanelCriteria:
             self._generation = generation
             self._wholes.clear()
             self._unread.clear()
+            self._shown_counts.clear()
 
     @staticmethod
     def _own_layers(modules: Sequence[Dict[str, Any]]) -> Set[str]:
@@ -422,7 +442,8 @@ class PanelCriteria:
         held = layer_filter.read(layer)
         return self._panels._driver.rasters().kept(layer, held) if held else ""
 
-    def _counted(self, layers: Any, how: str, least: int = 0) -> List[Counted]:
+    def _counted(self, layers: Any, how: str, least: int = 0, guess: bool = True) -> List[Counted]:
+        """``guess``: what ``_showing`` says of a layer not read in time."""
         from ..widgets.row_controls import number_text
         said: Dict[str, Counted] = {}
         for layer in layers:
@@ -434,7 +455,7 @@ class PanelCriteria:
                     continue
                 count = -1
                 if layer is not None and layer.isValid() and hasattr(layer, how):  # not a cloud: it has no features
-                    count = self._showing(layer) if how == "featureCount" else getattr(layer, how)()
+                    count = self._showing(layer, guess) if how == "featureCount" else getattr(layer, how)()
                 if count >= least:  # a provider that does not know says -1
                     total = self._of(layer, how, count)
                     said[layer.id()] = Counted(layer.id(), layer.name(), number_text(count),
@@ -443,20 +464,42 @@ class PanelCriteria:
                 logger.debug("A layer of a panel was not counted", exc_info=True)
         return list(said.values())
 
-    def _showing(self, layer: Any) -> int:
+    def _showing(self, layer: Any, guess: bool = True) -> int:
         """The features ``layer`` shows, -1 when it is not known. Twice a second: never by a request to a service. The
-        own count of a filtered GeoPackage may ignore its filter (adapters/qgis/feature_count.py): it is read there,
-        within ``SHOWN_BUDGET``, and once only for a filter that takes longer."""
+        own count of a filtered GeoPackage may ignore its filter, that of a filtered PostgreSQL layer with estimated
+        metadata is the guess of the planner (adapters/qgis/feature_count.py): it is read there, within
+        ``SHOWN_BUDGET``. A reading that takes longer is not asked again for that filter: the number it ended with is
+        kept for it (not the guess of the planner, #130); one that gave none says the count of the provider instead,
+        or with ``guess`` False, nothing for a PostgreSQL layer whose count is the guess of the planner (the map of the
+        relations, ``counted``). What such a layer shows is
+        read on the server, at each turn without this: it is kept ``SHOWN_LIFE`` seconds for its filter, but while it
+        is edited (its edits change what it shows); a GeoPackage has the cache of its file."""
+        from ...adapters.qgis import feature_count
         from ...adapters.qgis.source_capability_probe import counts_cheaply
         if not counts_cheaply(layer):
             return -1
         held, key = self._held(layer), self._key(layer)
-        if held and self._unread.get(key) != held:
-            from ...adapters.qgis.feature_count import exact_feature_count
-            count = exact_feature_count(layer, SHOWN_BUDGET)
-            if isinstance(count, int) and not isinstance(count, bool):
-                return count
-            self._unread[key] = held
+        if held:
+            served = feature_count._estimated_postgres(layer)
+            kept = served and not layer.isModified()
+            if not kept:  # what it showed before its edits is not said after them, saved or not
+                self._shown_counts.pop(key, None)
+            known = self._shown_counts.get(key)
+            if known is not None and known[0] == held and _now() - known[1] < SHOWN_LIFE:
+                return known[2]
+            if self._unread.get(key) != held:
+                start = _now()
+                count = feature_count.exact_feature_count(layer, SHOWN_BUDGET)
+                if isinstance(count, int) and not isinstance(count, bool):
+                    late = _now() - start > SHOWN_BUDGET  # a filter that keeps nothing reads the whole table
+                    if kept:  # read in time: kept SHOWN_LIFE seconds; late: kept for that filter, not read again
+                        self._shown_counts[key] = (held, math.inf if late else start, count)
+                    if late:
+                        self._unread[key] = held  # not read again at each turn
+                    return count
+                self._unread[key] = held
+            if not guess and served:
+                return -1
         return layer.featureCount()
 
     def _of(self, layer: Any, how: str, count: int) -> Optional[int]:

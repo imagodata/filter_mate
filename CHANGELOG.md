@@ -7,6 +7,18 @@ All notable changes to FilterMate will be documented in this file.
 - « + » also offers « Filter “layer” by ▸ field », which adds the widget of the field (a period, a range, values to
   tick, else « Choose ») to the panel the layer is explored in, made first when it has none, and « Figures of
   “layer” », a panel below with its count and its chart.
+- The Relations tab of the panels window edits its panels too. Each panel has a « ⋯ » at the right of its name; it, a
+  right click on the name and the menu key offer « Rename… » (the little form of the menu of its chip), « Opens
+  with ▸ » (the panels it can make a duo with, greyed while it cannot), « Split into panels… » when a split is proposed
+  for it, and « Add widget » (in the drawer at the right of the map for a panel of the window, in its row of the dock
+  for another one). A field drawn under a layer has a « + »: it makes a widget on that field, of the kind the field
+  suits (a range for a number, a period for days, a list of values otherwise, as the form of a widget proposes it), in
+  the panel of the widget in view, or in the panel chosen from a menu when none is in view or it cannot take it; a step
+  of the session of that panel, which Undo takes back; not on the key of a link nor on a layer of a web service. Each
+  layer says what its filter keeps of its features, « 12 of 48 », counted as the band of the dock counts them: nothing
+  for a web service, which is not asked, nor for a filtered PostgreSQL table with estimated metadata whose count was not
+  read. What such a table shows under its filter is kept 30 s for that filter, for the band too; a reading that took
+  longer than 0.3 s is not run again at each turn: the number it ended with is kept for that filter.
 - « One · Several · Expression » of a list in a panel, and the distances of « Similar objects », are whole again:
   their frame lost the look of the choices of words of the dock (renamed, it took the padding of a frame) and the
   foot of their words was cut.

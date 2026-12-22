@@ -22749,6 +22749,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>ፓነሉ በዶክ ውስጥ እየተስተካከለ ነው፤ ተጠናቋል፣ ቀልብስ እና አስወግድ እዚያ ይገኛሉ።</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="368"/>
+        <source>Add a widget on {field}</source>
+        <translation>በ{field} ላይ መቆጣጠሪያ ጨምር</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="149"/>
+        <source>{count} of {total}</source>
+        <translation>ከ{total} {count}</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
         <translation>ዳሽቦርድ</translation>

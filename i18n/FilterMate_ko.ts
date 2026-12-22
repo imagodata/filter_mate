@@ -22749,6 +22749,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>이 패널은 도크에서 편집 중입니다. 완료, 실행 취소, 취소는 그곳에 있습니다.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="368"/>
+        <source>Add a widget on {field}</source>
+        <translation>{field}에 위젯 추가</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="149"/>
+        <source>{count} of {total}</source>
+        <translation>{total}개 중 {count}개</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
         <translation>Dashboard</translation>

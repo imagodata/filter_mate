@@ -768,3 +768,110 @@ def test_a_double_click_edits_the_widget_and_leaves_it_in_view_a_click_only_brin
     _double_click(drawn.node_buttons["m1", "m1.w1"])
     assert asked == [("m1", "m1.w1")] and drawn.focus().row == "m1.w1" and focused == ["m2.w1", "m1.w1"]
     assert drawn.node_buttons["m1", "m1.w1"].isChecked()
+
+
+# --- its panels, a widget on a field, what the filter of a layer keeps (lot 6, Relations palier A) ------------------------
+
+def _context_key(widget):
+    """The key of the menu struck on ``widget``, as the window system gives it."""
+    QtWidgets.QApplication.instance().sendEvent(widget, QtGui.QContextMenuEvent(
+        QtGui.QContextMenuEvent.Reason.Keyboard, QtCore.QPoint(2, 2), widget.mapToGlobal(QtCore.QPoint(2, 2))))
+
+
+def test_out_of_the_panels_window_a_panel_has_no_menu_and_a_field_no_plus(page):
+    drawn = page.map
+    assert not drawn.band_more and page.panel_menu("m1") is None and page.field_menu("D", "name") is None
+    assert drawn.band_labels["m1"].focusPolicy() == QtCore.Qt.FocusPolicy.NoFocus
+    assert not any(card.adds for card in drawn.cards.values())
+
+
+def test_a_panel_has_its_more_and_its_name_opens_its_menu_by_a_right_click_and_by_the_key_of_the_menu(editable):
+    drawn = editable.map
+    asked = []
+    drawn.panel_menu_asked.connect(lambda panel, place: asked.append(panel))
+    assert sorted(drawn.band_more) == ["m1", "m2"]
+    more, label = drawn.band_more["m1"], drawn.band_labels["m1"]
+    assert more.text() == "⋯" and more.toolTip() == "More" and more.isVisible()
+    assert label.geometry().right() < more.geometry().left() and label.text() == "Places, top"
+    assert more.geometry().top() == label.geometry().top() and more.height() == label.height()
+    assert label.focusPolicy() == QtCore.Qt.FocusPolicy.TabFocus  # Tab gives it the keyboard, for the key of the menu
+    more.click()
+    label.customContextMenuRequested.emit(QtCore.QPoint(4, 4))  # a right click on its name
+    _context_key(drawn.band_labels["m2"])
+    assert asked == ["m1", "m1", "m2"]
+    assert editable.panel_menu("m1") is None  # no panel of the project behind it: nothing to offer
+
+
+def test_the_name_of_a_panel_keeps_the_keyboard_when_the_map_is_drawn_again(editable, pure):
+    drawn = editable.map
+    drawn.band_labels["m2"].setFocus()
+    renamed = [dict(id="m1", title="Places", place="top", rows=[_row(1, "values", "D", "name")]),
+               dict(id="m2", title="Sorts", place="bottom", rows=[_row(1, "chart", "P", "type", "m2")])]
+    editable.source = lambda: (_drawn(pure, renamed), NAMES, FIGURES)
+    editable.refresh()
+    assert drawn.band_labels["m2"].text() == "Sorts, bottom" and sorted(drawn.band_more) == ["m1", "m2"]
+    if editable.isActiveWindow():  # no active window off screen
+        assert drawn.band_labels["m2"].hasFocus()
+
+
+def test_a_field_that_takes_a_widget_has_its_plus_which_asks_for_one(view, pure):
+    page = view.RelationsPage()
+    page.resize(1100, 600)
+    page.edit_with(types.SimpleNamespace(dock=types.SimpleNamespace(), members=[], board=None))
+    assert page.map.addable("P", "type") is False  # no panel of a project behind it: no field takes a widget
+    page.map.addable = lambda layer, field: True  # every field takes one, said the panels
+    page.source = lambda: (_drawn(pure), NAMES, FIGURES)
+    page.show()
+    _flush()
+    try:
+        card = page.map.cards["P"]
+        # Not on the keys of the link (P.district, D.id), which a widget would list from the whole table
+        assert sorted(card.adds) == ["type"] and sorted(page.map.cards["D"].adds) == ["name"]
+        plus = card.adds["type"]
+        assert plus.text() == "+" and plus.toolTip() == "Add a widget on type" and plus.accessibleName() == plus.toolTip()
+        assert plus.focusPolicy() == QtCore.Qt.FocusPolicy.TabFocus
+        assert plus.geometry().left() > card.said["type"].geometry().left()  # at the right of the line
+        asked = []
+        page.map.field_add_asked.connect(lambda key, place: asked.append(key))
+        plus.click()
+        _flush()  # its answer waits for the end of the click: nothing to answer here, no panel behind the map
+        assert asked == [("P", "type")] and page.map.cards["P"] is card
+    finally:
+        page.hide()
+        page.deleteLater()
+        _flush()
+
+
+def test_a_card_says_what_the_filter_of_its_layer_keeps_of_its_features(view):
+    band_words = importlib.import_module(PKG + ".core.modules.band_words")
+    told = []
+
+    class Criteria:
+        def counted(self, layers):
+            told.append(layers)
+            return [band_words.Counted("P", "Places", "12", "48"), band_words.Counted("V", "Visits", "310")]
+    layers = [object(), object()]
+    assert view.figures_of(Criteria(), layers) == {"P": "12 of 48", "V": "310"} and told == [layers]
+    assert view.figures_of(None, layers) == {}  # nothing counts them: nothing is said, nothing is asked
+
+
+def test_the_widget_a_field_suits_is_the_one_the_form_proposes(real_qt):  # noqa: F811 - fixture
+    rows = importlib.import_module(PKG + ".adapters.modules.rows")
+
+    class Field:
+        def __init__(self, name, numeric=False, days=False):
+            self._name, self._numeric, self._days = name, numeric, days
+
+        def name(self):
+            return self._name
+
+        def isNumeric(self):  # noqa: N802 - QGIS name
+            return self._numeric
+
+        def type(self):
+            return 14 if self._days else 6 if self._numeric else 10  # a date, a number, a text
+
+    layer = types.SimpleNamespace(fields=lambda: [Field("depth", numeric=True), Field("opened", days=True),
+                                                  Field("label")])
+    assert [rows.proposed_kind(layer, name) for name in ("depth", "opened", "label", "gone")] == [
+        "range", "period", "values", "values"]

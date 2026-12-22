@@ -3,7 +3,7 @@ from qgis.core import QgsExpression, QgsFeatureRequest, QgsProject
 
 from ...core.agent.panel_options import LayerFacts, check_layer_changes
 from ...core.modules import kinds, model, raster_filter
-from ...core.modules.choosers import CHOOSERS
+from ...core.modules.choosers import CHOOSERS, PERIOD
 from ...core.modules.cross import MAX_CHOSEN
 from ...core.modules.errors import WidgetError
 from ...core.modules.pass_state import without_unapplied_picks
@@ -13,7 +13,7 @@ from ...core.modules.widget_types import (
     left_pick, picked_rows, side_by_side,
 )
 from ..agent.agent_widgets import _plain, quote_field, quote_value, summary_expressions, value_quoter
-from . import chooser_rows, cloud_rows, raster_rows
+from . import chooser_rows, cloud_rows, coverage_rows, raster_rows
 from .store import layer_of
 
 try:
@@ -124,6 +124,18 @@ def _spatial_options(source, project, args):
     return dict(mode=mode, expression=expression, key=key.name if key.is_field else "",
                 key_numeric=definition.isNumeric() if definition is not None else True, targets=targets,
                 settings=dict(settings), filter_source=args.get("filter_source", True))
+
+
+def proposed_kind(layer, name):
+    """The widget that suits the field ``name`` of ``layer``: a range for a number, a period for days, a list of values
+    otherwise; for a point cloud or a raster, the one its attribute suits. What the form of a widget proposes for the
+    field chosen, and what the « + » of a field of the map of the relations makes (ui/layout/relations_view.py)."""
+    if coverage_rows.is_coverage(layer):
+        return coverage_rows.kind_for(layer, name)
+    field = next((item for item in layer.fields() if item.name() == name), None)
+    if field is not None and field.isNumeric():
+        return RANGE
+    return PERIOD if field is not None and chooser_rows.holds_days(field) else VALUES
 
 
 def create_row(modules, module_id, kind, layer="", title="", project=None, worth=False, **args):
