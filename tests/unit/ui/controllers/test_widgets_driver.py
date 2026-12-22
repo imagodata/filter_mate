@@ -615,8 +615,8 @@ def test_a_list_of_one_on_a_layer_not_read_searches_it(env):
 def test_the_search_reads_the_layer_without_what_its_panel_wrote_on_it(env):
     import types as _types
     env.driver.facets = _types.SimpleNamespace(alone=lambda row: None, of=lambda host_id: None, turn=lambda: None,
-                                               unwritten=lambda module_id, layer: f"base of {module_id}")
-    assert ("m1.w1", "set_searched", "base of m1") in _pick_host(env)
+                                               unwritten=lambda module_id, layer, row: f"base of {module_id} for {row['id']}")
+    assert ("m1.w1", "set_searched", "base of m1 for m1.w1") in _pick_host(env)
 
 
 def test_a_list_of_several_or_a_web_service_is_still_not_read(env, monkeypatch):
@@ -630,7 +630,7 @@ def test_a_list_of_one_read_with_more_options_than_it_holds_searches_its_layer(e
     reading = _types.SimpleNamespace(counts=lambda row: True,
                                      options=lambda panel, row: [(key, str(key)) for key in range(20_001)])
     env.driver.facets = _types.SimpleNamespace(alone=lambda row: None, of=lambda host_id: reading, turn=lambda: None,
-                                               unwritten=lambda module_id, layer: "")
+                                               unwritten=lambda module_id, layer, row: "")
     assert ("m1.w1", "set_searched", "") in _pick_host(env)
     reading.options = lambda panel, row: [(key, str(key)) for key in range(20_000)]
     assert ("m1.w1", "set_options") in _pick_host(env)

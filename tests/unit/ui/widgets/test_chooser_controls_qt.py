@@ -11,7 +11,7 @@ from . import test_module_tab_qt as support
 
 real_qt = support.real_qt  # Qt 5 or Qt 6: the late controls import it when they are built
 pytestmark = pytest.mark.unit
-QtCore, QtWidgets, kinds = support.QtCore, support.QtWidgets, support.kinds
+QtCore, QtGui, QtWidgets, kinds = support.QtCore, support.QtGui, support.QtWidgets, support.kinds
 _APP, _PKG = support._APP, support.PKG
 
 
@@ -604,8 +604,14 @@ class _Request:
 class _BigLayer:
     """25 000 features: their ids 100 and on, their key ``id`` 0 and on, their name « Place <id> »."""
 
-    def __init__(self, subset=""):
-        self.requests, self.subset, self.copies = [], subset, []
+    def __init__(self, subset="", provider="memory"):
+        self.requests, self.subset, self.copies, self.provider = [], subset, [], provider
+
+    def providerType(self):  # noqa: N802 - QGIS name
+        return self.provider
+
+    def subsetString(self):  # noqa: N802 - QGIS name
+        return self.subset
 
     def clone(self):
         copy = _BigLayer(self.subset)
@@ -711,7 +717,9 @@ def test_a_layer_too_large_is_searched_in_place_of_the_list(big):
     control.set_searched()
     assert control.searching and not control.picker.isHidden()
     assert control.picker.objectName() == "mFeaturePickerWidget_widget_pick"
-    assert control.picker.layer is big and control.picker.display == '"name"' and control.picker.null
+    copy = big.copies[-1]  # never the layer of the project: its filter changes under the picker as it reads
+    assert control.picker.layer is copy and copy.subset == big.subset
+    assert control.picker.display == '"name"' and control.picker.null
     assert control.list.isHidden() and not control.previous.isHidden() and not control.next.isHidden()
     assert not control.previous.isEnabled() and control.next.isEnabled()  # nothing chosen: « All » is first
     assert not control.modes.isHidden() and not control.shown_by.isHidden()
@@ -758,7 +766,8 @@ def test_the_chosen_feature_is_shown_in_the_search(big):
     control = build("pick", key="id", chosen=[3], name="Place 3")
     control.set_searched()
     assert control.picker.fid == 103
-    assert big.requests[-1].expression == '"id" = 3' and big.requests[-1].limit == 1
+    asked = big.copies[-1].requests[-1]  # in the copy the picker reads
+    assert asked.expression == '"id" = 3' and asked.limit == 1
     gone = build("pick", key="id", chosen=[99_999], name="Gone")
     gone.set_searched()
     assert gone.picker.fid is None and gone.widget["chosen"] == [99_999] and gone.told == []
@@ -789,8 +798,8 @@ def test_the_search_reads_a_copy_of_the_layer_without_what_its_panel_wrote(big):
     assert copy.requests and not big.requests  # the chosen feature is found in the copy
     control.set_searched('"type" = 1')
     assert len(big.copies) == 1  # the same filter: the same copy
-    control.set_searched(None)
-    assert control.picker.layer is big and getattr(copy, "deleted", False)
+    control.set_searched(None)  # the layer as it is filtered
+    assert control.picker.layer is big.copies[-1] and big.copies[-1].subset == "" and getattr(copy, "deleted", False)
     control.set_searched('"type" = 2')
     control.set_options(PLACES)
     assert control.picker.layer is None and big.copies[-1].deleted  # out of the search, nothing is held
@@ -804,13 +813,65 @@ def test_the_arrows_of_a_search_go_to_the_next_name_through_the_layer(big, monke
     assert lefts == sorted(lefts) and not control.previous.isHidden() and not control.next.isHidden()
     asked = []
     monkeypatch.setattr(control, "_neighbour", lambda forward: asked.append(forward) or (
-        _Feature(104) if forward else None))
+        True, _Feature(104) if forward else None))
     assert control.next.isEnabled() and control.previous.isEnabled()
     control.next.click()
     assert asked == [True] and control.told[-1]["chosen"] == [4] and control.told[-1]["name"] == "Place 4"
     assert control.picker.fid == 104
     control.previous.click()  # before the first one: « All »
     assert control.told[-1]["chosen"] == [] and not control.previous.isEnabled()
+    assert control.picker.fid is None  # the picker says it too
+
+
+def test_an_arrow_that_cannot_read_the_layer_keeps_the_choice(big, monkeypatch):
+    control = build("pick", key="id", chosen=[3], name="Place 3")
+    control.set_searched()
+    monkeypatch.setattr(control, "_neighbour", lambda forward: (False, None))
+    control.previous.click()
+    control.next.click()
+    assert control.told == [] and control.widget["chosen"] == [3]
+
+
+def test_the_wheel_over_the_search_does_not_choose(big, monkeypatch):
+    guarded = []
+    monkeypatch.setattr(_module("ui.widgets.wheel_guard"), "guard_input_wheel",
+                        lambda root, lists=False: guarded.append((root, lists)))
+    control = build("pick", key="id")
+    control.set_searched()
+    assert (control.picker, True) in guarded
+
+
+def test_a_geopackage_is_searched_in_a_bare_copy_not_a_clone(big, monkeypatch):
+    big.provider, bare = "ogr", _BigLayer()
+    monkeypatch.setattr(_module("adapters.qgis.whole_layer"), "_bare_ogr", lambda layer: bare)
+    control = build("pick", key="id")
+    control.set_searched('"type" = 1')
+    assert control.picker.layer is bare and bare.subset == '"type" = 1' and not big.copies
+
+
+def test_a_press_left_behind_does_not_let_the_picker_clear_the_choice(big):
+    control = build("pick", key="id", chosen=[3], name="Place 3")
+    control.set_searched()
+    _press(control.picker.edit)  # a click in its field, nothing taken
+    control.picker.featureChanged.emit(None)  # its model read again: a feature not read yet is none
+    control.picker.featureChanged.emit(_Feature(None))
+    assert control.told == [] and control.widget["chosen"] == [3]
+
+
+def test_a_popup_over_the_name_being_typed_does_not_forget_it(big):
+    control = build("pick", key="id", chosen=[3], name="Place 3")
+    control.set_searched()
+    edit = control.picker.edit
+    edit.textEdited.emit("Place 1")
+    control.picker.fid = 101  # what the picker shows of the name typed
+    QtWidgets.QApplication.sendEvent(edit, QtGui.QFocusEvent(QtCore.QEvent.Type.FocusOut,
+                                                             QtCore.Qt.FocusReason.PopupFocusReason))
+    _APP.processEvents()
+    assert control.picker.fid == 101 and control._typing
+    QtWidgets.QApplication.sendEvent(edit, QtGui.QFocusEvent(QtCore.QEvent.Type.FocusOut,
+                                                             QtCore.Qt.FocusReason.TabFocusReason))
+    _APP.processEvents()
+    assert control.picker.fid == 103 and not control._typing and control.told == []
 
 
 def test_the_next_name_is_asked_after_the_one_chosen_then_by_its_key():
@@ -822,3 +883,15 @@ def test_the_next_name_is_asked_after_the_one_chosen_then_by_its_key():
     assert neighbour("name", "id", "Place 3", 3, False, quote_field, quote_value) == (
         "\"name\" < 'Place 3' OR (\"name\" = 'Place 3' AND \"id\" < 3)")
     assert neighbour("name", "id", None, None, True, quote_field, quote_value) == ""
+
+
+def test_the_picker_read_again_comes_back_to_the_choice(big):
+    control = build("pick", key="id", chosen=[3], name="Place 3")
+    control.set_searched()
+    control.picker.fid = 101  # QGIS read its list again and stands on another entry
+    control._hold_choice()
+    assert control.picker.fid == 103 and control.told == []
+    control.picker.edit.textEdited.emit("Place 1")  # a name being typed: what it shows is the search
+    control.picker.fid = 101
+    control._hold_choice()
+    assert control.picker.fid == 101

@@ -946,7 +946,7 @@ class WidgetsDriver(QObject):
         without what its panel wrote on it: its own choice does not hide the others."""
         unwritten = getattr(self.facets, "unwritten", None)
         try:
-            base = unwritten(host.module_id(), layer) if callable(unwritten) else None
+            base = unwritten(host.module_id(), layer, row) if callable(unwritten) else None
         except (AttributeError, RuntimeError, TypeError, ValueError):
             logger.debug("The filter of a layer searched was not read", exc_info=True)
             base = None

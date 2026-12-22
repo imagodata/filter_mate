@@ -137,6 +137,12 @@ class PickControl(RowControl):
         self._stage: Optional[str] = None  # the filter of its layer without what its panel wrote (``set_searched``)
         self._copy: Any = None  # (the layer, the filter, its copy with the filter) the picker reads
         self._old: Any = None  # the copy it read before, deleted once it reads the new one
+        self._uncopied: Any = None  # (layer, filter) that could not be copied
+        self._fid: Any = None  # the id of the feature chosen in the layer the picker reads, None for none
+        self._hold = QTimer(self)  # the picker back on the choice once it read its list again
+        self._hold.setSingleShot(True)
+        self._hold.setInterval(0)
+        self._hold.timeout.connect(self._hold_choice)
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(LINES_GAP)
@@ -313,24 +319,49 @@ class PickControl(RowControl):
         self._drop_copy()
 
     def _searched_layer(self) -> Any:
-        """The layer the picker reads: a copy of its layer with the filter of the stage, else the layer itself."""
+        """The layer the picker reads: a copy of its layer with the filter of the stage, or with its own filter without
+        a stage. Never the layer of the project, but when it cannot be copied: its filter changes under the picker
+        while it reads (an access violation of QGIS that EXPLORING guards against, filter_mate_dockwidget.py)."""
         live = self._layer()
-        if live is None or self._stage is None:
-            return live
-        if self._copy is not None and self._copy[0] is live and self._copy[1] == self._stage:
-            return self._copy[2]
+        if live is None:
+            return None
         try:
-            copy = live.clone()
-            if copy is None or not copy.setSubsetString(self._stage):
-                if copy is not None:
-                    copy.deleteLater()
-                return live
-            copy.setParent(self)  # deleted with the control, whatever happens to the stage
-        except (AttributeError, RuntimeError, TypeError):
-            logger.debug("A layer searched was not copied", exc_info=True)
+            stage = self._stage if self._stage is not None else (live.subsetString() or "")
+        except (AttributeError, RuntimeError):
             return live
-        self._copy, self._old = (live, self._stage, copy), self._copy
+        if self._copy is not None and self._copy[0] is live and self._copy[1] == stage:
+            return self._copy[2]
+        if self._uncopied == (live, stage):
+            return live  # tried already: not at each reading
+        copy = self._copy_of(live, stage)
+        if copy is None:
+            self._uncopied = (live, stage)
+            return live
+        if self._old is not None:
+            self._old[2].deleteLater()  # never read by the picker: the one it reads is the current one
+        self._copy, self._old = (live, stage, copy), self._copy
         return copy
+
+    def _copy_of(self, live: Any, stage: str) -> Any:
+        """``live`` filtered by ``stage``, owned by the control; None when it cannot be. A GeoPackage is opened again
+        rather than cloned: while a clone lives, the layer of the project counts -1 features after each filter
+        (``whole_layer._bare_ogr``)."""
+        try:
+            if live.providerType() == "ogr":
+                from ...adapters.qgis import whole_layer
+                copy = whole_layer._bare_ogr(live)
+            else:
+                copy = live.clone()
+            if copy is None:
+                return None
+            if (copy.subsetString() or "") != stage and not copy.setSubsetString(stage):
+                copy.deleteLater()
+                return None
+            copy.setParent(self)  # deleted with the control, whatever happens to the stage
+            return copy
+        except (ImportError, AttributeError, RuntimeError, TypeError, ValueError):
+            logger.debug("A layer searched was not copied", exc_info=True)
+            return None
 
     def _drop_copy(self, kept: Any = None) -> None:
         """Delete the copies the picker no longer reads."""
@@ -606,12 +637,19 @@ class PickControl(RowControl):
         except (ImportError, AttributeError, RuntimeError, TypeError):
             logger.debug("The fetch limit of the search of a list is not set", exc_info=True)
         self._row.insertWidget(self._row.indexOf(self.list), self.picker, 1)
+        from . import wheel_guard
+        wheel_guard.guard_input_wheel(self.picker, lists=True)  # scrolling the panel over it chooses nothing
         self.picker.featureChanged.connect(self._found)
         self._watch(self.picker)
         combo = self.picker.findChild(QComboBox)
         if combo is not None:
             # Its empty entry is « NULL » in QGIS: its line stays empty, « All » in grey, a name is typed at once
             combo.currentIndexChanged.connect(lambda *_args: self._blank_null())
+            listed = combo.model()
+            # QGIS reads its list again when it likes (the text searched cleared, a slow source): it may then stand
+            # on another entry; it is brought back to the choice once it is done (``spatial_row``)
+            for signal in (listed.modelReset, listed.rowsInserted, listed.layoutChanged, combo.currentIndexChanged):
+                signal.connect(lambda *_args: self._hold.start())
             if combo.lineEdit() is not None:
                 combo.lineEdit().setPlaceholderText(_tr("All"))
 
@@ -637,6 +675,7 @@ class PickControl(RowControl):
                 self.picker.setLayer(layer)
                 self._drop_copy(kept=layer)  # after the picker took the new one
             feature = self._feature_of(layer, key) if key is not None and layer is not None else None
+            self._fid = feature.id() if feature is not None else None
             if feature is not None:
                 self.picker.setFeature(feature.id())
             else:
@@ -688,8 +727,17 @@ class PickControl(RowControl):
         model again (a slow source answers late), or while a name is typed, is no choice."""
         if self._loading or not self._user_acted or self._typing:
             return
+        if (feature is None or not feature.isValid()) and not self._on_empty_entry():
+            return  # a feature set by program and not read yet is told as none first
         self._user_acted = False
         self._take(feature)
+
+    def _on_empty_entry(self) -> bool:
+        try:
+            from .custom_widgets import feature_picker_is_empty
+            return bool(feature_picker_is_empty(self.picker))
+        except (ImportError, AttributeError, RuntimeError, TypeError):
+            return False
 
     def _take(self, feature: Any) -> None:
         """``feature`` of the layer searched becomes the choice (None: « All »)."""
@@ -708,25 +756,51 @@ class PickControl(RowControl):
             return
         self.widget = choose(self.widget, key, name)
         self._searched = (layer, str(self.widget.get("field") or ""), key)
+        self._fid = feature.id() if key is not None else None
         self.previous.setEnabled(key is not None)
         self._emit()
 
+    def _hold_choice(self) -> None:
+        """The picker on the feature chosen again, when it stands on another one by itself; not while the user is at
+        it (a name typed, an entry pressed)."""
+        if self.picker is None or not self.searching or self._typing or self._loading or self._user_acted \
+                or self._settling:
+            return
+        try:
+            shown = self.picker.feature()
+            fid = shown.id() if shown is not None and shown.isValid() else None
+        except (AttributeError, RuntimeError):
+            return
+        if fid == self._fid:
+            return
+        self._loading = True
+        try:
+            if self._fid is not None:
+                self.picker.setFeature(self._fid)
+            else:
+                from .custom_widgets import clear_feature_picker_feature
+                clear_feature_picker_feature(self.picker)
+        finally:
+            self._loading = False
+        self._blank_null()
+
     def _step_searched(self, forward: bool) -> None:
         """The feature after the one chosen, or before it, by name through the whole layer searched; before the first
-        one is « All », as in the list."""
-        feature = self._neighbour(forward)
-        if feature is None and forward:
+        one is « All », as in the list. A layer that cannot be read, or a choice without a name, keeps the choice."""
+        read, feature = self._neighbour(forward)
+        if not read or feature is None and forward:
             return
         self._take(feature)
-        if self._chosen() is not None and self.picker is not None:
+        if self.picker is not None:
             self._show_searched(again=True)
 
-    def _neighbour(self, forward: bool) -> Any:
-        """The feature whose name comes after the one of the choice (``forward``) or before it, by its key among the
-        same names; the first one without a choice. None at the end of the layer, or when it cannot be read."""
+    def _neighbour(self, forward: bool) -> Tuple[bool, Any]:
+        """``(read, feature)``: the feature whose name comes after the one of the choice (``forward``) or before it, by
+        its key among the same names; the first one without a choice; None at the end of the layer. ``read`` is False
+        when the layer cannot be read, or the choice has no name to follow."""
         layer, field, key = self._searched_layer(), str(self.widget.get("field") or ""), str(self.widget.get("key") or "")
         if layer is None or not field or not key:
-            return None
+            return False, None
         try:
             from qgis.core import QgsExpression, QgsFeatureRequest
             value = key_value = None
@@ -734,12 +808,13 @@ class PickControl(RowControl):
             current = self._feature_of(layer, chosen) if chosen is not None else None
             if current is not None:
                 value, key_value = current.attribute(field), chosen
-                if _scalar(value) is None:
-                    value = None
+                if value is None or not isinstance(value, str) and callable(getattr(value, "isNull", None)) \
+                        and value.isNull():
+                    return False, None  # a choice without a name: no order to follow
+            elif chosen is not None:
+                return False, None  # its feature is not in the layer: no place to start from
             expression = neighbour_expression(field, key, value, key_value, forward, QgsExpression.quotedColumnRef,
                                               QgsExpression.quotedValue)
-            if current is not None and not expression:
-                return None  # a choice without a name: no order to follow
             request = QgsFeatureRequest()
             if expression:
                 request.setFilterExpression(expression)
@@ -747,10 +822,10 @@ class PickControl(RowControl):
             request.addOrderBy(QgsExpression.quotedColumnRef(key), forward)
             request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
             request.setLimit(1)
-            return next(iter(layer.getFeatures(request)), None)
-        except (ImportError, AttributeError, RuntimeError, TypeError, ValueError):
+            return True, next(iter(layer.getFeatures(request)), None)
+        except (ImportError, AttributeError, RuntimeError, TypeError, ValueError, KeyError):
             logger.debug("The next feature of a list searched is not read", exc_info=True)
-            return None
+            return False, None
 
     def _unsearch(self) -> None:
         """The list of the picker no longer limited to the text searched, which QGIS keeps after a choice: the arrows
@@ -783,7 +858,6 @@ class PickControl(RowControl):
                     view.viewport().installEventFilter(self)
             if isinstance(each, QLineEdit):
                 each.textEdited.connect(self._name_typed)
-                each.editingFinished.connect(self._name_left)
         for completer in widget.findChildren(QCompleter):
             if not completer.property(WATCHED):
                 completer.setProperty(WATCHED, True)
@@ -795,6 +869,9 @@ class PickControl(RowControl):
             self._user_acted = True
             if kind == QEvent.Type.MouseButtonPress and not isinstance(watched, QLineEdit):
                 self._typing = False  # an arrow, the list: what the picker then shows is chosen
+        elif kind == QEvent.Type.FocusOut and isinstance(watched, QLineEdit) and self._typing and event.reason() not in (
+                Qt.FocusReason.PopupFocusReason, Qt.FocusReason.ActiveWindowFocusReason):
+            self._name_left()  # the field left: its popup, or another window, is not leaving it
         elif kind == QEvent.Type.ChildPolished and isinstance(event.child(), QWidget) and self.picker is not None \
                 and (watched is self.picker or self.picker.isAncestorOf(watched)):
             self._watch(event.child())
