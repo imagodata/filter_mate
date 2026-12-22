@@ -1041,6 +1041,43 @@ def test_the_band_holds_the_relation_of_filtering_on_a_line_of_its_own(band):
     assert not band.is_joined() and band._form.isHidden() and band.maximumHeight() == low
 
 
+# As the dock draws them (resources/styles/mockup.qss): an edge of 1 px and 4 px on the left, links of 20 px, fields of
+# 33 px; the band takes its height from its fonts and its fields, never from what it says at the moment.
+_DOCK_LOOK = """
+QFrame#frame_criteria_band { border: 1px solid #888; border-left: 4px solid #888; border-radius: 4px; }
+QPushButton[fm_criterion="true"] { border: 1px solid #888; padding: 0px 8px; min-height: 18px; max-height: 18px; }
+QComboBox, QDoubleSpinBox { border: 1px solid #888; min-height: 23px; max-height: 23px; padding: 4px 8px; }
+"""
+
+
+def test_the_fields_of_filtering_stand_whole_in_the_band(band):
+    """Seen on 22/12/2026 (QGIS 4, « Zone MRO: 1 », « + 15 layers »): the relation and the distance of FILTERING lent
+    to the band of the panels were cut at their foot, the arrow down of the distance gone. Whole, with or without the
+    link to the other layers, at the same height of the band either way."""
+    words = _words()
+    band.setStyleSheet(_DOCK_LOOK)
+    band.resize(600, 60)
+    relation, distance = QtWidgets.QComboBox(), QtWidgets.QDoubleSpinBox()
+    relation.addItem("Intersect")
+    band.form().addWidget(relation, 1)
+    band.form().addWidget(distance)
+    band.set_joined(True)
+    band.fit()
+    heights = []
+    for layers in ([words.Counted("C", "cables", "32", "3935")],
+                   [words.Counted("C", "cables", "32", "3935"), words.Counted("D", "ducts", "9", "90")]):
+        band.say([("module_m1", "m1.w1", "Zone MRO: 1")], words.told(words.CHOSEN, layers))
+        settled()
+        assert band.others.isVisible() == (len(layers) > 1)
+        edges = band.contentsRect()
+        for field in (relation, distance):
+            top = field.mapTo(band, QtCore.QPoint(0, 0)).y()
+            assert field.height() >= field.minimumSizeHint().height(), (field, field.height(), layers)
+            assert edges.top() <= top and top + field.height() <= edges.bottom() + 1, (field, top, edges, layers)
+        heights.append(band.height())
+    assert heights[0] == heights[1], "the link to the other layers moves nothing"
+
+
 def test_the_band_of_a_duo_sets_the_relation_and_the_distance_of_its_spatial_filter(band, monkeypatch):
     """« intersect par défaut et buffer » (asked on 18/12/2026): the relation and the distance of the spatial filter of
     the duo on a line of the band, written as in its editor once the arrows are let go."""

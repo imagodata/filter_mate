@@ -56,9 +56,9 @@ from typing import Any, Optional, Tuple
 from urllib.request import pathname2url
 
 try:
-    from ...filtermate_core.domain.layer_facts import provider_key_of
+    from ...filtermate_core.domain.layer_facts import facts_of, provider_key_of
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.layer_facts import provider_key_of
+    from filtermate_core.domain.layer_facts import facts_of, provider_key_of
 
 logger = logging.getLogger(__name__)
 
@@ -89,10 +89,12 @@ def exact_feature_count(layer: Any, budget: Optional[float] = None) -> Optional[
 
     ``layer.featureCount()`` for every layer but an OGR GeoPackage one with a subset; that one is read by GDAL
     within ``budget`` seconds (``COUNT_BUDGET`` by default), or found in the cache of the counts made on the file as
-    it is. Calling thread; the caller decides whether a web service may be asked
-    (``source_capability_probe.counts_cheaply``).
+    it is. A PostgreSQL layer with estimated metadata and a subset is read too (``_estimated_postgres``). Calling
+    thread; the caller decides whether a web service may be asked (``source_capability_probe.counts_cheaply``).
     """
     try:
+        if _estimated_postgres(layer) and (layer.subsetString() or '').strip():
+            return _read_ids(layer, COUNT_BUDGET if budget is None else budget)
         geopackage = _is_geopackage(layer)
         subset = (layer.subsetString() or '') if geopackage else ''
         if not subset.strip():
@@ -349,6 +351,46 @@ def _cache_key(path: str, table: str, index: int, subset: str) -> Optional[tuple
 def _known(count: Any) -> Optional[int]:
     """``count`` when it is a number of features; None for -1 (unknown) and -2 (not counted yet)."""
     return count if isinstance(count, int) and not isinstance(count, bool) and count >= 0 else None
+
+
+_ESTIMATED = re.compile(r"""\bestimatedmetadata\s*=\s*['"]?(true|1)\b""", re.IGNORECASE)
+
+
+def _estimated_postgres(layer: Any) -> bool:
+    """Whether ``layer`` is a PostgreSQL layer opened with ``estimatedmetadata=true``, in the main thread.
+
+    With a subset, ``featureCount()`` of such a layer is the « Plan Rows » of an ``EXPLAIN`` of the filtered query,
+    the guess of the planner, not a ``COUNT(*)`` (QgsPostgresProvider::featureCount): 1 for the 8 zones a spatial
+    filter kept in the project of the user (22/12/2026). In a task (``facts_of``) the layer is not read here.
+    """
+    return ((provider_key_of(layer) or '').lower() == 'postgres' and facts_of(layer) is None
+            and bool(_ESTIMATED.search(layer.source() or '')))
+
+
+def _ids_only() -> Any:
+    """A request of the ids alone: neither geometry nor attribute travels from the server."""
+    from qgis.core import QgsFeatureRequest
+    return QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setNoAttributes()
+
+
+def _read_ids(layer: Any, budget: float) -> Optional[int]:
+    """The features ``layer`` shows, its edits included, read as QGIS reads them; None past ``budget``.
+
+    As a GeoPackage read by GDAL: the clock is looked at every ``CLOCK_EVERY`` features, and past the budget there is
+    no number rather than the guess of the planner. The wait for the first feature is not bounded.
+    """
+    if budget <= 0:
+        return None
+    deadline = _clock() + budget
+    count = 0
+    try:
+        for _feature in layer.getFeatures(_ids_only()):
+            if count % CLOCK_EVERY == 0 and _clock() > deadline:
+                return None
+            count += 1
+    except (RuntimeError, AttributeError):  # a layer deleted meanwhile, a connection lost
+        return None
+    return count
 
 
 def _is_geopackage(layer: Any) -> bool:
