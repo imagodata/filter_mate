@@ -2669,3 +2669,19 @@ def test_the_panel_beside_is_asked_once_for_all_the_views_and_not_without_one():
     assert len(asked) == 1, "no results, no card: nothing to ask"
     tab.close()
     tab.deleteLater()
+
+
+def test_what_a_panel_is_told_stays_a_while_over_its_status(host, monkeypatch):
+    """« + » Explore on a layer that has its panel: « “Aménités” is already there » is read, not replaced at once by
+    what the panel says twice a second (``refresh_status``)."""
+    ctrl, state, *_ = host
+    tab = ctrl.tab("m1")
+    now = [100.0]
+    monkeypatch.setattr(sys.modules[type(ctrl).__module__].time, "monotonic", lambda: now[0])
+    ctrl.tell("m1", "“Aménités” is already there")
+    assert tab._status.text() == "“Aménités” is already there"
+    ctrl.refresh_status()
+    assert tab._status.text() == "“Aménités” is already there"
+    now[0] += 10
+    ctrl.refresh_status()
+    assert tab._status.text() != "“Aménités” is already there"

@@ -130,9 +130,15 @@ class CreateMenu:
         self.build(self._menu)
         self._menu.popup(anchor.mapToGlobal(QPoint(0, anchor.height())))
 
+    def _explorer(self) -> str:
+        """The panel in the place of EXPLORING, above FILTERING: open, though the bar serves FILTERING."""
+        view = getattr(self._panels, "_view", None)
+        key = view.explorer() if view is not None and callable(getattr(view, "explorer", None)) else ""
+        return key[len("module_"):] if key.startswith("module_") else ""  # model.section_key
+
     def _open_panel(self, layer: Any) -> Optional[dict]:
         """The panel open in the dock, when it has no list to choose from on ``layer``."""
-        active = self._panels.active_id()
+        active = self._panels.active_id() or self._explorer()
         module = next((item for item in self._panels.modules() if item["id"] == active), None) if active else None
         if module is None or exploration_panel([module], layer.id(), self._same(layer)) is not None:
             return None
@@ -152,9 +158,7 @@ class CreateMenu:
             key = model.section_key(found)
             if panels._dock._fm_sections.open_section(key, by_user=True):
                 panels.section_opened(key)
-            tab = panels.tab(found)
-            if tab is not None:
-                tab.set_status(_tr("“{}” is already there").format(layer.name()))
+            panels.tell(found, _tr("“{}” is already there").format(layer.name()))
             return found
         try:
             return panels.create(unique_title(modules, layer.name()), place="top",

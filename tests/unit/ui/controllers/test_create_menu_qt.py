@@ -59,10 +59,11 @@ def menu(monkeypatch):
         _dock=types.SimpleNamespace(current_layer=layer, _fm_sections=types.SimpleNamespace(
             open_section=Mock(return_value=True))),
         modules=lambda: list(state.modules), create=Mock(return_value="m9"), save_widget=Mock(return_value={}),
-        active_id=lambda: state.active, tab=lambda module_id: tab, section_opened=Mock(),
+        active_id=lambda: state.active, tab=lambda module_id: tab, section_opened=Mock(), tell=Mock(),
+        _view=types.SimpleNamespace(explorer=lambda: state.explorer),
         _exploring_of=lambda layer_id: {"single_selection_expression": '"nom"'}, _has_filtering=lambda: True,
         add_panels=Mock(), edit_module=Mock(), ready=types.SimpleNamespace(_to_agent=Mock()))
-    state = types.SimpleNamespace(modules=[], active=None, layer=layer, panels=panels, tab=tab)
+    state = types.SimpleNamespace(modules=[], active=None, explorer="", layer=layer, panels=panels, tab=tab)
     state.menu = module.CreateMenu(panels)
     return state
 
@@ -115,7 +116,7 @@ def test_explore_opens_the_panel_the_layer_has(menu):
     assert menu.menu.explore() == "m2"
     menu.panels.create.assert_not_called()
     menu.panels._dock._fm_sections.open_section.assert_called_once_with("module_m2", by_user=True)
-    menu.tab.set_status.assert_called_once_with("“Aménités” is already there")
+    menu.panels.tell.assert_called_once_with("m2", "“Aménités” is already there")
 
 
 def test_add_choose_of_the_layer_to_the_open_panel(menu):
@@ -138,3 +139,11 @@ def test_proposed_empty_and_agent_are_the_paths_of_before(menu):
                          ("action_create_agent", menu.panels.ready._to_agent)):
         _action(built, name).trigger()
         called.assert_called_once_with()
+
+
+def test_the_panel_open_in_the_place_of_exploring_takes_the_choose_too(menu):
+    """A panel above FILTERING is not the active one (it serves FILTERING): it is still the panel open."""
+    menu.modules = [{"id": "m3", "title": "Zones", "rows": [dict(id="m3.w1", kind="pick", layer_id="Z")]}]
+    menu.explorer = "module_m3"
+    built = _built(menu)
+    assert _entries(built)[1] == "Add “Choose” of “Aménités” to “Zones”"

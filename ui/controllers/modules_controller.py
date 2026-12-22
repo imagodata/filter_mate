@@ -1,5 +1,6 @@
 """Project tabs in the dock; their edits are saved without applying filters."""
 import logging
+import time
 
 from qgis.core import QgsApplication, QgsFeedback, QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QObject, Qt, QTimer
@@ -67,6 +68,7 @@ class ModulesController(QObject):
         self._stages = {}  # panel id -> {row id: the subset its source had just before its step}, in memory only
         self._handing_stages = None  # the panel whose stages are being handed to its rows right after its pass
         self._active = None
+        self._told = {}  # module id: (what it was told, until when), over its status (``tell``)
         self._syncing_actions = False
         self._needs_select = False
         self._action_timer = QTimer(self)
@@ -2125,6 +2127,16 @@ class ModulesController(QObject):
         ids = {row["id"] for row in module["rows"]}
         return [name for host in hosts for name in placed.get(host, ()) if name in ids]
 
+    TOLD_SECONDS = 4.0
+
+    def tell(self, module_id, text):
+        """Say ``text`` in the status of panel ``module_id`` for ``TOLD_SECONDS``, over what it says at rest."""
+        tab = self.tab(module_id)
+        if tab is None:
+            return
+        self._told[module_id] = (text, time.monotonic() + self.TOLD_SECONDS)
+        tab.set_status(text)
+
     def refresh_status(self):
         if self._closed or self._feedback is not None:
             return
@@ -2168,6 +2180,11 @@ class ModulesController(QObject):
                 left = self._left_out_pick(module, tab)
                 if left:  # its click selects, as before Filtrer took choices: said, not as an error
                     text = " · ".join(part for part in (text, QCoreApplication.translate("AgentWidgets", left)) if part)
+                told = self._told.get(module["id"])
+                if told is not None and told[1] > time.monotonic():
+                    text, quiet = told[0], False
+                elif told is not None:
+                    del self._told[module["id"]]
                 tab.set_status(text, quiet=quiet and not left)
                 # Without a criterion, the band names nothing to apply: the panel says that a filter waits to go
                 elsewhere = (model.section_key(module["id"]) in said and not left
