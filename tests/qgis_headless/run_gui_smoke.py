@@ -9806,6 +9806,7 @@ def s_modules_manual():
     controller = d._fm_modules
     check('manual tabs: creation available before the first custom tab', controller.create_button.isEnabled())
     controller.create_button.click()  # « + »: its menu; « Empty panel… », the dialog
+    controller.create_menu._menu.close()
     next(action for action in controller.create_menu._menu.actions()
          if action.objectName() == 'action_create_empty').trigger()
     editor = controller._editors[-1]

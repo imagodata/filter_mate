@@ -20,7 +20,7 @@ from qgis.PyQt.QtWidgets import QMenu
 
 from ...core.modules import model
 from ...core.modules.creation import explore_widget, exploration_panel, shown_field, unique_title
-from ...core.modules.duos import FILTERING
+from ...core.modules.duos import AGENT, FILTERING
 from ...core.modules.ready_duos import MOST_PICKED
 from .widgets_driver import is_web_service
 
@@ -54,6 +54,11 @@ def key_of(layer: Any) -> str:
     except (ImportError, AttributeError, RuntimeError, TypeError, ValueError):
         logger.debug("The key of a layer to explore was not read", exc_info=True)
         return ""
+
+
+def _warn_text(text: str) -> None:
+    from ...infrastructure.feedback import show_warning
+    show_warning(text)
 
 
 def layer_of(row: dict) -> Any:
@@ -121,6 +126,8 @@ class CreateMenu:
             action = menu.addAction(text)
             action.setObjectName(name_)
             action.triggered.connect(lambda _checked=False, call=slot: call())
+            if name_ == "action_create_agent":  # the agent turned off: no section to ask it in
+                action.setEnabled(AGENT in getattr(self._panels._dock._fm_sections, "_pages", {}))
         menu.setToolTipsVisible(True)  # why an entry is off
 
     def popup(self, anchor: Any) -> None:
@@ -146,10 +153,25 @@ class CreateMenu:
 
     # --- what it does -------------------------------------------------------------------------------
 
+    def _may_create(self) -> bool:
+        """What the dialog and the page of proposed panels refuse (``ReadyDuos.create``, ``edit_module``): a filter
+        running, the panels reloading, a layout that cannot change now; a layout session is finished first, or its
+        Discard would take away what is made here."""
+        panels = self._panels
+        if panels._closed or panels._loading:
+            return False
+        if panels._feedback is not None:
+            _warn_text(QCoreApplication.translate("ReadyDuos", "Wait for filtering to finish."))
+            return False
+        layout = getattr(panels._dock, "_fm_layout_editor", None)
+        if layout is not None and (not layout.may_edit() or layout.editing and not layout.finish(say=True)):
+            return False  # may_edit and finish say why where it is read
+        return True
+
     def explore(self) -> Optional[str]:
         """The panel the active layer is explored in: opened when it has one, made else, above FILTERING."""
         layer = self._layer()
-        if self._refusal(layer):
+        if self._refusal(layer) or not self._may_create():
             return None
         panels = self._panels
         modules: List[dict] = panels.modules()
@@ -171,7 +193,7 @@ class CreateMenu:
     def add_choose(self, module_id: str) -> Optional[dict]:
         """The list « Explore » would make, added to the panel ``module_id``."""
         layer = self._layer()
-        if self._refusal(layer):
+        if self._refusal(layer) or not self._may_create():
             return None
         try:
             return self._panels.save_widget(module_id, self._widget(layer))
@@ -182,8 +204,7 @@ class CreateMenu:
     @staticmethod
     def _warn(exc: Exception) -> None:
         logger.debug("A panel was not made from the menu of +", exc_info=True)
-        from ...infrastructure.feedback import show_warning
-        show_warning(str(exc))
+        _warn_text(str(exc))
 
     def _proposed(self) -> None:
         self._panels.add_panels()

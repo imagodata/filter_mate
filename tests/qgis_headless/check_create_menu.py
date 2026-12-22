@@ -200,17 +200,20 @@ def main():
     menu, said = entries()
     check("the menu of + says the active layer", [text for text, _on in said] == [
         "Explore “Aménités”", "—", "Panels proposed for the project…", "Empty panel…", "Ask the agent"]
-        and all(on for _text, on in said), said)
+        and [on for _text, on in said] == [True, True, True, True, False], said)  # the agent is off here
     before = [item["id"] for item in modules.modules()]
     action(menu, "action_create_explore").trigger()
     wait()
     made = [item["id"] for item in modules.modules() if item["id"] not in before]
     explored = made[0] if len(made) == 1 else None
     rows = picks(explored, places) if explored else []
+    made_module = next((item for item in modules.modules() if item["id"] == explored), {})
     check("explore makes a panel above FILTERING with a list of one", explored and len(rows) == 1
+          and made_module.get("place") == "top" and made_module.get("duo") == "filtering"
           and rows[0].get("field") == "nom" and rows[0].get("key") in ("id", "fid")  # a GeoPackage: its fid
           and rows[0].get("mode", "single_selection") == "single_selection"
-          and model.section_key(explored) in sections._pages, (made, rows))
+          and model.section_key(explored) in sections._pages, (made, rows, made_module.get("place"),
+                                                               made_module.get("duo")))
     require("the panel is made", explored)
     key = model.section_key(explored)
     sections.open_section(key)
@@ -233,6 +236,8 @@ def main():
     feature = next(places.getFeatures('"nom" = \'Lieu 25\''), None)
     check("a feature is chosen in its list", feature is not None and row.get("chosen") == [feature[row["key"]]],
           (index, row))
+    check("what is chosen in it is selected, for FILTERING", feature is not None and until(
+        lambda: places.selectedFeatureIds() == [feature.id()], 10), places.selectedFeatureIds())
     canvas = iface.mapCanvas()
     canvas.setExtent(QgsRectangle(0, 0, 1000, 1000))
     canvas.refresh()
@@ -251,12 +256,12 @@ def main():
     settle(600)
     menu, _said = entries()
     action(menu, "action_create_explore").trigger()
-    wait()
-    check("explore again opens it, nothing made", len(modules.modules()) == count
-          and not sections.is_collapsed(key) if callable(getattr(sections, "is_collapsed", None))
-          else len(modules.modules()) == count, (count, len(modules.modules())))
-    status = tab._status.text() if callable(getattr(tab._status, "text", None)) else str(tab._status)
+    settle(300)
+    status = tab._status.text()  # said four seconds over what the panel says at rest: read at once
     check("and says it is there", "already there" in status, status)
+    wait()
+    check("explore again opens it, nothing made", len(modules.modules()) == count and tab.isVisible(),
+          (count, len(modules.modules()), tab.isVisible()))
     require("Zones is the layer of EXPLORING", current(areas), dock.current_layer)
     menu, said = entries()
     check("the menu says the other layer", said and said[0][0] == "Explore “Zones”", said)

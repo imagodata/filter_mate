@@ -234,7 +234,11 @@ def main():
     # --- a duo « around », filtered from the dock then from the banner of the window ---------------------------------
     # The banner ran each panel alone (ModulesController.run): the spatial filter below kept the layers around on the
     # choice of before, and the band said they followed.
-    QTest.mouseClick(view.row._create, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(view.row._create, Qt.MouseButton.LeftButton)  # « + »: its menu, then the proposed panels
+    settle(300)
+    menu = modules.create_menu._menu
+    menu.close()
+    next(item for item in menu.actions() if item.objectName() == "action_create_proposed").trigger()
     until(lambda: modules.ready.page is not None and (modules.ready.page.cards or not modules.ready.showing()), 15)
     settle(500)
     page = modules.ready.page

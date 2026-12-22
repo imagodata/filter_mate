@@ -56,8 +56,9 @@ def menu(monkeypatch):
     monkeypatch.setattr(module, "layer_of", lambda row: layer if row.get("layer_id") == "L" else None)
     tab = types.SimpleNamespace(set_status=Mock())
     panels = types.SimpleNamespace(
-        _dock=types.SimpleNamespace(current_layer=layer, _fm_sections=types.SimpleNamespace(
-            open_section=Mock(return_value=True))),
+        _dock=types.SimpleNamespace(current_layer=layer, _fm_layout_editor=None, _fm_sections=types.SimpleNamespace(
+            open_section=Mock(return_value=True), _pages={"agent": object(), "filtering": object()})),
+        _closed=False, _loading=False, _feedback=None,
         modules=lambda: list(state.modules), create=Mock(return_value="m9"), save_widget=Mock(return_value={}),
         active_id=lambda: state.active, tab=lambda module_id: tab, section_opened=Mock(), tell=Mock(),
         _view=types.SimpleNamespace(explorer=lambda: state.explorer),
@@ -147,3 +148,33 @@ def test_the_panel_open_in_the_place_of_exploring_takes_the_choose_too(menu):
     menu.explorer = "module_m3"
     built = _built(menu)
     assert _entries(built)[1] == "Add “Choose” of “Aménités” to “Zones”"
+
+
+def test_nothing_is_made_while_a_filter_runs_or_the_layout_cannot_change(menu, monkeypatch):
+    """Review of 22/12/2026: what the dialog and the page of proposed panels refuse, the menu refuses too; a layout
+    session is finished first, or its Discard would take away what was made."""
+    warned = []
+    monkeypatch.setattr(_module(), "_warn_text", warned.append)
+    menu.modules = [{"id": "m3", "title": "Zones", "rows": []}]
+    menu.panels._feedback = object()
+    assert menu.menu.explore() is None and menu.menu.add_choose("m3") is None
+    assert warned == ["Wait for filtering to finish.", "Wait for filtering to finish."]
+    menu.panels._feedback = None
+    layout = types.SimpleNamespace(may_edit=lambda: False, editing=False, finish=Mock(return_value=True))
+    menu.panels._dock._fm_layout_editor = layout
+    assert menu.menu.explore() is None
+    layout.may_edit = lambda: True
+    layout.editing = True
+    layout.finish.return_value = False  # a session that does not end: nothing made
+    assert menu.menu.explore() is None
+    layout.finish.return_value = True
+    assert menu.menu.explore() == "m9"
+    layout.finish.assert_called_with(say=True)
+    menu.panels._closed = True
+    assert menu.menu.explore() is None and menu.menu.add_choose("m3") is None
+    assert menu.panels.create.call_count == 1 and menu.panels.save_widget.call_count == 0
+
+
+def test_ask_the_agent_is_off_without_the_agent(menu):
+    del menu.panels._dock._fm_sections._pages["agent"]
+    assert not _action(_built(menu), "action_create_agent").isEnabled()

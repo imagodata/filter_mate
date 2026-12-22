@@ -2685,3 +2685,12 @@ def test_what_a_panel_is_told_stays_a_while_over_its_status(host, monkeypatch):
     now[0] += 10
     ctrl.refresh_status()
     assert tab._status.text() != "“Aménités” is already there"
+
+
+def test_what_a_panel_is_told_leaves_an_error_it_shows(host):
+    """Review of 22/12/2026: « already there » does not wipe an error the panel says (refresh_status keeps errors)."""
+    ctrl, *_ = host
+    tab = ctrl.tab("m1")
+    tab.set_status("FILTERING could not be set for this panel", True)
+    ctrl.tell("m1", "“Aménités” is already there")
+    assert tab._status.text() == "FILTERING could not be set for this panel" and tab._status.property("error")

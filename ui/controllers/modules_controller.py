@@ -2132,8 +2132,8 @@ class ModulesController(QObject):
     def tell(self, module_id, text):
         """Say ``text`` in the status of panel ``module_id`` for ``TOLD_SECONDS``, over what it says at rest."""
         tab = self.tab(module_id)
-        if tab is None:
-            return
+        if tab is None or tab._status.property("error"):
+            return  # an error it says stays: refresh_status keeps errors, and so does this
         self._told[module_id] = (text, time.monotonic() + self.TOLD_SECONDS)
         tab.set_status(text)
 
