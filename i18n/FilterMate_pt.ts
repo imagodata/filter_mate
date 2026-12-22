@@ -17385,6 +17385,11 @@ Certifique-se de que a tabela PostgreSQL tem um PRIMARY KEY definido.</translati
         <translation>Não foram guardadas as definições incompletas dos widgets.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="176"/>
+        <source>Complete these settings, or close the drawer to put them back, before editing another widget.</source>
+        <translation>Conclua estas definições, ou feche a gaveta para as descartar, antes de editar outro widget.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>Remover widget</translation>

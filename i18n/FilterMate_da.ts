@@ -17385,6 +17385,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <translation>Ufuldstændige widgetindstillinger blev ikke gemt.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="176"/>
+        <source>Complete these settings, or close the drawer to put them back, before editing another widget.</source>
+        <translation>Gør disse indstillinger færdige, eller luk skuffen for at fortryde dem, før du redigerer en anden widget.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>Fjern widget</translation>

@@ -17385,6 +17385,11 @@ Győződjön meg róla, hogy a PostgreSQL tábla rendelkezik definiált PRIMARY 
         <translation>A widgetek hiányos beállításai nem lettek mentve.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="176"/>
+        <source>Complete these settings, or close the drawer to put them back, before editing another widget.</source>
+        <translation>Egy másik widget szerkesztése előtt fejezze be ezeket a beállításokat, vagy zárja be a fiókot a visszavonásukhoz.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>Vezérlő eltávolítása</translation>

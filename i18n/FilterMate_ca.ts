@@ -17385,6 +17385,11 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
         <translation>No s’ha desat la configuració incompleta dels ginys.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="176"/>
+        <source>Complete these settings, or close the drawer to put them back, before editing another widget.</source>
+        <translation>Completeu aquests paràmetres, o tanqueu el calaix per desfer-los, abans d'editar un altre giny.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>Elimina el giny</translation>

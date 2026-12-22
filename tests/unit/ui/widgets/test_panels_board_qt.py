@@ -2053,6 +2053,29 @@ def test_edit_widget_opens_its_settings_in_the_drawer_beside_the_page_and_its_ti
     assert drawer.form is ctrl._inline.form("m1.w2") is not None and ctrl._inline.form("m1.w1") is None
 
 
+def test_another_tile_clicked_keeps_in_the_drawer_settings_not_complete_and_says_why(drawn, monkeypatch):
+    editor, ctrl, board, drawer = drawn.editor, drawn.ctrl, drawn.board, drawn.drawer
+    _edit(drawn)
+    board.edit_row("m1.w2")
+    _flush()
+    form = ctrl._inline.form("m1.w2")
+    assert form is not None and drawer.form is form
+    form.title.setText("Half typed")
+    monkeypatch.setattr(form, "is_valid", lambda: False)  # not complete: no save keeps it
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    said = []
+    monkeypatch.setattr(feedback, "show_warning", lambda text, *args, **more: said.append(text))
+    _click(_grip(board, "m1.w1"))
+    # What was typed stays in the drawer, and why the other widget waits is said
+    assert drawer.form is form and ctrl._inline.form("m1.w2") is form and form.title.text() == "Half typed"
+    assert ctrl._inline.form("m1.w1") is None and drawer.isVisible()
+    assert said == ["Complete these settings, or close the drawer to put them back, before editing another widget."]
+    monkeypatch.setattr(form, "is_valid", lambda: True)  # complete now: kept, and the other tile takes the drawer
+    _click(_grip(board, "m1.w1"))
+    assert drawer.form is ctrl._inline.form("m1.w1") is not None and _setting(ctrl, "m1.w2") == "Half typed"
+    editor.finish()
+
+
 def test_the_settings_saved_from_the_drawer_are_steps_of_the_session_the_tile_drawn_again(drawn):
     editor, ctrl, board, window, drawer = drawn.editor, drawn.ctrl, drawn.board, drawn.window, drawn.drawer
     _edit(drawn)

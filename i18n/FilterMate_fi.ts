@@ -17385,6 +17385,11 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <translation>Keskeneräisiä pienoisohjelman asetuksia ei tallennettu.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="176"/>
+        <source>Complete these settings, or close the drawer to put them back, before editing another widget.</source>
+        <translation>Viimeistele nämä asetukset tai sulje laatikko palauttaaksesi ne, ennen kuin muokkaat toista pienoisohjelmaa.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>Poista widget</translation>

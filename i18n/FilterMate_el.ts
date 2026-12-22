@@ -17385,6 +17385,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Οι ελλιπείς ρυθμίσεις των γραφικών στοιχείων δεν αποθηκεύτηκαν.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="176"/>
+        <source>Complete these settings, or close the drawer to put them back, before editing another widget.</source>
+        <translation>Ολοκληρώστε αυτές τις ρυθμίσεις ή κλείστε το συρτάρι για να τις επαναφέρετε, πριν επεξεργαστείτε άλλο γραφικό στοιχείο.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>Αφαίρεση στοιχείου</translation>

@@ -17380,6 +17380,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
         <translation>Incomplete widget settings were not saved.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="176"/>
+        <source>Complete these settings, or close the drawer to put them back, before editing another widget.</source>
+        <translation>Complete these settings, or close the drawer to put them back, before editing another widget.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>Remove widget</translation>

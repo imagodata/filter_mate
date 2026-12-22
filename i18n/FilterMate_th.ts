@@ -17385,6 +17385,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>ไม่ได้บันทึกการตั้งค่าวิดเจ็ตที่ยังไม่ครบ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="176"/>
+        <source>Complete these settings, or close the drawer to put them back, before editing another widget.</source>
+        <translation>ทำการตั้งค่าเหล่านี้ให้เสร็จ หรือปิดลิ้นชักเพื่อยกเลิก ก่อนแก้ไขวิดเจ็ตอื่น</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>ลบวิดเจ็ต</translation>

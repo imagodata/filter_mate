@@ -17385,6 +17385,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <translation>Vidjetning to'liq bo'lmagan sozlamalari saqlanmadi.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="176"/>
+        <source>Complete these settings, or close the drawer to put them back, before editing another widget.</source>
+        <translation>Boshqa vidjetni tahrirlashdan oldin ushbu sozlamalarni yakunlang yoki ularni bekor qilish uchun tortmani yoping.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>Vidjetni olib tashlash</translation>

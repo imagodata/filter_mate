@@ -17385,6 +17385,11 @@ Upewnij się, że tabela PostgreSQL ma zdefiniowany PRIMARY KEY.</translation>
         <translation>Niekompletne ustawienia widżetów nie zostały zapisane.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="176"/>
+        <source>Complete these settings, or close the drawer to put them back, before editing another widget.</source>
+        <translation>Uzupełnij te ustawienia lub zamknij szufladę, aby je cofnąć, zanim zaczniesz edytować inny widżet.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>Usuń widżet</translation>

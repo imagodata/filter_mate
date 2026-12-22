@@ -165,7 +165,14 @@ class ModuleEditors:
         the widget, drawn again as they are saved. Those shown before are kept first, as Done keeps them."""
         shown = self.drawn()
         if shown is not None and (shown._module_id, shown._row_id) != (module_id, row_id):
-            self._keep_and_close(shown)
+            if shown._dirty and self._active(shown) and not self.commit(shown):
+                # Not complete (or not taken by the project): what was typed stays in the drawer and the widget asked
+                # waits; closing the drawer puts it back, as Done does. It was lost here (review of lot 6).
+                from ...infrastructure.feedback import show_warning
+                show_warning(_tr("Complete these settings, or close the drawer to put them back, before editing "
+                                 "another widget."))
+                return None
+            self._close(shown)
         self._drawn = (module_id, row_id)
         if row_id:
             self.refresh()  # its form, made and put in the drawer
