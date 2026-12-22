@@ -22530,6 +22530,16 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
     </message>
     <message>
         <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Grid</source>
+        <translation>Rács</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Every widget of the panels a tile, on one page</source>
+        <translation>A panelek minden vezérlője csempeként, egyetlen oldalon</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
         <source>Every widget by what it does: the figures at the top, what chooses at the left, what shows in tiles</source>
         <translation>Minden vezérlő aszerint, amit csinál: a számok felül, a választók balra, a megjelenítők csempékben</translation>
     </message>

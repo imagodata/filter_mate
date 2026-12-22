@@ -279,7 +279,7 @@ class ChartView(QWidget):
         self.read = None  # what the bars were read as: None not yet, False not readable, True read (maybe none)
         self._slots = {}  # value -> [slot of the pie colours, when it was last shown]: see _slot_colors
         self._clock = 0
-        # The height a tile of the panels window offers beyond what the chart needs (ui/layout/panels_zones.py): a
+        # The height a tile of the panels window offers beyond what the chart needs (ui/layout/panels_board.py): a
         # histogram, columns, a pie draw larger in it. 0 in the dock and in the columns: nothing changes there.
         self.offered = 0
         self.grown = 0  # the height the user gave it in a layout session, wherever it is shown (``grow``)
@@ -855,7 +855,7 @@ class RowControl(QWidget):
         self._timer.timeout.connect(self._emit)
 
     def offer_height(self, extra: int) -> int:
-        """Show more in ``extra`` pixels of height a tile of the panels window offers (ui/layout/panels_zones.py):
+        """Show more in ``extra`` pixels of height a tile of the panels window offers (ui/layout/panels_board.py):
         the pixels it takes. Nothing by default; 0 gives back the height it has in the dock."""
         return 0
 

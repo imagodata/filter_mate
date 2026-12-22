@@ -279,6 +279,12 @@ def test_a_new_tile_takes_the_place_of_no_tile_that_started_above_it():
     assert grid.sized(page, "m1.w2", 9, 4) == dict(page, **{"m1.w2": (3, 2, 9, 4), MAP: (6, 6, 6, 16)})
 
 
+def test_a_head_takes_the_rows_it_is_given_and_never_fewer_than_its_least():
+    panels = [("m1", [("m1.w1", "stat")]), ("m2", [])]
+    page = grid.arranged(panels, False, (), {"head:m1": (1, 5), "head:m2": (9, 1)})
+    assert page == {"head:m1": (0, 0, 12, 5), "m1.w1": (0, 5, 3, 4), "head:m2": (0, 9, 12, 2)}
+
+
 def test_a_new_tile_of_a_panel_with_no_tile_goes_under_everything():
     items = {"head:m1": (0, 0, 12, 2), "m1.w1": (0, 2, 3, 4)}
     assert grid.added(items, "m9.w1", (4, 8), ["head:m9"]) == dict(items, **{"m9.w1": (0, 6, 4, 8)})
@@ -597,3 +603,28 @@ def test_whatever_is_added_or_flowed_the_page_is_sound(seed):
         narrow = grid.flowed(page, columns)
         assert grid.reading(narrow) == grid.reading(page)  # read in the same order
         assert sound(narrow, columns)
+
+
+def test_a_tile_takes_the_rows_its_height_needs():
+    # A tile of n rows is n * ROW - GAP pixels high
+    assert grid.rows_for(grid.ROW - grid.GAP) == 1
+    assert grid.rows_for(84) == 4 and grid.rows_for(85) == 5 and grid.rows_for(108) == 5
+    assert grid.rows_for(0) == 1 and grid.rows_for(-40) == 1 and grid.rows_for("high") == 1
+    assert grid.rows_for(float("inf")) == grid.MOST_HIGH and grid.rows_for(float("nan")) == 1
+    for rows in (1, 2, 7, 30):
+        high = grid.rect_of((0, 0, 3, rows), 1200)[3]
+        assert grid.rows_for(high) == rows and grid.rows_for(high + 1) == rows + 1
+
+
+def test_with_nothing_set_a_tile_is_as_high_as_what_it_holds():
+    # A drop-down list is one line: its tile is not the twelve rows of a list of values
+    assert grid.fitted_rows("values", 76) == 4 < grid.size_of("values")[1]
+    assert grid.fitted_rows("values", 150) == 7
+    # A long record scrolls in its tile; a figure is shown whole
+    assert grid.fitted_rows("record", 4000) == grid.MOST_FITTED
+    assert grid.fitted_rows("stat", 100, scrolls=False) == 5 > grid.size_of("stat")[1]
+    assert grid.fitted_rows("stat", 4000, scrolls=False) == grid.rows_for(4000)
+    # What draws larger takes the rows of its kind, more when it needs more
+    assert grid.fitted_rows("chart", 120, grows=True) == grid.size_of("chart")[1]
+    assert grid.fitted_rows("chart", 400, grows=True) == grid.rows_for(400) > grid.size_of("chart")[1]
+    assert grid.fitted_rows(None, None) == 1 and grid.fitted_rows("no kind", "x", grows=True) == grid.OTHER[0][1]

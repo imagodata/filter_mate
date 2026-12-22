@@ -22530,6 +22530,16 @@ Den kommer från {1}, kontrolleras mot sin SHA-256 och hamnar i din QGIS-profil.
     </message>
     <message>
         <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Grid</source>
+        <translation>Rutnät</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Every widget of the panels a tile, on one page</source>
+        <translation>Varje widget i panelerna som en ruta, på en sida</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
         <source>Every widget by what it does: the figures at the top, what chooses at the left, what shows in tiles</source>
         <translation>Varje widget efter vad den gör: siffrorna överst, det som väljer till vänster, det som visar i rutor</translation>
     </message>

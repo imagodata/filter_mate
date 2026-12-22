@@ -339,7 +339,7 @@ class LayoutEditor(QObject):
     """The layout entry owns placement; the original row owner keeps every business signal."""
 
     # A session began, changed panel, or ended: the panels window shows the panels edited in columns (ui/layout/
-    # panels_zones.py), where their rows are, as in the dock. Said before anything of the session is placed.
+    # panels_board.py), where their rows are, as in the dock. Said before anything of the session is placed.
     session_changed = pyqtSignal()
 
     def __init__(self, dock):
@@ -1466,7 +1466,7 @@ class LayoutEditor(QObject):
 
     def _primary(self, duo):
         """The half of ``duo`` that holds the bar of its session: the one in the panels window when the other one is not
-        (the window then shows its panels in columns, ui/layout/panels_zones.py); else the one in a panel of QGIS of
+        (the window then shows its panels in columns, ui/layout/panels_board.py); else the one in a panel of QGIS of
         its own when the other one is in the dock; else the upper one."""
         panels = getattr(self.dock, "_fm_panels", None)
         in_window = getattr(panels, "in_window", None)

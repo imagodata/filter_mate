@@ -22530,6 +22530,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     </message>
     <message>
         <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Grid</source>
+        <translation>그리드</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Every widget of the panels a tile, on one page</source>
+        <translation>패널의 모든 위젯을 타일로, 한 페이지에</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
         <source>Every widget by what it does: the figures at the top, what chooses at the left, what shows in tiles</source>
         <translation>각 위젯을 역할에 따라 배치: 수치는 위, 선택하는 것은 왼쪽, 보여 주는 것은 타일</translation>
     </message>

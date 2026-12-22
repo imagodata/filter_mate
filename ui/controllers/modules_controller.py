@@ -259,7 +259,7 @@ class ModulesController(QObject):
 
     def _in_window(self, key):
         """The panel of the section ``key`` is in the panels window, or shows there already while it is being put in
-        it: its Filter, Unfilter, Undo and Redo are those of the banner of the window (ui/layout/panels_zones.py)."""
+        it: its Filter, Unfilter, Undo and Redo are those of the banner of the window (ui/layout/panels_banner.py)."""
         panels = getattr(self._dock, "_fm_panels", None)
         inside = getattr(panels, "in_window", None)
         if callable(inside) and inside(key):
@@ -440,8 +440,8 @@ class ModulesController(QObject):
 
     @staticmethod
     def _holds(tab, widget):
-        """``widget`` is in the panel ``tab``: in its page, or in a control of it lent to the zones of the panels
-        window (ui/layout/panels_zones.py), which is no longer in its page."""
+        """``widget`` is in the panel ``tab``: in its page, or in a control of it lent to the page of the panels
+        window (ui/layout/panels_board.py), which is no longer in its page."""
         if widget is tab or tab.isAncestorOf(widget):
             return True
         owner = getattr(getattr(tab, "placer", None), "owner_of", None)
@@ -520,7 +520,7 @@ class ModulesController(QObject):
         return bool(names) and not any(self._has_to_filter(held[name]) for name in names)
 
     def panel_state(self, module_id):
-        """What the banner of the panels window says of a panel and offers for it (ui/layout/panels_zones.py), named:
+        """What the banner of the panels window says of a panel and offers for it (ui/layout/panels_banner.py), named:
         it acts on that panel only, whichever has the focus. Its title; whether it applies by itself; a choice that
         waits for Filter (a panel that does not apply by itself, or one held as slow); a filter it applied; its own
         Undo and Redo (the history of each panel is its own); busy. None for a panel the project does not have.
@@ -2809,7 +2809,7 @@ class ModulesController(QObject):
                 self._confirming = None  # answered either way: the next panel of a queue may go
                 if not answered:  # refused: the other panel of the duo does not filter alone
                     self._duos.over(canceled=True)
-        # Open: the queue of the panels window waits for the answer (ui/layout/panels_zones.py, _running).
+        # Open: the queue of the panels window waits for the answer (ui/layout/panels_banner.py, _running).
         self._confirming = module_id
         menu.aboutToHide.connect(closed)
         confirm.clicked.connect(accepted)

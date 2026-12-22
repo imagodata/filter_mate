@@ -81,8 +81,8 @@ def _pixels(value: Any) -> Optional[int]:
 def _window(value: Any, in_panels: set) -> Optional[dict]:
     """The panels window (core/modules/panels_window.py): the panels it holds in their order, not one that is in a
     panel of QGIS too; the width of each column (none when they cannot be told apart); where it stands, maximized or
-    full screen; in columns or in zones; its map shown or not, and its width. None when there is nothing of it to
-    read."""
+    full screen; in columns or on its page (the grid), and the tiles of that page; its map shown or not, and its
+    width. None when there is nothing of it to read."""
     if not isinstance(value, dict):
         return None
     raw = value.get("members")
@@ -102,12 +102,16 @@ def _window(value: Any, in_panels: set) -> Optional[dict]:
             out["geometry"] = rect
     for flag in ("maximized", "full_screen"):
         out[flag] = value.get(flag) is True
-    if value.get("layout") in ("columns", "zones"):  # core/modules/panels_window.LAYOUTS; zones when absent
-        out["layout"] = value["layout"]
-    from .panels_window import clean_adjustments, clean_map
+    from .panels_window import clean_adjustments, clean_map, layout_of
+    if value.get("layout") in ("columns", "zones", "grid"):  # the grid when absent, and for zones (a project of before)
+        out["layout"] = layout_of(value["layout"])
     zones = clean_adjustments(value.get("zones"))
-    if zones:  # what the user set in zones: orders, spans and heights of tiles, the width of the rail
+    if zones:  # the order and the widths of the blocks; what the user set in zones, that the page starts from
         out["zones"] = zones
+    from .window_grid import clean as clean_grid
+    grid = clean_grid(value.get("grid"))
+    if grid:  # the tiles of the page as the user set them; none: laid out by itself
+        out["grid"] = grid
     map_state = clean_map(value.get("map"))
     if map_state:  # hidden when absent: a project of before the map, or one where the user never showed it
         out["map"] = map_state

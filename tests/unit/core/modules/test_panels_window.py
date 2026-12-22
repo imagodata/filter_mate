@@ -82,13 +82,30 @@ def test_the_window_round_trips_with_the_layout():
     assert layout.parse(layout.dumps(_state(in_columns))) == (_state(in_columns), 1)
 
 
-def test_the_layout_of_the_window_is_zones_unless_it_says_columns():
-    """A project of the first window keeps no layout: it opens in zones. What is not one of the two is left out."""
+def test_the_layout_of_the_window_is_the_grid_unless_it_says_columns():
+    """A project of the first window keeps no layout: it opens on its page. One that kept zones too: the grid took
+    their place. What is none of them is left out."""
     assert "layout" not in layout.clean(_state({"members": ["module_m1"]}))["window"]
-    assert "layout" not in layout.clean(_state({"members": ["module_m1"], "layout": "grid"}))["window"]
-    assert layout.clean(_state({"members": [], "layout": "zones"}))["window"]["layout"] == "zones"
-    assert rules.layout_of(None) == rules.layout_of("grid") == rules.layout_of("zones") == rules.ZONES
+    assert "layout" not in layout.clean(_state({"members": ["module_m1"], "layout": "rows"}))["window"]
+    assert layout.clean(_state({"members": [], "layout": "zones"}))["window"]["layout"] == "grid"
+    assert layout.clean(_state({"members": [], "layout": "grid"}))["window"]["layout"] == "grid"
+    assert layout.clean(_state({"members": [], "layout": "columns"}))["window"]["layout"] == "columns"
+    assert rules.layout_of(None) == rules.layout_of("grid") == rules.layout_of("zones") == rules.GRID
     assert rules.layout_of("columns") == rules.COLUMNS
+    assert rules.LAYOUTS == (rules.COLUMNS, rules.GRID)
+
+
+def test_the_layout_of_the_project_keeps_the_tiles_of_the_page():
+    tiles = {"columns": 12, "items": {"head:module_m1": [0, 0, 12, 2], "m1.w1": [0, 2, 3, 4], "map": [3, 2, 6, 16]}}
+    state = _state({"members": ["module_m1"], "layout": "grid", "grid": tiles})
+    parsed, _version = layout.parse(layout.dumps(state))
+    assert parsed["window"]["grid"] == tiles and parsed["window"]["layout"] == "grid"
+    for wrong in ("tiles", {"items": {"a": [0, 0, 0, 0]}}, {"items": []}, None):
+        assert "grid" not in layout.clean(_state({"members": ["module_m1"], "grid": wrong}))["window"]
+    # what the zones kept stays beside it, as it was: a version of before reads it
+    zones = {"tiles": {"m1.w1": {"span": 2}}}
+    both = layout.clean(_state({"members": ["module_m1"], "grid": tiles, "zones": zones}))["window"]
+    assert both["grid"] == tiles and both["zones"] == zones
 
 
 def test_a_layout_without_a_window_gets_none():
@@ -242,12 +259,11 @@ def test_the_figures_are_a_row_of_cards_that_wraps():
     assert rules.figure_columns(100) == 1
 
 
-def test_zones_only_when_chosen_wide_enough_and_not_edited():
-    assert rules.use_zones("zones", False, 1600)
-    assert rules.use_zones(None, False, rules.ZONES_FROM)  # a project of the first window: zones
-    assert not rules.use_zones("zones", False, rules.ZONES_FROM - 1)
-    assert not rules.use_zones("zones", True, 1600)  # a layout session on its panels: columns
-    assert not rules.use_zones("columns", False, 1600)
+def test_the_page_only_when_chosen_and_not_edited():
+    assert rules.use_grid("grid", False)
+    assert rules.use_grid("zones", False) and rules.use_grid(None, False)  # a project of before: its page
+    assert not rules.use_grid("grid", True)  # a layout session on its panels: columns
+    assert not rules.use_grid("columns", False)
 
 
 # --- what the user sets in zones -----------------------------------------------------------------------------------

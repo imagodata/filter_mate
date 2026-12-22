@@ -1250,12 +1250,16 @@ class SectionPanels:
             self._keep_window_place()
         from ...core.modules.panels_window import column_sizes
         state = {name: value for name, value in self._window_memory.items()
-                 if name in ("geometry", "maximized", "full_screen", "layout", "zones", "map")}
+                 if name in ("geometry", "maximized", "full_screen", "layout", "zones", "grid", "map")}
         if window is not None:
+            from ...core.modules.window_grid import written
             state["layout"] = window.chosen_layout
             state.pop("map", None)
             if window.map_state():
                 state["map"] = window.map_state()
+            state.pop("grid", None)
+            if window.grid_items:
+                state["grid"] = written(window.grid_items)
         if "zones" in state:
             state["zones"] = self._known_adjustments(state["zones"])
             if not state["zones"]:
@@ -1270,8 +1274,9 @@ class SectionPanels:
         names, in that order, that the dock has and can let go; every other panel of the window back in the dock.
         Opened where it stood, maximized or full screen as it was (``core/modules/panels_window.placed``: on the
         screen of QGIS when its screen is gone); shown once already in this project (open, or closed by the user and
-        brought back by Undo), it stays where the user had it. In columns or in zones as it says (zones when it says
-        nothing), its map shown as it says (hidden when it says nothing). Those that came."""
+        brought back by Undo), it stays where the user had it. In columns or on its page as it says (its page when it
+        says nothing, or zones), the tiles of that page as it keeps them, its map shown as it says (hidden when it
+        says nothing). Those that came."""
         if self._closing:
             return []
         state = state if isinstance(state, dict) else {}
@@ -1293,12 +1298,18 @@ class SectionPanels:
             zones = self._known_adjustments(state.get("zones"))  # read: of the panels and widgets still there
             if zones:
                 self._window_memory["zones"] = zones
+            from ...core.modules.window_grid import clean as clean_grid
+            self._window_memory.pop("grid", None)
+            tiles = clean_grid(state.get("grid"))
+            if tiles:
+                self._window_memory["grid"] = tiles
             self._window_memory.pop("map", None)
             if state.get("map"):
                 self._window_memory["map"] = state["map"]
             if window is not None:
                 window.set_layout(state.get("layout"))
                 window.set_adjustments(zones)
+                window.set_grid(tiles)
                 window.set_map_state(state.get("map"))
         sizes = state.get("sizes") or []
         if len(sizes) == len(named):
@@ -1327,8 +1338,9 @@ class SectionPanels:
         window = self._panels_window
         if window is not None and not window.members:
             window.placed = False
-            window.set_layout(None)  # zones, unless the layout of the project that comes says columns
-            window.set_adjustments(None)  # and their automatic arrangement
+            window.set_layout(None)  # its page, unless the layout of the project that comes says columns
+            window.set_adjustments(None)  # and its automatic arrangement
+            window.set_grid(None)
             window.set_map_state(None)  # its map hidden, unless that layout shows it
 
     def _holders(self) -> List[Any]:
@@ -1367,6 +1379,7 @@ class SectionPanels:
         if "layout" in self._window_memory:
             window.set_layout(self._window_memory["layout"])
         window.set_adjustments(self._window_memory.get("zones"))
+        window.set_grid(self._window_memory.get("grid"))
         window.set_map_state(self._window_memory.get("map"))
         self._style_window()
         return window
@@ -1507,15 +1520,16 @@ class SectionPanels:
         self._show_window()
 
     def _note_window_layout(self) -> None:
-        """Columns or zones, as the user chose: kept with the other things of the window that are not a step of
+        """Columns or the page, as the user chose: kept with the other things of the window that are not a step of
         the layout (its place, the widths of its columns), written with the project."""
         window = self._panels_window
         if window is not None:
             self._window_memory["layout"] = window.chosen_layout
 
     def _note_window_adjusted(self) -> None:
-        """A widget moved or sized in zones, the rail made wider: kept as the choice of columns or zones is (not a
-        step of the layout, no Undo for it, the project is not said modified for it), written with the project."""
+        """A block moved or sized, the tiles of the page set back to the automatic ones: kept as the choice of columns
+        or the page is (not a step of the layout, no Undo for it, the project is not said modified for it), written
+        with the project."""
         window = self._panels_window
         if window is None:
             return
@@ -1523,10 +1537,15 @@ class SectionPanels:
             self._window_memory["zones"] = dict(window.adjustments)
         else:
             self._window_memory.pop("zones", None)
+        if window.grid_items:
+            from ...core.modules.window_grid import written
+            self._window_memory["grid"] = written(window.grid_items)
+        else:
+            self._window_memory.pop("grid", None)
 
     def _note_window_map(self) -> None:
-        """The map of the window shown or hidden, or given a width: kept as the choice of columns or zones is, written
-        with the project."""
+        """The map of the window shown or hidden, or given a width: kept as the choice of columns or the page is,
+        written with the project."""
         window = self._panels_window
         if window is None:
             return
@@ -1552,17 +1571,30 @@ class SectionPanels:
         gave the blocks of ``keys`` in the window, the tile and the place of the widgets ``rows``, never inherited by
         one made later under the same name (ModulesController.save)."""
         from ...core.modules.panels_window import forgotten
+        from ...core.modules.window_grid import clean as clean_grid, head_of, read as read_grid, written
         keys, rows = list(keys), list(rows)
+        gone = set(rows) | {head_of(key) for key in keys}  # their tiles on the page, the heads of the panels
+
+        def tiles_left(value: Any) -> Dict[str, Any]:
+            return written({name: cell for name, cell in read_grid(value).items() if name not in gone})
+
         window = self._panels_window
         if window is not None:
             try:
                 window.set_adjustments(forgotten(window.adjustments, keys, rows), by_user=True)  # the memory follows
+                if gone & set(window.grid_items):
+                    window.set_grid(tiles_left(written(window.grid_items)), by_user=True)
             except RuntimeError:  # the window gone with the main window of QGIS, before the plugin unloads
                 pass
-        elif self._window_memory.get("zones"):
+            return
+        if self._window_memory.get("zones"):
             self._window_memory["zones"] = forgotten(self._window_memory["zones"], keys, rows)
             if not self._window_memory["zones"]:
                 del self._window_memory["zones"]
+        if self._window_memory.get("grid"):
+            self._window_memory["grid"] = clean_grid(tiles_left(self._window_memory["grid"]))
+            if not self._window_memory["grid"]:
+                del self._window_memory["grid"]
 
     def _attach_window_closed(self) -> None:
         window, main = self._panels_window, self._main_window()
@@ -1584,7 +1616,7 @@ class SectionPanels:
         if window is None:
             return
         try:
-            window.zones.release_all()  # any control still lent goes back to its row (none once they are home)
+            window.board.release_all()  # any control still lent goes back to its row (none once they are home)
             window.window_map.release()  # its canvas, and what it follows of the project, before the window goes
             window.hide()
             window.setParent(None)
@@ -2722,7 +2754,7 @@ class SectionPanels:
         window, focus = self._panels_window, QApplication.focusWidget()
         try:
             on_map = window is not None and window.tab() == "relations"
-            if window is None or not (window.zones.active or on_map):
+            if window is None or not (window.board.active or on_map):
                 return False
             if focus is None:  # the control lost it with the operation under way: for no other panel meanwhile
                 return None if QApplication.activeWindow() is window else False
@@ -2730,7 +2762,7 @@ class SectionPanels:
                 return False
             if on_map:  # over the map of the relations, which changes nothing: no panel takes these keys
                 return None
-            tab = window.zones.owner_of(focus)
+            tab = window.board.owner_of(focus)
             return tab.host_id() if tab is not None and hasattr(tab, "host_id") else None
         except RuntimeError:
             return False

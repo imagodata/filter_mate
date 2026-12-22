@@ -286,7 +286,7 @@ def main():
         holder.setGeometry(QRect(0, 0, 1500, 850))
         settle(1200)
         note("W1", "the duo in the window", moved=moved, windowed=panels.windowed(),
-             zones=holder.zones.active, layout=holder.chosen_layout, active=active_module_id(dock))
+             zones=holder.board.active, layout=holder.chosen_layout, active=active_module_id(dock))
         bar("museum")
         state = [(key, modules.panel_state(key[len("module_"):])) for key in panels.windowed()]
         shot("W1_2_window_museum_waits.png", holder)
@@ -324,10 +324,10 @@ def main():
         panels.all_to_window()
         settle(1500)
         holder = panels._panels_window
-        zones = (holder.zones.active, holder.chosen_layout, shown(), active_module_id(dock))
+        zones = (holder.board.active, holder.chosen_layout, shown(), active_module_id(dock))
         holder.layout_buttons["columns"].click()
         settle(1200)
-        columns = (holder.zones.active, holder.chosen_layout, shown(), active_module_id(dock))
+        columns = (holder.board.active, holder.chosen_layout, shown(), active_module_id(dock))
         holder.showMinimized()
         settle(800)
         holder.showNormal()
@@ -339,7 +339,7 @@ def main():
         shot("W2_dock_with_window_in_columns.png")
         shot("W2_window_columns.png", holder)
         # T2: one panel alone left in the window, the others back
-        holder.layout_buttons["zones"].click()
+        holder.layout_buttons["grid"].click()
         settle(600)
         panels.attach_all()
         settle(1200)

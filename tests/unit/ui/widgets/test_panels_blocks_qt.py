@@ -410,7 +410,7 @@ def test_the_handle_between_two_blocks_keeps_their_widths_and_reset_puts_back_th
     shown = [first.width(), second.width()]
     # The two blocks the handle moved, as the user left them; not the third, whose width the room gives it
     assert set(widths) == {"module_m1", "module_m3"} and said and [widths["module_m1"], widths["module_m3"]] == shown
-    window.fit_soon()  # given again (a title cut again, the zones laid out again): the handle stays where let go
+    window.fit_soon()  # given again (a title cut again, the page laid out again): the handle stays where let go
     _flush()
     assert [first.width(), second.width()] == shown
     window.resize(1700, 700)
@@ -667,7 +667,7 @@ def test_the_band_of_a_block_has_the_relation_of_its_duo_and_what_is_set_there_i
     assert band.holds_relation() and not window.block_of("module_m3").band.holds_relation()
     band._distance.setValue(40.0)  # its arrows: written once let go, or before Filter
     assert events == []
-    window.zones.run("module_m1", "filter")
+    window.board.run("module_m1", "filter")
     assert events == [("written", "module_m2", "m2.w9", None, 40.0, True), ("run", "m1", "filter")]
 
 
@@ -866,13 +866,12 @@ def test_a_block_asks_the_width_of_its_wider_half_its_menu_is_one_of_the_plugin(
         blocked.pages[key]._rows = {"w1": {"kind": "chart"}, "w2": {"kind": "summary"}}
     window = _fill(blocked)
     assert window.block_of("module_m3").want() == words.WANTS[words.TILES]
-    assert words.ZONE_LEAST == words.TILE_WIDTH  # in zones, never narrower than a tile
     block = window.block_of("module_m3")
     block.lower.setMaximumHeight(50)  # held as the half above of another block before
     block.fit_heights()
     assert block.lower.maximumHeight() == window.block_of("module_m5").upper.maximumHeight()
     window.block_menu(block, QtCore.QPoint(5, 5))
-    menu = window.zones.findChild(QtWidgets.QMenu, "menu_panels_window_block")
+    menu = window.board.findChild(QtWidgets.QMenu, "menu_panels_window_block")
     looks = importlib.import_module(PKG + ".ui.widgets.bubble_menu")
     assert menu is not None and looks.look_of(menu) is not None  # its parent and its bubble, as those of its tiles
     menu.close()
@@ -924,13 +923,13 @@ def test_no_band_is_read_under_the_map_of_the_relations(blocked):
     assert len([entry for entry in blocked.criteria.asked if entry[0] == "figures"]) == 3  # said again, in view
 
 
-def test_a_width_or_a_place_of_a_block_leaves_the_zones_as_they_are(blocked):
+def test_a_width_or_a_place_of_a_block_leaves_the_page_as_it_is(blocked):
     window = _fill(blocked)
     told = []
-    window.zones.adjusted = lambda rows=None: told.append(rows)
+    window.board.adjusted = lambda rows=None: told.append(rows)
     window.set_adjustments({"widths": {"module_m1": 400}})
     window.set_adjustments({"widths": {"module_m1": 400}, "blocks": ["module_m5"]})
     assert told == [] and window.block_names()[0] == "module_m5"
     window.set_adjustments({"widths": {"module_m1": 400}, "blocks": ["module_m5"], "order": ["m1.w1"]})
     assert told == [None]
-    del window.zones.adjusted
+    del window.board.adjusted
