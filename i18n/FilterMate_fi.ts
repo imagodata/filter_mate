@@ -22252,6 +22252,36 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <translation>Lisää</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="154"/>
+        <source>Add panels</source>
+        <translation>Lisää paneeleja</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="331"/>
+        <source>Add {} panels</source>
+        <translation>Lisää {} paneelia</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="331"/>
+        <source>Add the panel</source>
+        <translation>Lisää paneeli</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="248"/>
+        <source>{} panels added</source>
+        <translation>{} paneelia lisätty</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="248"/>
+        <source>Panel added</source>
+        <translation>Paneeli lisätty</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="381"/>
+        <source>Nothing to undo: the panels changed since.</source>
+        <translation>Ei kumottavaa: paneelit ovat muuttuneet sen jälkeen.</translation>
+    </message>
+    <message>
         <source>Something else?</source>
         <translation>Jotain muuta?</translation>
     </message>

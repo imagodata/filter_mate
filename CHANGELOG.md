@@ -8,6 +8,13 @@ All notable changes to FilterMate will be documented in this file.
   panels change, a layer comes or goes, is renamed, filtered or edited, gains or loses a field, or the relations of the
   project change; hidden, it reads nothing until it shows. Only what changed is drawn again: the rows, layers, names
   and keys that stay the same keep their place, the keyboard and what is pointed.
+- The page of proposed panels is « Add panels », and its button says how many panels it makes (« Add 6 panels »,
+  « Add the panel »). Once they are made, « 6 panels added · Undo » stands over the first one for a few seconds: Undo
+  takes back the panels, the links it wrote to the project and the options of FILTERING it set, each only as Add left
+  it (a panel changed since, a choice made in it, refuses Undo; a link or an option of FILTERING the user changed since
+  stays theirs; during a filter or a layout session Undo waits). « Build one by hand » left the page: « Empty panel… »
+  of the menu of « + » is the same dialog, which no longer asks an icon: a new panel takes the one of its subject, as
+  the panels of the page and of the agent; a copy keeps the one of its panel.
 - On the page of the panels window, the head of the panel that holds the margin of buttons (the half that explores
   of a duo, or an upper panel alone, as in the dock) shows those buttons in a row beside its name: Zoom, Choose on the
   map, Flash, Follow and the others its layers give it, with More. They are the same buttons as in the dock, lent to

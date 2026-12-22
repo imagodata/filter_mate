@@ -22252,6 +22252,36 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
         <translation>Qoʻshish</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="154"/>
+        <source>Add panels</source>
+        <translation>Panellar qoʻshish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="331"/>
+        <source>Add {} panels</source>
+        <translation>{} ta panel qoʻshish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="331"/>
+        <source>Add the panel</source>
+        <translation>Panelni qoʻshish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="248"/>
+        <source>{} panels added</source>
+        <translation>{} ta panel qoʻshildi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="248"/>
+        <source>Panel added</source>
+        <translation>Panel qoʻshildi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="381"/>
+        <source>Nothing to undo: the panels changed since.</source>
+        <translation>Bekor qiladigan narsa yo‘q: panellar o‘shandan beri o‘zgargan.</translation>
+    </message>
+    <message>
         <source>Something else?</source>
         <translation>Yana nimadir?</translation>
     </message>

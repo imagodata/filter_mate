@@ -22252,6 +22252,36 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
         <translation>Dodaj</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="154"/>
+        <source>Add panels</source>
+        <translation>Dodaj plošče</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="331"/>
+        <source>Add {} panels</source>
+        <translation>Dodaj plošče ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="331"/>
+        <source>Add the panel</source>
+        <translation>Dodaj ploščo</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="248"/>
+        <source>{} panels added</source>
+        <translation>Dodane plošče: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="248"/>
+        <source>Panel added</source>
+        <translation>Plošča dodana</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="381"/>
+        <source>Nothing to undo: the panels changed since.</source>
+        <translation>Ni česa razveljaviti: plošče so se medtem spremenile.</translation>
+    </message>
+    <message>
         <source>Something else?</source>
         <translation>Še kaj?</translation>
     </message>

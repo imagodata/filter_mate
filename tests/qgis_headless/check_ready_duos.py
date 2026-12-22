@@ -269,6 +269,16 @@ def main():
           and page.cards[0].details.isVisible() and not page.cards[1].details.isVisible())
     check("nothing is created yet", not store.read_modules(project) and len(
         project.relationManager().relations()) == 2)
+    # Named « Add panels » (22/12/2026); Add says how many panels it makes; no « Build one by hand » any more
+    from qgis.PyQt.QtWidgets import QLabel, QPushButton
+    title = page.findChild(QLabel, "label_ready_duos_title")
+    check("the page is « Add panels »", title is not None and title.text() == "Add panels",
+          title.text() if title is not None else None)
+    check("Add says how many panels it makes: three duos, six panels", page.add.text() == "Add 6 panels",
+          page.add.text())
+    check("no « Build one by hand » on the page: the menu of « + » has « Empty panel… »",
+          page.findChild(QPushButton, "pushButton_ready_duos_hand") is None and page.agent.isVisible()
+          and page.other.isVisible())
     check("« + » is the button pressed, not the tab it covers", view.row._create.isChecked()
           and not view.row.chip("exploring").isChecked())
     QTest.keyClick(page, Qt.Key.Key_Escape)
@@ -318,6 +328,14 @@ def main():
     shot("04_added.png")
     made = store.read_modules(project)
     check("six panels, three duos", len(made) == 6 and len(model.duos(made)) == 3, [m["title"] for m in made])
+    from filter_mate.ui.widgets.undo_line import shown_line
+    first = next(iter(model.duos(made)), "")
+    line = shown_line(modules.tab(first)) if modules.tab(first) is not None else None
+    check("« 6 panels added · Undo » over the first panel", line is not None and line.isVisible()
+          and line.text() == "6 panels added" and line.button.isVisible(),
+          line.text() if line is not None else None)
+    if line is not None:
+        line.dismiss()  # this recipe goes on with them
     check("short ones", all(len(module["rows"]) <= 5 for module in made), [(m["title"], len(m["rows"])) for m in made])
     with (WORK / "checks.log").open("a", encoding="utf-8") as stream:
         for module in made:
@@ -438,6 +456,16 @@ def main():
         [[row["kind"] for row in module["rows"]] for module in made])
     check("the first one is open, alone", sections.bottom_key() == "module_" + made[0]["id"], sections.bottom_key())
     shot("13_single.png")
+    # Undo of the line: the panels Add made go, nothing else (C5 of the audit of 21/12/2026)
+    line = shown_line(modules.tab(made[0]["id"]))
+    check("the line says the panels made", line is not None and line.text() == (
+        f"{len(made)} panels added" if len(made) > 1 else "Panel added"), line.text() if line is not None else None)
+    if line is not None:
+        QTest.mouseClick(line.button, Qt.MouseButton.LeftButton)
+        settle(900)
+    check("Undo takes them back", not store.read_modules(project) and modules.tab(made[0]["id"]) is None,
+          [module["title"] for module in store.read_modules(project)])
+    shot("13b_undone.png")
 
     page = again()
     check("the form chosen is kept while the dock stays", page.form() == "single", page.form())
@@ -461,16 +489,27 @@ def main():
     view.set_apart(False)
     settle(400)
 
-    # --- « Build one by hand » (audit of 21/12/2026) -----------------------------------------------------------------
+    # --- « Empty panel… » of the menu of « + » (audit of 21/12/2026; « Build one by hand » of the page until 22/12) --
     # The panel opens, and its session at once: the handle placed for the panel as it opened, before the band of its
     # criteria and the bar of the session were there, was frozen by the session. 48 px were left to the panel, all
     # under the bar: neither its words nor « Add widget » showed before Done.
     from qgis.PyQt.QtWidgets import QApplication, QDialog
     page, editor = again(), dock._fm_layout_editor
-    QTest.mouseClick(page.hand, Qt.MouseButton.LeftButton)
+    modules.ready.close()
+    settle(300)
+    QTest.mouseClick(view.row._create, Qt.MouseButton.LeftButton)
+    settle(300)
+    menu = modules.create_menu._menu
+    menu.close()
+    next(item for item in menu.actions() if item.objectName() == "action_create_empty").trigger()
     settle(600)
     dialog = next((item for item in dock.findChildren(QDialog, "dialog_module_editor") if item.isVisible()), None)
-    require("« Build one by hand » opens the dialog of a panel", dialog is not None)
+    require("« Empty panel… » opens the dialog of a panel", dialog is not None)
+    from qgis.PyQt.QtWidgets import QFormLayout
+    labels = [dialog.form.itemAt(row, QFormLayout.ItemRole.LabelRole) for row in range(dialog.form.rowCount())]
+    labels = [item.widget().text() for item in labels if item is not None and item.widget() is not None]
+    check("it asks no icon: its grid hidden, no row « Icon »", not dialog.icon.isVisible() and "Icon" not in labels,
+          labels)
     dialog.title.setText("By hand")
     dialog.submitted.emit()
     settle(1200)

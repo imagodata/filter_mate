@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-"""« Add duos », the page of « + » (the mockup of 16/12/2026): two or three duos read in the links of the project, one
-of them chosen, what stands above and below in it, then Add. It covers the panels of the dock, under the row of tabs,
-and leaves them as they are: a tab, Escape or its cross puts them back.
+"""« Add panels », the page of « Panels proposed for the project… » in the menu of « + » (the mockup of 16/12/2026,
+named so on 22/12/2026): two or three duos read in the links of the project, one of them chosen, what stands above and
+below in it, then « Add 6 panels », the number of panels Add makes. It covers the panels of the dock, under the row of
+tabs, and leaves them as they are: a tab, Escape or its cross puts them back.
 
 A link only guessed is written on its duo with a box left unticked: nothing is added to the project without it.
 """
 from __future__ import annotations
 
-from typing import Any, List, Sequence
+from typing import Any, Callable, List, Optional, Sequence
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton,
@@ -124,7 +125,6 @@ class ReadyDuosPage(QFrame):
     """The page, over the panels of ``host``, from under ``row`` to the bottom."""
 
     added = pyqtSignal(int, bool)  # the offer, whether its link is confirmed
-    by_hand = pyqtSignal()
     to_agent = pyqtSignal()
     closed = pyqtSignal()
 
@@ -132,6 +132,8 @@ class ReadyDuosPage(QFrame):
         super().__init__(host)
         self.setObjectName("frame_ready_duos")
         self._host, self._under = host, row
+        # How many panels Add makes of an offer: (its rank, its link confirmed, the form) -> panels; None: not said
+        self.counter: Optional[Callable[[int, bool, str], int]] = None
         self.cards: List[OfferCard] = []
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -149,7 +151,7 @@ class ReadyDuosPage(QFrame):
         column.setSpacing(10)
         head = QHBoxLayout()
         head.setContentsMargins(0, 0, 0, 0)
-        title = _label(_tr("Add duos"), self._body, strong=True)
+        title = _label(_tr("Add panels"), self._body, strong=True)
         title.setObjectName("label_ready_duos_title")
         head.addWidget(title, 1)
         self.cross = QPushButton("×", self._body)
@@ -193,16 +195,15 @@ class ReadyDuosPage(QFrame):
         line.setObjectName("line_ready_duos")
         line.setFixedHeight(1)
         column.addWidget(line)
-        column.addWidget(_label(_tr("Something else?"), self._body))
-        self.hand = QPushButton(_tr("Build one by hand"), self._body)
-        self.hand.setObjectName("pushButton_ready_duos_hand")
-        self.hand.clicked.connect(lambda _checked=False: self.by_hand.emit())
+        # A panel built by hand is « Empty panel… » of the menu of « + » (22/12/2026): the agent stays here
+        self.other = _label(_tr("Something else?"), self._body)
+        self.other.setObjectName("label_ready_duos_other")
+        column.addWidget(self.other)
         self.agent = QPushButton(_tr("Ask the agent"), self._body)
         self.agent.setObjectName("pushButton_ready_duos_agent")
         self.agent.clicked.connect(lambda _checked=False: self.to_agent.emit())
-        for button in (self.hand, self.agent):
-            button.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
-            column.addWidget(button, 0, Qt.AlignmentFlag.AlignLeft)
+        self.agent.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+        column.addWidget(self.agent, 0, Qt.AlignmentFlag.AlignLeft)
         column.addStretch(1)
         host.installEventFilter(self)
         row.installEventFilter(self)
@@ -214,6 +215,7 @@ class ReadyDuosPage(QFrame):
         """Shown at once, the offers to come: reading the layers of a project takes a moment."""
         self._restyle()
         self.agent.setVisible(agent)
+        self.other.setVisible(agent)  # the words that ask go with the only thing they offer
         self.set_offers((), reading=True)
         self._place()
         self.show()
@@ -236,6 +238,7 @@ class ReadyDuosPage(QFrame):
             radio.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
             radio.clicked.connect(lambda _checked=False: self._form_clicked())
             radio.toggled.connect(lambda _on=False: self._say_form())
+            radio.toggled.connect(lambda _on=False: self._can_add())  # the number of panels follows the form
             self._forms.addButton(radio)
             self._form_lines.addWidget(radio)
             self.forms.append(radio)
@@ -315,9 +318,18 @@ class ReadyDuosPage(QFrame):
             self.closed.emit()
 
     def _can_add(self) -> None:
-        """« Add » is on while the offer chosen has something to make: a link alone needs its box ticked."""
+        """« Add » is on while the offer chosen has something to make: a link alone needs its box ticked. It says how
+        many panels it makes, « Add 6 panels », « Add the panel » for one (C5 of the audit of 21/12/2026)."""
         rank = next((index for index, card in enumerate(self.cards) if card.radio.isChecked()), -1)
         self.add.setEnabled(rank >= 0 and self.cards[rank].addable())
+        count = 0
+        if rank >= 0 and self.counter is not None:
+            try:
+                count = int(self.counter(rank, self.cards[rank].confirm.isChecked(), self.form()))
+            except Exception:  # noqa: BLE001 - a slot of Qt: the button says Add, as before
+                count = 0
+        self.add.setText(_tr("Add the panel") if count == 1 else _tr("Add {} panels").format(count) if count > 1
+                         else _tr("Add"))
 
     def _on_add(self) -> None:
         rank = next((index for index, card in enumerate(self.cards) if card.radio.isChecked()), -1)

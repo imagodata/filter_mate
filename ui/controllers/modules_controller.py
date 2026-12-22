@@ -8,7 +8,8 @@ from qgis.PyQt.QtGui import QCursor
 from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout, QWidget, QWidgetAction
 
 from ...adapters.modules import store
-from ...core.modules import choosers, duo_links, duos, model, roles, row_shape, similar_objects, split
+from ...core.modules import (choosers, duo_links, duos, icon_choice, model, roles, row_shape, similar_objects,
+                             split)
 from ...core.modules.apply_plan import follows, last_spatial, settings
 from ...core.modules.clicked_object import CLICKED_OBJECT, SHOWN as OBJECT_SHOWN
 from ...core.modules.similar_objects import CHOICES as ALIKE_CHOICES, SHOWN as ALIKE_SHOWN, SIMILAR_OBJECTS
@@ -1003,10 +1004,12 @@ class ModulesController(QObject):
             follow(moved)
 
     def create(self, title, source_id="", place="bottom", icon=model.DEFAULT_ICON, widget=None, layout=None,
-               allow_empty=False, mate="", by_user=False):
+               allow_empty=False, mate="", by_user=False, subject_icon=False):
         """Create a panel and open it. ``allow_empty``: with no widget yet, for what edits it right after. ``mate``:
         the panel of the other stack it opens with. ``by_user``: made from a dialog the user filled, the panel takes the
-        dock from AGENT; made by the program (the agent), it waits there."""
+        dock from AGENT; made by the program (the agent), it waits there. ``subject_icon``: a new panel left with the
+        default icon takes the one of its subject, its title then its widget (``icon_choice.panel_icon``), as the
+        panels of « + » and of the agent (22/12/2026); a copy keeps the one of its panel."""
         if not store.writable():
             raise model.ModuleError(_tr("This project uses a newer custom panel format."))
         self._flush_tabs()
@@ -1028,6 +1031,8 @@ class ModulesController(QObject):
         editor = getattr(self._dock, "_fm_layout_editor", None)
         if not module["rows"] and not allow_empty and not (editor is not None and editor.editing):
             raise model.ModuleError(_tr("Add the widgets this panel needs."))
+        if subject_icon and not source_id and module["icon"] == model.DEFAULT_ICON:
+            module["icon"] = icon_choice.panel_icon(module, module["icon"]) or module["icon"]
         module["applied_settings"] = settings(dict(module, rows=[]))
         candidates = model.with_module(candidates, module)
         if mate:
@@ -1130,7 +1135,8 @@ class ModulesController(QObject):
                 # behind a message that says to wait; the dialog stays open, with what was typed.
                 if not layout_editor.may_edit() or (layout_editor.editing and not layout_editor.finish(say=True)):
                     raise _Refused()
-            module_id = self.create(allow_empty=layout_editor is not None, by_user=True, **description)
+            module_id = self.create(allow_empty=layout_editor is not None, by_user=True, subject_icon=True,
+                                    **description)
             if layout_editor is not None and layout_editor.begin_panel(model.section_key(module_id)):
                 # Its session opens with it: the handle, placed for the panel as it opened and frozen by the
                 # session, left it 48 px under the bar of the session (audit of 21/12/2026)

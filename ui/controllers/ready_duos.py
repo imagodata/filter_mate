@@ -2,9 +2,13 @@
 """« + »: the duos read in the links of the project, and the panels they make (``core/modules/ready_duos.py``).
 
 Nothing is created, nor any link added to the project, before Add; the panels come in one save, and the first duo opens.
+Then « 6 panels added · Undo » over it (C5 of the audit of 21/12/2026): Undo takes back the panels, the links and the
+options of FILTERING Add wrote, as long as nothing else changed them since (``ReadyDuos.undo``).
 """
 from __future__ import annotations
 
+import copy
+from dataclasses import dataclass, field
 import logging
 from typing import Any, Dict, List, Sequence, Tuple
 
@@ -13,12 +17,58 @@ from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer
 
 from ...core.modules import model, ready_duos
 from ...core.modules.duos import AGENT, FILTERING
+from ...core.modules.kept_filtering import KEPT
+from ..widgets.undo_line import Later, not_undone, offer_undo
 
 logger = logging.getLogger("FilterMate.Modules")
 
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("ReadyDuos", text)
+
+
+@dataclass
+class Made:
+    """What one Add made, for its Undo: ``uppers`` the first panel of each duo (what ``create`` returns); ``new`` the
+    panels made, as saved; ``links`` the relations written, ``(link, its id)``; ``filtering`` for each layer FILTERING
+    was set for, ``(its options before, after, what it had taken under another panel and Add made its own)``."""
+
+    uppers: List[str]
+    new: List[Dict[str, Any]] = field(default_factory=list)
+    links: List[Tuple[Any, str]] = field(default_factory=list)
+    filtering: Dict[str, Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]] = field(default_factory=dict)
+
+
+# What only shows a panel made (a group folded, a list sorted, the height of a row) and what « Filter directly » of the
+# dock says for every panel (``store.with_direct``): no change of the panel for its Undo (review of 22/12/2026)
+_LOOKS = ("collapsed", "sort", "descending", "lines", "quantity", "at", "height", "other_view", "show_title")
+_DOCK_SAYS = ("auto",)
+# What an offer sets of FILTERING (``adapter.native_settings``): its layers to filter, its relation, its distance, and
+# the box of each; the only options its Undo writes back
+_SET = frozenset(name for pair in KEPT for name in pair)
+
+
+def _held(module: Any) -> Any:
+    """What a panel holds, without what only shows it (``_LOOKS``) nor what the dock says for every panel."""
+    if not isinstance(module, dict):
+        return module
+    rows = [{key: value for key, value in row.items() if key not in _LOOKS} if isinstance(row, dict) else row
+            for row in module.get("rows") or ()]
+    return dict({key: value for key, value in module.items() if key not in _DOCK_SAYS + ("rows",)}, rows=rows)
+
+
+def _option_group(key: str) -> Tuple[str, ...]:
+    """An option of FILTERING with its box (``has_…``): the two go back together, or neither."""
+    for option, box in KEPT:
+        if key in (option, box):
+            return option, box
+    return (key,)
+
+
+def _filtering_of(dock: Any, layer_id: str) -> Dict[str, Any]:
+    """A copy of the options of FILTERING the dock keeps for the layer; empty when it keeps none."""
+    found = ((getattr(dock, "PROJECT_LAYERS", None) or {}).get(layer_id) or {}).get("filtering")
+    return copy.deepcopy(found) if isinstance(found, dict) else {}
 
 
 def words(message: str) -> str:
@@ -116,7 +166,9 @@ class ReadyDuos(QObject):
             self.page = ReadyDuosPage(host, view.row)
             self.page.set_forms(forms())
             self.page.added.connect(self._add)
-            self.page.by_hand.connect(self._by_hand)
+            # The number of panels on Add, read in the duos alone (no layer is read again)
+            self.page.counter = lambda rank, confirmed, form: ready_duos.panel_count(
+                self._offers[rank].made(confirmed), form) if 0 <= rank < len(self._offers) else 0
             self.page.to_agent.connect(self._to_agent)
             self.page.closed.connect(lambda: self._told(False))
             for row in (view.row, view.lower_row):
@@ -147,7 +199,7 @@ class ReadyDuos(QObject):
         try:
             current = layer.id() if layer is not None else ""
             self._offers = adapter.offers(project, current, modules=self._panels.modules())
-        except Exception:  # « + » still builds a panel by hand, and asks the agent
+        except Exception:  # the page still says there is nothing to offer, and asks the agent
             logger.warning("The duos of the project were not read", exc_info=True)
             self._offers = []
 
@@ -195,8 +247,8 @@ class ReadyDuos(QObject):
             return
         offer = self._offers[rank]
         try:
-            self.create(offer.made(confirmed), offer.links if confirmed else (),
-                        self.page.form() or ready_duos.DUO)
+            made = self.made(offer.made(confirmed), offer.links if confirmed else (),
+                             self.page.form() or ready_duos.DUO)
         except (model.ModuleError, ValueError, RuntimeError) as error:
             self.page.say(_tr("These panels could not be added: {}").format(error))
             return
@@ -205,11 +257,25 @@ class ReadyDuos(QObject):
             self.page.say(_tr("These panels could not be added: {}").format(error))
             return
         self.close()
+        # What was made, said over the first panel with Undo: the true number, a duo its layers could not make left out
+        count = len(made.new)
+        tab = self._panels.tab(made.uppers[0]) if made.uppers and count else None
+        if tab is None:
+            return
+        try:
+            offer_undo(tab, _tr("Panel added") if count == 1 else _tr("{} panels added").format(count),
+                       lambda: self.undo(made))
+        except Exception:  # noqa: BLE001 - the panels are made: a line not shown is no failure of Add
+            logger.warning("Ready duos: the line Undo was not shown", exc_info=True)
 
-    def _ready_filtering(self, layers: Sequence[Dict[str, Any]], project: Any) -> List[str]:
+    def _ready_filtering(self, layers: Sequence[Dict[str, Any]], project: Any,
+                         kept: Any = None) -> List[str]:
         """FILTERING made ready under the panels just made above it: its layers to filter, the relation and the
         distance, kept for the layer chosen in each panel. Each layer by itself: one that cannot be set leaves the
         others set, and the panels as made (FILTERING is then set by hand, as under any panel).
+
+        Args:
+            kept: Filled, when given, with what Undo needs for each layer (``Made.filtering``).
 
         Returns:
             The layers that were not set.
@@ -217,7 +283,12 @@ class ReadyDuos(QObject):
         from ...adapters.public_api.panel_options import set_layer_options
         failed = []
         follower = getattr(self._panels, "_follower", None)
+        carried = getattr(follower, "carried", None)
+        dock = self._panels._dock
         for layer in layers:
+            layer_id = layer.get("layer")
+            before = _filtering_of(dock, layer_id) if kept is not None else {}
+            took = carried(layer_id) if kept is not None and callable(carried) else {}
             try:
                 set_layer_options(self._panels._dock, [layer], project)
                 if follower is not None:
@@ -227,16 +298,33 @@ class ReadyDuos(QObject):
             except Exception:  # noqa: BLE001 - the panels are made and saved
                 logger.warning("Ready duos: FILTERING was not set for %s", layer.get("layer"), exc_info=True)
                 failed.append(layer.get("layer"))
+            if kept is not None:
+                after, left = _filtering_of(dock, layer_id), carried(layer_id) if callable(carried) else {}
+                made_own = {key: value for key, value in took.items() if key not in left}
+                if after != before or made_own:
+                    kept[layer_id] = (before, after, made_own)
         return failed
 
     def create(self, duos: Sequence[ready_duos.Duo], found: Sequence[Any] = (),
                form: str = ready_duos.DUO) -> List[str]:
+        """The panels of ``duos`` in one save, the first ones open (``made``).
+
+        Returns:
+            The id of the first panel of each: the upper one, or the only one.
+
+        Raises:
+            model.ModuleError: The project cannot take them, or a filter runs.
+        """
+        return self.made(duos, found, form).uppers
+
+    def made(self, duos: Sequence[ready_duos.Duo], found: Sequence[Any] = (),
+             form: str = ready_duos.DUO) -> Made:
         """The panels of ``duos`` in one save, the first ones open; ``found``: the links to add to the project first;
         ``form``: a duo, the two panels apart, one panel, or the upper panel above FILTERING, which is then set to
         filter what the lower one would have (``ready_duos.FORMS``).
 
         Returns:
-            The id of the first panel of each: the upper one, or the only one.
+            What was made, for its Undo (``Made``).
 
         Raises:
             model.ModuleError: The project cannot take them, or a filter runs.
@@ -265,9 +353,10 @@ class ReadyDuos(QObject):
         new = [module for module in modules if module["id"] not in before]
         above = [module for module in new if module.get("duo") == FILTERING]
         unset: List[str] = []
+        kept: Dict[str, Any] = {}
         if above:
             try:  # the panels are made and saved: FILTERING that cannot be set is no failure of Add
-                unset = self._ready_filtering(adapter.native_settings(duos, new, project), project)
+                unset = self._ready_filtering(adapter.native_settings(duos, new, project), project, kept)
             except Exception:  # noqa: BLE001
                 logger.exception("Ready duos: what FILTERING is set to could not be read")
                 unset = [row["layer_id"] for module in above for row in model.widget_rows(module["rows"])
@@ -286,11 +375,93 @@ class ReadyDuos(QObject):
             if tab is not None and any(row.get("layer_id") in unset for row in model.widget_rows(module["rows"])):
                 tab.set_status(_tr("FILTERING could not be set for this panel: choose its layers to filter."),
                                error=True)
-        return uppers
+        # The panels as they are once open, what Undo compares them with: a panel changed since is the user's
+        now = {module["id"]: module for module in panels.modules()}
+        written = {f"filtermate_{link.parent}_{link.child}_{link.child_field}": link for link in found}
+        return Made(uppers=list(uppers), new=[copy.deepcopy(now.get(module["id"], module)) for module in new],
+                    links=[(written[name], name) for name in made if name in written], filtering=kept)
 
-    def _by_hand(self) -> None:
-        self.close()
-        self._panels.edit_module()
+    def undo(self, made: Made) -> str:
+        """« Undo » of the line Add left: the panels it made go, then the relations it wrote, then the options of
+        FILTERING it set, each only as Add left it. "" when done; a ``Later`` while a filter runs or the panels are
+        rearranged; why not otherwise: a panel changed since (a widget, its title, a choice made in it) is the user's,
+        and nothing is taken back."""
+        panels = self._panels
+        if panels.working():
+            return Later(_tr("Wait for filtering to finish."))
+        editor = getattr(panels._dock, "_fm_layout_editor", None)
+        if panels._closed or panels._loading or (editor is not None and editor.editing):
+            return Later(_tr("The panels are being rearranged."))
+        panels._flush_tabs()  # a choice not written yet is a change too
+        current = panels.modules()
+        now = {module["id"]: module for module in current}
+        if any(_held(now.get(module["id"])) != _held(module) for module in made.new):
+            return _tr("Nothing to undo: the panels changed since.")
+        left = current
+        for module in made.new:
+            left = model.without_module(left, module["id"])
+        try:
+            saved = panels.save(left)
+        except model.ModuleError as error:
+            return str(error)
+        if saved is None:  # the project loads or closes: nothing was written
+            return not_undone()
+        from ...adapters.modules import ready_duos as adapter
+        project = panels._project or QgsProject.instance()
+        for link, name in made.links:
+            try:
+                if adapter.still_added(link, [name], project):  # one the user changed since is theirs
+                    adapter.drop_links([name], project)
+            except Exception:  # noqa: BLE001 - the panels are gone: a relation left is no failed Undo
+                logger.warning("Ready duos: the relation %s was not taken back", name, exc_info=True)
+        for layer_id, (before, after, made_own) in made.filtering.items():
+            try:
+                self._put_back(layer_id, before, after, made_own, project)
+            except Exception:  # noqa: BLE001 - the panels are gone: FILTERING is set by hand, as under any panel
+                logger.warning("Ready duos: FILTERING was not put back for %s", layer_id, exc_info=True)
+        return ""
+
+    def _put_back(self, layer_id: str, before: Dict[str, Any], after: Dict[str, Any], made_own: Dict[str, Any],
+                  project: Any) -> None:
+        """The options of FILTERING Add changed for the layer, as they were before it: each with its box, and only
+        where both are still as Add left them (one the user changed since is theirs). What the layer had taken under
+        another panel, and Add made its own, is taken again on the same terms."""
+        from ...adapters.public_api.panel_options import set_layer_options
+        dock = self._panels._dock
+        now = _filtering_of(dock, layer_id)
+        # Only what an offer sets: another option the dock put in order meanwhile (``_show``) is not Add's
+        changed = {key for key in _SET if before.get(key) != after.get(key)}
+
+        def as_left(key: str) -> bool:
+            return all(now.get(name) == after.get(name) for name in _option_group(key))
+        back = {key for key in changed if as_left(key)}
+        values = {key: copy.deepcopy(before[key]) for key in back if before.get(key) is not None}
+        for option, box in KEPT:  # an option written back without its box would tick it (``set_layer_options``)
+            if option in values and box not in values and now.get(box) is not None:
+                values[box] = now[box]
+        gone = sorted(key for key in back if before.get(key) is None)
+        options = ((getattr(dock, "PROJECT_LAYERS", None) or {}).get(layer_id) or {}).get("filtering")
+        if gone and isinstance(options, dict):  # not there before Add: taken out again, before the layer is shown
+            for key in gone:
+                options.pop(key, None)
+            layer = project.mapLayer(layer_id) if project is not None else None
+            if layer is not None:  # out of its saved variables too: kept, they would come back with the project
+                dock.resettingLayerVariable.emit(layer, [("filtering", key) for key in gone])
+        if values:
+            try:
+                set_layer_options(dock, [dict(layer=layer_id, filtering=values)], project)
+            except Exception:  # noqa: BLE001 - one option refused (a layer to filter gone): the others by themselves
+                logger.info("Ready duos: FILTERING put back option by option for %s", layer_id, exc_info=True)
+                for group in dict.fromkeys(_option_group(key) for key in values):
+                    part = {key: values[key] for key in group if key in values}
+                    try:
+                        set_layer_options(dock, [dict(layer=layer_id, filtering=part)], project)
+                    except Exception:  # noqa: BLE001 - this one stays as Add set it
+                        logger.info("Ready duos: FILTERING kept %s for %s", list(part), layer_id, exc_info=True)
+        follower = getattr(self._panels, "_follower", None)
+        took = {key: value for key, value in made_own.items() if as_left(key)}
+        if took and follower is not None:
+            follower.carry(layer_id, took)
 
     def _to_agent(self) -> None:
         """AGENT opens with the request written, not sent: a request costs the user something."""
