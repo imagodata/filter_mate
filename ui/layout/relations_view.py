@@ -1398,9 +1398,11 @@ class RelationsPage(QWidget):
             self._layers.pop(key, None)
 
     def _say(self, title: str = "", words: str = "") -> None:
-        """What the map shows; ``title`` and ``words`` in its place when given, until the next click."""
+        """What the map shows; ``title`` and ``words`` in its place when given, until the next click. ``words`` without
+        a title: under the title of the map."""
         if not title:
-            title, words = told(self.map.drawn, self.map.focus(), self.map.names)
+            title, own = told(self.map.drawn, self.map.focus(), self.map.names)
+            words = words or own
         self.title.setText(title)
         self.title.setToolTip(title)
         self.words.setText(words)
@@ -1644,6 +1646,8 @@ class RelationsPage(QWidget):
         goal = controller.tab(target) if controller is not None else None
         if tab is None or goal is None:
             return
+        node = self.map.focus()
+        followed = node is not None and (node.panel, node.row) == key  # the widget in view: still in view, moved
         from ...core.modules.model import section_key
         inside = self.in_window(panel, row)
         if inside and section_key(target) not in self.panels.members:
@@ -1663,15 +1667,20 @@ class RelationsPage(QWidget):
                 editor.finish(say=True)
             rows = next((module["rows"] for module in controller.modules() if module["id"] == target), [])
             had = {item["id"] for item in rows}
+            title, said = self._title_of(key), self._status_of(target)
             controller.move_row(controller._generation, tab, goal, row, len(rows))
         except ValueError as error:
             self._refused(key, error)
             return
-        self.refresh()
-        # The widget moved, under its new id: still the one in view, as it was clicked to be moved
+        if self._answered(target, said, title):  # refused at the last moment: said in that panel (move_row), and here
+            return
+        # The widget moved, under its new id: still the one in view when it was; the whole map, or another widget in
+        # view, stays as it was (review of lot 6)
         made = [item["id"] for module in controller.modules() if module["id"] == target for item in module["rows"]
                 if item["id"] not in had]
-        if len(made) == 1 and self.map.drawn.node(target, made[0]) is not None:
+        now = self.map.focus()
+        if (followed and len(made) == 1 and self.map.drawn.node(target, made[0]) is not None
+                and (now is None or (now.panel, now.row) != (target, made[0]))):
             self.map.click((target, made[0]))
 
     def _settings_kept(self, controller: Any, key: Tuple[str, str]) -> bool:
@@ -1786,22 +1795,33 @@ class RelationsPage(QWidget):
             if menu not in before:  # closed after what it asked is done: the map read again at the next turn of events
                 menu.aboutToHide.connect(lambda: QTimer.singleShot(0, answered))
 
-    def _status_of(self, panel: str) -> Tuple[str, bool]:
-        """What the panel ``panel`` says under its rows, and whether it is an error (ModuleTab.status)."""
+    def _status_of(self, panel: str) -> Tuple[str, bool, int]:
+        """What the panel ``panel`` says under its rows, whether it is an error, and how many errors it has said
+        (ModuleTab.status, errors_said): the same refusal said again is a new one."""
         _controller, tab, _editor = self._reached(panel)
         try:
-            return tuple(tab.status()) if tab is not None else ("", False)
-        except (AttributeError, RuntimeError, TypeError):  # gone meanwhile
-            return "", False
+            if tab is None:
+                return "", False, 0
+            text, error = tab.status()
+            count = tab.errors_said() if hasattr(tab, "errors_said") else 0
+            return str(text), bool(error), int(count)
+        except (AttributeError, RuntimeError, TypeError, ValueError):  # gone meanwhile
+            return "", False, 0
 
-    def _answered(self, panel: str, said: Tuple[str, bool]) -> None:
-        """A command of the menu of ``panel`` done, or put away: the map read again; what the panel refused (a name
-        taken, a duo it cannot make), said in the panel since ``said``, said under the map too, where the user looks."""
-        title = self._panel_title(panel)
-        self.refresh()
-        text, error = self._status_of(panel)
-        if error and text and (text, error) != tuple(said):
-            self._say(title, text)
+    def _answered(self, panel: str, said: Tuple[str, bool, int], title: str = "") -> bool:
+        """A command about ``panel`` done, or put away: the map read again; what the panel refused (a duo it cannot
+        make, a widget it cannot take) since ``said``, said under the map too, where the user looks, after ``title``
+        (that of the panel by default). True when it was. At the next turn of events, the page may have gone."""
+        try:
+            before = title or self._panel_title(panel)
+            self.refresh()
+            text, error, count = self._status_of(panel)
+            if error and text and (count > said[2] or (text, error) != tuple(said[:2])):
+                self._say(title or self._panel_title(panel) or before, text)
+                return True
+        except RuntimeError:  # the page went with its window meanwhile
+            pass
+        return False
 
     def rename(self, panel: str) -> None:
         """« Rename… »: the name of the panel ``panel`` typed in the little form of the menu of its chip, under the
