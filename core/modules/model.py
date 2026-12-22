@@ -583,7 +583,7 @@ def find_row(modules, row_id: str) -> Tuple[Dict[str, Any], Dict[str, Any]]:
 _CHOICE_KEYS = ("on", "low", "high", "chosen", "name", "preset", "wkt", "area", "likeness", "rejected", "near")
 # « One · Several » of a list to choose from is clicked in the widget, as a choice: Undo gives it back with what was
 # chosen. The mode of a spatial filter is set in its form, part of its definition.
-_CHOICE_MODE = {choosers.PICK: ("mode",)}
+_CHOICE_MODE = {choosers.PICK: ("mode", "expression")}
 
 # The object of a « Clicked object » too (``clicked_object.SHOWN``): a click outlines it, nothing is chosen; and what a
 # search of « Similar objects » found (``similar_objects.SHOWN``)
@@ -666,6 +666,8 @@ def _choose_nothing(row: Dict[str, Any]) -> None:
     elif name in choosers.CHOOSE_ONE:
         row["chosen"] = []
         row.pop("name", None)
+        if "expression" in row:  # typed in a list to choose from (« Expression »), as a choice
+            row["expression"] = ""
     elif name == choosers.PERIOD:
         row.update(low=None, high=None)
         row.pop("preset", None)

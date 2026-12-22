@@ -215,6 +215,70 @@ def test_a_list_in_a_card_of_lists_shows_its_name_and_the_modes_of_several_alone
     assert not control.modes.isHidden()
 
 
+def test_the_card_of_exploring_on_three_lines_the_modes_the_list_and_shown_by():
+    control = build("pick", key="id")
+    control.set_options(PLACES)
+    control.layout().activate()
+    assert control.modes.keys() == ["single_selection", "multiple_selection", "custom_selection"]
+    assert [control.modes.button(key).text() for key in control.modes.keys()] == ["One", "Several", "Expression"]
+    tops = [part.mapTo(control, QtCore.QPoint(0, 0)).y() for part in (control.modes, control.list, control.shown)]
+    assert tops == sorted(tops) and len(set(tops)) == 3
+    assert control.shown_label.text() == "Shown by" and control.shown.currentText() == "name"
+    lefts = [part.mapTo(control, QtCore.QPoint(0, 0)).x() for part in (control.previous, control.list, control.next)]
+    assert lefts == sorted(lefts)  # ◀ the list ▶
+    control.set_name("District")
+    assert control.shown_by.isHidden()  # in a card of lists, in its form
+
+
+def test_an_expression_is_typed_and_kept_beside_what_was_chosen():
+    control = build("pick", key="id", chosen=[3], name="Gare")
+    control.set_options(PLACES)
+    control.modes.button("custom_selection").click()
+    assert control.told[-1]["mode"] == "custom_selection" and control.told[-1]["chosen"] == [3]
+    assert not control.expression.isHidden() and control.list.isHidden() and control.shown_by.isHidden()
+    control.expression.setEditText("\"n\" > 2")
+    control.flush()
+    assert control.told[-1]["expression"] == "\"n\" > 2"
+    control.expression.setEditText("x" * 1001)  # longer than a project keeps
+    assert not control.flush() and control.widget["expression"] == "\"n\" > 2" and control.expression.toolTip()
+    control.expression.setEditText("\"n\" > 3")
+    told = len(control.told)
+    control.modes.button("single_selection").click()  # before the pause: one change, the expression left
+    assert len(control.told) == told + 1 and control.told[-1]["chosen"] == [3] and "expression" not in control.told[-1]
+    control.modes.button("custom_selection").click()  # its field kept it, as in EXPLORING
+    assert control.told[-1]["expression"] == "\"n\" > 3"
+
+
+def test_the_field_of_the_expression_says_what_filters():
+    control = build("pick", key="id", mode="custom_selection", expression="\"n\" > 2")
+    assert control.expression.currentText() == "\"n\" > 2"
+    control.take_row(dict(control.widget, expression="\"n\" < 9"))
+    assert control.expression.currentText() == "\"n\" < 9"
+
+
+def test_shown_by_another_field_writes_the_features_with_it_and_keeps_the_choice():
+    control = build("pick", key="id", chosen=[3], name="Gare")
+    control.shown.addItem("kind", "kind")
+    control.shown.setCurrentIndex(control.shown.findData("kind"))
+    told = control.told[-1]
+    assert (told["field"], told["key"], told["chosen"]) == ("kind", "id", [3]) and "name" not in told
+    assert len(control.told) == 1
+
+
+def test_a_list_of_values_changes_its_field_in_its_form():
+    by_value = build("pick", key="name", chosen=["Gare"], name="Gare")
+    assert not by_value.shown.isEnabled() and by_value.shown.toolTip()
+    by_value.shown.addItem("kind", "kind")
+    by_value.shown.setCurrentIndex(by_value.shown.findData("kind"))
+    assert by_value.told == [] and by_value.widget["field"] == "name"
+
+
+def test_an_expression_is_not_a_field_to_show_the_list_by():
+    control = build("pick", key="id")
+    control.shown.setEditText("upper(\"name\")")
+    assert control.told == [] and control.widget["field"] == "name"
+
+
 # --- a few values side by side ---------------------------------------------------------------------
 
 
@@ -479,3 +543,11 @@ def test_the_results_and_the_card_turn_into_each_other_with_the_feature_chosen()
     assert [(row["kind"], row["chosen"], row["lines"]) for row in back] == [("results", [7], 8)]
     card.set_turns(False)
     assert card.views.isHidden()
+
+
+def test_a_field_alone_in_the_expression_says_it_filters_nothing():
+    control = build("pick", key="id", mode="custom_selection", expression="")
+    control.expression.setEditText("name")
+    assert control.expression.toolTip().startswith("Not read as a selection")
+    control.expression.setEditText("\"n\" > 2")
+    assert control.expression.toolTip() == ""

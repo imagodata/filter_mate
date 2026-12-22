@@ -593,11 +593,21 @@ def test_a_spatial_filter_takes_its_choice_and_its_other_settings_in_its_options
     assert modules_tools.widget_options("spatial", {}) == {}
 
 
-def test_a_list_to_pick_from_chooses_one_or_several():
-    """« One · Several » (lot 5): an expression is a spatial filter's, not a list's."""
+def test_a_list_to_pick_from_chooses_one_or_several_or_by_an_expression():
+    """« One · Several · Expression », as the card « Choose » of EXPLORING (lot 5)."""
     assert modules_tools.widget_options("pick", {"mode": "multiple_selection"}) == {"mode": "multiple_selection"}
-    with pytest.raises(ToolFailure, match="mode is one of single_selection, multiple_selection"):
-        modules_tools.widget_options("pick", {"mode": "custom_selection"})
+    given = {"mode": "custom_selection", "expression": '"stars" > 3'}
+    assert modules_tools.widget_options("pick", given) == given
+    with pytest.raises(ToolFailure, match="mode is one of single_selection, multiple_selection, custom_selection"):
+        modules_tools.widget_options("pick", {"mode": "several"})
+    with pytest.raises(ToolFailure, match="expression is a text of"):
+        modules_tools.widget_options("pick", {"expression": "x" * 5000})
+    for alone in ({"mode": "custom_selection"}, {"expression": '"stars" > 3'},
+                  {"mode": "multiple_selection", "expression": '"stars" > 3'}):
+        with pytest.raises(ToolFailure, match="with mode custom_selection and options.expression together"):
+            modules_tools.widget_options("pick", alone)
+    with pytest.raises(ToolFailure, match="a field alone keeps all of them"):
+        modules_tools.widget_options("pick", {"mode": "custom_selection", "expression": '"stars"'})
 
 
 def test_similar_objects_take_a_likeness_in_percent_and_a_distance_of_the_mockup():
@@ -611,7 +621,7 @@ def test_similar_objects_take_a_likeness_in_percent_and_a_distance_of_the_mockup
 
 
 @pytest.mark.parametrize("kind, options, said", [
-    ("pick", {"fields": ["a"]}, "pick takes these options: key, mode, card; not fields"),
+    ("pick", {"fields": ["a"]}, "pick takes these options: key, mode, expression, card; not fields"),
     ("chart", {"chosen": ["a"]}, "chart takes these options: card; not chosen"),
     ("period", {"project": 1, "modules": []}, "period takes these options: card; not modules, project"),
     ("record", {"related": {"fields": ["a"]}}, "layer is the linked layer"),

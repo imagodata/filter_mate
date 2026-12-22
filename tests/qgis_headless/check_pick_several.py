@@ -1,4 +1,4 @@
-"""« One · Several » of a list to choose from (lot 5), in the complete plugin, run by QGIS with --code.
+"""« One · Several · Expression » of a list to choose from (lot 5), in the complete plugin, run by QGIS with --code.
 
 Same harness as check_panel_split.py: a disposable --profiles-path, --profile and --noplugins; FM_LAYOUT_GUI_WORK and
 FM_LAYOUT_GUI_SOURCE (parent of a source-only filter_mate copy). Results go to FM_LAYOUT_GUI_WORK/results.json and
@@ -13,7 +13,10 @@ checks.log, the pictures to FM_LAYOUT_GUI_WORK/shots.
 What it holds, on a GeoPackage of 48 places (a type: 24 cafe, 12 bar, 8 museum, 4 atm), in a panel that filters at
 each choice: a list of the types shows « One · Several »; Several keeps the type chosen and filters the same; two types
 ticked filter both; the project holds them where a version of before reads nothing chosen, and reads them back; One
-keeps the first, and filters by it alone.
+keeps the first, and filters by it alone. The card of EXPLORING on three lines (the modes, ◀ the list ▶, « Shown by »);
+an expression filters and is held, written in the language of the GeoPackage, a function of QGIS alone too; another
+panel counts what it keeps; One gives the type back; « Shown by » of a list of values is changed in its form; on a
+list of features it takes a field, not an expression, and keeps the feature chosen.
 """
 import faulthandler
 import json
@@ -183,6 +186,12 @@ def main():
     listed = control(pid, "Type")
     require("the list of the types is read", until(lambda: listed._read and len(listed.options) == 4, 30),
             listed.options)
+    listed.layout().activate()
+    tops = [part.mapTo(listed, part.rect().topLeft()).y() for part in (listed.modes, listed.list, listed.shown)]
+    check("the card of EXPLORING on three lines", tops == sorted(tops) and len(set(tops)) == 3
+          and listed.shown.isVisible() and listed.shown.currentField()[0] == "type"
+          and not listed.previous.icon().isNull() and not listed.next.icon().isNull(),
+          (tops, listed.shown.currentField(), listed.previous.icon().isNull()))
     check("a list of before chooses one, « One » pressed", listed.modes.current() == "single_selection"
           and listed.modes.isVisible() and listed.list.isVisible() and not listed.several.isVisible())
     listed.list.setCurrentIndex(1 + [key for key, _name in listed.options].index("bar"))
@@ -228,6 +237,83 @@ def main():
     check("« One » keeps the first type, and filters by it alone", listed.widget["chosen"] == ["bar"]
           and "mode" not in listed.widget and listed.list.currentText() == "bar" and layer.featureCount() == 12,
           (listed.widget, layer.featureCount()))
+
+    QTest.mouseClick(listed.modes.button("custom_selection"), Qt.MouseButton.LeftButton)
+    wait()
+    listed = control(pid, "Type")
+    check("« Expression » shows its field alone", listed.expression.isVisible() and not listed.list.isVisible()
+          and not listed.shown.isVisible() and listed.widget.get("mode") == "custom_selection", listed.widget)
+    listed.expression.setExpression('"stars" > 40')
+    listed.flush()
+    wait()
+    check("an expression filters", layer.featureCount() == 8 and figure(pid) == "8",
+          (layer.featureCount(), figure(pid), layer.subsetString()))
+    shot(modules.tab(pid), "04_expression.png")
+    listed = control(pid, "Type")
+    listed.expression.setExpression("regexp_match(\"type\", '^c') = true")
+    listed.flush()
+    wait()
+    until(lambda: figure(pid) == "24", 20)
+    check("a function of QGIS alone filters a GeoPackage", layer.featureCount() == 24 and figure(pid) == "24",
+          (layer.featureCount(), figure(pid), layer.subsetString()))
+    listed = control(pid, "Type")
+    listed.expression.setExpression('"stars" > 40')
+    listed.flush()
+    wait()
+    until(lambda: figure(pid) == "8", 20)
+    check("back to the first expression, the figure follows", figure(pid) == "8", figure(pid))
+    held = json.loads(project.readEntry(store.SCOPE, store.KEY)[0])
+    written = next(item for module in held["modules"] for item in module["rows"] if item["title"] == "Type")
+    check("the project holds the expression and the type beside it", written.get("mode") == "custom_selection"
+          and written.get("expression") == '"stars" > 40' and written.get("several") == ["bar"], written)
+    QTest.mouseClick(control(pid, "Type").modes.button("single_selection"), Qt.MouseButton.LeftButton)
+    wait()
+    listed = control(pid, "Type")
+    check("« One » gives the type back", listed.widget["chosen"] == ["bar"] and layer.featureCount() == 12,
+          (listed.widget, layer.featureCount()))
+
+    check("« Shown by » of a list of values is changed in its form", not listed.shown.isEnabled())
+    modules.save_widget(pid, dict(kind="pick", layer=layer.id(), field="stars", key="id", title="Place"))
+    wait()
+    place = control(pid, "Place")
+    until(lambda: 30 in [key for key, _name in control(pid, "Place").options], 30)  # the bars the type leaves
+    place = control(pid, "Place")
+    require("the places the type leaves are listed", 30 in [key for key, _name in place.options],
+            (place.widget, place.options[:14]))
+    place.list.setCurrentIndex(1 + [key for key, _name in place.options].index(30))
+    place.list.activated.emit(place.list.currentIndex())
+    wait()
+    place = control(pid, "Place")
+    place.shown.setField('upper("type")')
+    settle(400)
+    check("« Shown by » takes no expression", place.shown.currentField()[0] == "stars"
+          and place.widget["field"] == "stars", (place.shown.currentField(), place.widget))
+    place.shown.setField("type")
+    wait()
+    until(lambda: control(pid, "Place").widget["field"] == "type"
+          and {name for _key, name in control(pid, "Place").options} == {"bar"}, 30)
+    place = control(pid, "Place")
+    check("« Shown by » another field writes the features with it and keeps the one chosen",
+          place.widget["field"] == "type" and place.widget["chosen"] == [30] and place.list.currentText() == "bar"
+          and {name for _key, name in place.options} == {"bar"} and layer.featureCount() == 1,
+          (place.widget, place.list.currentText(), place.options[:5]))
+    shot(modules.tab(pid), "05_shown_by.png")
+    place.list.setCurrentIndex(0)  # « All »
+    place.list.activated.emit(0)
+    wait()
+    QTest.mouseClick(control(pid, "Type").modes.button("custom_selection"), Qt.MouseButton.LeftButton)
+    wait()
+    check("back on « Expression », the one its field kept filters", layer.featureCount() == 8
+          and control(pid, "Type").widget.get("expression") == '"stars" > 40',
+          (layer.featureCount(), control(pid, "Type").widget))
+    other = modules.create("Others", widget=dict(kind="stat", layer=layer.id(), aggregate="count", title="Count"))
+    other_key = model.section_key(other)
+    sections.open_section(other_key)
+    modules.section_opened(other_key)
+    wait()
+    until(lambda: figure(other) == "8", 20)
+    check("another panel counts what the expression keeps", figure(other) == "8",
+          (figure(other), figure(pid), layer.featureCount()))
     check("no exception", not ERRORS, ERRORS[:2])
 
 

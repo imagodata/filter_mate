@@ -36,11 +36,11 @@ qui perdait le choix en cours (M7). EXPLORING le fait d'un clic, par ses segment
 ## Format
 
 - `mode` : absent pour « Une » (tous les `pick` existants ; `"single_selection"` reçu n'est pas écrit),
-  `"multiple_selection"` pour « Plusieurs ». Les mêmes mots que le `mode` du filtre spatial et les segments d'EXPLORING.
+  `"multiple_selection"` pour « Plusieurs », `"custom_selection"` pour « Expression » (voir plus bas). Les mêmes mots que le `mode` du filtre spatial et les segments d'EXPLORING.
 - En mémoire, `chosen` porte tous les choix, quel que soit le mode : le moteur (condition, effectifs, critères,
   remise à zéro) n'a qu'une lecture. `name` est le nom du premier choix, dans les deux modes.
 - À l'écriture dans le projet (`model.dumps`, et l'ajout d'un panneau à une liste d'une version plus récente dans
-  `adapters/modules/store.py`), un `pick` en mode « Plusieurs » s'écrit `chosen: []`, `several: […]`. À la lecture
+  `adapters/modules/store.py`), un `pick` en mode « Plusieurs » ou « Expression » s'écrit `chosen: []`, `several: […]`. À la lecture
   (`choosers.clean_pick`), `several` revient dans `chosen`. Un seul couple de fonctions fait le passage
   (`choosers.stored_pick`, `choosers.clean_pick`) ; l'aller-retour est l'identité, ce que l'écriture contrôle déjà
   (`_read(project)[0] == wanted`).
@@ -74,16 +74,54 @@ qui perdait le choix en cours (M7). EXPLORING le fait d'un clic, par ses segment
 
 ## Le widget
 
-- Les segments « Une · Plusieurs », mêmes mots qu'EXPLORING (« One », « Several »), devant la liste, sur la même
-  ligne. Pas de segment « Expression » : le filtre spatial l'a déjà, et une expression se règle dans le formulaire.
-- « Une » : la liste actuelle, « ‹ [Port ▾] › », inchangée.
-- « Plusieurs » : le champ à cases de « Valeurs » (`CheckField`), avec la recherche à partir de sept, qui dit
-  « Tout (N) » sans rien de coché et « Port, Bar +2 » sinon ; pas de flèches. Son bouton « Tout » décoche tout (rien
-  de coché garde tout) ; « Aucun », qui dirait la même chose, est masqué. Les effectifs ne sont pas affichés dans ce
-  lot.
-- Dans une carte de listes, chaque liste porte son nom à gauche, là où iraient les segments : ils ne s'y montrent que
-  sur une liste en « Plusieurs », pour la ramener à « Une ». Une liste à une seule dans une telle carte passe à
-  plusieurs par l'agent, ou hors de la carte.
+Demandé par Simon le 22/12 sur une capture du dock : **le même widget que la carte « Choisir » d'EXPLORING**, en
+trois lignes.
+
+1. Les segments « Une · Plusieurs · Expression » sur toute la largeur, mêmes mots qu'EXPLORING (contexte
+   `DockChrome`).
+2. Selon le mode :
+   - « Une » : la liste entre ses flèches, ◀ à gauche et ▶ à droite, les icônes de QGIS que porte la liste
+     d'EXPLORING (`mActionArrowLeft`, `mActionArrowRight`) ;
+   - « Plusieurs » : le champ à cases d'EXPLORING (`CheckField`), avec la recherche à partir de sept, qui dit
+     « Tout (N) » sans rien de coché et « Port, Bar +2 » sinon. Son bouton « Tout » décoche tout (rien de coché
+     garde tout) ; « Aucun », qui dirait la même chose, est masqué ;
+   - « Expression » : le champ d'expression de QGIS (`QgsFieldExpressionWidget`), comme le groupe « Expression »
+     d'EXPLORING et le filtre spatial. L'expression est rangée après la pause des widgets, si QGIS sait la lire (rien
+     n'est envoyé pendant qu'elle se tape) et si elle tient en 1 000 caractères ; sinon celle d'avant filtre, et
+     l'infobulle dit pourquoi. Changer de mode n'envoie qu'un changement ; revenir à « Expression » reprend celle
+     que le champ garde, comme EXPLORING.
+3. « Affiché par » et le champ qui nomme les entités de la liste (`field`), en « Une » et en « Plusieurs ». Sur une
+   liste d'entités (sa clé est celle de la couche), un autre champ choisi change les noms de la liste, comme dans
+   EXPLORING : rien de ce qui filtre ne change, le choix, tenu par la clé, reste (son nom part, la liste donne le
+   nouveau). Il est pris à la fin de la saisie, pas à chaque touche. Seul un champ est pris : une expression tapée là
+   est refusée (le champ revient). Sur une liste de valeurs (sa clé est son champ), le champ est ce qui filtre : il
+   est grisé et se change dans le formulaire du widget, avec ses contrôles (un widget par champ, session d'édition).
+
+Les effectifs ne sont pas affichés dans ce lot. Dans une carte de listes nommées, chaque liste porte son nom à gauche :
+la carte garde une ligne par liste, sans segments ni « Affiché par » (une liste en « Plusieurs » ou en « Expression »
+y garde ses segments, pour revenir à « Une »).
+
+## Expression
+
+- `mode: "custom_selection"`, `expression` : le texte, au plus 1 000 caractères (`spatial.MAX_EXPRESSION`). La
+  condition est l'expression ; vide, aucune condition. Un champ seul, ou une fonction d'affichage, ne filtre pas :
+  la règle d'EXPLORING (`spatial.is_display_expression`, `choosers.filters_by_expression`) ; l'infobulle le dit avec
+  la phrase du filtre spatial.
+- L'expression est du QGIS ; le filtre d'une couche est dans la langue de son fournisseur. La passe l'écrit dans
+  cette langue (`adapters/modules/pick_expression.py`) : traduite quand chaque partie l'est
+  (`native_filter_translation.subset_for_layer`, avec les clés que QGIS garde pour le reste sur SQLite et
+  PostgreSQL) ; sinon QGIS lit les entités qu'elle garde, avec les variables de la couche, et le filtre garde leurs
+  clés. Une couche mémoire lit l'expression telle quelle. Elle ne garde rien, la couche n'a pas de clé, ou trop
+  d'entités : la passe le dit, avec les phrases déjà traduites, et ne filtre pas.
+- Les choix de « Une » et « Plusieurs » restent dans la ligne (`chosen`, écrit sous `several`) : revenir à
+  « Plusieurs » les retrouve, à « Une » le premier.
+- Le mode et l'expression sont des choix (Annuler, jumeaux, `take_row`) ; « Tout réinitialiser » vide l'expression.
+- Le compte en mémoire des autres widgets (`facet_rows`) ne sait pas lire une expression : il ne la suit pas
+  (`told` faux) jusqu'à Filtrer. Un autre panneau ne la retire pas de ce qu'il lit : il compte avec elle.
+- L'agent ne reçoit pas l'expression quand les valeurs ne sont pas partagées (comme le filtre spatial). Il ne peut
+  créer qu'une liste `custom_selection` avec une expression qui filtre, et une expression qu'avec ce mode.
+- Une 5.1 lit `chosen: []` : la liste sur « Tout », sans filtre par elle, comme pour « Plusieurs ».
+- L'agent passe `options.mode` `custom_selection` et `options.expression`.
 
 ## Catalogue
 
@@ -104,5 +142,6 @@ qui perdait le choix en cours (M7). EXPLORING le fait d'un clic, par ses segment
 
 ## Hors de ce lot
 
-Les effectifs dans la liste à cases ; la conversion des `values` existants. « Choisir sur la carte » n'est pas touché :
+Les effectifs dans la liste à cases ; la conversion des `values` existants. Une expression ne mène pas les couches
+liées ni les listes en dessous d'elle dans une carte (seuls les choix d'« Une » et « Plusieurs » le font). « Choisir sur la carte » n'est pas touché :
 il écrit dans le filtre spatial du duo ou dans un choix caché du panneau (`map_choice`), jamais dans un `pick`.

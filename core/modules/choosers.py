@@ -12,6 +12,7 @@ from typing import Any, Callable, Dict, List, NamedTuple, Optional
 from . import periods
 from .errors import WidgetError
 from .map_choice import MAX_KEYS, condition_map_choice
+from .spatial import MAX_EXPRESSION, is_display_expression
 
 PICK, PERIOD, RECORD, RESULTS = "pick", "period", "record", "results"
 CHOOSE_ONE = (PICK, RECORD, RESULTS)
@@ -87,21 +88,26 @@ def _made(entry: Dict[str, Any], clean: Callable, problem: str, **stored: Any) -
 
 # « One · Several » (lot 5, docs/superpowers/specs/2026-12-22-widget-choisir-une-plusieurs-design.md): the words of the
 # mode of a spatial filter and of the segments of EXPLORING. A list of before chooses one and has no ``mode``.
-SINGLE, MULTIPLE = "single_selection", "multiple_selection"
-# Several are written in the project under ``several``, ``chosen`` left empty: a version that reads one at most sees a
-# list where nothing is chosen, and filters nothing by it, where it would have filtered by the first alone, unseen.
+# « Expression » as the third segment: the features an expression keeps (the card « Choose » of EXPLORING, asked on
+# 22/12/2026).
+SINGLE, MULTIPLE, CUSTOM = "single_selection", "multiple_selection", "custom_selection"
+MODES = (SINGLE, MULTIPLE, CUSTOM)
+# Several, and the choices an expression set aside, are written in the project under ``several``, ``chosen`` left
+# empty: a version that reads one at most sees a list where nothing is chosen, and filters nothing by it, where it
+# would have filtered by the first alone, unseen.
 SEVERAL = "several"
 MOST_SEVERAL = MAX_KEYS  # as many as a choice on the map: an IN list written in the filter and in the project
 
 
 def make_pick(entry: Dict[str, Any], key: str = "", chosen: Any = (), name: str = "", mode: str = "",
-              **_args: Any) -> Dict[str, Any]:
+              expression: str = "", **_args: Any) -> Dict[str, Any]:
     return _made(entry, clean_pick, "A list to choose from needs a field, and the key of its layer.",
-                 key=key or entry.get("field"), chosen=list(chosen or ()), name=name, mode=mode)
+                 key=key or entry.get("field"), chosen=list(chosen or ()), name=name, mode=mode,
+                 expression=expression)
 
 
 def mode_of(row: Dict[str, Any]) -> str:
-    return MULTIPLE if row.get("mode") == MULTIPLE else SINGLE
+    return row["mode"] if row.get("mode") in (MULTIPLE, CUSTOM) else SINGLE
 
 
 def _several(stored: Dict[str, Any]) -> Dict[str, Any]:
@@ -111,6 +117,13 @@ def _several(stored: Dict[str, Any]) -> Dict[str, Any]:
     chosen = _distinct(given) if isinstance(given, (list, tuple)) else []
     # A name with a choice, none without, as ``_choice``: read back, the row is the one written
     return dict(mode=MULTIPLE, chosen=chosen, **({"name": str(stored.get("name") or "")[:MAX_NAME]} if chosen else {}))
+
+
+def _expression(stored: Dict[str, Any]) -> Dict[str, Any]:
+    """An expression, and what One and Several had chosen, kept beside it."""
+    typed = stored.get("expression")
+    typed = typed.strip() if isinstance(typed, str) and len(typed.strip()) <= MAX_EXPRESSION else ""
+    return dict(_several(stored), mode=CUSTOM, expression=typed)
 
 
 def _distinct(values: Any) -> List[Any]:
@@ -125,12 +138,14 @@ def clean_pick(stored: Dict[str, Any], entry: Dict[str, Any]) -> Optional[Dict[s
     key = _text(stored.get("key"), MAX_FIELD)
     if not key or not entry.get("field"):
         return None
-    return dict(entry, key=key, **(_several(stored) if mode_of(stored) == MULTIPLE else _choice(stored)))
+    mode = mode_of(stored)
+    return dict(entry, key=key, **(_several(stored) if mode == MULTIPLE else _expression(stored) if mode == CUSTOM
+                                   else _choice(stored)))
 
 
 def stored_pick(row: Dict[str, Any]) -> Dict[str, Any]:
     """``row`` as the project holds it (``SEVERAL``); ``clean_pick`` reads it back as it was."""
-    if row.get("kind") != PICK or mode_of(row) != MULTIPLE:
+    if row.get("kind") != PICK or mode_of(row) == SINGLE:
         return row
     return dict(row, chosen=[], **{SEVERAL: list(row.get("chosen") or [])})
 
@@ -139,9 +154,11 @@ def with_mode(row: Dict[str, Any], mode: str) -> Dict[str, Any]:
     """``row`` choosing one or several: what was chosen stays, the first alone when it goes to one."""
     if mode_of(row) == mode:
         return row
-    if mode == MULTIPLE:
-        return dict(row, mode=MULTIPLE)
-    out = {field: value for field, value in row.items() if field != "mode"}
+    if mode in (MULTIPLE, CUSTOM):
+        # The expression is of « Expression » alone: the project keeps none beside several (``_several``)
+        out = {field: value for field, value in row.items() if field != "expression"}
+        return dict(out, mode=mode, **({"expression": ""} if mode == CUSTOM else {}))
+    out = {field: value for field, value in row.items() if field not in ("mode", "expression")}
     out["chosen"] = list(row.get("chosen") or [])[:1]
     if not out["chosen"]:
         out.pop("name", None)
@@ -156,8 +173,16 @@ def choose_several(row: Dict[str, Any], keys: Any, name: str = "") -> Dict[str, 
 
 
 def condition_one(row: Dict[str, Any], quote_field: Quote, quote_value: Quote) -> str:
-    """The feature (or the value) chosen, or those; "" for none."""
+    """The feature (or the value) chosen, or those, or the expression; "" for none."""
+    if row.get("kind") == PICK and mode_of(row) == CUSTOM:
+        return f"({row['expression']})" if filters_by_expression(row) else ""
     return condition_map_choice(dict(row, field=row["key"]), quote_field, quote_value)
+
+
+def filters_by_expression(row: Dict[str, Any]) -> bool:
+    """Whether a list on « Expression » filters: a field alone, or a display function, keeps every feature, as in
+    EXPLORING (``spatial.is_display_expression``)."""
+    return mode_of(row) == CUSTOM and not is_display_expression(row.get("expression") or "")
 
 
 def summary_pick(row: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
@@ -165,6 +190,9 @@ def summary_pick(row: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
     if row.get("kind") == PICK and mode_of(row) == MULTIPLE:
         told.update(mode=MULTIPLE, chosen=(list(row["chosen"]) if share_values else len(row["chosen"]))
                     if row.get("chosen") else None)
+    elif row.get("kind") == PICK and mode_of(row) == CUSTOM:
+        # Its values are those it compares, not told when they are not shared (``spatial.summary_spatial``)
+        told.update(mode=CUSTOM, chosen=None, expression=row.get("expression", "") if share_values else "")
     return told
 
 

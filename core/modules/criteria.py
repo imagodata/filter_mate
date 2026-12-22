@@ -105,6 +105,8 @@ def _text(row: Mapping[str, Any], named: Optional[Callable[[Any], str]] = None,
     if kind == "values":
         return _values(row, list(row.get("chosen") or []), len(row.get("values") or []),
                        _namer(row, named))
+    if kind == "pick" and row.get("mode") == "custom_selection":
+        return _title(row) if row.get("expression") else ""
     if kind in CHOOSE_ONE:
         if not row.get("chosen"):
             return ""

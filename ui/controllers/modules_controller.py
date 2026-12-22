@@ -2547,6 +2547,8 @@ class ModulesController(QObject):
             panel_pass.NOT_READY: _tr("FilterMate has not read the layer {} yet: filter again in a moment."),
             panel_pass.WEB_SERVICE_SOURCE: QCoreApplication.translate("Modules", panel_pass.WEB_SERVICE_SOURCE),
             panel_pass.KEEPS_NOTHING: QCoreApplication.translate("SourceSelection", panel_pass.KEEPS_NOTHING),
+            panel_pass.NO_KEY: QCoreApplication.translate("VectorTargetJob", panel_pass.NO_KEY),
+            panel_pass.TOO_MANY_LISTED: QCoreApplication.translate("AgentWidgets", panel_pass.TOO_MANY_LISTED),
             runner.REFUSED_BY: _tr("The filter was refused by {}."),
             runner.BUSY: _tr("FilterMate is busy."),
             runner.EDITS_FIRST: _tr("Save or discard layer edits before removing this filter."),

@@ -179,6 +179,57 @@ def test_values_ticked_become_a_list_of_several_and_back():
     assert "chosen" not in row_shape.described(dict(ticked, chosen=["a", None]), row_shape.PICK)
 
 
+EXPRESSION = make(key="id", chosen=[3, 4], name="Bar", mode=choosers.CUSTOM, expression=' "stars" > 3 ')
+
+
+def test_an_expression_keeps_what_it_says_and_the_choices_beside_it():
+    assert (EXPRESSION["mode"], EXPRESSION["expression"], EXPRESSION["chosen"]) == (
+        choosers.CUSTOM, '"stars" > 3', [3, 4])
+    assert condition(EXPRESSION) == '("stars" > 3)'
+    assert condition(dict(EXPRESSION, expression="")) == ""
+    assert make(key="id", mode=choosers.CUSTOM, expression="x" * 1001)["expression"] == ""
+
+
+def test_a_field_alone_keeps_every_feature_as_in_exploring():
+    shown = dict(EXPRESSION, expression='"name"')
+    assert condition(shown) == "" and not choosers.filters_by_expression(shown)
+    assert facet_rows.told(shown) and choosers.filters_by_expression(EXPRESSION)
+
+
+def test_the_agent_is_not_told_the_values_an_expression_compares_when_they_are_not_shared():
+    assert kinds.get("pick").summary(EXPRESSION, False)["expression"] == ""
+
+
+def test_an_expression_is_read_back_and_a_version_of_before_sees_nothing_chosen():
+    back = stored(EXPRESSION)
+    assert {key: back[key] for key in EXPRESSION} == EXPRESSION
+    held = written(EXPRESSION)
+    assert held["chosen"] == [] and held["several"] == [3, 4] and old_clean(held)["chosen"] == []
+
+
+def test_from_an_expression_several_find_their_choices_and_one_the_first():
+    several = choosers.with_mode(EXPRESSION, choosers.MULTIPLE)
+    assert several["chosen"] == [3, 4] and several["mode"] == choosers.MULTIPLE and "expression" not in several
+    assert stored(several) == {**several, **{key: stored(several)[key] for key in ("icon", "on")}}
+    one = choosers.with_mode(EXPRESSION, choosers.SINGLE)
+    assert one["chosen"] == [3] and "mode" not in one and "expression" not in one
+    assert choosers.with_mode(make(key="id"), choosers.CUSTOM)["expression"] == ""
+
+
+def test_an_expression_is_a_choice_undone_reset_and_not_counted_here():
+    back = model.with_choices(module(dict(EXPRESSION, expression='"stars" > 4')), [dict(EXPRESSION, id="m1.w1")])
+    assert back["rows"][0]["expression"] == '"stars" > 3'
+    reset = model.neutral(module(EXPRESSION))["rows"][0]
+    assert reset["expression"] == "" and reset["mode"] == choosers.CUSTOM and condition(reset) == ""
+    assert facet_rows.test_of(EXPRESSION) is None and not facet_rows.told(EXPRESSION)
+    assert facet_rows.told(dict(EXPRESSION, expression=""))
+    assert twins.identity(EXPRESSION) == twins.identity(make(key="id"))
+    assert criteria._text(dict(EXPRESSION, title="Places")) == "Places" and criteria._text(dict(EXPRESSION, expression="")) == ""
+    told = kinds.get("pick").summary(EXPRESSION, True)
+    assert (told["mode"], told["expression"], told["chosen"]) == (choosers.CUSTOM, '"stars" > 3', None)
+    assert "chosen" not in row_shape.described(dict(EXPRESSION, field="kind", key="kind"), row_shape.VALUES)
+
+
 def test_values_made_with_a_choice_keep_it_among_their_values():
     row = make("values", field="kind", values=["a", "b"], chosen=["b", "z"])
     assert row["chosen"] == ["b"]

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
-from .choosers import LEAST_LINES, LINES, MOST_LINES, MULTIPLE
+from .choosers import CUSTOM, LEAST_LINES, LINES, MOST_LINES, MULTIPLE
 from .model import MOST_ROW_HEIGHT
 from .widget_types import BARS, COLUMNS, HISTOGRAM, PIE
 
@@ -159,7 +159,7 @@ def described(row: Mapping[str, Any], to: str, layer: str = "", rows: Sequence[M
         out.update(_ticked_as_chosen(row))
     else:
         out["kind"] = to
-        if to == VALUES and row.get("kind") == PICK and row.get("chosen"):
+        if to == VALUES and row.get("kind") == PICK and row.get("chosen") and row.get("mode") != CUSTOM:
             out["chosen"] = list(row["chosen"])  # what the list chose stays ticked (M7 of the audit of 21/12/2026)
     return out
 

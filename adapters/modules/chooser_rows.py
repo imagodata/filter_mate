@@ -97,7 +97,7 @@ def options(kind: str, layer: Any, field: str, args: Mapping[str, Any], resolve:
         found["key"] = _key(kind, layer, index, args.get("key") or "")
     if kind == PICK:
         # One or several, and what « Change to » keeps of the values ticked (``row_shape.described``)
-        found.update({name: args[name] for name in ("mode", "chosen", "name") if args.get(name)})
+        found.update({name: args[name] for name in ("mode", "chosen", "name", "expression") if args.get(name)})
         return found
     if args.get("fields") is not None:
         found["fields"] = _spelled(layer, args["fields"])
