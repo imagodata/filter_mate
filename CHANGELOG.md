@@ -10,9 +10,11 @@ All notable changes to FilterMate will be documented in this file.
   FILTERING, in the place of EXPLORING, from either stack, as « Open with FILTERING » did. « Read » takes it away from
   FILTERING when that link alone made it explore. « Filter » is never written: it comes from the layers ticked in its
   spatial filter. A role that cannot be chosen is greyed and says what to do in the panel (« Filter: add a spatial
-  filter and tick its layers »). « Move to the top / bottom » and « Open with FILTERING » are gone; « Opens with ▸ »
-  lists the panels it can open with, and FILTERING is no more one of them. A panel still changes its stack when its
-  tab or its chip is dragged to the other one. Nothing changes in the project.
+  filter and tick its layers »). « Move to the top / bottom » and « Open with FILTERING » are gone. « Opens with ▸ »
+  keeps the choice of the other panel: FILTERING is no more one of them, and the panels of the same stack are offered
+  too, after those of the other one; chosen, such a panel goes to the other stack, in the step that makes the duo.
+  A chip dragged to the other rail, or a tab to the other row when the halves are chosen separately, still moves its
+  panel. Nothing changes in the format of the project.
 - A spatial filter beside the list of its layer starts from what the list chooses. In a panel that holds a list of
   the layer a spatial filter starts from (« Choose », or its values to tick), the features were chosen twice: in the
   list, then in the filter. The filter now reads the list. It says « Reads the choice of « Zone ». » where its own

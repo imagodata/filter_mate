@@ -45,14 +45,41 @@ def role_menu(ctrl, module_id):
     return menu, sub, {action.objectName()[len("action_panel_role_"):]: action for action in sub.actions()}
 
 
-def test_a_panel_is_offered_the_panels_of_the_other_stack(three):
+def test_a_panel_is_offered_the_panels_of_the_other_stack_then_those_of_its_own(three):
     ctrl, state, dock = three
     menu, found = offered(ctrl, "m1")
-    assert list(found) == ["none", "m3", "new"] and found["none"].isChecked() and not found["m3"].isChecked()
+    assert list(found) == ["none", "m3", "m2", "new"] and found["none"].isChecked() and not found["m3"].isChecked()
     assert found["m3"].text() == "Above && on top" and "above" in found["new"].text()
     menu, found = offered(ctrl, "m3")
     # FILTERING is no partner there: « Role ▸ Explore » puts a panel above it (lot 3, decision 2 of 21/12/2026)
     assert list(found) == ["none", "m1", "m2", "new"] and "below" in found["new"].text()
+
+
+def test_a_partner_of_the_same_stack_goes_to_the_other_one_in_the_same_step(three, monkeypatch):
+    """Lot 3 of the proposal of 21/12/2026: « Move to the top / bottom » is gone from the menu, and the row of tabs moves
+    no panel while its halves open together. Chosen in « Opens with », a panel of the same stack goes to the other one,
+    by the save that makes the duo, or not at all."""
+    ctrl, state, dock = three
+    writes = state.writes
+    menu, found = offered(ctrl, "m1")
+    found["m2"].trigger()
+    places = {module["id"]: module["place"] for module in state.data}
+    assert places == {"m1": "bottom", "m2": "top", "m3": "top"} and model.duos(state.data) == {"m2": "m1"}
+    assert state.writes == writes + 1
+    dock._fm_sections.pair.assert_called_once_with("module_m1")
+    menu, found = offered(ctrl, "m3")  # m2 and m3 above: m3 takes m2 below, out of its duo with m1
+    assert list(found) == ["none", "m1", "m2", "new"] and "now with" in found["m1"].text()
+    found["m2"].trigger()
+    places = {module["id"]: module["place"] for module in state.data}
+    assert places == {"m1": "bottom", "m2": "bottom", "m3": "top"} and model.duos(state.data) == {"m3": "m2"}
+    writes = state.writes
+    with monkeypatch.context() as patch:  # refused as the chain is: nothing moves
+        patch.setattr(ctrl, "_zone_left", lambda *_args: ("Second", "Above"))
+        menu, found = offered(ctrl, "m1")
+        found["m2"].trigger()
+    places = {module["id"]: module["place"] for module in state.data}
+    assert state.writes == writes and places["m2"] == "bottom" and model.duos(state.data) == {"m3": "m2"}
+    assert "would lose its zone" in ctrl.tab("m1")._status.text()
 
 
 def test_choosing_one_makes_the_duo_and_shows_it_now(three):

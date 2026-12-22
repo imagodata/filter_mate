@@ -1634,17 +1634,27 @@ class ModulesController(QObject):
                                 moved=True)  # as the session left them
         self.save(model.changed_module(self.modules(), module_id, place=place))
 
+    @staticmethod
+    def _with_mate(modules, module_id, mate_id):
+        """The panels once ``module_id`` and ``mate_id`` open together (``model.with_duo``). A partner of the same stack
+        goes to the other one first, in the same step: « Move to the top / bottom » is gone from the menu since lot 3
+        of the proposal of 21/12/2026, and the row of tabs, where the halves open together, moves no panel."""
+        places = {module["id"]: module["place"] for module in modules}
+        if mate_id and mate_id != duos.FILTERING and places.get(mate_id) == places.get(module_id):
+            modules = model.changed_module(modules, mate_id, place="bottom" if places[module_id] == "top" else "top")
+        return model.with_duo(modules, module_id, mate_id)
+
     def set_mate(self, module_id, mate_id=""):
-        """``module_id`` and ``mate_id``, a panel of the other stack or FILTERING, open together from now on, and now;
-        with no ``mate_id``, ``module_id`` opens alone again."""
+        """``module_id`` and ``mate_id``, another panel or FILTERING, open together from now on, and now; with no
+        ``mate_id``, ``module_id`` opens alone again. A panel of the same stack goes to the other one (``_with_mate``)."""
         modules = self.modules()
-        self._zone_kept(modules, model.with_duo(modules, module_id, mate_id))
+        self._zone_kept(modules, self._with_mate(modules, module_id, mate_id))
         editor = getattr(self._dock, "_fm_layout_editor", None)
-        if editor is not None and model.with_duo(modules, module_id, mate_id) != modules:  # refused before it ends
+        if editor is not None and self._with_mate(modules, module_id, mate_id) != modules:  # refused before it ends
             editor.links_change(module_id, mate_id, model.mate(modules, module_id))
             modules = self.modules()
-            self._zone_kept(modules, model.with_duo(modules, module_id, mate_id))  # as the session left them
-        self.save(model.with_duo(self.modules(), module_id, mate_id))
+            self._zone_kept(modules, self._with_mate(modules, module_id, mate_id))  # as the session left them
+        self.save(self._with_mate(self.modules(), module_id, mate_id))
         if mate_id:
             self.open_pair(module_id, mate_id, by_user=True)  # a menu of the tab
 
@@ -1755,8 +1765,9 @@ class ModulesController(QObject):
             raise model.ModuleError(text.format(panel=left[0], mate=left[1]))
 
     def fill_mates(self, menu, module_id):
-        """The panels of the other stack ``module_id`` can open with, in ``menu`` (« Opens with »), the one it has
-        checked; a panel taken by another duo says so, and is taken from it when chosen."""
+        """The panels ``module_id`` can open with, in ``menu`` (« Opens with »), the one it has checked; a panel taken by
+        another duo says so, and is taken from it when chosen. Those of the other stack first, then those of its own,
+        which go to the other stack when chosen (``_with_mate``): « Move to the top / bottom » is gone (lot 3)."""
         modules = self.modules()
         module = next((item for item in modules if item["id"] == module_id), None)
         if module is None:
@@ -1780,9 +1791,8 @@ class ModulesController(QObject):
         entry("none", _tr("No other panel"), (lambda: None) if kept else (lambda: self.set_mate(module_id)),
               checked=alone)
         # FILTERING is not a partner here: « Role ▸ Explore » puts a panel above it (lot 3, decision 2 of 21/12/2026)
-        for other in modules:
-            if other["place"] == module["place"]:
-                continue
+        others = [other for other in modules if other["place"] != module["place"]]
+        for other in others + [other for other in modules if other not in others and other["id"] != module_id]:
             taken = mates.get(other["id"], module_id)
             text = other["title"] if taken == module_id else _tr("{title} (now with “{mate}”)").format(
                 title=other["title"], mate=titles[taken])
