@@ -234,7 +234,8 @@ def test_the_page_shows_every_control_of_its_panels_in_a_tile_the_same_instance(
         assert tile.parentWidget() is board.surface and tile.area.widget().isAncestorOf(lent.control)
     figure = board.tile("m2.w1")
     assert figure.objectName() == "frame_panels_window_figure" and _view(tabs["m2"], "m2.w1")[1].isVisible()
-    assert figure.area.verticalScrollBarPolicy() == QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff  # never scrolls
+    # Set lower than its number, it scrolls to it: never cut without a bar (laid out by itself, it is shown whole)
+    assert figure.area.verticalScrollBarPolicy() == QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded
     assert {board.tile(row).objectName() for row in ("m1.w1", "m3.w1", "m3.w2", "m3.w3")} == {
         "frame_panels_window_tile"}
     assert board.tile("m3.w1").area.verticalScrollBarPolicy() != QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff
@@ -732,7 +733,8 @@ def test_in_a_tile_set_lower_than_it_needs_a_chart_draws_smaller_and_the_page_ke
     automatic = dict(board._cells)
     natural = lent.natural
     x, y, wide, _high = automatic["m3.w1"]
-    low = grid.least_of("chart")[1]
+    low = grid.rows_for(lent.frame.edges() + natural) - 1  # a row lower than it needs, whatever the fonts
+    assert low >= 1
     page = grid.settled({**automatic, "m3.w1": (x, y, wide, low)}, "m3.w1", grid.COLUMNS, grid.KEPT)
     window.set_grid(grid.written(page), by_user=True)
     _flush()

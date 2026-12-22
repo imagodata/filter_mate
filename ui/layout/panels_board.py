@@ -138,7 +138,7 @@ class _Lent:
 
 class _Tile(QFrame):
     """A tile of the page: a frame that holds the control lent by its row, under its name and beside its "⋯". What
-    it holds scrolls in it when the tile is lower than it needs; a figure, one number, never does."""
+    it holds scrolls in it when the tile is lower than it needs: a figure too, never cut without a bar."""
 
     def __init__(self, board: "Board", row_id: str, kind: Optional[str], parent: QWidget) -> None:
         super().__init__(parent)
@@ -165,8 +165,8 @@ class _Tile(QFrame):
         self.area.setWidgetResizable(True)
         self.area.setFrameShape(QFrame.Shape.NoFrame)
         self.area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        if self.figure:
-            self.area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        # A figure is shown whole in a tile laid out by itself; in one set lower than its number, it scrolls to it:
+        # never cut without a bar
         self.inside = QWidget(self.area)
         self.inside.setObjectName("widget_panels_window_tile_body")
         self.body = QVBoxLayout(self.inside)
