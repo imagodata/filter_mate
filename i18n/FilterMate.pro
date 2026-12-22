@@ -122,6 +122,7 @@ SOURCES = \
     ../ui/controllers/panel_duos.py \
     ../ui/controllers/ready_duos.py \
     ../ui/controllers/role_menu.py \
+    ../ui/controllers/placement_menu.py \
     ../ui/widgets/ready_duos_page.py \
     ../ui/controllers/raster_figures.py \
     ../ui/controllers/target_counts.py \

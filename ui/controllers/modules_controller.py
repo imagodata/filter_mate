@@ -1820,6 +1820,12 @@ class ModulesController(QObject):
         from .role_menu import fill
         return fill(self, menu, module_id)
 
+    def fill_placement(self, menu, module_id):
+        """« Placement ▸ Alone · Above FILTERING · Duo · Dashboard », after « Role ▸ » in the menu of a panel of widgets
+        (ui/controllers/placement_menu.py, lot 3 of the proposal of 21/12/2026). The submenu, or None."""
+        from .placement_menu import fill
+        return fill(self, menu, module_id)
+
     def above_filtering(self, module_id):
         """``module_id`` stands above FILTERING from now on, and now: in the upper stack, where it is moved when it was
         below, and FILTERING beside it. Written at once (one step of the project, not a panel moved and left without

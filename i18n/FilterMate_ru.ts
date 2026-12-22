@@ -17275,6 +17275,26 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Чтение: один из его виджетов выбирает объекты</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/placement_menu.py" line="71"/>
+        <source>Placement</source>
+        <translation>Размещение</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="36"/>
+        <source>Alone</source>
+        <translation>Отдельно</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="36"/>
+        <source>Above FILTERING</source>
+        <translation>Над FILTERING</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="36"/>
+        <source>Duo</source>
+        <translation>Дуэт</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1490"/>
         <source>Open with {}</source>
         <translation>Открыть вместе с {}</translation>

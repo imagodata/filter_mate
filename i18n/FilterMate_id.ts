@@ -17275,6 +17275,26 @@ Pastikan tabel PostgreSQL memiliki PRIMARY KEY yang didefinisikan.</translation>
         <translation>Baca: salah satu widgetnya memilih fitur</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/placement_menu.py" line="71"/>
+        <source>Placement</source>
+        <translation>Penempatan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="36"/>
+        <source>Alone</source>
+        <translation>Sendiri</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="36"/>
+        <source>Above FILTERING</source>
+        <translation>Di atas FILTERING</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="36"/>
+        <source>Duo</source>
+        <translation>Duo</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1490"/>
         <source>Open with {}</source>
         <translation>Buka dengan {}</translation>

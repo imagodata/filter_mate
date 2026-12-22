@@ -17275,6 +17275,26 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <translation>Citește: unul dintre widgeturile sale alege entități</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/placement_menu.py" line="71"/>
+        <source>Placement</source>
+        <translation>Amplasare</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="36"/>
+        <source>Alone</source>
+        <translation>Singur</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="36"/>
+        <source>Above FILTERING</source>
+        <translation>Deasupra FILTERING</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="36"/>
+        <source>Duo</source>
+        <translation>Duo</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1490"/>
         <source>Open with {}</source>
         <translation>Deschide cu {}</translation>

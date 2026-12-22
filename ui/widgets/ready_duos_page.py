@@ -14,6 +14,7 @@ from qgis.PyQt.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QGridLayout, Q
                                  QRadioButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget)
 
 from ...core.modules.ready_duos import ABOVE
+from . import placement_icons
 
 NAME_MOST = 96  # px: the name of a duo beside what it holds; longer ones wrap
 
@@ -228,6 +229,9 @@ class ReadyDuosPage(QFrame):
             radio.setObjectName("radioButton_ready_duos_form")
             radio.setProperty("fm_form", key)
             radio.setCursor(Qt.CursorShape.PointingHandCursor)
+            if key in placement_icons.FORMS:  # drawn as in « Placement ▸ » of a panel (lot 3 of 21/12/2026)
+                radio.setIcon(placement_icons.icon(placement_icons.FORMS[key], self._dark()))
+                radio.setIconSize(placement_icons.SIZE)
             # A long sentence of another language is cut, it does not widen the dock
             radio.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
             radio.clicked.connect(lambda _checked=False: self._form_clicked())
@@ -341,8 +345,16 @@ class ReadyDuosPage(QFrame):
         else:
             super().keyPressEvent(event)
 
-    def _restyle(self) -> None:
+    def _dark(self) -> bool:
         from ..styles.mockup_design import plugin_is_dark
+        return bool(plugin_is_dark(self._host))
+
+    def _restyle(self) -> None:
         from ..styles.ready_duos_style import sheet
         self.setProperty("fm_own_style", True)
-        self.setStyleSheet(sheet(plugin_is_dark(self._host)))
+        dark = self._dark()
+        self.setStyleSheet(sheet(dark))
+        for radio in self.forms:  # the thumbnails in the colours of the dock, as the page
+            form = str(radio.property("fm_form"))
+            if form in placement_icons.FORMS:
+                radio.setIcon(placement_icons.icon(placement_icons.FORMS[form], dark))

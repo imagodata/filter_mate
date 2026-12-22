@@ -200,6 +200,16 @@ def main():
         menu.deleteLater()
         return mates, offers
 
+    def placed(key):
+        """« Placement ▸ » of the menu of the panel (lot 3): ``{placement: (checked, enabled, drawn)}``."""
+        menu = panels.build_menu(key, dock)
+        holder = next((action for action in menu.actions() if action.objectName() == "action_panel_placement"), None)
+        found = {action.objectName()[len("action_panel_place_"):]: (action.isChecked(), action.isEnabled(),
+                                                                   not action.icon().isNull())
+                 for action in holder.menu().actions()} if holder is not None else {}
+        menu.deleteLater()
+        return found
+
     def over():
         return idle() and not modules.working()
 
@@ -245,6 +255,10 @@ def main():
     check("its menu no longer offers FILTERING: « Role ▸ » says it filters, and greys « Explore »",
           mates is not None and "filtering" not in mates and above.get("filter") == (True, True)
           and above.get("explore") == (False, False), (mates, above))
+    where = placed(a)
+    check("« Placement ▸ » says it opens alone, drawn, and greys « Above FILTERING »",
+          where.get("alone") == (True, True, True) and where.get("above") == (False, False, True)
+          and set(where) == {"alone", "above", "duo", "window"}, where)
     shot("02_layer_ticked_alone.png")
     QTest.mouseClick(filter_button, Qt.MouseButton.LeftButton)
     settle(300)
@@ -281,6 +295,9 @@ def main():
     mates, above = offered(a)
     check("and its menu says it explores, above FILTERING", mates is not None and "filtering" not in mates
           and above.get("explore") == (True, True), (mates, above))
+    where = placed(a)
+    check("and « Placement ▸ » checks « Above FILTERING »", where.get("above") == (True, True, True)
+          and not where.get("alone", (True,))[0], where)
     shot("03_unticked_filtering_back.png")
 
     # --- the table of the roles, on the panels of the recipe ---------------------------------------------------------

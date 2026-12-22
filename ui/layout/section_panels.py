@@ -3107,8 +3107,11 @@ class SectionPanels:
         menu = QMenu(parent)
         if section is not None and section.custom and modules is not None \
                 and not (editor is not None and editor.is_editing(key)):
-            # First, what a panel of widgets is most often wanted for: its role, above FILTERING to explore
-            if modules.fill_roles(menu, key[len("module_"):]) is not None:
+            # First, what a panel of widgets is most often wanted for: its role, above FILTERING to explore, and where
+            # it opens (lot 3 of the proposal of 21/12/2026)
+            role_entry = modules.fill_roles(menu, key[len("module_"):])
+            placed = modules.fill_placement(menu, key[len("module_"):])
+            if role_entry is not None or placed is not None:
                 menu.addSeparator()
         if editor is not None and (key in editor.hosts or key == "exploring"):
             if editor.is_editing(key):

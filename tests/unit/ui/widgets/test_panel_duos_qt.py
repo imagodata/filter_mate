@@ -45,6 +45,86 @@ def role_menu(ctrl, module_id):
     return menu, sub, {action.objectName()[len("action_panel_role_"):]: action for action in sub.actions()}
 
 
+def placement_menu(ctrl, module_id):
+    """(the menu, « Placement ▸ », its entries by placement): the menu is kept, its entries go with it."""
+    menu = QtWidgets.QMenu()
+    sub = ctrl.fill_placement(menu, module_id)
+    return menu, sub, {action.objectName()[len("action_panel_place_"):]: action for action in sub.actions()}
+
+
+def window(windowed=(), movable=True):
+    """The panels of the dock as « Placement ▸ » reads them: which are in the panels window, which can go there."""
+    return SimpleNamespace(in_window=lambda key: key in windowed, can_detach=lambda _key: movable, to_window=Mock())
+
+
+def test_placement_checks_where_a_panel_opens_and_puts_it_elsewhere(three):
+    """Lot 3 of the proposal of 21/12/2026, § 2: the forms of the page « + », drawn, to change them after."""
+    ctrl, state, dock = three
+    ctrl._follower.leads = lambda host, layer: None
+    dock._fm_panels = window()
+    menu, sub, found = placement_menu(ctrl, "m3")
+    assert sub.title() == "Placement" and list(found) == ["alone", "above", "duo", "window"]
+    assert [action.text() for action in sub.actions()] == ["Alone", "Above FILTERING", "Duo", "Dashboard"]
+    assert found["alone"].isChecked() and all(not action.icon().isNull() for action in found.values())
+    assert all(action.isEnabled() for action in found.values())
+    found["above"].trigger()
+    assert model.explorers(state.data) == ["m3"]
+    menu, sub, found = placement_menu(ctrl, "m3")
+    assert found["above"].isChecked()
+    found["alone"].trigger()
+    assert model.explorers(state.data) == [] and model.duos(state.data) == {}
+    ctrl.set_mate("m3", "m1")
+    menu, sub, found = placement_menu(ctrl, "m1")
+    assert found["duo"].isChecked()
+    writes = state.writes
+    found["duo"].trigger()  # in a duo already: nothing to do
+    assert state.writes == writes
+    found["window"].trigger()
+    dock._fm_panels.to_window.assert_called_once_with("module_m1")
+
+
+def test_placement_makes_the_other_half_of_a_duo_by_its_dialog(three, monkeypatch):
+    ctrl, state, dock = three
+    asked = []
+    monkeypatch.setattr(ctrl, "edit_module", lambda source_id="", mate="": asked.append(mate))
+    menu, sub, found = placement_menu(ctrl, "m3")
+    found["duo"].trigger()
+    assert asked == ["m3"] and model.duos(state.data) == {}
+
+
+def test_placement_in_the_panels_window_waits_for_the_panel_to_come_back(three):
+    ctrl, state, dock = three
+    dock._fm_panels = window(windowed=("module_m3",), movable=False)
+    menu, sub, found = placement_menu(ctrl, "m3")
+    assert found["window"].isChecked() and found["window"].isEnabled()
+    assert [name for name, action in found.items() if not action.isEnabled()] == ["alone", "above", "duo"]
+    assert found["alone"].toolTip() == "Bring back to the dock"
+    menu, sub, found = placement_menu(ctrl, "m1")  # the dock cannot let it go: no window for it
+    assert found["alone"].isChecked() and not found["window"].isEnabled()
+    del dock._fm_panels  # no panels window in this dock
+    menu, sub, found = placement_menu(ctrl, "m1")
+    assert not found["window"].isEnabled() and found["alone"].isEnabled()
+
+
+def test_placement_says_why_a_panel_does_not_go_above_filtering(three, monkeypatch):
+    ctrl, state, dock = three
+    roles = importlib.import_module(PKG + ".core.modules.roles")
+    monkeypatch.setattr(roles, "filters", lambda module: module["id"] == "m3")
+    menu, sub, found = placement_menu(ctrl, "m3")
+    assert not found["above"].isEnabled()
+    assert found["above"].toolTip() == "Explore: untick the layers of its spatial filter"
+    ctrl._view.on = False  # a dock without its row of tabs
+    menu, sub, found = placement_menu(ctrl, "m1")
+    assert not found["above"].isEnabled()
+    assert found["above"].toolTip() == "Explore: FILTERING does not open under a panel in this dock"
+    ctrl._feedback = object()  # a pass under way: nothing moves
+    try:
+        menu, sub, found = placement_menu(ctrl, "m1")
+        assert not any(action.isEnabled() for action in found.values())
+    finally:
+        ctrl._feedback = None
+
+
 def test_a_panel_is_offered_the_panels_of_the_other_stack_then_those_of_its_own(three):
     ctrl, state, dock = three
     menu, found = offered(ctrl, "m1")

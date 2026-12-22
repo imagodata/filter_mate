@@ -113,6 +113,8 @@ def test_the_bar_of_a_custom_panel_holds_its_commands(layout_editor):
         "action_layout_panel_add_widget", "action_layout_panel_rename", "action_layout_panel_duplicate",
         "action_panel_roles", "action_panel_role_explore", "action_panel_role_filter",  # « Role ▸ » (lot 3)
         "action_panel_role_read", "action_layout_panel_layout_rows", "action_layout_panel_layout_groups",
+        "action_panel_placement", "action_panel_place_alone", "action_panel_place_above",  # « Placement ▸ »
+        "action_panel_place_duo", "action_panel_place_window",
         "action_layout_panel_zoom", "action_layout_panel_delete", "action_layout_every_panel"}
     assert found["action_layout_panel_layout_groups"].isChecked()
     found["action_layout_panel_layout_rows"].trigger()
@@ -858,7 +860,7 @@ def test_the_chip_of_a_custom_panel_places_it_and_leads_to_its_session(layout_ed
     placed = ["action_section_delete", "action_section_mates", "action_panel_direct"]
     # First, its role: « Role ▸ » took the place of the one entry that put it above FILTERING (20/12/2026) and of
     # « Move to the top / bottom » (lot 3 of the proposal of 21/12/2026); not while its own session is open
-    above = ["action_panel_roles"]
+    above = ["action_panel_roles", "action_panel_placement"]  # and where it opens, drawn
     assert _chip_menu(dock, "module_m1") == above + ["action_section_edit_layout"] + placed  # no row of tabs too
     ctrl._view = View()
     assert _chip_menu(dock, "module_m1") == above + ["action_section_edit_layout"] + placed
@@ -884,7 +886,8 @@ def test_the_chip_keeps_the_commands_of_its_panel_where_no_bar_can_offer_them(la
     monkeypatch.setattr(feedback, "show_warning", lambda *args, **more: None)
     assert not editor.begin_panel("module_m1")
     # No copy there: it would be edited in a session that cannot be had.
-    assert _chip_menu(dock, "module_m1") == ["action_panel_roles", "action_section_edit_layout"] + [
+    assert _chip_menu(dock, "module_m1") == ["action_panel_roles", "action_panel_placement",
+                                             "action_section_edit_layout"] + [
         name for name in properties if name != "action_section_duplicate"]
 
 

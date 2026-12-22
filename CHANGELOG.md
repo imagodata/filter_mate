@@ -4,6 +4,14 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Where a panel opens is drawn, and chosen in its menu. « Placement ▸ Alone · Above FILTERING · Duo · Dashboard » comes
+  after « Role ▸ » in the menu of a custom panel, each entry with a small drawing of the dock: the panel on its whole
+  height, the panel with FILTERING under it, the two halves of a duo, the panels window and its tiles. The one the panel
+  has is checked. « Alone » takes it out of its duo, or away from FILTERING; « Above FILTERING » does what « Role ▸
+  Explore » does; « Duo » opens the dialog of the panel that opens with it; « Dashboard » sends it to the panels
+  window. In the window, the placements of the dock are greyed and say to bring it back first. The forms of the page
+  « + » carry the same drawings, in the colours of the dock, light or dark. Named « Placement » because « Layout ▸ »
+  already names how the widgets of a panel are shown. Nothing changes in the project.
 - A panel has a role, chosen in its menu. « Role ▸ Explore · Filter · Read » is the first entry of the menu of a custom
   panel, on its tab and in the bar of its session, checked on what its widgets make it: it explores when one of them
   chooses features, it filters when its spatial filter has layers ticked, it reads otherwise. « Explore » puts it above

@@ -204,3 +204,31 @@ def test_each_offer_leads_to_the_role_it_names():
             continue
         after = model.with_duo(model.changed_module([module], "m1", place="top"), "m1", duos.FILTERING)
         assert roles.role(after[0]) == roles.EXPLORE and "m1" in roles.explorers(after)
+
+
+# --- « Placement ▸ »: where a panel opens (lot 3) ---------------------------------------------------------------------
+
+def test_a_panel_opens_alone_above_filtering_in_a_duo_or_in_the_window():
+    lone, above = panel(row("pick"), name="m1"), panel(row("stat"), duo=duos.FILTERING, name="m2")
+    upper, lower = panel(row("stat"), name="m3"), panel(row("pick"), place="bottom", duo="m3", name="m4")
+    modules = [lone, above, upper, lower]
+    assert [roles.placement(modules, name) for name in ("m1", "m2", "m3", "m4")] == [
+        roles.ALONE, roles.ABOVE, roles.DUO, roles.DUO]
+    assert roles.placement(modules, "m3", windowed=True) == roles.WINDOW
+
+
+def test_a_panel_that_filters_by_itself_opens_alone_whatever_its_link_says():
+    module = panel(row("spatial", targets=TARGETS), duo=duos.FILTERING)
+    assert roles.placement([module], "m1") == roles.ALONE
+    assert dict(roles.placements([module], "m1"))[roles.ABOVE] == roles.UNTICK
+
+
+def test_every_placement_is_offered_but_above_where_filtering_cannot_stand():
+    modules = [panel(row("stat"))]
+    assert roles.placements(modules, "m1") == [(name, "") for name in roles.PLACEMENTS]
+    assert dict(roles.placements(modules, "m1", filtering=False))[roles.ABOVE] == roles.NO_ROW
+
+
+def test_in_the_panels_window_the_placements_of_the_dock_wait_for_it_to_come_back():
+    assert roles.placements([panel(row("pick"))], "m1", windowed=True) == [
+        (roles.ALONE, roles.IN_WINDOW), (roles.ABOVE, roles.IN_WINDOW), (roles.DUO, roles.IN_WINDOW), (roles.WINDOW, "")]

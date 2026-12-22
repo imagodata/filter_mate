@@ -1642,6 +1642,9 @@ class LayoutEditor(QObject):
             roles = modules.fill_roles(menu, module_id)
             if roles is not None:
                 roles.setObjectName("menu_layout_panel_roles" + suffix)
+            placed = modules.fill_placement(menu, module_id)  # where it opens, after its role
+            if placed is not None:
+                placed.setObjectName("menu_layout_panel_placement" + suffix)
             if modules.split_proposal(module_id) is not None:  # a panel of many widgets
                 entry(menu, "split", menu_label("split", section.stack),
                       lambda: modules.menu_command(module_id, "split"))

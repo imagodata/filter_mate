@@ -166,3 +166,41 @@ def offers(modules: Sequence[Dict[str, Any]], module_id: str, filtering: bool = 
     current = role(module)
     return [(EXPLORE, *_explore(modules, module, current, filtering)), (FILTER, *_filter(module, current)),
             (READ, *_read(module, current))]
+
+
+# --- « Placement ▸ »: where a panel opens (lot 3 of the proposal of 21/12/2026, § 2) ------------------------------------
+#
+# The same four forms as the drawn thumbnails of the page « + »: alone on the whole height, above FILTERING, in a duo,
+# in the panels window. Chosen, a placement writes what « Opens with ▸ », « Role ▸ Explore » or « Open in the panels
+# window » write; the duo of a panel alone is made by the dialog of its other half.
+
+DUO, WINDOW = "duo", "window"
+PLACEMENTS = (ALONE, ABOVE, DUO, WINDOW)
+IN_WINDOW = "in_window"  # why a placement of the dock cannot be chosen: the panel is in the panels window
+
+
+def placement(modules: Sequence[Dict[str, Any]], module_id: str, windowed: bool = False) -> str:
+    """Where the panel ``module_id`` opens: ``WINDOW`` in the panels window (``windowed``), ``ABOVE`` with FILTERING
+    under it (``explorers``: not a panel that filters by itself, whose link sleeps), ``DUO`` with another panel,
+    ``ALONE`` otherwise."""
+    if windowed:
+        return WINDOW
+    if module_id in explorers(modules):
+        return ABOVE
+    return DUO if model.mate(modules, module_id) else ALONE
+
+
+def placements(modules: Sequence[Dict[str, Any]], module_id: str, filtering: bool = True,
+               windowed: bool = False) -> List[tuple]:
+    """What « Placement ▸ » offers for the panel ``module_id``: ``[(placement, why it cannot be chosen)]`` in the
+    order of ``PLACEMENTS``; ``why`` "" when it can.
+
+    ``ABOVE`` is refused as « Role ▸ Explore » is: to a panel that filters by itself (``UNTICK``), and where FILTERING
+    cannot stand under a panel (``NO_ROW``). In the panels window, the placements of the dock wait for the panel to
+    come back to it (``IN_WINDOW``).
+    """
+    module = next(item for item in modules if item["id"] == module_id)
+    if windowed:
+        return [(ALONE, IN_WINDOW), (ABOVE, IN_WINDOW), (DUO, IN_WINDOW), (WINDOW, "")]
+    above = UNTICK if filters(module) else "" if filtering else NO_ROW
+    return [(ALONE, ""), (ABOVE, above), (DUO, ""), (WINDOW, "")]

@@ -360,6 +360,8 @@ def main():
               "action_layout_panel_add_widget", "action_layout_panel_rename", "action_layout_panel_duplicate",
               "action_panel_roles", "action_panel_role_explore", "action_panel_role_filter",  # « Role ▸ »
               "action_panel_role_read", "action_layout_panel_layout_rows", "action_layout_panel_layout_groups",
+              "action_panel_placement", "action_panel_place_alone", "action_panel_place_above",  # « Placement ▸ »
+              "action_panel_place_duo", "action_panel_place_window",
               "action_layout_panel_zoom", "action_layout_panel_delete", "action_layout_every_panel"}
     pictures = menu.findChild(QMenu, "menu_layout_panel_icon")
     icons_grid = pictures.findChild(QListWidget, "listWidget_module_icons") if pictures is not None else None
