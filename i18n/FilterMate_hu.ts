@@ -22684,6 +22684,11 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
         <translation>Az ablak elrendezésének visszaállítása</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="842"/>
+        <source>Its panel is edited in the dock: Done, Undo and Discard are there.</source>
+        <translation>A panelje a dokkban szerkeszthető: a Kész, a Visszavonás és az Elvetés ott található.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
         <translation>Dashboard</translation>

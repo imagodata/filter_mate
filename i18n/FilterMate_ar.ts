@@ -22684,6 +22684,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>إعادة تعيين تخطيط النافذة</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="842"/>
+        <source>Its panel is edited in the dock: Done, Undo and Discard are there.</source>
+        <translation>تُحرَّر لوحته في الرصيف: «تم» و«تراجع» و«تجاهل» موجودة هناك.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
         <translation>لوحة المعلومات</translation>

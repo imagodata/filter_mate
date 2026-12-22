@@ -8,10 +8,12 @@ grey, its tip at the widget, when it only shows. A line joins two linked layers,
 what it reads and which layers follow its choice; the others fade. A link only guessed (the values of two layers tell
 it, nothing declares it) is dotted, its key a button « field ? ».
 
-It draws and says. The one thing it changes is a guessed link whose key the user clicks: once its values, read again,
-still tell it, it becomes a relation of the project, which a second click takes back while the window is open, in that
-project. ``core/modules/relations_map.py`` says what there is to draw and where; ``source`` gives the panels and the
-layers of the project.
+It draws and says. It changes a guessed link whose key the user clicks: once its values, read again, still tell it, it
+becomes a relation of the project, which a second click takes back while the window is open, in that project. And, in
+the panels window, the widgets (palier A of lot 6): the "⋯" of a widget, a right click on it, offer « Edit widget »,
+« Move to ▸ » and « Remove widget », a double click edits it, by the commands of the panels and in their layout
+sessions (``RelationsPage.edit``, ``move``, ``remove``). ``core/modules/relations_map.py`` says what there is to draw
+and where; ``source`` gives the panels and the layers of the project.
 """
 from __future__ import annotations
 
@@ -19,10 +21,10 @@ import logging
 import time
 from typing import Any, Callable, Dict, FrozenSet, List, Optional, Set, Tuple
 
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QGuiApplication, QPainter, QPainterPath, QPen, QTextOption
-from qgis.PyQt.QtWidgets import (QFrame, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QPushButton, QScrollArea,
-                                 QSizePolicy, QVBoxLayout, QWidget)
+from qgis.PyQt.QtWidgets import (QFrame, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QMenu, QPushButton, QScrollArea,
+                                 QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 from ...core.modules import relations_map
 from ...core.modules.relations_map import BOTTOM, CARD_HEAD, FIELD, HEAD, LABEL, LEAST_WIDTH, PAD, Map, Node, Plan
@@ -214,9 +216,14 @@ class _Cut(QLabel):
 
 
 class _Row(QPushButton):
-    """A widget of a panel: its name over what it is."""
+    """A widget of a panel: its name over what it is. When the map edits the widgets (``editable``), its "⋯" at its
+    right while the pointer is over it, or it is clicked or has the keyboard, and a right click, open its menu; a
+    double click edits it."""
 
-    def __init__(self, node: Node, layer: str, parent: QWidget) -> None:
+    edit_asked = pyqtSignal()
+    menu_asked = pyqtSignal(object)  # where, on the screen
+
+    def __init__(self, node: Node, layer: str, parent: QWidget, editable: bool = False) -> None:
         super().__init__(parent)
         word = kind_word(node.kind)
         self.setObjectName("pushButton_relations_widget_" + _name(node.row))
@@ -224,16 +231,72 @@ class _Row(QPushButton):
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-        column = QVBoxLayout(self)
-        column.setContentsMargins(10, 4, 10, 4)
+        line = QHBoxLayout(self)
+        line.setContentsMargins(10, 4, 4 if editable else 10, 4)
+        line.setSpacing(2)
+        column = QVBoxLayout()
+        column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)
         self.name = _Cut(node.title or word, "label_relations_widget_name", self, through=True)
         self.what = _Cut(word if node.title else node.field or layer, "label_relations_widget_what", self, through=True)
         column.addWidget(self.name)
         column.addWidget(self.what)
+        line.addLayout(column, 1)
         said = _tr("{widget}: {kind} on {layer}").format(widget=node.title or word, kind=word, layer=layer)
         self.setToolTip(said)
         self.setAccessibleName(said)
+        self.more: Optional[QToolButton] = None
+        self._pointed = False
+        if not editable:
+            return
+        self.more = QToolButton(self)
+        self.more.setObjectName("toolButton_relations_widget_more")
+        self.more.setText("⋯")
+        self.more.setAutoRaise(True)
+        self.more.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.more.setFocusPolicy(Qt.FocusPolicy.NoFocus)  # the keyboard opens the menu from the row: its menu key
+        self.more.setToolTip(_tr("More"))
+        self.more.setAccessibleName(_tr("More"))
+        policy = self.more.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)  # its name is cut at the same place, the "⋯" shown or not
+        self.more.setSizePolicy(policy)
+        self.more.clicked.connect(lambda _checked=False: self.menu_asked.emit(
+            self.more.mapToGlobal(QPoint(0, self.more.height()))))
+        line.addWidget(self.more, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.customContextMenuRequested.connect(lambda point: self.menu_asked.emit(self.mapToGlobal(point)))
+        self.toggled.connect(self._say_more)
+        self._say_more()
+
+    def _say_more(self, *_args: Any) -> None:
+        if self.more is not None:
+            self.more.setVisible(self._pointed or self.isChecked() or self.hasFocus())
+
+    def mouseDoubleClickEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        # Not pressed again: the widget clicked first stays the one in view
+        if self.more is not None and event.button() == Qt.MouseButton.LeftButton:
+            event.accept()
+            self.edit_asked.emit()
+            return
+        super().mouseDoubleClickEvent(event)
+
+    def enterEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().enterEvent(event)
+        self._pointed = True
+        self._say_more()
+
+    def leaveEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().leaveEvent(event)
+        self._pointed = False
+        self._say_more()
+
+    def focusInEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().focusInEvent(event)
+        self._say_more()
+
+    def focusOutEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().focusOutEvent(event)
+        self._say_more()
 
 
 class _Card(QFrame):
@@ -293,11 +356,14 @@ class RelationsMap(QWidget):
     focus_changed = pyqtSignal()
     confirm_asked = pyqtSignal(object)  # the key of a guessed link clicked: the link, to add to the project
     take_back_asked = pyqtSignal(object)  # the key of a link of ``added`` clicked: the link, to take back
+    edit_asked = pyqtSignal(object)  # a widget double clicked: (its panel, its id)
+    menu_asked = pyqtSignal(object, object)  # the "⋯" of a widget, a right click on it: (its panel, its id), where
 
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.setObjectName("widget_relations_map")
         self.setMinimumWidth(LEAST_WIDTH)
+        self.editable = False  # its widgets have a menu and are edited from here: ``RelationsPage.edit_with``
         self.drawn: Map = relations_map.build([], {}, {}, lambda layers: [])
         self.plan: Plan = relations_map.place(self.drawn, LEAST_WIDTH)
         self.names: Dict[str, str] = {}
@@ -346,8 +412,11 @@ class RelationsMap(QWidget):
             label.show()
             self.band_labels[band.panel] = label
             for node in band.nodes:
-                button = _Row(node, names.get(node.layer, node.layer), self)
-                button.clicked.connect(lambda _checked=False, key=(node.panel, node.row): self.click(key))
+                button = _Row(node, names.get(node.layer, node.layer), self, self.editable)
+                key = (node.panel, node.row)
+                button.clicked.connect(lambda _checked=False, key=key: self.click(key))
+                button.edit_asked.connect(lambda key=key: self.edit_asked.emit(key))
+                button.menu_asked.connect(lambda place, key=key: self.menu_asked.emit(key, place))
                 button.show()
                 self.node_buttons[node.panel, node.row] = button
         for card in drawn.cards:
@@ -544,6 +613,7 @@ class RelationsPage(QWidget):
         self.setObjectName("widget_relations_page")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.source: Optional[Callable[[], Optional[Tuple[Map, Dict[str, str], Dict[str, str]]]]] = None
+        self.panels: Optional[Any] = None  # the panels window whose widgets it edits (``edit_with``); None: it draws
         self._styled: Optional[Dict[str, str]] = None  # the colours its style sheet was written with
         self._window: Optional[QWidget] = None  # whose closing ends what ``map.added`` can take back: ``eventFilter``
         self._era: Optional[int] = None  # of the project the links of ``map.added`` were written to: ``_forgotten``
@@ -580,6 +650,9 @@ class RelationsPage(QWidget):
         # Once the click is over: the map drawn again replaces the key that was clicked
         self.map.confirm_asked.connect(self._confirm, Qt.ConnectionType.QueuedConnection)
         self.map.take_back_asked.connect(self._take_back, Qt.ConnectionType.QueuedConnection)
+        # Once the double click is over: the session it opens, the map drawn again
+        self.map.edit_asked.connect(self.edit, Qt.ConnectionType.QueuedConnection)
+        self.map.menu_asked.connect(self._popup)
         self._poll = QTimer(self)
         self._poll.setInterval(POLL_MS)
         self._poll.timeout.connect(self.refresh)
@@ -631,6 +704,9 @@ class RelationsPage(QWidget):
             QLabel#label_relations_widget_name {{ background: transparent; border: none; color: {fm_text};
                 font-weight: 600; }}
             QLabel#label_relations_widget_what {{ background: transparent; border: none; color: {fm_text_muted}; }}
+            QToolButton#toolButton_relations_widget_more {{ background: transparent; border: none; color: {fm_text};
+                padding: 0px 2px; }}
+            QToolButton#toolButton_relations_widget_more:hover {{ background: {fm_field_hover}; border-radius: 4px; }}
             QFrame[fm_relations="told"] {{ background: {fm_strip_vector_bg};
                 border: 1px solid {fm_strip_vector_border}; border-radius: 6px; }}
             QLabel#label_relations_told_title {{ background: transparent; border: none; color: {fm_text};
@@ -716,6 +792,243 @@ class RelationsPage(QWidget):
         if not isinstance(error, ModuleError):  # what the project refused says itself
             logger.warning("The map of the relations: %s", title, exc_info=error)
         self._say(title, str(error))
+
+    # --- its widgets edited (lot 6, Relations, palier A) -------------------------------------------------------
+
+    def edit_with(self, window: Any) -> None:
+        """Its widgets edited by the panels of ``window`` (ui/layout/panels_window.py): the "⋯" of each one and a right
+        click on it offer « Edit widget », « Move to ▸ » and « Remove widget »; a double click edits it. Before the map
+        is drawn: its rows are made with their "⋯"."""
+        self.panels = window
+        self.map.editable = True
+        # Undo, Redo and Discard of the session in the banner: the map drawn again at once, not at the next turn of
+        # its timer (after the board, connected first, put the widgets back)
+        for button in getattr(window, "edit_actions", {}).values():
+            button.clicked.connect(lambda _checked=False: self.refresh() if self.isVisible() else None)
+
+    def _reached(self, panel: str) -> Tuple[Any, Any, Any]:
+        """(the panels of the project, the panel ``panel``, the layout editor) of the dock of the panels window; the
+        panel None without them."""
+        dock = getattr(self.panels, "dock", None)
+        controller = getattr(dock, "_fm_modules", None)
+        tab = controller.tab(panel) if controller is not None else None
+        return controller, tab, getattr(dock, "_fm_layout_editor", None)
+
+    def in_window(self, panel: str, row: str) -> bool:
+        """Whether the widget ``row`` of ``panel`` is edited in the session of the page of the panels window (« Edit the
+        page »): its panel is in the window, and shows it there. Else in the session of the panel that shows it, in the
+        dock."""
+        controller, tab, _editor = self._reached(panel)
+        if tab is None:
+            return False
+        from ...core.modules.model import section_key
+        members = set(self.panels.members)
+        return section_key(panel) in members and controller._widget_host(panel, row) in members
+
+    def _page_session(self) -> bool:
+        """The session of the page of the panels window open, the map staying in view (``Board.set_editing``): its
+        steps, Discard and « Done » in the banner. False when it cannot open: the editor said why."""
+        board = self.panels.board
+        board.set_editing(True)
+        return bool(board.editing)
+
+    def _still(self, key: Tuple[str, str]) -> bool:
+        """Whether the widget ``key`` (its panel, its id) is still that panel's: a menu stays open, a double click
+        waits, while the project changes or a panel takes the widget. A command on one gone opens no session."""
+        controller, tab, _editor = self._reached(key[0])
+        if tab is None:
+            return False
+        from ...core.modules.model import ModuleError, find_row
+        try:
+            return find_row(controller.modules(), key[1])[0]["id"] == key[0]
+        except ModuleError:
+            return False
+
+    def _dock_shown(self) -> None:
+        """The dock in view before a session of one of its panels opens from the map: its bar, Undo and Discard are
+        there, and a session hidden would keep Filter and Export frozen out of sight."""
+        dock = getattr(self.panels, "dock", None)
+        if dock is not None and hasattr(dock, "isVisible") and not dock.isVisible():
+            dock.show()
+            dock.raise_()
+
+    def _title_of(self, key: Tuple[str, str]) -> str:
+        node = self.map.drawn.node(*key)
+        return (node.title or kind_word(node.kind)) if node is not None else ""
+
+    def _say_in_dock(self, title: str) -> None:
+        """A widget of a panel of the dock edited from the map: its session is in the dock, and so are its steps."""
+        if title and self.isVisible():  # a panel in a duo with one of the window: its session took the dashboard
+            self._say(title, _tr("Its panel is edited in the dock: Done, Undo and Discard are there."))
+
+    def _refused(self, key: Tuple[str, str], error: Exception) -> None:
+        """A command on the widget ``key`` that the panels refused (the widget went meanwhile): the map read again, and
+        why under it."""
+        title = self._title_of(key)
+        self.refresh()
+        if title:
+            self._failed(title, error)
+
+    def destinations(self, panel: str, row: str) -> List[Tuple[str, str, bool]]:
+        """``[(panel, its title, whether it takes the widget now)]`` for « Move to ▸ » of the widget ``row`` of ``panel``:
+        the other panels of the window for one of them, all edited by the session of its page (Undo and Discard put
+        both back); every other panel of the project for one of the dock."""
+        controller, tab, _editor = self._reached(panel)
+        if tab is None:
+            return []
+        from ...core.modules.model import section_key
+        inside, members = self.in_window(panel, row), set(self.panels.members)
+        found = []
+        for module in controller.modules():
+            target = module["id"]
+            if target == panel or (inside and section_key(target) not in members):
+                continue
+            goal = controller.tab(target)
+            found.append((target, str(module.get("title") or target),
+                          goal is not None and controller.can_move_row(tab, goal, row)))
+        return found
+
+    def widget_menu(self, panel: str, row: str) -> Optional[QMenu]:
+        """The menu of the widget ``row`` of ``panel``: « Edit widget », « Move to ▸ » the panels it can go to, « Remove
+        widget » (``edit``, ``move``, ``remove``). None when the map edits nothing."""
+        _controller, tab, _editor = self._reached(panel)
+        if tab is None:
+            return None
+        key = (panel, row)
+        menu = QMenu(self)
+        menu.setObjectName("menu_relations_widget")
+        edit = menu.addAction(QCoreApplication.translate("Modules", "Edit widget"))
+        edit.setObjectName("action_relations_widget_edit")
+        edit.triggered.connect(lambda _checked=False: self.edit(key))
+        moves = menu.addMenu(QCoreApplication.translate("LayoutEditor", "Move to"))
+        moves.setObjectName("menu_relations_widget_move")
+        for target, title, able in self.destinations(panel, row):
+            action = moves.addAction(title.replace("&", "&&"))
+            action.setObjectName("action_relations_widget_move_" + target)
+            action.setEnabled(able)
+            action.triggered.connect(lambda _checked=False, to=target: self.move(key, to))
+        moves.setEnabled(any(action.isEnabled() for action in moves.actions()))
+        remove = menu.addAction(QCoreApplication.translate("Modules", "Remove widget"))
+        remove.setObjectName("action_relations_widget_remove")
+        remove.triggered.connect(lambda _checked=False: self.remove(key))
+        return menu
+
+    def _popup(self, key: Tuple[str, str], place: Any) -> None:
+        menu = self.widget_menu(*key)
+        if menu is None:
+            return
+        menu.aboutToHide.connect(menu.deleteLater)
+        from ..widgets.bubble_menu import CURSOR, bubble
+        bubble(menu, CURSOR)
+        menu.popup(place)
+
+    def edit(self, key: Tuple[str, str]) -> None:
+        """« Edit widget » of ``key`` (its panel, its id), the widget in view on the map: in the drawer at the right of
+        the map for a widget of the panels window, in the session of its page; in its row of the dock for another one,
+        in the session of its panel there (ModulesController.edit_widget), which the words under the map say."""
+        panel, row = key
+        controller, tab, _editor = self._reached(panel)
+        if tab is None:
+            return
+        if not self._still(key):
+            self.refresh()
+            return
+        node = self.map.focus()
+        if (node is None or (node.panel, node.row) != key) and self.map.drawn.node(*key) is not None:
+            self.map.click(key)
+        try:
+            if self.in_window(panel, row):
+                if self._page_session():
+                    controller.edit_widget(panel, row)
+            else:
+                self._dock_shown()
+                if controller.edit_widget(panel, row) is not None:
+                    self._say_in_dock(self._title_of(key))
+        except ValueError as error:  # a ModuleError, a WidgetError: the widget went meanwhile
+            self._refused(key, error)
+
+    def move(self, key: Tuple[str, str], target: str) -> None:
+        """« Move to ▸ »: the widget ``key`` given to the panel ``target`` (ModulesController.move_row: that panel's from
+        now on, under a new id; its tile goes with it). For a widget of the panels window, a step of the session of its
+        page, which edits both panels. For one of the dock, out of any session: one that edits either panel ends first,
+        as by « Done », or its Undo would put the widget back in one panel and leave it in the other."""
+        panel, row = key
+        controller, tab, editor = self._reached(panel)
+        goal = controller.tab(target) if controller is not None else None
+        if tab is None or goal is None:
+            return
+        from ...core.modules.model import section_key
+        inside = self.in_window(panel, row)
+        if inside and section_key(target) not in self.panels.members:
+            return  # the session of the page would put back one of the two panels: not offered (``destinations``)
+        if not self._still(key) or not controller.can_move_row(tab, goal, row):
+            self.refresh()  # a menu open while the panels changed: the map says what is now
+            return
+        try:
+            if inside:
+                if not self._page_session():
+                    return
+                # Under its new id what was typed in its form would be lost: kept first, or the widget stays
+                if not self._settings_kept(controller, key):
+                    return
+            elif editor is not None and editor.editing and any(editor.is_editing(host) for host in (
+                    controller._widget_host(panel, row), section_key(panel), section_key(target))):
+                editor.finish(say=True)
+            rows = next((module["rows"] for module in controller.modules() if module["id"] == target), [])
+            controller.move_row(controller._generation, tab, goal, row, len(rows))
+        except ValueError as error:
+            self._refused(key, error)
+            return
+        self.refresh()
+
+    def _settings_kept(self, controller: Any, key: Tuple[str, str]) -> bool:
+        """What was typed in the form of the widget ``key`` saved before « Move to » gives it a new id, as a move between
+        the two halves of a duo does (LayoutEditor._give_to_mate); False, and said under the map, when it cannot be:
+        incomplete, or refused by the project (its Retry finds it under its id only)."""
+        inline = controller._inline
+        ready = inline.flush()  # what is valid kept; the incomplete stays typed in its form
+        title = self._title_of(key)
+        if any(pending[1] == key[1] for pending in inline._pending):
+            self._say(title, QCoreApplication.translate(
+                "LayoutEditor", "The settings of this widget could not be saved in this project: it stays in its panel."))
+            return False
+        form = inline.form(key[1])
+        if form is not None and form._dirty:
+            self._say(title, QCoreApplication.translate(
+                "LayoutEditor", "Complete or put back the settings of this widget first: it stays in its panel."))
+            return False
+        if not ready:
+            inline.say_unsaved()  # those of another widget, as any move says them
+        return True
+
+    def remove(self, key: Tuple[str, str]) -> None:
+        """« Remove widget »: for a widget of the panels window, a step of the session of its page; for one of the dock,
+        a step of the session of its panel there (opened as by its pencil), which the words under the map say: its
+        Undo and Discard are there."""
+        panel, row = key
+        controller, tab, editor = self._reached(panel)
+        if tab is None:
+            return
+        if not self._still(key):
+            self.refresh()
+            return
+        title, inside = self._title_of(key), self.in_window(panel, row)
+        try:
+            if inside:
+                if not self._page_session():
+                    return
+            else:
+                host = controller._widget_host(panel, row)
+                self._dock_shown()
+                if editor is not None and not editor.is_editing(host) and not editor.begin_panel(host):
+                    return
+            controller.widget_command(controller._generation, tab, "remove", row)
+        except ValueError as error:
+            self._refused(key, error)
+            return
+        self.refresh()
+        if not inside and not self._still(key):  # removed: refused, its panel said why in the dock
+            self._say_in_dock(title)
 
     def changeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().changeEvent(event)

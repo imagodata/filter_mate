@@ -667,6 +667,7 @@ class PanelsWindow(QWidget):
         self.pages.addWidget(self.stack)
         self.relations = RelationsPage(self.pages)
         self.relations.source = lambda: read_project(self.dock)
+        self.relations.edit_with(self)  # its widgets: their "⋯" and a double click, the drawer at its right
         self.pages.addWidget(self.relations)
         # The drawer of the settings of a widget, at the right of the page while it is edited (ui/layout/panels_board.py)
         self.drawer = Drawer(self.contents)
@@ -864,8 +865,10 @@ class PanelsWindow(QWidget):
         on = name == RELATIONS
         if on == (self.tab() == RELATIONS):
             return
-        if on:
-            self.board.set_editing(False)  # the page is not in view: its edit is over
+        if on or self.board.editing:
+            # The page, or the widget edited from the map of the relations, is no longer in view: its edit is over, as
+            # by « Done » (what was typed in the drawer and is valid is kept)
+            self.board.set_editing(False)
         if not on:
             self.say_bands()  # not read under the map of the relations (``bands``): said again once in view
         self.tab_buttons[RELATIONS if on else DASHBOARD].setChecked(True)
@@ -961,11 +964,12 @@ class PanelsWindow(QWidget):
 
     def say_editing(self, on: bool) -> None:
         """The banner while the page is edited: the steps of the page and « Done » in the place of the actions on the
-        panels and of its "⋯"; as before once it is over."""
+        panels and of its "⋯"; as before once it is over. Under the map of the relations (a widget edited from there),
+        the steps, Discard and « Done », not « Reset »: the page is not in view."""
         for button in self.action_buttons.values():
             button.setVisible(not on and self.legend.isHidden())
-        for button in self.edit_actions.values():
-            button.setVisible(on)
+        for command, button in self.edit_actions.items():
+            button.setVisible(on and (command != "reset" or self.legend.isHidden()))
         self.edit_button.setVisible(on)
         self.more_button.setVisible(not on and self.shows_board() and self.legend.isHidden())
 
