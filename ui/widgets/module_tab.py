@@ -213,6 +213,7 @@ class ModuleTab(QWidget):
         # a panel at rest shows neither. In view wherever the panel is scrolled (``PanelFooter``).
         self.footer = PanelFooter(self, ROW_GAP)
         self._status = self.footer.status
+        self._errors_said = 0  # the same refusal said twice is two: the map of Relations tells each (errors_said)
         self._status.asked.connect(self._show_cause)
         self._cause = ""  # the row what the panel says is about, when it is told
         self.reset_button = QPushButton(self.footer)
@@ -636,6 +637,8 @@ class ModuleTab(QWidget):
             quiet: It is true of the panel at rest: said under the last row, not over those in view.
         """
         said = (text, bool(error)) != (self._status.text(), bool(self._status.property("error")))
+        if error and text:
+            self._errors_said += 1
         repolish = bool(error) != bool(self._status.property("error"))
         self._status.setText(text)
         self._status.setProperty("error", bool(error))
@@ -655,6 +658,10 @@ class ModuleTab(QWidget):
     def status(self):
         """What the panel says under its rows, and whether it is an error."""
         return self._status.text(), bool(self._status.property("error"))
+
+    def errors_said(self):
+        """How many errors the panel has said: one said again counts again, though its words stay the same."""
+        return self._errors_said
 
     def _tell_placer(self):
         if self.placer is not None:
