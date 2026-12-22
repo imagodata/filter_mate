@@ -1,17 +1,17 @@
-# Prompt : reprise de la création simplifiée des panneaux (après la PR 3, 22/12/2026)
+# Prompt : reprise de la création simplifiée des panneaux (après la PR 4, 22/12/2026)
 
-Ce fichier est un prompt. Pour reprendre, ouvrir une session Claude Code dans le dépôt et écrire :
-« Lis `docs/superpowers/plans/2026-12-22-creation-simplifiee-reprise-prompt.md` et fais la PR 3 » (puis « la PR 4 »).
-Le mettre à jour à la fin de chaque PR (section « État »).
+Ce fichier est un prompt. Les cinq PR du découpage (0 à 4) sont faites : il ne reste que les mineurs reportés plus
+bas et les décisions « à confirmer par Simon ». Pour reprendre l'un d'eux, ouvrir une session Claude Code dans le dépôt
+et écrire : « Lis `docs/superpowers/plans/2026-12-22-creation-simplifiee-reprise-prompt.md` et traite <le point> ».
 
 ---
 
 ## Ta mission
 
-Tu reprends le lot 4 de l'audit des panneaux du 21/12 (axe A : créer un panneau en un clic) là où la PR 3 l'a laissé.
-La conception est approuvée par Simon et fusionnée : tu ne la refais pas. Il reste deux PR : la page des duos (PR 3),
-puis « Autour » (PR 4). Pour chacune : test qui échoue d'abord, code, banc QGIS (LTR et QGIS 4), archive validée,
-CHANGELOG, fusion sur le dépôt privé sans redemander.
+Le lot 4 de l'audit des panneaux du 21/12 (axe A : créer un panneau en un clic) est fait : la page des duos (PR 3)
+et « Autour » (PR 4) sont fusionnées. La conception est approuvée par Simon : tu ne la refais pas. Pour un mineur
+repris : test qui échoue d'abord, code, banc QGIS (LTR et QGIS 4), archive validée, CHANGELOG, fusion sur le dépôt
+privé sans redemander.
 
 ## À lire avant le code, dans cet ordre
 
@@ -35,14 +35,21 @@ Fait et fusionné :
 - **PR 2** (#144) : « Filtrer “couche” par ▸ champ » (widget selon le type du champ : période, plage, valeurs, sinon
   « Choisir ») et « Chiffres de “couche” » (panneau du bas, compte et graphique). Le profil de la seule couche active
   est lu au clic.
-- **PR 3** (la page des duos, voir « PR 3 » plus bas) : la page s'appelle « Add panels », son bouton dit combien de
+- **PR 3** (#149, la page des duos, voir « PR 3 » plus bas) : la page s'appelle « Add panels », son bouton dit combien de
   panneaux il crée (`ready_duos.panel_count`, « Add 6 panels », « Add the panel »), la ligne « N panels added · Undo »
   au-dessus du premier panneau reprend panneaux, relations et options de FILTERING écrits (`ReadyDuos.made` / `undo`,
   `ChoiceFollower.carried` / `carry`), « Build one by hand » est parti (« Empty panel… » du menu), `ModuleEditor` ne
   demande plus d'icône (un panneau neuf prend celle de son sujet). Bancs `check_ready_duos` (63 PASS) et
   `check_smart_duos` (49 PASS) verts en LTR et QGIS 4.4, rouges sur `main` (7 et 6 FAIL).
+- **PR 4** (#152, « Autour », voir « PR 4 » plus bas) : un double-clic sur l'onglet d'un panneau perso (rangée, rails,
+  rail d'un panneau QGIS) ouvre « Rename… » sous le pointeur ; « Icon ▸ » au clic droit d'un panneau perso hors de
+  sa session (`ModulesController.fill_icon`, la grille de la barre partagée) ; « Duplicate panel » propose
+  « X (copy) » (`creation.copy_title`). Banc `check_around_tabs` vert en LTR et QGIS 4.4 (23 PASS), rouge sur `main`
+  (6 FAIL). `check_panel_workflow`, arrêté sur `main` depuis la PR 1 (« + » ouvre un menu) et faux depuis la PR 3
+  (plus d'icône au dialogue), remis d'aplomb : 97 PASS en LTR ; en QGIS 4.4, 96 PASS et 1 FAIL, « the bar holds its
+  buttons in its width » (barre de 282 px, taille minimale 300 px), qui échoue aussi sur `main` en QGIS 4.4.
 - Le profil QGIS 4 de Simon a `main` jusqu'à #142 (sauvegarde `fm_backups/filter_mate_20261222-174844`, ligne dans
-  `CURRENT.txt`). À remettre à jour après la PR 3 si Simon ferme QGIS.
+  `CURRENT.txt`). Ni la PR 3 ni la PR 4 n'y sont : à copier seulement sur demande de Simon.
 
 ## PR 3 — la page des duos (faite)
 
@@ -85,16 +92,31 @@ Décisions prises, à porter au ledger de la PR (`Ruling:`) :
 - Annuler refuse dès qu'un panneau fait n'est plus tel que sauvé (un choix fait dedans compte comme un changement).
   Une option de FILTERING changée depuis par l'utilisateur reste la sienne.
 
-## PR 4 — Autour (suivante)
+## PR 4 — Autour (faite)
 
-D'après la conception (« Autour ») :
+Plan : `2026-12-22-autour.md` (ce que la lecture du code a appris, les décisions). En bref :
 
-- double-clic sur l'onglet d'un panneau (la rangée et le rail) pour le renommer ;
-- « Icône ▸ » au clic droit d'un onglet, hors session aussi, avec la grille d'icônes d'aujourd'hui en sous-menu ;
-- « Dupliquer » propose « X (copie) ».
+- `SectionRail.on_rename` : le filtre des puces prend `MouseButtonDblClick` (et `mouseDoubleClickEvent` du rail, le
+  second appui tombé à côté des puces) et renomme la puce du premier appui (`_pressed` : clé, ouverte ou non, quand).
+  Une puce ouverte que le premier clic a repliée est rouverte (`chosen` émis de nouveau). Câblé par `dock_chrome`
+  (deux rails), `DuoView` (deux rangées) et `SectionPanels._new_panel` (rail d'un panneau QGIS), vers
+  `ModulesController.rename_from_tab`.
+- `ModulesController.fill_icon(menu, module_id, root)` : la grille de « Icon » sortie du menu de la barre
+  (`LayoutEditor`), servie aussi par `SectionPanels.build_menu` après « Role ▸ » et « Placement ▸ »
+  (`action_panel_icon`), hors de la session du panneau.
+- `creation.copy_title` : « {} (copy) » traduit, le titre raccourci, le nombre après « (copy) » ; une traduction sans
+  sa place, avec d'autres accolades ou trop longue retombe sur l'anglais.
 
-Pas de plan écrit : en écrire un court (skill writing-plans) après lecture de `ui/widgets/duo_tabs.py`, du menu d'un
-onglet et de `ModuleEditor` (« Copy of {title} »).
+Décisions prises seul (`Ruling:`, à confirmer par Simon) :
+
+- Le double-clic ouvre le petit formulaire de « Rename… » sous le pointeur, pas une édition dans l'onglet ; sur un
+  onglet de duo, il renomme le panneau que l'onglet nomme (celui du haut) ; sur EXPLORING, FILTERING, AGENT… il reste
+  deux clics.
+- Il renomme l'onglet du premier appui, même si le second tombe ailleurs (le premier clic déplace les onglets), et
+  rouvre un onglet que le premier clic a replié.
+- « Icon ▸ » après « Role ▸ » et « Placement ▸ », hors de la session du panneau seulement ; pas de « Rename… » ajouté au
+  clic droit hors session (la conception disait « en plus de Renommer… » : au clavier, renommer demande une session).
+- « X (copy) » puis « X (copy) 2 » : le titre raccourci pour « (copy) » et le nombre, jamais « (copy) ».
 
 ## Restes connus (mineurs reportés par les revues)
 
@@ -141,6 +163,23 @@ PR 2 :
 - un champ cliqué agit sur la couche courante à ce moment-là ;
 - « Explorer » d'abord, puis un widget refusé, laisse le panneau d'exploration ;
 - trous du banc : le chemin « Explorer d'abord », « Autres champs… », une date, une grosse couche.
+
+PR 4 (revue Opus du 22/12, corrigés : un onglet ouvert double-cliqué n'est plus replié, l'onglet renommé est celui du
+premier appui, le rail d'un panneau QGIS renomme aussi, « (copy) » n'est plus coupé par le nombre, une traduction aux
+accolades en trop ne casse plus le dialogue, le titre proposé est retenu tel que le champ le tient) :
+
+- un titre avec des emoji, à 24 caractères, est coupé par le champ (qui compte en UTF-16) : « (copy) » peut perdre sa
+  fin à l'affichage ;
+- `copy_title` et `unique_title` comparent sans NFC ni resserrement des espaces, `twins` avec : un titre proposé libre
+  peut être le jumeau d'un autre (« Merge them? » juste après) ;
+- « Icon ▸ » n'est jamais grisé (projet non inscriptible, filtrage en cours) : l'erreur est dite dans la ligne d'état
+  du panneau ; hors session, un changement d'icône ou un renommage n'a pas d'Annuler ;
+- chaque clic droit d'un panneau perso bâtit la grille de 80 icônes (deux pour un onglet de duo) ; la remplir sur
+  `aboutToShow` demanderait de revoir les bancs qui la lisent sans l'ouvrir ;
+- un second appui tombé sur un autre bouton de la rangée (« + », fenêtre, flèches) reste un clic sur ce bouton ;
+- trous du banc : les événements sont envoyés à la puce (`sendEvent`), sans le choix du widget sous le pointeur par
+  Qt ; les moitiés séparées et le rail du bas ne sont vérifiés qu'en tests unitaires (`test_panels_apart_qt.py`, vrai
+  `DockSections`).
 
 Échecs déjà présents sur `main`, à ne pas attribuer à une PR :
 

@@ -1837,6 +1837,11 @@ class SectionPanels:
 
     # --- the panels ---------------------------------------------------------------
 
+    def _rename_from_chip(self, key: str) -> bool:
+        """A double click on the chip of a section in the rail of a panel of QGIS: its rename, for a custom panel."""
+        modules = getattr(self._dock, "_fm_modules", None)
+        return modules is not None and bool(modules.rename_from_tab(key))
+
     def _new_panel(self, window: Any) -> Any:
         from qgis.PyQt.QtCore import Qt
         dock = self._dock
@@ -1852,6 +1857,7 @@ class SectionPanels:
         panel.rail.dropped_in.connect(lambda key, index, target=panel: self._waits(key) or self.move(key, target, index))
         panel.rail.dropped_out.connect(self._on_dropped_out)
         panel.rail.menu_requested.connect(lambda key, place, target=panel: self._popup(key, target, place))
+        panel.rail.on_rename = self._rename_from_chip  # a double click renames a custom panel, as in the dock
         # Dropped as a tab of another FilterMate panel, or of the dock (visibilityChanged: see the dock above).
         for signal in ("topLevelChanged", "dockLocationChanged", "visibilityChanged"):
             getattr(panel, signal).connect(lambda *_args, mover=panel: self._moved(mover))
@@ -3222,7 +3228,12 @@ class SectionPanels:
             # among others (lot 3 of the proposal of 21/12/2026)
             role_entry = modules.fill_roles(menu, key[len("module_"):])
             placed = modules.fill_placement(menu, key[len("module_"):])
-            if role_entry is not None or placed is not None:
+            # Then its icon, out of its own session too (« Autour », 22/12/2026): the grid of the bar of its session
+            pictures = modules.fill_icon(menu, key[len("module_"):],
+                                         root=parent if isinstance(parent, QMenu) else None)
+            if pictures is not None:
+                pictures.menuAction().setObjectName("action_panel_icon")
+            if role_entry is not None or placed is not None or pictures is not None:
                 menu.addSeparator()
         if editor is not None and (key in editor.hosts or key == "exploring"):
             if editor.is_editing(key):

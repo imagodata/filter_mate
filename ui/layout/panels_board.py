@@ -1246,11 +1246,24 @@ class Board(Banner):
 
     def _say_adds(self) -> None:
         """« Add widget » in the head of a panel with no widget yet; while the page is edited, the "+" of every head
-        instead, above its grip: the settings of the new widget in the drawer."""
+        instead, above its grip: the settings of the new widget in the drawer. Not on a panel full already
+        (``model.MAX_ROWS``), whose new widget could not be kept."""
         shown = {key: bool(rows) for key, rows in self._panels}
+        full = self._full() if self.editing else set()
         for key, head in self._heads.items():
             head.add.setVisible(not shown.get(key, False) and not self.editing)
-            head.plus.setVisible(self.editing)
+            head.plus.setVisible(self.editing and key not in full)
+
+    def _full(self) -> Set[str]:
+        """The heads of the panels with no room for one more widget."""
+        controller = getattr(self.window.dock, "_fm_modules", None)
+        try:
+            modules = controller.modules() if controller is not None else []
+        except (AttributeError, RuntimeError, ValueError):  # no project read, a project going
+            return set()
+        from ...core.modules import model
+        return {model.section_key(module["id"]) for module in modules
+                if len(model.widget_rows(module.get("rows") or ())) >= model.MAX_ROWS}
 
     def _measured(self) -> Dict[str, int]:
         """The rows each head needs, at the width it has."""

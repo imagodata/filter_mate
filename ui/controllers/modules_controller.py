@@ -1644,6 +1644,17 @@ class ModulesController(QObject):
     def rename(self, module_id, title):
         self.save(model.changed_module(self.modules(), module_id, title=title))
 
+    def rename_from_tab(self, key):
+        """A double click on the tab or the chip of a section (22/12/2026, « Autour »): for a custom panel, the little
+        form of « Rename… » under the pointer, out of a session as in one. False for a section that is no panel here."""
+        if self._closed or not str(key).startswith("module_"):
+            return False
+        module_id = str(key)[len("module_"):]
+        if self.tab(module_id) is None or not any(module["id"] == module_id for module in self.modules()):
+            return False
+        self.menu_command(module_id, "rename")
+        return True
+
     def set_icon(self, module_id, icon):
         self.save(model.changed_module(self.modules(), module_id, icon=icon))
 
@@ -1873,6 +1884,50 @@ class ModulesController(QObject):
         « Move to the top / bottom » is gone (decision 2 of 21/12/2026). The submenu, or None."""
         from .role_menu import fill
         return fill(self, menu, module_id)
+
+    def fill_icon(self, menu, module_id, root=None):
+        """« Icon ▸ » of the panel ``module_id`` in ``menu``: the grid of icons on the one it has; a click changes it, a
+        step of its session when one is open (the bar of a session, and the menu of a panel out of it since
+        22/12/2026). ``root``: the menu ``menu`` is a submenu of, closed with it. None when the panel is gone."""
+        module = next((item for item in self.modules() if item["id"] == module_id), None)
+        if module is None:
+            return None
+        pictures = menu.addMenu(_tr("Icon"))
+        from ..widgets.icon_grid import IconGrid
+        grid = IconGrid(getattr(self._dock, "_icon_manager", None), pictures, rows=0, columns=8)
+        held = module["icon"]
+        grid.select(held)
+        generation = self._generation
+
+        def set_icon(name):
+            for owner in (menu, root):  # the whole menu, as a click on any other command
+                if owner is not None:
+                    try:
+                        owner.close()
+                    except RuntimeError:  # gone with its parent
+                        pass
+            page = self.tab(module_id)  # looked up when asked, as Add widget
+            if page is None or generation != self._generation or grid.shown_name(held) == name:
+                return  # the panel went, or its icon is this one already (its pair shows the same cell)
+            try:
+                self.set_icon(module_id, name)
+            except ValueError as exc:  # a ModuleError: said where the panel says its errors
+                page.set_status(str(exc), error=True)
+
+        grid.chosen.connect(set_icon)
+        # A widget of a menu gets no key unless it holds the keyboard: the arrows and Enter pick an icon.
+
+        def to_grid():
+            try:
+                grid.setFocus()
+            except RuntimeError:  # the menu closed meanwhile
+                pass
+
+        pictures.aboutToShow.connect(lambda: QTimer.singleShot(0, to_grid))
+        holder = QWidgetAction(pictures)
+        holder.setDefaultWidget(grid)
+        pictures.addAction(holder)
+        return pictures
 
     def fill_placement(self, menu, module_id):
         """« Placement ▸ Alone · Above FILTERING · Duo · Dashboard », after « Role ▸ » in the menu of a panel of widgets

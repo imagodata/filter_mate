@@ -217,6 +217,13 @@ added », « Undo », « Icon », « Other fields… ». Réutiliser une chaîne
    « Panneau vide… » : la grille d'icônes reste un enfant caché du dialogue (la copie garde l'icône de son panneau),
    un panneau neuf prend l'icône de son sujet (`ModulesController.create(subject_icon=True)`).
 4. **Autour** : double-clic pour renommer, « Icône ▸ » au clic droit, « X (copie) ».
+   **Fait (PR 4, 22/12).** Le double-clic ouvre le petit formulaire de « Rename… » existant (pas d'édition dans
+   l'onglet), sur les puces des rails, de la rangée d'onglets (les deux rangées en moitiés séparées) et du rail d'un
+   panneau QGIS ; il renomme l'onglet du premier appui (le premier clic déplace les onglets) et rouvre un onglet ouvert
+   que ce clic a replié. Sur une section qui n'est pas un panneau perso, il reste deux clics. « Icon ▸ » vient après
+   « Role ▸ » et « Placement ▸ », hors de la session du panneau (la barre a la sienne) ; la grille est celle de la
+   barre (`ModulesController.fill_icon`, partagée). Pas de « Rename… » ajouté au clic droit hors session : le
+   double-clic le donne (à confirmer par Simon). « X (copy) » : `creation.copy_title`, le nombre après « (copy) ».
 
 Chaque PR : tests unitaires, banc QGIS LTR et QGIS 4, archive validée, fusion sur le dépôt privé.
 

@@ -17220,6 +17220,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>{title} 的副本</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="187"/>
+        <source>{} (copy)</source>
+        <translation>{} (副本)</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>创建面板</translation>

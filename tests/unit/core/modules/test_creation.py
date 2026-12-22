@@ -94,3 +94,38 @@ def test_the_figures_panel_of_a_layer():
     ]
     assert creation.figures_panel(modules, "L", same) == "m4"
     assert creation.figures_panel(modules[:3], "L", same) is None
+
+
+def test_a_copy_is_proposed_as_its_title_and_copy():
+    """« Duplicate » proposes « X (copy) » (« Autour », 22/12/2026): its title shortened to keep « (copy) » within the
+    room of a title, then numbered when taken, as every title made from the menu of « + »."""
+    modules = [{"id": "m1", "title": "Zones"}]
+    assert creation.copy_title(modules, "Zones") == "Zones (copy)"
+    assert creation.copy_title(modules, "Zones", "{} (copie)") == "Zones (copie)"
+    long = "Aménités de la commune"  # 22 characters: « (copy) » would not fit
+    proposed = creation.copy_title(modules, long)
+    assert proposed.endswith(" (copy)") and len(proposed) <= model.MAX_TITLE and proposed.startswith("Aménités")
+    assert creation.copy_title(modules + [{"id": "m2", "title": "Zones (copy)"}], "Zones") == "Zones (copy) 2"
+    assert creation.copy_title(modules, "Zones", "a translation that lost its place") == "Zones (copy)"
+
+
+def test_a_numbered_copy_keeps_its_copy_whole():
+    """A copy of a long title, taken already, is numbered after « (copy) », never through it (review of PR 4)."""
+    for title in ("Zones inondables", "Aménités de la commune"):
+        first = creation.copy_title([{"id": "m1", "title": title}], title)
+        modules = [{"id": "m1", "title": title}, {"id": "m2", "title": first}]
+        second = creation.copy_title(modules, title)
+        assert second.endswith(" (copy) 2") and len(second) <= model.MAX_TITLE, second
+        for number in range(3, 12):
+            modules.append({"id": f"m{number}", "title": creation.copy_title(modules, title)})
+        tenth = modules[-1]["title"]
+        assert tenth.endswith(" (copy) 10") and len(tenth) <= model.MAX_TITLE, tenth
+        assert len({module["title"].casefold() for module in modules}) == len(modules)
+
+
+def test_a_translation_with_other_braces_says_it_in_english():
+    """Braces other than its place, or words that leave no room for the title, would break the dialog of the copy:
+    the copy is then proposed in English (review of PR 4)."""
+    modules = [{"id": "m1", "title": "Zones"}]
+    for words in ("{} ({copie})", "{}{", "{0} (copie)", "}{} (copie)", "{} (une copie de ce panneau-là)"):
+        assert creation.copy_title(modules, "Zones", words) == "Zones (copy)", words
