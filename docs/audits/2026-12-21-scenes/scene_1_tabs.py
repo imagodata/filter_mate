@@ -360,7 +360,10 @@ def main():
         """What « Move to the top / bottom » did, gone from the menu since lot 3 of the proposal: a chip dragged to the
         other rail still does it (``ModulesController.move``)."""
         place = next(item["place"] for item in modules.modules() if item["id"] == ids[name])
-        modules.move(ids[name], "bottom" if place == "top" else "top")
+        try:
+            modules.move(ids[name], "bottom" if place == "top" else "top")
+        except Exception as exc:  # a refusal (ModuleError) is noted and the scene goes on, as the menu did
+            note("D", "move of " + name + " refused", error=str(exc))
 
     def moves():
         click(key["tourisme"])

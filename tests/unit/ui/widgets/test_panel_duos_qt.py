@@ -150,7 +150,7 @@ def test_a_partner_of_the_same_stack_goes_to_the_other_one_in_the_same_step(thre
     dock._fm_sections.pair.assert_called_once_with("module_m1")
     menu, found = offered(ctrl, "m3")  # m2 and m3 above: m3 takes m2 below, out of its duo with m1
     assert list(found) == ["none", "m1", "m2", "new"] and "now with" in found["m1"].text()
-    assert found["m2"].text() == "Second (comes below)"
+    assert found["m2"].text() == "Second (comes below) (now with “Zones”)", "it changes its stack and leaves its duo"
     found["m2"].trigger()
     places = {module["id"]: module["place"] for module in state.data}
     assert places == {"m1": "bottom", "m2": "bottom", "m3": "top"} and model.duos(state.data) == {"m3": "m2"}
@@ -174,6 +174,29 @@ def test_a_panel_out_of_the_dock_is_offered_only_the_other_stack(three):
         assert list(found) == ["none", "m3", "new"], apart
 
 
+def test_out_of_the_dock_role_and_placement_wait_for_the_panel_to_come_back(three):
+    """Review of lot 3: « Role ▸ Explore » and « Placement ▸ Above FILTERING » change the stack of a panel of below,
+    which brought it back from the panels window or from its panel of QGIS without a word."""
+    ctrl, state, dock = three
+    ctrl._follower.leads = lambda _host, _layer: None
+    for module in state.data:  # figures only: « Explore » would put the panel above FILTERING
+        module["rows"] = [row for row in module["rows"] if row["kind"] == "stat"]
+    dock._fm_sections.detached = {"module_m1"}  # in a panel of QGIS: not in the panels window
+    menu, sub, found = role_menu(ctrl, "m1")
+    assert found["read"].isChecked() and not found["explore"].isEnabled()
+    assert found["explore"].text() == "Explore" and found["explore"].toolTip() == "Bring back to the dock"
+    kept, place_sub, placed = placement_menu(ctrl, "m1")  # both menus kept: their entries go with them
+    assert placed["alone"].isChecked() and not any(action.isEnabled() for action in placed.values())
+    assert placed["above"].toolTip() == "Bring back to the dock"
+    writes = state.writes
+    found["explore"].trigger()
+    placed["above"].trigger()
+    assert state.writes == writes and model.explorers(state.data) == []
+    dock._fm_sections.detached = set()  # back in the dock
+    menu, sub, found = role_menu(ctrl, "m1")
+    assert found["explore"].isEnabled()
+
+
 def test_no_partner_is_chosen_while_a_panel_works_or_asks(three, monkeypatch):
     """Review of lot 3: « Opens with » answered during a pass or a question, and a partner of the same stack changed
     its stack under it. Its entries are greyed then, and ``set_mate`` refuses a partner that moves."""
@@ -182,6 +205,7 @@ def test_no_partner_is_chosen_while_a_panel_works_or_asks(three, monkeypatch):
     try:
         menu, found = offered(ctrl, "m1")
         assert not any(action.isEnabled() for name, action in found.items() if name != "new")
+        assert found["new"].isEnabled(), "a new panel moves none: it waits only for a pass, as its button"
         writes = state.writes
         with pytest.raises(model.ModuleError, match="Wait for filtering to finish"):
             ctrl.set_mate("m1", "m2")

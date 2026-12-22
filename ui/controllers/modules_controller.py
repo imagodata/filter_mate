@@ -1786,14 +1786,15 @@ class ModulesController(QObject):
         # Not while a panel works or asks: a panel of the same stack would change its stack under it (review of lot 3)
         possible, explores = store.writable() and not self.working(), module_id in roles.explorers(modules)
 
-        def entry(name, text, run, checked=None):
+        def entry(name, text, run, checked=None, enabled=None):
             action = menu.addAction(text)
             action.setObjectName("action_panel_mate_" + name)
-            action.setEnabled(possible)
+            action.setEnabled(possible if enabled is None else enabled)
             if checked is not None:
                 action.setCheckable(True)
                 action.setChecked(checked)
-            action.triggered.connect(lambda _checked=False: self._ask_mate(module_id, run))
+            if action.isEnabled():  # Qt 5 says « triggered » of a greyed entry asked by code: it does nothing then
+                action.triggered.connect(lambda _checked=False: self._ask_mate(module_id, run))
 
         alone = module_id not in mates and not explores
         # Checked for a panel that filters by itself, which opens alone: a click on it takes nothing away, and the
@@ -1805,23 +1806,27 @@ class ModulesController(QObject):
         # 21/12/2026). The panels of its own stack come after, and say they change their stack; only those of the dock:
         # out of it (the panels window, a panel of QGIS), a panel that changes its stack comes back to it first.
         others = [other for other in modules if other["place"] != module["place"]]
-        detached = getattr(getattr(self._dock, "_fm_sections", None), "detached", ())
-        if model.section_key(module_id) not in detached:
+        if not self.out_of_dock(module_id):
             others += [other for other in modules if other["place"] == module["place"] and other["id"] != module_id
-                       and model.section_key(other["id"]) not in detached]
+                       and not self.out_of_dock(other["id"])]
         moves = _tr("{title} (comes below)") if module["place"] == "top" else _tr("{title} (comes above)")
         for other in others:
             taken = mates.get(other["id"], module_id)
-            if other["place"] == module["place"]:
-                text = moves.format(title=other["title"])
-            else:
-                text = other["title"] if taken == module_id else _tr("{title} (now with “{mate}”)").format(
-                    title=other["title"], mate=titles[taken])
+            text = moves.format(title=other["title"]) if other["place"] == module["place"] else other["title"]
+            if taken != module_id:  # taken from its duo when chosen: said, as it changes its stack (review of lot 3)
+                text = _tr("{title} (now with “{mate}”)").format(title=text, mate=titles[taken])
             entry(other["id"], text.replace("&", "&&"), lambda name=other["id"]: self.set_mate(module_id, name),
                   checked=mates.get(module_id) == other["id"])
         menu.addSeparator()
+        # A new panel moves none: it waits only for a pass, as the button that makes one (``_feedback``)
         entry("new", _tr("New panel below…") if module["place"] == "top" else _tr("New panel above…"),
-              lambda: self.edit_module(mate=module_id))
+              lambda: self.edit_module(mate=module_id), enabled=store.writable() and self._feedback is None)
+
+    def out_of_dock(self, module_id):
+        """The panel ``module_id`` is in the panels window or in a panel of QGIS (``DockSections.detached``): a gesture
+        that changes its stack would bring it back to the dock first, so none is offered for it (review of lot 3)."""
+        detached = getattr(getattr(self._dock, "_fm_sections", None), "detached", ())
+        return model.section_key(module_id) in detached
 
     def _ask_mate(self, module_id, run):
         """What an entry of « Opens with » does, its refusal said where the panel says its errors."""
@@ -1837,7 +1842,9 @@ class ModulesController(QObject):
         """« Role ▸ Explore · Filter · Read », first in the menu of a panel of widgets (ui/controllers/role_menu.py).
         It took the place of « Open with FILTERING », asked on 20/12/2026 (« filtering doit venir souvent avec des
         pannels optimisé spé widgets (mode exploring en haut), donc faciliter duo avec filtering en bas »): « Explore »
-        does what it did, and « Move to the top / bottom » is gone (decision 2 of 21/12/2026). The submenu, or None."""
+        puts a panel that only reads above FILTERING, and a panel that explores already stays where it is; where it
+        opens is « Placement ▸ » (``fill_placement``), whose « Above FILTERING » does what « Open with FILTERING » did.
+        « Move to the top / bottom » is gone (decision 2 of 21/12/2026). The submenu, or None."""
         from .role_menu import fill
         return fill(self, menu, module_id)
 

@@ -2,10 +2,12 @@
 """« Role ▸ Explore · Filter · Read » in the menu of a custom panel.
 
 Lot 3 of the proposal of 21/12/2026 (docs/superpowers/specs/2026-12-21-panneaux-roles-tableau-de-bord-widgets-design.md,
-§ 1 and decision 2): one entry in the place of « Move to the top / bottom » and of « Open with FILTERING » / « Place
-above FILTERING ». The role the panel has (``core/modules/roles.py``) is checked. A role that cannot be chosen is
-greyed, and its entry says what to do in the panel. Chosen, a role writes what the gesture it replaces wrote
-(``roles.offers``); « Filter » is never written, it comes from the layers ticked in a spatial filter.
+§ 1 and decision 2): with « Placement ▸ » (ui/controllers/placement_menu.py), in the place of « Move to the top /
+bottom » and of « Open with FILTERING » / « Place above FILTERING ». The role the panel has (``core/modules/roles.py``)
+is checked, and checked does nothing. A role that cannot be chosen is greyed, and its entry says why. « Explore » puts
+a panel that only reads above FILTERING, « Read » takes it away from FILTERING when that link alone made it explore
+(``roles.offers``); « Filter » is never written, it comes from the layers ticked in a spatial filter. Out of the dock
+(the panels window, a panel of QGIS), an entry that would write waits for the panel to come back to it.
 """
 from __future__ import annotations
 
@@ -66,6 +68,7 @@ def fill(panels: Any, menu: Any, module_id: str) -> Optional[Any]:
     group.setExclusive(True)
     current, words, why_words = roles.role(module), names(), reasons()
     possible = store.writable() and not panels.working()
+    apart = panels.out_of_dock(module_id)
     for role, does, why in roles.offers(modules, module_id, panels._has_filtering()):
         text = why_words[why] if why else words[role]
         action = submenu.addAction(text)
@@ -73,9 +76,12 @@ def fill(panels: Any, menu: Any, module_id: str) -> Optional[Any]:
         action.setCheckable(True)
         action.setChecked(role == current)
         action.setActionGroup(group)
-        action.setEnabled(not why and possible)
+        back = apart and not why and does != roles.STAY  # it would come back to the dock: the entry says so first
+        action.setEnabled(not why and not back and possible)
         if why:
             action.setToolTip(text)
+        elif back:
+            action.setToolTip(QCoreApplication.translate("SectionPanels", "Bring back to the dock"))
         if action.isEnabled():  # Qt 5 says « triggered » of a greyed entry asked by code: it does nothing then
             action.triggered.connect(lambda _checked=False, does=does: _choose(panels, module_id, does))
     return submenu

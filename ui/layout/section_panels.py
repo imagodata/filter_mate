@@ -3109,8 +3109,8 @@ class SectionPanels:
         # panel, they stay here as the commands of the panel do (review of lot 3)
         if section is not None and section.custom and modules is not None and not (
                 editor is not None and editor.is_editing(key) and editor.offers_panel_menu(key)):
-            # First, what a panel of widgets is most often wanted for: its role, above FILTERING to explore, and where
-            # it opens (lot 3 of the proposal of 21/12/2026)
+            # First, what a panel of widgets is most often wanted for: its role, and where it opens, above FILTERING
+            # among others (lot 3 of the proposal of 21/12/2026)
             role_entry = modules.fill_roles(menu, key[len("module_"):])
             placed = modules.fill_placement(menu, key[len("module_"):])
             if role_entry is not None or placed is not None:

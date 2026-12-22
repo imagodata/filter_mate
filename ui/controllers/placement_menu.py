@@ -76,8 +76,10 @@ def fill(panels: Any, menu: Any, module_id: str) -> Optional[Any]:
     group = QActionGroup(submenu)
     group.setExclusive(True)
     current, words, dark = roles.placement(modules, module_id, windowed), names(), _dark(panels)
-    possible = store.writable() and not panels.working()
+    possible, apart = store.writable() and not panels.working(), panels.out_of_dock(module_id)
     for place, why in roles.placements(modules, module_id, panels._has_filtering(), windowed):
+        if apart and place != roles.WINDOW and not why:  # in a panel of QGIS: as in the window, back to the dock first
+            why = roles.IN_WINDOW
         action = submenu.addAction(placement_icons.icon(place, dark), words[place])
         action.setObjectName("action_panel_place_" + place)
         action.setCheckable(True)
