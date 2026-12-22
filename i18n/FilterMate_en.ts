@@ -17215,6 +17215,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
         <translation>Copy of {title}</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="187"/>
+        <source>{} (copy)</source>
+        <translation>{} (copy)</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>Create panel</translation>

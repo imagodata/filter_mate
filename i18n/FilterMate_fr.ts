@@ -17016,6 +17016,11 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <translation>Copie de {title}</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="187"/>
+        <source>{} (copy)</source>
+        <translation>{} (copie)</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>Créer un panneau</translation>

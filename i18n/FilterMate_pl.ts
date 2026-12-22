@@ -17220,6 +17220,11 @@ Upewnij się, że tabela PostgreSQL ma zdefiniowany PRIMARY KEY.</translation>
         <translation>Kopia: {title}</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="187"/>
+        <source>{} (copy)</source>
+        <translation>{} (kopia)</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>Utwórz panel</translation>

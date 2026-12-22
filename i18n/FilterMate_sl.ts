@@ -17220,6 +17220,11 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
         <translation>Kopija: {title}</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="187"/>
+        <source>{} (copy)</source>
+        <translation>{} (kopija)</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>Ustvari ploščo</translation>

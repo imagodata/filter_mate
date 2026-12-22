@@ -17220,6 +17220,11 @@ Pastikan jadual PostgreSQL mempunyai PRIMARY KEY yang ditakrifkan.</translation>
         <translation>Salinan {title}</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="187"/>
+        <source>{} (copy)</source>
+        <translation>{} (salinan)</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>Cipta panel</translation>

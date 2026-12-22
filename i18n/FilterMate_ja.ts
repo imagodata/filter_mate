@@ -17220,6 +17220,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <translation>{title} のコピー</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="187"/>
+        <source>{} (copy)</source>
+        <translation>{} (コピー)</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>パネルを作成</translation>
