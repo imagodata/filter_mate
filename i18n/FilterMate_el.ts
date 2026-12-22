@@ -22784,6 +22784,31 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Προσθήκη στοιχείου για το {field}</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="303"/>
+        <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
+        <translation>Σύρετέ το σε άλλο πάνελ ή σε ελεύθερο σημείο του χάρτη για να έχει δικό του πάνελ.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>1 other field</source>
+        <translation>1 ακόμη πεδίο</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>{count} other fields</source>
+        <translation>{count} ακόμη πεδία</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="466"/>
+        <source>The fields of {layer} no widget reads: drag one to a panel, or click its « + »</source>
+        <translation>Τα πεδία του {layer} που δεν διαβάζει κανένα γραφικό στοιχείο: σύρετε ένα σε πάνελ ή κάντε κλικ στο «+»</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="482"/>
+        <source>Drag it to a panel to add a widget on it, or to a free place of the map to make a panel of its own.</source>
+        <translation>Σύρετέ το σε πάνελ για να προσθέσετε ένα γραφικό στοιχείο σε αυτό ή σε ελεύθερο σημείο του χάρτη για να έχει δικό του πάνελ.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="149"/>
         <source>{count} of {total}</source>
         <translation>{count} από {total}</translation>

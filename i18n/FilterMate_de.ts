@@ -22784,6 +22784,31 @@ Es stammt von {1}, wird anhand seiner SHA-256-Prüfsumme geprüft und kommt in I
         <translation>Ein Widget für {field} hinzufügen</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="303"/>
+        <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
+        <translation>Ziehen Sie es in ein anderes Panel oder auf eine freie Stelle der Karte, um ihm ein eigenes Panel zu geben.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>1 other field</source>
+        <translation>1 weiteres Feld</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>{count} other fields</source>
+        <translation>{count} weitere Felder</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="466"/>
+        <source>The fields of {layer} no widget reads: drag one to a panel, or click its « + »</source>
+        <translation>Die Felder von {layer}, die kein Widget liest: Ziehen Sie eines in ein Panel oder klicken Sie auf sein „+“</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="482"/>
+        <source>Drag it to a panel to add a widget on it, or to a free place of the map to make a panel of its own.</source>
+        <translation>Ziehen Sie es in ein Panel, um dort ein Widget darauf hinzuzufügen, oder auf eine freie Stelle der Karte, um ihm ein eigenes Panel zu geben.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="149"/>
         <source>{count} of {total}</source>
         <translation>{count} von {total}</translation>

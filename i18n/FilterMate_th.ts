@@ -22784,6 +22784,31 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>เพิ่มวิดเจ็ตบน {field}</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="303"/>
+        <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
+        <translation>ลากไปยังแผงอื่น หรือไปยังที่ว่างบนแผนที่เพื่อสร้างแผงของมันเอง</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>1 other field</source>
+        <translation>อีก 1 ฟิลด์</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>{count} other fields</source>
+        <translation>อีก {count} ฟิลด์</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="466"/>
+        <source>The fields of {layer} no widget reads: drag one to a panel, or click its « + »</source>
+        <translation>ฟิลด์ของ {layer} ที่ไม่มีวิดเจ็ตใดอ่าน: ลากหนึ่งฟิลด์ไปยังแผง หรือคลิก «+» ของฟิลด์นั้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="482"/>
+        <source>Drag it to a panel to add a widget on it, or to a free place of the map to make a panel of its own.</source>
+        <translation>ลากไปยังแผงเพื่อเพิ่มวิดเจ็ตบนฟิลด์นี้ หรือไปยังที่ว่างบนแผนที่เพื่อสร้างแผงของมันเอง</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="149"/>
         <source>{count} of {total}</source>
         <translation>{count} จาก {total}</translation>

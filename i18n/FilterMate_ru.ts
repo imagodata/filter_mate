@@ -22784,6 +22784,31 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Добавить виджет для {field}</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="303"/>
+        <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
+        <translation>Перетащите его на другую панель или на свободное место карты, чтобы создать для него отдельную панель.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>1 other field</source>
+        <translation>Ещё 1 поле</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>{count} other fields</source>
+        <translation>Ещё полей: {count}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="466"/>
+        <source>The fields of {layer} no widget reads: drag one to a panel, or click its « + »</source>
+        <translation>Поля слоя {layer}, которые не читает ни один виджет: перетащите одно на панель или нажмите его «+»</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="482"/>
+        <source>Drag it to a panel to add a widget on it, or to a free place of the map to make a panel of its own.</source>
+        <translation>Перетащите его на панель, чтобы добавить на нём виджет, или на свободное место карты, чтобы создать для него отдельную панель.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="149"/>
         <source>{count} of {total}</source>
         <translation>{count} из {total}</translation>

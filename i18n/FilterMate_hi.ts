@@ -22784,6 +22784,31 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>{field} पर एक विजेट जोड़ें</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="303"/>
+        <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
+        <translation>इसे किसी दूसरे पैनल पर खींचें, या इसका अपना पैनल बनाने के लिए नक्शे की किसी खाली जगह पर।</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>1 other field</source>
+        <translation>1 अन्य फ़ील्ड</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>{count} other fields</source>
+        <translation>{count} अन्य फ़ील्ड</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="466"/>
+        <source>The fields of {layer} no widget reads: drag one to a panel, or click its « + »</source>
+        <translation>{layer} के वे फ़ील्ड जिन्हें कोई विजेट नहीं पढ़ता: किसी एक को पैनल पर खींचें, या उसके «+» पर क्लिक करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="482"/>
+        <source>Drag it to a panel to add a widget on it, or to a free place of the map to make a panel of its own.</source>
+        <translation>इस पर विजेट जोड़ने के लिए इसे किसी पैनल पर खींचें, या इसका अपना पैनल बनाने के लिए नक्शे की किसी खाली जगह पर।</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="149"/>
         <source>{count} of {total}</source>
         <translation>{total} में से {count}</translation>

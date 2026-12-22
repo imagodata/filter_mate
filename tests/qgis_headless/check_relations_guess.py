@@ -317,6 +317,40 @@ def main():
         relations_view._tr("The values of its two layers no longer tell it.")), (page.title.text(), page.words.text()))
     shot("05_no_longer.png")
 
+    # --- dragged (6g-2): the other fields of a layer, a field dropped on a panel, a widget reordered, refusals ---------
+    page.refresh()
+    settle(300)
+    card = next((item for item in drawn.drawn.cards if item.layer == stops.id()), None)
+    others = page._others_of(stops.id(), card) if card is not None else ()
+    read_names = {field.name for field in card.fields} if card is not None else set()
+    check("the other fields of a layer: those no widget reads, not its key", card is not None and "fid" not in others
+          and "nom" in others and not read_names & set(others), (others, sorted(read_names)))
+    drawn.fold(stops.id())
+    settle(300)
+    frame = drawn.cards.get(stops.id())
+    check("unfolded, each one with its « + »", frame is not None and frame.unfolded and "nom" in frame.adds
+          and "nom" in frame.lines, sorted(frame.adds) if frame is not None else None)
+    shot("06_other_fields.png")
+    editor = dock._fm_layout_editor
+    check("a field dropped on a panel that takes it", page.can_drop(("field", stops.id(), "nom"), ("panel", below, 0)))
+    page.drop(("field", stops.id(), "nom"), ("panel", below, 0))
+    settle(600)
+    made = [row for module in modules.modules() if module["id"] == below for row in module["rows"]
+            if row.get("field") == "nom"]
+    check("gets the widget its « + » makes, a step of the session of the page",
+          len(made) == 1 and made[0]["kind"] == "values" and editor.edits_window(), (made, editor.editing_host))
+    shown = page._band_rows(below)
+    check("a widget of a panel of the window makes no panel on a free place of the map",
+          bool(shown) and not page.can_drop(("widget", below, shown[0]), ("new", "", 0)), shown)
+    check("dropped at the end of its own panel", len(shown) > 1 and page.can_drop(
+        ("widget", below, shown[0]), ("panel", below, len(shown))), shown)
+    page.drop(("widget", below, shown[0]), ("panel", below, len(shown)))
+    settle(600)
+    check("it is drawn there", page._band_rows(below) == shown[1:] + shown[:1], (shown, page._band_rows(below)))
+    shot("07_dropped.png")
+    editor.finish()
+    settle(600)
+
     # --- what the tab costs the main thread: a layer too big to be read, one read --------------------------------------
     from filter_mate.adapters.modules import ready_duos
     dice = random.Random(3)

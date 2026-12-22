@@ -574,6 +574,39 @@ plus).
 - Pendant le glisser, la carte ne se relit pas : un signal la marque « à relire », relue au lâcher.
 - Choix de produit non tranchés par le plan : posés à Simon avant de coder la 6g-2.
 
+**Réponses de Simon (22/12) et précisions faites en codant le 6g-2.**
+
+- Champs : les champs qu'aucun widget ne lit sont sous un repli « 12 autres champs » de leur carte, chacun avec son
+  « + » et glissable. Pas dans ce repli : la clé primaire, un blob ou des octets, une géométrie ou une géographie, une
+  table, une liste, un document JSON (par nom de type et par type `QVariant`/`QMetaType` 8, 9, 11, 12).
+- Lâcher dans le vide : un nouveau panneau (choix de Simon), du côté du panneau du widget, nommé d'après lui, avec
+  l'icône de son sujet ; pour un champ, un panneau en haut nommé d'après sa couche, avec le widget de son « + ». Un
+  lâcher à moins de 12 px d'une bande ou d'une carte ne fait rien : il l'a manquée.
+- Réordonner dans son panneau : oui (choix de Simon). Le trait d'accent montre la place ; une étape de la session de
+  la page pour un panneau de la fenêtre, de la session du panneau dans le dock sinon.
+- Vers un autre panneau, le widget va **après** ses widgets, comme « Déplacer vers ▸ » : dès qu'une session a rangé un
+  panneau, sa liste est explicite et un widget nouveau la rejoint en dernier (`panel_layout.placements`). La place
+  du lâcher n'y est donc pas montrée (pas de trait), seulement le cadre du panneau.
+- Refusés : un widget prêté à un autre hôte (FILTERING, un autre panneau) réordonné dans le sien, qui rangerait
+  l'hôte qui le montre ; un widget d'un panneau de la fenêtre lâché dans le vide, dont le nouveau panneau naîtrait
+  dans le dock, hors de la session de la page (sans Annuler ni Abandonner) ; tout, pendant un filtre.
+- `can_drop` est demandé une fois par place pendant un glisser (cache remis à zéro à l'entrée), une erreur y est
+  dite une fois au journal et ne prend rien. Près d'un bord de la carte visible, elle défile (24 px, 16 px toutes les
+  40 ms). Seul ce que la carte glisse est pris (`dragging`), pas un glisser d'une autre carte ni d'une autre application.
+- Revue du 22/12 : ses constats importants corrigés (place du lâcher, widget prêté, panneau de la fenêtre dans le
+  vide, coût de `can_drop`, traductions) et les mineurs aussi (ordre de Tab après un repli, défilement, lâcher à côté,
+  `move_row` refusé, panneau vide retiré si le déplacement échoue, `drag_ended` après le lâcher).
+- Seconde revue (22/12) : la raison d'un refus est dite sous la carte (le panneau fait est retiré, et son onglet
+  avec le message) ; le panneau fait prend l'icône de son widget ; un verdict de `can_drop` vaut 0,5 s ; la place
+  montrée suit la carte qui défile sous un pointeur immobile ; un frère lâché après un widget prêté est refusé ; un
+  double clic sur une ligne de champ ne glisse plus ; la clé n'est écartée que si c'est un nombre (un code INSEE reste).
+- **À confirmer par Simon** : un widget d'un panneau du dock lâché dans le vide crée son panneau hors session (deux
+  enregistrements, pas d'Annuler, comme « + » de la barre) ; un champ lâché dans le vide fait un panneau en haut sans
+  partenaire FILTERING ; l'info-bulle d'un widget de la fenêtre parle encore du lâcher dans le vide, qu'elle refuse
+  (sans un mot : curseur interdit) ; l'écart entre deux panneaux empilés (12 px) ne fait pas de panneau ; le glisser
+  refuse tout pendant un filtre, alors que « Déplacer vers ▸ » du menu reste actif ; les champs calculés (expressions)
+  restent dans le repli.
+
 ## Hors de ce lot
 
 - Le palier C de Relations ; la modification des relations du projet.
