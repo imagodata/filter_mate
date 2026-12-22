@@ -1561,6 +1561,20 @@ class RelationsPage(QWidget):
                           goal is not None and controller.can_move_row(tab, goal, row)))
         return found
 
+    def _in_era(self, command: Callable[[], None]) -> Callable[..., None]:
+        """``command`` run only in the project the menu was made in: one left open while another project is read
+        does nothing there, whose panels may bear the same ids; the map is read again instead."""
+        controller = self._controller()
+        era = getattr(controller, "_generation", None)
+
+        def run(*_args: Any) -> None:
+            now = self._controller()
+            if now is controller and getattr(now, "_generation", None) == era:
+                command()
+            else:
+                self.refresh()
+        return run
+
     def widget_menu(self, panel: str, row: str) -> Optional[QMenu]:
         """The menu of the widget ``row`` of ``panel``: « Edit widget », « Move to ▸ » the panels it can go to, « Remove
         widget » (``edit``, ``move``, ``remove``). None when the map edits nothing."""
@@ -1572,18 +1586,18 @@ class RelationsPage(QWidget):
         menu.setObjectName("menu_relations_widget")
         edit = menu.addAction(QCoreApplication.translate("Modules", "Edit widget"))
         edit.setObjectName("action_relations_widget_edit")
-        edit.triggered.connect(lambda _checked=False: self.edit(key))
+        edit.triggered.connect(self._in_era(lambda: self.edit(key)))
         moves = menu.addMenu(QCoreApplication.translate("LayoutEditor", "Move to"))
         moves.setObjectName("menu_relations_widget_move")
         for target, title, able in self.destinations(panel, row):
             action = moves.addAction(title.replace("&", "&&"))
             action.setObjectName("action_relations_widget_move_" + target)
             action.setEnabled(able)
-            action.triggered.connect(lambda _checked=False, to=target: self.move(key, to))
+            action.triggered.connect(self._in_era(lambda to=target: self.move(key, to)))
         moves.setEnabled(any(action.isEnabled() for action in moves.actions()))
         remove = menu.addAction(QCoreApplication.translate("Modules", "Remove widget"))
         remove.setObjectName("action_relations_widget_remove")
-        remove.triggered.connect(lambda _checked=False: self.remove(key))
+        remove.triggered.connect(self._in_era(lambda: self.remove(key)))
         return menu
 
     def _popup(self, key: Tuple[str, str], place: Any) -> None:
@@ -1648,11 +1662,17 @@ class RelationsPage(QWidget):
                     controller._widget_host(panel, row), section_key(panel), section_key(target))):
                 editor.finish(say=True)
             rows = next((module["rows"] for module in controller.modules() if module["id"] == target), [])
+            had = {item["id"] for item in rows}
             controller.move_row(controller._generation, tab, goal, row, len(rows))
         except ValueError as error:
             self._refused(key, error)
             return
         self.refresh()
+        # The widget moved, under its new id: still the one in view, as it was clicked to be moved
+        made = [item["id"] for module in controller.modules() if module["id"] == target for item in module["rows"]
+                if item["id"] not in had]
+        if len(made) == 1 and self.map.drawn.node(target, made[0]) is not None:
+            self.map.click((target, made[0]))
 
     def _settings_kept(self, controller: Any, key: Tuple[str, str]) -> bool:
         """What was typed in the form of the widget ``key`` saved before « Move to » gives it a new id, as a move between
@@ -1721,20 +1741,22 @@ class RelationsPage(QWidget):
         menu.setObjectName("menu_relations_panel")
         rename = menu.addAction(menu_label("rename"))
         rename.setObjectName("action_relations_panel_rename")
-        rename.triggered.connect(lambda _checked=False: self.rename(panel))
+        rename.triggered.connect(self._in_era(lambda: self.rename(panel)))
         mates = menu.addMenu(QCoreApplication.translate("Modules", "Opens with"))
         mates.setObjectName("menu_relations_panel_mates")
         controller.fill_mates(mates, panel)
-        # Once its entry has done what it does: the map drawn again, with the duo it made or undid
-        mates.triggered.connect(lambda _action: QTimer.singleShot(0, self.refresh))
+        # Once its entry has done what it does: the map drawn again, with the duo it made or undid; a refusal, said in
+        # the panel, said under the map too
+        said = self._status_of(panel)
+        mates.triggered.connect(lambda _action: QTimer.singleShot(0, lambda: self._answered(panel, said)))
         mates.setEnabled(any(action.isEnabled() for action in mates.actions() if not action.isSeparator()))
         if controller.split_proposal(panel) is not None:  # a panel of many widgets
             split = menu.addAction(menu_label("split"))
             split.setObjectName("action_relations_panel_split")
-            split.triggered.connect(lambda _checked=False: self.split(panel))
+            split.triggered.connect(self._in_era(lambda: self.split(panel)))
         add = menu.addAction(QCoreApplication.translate("Modules", "Add widget"))
         add.setObjectName("action_relations_panel_add_widget")
-        add.triggered.connect(lambda _checked=False: self.add_widget(panel))
+        add.triggered.connect(self._in_era(lambda: self.add_widget(panel)))
         return menu
 
     def _panel_popup(self, panel: str, place: Any) -> None:
@@ -1753,16 +1775,33 @@ class RelationsPage(QWidget):
         controller, tab, _editor = self._reached(panel)
         if tab is None:
             return
-        before = list(controller._menus)
+        before, said = list(controller._menus), self._status_of(panel)
         controller.menu_command(panel, command)
 
         def answered() -> None:
-            self.refresh()
+            self._answered(panel, said)
             if then is not None:
                 then()
         for menu in controller._menus:
             if menu not in before:  # closed after what it asked is done: the map read again at the next turn of events
                 menu.aboutToHide.connect(lambda: QTimer.singleShot(0, answered))
+
+    def _status_of(self, panel: str) -> Tuple[str, bool]:
+        """What the panel ``panel`` says under its rows, and whether it is an error (ModuleTab.status)."""
+        _controller, tab, _editor = self._reached(panel)
+        try:
+            return tuple(tab.status()) if tab is not None else ("", False)
+        except (AttributeError, RuntimeError, TypeError):  # gone meanwhile
+            return "", False
+
+    def _answered(self, panel: str, said: Tuple[str, bool]) -> None:
+        """A command of the menu of ``panel`` done, or put away: the map read again; what the panel refused (a name
+        taken, a duo it cannot make), said in the panel since ``said``, said under the map too, where the user looks."""
+        title = self._panel_title(panel)
+        self.refresh()
+        text, error = self._status_of(panel)
+        if error and text and (text, error) != tuple(said):
+            self._say(title, text)
 
     def rename(self, panel: str) -> None:
         """« Rename… »: the name of the panel ``panel`` typed in the little form of the menu of its chip, under the
@@ -1891,7 +1930,7 @@ class RelationsPage(QWidget):
             action = menu.addAction(str(module.get("title") or target).replace("&", "&&"))
             action.setObjectName("action_relations_field_add_" + target)
             action.setEnabled(controller.tab(target) is not None and self._takes(controller, module, layer, field, kind))
-            action.triggered.connect(lambda _checked=False, to=target: self.add_on_field(layer, field, to))
+            action.triggered.connect(self._in_era(lambda to=target: self.add_on_field(layer, field, to)))
         return menu
 
     def _field_asked(self, key: Tuple[str, str], place: Any) -> None:
