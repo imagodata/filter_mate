@@ -532,3 +532,31 @@ def test_the_histogram_of_a_range_draws_smaller_in_a_lower_tile_down_to_its_leas
     assert control.offer_height(0) == 0 and histogram.height() == controls.RANGE_HISTOGRAM_HEIGHT
     assert control.unseen_height() == 0  # it hides nothing: a tile laid out by itself is as high as it needs
     holder.deleteLater()
+
+
+def test_a_pie_drawn_smaller_keeps_its_legend_whole_when_it_has_more_parts():
+    """Offered its least with three parts, a fourth part made its legend higher than the pie: cut, with no bar."""
+    view = chart("pie", bars=[dict(value=f"v{number}", count=number + 1) for number in range(3)])
+    view.offer_height(-1000)
+    assert view.height() == max(controls.LEAST_PIE, 3 * view.row() + 4)
+    view.set_bars([dict(value=f"v{number}", count=number + 1) for number in range(4)])
+    support._APP.processEvents()
+    assert view.height() == max(controls.LEAST_PIE, 4 * view.row() + 4) and view.taken_height() == view.offered
+    view.deleteLater()
+
+
+def test_the_height_given_back_to_its_row_never_draws_a_chart_under_its_least():
+    view = chart("columns")
+    natural = view.height()
+    view.grow(40)
+    view.offer_height(-1000)
+    view.grow(0)  # its row as high as in the dock again, while it is lent to a lower tile
+    assert view._plot() == controls.LEAST_PLOT
+    assert view.height() == natural + controls.LEAST_PLOT - controls.HISTOGRAM_HEIGHT
+    holder, control = shown_range()
+    control.grow(40)
+    control.offer_height(-1000)
+    control.grow(0)
+    assert control.histogram.height() == controls.RANGE_LEAST_HEIGHT
+    holder.deleteLater()
+    view.deleteLater()

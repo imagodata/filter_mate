@@ -286,6 +286,7 @@ class ChartView(QWidget):
         # The height a tile of the panels window offers beyond what the chart needs (ui/layout/panels_board.py): a
         # histogram, columns, a pie draw larger in it. 0 in the dock and in the columns: nothing changes there.
         self.offered = 0
+        self._asked = 0  # what a tile offered it (offer_height); ``offered`` is that, never under what it draws in
         self.grown = 0  # the height the user gave it in a layout session, wherever it is shown (``grow``)
         # Labels and counts at the size of the text of the dock; the ticks of an axis smaller (tick_font).
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -307,7 +308,8 @@ class ChartView(QWidget):
         """Draw ``extra`` pixels taller than it needs (the tile it is shown in is that much higher), or smaller when
         ``extra`` is less than 0 (a lower tile), down to what still draws well (``LEAST_PLOT``, ``LEAST_PIE``); the
         pixels it takes, less than 0 when it gives some. None for bars: they keep their thickness."""
-        offered = max(int(extra), self._least_offer()) if self.grows() else 0
+        self._asked = int(extra)
+        offered = max(self._asked, self._least_offer()) if self.grows() else 0
         if offered != self.offered:
             self.offered = offered
             self._fit()
@@ -678,6 +680,8 @@ class ChartView(QWidget):
             super().keyPressEvent(event)
 
     def _fit(self) -> None:
+        if self.grows():  # its parts, its font or its own height changed: what it was offered may draw too little
+            self.offered = max(self._asked, self._least_offer())
         if not self.bars and self.read is not None:
             self.setFixedHeight(self.fontMetrics().height() + 4)  # one line says there is nothing to draw
         elif self.mode == CATEGORIES and self.shape == BARS:
@@ -1115,11 +1119,16 @@ class RangeControl(RowControl):
         bars, its handles where they were along it."""
         if self.histogram is None:
             return 0
-        extra = max(int(extra), min(0, RANGE_LEAST_HEIGHT - RANGE_HISTOGRAM_HEIGHT - self._grown))
+        self._asked = int(extra)
+        extra = self._least(self._asked)
         if extra != self._offered:
             self._offered = extra
             self.histogram.setFixedHeight(RANGE_HISTOGRAM_HEIGHT + self._grown + extra)
         return extra
+
+    def _least(self, asked: int) -> int:
+        """What a tile offered the histogram, never under what draws it at ``RANGE_LEAST_HEIGHT``."""
+        return max(asked, min(0, RANGE_LEAST_HEIGHT - RANGE_HISTOGRAM_HEIGHT - self._grown))
 
     def grow(self, extra: int) -> int:
         if self.histogram is None:
@@ -1127,6 +1136,7 @@ class RangeControl(RowControl):
         extra = max(0, int(extra))
         if extra != self._grown:
             self._grown = extra
+            self._offered = self._least(self._asked)  # less height of its own: the least it draws in again
             self.histogram.setFixedHeight(RANGE_HISTOGRAM_HEIGHT + extra + self._offered)
         return extra
 
@@ -1143,6 +1153,7 @@ class RangeControl(RowControl):
         self.histogram.setMinimumWidth(RANGE_HISTOGRAM_MIN_WIDTH)
         self.histogram.setFixedHeight(RANGE_HISTOGRAM_HEIGHT)
         self._offered = 0  # offer_height: the histogram that much taller
+        self._asked = 0  # what a tile offered it; ``_offered`` is that, never under what it draws in
         self._grown = 0  # grow: so much taller again
         self.histogram.set_decimals(decimals(widget))  # 0 for whole numbers: the handles stop on them
         self.histogram.set_histogram([], widget["minimum"], widget["maximum"])  # its bounds first: set_range clamps
@@ -1437,7 +1448,7 @@ class ClassesControl(ValuesControl):
         return self.values.more() * CLASS_ROW
 
     def unseen_height(self) -> int:
-        return self.values.hidden() * CLASS_ROW
+        return self.values.beyond() * CLASS_ROW  # whatever a tile offered it: what it needs is measured without
 
     def _on_values(self, _item=None) -> None:
         rows = range(self.values.count())

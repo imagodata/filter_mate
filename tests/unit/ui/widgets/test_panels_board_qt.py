@@ -632,9 +632,10 @@ def test_with_nothing_set_a_tile_is_as_high_as_what_it_holds_needs(boarded):
         tile, kind = lent.frame, lent.kind
         wide, rows = board._cells[row_id][2:]
         assert (wide, rows) == sizes[row_id] and wide == grid.size_of(kind)[0], row_id
-        assert rows == grid.fitted_rows(kind, tile.edges() + lent.natural, lent.grows, not tile.figure), row_id
+        assert rows == grid.fitted_rows(kind, tile.edges() + lent.natural + lent.unseen(), lent.grows,
+                                        not tile.figure), row_id
         high = grid.rect_of(board.shown_cells[row_id], width, board.shown_columns)[3]
-        assert tile.height() == high and lent.natural == tile.need() - (lent.taken() if lent.grows else 0), row_id
+        assert tile.height() == high and lent.natural == tile.need() - lent.taken(), row_id
         if rows < grid.MOST_FITTED:
             assert tile.room(high) >= lent.natural, row_id  # shown whole: nothing scrolls in it, nothing is cut
         if not lent.grows and not lent.steady:

@@ -227,6 +227,10 @@ class ClassRows(QListWidget):
         """The rows it does not show: it scrolls to them."""
         return max(0, self.count() - MOST_ROWS - self._more)
 
+    def beyond(self) -> int:
+        """The rows beyond ``MOST_ROWS``, those it hides with nothing offered."""
+        return max(0, self.count() - MOST_ROWS)
+
     def more(self) -> int:
         """The rows it shows beyond ``MOST_ROWS``."""
         return min(self._more, max(0, self.count() - MOST_ROWS))

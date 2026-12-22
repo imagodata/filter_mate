@@ -190,7 +190,9 @@ def test_in_a_taller_tile_more_classes_show_those_it_scrolled_to_and_the_dock_is
     assert isinstance(step, rows) and control.unseen_height() == (len(codes) - most) * line
     assert control.more_height() == 0  # the dock gives it nothing more (ui/widgets/panel_room.py)
     assert control.offer_height(2 * line + 5) == 2 * line == control.taken_height()
-    assert step.height() == natural + 2 * line and control.unseen_height() == (len(codes) - most - 2) * line
-    assert control.offer_height(100 * line) == (len(codes) - most) * line and control.unseen_height() == 0
+    # What it hides with nothing offered, whatever it was offered: a page laid out again keeps the height of its tile
+    assert step.height() == natural + 2 * line and control.unseen_height() == (len(codes) - most) * line
+    assert control.offer_height(100 * line) == (len(codes) - most) * line and step.hidden() == 0
+    assert control.unseen_height() == (len(codes) - most) * line
     assert control.offer_height(-40) == 0 and step.height() == natural  # a lower tile: it scrolls, as before
     control.deleteLater()
