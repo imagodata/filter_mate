@@ -2325,9 +2325,14 @@ def edit_checks(scope):
           and not editor.toolbar.isVisible()
           and all(editor.is_editing(key) for key in holder.members),
           (editor.editing, editor.edits_window(), board.active, editor.toolbar.isVisible()))
-    margins = [head.margin for head in board._heads.values() if head.margin is not None and head.margin.isVisible()]
-    check("edited, the buttons of the margin in the heads greyed as the controls of the tiles, still in view (6f)",
-          bool(margins) and not any(margin.isEnabled() for margin in margins), [margin.isEnabled() for margin in margins])
+    # The panels of this page are alone and below (no « place » top): none holds a margin, as in the dock. Each margin
+    # lent to a head, if any, is greyed and in view; the duos above (``blocks_checks``) show one, and the freeze is
+    # proved there by the unit tests with the real editor
+    held = [head.margin for head in board._heads.values() if head.margin is not None and head.margin.seated()]
+    margins = [margin for margin in held if margin.isVisible()]
+    check("edited, the buttons of any margin in the heads greyed as the controls of the tiles, still in view (6f)",
+          len(margins) == len(held) and not any(margin.isEnabled() for margin in margins),
+          (len(held), [margin.isEnabled() for margin in margins]))
 
     # A real drag of the tile of a list by its grip, two columns aside on its row
     holder.raise_()
@@ -2438,7 +2443,7 @@ def edit_checks(scope):
           not editor.editing and not board.editing and not board._grips
           and not holder.edit_button.isVisible() and holder.more_button.isVisible()
           and not any(button.isVisible() for button in holder.edit_actions.values())
-          and bool(margins) and all(not sip.isdeleted(margin) and margin.seated() and margin.isVisible()
+          and all(not sip.isdeleted(margin) and margin.seated() and margin.isVisible()
                                     and margin.isEnabled() for margin in margins),
           [(margin.seated(), margin.isVisible(), margin.isEnabled()) for margin in margins
            if not sip.isdeleted(margin)])
