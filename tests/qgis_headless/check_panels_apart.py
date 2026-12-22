@@ -220,6 +220,19 @@ def main():
         settle(300)
         dock.grab().save(str(SHOTS / name))
 
+    def whole_in_band(label, band, *fields):
+        """Each field lent to ``band`` drawn whole inside its edges: none cut at the foot (seen 22/12/2026, wyre)."""
+        settle(300)
+        edges = band.contentsRect()
+        # As tall as it can be: the style sheet of the dock caps a distance at the height of a list (``max-height``)
+        boxes = [(field.objectName(), field.mapTo(band, QPoint(0, 0)).y(), field.height(),
+                  min(field.minimumSizeHint().height(), field.maximumHeight())) for field in fields]
+        band.grab().save(str(SHOTS / (label.replace(" ", "_") + ".png")))
+        return check(label, all(field.isVisible() and height >= least and top >= edges.top()
+                                and top + height <= edges.bottom() + 1
+                                for field, (_name, top, height, least) in zip(fields, boxes)),
+                     (band.height(), edges.top(), edges.bottom(), boxes, band.others.isVisible()))
+
     qgis.utils.iface.mainWindow().resize(1580, 960)
     settle(600)
     bar = {name: getattr(dock, button) for name, button in
@@ -439,6 +452,7 @@ def main():
           (view.band.is_joined(), view.band.isVisible(), view.band.isAncestorOf(relation), relation.isVisible()))
     whole("a panel above FILTERING")
     shot("07_panel_filtering.png")
+    whole_in_band("band lent fields whole", view.band, relation, distance)
     ranged.low.setValue(20)
     ranged.flush()
     settle(800)
@@ -455,6 +469,7 @@ def main():
           until(lambda: [name for name, _figure in cards.outcomes.said()][:2] == ["shops", "trees"], 10),
           cards.outcomes.said())
     shot("07_panel_matching.png")
+    whole_in_band("band lent fields whole with matching", view.band, relation, distance)
     check("the trees taken off the layers to filter: nothing more to count", pick(cards.field, "trees")
           and until(lambda: not view.band.matching.isVisible(), 20), view.band.matching.text())
     press("filter")
