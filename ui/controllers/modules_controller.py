@@ -1200,8 +1200,9 @@ class ModulesController(QObject):
                     row.update(at=old["at"], width=old["width"])  # where its handle is left
                 elif row["kind"] in choosers.CHOOSE_ONE and old.get("key") == row["key"]:
                     # With what its other view keeps beside it (« List · Card »): the form does not hold it
-                    row.update({name: model._copy(old[name]) for name in ("chosen", "name", choosers.OTHER_VIEW)
-                                if name in old})
+                    # and its mode, One or Several, clicked on the widget
+                    row.update({name: model._copy(old[name]) for name in ("chosen", "name", "mode",
+                                                                          choosers.OTHER_VIEW) if name in old})
                 elif row["kind"] == choosers.PERIOD:
                     row.update({name: old[name] for name in ("low", "high", "preset") if name in old})
             elif old["kind"] != row["kind"] and choosers.same_choice(old, row):

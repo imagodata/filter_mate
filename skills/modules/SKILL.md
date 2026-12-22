@@ -59,9 +59,9 @@ a question), or to adjust what the card made; Create is undone like a turn.
      label_expression the label shown; a histogram keeps numeric class boundaries with labels from another field;
    - a range on the key numeric field (two bounds over a histogram of that field);
    - values on a field with few values (50 at most).
-   - pick: one thing chosen in a list, with a search (a district, then a place). key defaults to the unique key of
-     the layer, or to the values of the field when they are few. Two picks of the same options.card, the widest
-     first, are one cascade: a district chosen, the list under it keeps the places of it;
+   - pick: one thing chosen in a list, with a search (a district, then a place); options.mode multiple_selection
+     ticks several. key defaults to the layer's unique key, or to the field's values when few. Two picks of one
+     options.card, widest first, are a cascade: the list under a district keeps its places;
    - period: two dates on a field of dates, with shortcuts (30 days, 12 months);
    - record: the card of the feature chosen. field is its title; options.fields the fields it shows,
      options.subtitle a field or an expression, options.related {layer, fields, field, among} what it tells of a

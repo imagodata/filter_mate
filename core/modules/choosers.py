@@ -11,7 +11,7 @@ from typing import Any, Callable, Dict, List, NamedTuple, Optional
 
 from . import periods
 from .errors import WidgetError
-from .map_choice import condition_map_choice
+from .map_choice import MAX_KEYS, condition_map_choice
 
 PICK, PERIOD, RECORD, RESULTS = "pick", "period", "record", "results"
 CHOOSE_ONE = (PICK, RECORD, RESULTS)
@@ -85,23 +85,87 @@ def _made(entry: Dict[str, Any], clean: Callable, problem: str, **stored: Any) -
 # --- pick: a list to choose from -------------------------------------------------------------------
 
 
-def make_pick(entry: Dict[str, Any], key: str = "", chosen: Any = (), name: str = "", **_args: Any) -> Dict[str, Any]:
+# « One · Several » (lot 5, docs/superpowers/specs/2026-12-22-widget-choisir-une-plusieurs-design.md): the words of the
+# mode of a spatial filter and of the segments of EXPLORING. A list of before chooses one and has no ``mode``.
+SINGLE, MULTIPLE = "single_selection", "multiple_selection"
+# Several are written in the project under ``several``, ``chosen`` left empty: a version that reads one at most sees a
+# list where nothing is chosen, and filters nothing by it, where it would have filtered by the first alone, unseen.
+SEVERAL = "several"
+MOST_SEVERAL = MAX_KEYS  # as many as a choice on the map: an IN list written in the filter and in the project
+
+
+def make_pick(entry: Dict[str, Any], key: str = "", chosen: Any = (), name: str = "", mode: str = "",
+              **_args: Any) -> Dict[str, Any]:
     return _made(entry, clean_pick, "A list to choose from needs a field, and the key of its layer.",
-                 key=key or entry.get("field"), chosen=list(chosen or ()), name=name)
+                 key=key or entry.get("field"), chosen=list(chosen or ()), name=name, mode=mode)
+
+
+def mode_of(row: Dict[str, Any]) -> str:
+    return MULTIPLE if row.get("mode") == MULTIPLE else SINGLE
+
+
+def _several(stored: Dict[str, Any]) -> Dict[str, Any]:
+    """What a list of several chose, as the project holds it (``several``) or as a panel does (``chosen``); the name
+    of the first."""
+    given = stored.get(SEVERAL) if isinstance(stored.get(SEVERAL), list) else stored.get("chosen")
+    chosen = _distinct(given) if isinstance(given, (list, tuple)) else []
+    # A name with a choice, none without, as ``_choice``: read back, the row is the one written
+    return dict(mode=MULTIPLE, chosen=chosen, **({"name": str(stored.get("name") or "")[:MAX_NAME]} if chosen else {}))
+
+
+def _distinct(values: Any) -> List[Any]:
+    """Each value a field holds once, in the order given; yes and no among them (``_plain``). More than
+    ``MOST_SEVERAL`` are none: cut, the list would filter other features than those the user saw ticked
+    (``map_choice.clean_map_choice``), and none keeps all of them, as the list says."""
+    found = list(dict.fromkeys(value for value in values if _plain(value)))
+    return found if len(found) <= MOST_SEVERAL else []
 
 
 def clean_pick(stored: Dict[str, Any], entry: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     key = _text(stored.get("key"), MAX_FIELD)
-    return dict(entry, key=key, **_choice(stored)) if key and entry.get("field") else None
+    if not key or not entry.get("field"):
+        return None
+    return dict(entry, key=key, **(_several(stored) if mode_of(stored) == MULTIPLE else _choice(stored)))
+
+
+def stored_pick(row: Dict[str, Any]) -> Dict[str, Any]:
+    """``row`` as the project holds it (``SEVERAL``); ``clean_pick`` reads it back as it was."""
+    if row.get("kind") != PICK or mode_of(row) != MULTIPLE:
+        return row
+    return dict(row, chosen=[], **{SEVERAL: list(row.get("chosen") or [])})
+
+
+def with_mode(row: Dict[str, Any], mode: str) -> Dict[str, Any]:
+    """``row`` choosing one or several: what was chosen stays, the first alone when it goes to one."""
+    if mode_of(row) == mode:
+        return row
+    if mode == MULTIPLE:
+        return dict(row, mode=MULTIPLE)
+    out = {field: value for field, value in row.items() if field != "mode"}
+    out["chosen"] = list(row.get("chosen") or [])[:1]
+    if not out["chosen"]:
+        out.pop("name", None)
+    return out
+
+
+def choose_several(row: Dict[str, Any], keys: Any, name: str = "") -> Dict[str, Any]:
+    """``row`` with these ticked, in this order; ``name`` is that of the first."""
+    out = {field: value for field, value in row.items() if field != "name"}
+    out["chosen"] = _distinct(keys or ())
+    return dict(out, name=str(name or "")[:MAX_NAME]) if out["chosen"] else out
 
 
 def condition_one(row: Dict[str, Any], quote_field: Quote, quote_value: Quote) -> str:
-    """The feature (or the value) chosen; "" for none."""
+    """The feature (or the value) chosen, or those; "" for none."""
     return condition_map_choice(dict(row, field=row["key"]), quote_field, quote_value)
 
 
 def summary_pick(row: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
-    return dict(field=row["field"], key=row["key"], chosen=_told(row, share_values))
+    told = dict(field=row["field"], key=row["key"], chosen=_told(row, share_values))
+    if row.get("kind") == PICK and mode_of(row) == MULTIPLE:
+        told.update(mode=MULTIPLE, chosen=(list(row["chosen"]) if share_values else len(row["chosen"]))
+                    if row.get("chosen") else None)
+    return told
 
 
 def _told(row: Dict[str, Any], share_values: bool) -> Any:

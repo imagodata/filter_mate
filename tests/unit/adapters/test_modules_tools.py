@@ -593,6 +593,13 @@ def test_a_spatial_filter_takes_its_choice_and_its_other_settings_in_its_options
     assert modules_tools.widget_options("spatial", {}) == {}
 
 
+def test_a_list_to_pick_from_chooses_one_or_several():
+    """« One · Several » (lot 5): an expression is a spatial filter's, not a list's."""
+    assert modules_tools.widget_options("pick", {"mode": "multiple_selection"}) == {"mode": "multiple_selection"}
+    with pytest.raises(ToolFailure, match="mode is one of single_selection, multiple_selection"):
+        modules_tools.widget_options("pick", {"mode": "custom_selection"})
+
+
 def test_similar_objects_take_a_likeness_in_percent_and_a_distance_of_the_mockup():
     assert modules_tools.widget_options("objects_alike", {"likeness": 80, "near": 25}) == {"likeness": 80, "near": 25}
     for wrong in (0, 50, 95, True, "80"):
@@ -604,7 +611,7 @@ def test_similar_objects_take_a_likeness_in_percent_and_a_distance_of_the_mockup
 
 
 @pytest.mark.parametrize("kind, options, said", [
-    ("pick", {"fields": ["a"]}, "pick takes these options: key, card; not fields"),
+    ("pick", {"fields": ["a"]}, "pick takes these options: key, mode, card; not fields"),
     ("chart", {"chosen": ["a"]}, "chart takes these options: card; not chosen"),
     ("period", {"project": 1, "modules": []}, "period takes these options: card; not modules, project"),
     ("record", {"related": {"fields": ["a"]}}, "layer is the linked layer"),

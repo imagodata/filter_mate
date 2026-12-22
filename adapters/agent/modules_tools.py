@@ -8,6 +8,7 @@ from ...core.modules import duos, icon_choice, icons, kinds, model, profile, rol
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
 from ...core.modules.ready_duos import ABOVE, DUO, FORMS, SINGLE, explained, there
+from ...core.modules import choosers
 from ...core.modules.spatial import MAX_EXPRESSION, MODES, SETTING_KEYS, fits as setting_fits
 from ..modules import rows, runner, store, twins_store
 
@@ -76,9 +77,10 @@ NO_OFFER = ("No dashboard to offer now: the panels of the project show what coul
             "what they want to see, then build that with create_module and create_widget.")
 
 
+PICK_MODES = (choosers.SINGLE, choosers.MULTIPLE)
 # What create_widget takes in ``options``, beside the arguments of its schema (core/modules/choosers.py, widget_types).
 WIDGET_OPTIONS = {
-    "pick": ("key",), "record": ("key", "fields", "subtitle", "related"),
+    "pick": ("key", "mode"), "record": ("key", "fields", "subtitle", "related"),
     "results": ("key", "fields", "related", "sort", "descending", "lines"),
     "stat": ("among", "per", "look"), "values": ("look",),
     # Its choice and the settings create_widget has no argument for (core/modules/spatial.py: SETTING_KEYS)
@@ -115,8 +117,9 @@ def widget_options(kind, given):
     for name in ("key", "subtitle", "sort", "look", "card", "expression"):
         if name in given and not isinstance(given[name], str):
             raise ToolFailure(f"{name} is a text.")
-    if "mode" in given and given["mode"] not in MODES:
-        raise ToolFailure(f"mode is one of {', '.join(MODES)}.")
+    modes = PICK_MODES if kind == "pick" else MODES  # a list chooses one or several; an expression is a spatial filter's
+    if "mode" in given and given["mode"] not in modes:
+        raise ToolFailure(f"mode is one of {', '.join(modes)}.")
     if "settings" in given and (not isinstance(given["settings"], dict) or set(given["settings"]) - set(SETTING_KEYS)):
         raise ToolFailure(f"settings takes {', '.join(SETTING_KEYS)}.")
     if kind == "spatial" and len(given.get("expression") or "") > MAX_EXPRESSION:

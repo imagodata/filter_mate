@@ -97,6 +97,124 @@ def test_a_layer_not_read_leaves_only_the_choice_to_give_up():
     assert control.widget["chosen"] == []
 
 
+# --- one or several (lot 5) ------------------------------------------------------------------------
+
+
+def ticked(control):
+    return [control.ticks.item(index).text() for index in range(control.ticks.count())
+            if control.ticks.item(index).checkState() == QtCore.Qt.CheckState.Checked]
+
+
+def tick(control, text, on=True):
+    item = next(control.ticks.item(index) for index in range(control.ticks.count())
+                if control.ticks.item(index).text() == text)
+    item.setCheckState(QtCore.Qt.CheckState.Checked if on else QtCore.Qt.CheckState.Unchecked)
+
+
+def test_a_list_of_before_chooses_one_with_one_pressed():
+    control = build("pick", key="id")
+    control.set_options(PLACES)
+    assert control.modes.current() == "single_selection" and not control.modes.isHidden()
+    assert control.several.isHidden() and not control.list.isHidden() and not control.next.isHidden()
+
+
+def test_one_becomes_several_with_its_choice_ticked_and_asks_no_other_filter():
+    control = build("pick", key="id", chosen=[3], name="Gare")
+    control.set_options(PLACES)
+    control.modes.button("multiple_selection").click()
+    assert control.widget["mode"] == "multiple_selection" and control.widget["chosen"] == [3]
+    assert control.told[-1]["chosen"] == [3] and control.told[-1]["mode"] == "multiple_selection"
+    assert control.list.isHidden() and control.next.isHidden() and not control.several.isHidden()
+    assert ticked(control) == ["Gare"] and control.several.names() == ["Gare"]
+
+
+def test_several_are_ticked_and_said_the_first_with_its_name():
+    control = build("pick", key="id", mode="multiple_selection")
+    control.set_options(PLACES)
+    assert control.several.names() == ["All (3)"] and ticked(control) == []
+    tick(control, "Port")
+    tick(control, "Café")
+    assert control.widget["chosen"] == [9, 7]
+    assert control.widget["chosen"][0] == 9 and control.widget["name"] == "Port"  # the first ticked stays first
+    assert control.flush() and control.told[-1]["chosen"] == [9, 7]
+    assert control.several.names() == ["Port", "Café"]
+    tick(control, "Port", False)
+    assert control.widget["chosen"] == [7] and control.widget["name"] == "Café"
+
+
+def test_all_unticks_them_which_keeps_all_of_them():
+    """Nothing ticked keeps all of them, as « All (N) » of a list of one: « None » would say the same, and is not
+    shown."""
+    control = build("pick", key="id", mode="multiple_selection", chosen=[7, 9], name="Café")
+    control.set_options(PLACES)
+    assert control.several.popup.buttons[1].isHidden()
+    control.several.all_wanted.emit(True)
+    assert control.widget["chosen"] == [] and ticked(control) == [] and control.several.names() == ["All (3)"]
+
+
+def test_a_search_comes_with_many_and_the_keyboard_goes_to_it():
+    control = build("pick", key="id", mode="multiple_selection")
+    control.set_options(PLACES)
+    assert control.search.isHidden() and control.several._focus is control.ticks
+    control.set_options([(index, f"Place {index:03}") for index in range(10)])
+    assert not control.search.isHidden() and control.several._focus is control.search
+    control.search.setText("place 001")
+    assert [control.ticks.item(index).isHidden() for index in range(3)] == [True, False, True]
+
+
+def test_more_ticked_than_a_list_holds_are_not_taken(monkeypatch):
+    monkeypatch.setattr(_module("ui.widgets.pick_control"), "MOST_SEVERAL", 2)
+    control = build("pick", key="id", mode="multiple_selection", chosen=[7, 3], name="Café")
+    control.set_options(PLACES)
+    tick(control, "Port")
+    assert control.widget["chosen"] == [7, 3] and ticked(control) == ["Café", "Gare"]
+
+
+def test_boxes_ticked_and_not_sent_stay_when_another_row_changes():
+    control = build("pick", key="id", mode="multiple_selection")
+    control.set_options(PLACES)
+    tick(control, "Gare")
+    control.take_row(dict(control.applied, title="Places"))  # another row of the panel saved meanwhile
+    assert control.widget["chosen"] == [3] and ticked(control) == ["Gare"] and control.flush()
+    assert control.told[-1]["chosen"] == [3]
+
+
+def test_several_become_one_with_the_first_and_its_name():
+    control = build("pick", key="id", mode="multiple_selection", chosen=[9, 7], name="Port")
+    control.set_options(PLACES)
+    control.modes.button("single_selection").click()
+    assert control.widget["chosen"] == [9] and control.widget["name"] == "Port" and "mode" not in control.widget
+    assert control.list.currentText() == "Port" and control.several.isHidden()
+
+
+def test_a_choice_left_out_by_another_one_stays_ticked():
+    control = build("pick", key="id", mode="multiple_selection", chosen=[12, 3], name="Musée")
+    control.set_options(PLACES)
+    assert ticked(control) == ["Musée", "Gare"] and control.several.names() == ["Musée", "Gare"]
+
+
+def test_undo_gives_several_back_without_building_the_list_again():
+    control = build("pick", key="id", chosen=[3], name="Gare")
+    control.set_options(PLACES)
+    control.take_row(dict(control.widget, mode="multiple_selection", chosen=[3, 9]))
+    assert control.modes.current() == "multiple_selection" and ticked(control) == ["Gare", "Port"]
+    control.take_row(dict(control.widget, chosen=[3], mode="single_selection"))
+    assert control.modes.current() == "single_selection" and control.list.currentText() == "Gare"
+
+
+def test_a_list_in_a_card_of_lists_shows_its_name_and_the_modes_of_several_alone():
+    control = build("pick", key="id")
+    control.set_name("District")
+    assert control.modes.isHidden() and not control.name.isHidden()
+    several = build("pick", key="id", mode="multiple_selection", chosen=[3])
+    several.set_name("District")
+    assert not several.modes.isHidden()  # to bring it back to one
+    several.modes.button("single_selection").click()
+    assert several.modes.isHidden()
+    control.set_name("")
+    assert not control.modes.isHidden()
+
+
 # --- a few values side by side ---------------------------------------------------------------------
 
 
