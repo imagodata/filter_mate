@@ -184,6 +184,13 @@ def guessed_between(layers: Sequence[Any], project: Any = None,
     return found
 
 
+def next_retry(clock: Callable[[], float] = time.monotonic) -> Optional[float]:
+    """Seconds until the guesses that failed are read again (``guessed_between``); None when none waits. The map of
+    the relations reads itself again then: nothing else would tell it."""
+    pending = [until for _found, until in _GUESSED.values() if until is not None]
+    return max(0.0, min(pending) - clock()) if pending else None
+
+
 def still_holds(link: Link, project: Any = None) -> bool:
     """Whether ``link`` holds on the values its two layers have now, read again: what ``guessed_between`` keeps may
     be older than an edit. Its two layers as the map reads them (``_readable``), each value of the field of the parent

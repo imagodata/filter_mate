@@ -512,6 +512,68 @@ branches se croisent : fusionner `private/main` avant chaque PR.
   un panneau.
 - **Où.** `ui/layout/relations_view.py`, `core/modules/relations_map.py`.
 
+**Plan détaillé du 6g (écrit le 22/12 au soir, après lecture du code de la #146).** Deux PR.
+
+*6g-1 — la carte sur signal, par différence* (rien de visible, sauf une carte à jour plus tôt et qui ne clignote
+plus).
+
+- Aujourd'hui `RelationsPage` relit tout (`read_project`) toutes les 1,5 s (`POLL_MS`) tant qu'elle se montre, et
+  `RelationsMap.show_map` détruit et refait toutes ses lignes, cartes, bandes et clés dès que la carte change. Un
+  glisser (`QDrag.exec`, une boucle d'événements à lui) verrait sa source détruite sous lui.
+- Le minuteur part. La carte se relit, une fois, 150 ms après le dernier de ces signaux (`READ_AFTER_MS`) :
+  - `ModulesController.changed` (nouveau signal, émis à la fin de `_sync`, par où passent tout enregistrement, un
+    projet relu, Annuler et Abandonner d'une session) : les panneaux, leurs widgets, leurs titres et leurs duos ;
+  - `QgsProject.layersAdded` / `layersRemoved`, `relationManager().changed` : les couches et les liens ;
+  - de chaque couche vecteur : `nameChanged` (son nom), `subsetStringChanged` et `dataChanged` (ses chiffres,
+    « 12 sur 48 »), `attributeAdded` / `attributeDeleted` (ses champs, le « + ») ;
+  - et comme avant : à son affichage, après chacune de ses commandes (Déplacer, Retirer, un « + »…), après
+    Annuler, Rétablir, Abandonner du bandeau.
+  Cachée, la carte ne lit rien : un signal la marque « à relire », son affichage la relit.
+- `show_map` ne refait que ce qui a changé : une ligne de widget est gardée si son widget (`Node`) et le nom de sa
+  couche n'ont pas changé ; une carte de couche si sa `Card` et ses « + » n'ont pas changé (son chiffre se récrit) ;
+  le nom et le « ⋯ » d'un panneau si son titre et son côté n'ont pas changé ; une clé de lien si son lien, son état
+  (deviné, ajouté d'ici) et les noms qu'elle dit n'ont pas changé. Le reste est refait, puis tout est replacé. Le
+  clavier et la mise en valeur restent où ils étaient.
+- Une carte qui ne peut pas se dessiner le dit une fois et ne se relit plus jusqu'à son prochain affichage (comme le
+  minuteur arrêté d'avant).
+- Tests : un signal de chaque source relit la carte une fois (150 ms, plusieurs signaux = une lecture) ; cachée, rien
+  n'est lu, et l'affichage relit ; un panneau changé garde les lignes, cartes et clés des autres ; une carte cassée
+  ne relit plus. Banc : `check_panels_window` (LTR) ; ses contrôles de Relations attendaient le tour du minuteur.
+
+**Précisions faites en codant le 6g-1.**
+
+- Suivis : les panneaux (`PanelsWindow.follow_panels`, appelé à la fin de chaque `ModulesController._sync`, relu 150 ms
+  après) ; les couches ajoutées ou retirées et les relations du projet (150 ms) ; le nom et la source de chaque couche,
+  raster et nuage compris (150 ms) ; pour une couche vecteur dessinée sur la carte seulement, son filtre, ses entités
+  (`dataChanged` ne vient que d'un filtre ou d'un `reload` : aussi `featureAdded`, `featureDeleted`,
+  `afterCommitChanges`, `afterRollBack`) et ses champs (`attributeAdded`, `attributeDeleted`, `updatedFields`), relus
+  une fois 500 ms après le dernier (un filtre de plusieurs couches, un collage de mille entités). Les liens devinés qui
+  ont échoué sont relus à leur échéance (`ready_duos.next_retry`), aucun signal ne le dit.
+- Non suivi (la relecture périodique le rattrapait) : une table changée hors de QGIS (une autre session PostgreSQL) ;
+  le cache de 30 s des comptes PostgreSQL n'est relu qu'au signal suivant. Le chiffre se met à jour au prochain
+  affichage de l'onglet.
+- Gardés au redessin : une ligne si son widget, le nom de sa couche et l'état « éditable » de la carte n'ont pas
+  changé ; une carte si ses champs et ses « + » n'ont pas changé ; un nom de panneau, une clé de lien de même. L'ordre
+  de Tab est refait dans l'ordre du dessin. Une erreur au milieu du dessin vide la carte (aucun widget orphelin), qui
+  se redessine entière à la lecture suivante.
+- Revue du 22/12 : tous ses constats importants corrigés (entités éditées, ordre de Tab, dessin interrompu, raster
+  renommé, liens devinés en échec, « + » qui changent, `editable`). Le banc `check_relations_guess` relit lui-même la
+  carte là où aucun signal ne dit la modification (`changeAttributeValues` du fournisseur).
+- Banc LTR : `check_relations_guess` 33/33 ; `check_panels_window` 315/316, l'échec (« edited, the buttons of any
+  margin in the heads greyed… (4, []) ») est le même sur `private/main` 2b9864987.
+
+*6g-2 — le glisser* (palier B).
+
+- Un widget glissé de sa ligne vers la bande d'un autre panneau : « Déplacer vers ▸ » ce panneau
+  (`RelationsPage.move`, mêmes règles : un panneau de la fenêtre vers un autre de la fenêtre, une étape de la
+  session de la page ; un panneau du dock hors session). Un champ glissé de sa ligne sur une carte vers la bande d'un
+  panneau : le « + » vers ce panneau (`add_on_field`). Une bande qui ne le prend pas (`destinations`, `_takes`) ne
+  s'allume pas et refuse le lâcher ; celle qui le prend s'allume sous le pointeur. Échap ou un lâcher ailleurs : rien.
+- `QDrag` avec un type MIME propre à la carte (`application/x-filtermate-relations`), qu'aucune autre fenêtre ne
+  prend ; le glisser commence après `startDragDistance`, un clic reste un clic, un double clic reste « Modifier ».
+- Pendant le glisser, la carte ne se relit pas : un signal la marque « à relire », relue au lâcher.
+- Choix de produit non tranchés par le plan : posés à Simon avant de coder la 6g-2.
+
 ## Hors de ce lot
 
 - Le palier C de Relations ; la modification des relations du projet.
