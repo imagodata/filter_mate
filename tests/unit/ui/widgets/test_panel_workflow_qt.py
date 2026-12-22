@@ -888,7 +888,8 @@ def test_the_chip_of_a_custom_panel_places_it_and_leads_to_its_session(layout_ed
     placed = ["action_section_delete", "action_section_mates", "action_panel_direct"]
     # First, its role: « Role ▸ » took the place of the one entry that put it above FILTERING (20/12/2026) and of
     # « Move to the top / bottom » (lot 3 of the proposal of 21/12/2026); not while its own session is open
-    above = ["action_panel_roles", "action_panel_placement"]  # and where it opens, drawn
+    # and where it opens, drawn; then its icon, out of its own session too (« Autour », 22/12/2026)
+    above = ["action_panel_roles", "action_panel_placement", "action_panel_icon"]
     assert _chip_menu(dock, "module_m1") == above + ["action_section_edit_layout"] + placed  # no row of tabs too
     ctrl._view = View()
     assert _chip_menu(dock, "module_m1") == above + ["action_section_edit_layout"] + placed
@@ -908,7 +909,7 @@ def test_the_chip_keeps_the_commands_of_its_panel_where_no_bar_can_offer_them(la
     assert editor.begin()  # every panel: the bar has no menu of a panel
     assert editor.panel_menu() is None
     # Its role and where it opens stay on the chip too, as its commands (review of lot 3)
-    assert _chip_menu(dock, "module_m1") == ["action_panel_roles", "action_panel_placement",
+    assert _chip_menu(dock, "module_m1") == ["action_panel_roles", "action_panel_placement", "action_panel_icon",
                                              "action_section_edit_done", "action_section_edit_discard"] + properties
     editor.finish()
     entries[("FilterMate", "ui_layout")] = json.dumps({"version": 99})  # a layout this version cannot write
@@ -916,7 +917,7 @@ def test_the_chip_keeps_the_commands_of_its_panel_where_no_bar_can_offer_them(la
     monkeypatch.setattr(feedback, "show_warning", lambda *args, **more: None)
     assert not editor.begin_panel("module_m1")
     # No copy there: it would be edited in a session that cannot be had.
-    assert _chip_menu(dock, "module_m1") == ["action_panel_roles", "action_panel_placement",
+    assert _chip_menu(dock, "module_m1") == ["action_panel_roles", "action_panel_placement", "action_panel_icon",
                                              "action_section_edit_layout"] + [
         name for name in properties if name != "action_section_duplicate"]
 
@@ -1093,3 +1094,20 @@ def test_a_double_click_on_the_tab_of_a_panel_opens_its_rename_out_of_a_session(
     field.setText("Mes zones")
     ctrl._menus[-1].findChild(QtWidgets.QPushButton, "pushButton_module_confirm").click()
     assert ctrl.modules()[0]["title"] == "Mes zones"
+
+
+def test_the_icon_of_a_panel_changes_from_its_chip_out_of_a_session(layout_editor):
+    """« Icon ▸ » in the menu of a panel (its chip, its tab, its title), out of its session: the grid of its bar."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    section_panels = importlib.import_module(PKG + ".ui.layout.section_panels")
+    holder = types.SimpleNamespace(_dock=dock, groups=lambda: [], _present=lambda: (), _home={},
+                                   can_detach=lambda _key: False, detach=None, detach_all=None, group=None,
+                                   attach=None, attach_all=None,
+                                   _panel_command_possible=section_panels.SectionPanels._panel_command_possible)
+    menu = section_panels.SectionPanels.build_menu(holder, "module_m1", dock)
+    pictures = next(action.menu() for action in menu.actions() if action.objectName() == "action_panel_icon")
+    assert pictures.title() == "Icon"
+    grid = pictures.findChild(QtWidgets.QListWidget, "listWidget_module_icons")
+    assert grid.currentData() == ctrl.modules()[0]["icon"]
+    grid.chosen.emit("layers.png")
+    assert ctrl.modules()[0]["icon"] == "layers.png" and not editor.editing

@@ -3222,7 +3222,12 @@ class SectionPanels:
             # among others (lot 3 of the proposal of 21/12/2026)
             role_entry = modules.fill_roles(menu, key[len("module_"):])
             placed = modules.fill_placement(menu, key[len("module_"):])
-            if role_entry is not None or placed is not None:
+            # Then its icon, out of its own session too (« Autour », 22/12/2026): the grid of the bar of its session
+            pictures = modules.fill_icon(menu, key[len("module_"):],
+                                         root=parent if isinstance(parent, QMenu) else None)
+            if pictures is not None:
+                pictures.menuAction().setObjectName("action_panel_icon")
+            if role_entry is not None or placed is not None or pictures is not None:
                 menu.addSeparator()
         if editor is not None and (key in editor.hosts or key == "exploring"):
             if editor.is_editing(key):
