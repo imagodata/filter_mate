@@ -683,3 +683,37 @@ def test_guesses_drawn_at_random_never_change_what_the_panels_follow():
             continue  # a map the links of the project crowd by themselves (three between two layers)
         for width in (0, 1400):
             drawn_cleanly(found, "random", width, 120)
+
+
+def _plan():
+    drawn = build(panels(), {"m1": "m2"}, NAMES, links_of)
+    return drawn, place(drawn, 1100)
+
+
+def test_a_card_gets_lines_more_its_fold_and_the_layers_under_it_go_down():
+    drawn, plan = _plan()
+    more = place(drawn, 1100, more=lambda layer: 3 if layer == "D" else 0)
+    x, y, wide, tall = plan.cards["D"]
+    assert more.cards["D"] == (x, y, wide, tall + 3 * relations_map.FIELD)
+    assert more.cards["P"][1] == plan.cards["P"][1] + 3 * relations_map.FIELD
+    assert more.fields == plan.fields or all(more.fields[key][1] >= plan.fields[key][1] for key in plan.fields)
+
+
+def test_what_stands_under_a_point_a_band_a_layer_or_nothing():
+    drawn, plan = _plan()
+    x, y, wide, tall = plan.bands["m2"]
+    assert relations_map.at(plan, x + 5, y + tall - 2) == ("band", "m2")
+    card = plan.cards["P"]
+    assert relations_map.at(plan, card[0] + 3, card[1] + 3) == ("card", "P")
+    assert relations_map.at(plan, 2, 2) == ("", "")
+    assert relations_map.at(plan, x + wide + 1, y + 1) != ("band", "m2")
+
+
+def test_a_widget_dropped_in_a_band_takes_the_place_its_middle_is_under():
+    drawn, plan = _plan()
+    first = plan.nodes["m2", "m2.w1"]
+    second = plan.nodes["m2", "m2.w2"]
+    assert relations_map.insertion(plan, drawn, "m2", first[1]) == 0
+    assert relations_map.insertion(plan, drawn, "m2", first[1] + first[3] // 2 + 1) == 1
+    assert relations_map.insertion(plan, drawn, "m2", second[1] + second[3]) == 2
+    assert relations_map.insertion(plan, drawn, "gone", 0) == 0

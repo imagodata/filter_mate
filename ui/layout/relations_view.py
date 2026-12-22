@@ -24,13 +24,17 @@ import logging
 import time
 from typing import Any, Callable, Dict, FrozenSet, List, Optional, Set, Tuple
 
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtGui import QColor, QGuiApplication, QPainter, QPainterPath, QPen, QTextOption
-from qgis.PyQt.QtWidgets import (QFrame, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QMenu, QPushButton, QScrollArea,
-                                 QSizePolicy, QToolButton, QVBoxLayout, QWidget)
+from qgis.PyQt.QtCore import (QByteArray, QCoreApplication, QEvent, QMimeData, QPoint, QPointF, QRectF, QSize, Qt,
+                              QTimer, pyqtSignal)
+from qgis.PyQt.QtGui import QColor, QDrag, QGuiApplication, QPainter, QPainterPath, QPen, QTextOption
+from qgis.PyQt.QtWidgets import (QApplication, QFrame, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QMenu,
+                                 QPushButton, QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 from ...core.modules import relations_map
 from ...core.modules.relations_map import BOTTOM, CARD_HEAD, FIELD, HEAD, LABEL, LEAST_WIDTH, PAD, Map, Node, Plan
+
+Dragged = Tuple[str, str, str]  # (WIDGET, its panel, its id) or (FIELD_DRAGGED, its layer, its name)
+Target = Tuple[str, str, int]  # ("panel", the panel, the place among its widgets) or ("new", "", 0)
 
 logger = logging.getLogger("FilterMate.Layout")
 
@@ -40,6 +44,11 @@ PILL_MOST = LABEL  # the label of a link is no wider: a long key is cut, its too
 READ_AFTER_MS = 150  # the map read again once, this long after the last change of what it draws (``changed``)
 # Of each vector layer of the project: what changes its name, its fields (the « + »), its features (« 12 of 48 »)
 LAYER_SIGNALS = ("nameChanged", "subsetStringChanged", "dataChanged", "attributeAdded", "attributeDeleted")
+# What is dragged on the map (lot 6, Relations, palier B): "widget\n<panel>\n<row>" or "field\n<layer>\n<field>". No
+# other window takes it.
+DRAGGED = "application/x-filtermate-relations"
+WIDGET, FIELD_DRAGGED = "widget", "field"
+NOT_A_FIELD = ("blob", "binary", "bytea", "geometry")  # types of field no widget reads: not among the other fields
 # The kinds of widgets, as the editor of a panel names them (ui/dialogs/module_editor.py, context « Modules »)
 KIND_WORDS = {"range": "Numeric range", "values": "Values", "pick": "Choice in a list", "period": "Period",
               "record": "Feature card", "results": "Results", "spatial": "Spatial filter", "stat": "Statistic",
@@ -110,7 +119,7 @@ def read_project(dock: Any) -> Optional[Tuple[Map, Dict[str, str], Dict[str, str
     modules = []
     for module in controller.modules():
         rows = []
-        for row in module.get("rows") or ():
+        for row in _in_shown_order(controller, module):
             row = dict(found_again(row))
             for part in ("per", "related"):
                 if isinstance(row.get(part), dict):
@@ -139,6 +148,20 @@ def read_project(dock: Any) -> Optional[Tuple[Map, Dict[str, str], Dict[str, str
     figures = figures_of(criteria, [layers[card.layer] for card in drawn.cards if card.layer in vectors])
     # The names of the layers drawn only: another layer of the project renamed draws nothing again
     return drawn, {card.layer: card.name for card in drawn.cards}, figures
+
+
+def _in_shown_order(controller: Any, module: Dict[str, Any]) -> List[Any]:
+    """The rows of ``module`` in the order its panel shows them (a session, a widget dragged on the map, may have
+    moved them: ``ModulesController._shown_order``), those it does not show after them, as they are stored."""
+    rows = list(module.get("rows") or ())
+    shown = getattr(controller, "_shown_order", None)
+    try:
+        order = list(shown(module.get("id"))) if callable(shown) else []
+    except (AttributeError, KeyError, RuntimeError, TypeError, ValueError):
+        order = []
+    rank = {name: index for index, name in enumerate(order)}
+    return [row for _index, row in sorted(enumerate(rows), key=lambda item: (
+        rank.get(item[1].get("id") if isinstance(item[1], dict) else None, len(rank)), item[0]))]
 
 
 def figures_of(criteria: Any, layers: List[Any]) -> Dict[str, str]:
@@ -234,6 +257,7 @@ class _Row(QPushButton):
 
     edit_asked = pyqtSignal()
     menu_asked = pyqtSignal(object)  # where, on the screen
+    drag_asked = pyqtSignal()  # pressed and moved further than a click: dragged to a panel (``RelationsMap.drag``)
 
     def __init__(self, node: Node, layer: str, parent: QWidget, editable: bool = False) -> None:
         super().__init__(parent)
@@ -259,8 +283,11 @@ class _Row(QPushButton):
         self.setAccessibleName(said)
         self.more: Optional[QToolButton] = None
         self._pointed = False
+        self._pressed_at: Optional[QPoint] = None
         if not editable:
             return
+        self.setToolTip(said + "\n" + _tr("Drag it to another panel, or to a free place of the map to make a panel "
+                                          "of its own."))
         self.more = QToolButton(self)
         self.more.setObjectName("toolButton_relations_widget_more")
         self.more.setText("⋯")
@@ -283,6 +310,19 @@ class _Row(QPushButton):
     def _say_more(self, *_args: Any) -> None:
         if self.more is not None:
             self.more.setVisible(self._pointed or self.isChecked() or self.hasFocus())
+
+    def mousePressEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        self._pressed_at = event.pos() if event.button() == Qt.MouseButton.LeftButton else None
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        if (self.more is not None and self._pressed_at is not None and event.buttons() & Qt.MouseButton.LeftButton
+                and (event.pos() - self._pressed_at).manhattanLength() >= QApplication.startDragDistance()):
+            self._pressed_at = None
+            self.setDown(False)  # no click once it is dropped
+            self.drag_asked.emit()
+            return
+        super().mouseMoveEvent(event)
 
     def mouseDoubleClickEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         # Not pressed again: the widget clicked first stays the one in view
@@ -311,15 +351,46 @@ class _Row(QPushButton):
         self._say_more()
 
 
+class _FieldLine(QFrame):
+    """The line of a field under a layer. ``draggable``: pressed and moved further than a click, it asks to be dragged
+    to a panel (``RelationsMap.drag``)."""
+
+    def __init__(self, parent: QWidget, dragged: Optional[Callable[[], None]] = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("frame_relations_field")
+        self.setFixedHeight(FIELD)
+        self._dragged = dragged
+        self._pressed_at: Optional[QPoint] = None
+        if dragged is not None:
+            self.setCursor(Qt.CursorShape.OpenHandCursor)
+
+    def mousePressEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        self._pressed_at = event.pos() if event.button() == Qt.MouseButton.LeftButton else None
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        if (self._dragged is not None and self._pressed_at is not None and event.buttons() & Qt.MouseButton.LeftButton
+                and (event.pos() - self._pressed_at).manhattanLength() >= QApplication.startDragDistance()):
+            self._pressed_at = None
+            self._dragged()
+            return
+        super().mouseMoveEvent(event)
+
+
 class _Card(QFrame):
     """A layer: its name over its features, then the fields read. A field that takes a widget (``addable``) has a
-    « + » at its right, that asks for one."""
+    « + » at its right, that asks for one, and is dragged to a panel. Its other fields (``others``: the fields that take
+    a widget and that no widget reads) are under a fold, « 12 other fields », each one with its « + » and dragged as
+    well, once it is unfolded."""
 
     NAME_MOST = 130  # a field keeps its name whole up to this width; what reads it has the rest
     add_asked = pyqtSignal(str, object)  # the « + » of a field: its name, where on the screen
+    drag_asked = pyqtSignal(str, object)  # a field dragged: its name, its line
+    fold_asked = pyqtSignal()  # its other fields shown or hidden
 
     def __init__(self, card: Any, figure: str, parent: QWidget,
-                 addable: Optional[Callable[[str], bool]] = None) -> None:
+                 addable: Optional[Callable[[str], bool]] = None, others: Tuple[str, ...] = (),
+                 unfolded: bool = False) -> None:
         super().__init__(parent)
         self.layer = card.layer
         self.setObjectName("frame_relations_layer_" + _name(card.layer))
@@ -341,44 +412,78 @@ class _Card(QFrame):
         self.fields: Dict[str, _Cut] = {}
         self.said: Dict[str, _Cut] = {}
         self.adds: Dict[str, QToolButton] = {}
+        self.lines: Dict[str, _FieldLine] = {}  # the line of each field shown, drawn or other
         for field in card.fields:
-            line = QFrame(self)
-            line.setObjectName("frame_relations_field")
-            line.setFixedHeight(FIELD)
-            row = QHBoxLayout(line)
-            row.setContentsMargins(10, 0, 10, 0)
-            row.setSpacing(8)
-            name = _Cut(field.name, "label_relations_field", line)
-            name.setToolTip(field.name)
-            name.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
-            name.setMinimumWidth(min(name.sizeHint().width(), self.NAME_MOST))
             words = [_tr("key")] if field.key else []
             words += [kind_word(kind) for kind in field.kinds]
-            said = _Cut(", ".join(dict.fromkeys(words)), "label_relations_field_said", line)
-            said.setToolTip(said.text())
-            said.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-            said.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            row.addWidget(name)
-            row.addWidget(said, 1)
             # Not on the key of a link: a list of its ids, read from the whole table, says nothing
-            if addable is not None and not field.key and addable(field.name):
-                plus = QToolButton(line)
-                plus.setObjectName("toolButton_relations_field_add")
-                plus.setText("+")
-                plus.setAutoRaise(True)
-                plus.setCursor(Qt.CursorShape.PointingHandCursor)
-                plus.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-                tip = _tr("Add a widget on {field}").format(field=field.name)
-                plus.setToolTip(tip)
-                plus.setAccessibleName(tip)
-                plus.clicked.connect(lambda _checked=False, named=field.name, plus=plus: self.add_asked.emit(
-                    named, plus.mapToGlobal(QPoint(0, plus.height()))))
-                row.addWidget(plus)
-                self.adds[field.name] = plus
-            column.addWidget(line)
-            self.fields[field.name] = name
-            self.said[field.name] = said
+            self._line(column, field.name, ", ".join(dict.fromkeys(words)),
+                       addable is not None and not field.key and addable(field.name))
+        self.fold: Optional[QToolButton] = None
+        self.others = tuple(others)
+        self.unfolded = bool(others) and unfolded
+        if others:
+            self.fold = QToolButton(self)
+            self.fold.setObjectName("toolButton_relations_layer_fold")
+            self.fold.setAutoRaise(True)
+            self.fold.setCheckable(True)
+            self.fold.setChecked(self.unfolded)
+            self.fold.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+            self.fold.setArrowType(Qt.ArrowType.DownArrow if self.unfolded else Qt.ArrowType.RightArrow)
+            self.fold.setText((_tr("1 other field") if len(others) == 1 else _tr("{count} other fields").format(
+                count=len(others))))
+            self.fold.setFixedHeight(FIELD)
+            self.fold.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            self.fold.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.fold.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+            self.fold.setToolTip(_tr("The fields of {layer} no widget reads: drag one to a panel, or click its « + »")
+                                 .format(layer=card.name))
+            self.fold.clicked.connect(lambda _checked=False: self.fold_asked.emit())
+            column.addWidget(self.fold)
+            if self.unfolded:
+                for name in others:
+                    self._line(column, name, "", True)
         column.addStretch(1)
+
+    def _line(self, column: QVBoxLayout, field: str, words: str, addable: bool) -> None:
+        line = _FieldLine(self, (lambda named=field: self.drag_asked.emit(named, self.lines[named]))
+                          if addable else None)
+        row = QHBoxLayout(line)
+        row.setContentsMargins(10, 0, 10, 0)
+        row.setSpacing(8)
+        name = _Cut(field, "label_relations_field", line)
+        name.setToolTip(field + ("\n" + _tr("Drag it to a panel to add a widget on it, or to a free place of the map "
+                                            "to make a panel of its own.") if addable else ""))
+        name.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
+        name.setMinimumWidth(min(name.sizeHint().width(), self.NAME_MOST))
+        said = _Cut(words, "label_relations_field_said", line)
+        said.setToolTip(said.text())
+        said.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        said.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        row.addWidget(name)
+        row.addWidget(said, 1)
+        if addable:
+            plus = QToolButton(line)
+            plus.setObjectName("toolButton_relations_field_add")
+            plus.setText("+")
+            plus.setAutoRaise(True)
+            plus.setCursor(Qt.CursorShape.PointingHandCursor)
+            plus.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+            tip = _tr("Add a widget on {field}").format(field=field)
+            plus.setToolTip(tip)
+            plus.setAccessibleName(tip)
+            plus.clicked.connect(lambda _checked=False, named=field, plus=plus: self.add_asked.emit(
+                named, plus.mapToGlobal(QPoint(0, plus.height()))))
+            row.addWidget(plus)
+            self.adds[field] = plus
+        column.addWidget(line)
+        self.lines[field] = line
+        self.fields[field] = name
+        self.said[field] = said
+
+    def extra_lines(self) -> int:
+        """The lines it has under the fields read (``relations_map.place``): its fold, and its other fields unfolded."""
+        return (1 + (len(self.others) if self.unfolded else 0)) if self.others else 0
 
 
 class RelationsMap(QWidget):
@@ -391,6 +496,8 @@ class RelationsMap(QWidget):
     menu_asked = pyqtSignal(object, object)  # the "⋯" of a widget, a right click on it: (its panel, its id), where
     panel_menu_asked = pyqtSignal(object, object)  # the "⋯" of a panel, a right click on its name: its id, where
     field_add_asked = pyqtSignal(object, object)  # the « + » of a field: (its layer, its name), where
+    dropped = pyqtSignal(object, object)  # something dragged dropped where it is taken: (``Dragged``, ``Target``)
+    drag_ended = pyqtSignal()  # a drag from the map is over, dropped or not
 
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
@@ -399,6 +506,14 @@ class RelationsMap(QWidget):
         self.editable = False  # its widgets have a menu and are edited from here: ``RelationsPage.edit_with``
         # (layer, field) -> whether the field takes a widget, its « + »: ``RelationsPage.edit_with``
         self.addable: Optional[Callable[[str, str], bool]] = None
+        # (layer, its card) -> its fields that take a widget and that no widget reads, under its fold; None: no fold
+        self.others: Optional[Callable[[str, Any], Tuple[str, ...]]] = None
+        # (what is dragged, where it would go) -> whether it is taken there: ``RelationsPage.can_drop``
+        self.can_drop: Optional[Callable[[Dragged, Target], bool]] = None
+        self.dragging = False  # a drag from the map is under way: it is not drawn again meanwhile (``RelationsPage``)
+        self._drop: Optional[Tuple[Target, bool]] = None  # where what is dragged would go, and whether it is taken
+        self._unfolded: Set[str] = set()  # the layers whose other fields are shown
+        self._drop_kind = ""  # WIDGET or FIELD_DRAGGED, while something is dragged over the map
         self.drawn: Map = relations_map.build([], {}, {}, lambda layers: [])
         self.plan: Plan = relations_map.place(self.drawn, LEAST_WIDTH)
         self.names: Dict[str, str] = {}
@@ -420,14 +535,15 @@ class RelationsMap(QWidget):
         # What each of them was made for (``show_map`` keeps those it would make the same)
         self._band_made: Dict[str, Tuple[str, str]] = {}
         self._node_made: Dict[Tuple[str, str], Tuple[Node, str]] = {}
-        self._card_made: Dict[str, Tuple[Any, Tuple[str, ...]]] = {}
+        self._card_made: Dict[str, Tuple[Any, ...]] = {}
         self._pill_made: List[Tuple[Tuple[Any, ...], int]] = []  # of each of ``pills``: (``_pill_key``, its width)
 
     # --- what it shows -------------------------------------------------------------------
 
     def show_map(self, drawn: Map, names: Dict[str, str], figures: Dict[str, str]) -> None:
         """Draw ``drawn``; the widget clicked stays the one in view when it is still there."""
-        if drawn == self.drawn and names == self.names and frozenset(self.added) == self._kept:
+        if drawn == self.drawn and names == self.names and frozenset(self.added) == self._kept and all(
+                self._card_made.get(card.layer) == self._card_of(card) for card in drawn.cards):
             if figures != self._figures:  # the features only: the map stays, with the keyboard where it is
                 self._figures = dict(figures)
                 for layer, card in self.cards.items():
@@ -468,25 +584,20 @@ class RelationsMap(QWidget):
                 button.clicked.connect(lambda _checked=False, key=key: self.click(key))
                 button.edit_asked.connect(lambda key=key: self.edit_asked.emit(key))
                 button.menu_asked.connect(lambda place, key=key: self.menu_asked.emit(key, place))
+                button.drag_asked.connect(lambda key=key: self.drag((WIDGET, *key), self.node_buttons.get(key)))
                 button.show()
                 buttons[key] = button
+        card_made = {}
         for card in drawn.cards:
-            addable = self.addable
-            adds = tuple(field.name for field in card.fields
-                         if addable is not None and not field.key and addable(card.layer, field.name))
+            made = card_made[card.layer] = self._card_of(card)
             frame = self.cards.pop(card.layer, None)
-            if frame is not None and self._card_made.get(card.layer) == (card, adds):
+            if frame is not None and self._card_made.get(card.layer) == made:
                 frame.figure.setText(figures.get(card.layer, ""))
                 cards[card.layer] = frame
                 continue
             if frame is not None:
-                self._drop(frame)
-            frame = _Card(card, figures.get(card.layer, ""), self, None if addable is None else (
-                lambda field, kept=adds: field in kept))
-            frame.add_asked.connect(
-                lambda field, place, layer=card.layer: self.field_add_asked.emit((layer, field), place))
-            frame.show()
-            cards[card.layer] = frame
+                self._dropped(frame)
+            cards[card.layer] = self._card(card, figures.get(card.layer, ""), made)
         # Each key with what it was made for and the width it asks
         old_pills = {made: (pill, wide) for pill, (made, wide) in zip(self.pills, self._pill_made)}
         self._labels, pill_made = {}, []
@@ -501,12 +612,12 @@ class RelationsMap(QWidget):
             self._labels[bond.link] = min(wide, PILL_MOST)
         for child in (*self.band_labels.values(), *self.band_more.values(), *self.node_buttons.values(),
                       *self.cards.values(), *(pill for pill, _wide in old_pills.values())):
-            self._drop(child)
+            self._dropped(child)
         self.band_labels, self.band_more, self.node_buttons, self.cards, self.pills = bands, mores, buttons, cards, pills
         self._band_made = {band.panel: (band.title, band.side) for band in drawn.bands()}
         self._node_made = {(node.panel, node.row): (node, names.get(node.layer, node.layer))
                            for band in drawn.bands() for node in band.nodes}
-        self._card_made = {card.layer: (card, tuple(cards[card.layer].adds)) for card in drawn.cards}
+        self._card_made = card_made
         self._pill_made = pill_made
         # Once everything of the map is there: a width that changes places it at once. No narrower than its links
         # ask: the tab scrolls sideways instead.
@@ -529,10 +640,138 @@ class RelationsMap(QWidget):
                 names.get(link.parent, link.parent))
 
     @staticmethod
-    def _drop(child: QWidget) -> None:
+    def _dropped(child: QWidget) -> None:
         child.hide()
         child.setParent(None)
         child.deleteLater()
+
+    def _card_of(self, card: Any) -> Tuple[Any, ...]:
+        """What the card of ``card`` is made of: (it, the fields with a « + », its other fields, unfolded)."""
+        addable = self.addable
+        adds = tuple(field.name for field in card.fields
+                     if addable is not None and not field.key and addable(card.layer, field.name))
+        others = tuple(self.others(card.layer, card)) if self.editable and self.others is not None else ()
+        return card, adds, others, bool(others) and card.layer in self._unfolded
+
+    def _card(self, card: Any, figure: str, made: Tuple[Any, ...]) -> _Card:
+        _card, adds, others, unfolded = made
+        frame = _Card(card, figure, self, None if self.addable is None else (lambda field, kept=adds: field in kept),
+                      others, unfolded)
+        frame.add_asked.connect(lambda field, place, layer=card.layer: self.field_add_asked.emit((layer, field), place))
+        frame.drag_asked.connect(lambda field, line, layer=card.layer: self.drag((FIELD_DRAGGED, layer, field), line))
+        frame.fold_asked.connect(lambda layer=card.layer: self.fold(layer))
+        frame.show()
+        return frame
+
+    def fold(self, layer: str) -> None:
+        """The other fields of ``layer`` shown, or hidden again: its card made again, the map placed again."""
+        old = self.cards.get(layer)
+        card = next((item for item in self.drawn.cards if item.layer == layer), None)
+        if old is None or card is None:
+            return
+        self._unfolded ^= {layer}
+        made = self._card_of(card)
+        keyed = old.fold is not None and old.fold.hasFocus()
+        self._dropped(old)
+        frame = self.cards[layer] = self._card(card, self._figures.get(layer, ""), made)
+        self._card_made[layer] = made
+        self._place()
+        self._say_focus()
+        if keyed and frame.fold is not None:
+            frame.fold.setFocus(Qt.FocusReason.OtherFocusReason)
+
+    def _more(self, layer: str) -> int:
+        frame = self.cards.get(layer)
+        return frame.extra_lines() if frame is not None else 0
+
+    # --- dragged to a panel (lot 6, Relations, palier B) -----------------------------------------------------------
+
+    def drag(self, dragged: Dragged, source: Optional[QWidget]) -> None:
+        """``dragged`` taken from ``source`` (the row of a widget, the line of a field) and dragged on the map: dropped
+        on a panel that takes it, or on a free place of the map, ``dropped`` says it. The map is not drawn again
+        meanwhile: ``source`` stays under the pointer."""
+        if self.dragging or source is None:
+            return
+        data = QMimeData()
+        data.setData(DRAGGED, QByteArray("\n".join(dragged).encode("utf-8")))
+        drag = QDrag(self)
+        drag.setMimeData(data)
+        try:
+            picture = source.grab()
+            drag.setPixmap(picture)
+            drag.setHotSpot(source.mapFromGlobal(source.cursor().pos()) if source.underMouse()
+                            else QPoint(picture.width() // 2, picture.height() // 2))
+        except RuntimeError:  # gone meanwhile
+            return
+        self.dragging = True
+        try:
+            drag.exec(Qt.DropAction.MoveAction)
+        finally:
+            self.dragging = False
+            self._drop = None
+            self.update()
+            self.drag_ended.emit()
+
+    @staticmethod
+    def dragged_of(data: Any) -> Optional[Dragged]:
+        """What ``data`` drags, when it was dragged from a map of the relations; None otherwise."""
+        if data is None or not data.hasFormat(DRAGGED):
+            return None
+        parts = bytes(data.data(DRAGGED)).decode("utf-8", "replace").split("\n")
+        if len(parts) != 3 or parts[0] not in (WIDGET, FIELD_DRAGGED):
+            return None
+        return parts[0], parts[1], parts[2]
+
+    def target_at(self, point: Any) -> Optional[Target]:
+        """Where something dropped at ``point`` goes: a panel, at the place among its widgets its height says; a free
+        place of the map, a new panel; None on a layer."""
+        kind, key = relations_map.at(self.plan, int(point.x()), int(point.y()))
+        if kind == "band":
+            return "panel", key, relations_map.insertion(self.plan, self.drawn, key, int(point.y()))
+        return None if kind == "card" else ("new", "", 0)
+
+    def _over(self, event: Any) -> bool:
+        dragged = self.dragged_of(event.mimeData())
+        if dragged is None:
+            return False
+        point = event.position().toPoint() if hasattr(event, "position") else event.pos()
+        target = self.target_at(point)
+        taken = target is not None and self.can_drop is not None and bool(self.can_drop(dragged, target))
+        self._drop_kind = dragged[0]
+        if self._drop != (target, taken):
+            self._drop = (target, taken) if target is not None else None
+            self.update()
+        return taken
+
+    def dragEnterEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        if self.dragged_of(event.mimeData()) is None:
+            event.ignore()
+            return
+        self._over(event)
+        event.acceptProposedAction()  # its moves come here, even over a place that does not take it
+
+    def dragMoveEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        if self._over(event):
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dragLeaveEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        self._drop = None
+        self.update()
+        super().dragLeaveEvent(event)
+
+    def dropEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        dragged = self.dragged_of(event.mimeData())
+        taken = self._over(event) if dragged is not None else False
+        target = self._drop[0] if self._drop is not None else None
+        self._drop = None
+        self.update()
+        if not taken or dragged is None or target is None:
+            event.ignore()
+            return
+        event.acceptProposedAction()
+        self.dropped.emit(dragged, target)
 
     def _panel_menu_on(self, label: QLabel, panel: str) -> QToolButton:
         """The menu of the panel ``panel`` on its name ``label``: a right click on it, the key of the menu once Tab gave
@@ -634,7 +873,7 @@ class RelationsMap(QWidget):
             self._place()
 
     def _place(self) -> None:
-        self.plan = plan = relations_map.place(self.drawn, self.width(), self._labels.get)
+        self.plan = plan = relations_map.place(self.drawn, self.width(), self._labels.get, self._more)
         self.setMinimumHeight(plan.size[1])
         for panel, (x, y, wide, _tall) in plan.bands.items():
             more = self.band_more.get(panel)
@@ -719,8 +958,43 @@ class RelationsMap(QWidget):
                 path.lineTo(QPointF(tip_x, tip_y))
                 path.lineTo(QPointF(tip_x + back, tip_y + 4))
                 painter.drawPath(path)
+            self._paint_drop(painter, colours)
         finally:
             painter.end()
+
+    def _paint_drop(self, painter: QPainter, colours: Dict[str, str]) -> None:
+        """Where what is dragged goes, when it is taken there: the panel framed in the accent colour, with the line it
+        goes in among its widgets (a widget; a field goes after them); a free place of the map, the map framed with a
+        dashed line (a new panel)."""
+        if self._drop is None or not self._drop[1]:
+            return
+        (kind, panel, index), _taken = self._drop
+        pen = QPen(QColor(colours["fm_accent"]), 2.0)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        if kind == "new":
+            pen.setStyle(Qt.PenStyle.DashLine)
+            painter.setPen(pen)
+            seen = self.visibleRegion().boundingRect()
+            painter.drawRoundedRect(QRectF(seen).adjusted(3, 3, -3, -3), 8, 8)
+            return
+        if panel not in self.plan.bands:
+            return
+        x, y, wide, tall = self.plan.bands[panel]
+        painter.setPen(pen)
+        painter.drawRoundedRect(QRectF(x + 1, y + 1, wide - 2, tall - 2), 8, 8)
+        if self._drop_kind != WIDGET:
+            return
+        band = next((band for band in self.drawn.bands() if band.panel == panel), None)
+        rows = [self.plan.nodes[panel, node.row] for node in band.nodes if (panel, node.row) in self.plan.nodes] \
+            if band is not None else []
+        if index < len(rows):
+            line = rows[index][1] - 3
+        else:
+            line = rows[-1][1] + rows[-1][3] + 3 if rows else y + HEAD
+        pen.setWidthF(3.0)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(pen)
+        painter.drawLine(QPointF(x + PAD + 2, line), QPointF(x + wide - PAD - 2, line))
 
 
 class RelationsPage(QWidget):
@@ -780,6 +1054,7 @@ class RelationsPage(QWidget):
         self._soon.setInterval(READ_AFTER_MS)
         self._soon.timeout.connect(self.refresh)
         self._broken = False  # it could not be drawn: not read again until it shows again
+        self._behind = False  # something changed while a drag was under way: read once it is over
         self._project: Any = None  # whose layers and relations it follows (``watch``)
         self.watched: Optional[Callable[[], Any]] = None  # that project, followed once the map shows
         self._layers: Dict[str, Any] = {}  # layer id -> the layer whose signals it follows
@@ -851,6 +1126,9 @@ class RelationsPage(QWidget):
     def refresh(self) -> None:
         """Read the panels and the layers again, and draw them when they changed."""
         if self.source is None:
+            return
+        if self.map.dragging:  # what is dragged stays under the pointer: read once it is dropped
+            self._behind = True
             return
         self._forgotten()
         try:
@@ -984,6 +1262,12 @@ class RelationsPage(QWidget):
         self.panels = window
         self.map.editable = True
         self.map.addable = lambda layer, field: self._field_layer(layer, field) is not None
+        # Palier B: a widget, a field, dragged to a panel or to a free place of the map; the other fields of a layer
+        self.map.others = self._others_of
+        self.map.can_drop = self.can_drop
+        self.map.dropped.connect(self.drop, Qt.ConnectionType.QueuedConnection)  # once the drag is over
+        self.map.drag_ended.connect(self._drag_over)
+        self.map.setAcceptDrops(True)
         # Undo, Redo and Discard of the session in the banner: the map drawn again at once, not at the next turn of
         # its timer (after the board, connected first, put the widgets back)
         for button in getattr(window, "edit_actions", {}).values():
@@ -1130,7 +1414,7 @@ class RelationsPage(QWidget):
         except ValueError as error:  # a ModuleError, a WidgetError: the widget went meanwhile
             self._refused(key, error)
 
-    def move(self, key: Tuple[str, str], target: str) -> None:
+    def move(self, key: Tuple[str, str], target: str, index: Optional[int] = None) -> None:
         """« Move to ▸ »: the widget ``key`` given to the panel ``target`` (ModulesController.move_row: that panel's from
         now on, under a new id; its tile goes with it). For a widget of the panels window, a step of the session of its
         page, which edits both panels. For one of the dock, out of any session: one that edits either panel ends first,
@@ -1158,7 +1442,8 @@ class RelationsPage(QWidget):
                     controller._widget_host(panel, row), section_key(panel), section_key(target))):
                 editor.finish(say=True)
             rows = next((module["rows"] for module in controller.modules() if module["id"] == target), [])
-            controller.move_row(controller._generation, tab, goal, row, len(rows))
+            controller.move_row(controller._generation, tab, goal, row,
+                                len(rows) if index is None else max(0, min(int(index), len(rows))))
         except ValueError as error:
             self._refused(key, error)
             return
@@ -1314,17 +1599,37 @@ class RelationsPage(QWidget):
         and the panels that take it read it (``proposed_kind``, ``_takes``); None for none: not a vector layer (the band
         of a raster), an expression a widget reads, a layer gone, and a web service, whose values a widget made would
         read from the server (``rows.create_row`` refuses it)."""
+        found = self._vector_layer(layer)
+        try:
+            return found if found is not None and any(item.name() == field for item in found.fields()) else None
+        except (AttributeError, RuntimeError, TypeError):  # a layer deleted meanwhile
+            return None
+
+    def _vector_layer(self, layer: str) -> Any:
+        """The layer ``layer`` of the project, when a widget can read its fields: one with fields, not a web service."""
         controller = getattr(getattr(self.panels, "dock", None), "_fm_modules", None)
         try:
             found = controller._project.mapLayer(layer) if controller is not None else None
-            fields = getattr(found, "fields", None)
-            if not callable(fields) or not any(item.name() == field for item in fields()):
+            if not callable(getattr(found, "fields", None)):
                 return None
             from ...adapters.qgis.source_capability_probe import capability_for_layer
             capability = capability_for_layer(found)
             return None if capability is not None and capability.is_remote_service else found
         except (AttributeError, RuntimeError, TypeError):  # a layer deleted meanwhile
             return None
+
+    def _others_of(self, layer: str, card: Any) -> Tuple[str, ...]:
+        """The fields of ``layer`` that take a widget and that its card does not draw, for its fold: not a blob, a
+        binary field nor a geometry, which no widget reads."""
+        found = self._vector_layer(layer)
+        if found is None:
+            return ()
+        drawn = {field.name for field in card.fields}
+        try:
+            return tuple(field.name() for field in found.fields() if field.name() not in drawn and not any(
+                word in str(field.typeName()).lower() for word in NOT_A_FIELD))
+        except (AttributeError, RuntimeError, TypeError):
+            return ()
 
     def _kind_on(self, layer: str, field: str) -> Optional[str]:
         """The kind of widget the field ``field`` of the layer ``layer`` suits (``rows.proposed_kind``); None for no
@@ -1434,6 +1739,178 @@ class RelationsPage(QWidget):
                 self.map.node_buttons[panel, row["id"]].setFocus(Qt.FocusReason.OtherFocusReason)
         if not inside:
             self._say_in_dock(self._panel_title(panel))
+
+    # --- dragged (lot 6, Relations, palier B) ---------------------------------------------------------------------
+
+    def _drag_over(self) -> None:
+        """A drag from the map ended: what changed meanwhile is read now."""
+        if self._behind:
+            self._behind = False
+            self.refresh()
+
+    def _controller(self) -> Any:
+        return getattr(getattr(self.panels, "dock", None), "_fm_modules", None)
+
+    def _may_make(self) -> bool:
+        """Whether a panel can be made now: the project read and written, room for one more, no filter running."""
+        controller = self._controller()
+        if controller is None or getattr(controller, "_loading", False) or getattr(controller, "_closed", False) \
+                or getattr(controller, "_feedback", None) is not None:
+            return False
+        from ...adapters.modules import store
+        from ...core.modules import model
+        return store.writable() and len(controller.modules()) < model.MAX_MODULES
+
+    def _band_rows(self, panel: str) -> List[str]:
+        """The widgets of ``panel`` on the map, in the order it shows them."""
+        band = next((band for band in self.map.drawn.bands() if band.panel == panel), None)
+        return [node.row for node in band.nodes] if band is not None else []
+
+    def can_drop(self, dragged: Dragged, target: Target) -> bool:
+        """Whether ``dragged`` is taken at ``target``: a widget by another panel that can take it (« Move to ▸ »), by
+        its own panel at another place, by a free place of the map as a panel of its own; a field by a panel that
+        takes a widget on it (its « + »), by a free place of the map as a new panel."""
+        controller = self._controller()
+        if controller is None or self.panels is None:
+            return False
+        kind, first, second = dragged
+        goal, panel, index = target
+        if kind == WIDGET:
+            key = (first, second)
+            if not self._still(key):
+                return False
+            if goal == "new":
+                return self._may_make()
+            if panel == first:
+                rows = self._band_rows(panel)
+                return second in rows and index not in (rows.index(second), rows.index(second) + 1)
+            return any(name == panel and able for name, _title, able in self.destinations(*key))
+        kind_on = self._kind_on(first, second)
+        if kind_on is None:
+            return False
+        if goal == "new":
+            return self._may_make()
+        module = next((item for item in controller.modules() if item["id"] == panel), None)
+        return module is not None and controller.tab(panel) is not None and self._takes(
+            controller, module, first, second, kind_on)
+
+    def drop(self, dragged: Dragged, target: Target) -> None:
+        """``dragged`` dropped at ``target`` (``can_drop`` said yes as it was dropped; asked again, the panels may have
+        changed since)."""
+        if not self.can_drop(dragged, target):
+            self.refresh()
+            return
+        kind, first, second = dragged
+        goal, panel, index = target
+        if kind == WIDGET:
+            if goal == "new":
+                self.to_new_panel((first, second))
+            elif panel == first:
+                self.reorder((first, second), index)
+            else:
+                self.move((first, second), panel, index)
+        elif goal == "new":
+            self.new_panel_on(first, second)
+        else:
+            self.add_on_field(first, second, panel)
+
+    def reorder(self, key: Tuple[str, str], index: int) -> None:
+        """The widget ``key`` dropped in its own panel, at the place ``index`` among its widgets on the map: a step of
+        the session of the page for a panel of the window, of the session of its panel in the dock for another one
+        (Move up and Move down of that session do the same), which the words under the map say."""
+        panel, row = key
+        controller, tab, editor = self._reached(panel)
+        rows = self._band_rows(panel)
+        if tab is None or editor is None or row not in rows:
+            return
+        others = [name for name in rows if name != row]
+        position = index - (1 if index > rows.index(row) else 0)
+        inside = self.in_window(panel, row)
+        try:
+            if inside:
+                if not self._page_session():
+                    return
+            else:
+                host = controller._widget_host(panel, row)
+                self._dock_shown()
+                if not editor.is_editing(host) and not editor.begin_panel(host):
+                    return
+            host = editor.host_of(row)
+            shown = [name for name in editor.positions().get(host, ()) if name != row]
+            if position < len(others) and others[position] in shown:
+                at = shown.index(others[position])
+            elif position >= len(others) and others and others[-1] in shown:
+                at = shown.index(others[-1]) + 1
+            else:
+                at = len(shown)
+            editor.move_row(row, host, at)
+        except ValueError as error:
+            self._refused(key, error)
+            return
+        self.refresh()
+        if not inside:
+            self._say_in_dock(self._title_of(key))
+
+    def to_new_panel(self, key: Tuple[str, str]) -> None:
+        """The widget ``key`` dropped on a free place of the map: a panel of its own, made on the side of its panel,
+        under the name of the widget, then the widget moved there (« Move to ▸ » a new panel). A session of the layout
+        ends first, as by « Done », as « + » does. The panel made is opened in the dock."""
+        panel, row = key
+        controller, tab, _editor = self._reached(panel)
+        if tab is None or not self._still(key):
+            return
+        menu = getattr(controller, "create_menu", None)
+        if menu is not None and not menu._may_create():
+            return
+        from ...core.modules import model
+        from ...core.modules.creation import unique_title
+        module = next((item for item in controller.modules() if item["id"] == panel), None)
+        node = self.map.drawn.node(*key)
+        title = (node.title or kind_word(node.kind)) if node is not None else self._panel_title(panel)
+        try:
+            made = controller.create(unique_title(controller.modules(), title),
+                                     place=(module or {}).get("place") or "bottom", allow_empty=True, by_user=True)
+            source, goal = controller.tab(panel), controller.tab(made)
+            if source is None or goal is None or not controller.can_move_row(source, goal, row):
+                controller.save(model.without_module(controller.modules(), made))  # nothing to show in it
+                self.refresh()
+                return
+            controller.move_row(controller._generation, source, goal, row, 0)
+        except ValueError as error:
+            self._refused(key, error)
+            return
+        self.refresh()
+        self._show_first(made)
+
+    def new_panel_on(self, layer: str, field: str) -> None:
+        """The field ``field`` of ``layer`` dropped on a free place of the map: a new panel above, named after its
+        layer, with the widget its field suits (as its « + » makes it). A session of the layout ends first, as by
+        « Done », as « + » does. The panel made is opened in the dock."""
+        controller = self._controller()
+        kind = self._kind_on(layer, field)
+        found = self._field_layer(layer, field)
+        if controller is None or kind is None or found is None:
+            self.refresh()
+            return
+        menu = getattr(controller, "create_menu", None)
+        if menu is not None and not menu._may_create():
+            return
+        from ...core.modules.creation import unique_title
+        try:
+            made = controller.create(unique_title(controller.modules(), found.name()), place="top",
+                                     widget=dict(kind=kind, layer=layer, field=field), by_user=True)
+        except ValueError as error:  # what the project refused says itself
+            self.refresh()
+            self._say(field, str(error))
+            return
+        self.refresh()
+        self._show_first(made)
+
+    def _show_first(self, panel: str) -> None:
+        """The first widget of the panel ``panel``, made from the map, in view on it."""
+        rows = self._band_rows(panel)
+        if rows:
+            self.map.click((panel, rows[0]))
 
     def changeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().changeEvent(event)

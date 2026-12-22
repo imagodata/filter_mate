@@ -982,3 +982,54 @@ def test_the_widget_a_field_suits_is_the_one_the_form_proposes(real_qt):  # noqa
                                                   Field("label")])
     assert [rows.proposed_kind(layer, name) for name in ("depth", "opened", "label", "gone")] == [
         "range", "period", "values", "values"]
+
+
+def _pull(widget, by=40):
+    """The left button pressed in ``widget``, then the pointer moved ``by`` to the right, the button held."""
+    start = QtCore.QPoint(5, widget.height() // 2)
+    for kind, place, button in ((QtCore.QEvent.Type.MouseButtonPress, start, QtCore.Qt.MouseButton.LeftButton),
+                                (QtCore.QEvent.Type.MouseMove, start + QtCore.QPoint(by, 0),
+                                 QtCore.Qt.MouseButton.NoButton)):
+        QtWidgets.QApplication.instance().sendEvent(widget, QtGui.QMouseEvent(
+            kind, QtCore.QPointF(place), QtCore.QPointF(widget.mapToGlobal(place)), button,
+            QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.KeyboardModifier.NoModifier))
+
+
+def test_the_other_fields_of_a_layer_are_under_a_fold_each_one_with_its_plus_and_dragged(editable, pure):
+    drawn = editable.map
+    drawn.others = lambda layer, card: ("kind", "opened") if layer == "P" else ()
+    editable.refresh()  # the same panels and layers: a layer with fields more gets its fold
+    card = drawn.cards["P"]
+    assert card.fold is not None and card.fold.text() == "2 other fields" and "kind" not in card.lines
+    assert drawn.cards["D"].fold is None
+    tall = card.height()
+    card.fold.click()
+    _flush()
+    card = drawn.cards["P"]
+    assert card.unfolded and set(card.adds) >= {"kind", "opened"} and "kind" in card.lines
+    assert drawn.plan.cards["P"][3] == tall + 2 * pure.FIELD
+    asked = []
+    drawn.drag = lambda dragged, source: asked.append((dragged, source))
+    line = card.lines["kind"]
+    _pull(line)
+    _flush()
+    assert asked == [(("field", "P", "kind"), line)]
+    editable.refresh()  # read again: still unfolded
+    assert drawn.cards["P"].unfolded
+    drawn.cards["P"].fold.click()
+    _flush()
+    assert not drawn.cards["P"].unfolded and drawn.plan.cards["P"][3] == tall
+
+
+def test_a_widget_pressed_and_moved_further_than_a_click_is_dragged_a_click_stays_a_click(editable):
+    drawn = editable.map
+    asked = []
+    drawn.drag = lambda dragged, source: asked.append((dragged, source))
+    button = drawn.node_buttons["m1", "m1.w1"]
+    QtTest.QTest.mouseClick(button, QtCore.Qt.MouseButton.LeftButton)
+    assert not asked and drawn.focus().row == "m1.w1"
+    _pull(button, 1)
+    assert not asked  # not further than a click
+    _pull(button)
+    _flush()
+    assert asked == [(("widget", "m1", "m1.w1"), button)] and not button.isDown()

@@ -2227,8 +2227,10 @@ def _relations(page, with_dock=False):
         assert "module_m3" not in page.window.members and "module_m3" in page.editor.hosts
     pure = importlib.import_module(PKG + ".core.modules.relations_map")
 
-    def read():
-        modules = ctrl.modules()
+    view = importlib.import_module(PKG + ".ui.layout.relations_view")
+
+    def read():  # the rows of each panel in the order it shows them, as read_project reads them
+        modules = [dict(module, rows=view._in_shown_order(ctrl, module)) for module in ctrl.modules()]
         names = {row["layer_id"]: row.get("layer_name") or row["layer_id"] for module in modules for row in module["rows"]}
         return pure.build(modules, model.duos(modules), names, lambda layers: []), names, {}
     relations.source = read
@@ -2638,3 +2640,119 @@ def test_the_plus_of_a_field_asks_for_a_panel_when_the_one_in_view_has_no_tab(dr
             popup.close()
             _flush()
     assert not editor.editing and _rows_of(state, "m1") == ["m1.w1", "m1.w2"]
+
+
+# --- Relations, palier B: dragged (lot 6, 6g-2) ----------------------------------------------------------------------
+
+
+def test_a_widget_dropped_on_another_panel_of_the_map_moves_there_at_the_place_it_is_dropped(paged, monkeypatch):
+    editor, board, window, state = paged.editor, paged.board, paged.window, paged.state
+    monkeypatch.setattr(type(editor), "_numeric", staticmethod(lambda row: None))
+    relations = _relations(paged)
+    assert relations.map.acceptDrops()
+    assert relations.can_drop(("widget", "m1", "m1.w1"), ("panel", "m2", 0))
+    assert not relations.can_drop(("widget", "m1", "m1.w2"), ("panel", "m2", 0))  # Second filters its field already
+    assert not relations.can_drop(("widget", "m1", "gone"), ("panel", "m2", 0))
+    relations.drop(("widget", "m1", "m1.w1"), ("panel", "m2", 0))
+    _flush()
+    assert _rows_of(state, "m1") == ["m1.w2"] and _rows_of(state, "m2") == ["m2.w3", "m2.w1", "m2.w2"]
+    assert editor.edits_window() and board.editing and window.tab() == "relations"
+    assert len(editor.history.undo_stack) == 1
+    assert [node.row for node in relations.map.drawn.bands()[1].nodes][0] == "m2.w3"  # first, where it was dropped
+    window.edit_actions["undo"].click()
+    _flush()
+    assert _rows_of(state, "m1") == ["m1.w1", "m1.w2"] and _rows_of(state, "m2") == ["m2.w1", "m2.w2"]
+    editor.finish()
+
+
+def test_a_widget_dropped_in_its_own_panel_takes_its_new_place_a_step_of_the_session(paged, monkeypatch):
+    editor, window = paged.editor, paged.window
+    monkeypatch.setattr(type(editor), "_numeric", staticmethod(lambda row: None))
+    relations = _relations(paged)
+
+    def order():
+        return relations._band_rows("m2")
+    assert order() == ["m2.w1", "m2.w2"]
+    assert not relations.can_drop(("widget", "m2", "m2.w1"), ("panel", "m2", 0))  # where it is: nothing to do
+    assert not relations.can_drop(("widget", "m2", "m2.w1"), ("panel", "m2", 1))
+    assert relations.can_drop(("widget", "m2", "m2.w1"), ("panel", "m2", 2))
+    relations.drop(("widget", "m2", "m2.w1"), ("panel", "m2", 2))
+    _flush()
+    assert order() == ["m2.w2", "m2.w1"] and editor.edits_window() and len(editor.history.undo_stack) == 1
+    relations.drop(("widget", "m2", "m2.w1"), ("panel", "m2", 0))
+    _flush()
+    assert order() == ["m2.w1", "m2.w2"] and len(editor.history.undo_stack) == 2
+    window.edit_actions["undo"].click()
+    _flush()
+    assert order() == ["m2.w2", "m2.w1"]
+    editor.finish()
+
+
+def test_a_widget_dropped_on_a_free_place_of_the_map_makes_a_panel_of_its_own(paged, monkeypatch):
+    editor, ctrl, state = paged.editor, paged.ctrl, paged.state
+    monkeypatch.setattr(type(editor), "_numeric", staticmethod(lambda row: None))
+    relations = _relations(paged)
+    before = [module["id"] for module in ctrl.modules()]
+    side = next(module["place"] for module in ctrl.modules() if module["id"] == "m1")
+    assert relations.can_drop(("widget", "m1", "m1.w1"), ("new", "", 0))
+    state.writable = False
+    assert not relations.can_drop(("widget", "m1", "m1.w1"), ("new", "", 0))
+    state.writable = True
+    title = relations._title_of(("m1", "m1.w1"))
+    relations.drop(("widget", "m1", "m1.w1"), ("new", "", 0))
+    _flush()
+    made = [module for module in ctrl.modules() if module["id"] not in before]
+    assert len(made) == 1 and made[0]["title"] == title and made[0]["place"] == side  # on the side of its panel
+    assert len(made[0]["rows"]) == 1 and _rows_of(state, "m1") == ["m1.w2"]
+    assert relations.map.focus() is not None and relations.map.focus().panel == made[0]["id"]
+
+
+def test_a_field_dropped_on_a_panel_or_on_a_free_place_makes_the_widget_it_suits(drawn):
+    editor, ctrl, state = drawn.editor, drawn.ctrl, drawn.state
+    _labels_in_second(ctrl)
+    relations = _relations(drawn)
+    assert relations.can_drop(("field", "Zones", "depth"), ("panel", "m2", 1))
+    assert not relations.can_drop(("field", "Zones", "label"), ("panel", "m2", 0))  # Second filters it already
+    assert not relations.can_drop(("field", "Zones", "gone"), ("panel", "m1", 0))
+    relations.drop(("field", "Zones", "depth"), ("panel", "m2", 1))
+    _flush()
+    made = model.find_row(ctrl.modules(), "m2.w3")[1]
+    assert (made["kind"], made["field"]) == ("range", "depth") and len(editor.history.undo_stack) == 1
+    editor.finish()
+    _flush()
+    before = [module["id"] for module in ctrl.modules()]
+    relations.drop(("field", "Zones", "label"), ("new", "", 0))
+    _flush()
+    new = [module for module in ctrl.modules() if module["id"] not in before]
+    assert len(new) == 1 and new[0]["place"] == "top" and new[0]["title"].startswith("Zones")
+    assert [(row["kind"], row["field"]) for row in new[0]["rows"]] == [("values", "label")]
+
+
+def test_what_is_dragged_is_dropped_on_a_band_at_the_place_its_height_says_and_on_a_free_place_as_new(paged):
+    relations = _relations(paged)
+    plan = relations.map.plan
+    x, y, wide, tall = plan.bands["m2"]
+    first = plan.nodes["m2", "m2.w1"]
+    assert relations.map.target_at(QtCore.QPoint(x + 10, first[1] + 2)) == ("panel", "m2", 0)
+    assert relations.map.target_at(QtCore.QPoint(x + 10, y + tall - 3)) == ("panel", "m2", 2)
+    card = next(iter(plan.cards.values()))
+    assert relations.map.target_at(QtCore.QPoint(card[0] + 4, card[1] + 4)) is None
+    assert relations.map.target_at(QtCore.QPoint(2, 2)) == ("new", "", 0)
+    data = QtCore.QMimeData()
+    data.setData("application/x-filtermate-relations", QtCore.QByteArray(b"widget\nm1\nm1.w1"))
+    assert relations.map.dragged_of(data) == ("widget", "m1", "m1.w1")
+    data.setData("application/x-filtermate-relations", QtCore.QByteArray(b"else\nm1"))
+    assert relations.map.dragged_of(data) is None and relations.map.dragged_of(QtCore.QMimeData()) is None
+
+
+def test_the_map_is_not_drawn_again_while_something_is_dragged_and_is_read_once_it_is_dropped(paged):
+    relations = _relations(paged)
+    read = []
+    source = relations.source
+    relations.source = lambda: read.append(1) or source()
+    relations.map.dragging = True
+    relations.refresh()
+    assert not read and relations._behind
+    relations.map.dragging = False
+    relations.map.drag_ended.emit()
+    assert read == [1] and not relations._behind

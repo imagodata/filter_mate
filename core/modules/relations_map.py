@@ -428,11 +428,14 @@ def least_width(drawn: Map) -> int:
     return max(LEAST_WIDTH, 2 * (EDGE + SIDE + aisle) + column)
 
 
-def place(drawn: Map, width: int, label_wide: Optional[Callable[[Link], Optional[int]]] = None) -> Plan:
+def place(drawn: Map, width: int, label_wide: Optional[Callable[[Link], Optional[int]]] = None,
+          more: Optional[Callable[[str], int]] = None) -> Plan:
     """Where each thing of the map stands, in a map ``width`` wide (``least_width`` at least).
 
     Args:
         label_wide: The width of the label of a link, ``LABEL`` at most; None for the widest.
+        more: The lines a layer has under its fields (its other fields, folded or not), ``FIELD`` tall each; None for
+            none.
     """
     order, hangs, lanes, around = _frame(drawn)
     column, aisle = _room(lanes, around)
@@ -465,7 +468,7 @@ def place(drawn: Map, width: int, label_wide: Optional[Callable[[Link], Optional
     for layer in order:
         over = [lane for link, lane in lanes.items() if at[link.parent] < at[layer] < at[link.child]]
         mine = wide - LANE * (1 + max(over)) if over else wide
-        height = CARD_HEAD + FIELD * len(by_layer[layer].fields)
+        height = CARD_HEAD + FIELD * (len(by_layer[layer].fields) + (max(0, int(more(layer))) if more else 0))
         cards[layer] = (x, y, mine, height)
         for index, field in enumerate(by_layer[layer].fields):
             fields[layer, field.name] = (x, y + CARD_HEAD + FIELD * index, mine, FIELD)
@@ -563,3 +566,26 @@ def place(drawn: Map, width: int, label_wide: Optional[Callable[[Link], Optional
     bonds = [Bond(link, paths[link], labels[link]) for link in dict.fromkeys(drawn.links) if link in paths]
     bonds += [Bond(link, paths[link], labels[link], True) for link in dict.fromkeys(drawn.guessed) if link in paths]
     return Plan((width, max(sides_bottom, cards_bottom)), bands, nodes, cards, fields, wires, bonds)
+
+
+def at(plan: Plan, x: int, y: int) -> Tuple[str, str]:
+    """What stands under the point (``x``, ``y``): ("band", its panel), ("card", its layer), or ("", "") for the room
+    between them, where something dragged makes a new panel."""
+    for kind, rects in (("band", plan.bands), ("card", plan.cards)):
+        for key, (left, top, wide, tall) in rects.items():
+            if left <= x < left + wide and top <= y < top + tall:
+                return kind, key
+    return "", ""
+
+
+def insertion(plan: Plan, drawn: Map, panel: str, y: int) -> int:
+    """Where a widget dropped at the height ``y`` in the band of ``panel`` goes among its widgets: before the first
+    one whose middle is under ``y``; after the last one else."""
+    band = next((band for band in drawn.bands() if band.panel == panel), None)
+    if band is None:
+        return 0
+    for index, node in enumerate(band.nodes):
+        rect = plan.nodes.get((panel, node.row))
+        if rect is not None and y < rect[1] + rect[3] // 2:
+            return index
+    return len(band.nodes)
