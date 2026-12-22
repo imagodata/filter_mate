@@ -37,7 +37,15 @@ logger = logging.getLogger("FilterMate.Layout")
 SHOWS = "#8a8f98"  # the wire of a widget that only shows, as the mockup draws it; one that chooses has the accent
 ROW_FADED, LAYER_FADED, WIRE_FADED = 0.6, 0.45, 0.14  # what a widget clicked has nothing to do with
 PILL_MOST = LABEL  # the label of a link is no wider: a long key is cut, its tooltip says it whole
-POLL_MS = 1500  # while the map shows: the panels, the layers and their features are read again
+READ_AFTER_MS = 150  # the map read again once, this long after the last change of what it draws (``changed``)
+# Its features and fields changed: later, a filter of many layers, a paste of many features, read once at their end
+READ_DATA_AFTER_MS = 500
+# Of each layer of the project: its name (and where it is read from), always
+NAME_SIGNALS = ("nameChanged", "dataSourceChanged")
+# Of each vector layer drawn on the map: its filter, its features (« 12 of 48 », the links guessed) and its fields
+# (the « + », the links guessed), in the edit buffer and out of it
+LAYER_SIGNALS = ("subsetStringChanged", "dataChanged", "featureAdded", "featureDeleted", "afterCommitChanges",
+                 "afterRollBack", "attributeAdded", "attributeDeleted", "updatedFields")
 # The kinds of widgets, as the editor of a panel names them (ui/dialogs/module_editor.py, context « Modules »)
 KIND_WORDS = {"range": "Numeric range", "values": "Values", "pick": "Choice in a list", "period": "Period",
               "record": "Feature card", "results": "Results", "spatial": "Spatial filter", "stat": "Statistic",
@@ -415,17 +423,58 @@ class RelationsMap(QWidget):
         self.node_buttons: Dict[Tuple[str, str], _Row] = {}
         self.cards: Dict[str, _Card] = {}
         self.pills: List[QWidget] = []  # one for each link drawn: ``plan.bonds``; a button for one guessed
+        # What each of them was made for (``show_map`` keeps those it would make the same)
+        self._band_made: Dict[str, Tuple[str, str, bool]] = {}
+        self._node_made: Dict[Tuple[str, str], Tuple[Node, str, bool]] = {}
+        self._card_made: Dict[str, Tuple[Any, Tuple[str, ...]]] = {}
+        self._pill_made: List[Tuple[Tuple[Any, ...], int]] = []  # of each of ``pills``: (``_pill_key``, its width)
 
     # --- what it shows -------------------------------------------------------------------
 
     def show_map(self, drawn: Map, names: Dict[str, str], figures: Dict[str, str]) -> None:
         """Draw ``drawn``; the widget clicked stays the one in view when it is still there."""
-        if drawn == self.drawn and names == self.names and frozenset(self.added) == self._kept:
+        if drawn == self.drawn and names == self.names and frozenset(self.added) == self._kept and all(
+                self._card_made.get(card.layer) == (card, self._adds(card)) for card in drawn.cards):
             if figures != self._figures:  # the features only: the map stays, with the keyboard where it is
                 self._figures = dict(figures)
                 for layer, card in self.cards.items():
                     card.figure.setText(figures.get(layer, ""))
             return
+        try:
+            self._remake(drawn, names, figures)
+        except Exception:
+            self._cleared()  # no row, layer or key left that nothing follows: drawn whole at the next reading
+            raise
+
+    def _cleared(self) -> None:
+        """Nothing drawn: every child of the map gone, the map empty, so that the next reading draws it all."""
+        for child in self.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly):
+            self._drop(child)
+        self.band_labels, self.band_more, self.node_buttons, self.cards, self.pills = {}, {}, {}, {}, []
+        self._band_made, self._node_made, self._card_made, self._pill_made, self._labels = {}, {}, {}, [], {}
+        self.drawn, self._focus = relations_map.build([], {}, {}, lambda layers: []), None
+        self.plan = relations_map.place(self.drawn, LEAST_WIDTH)
+        self.update()
+
+    def _tab_order(self) -> None:
+        """Tab goes through the map in the order it is drawn, as when everything was made again: the names of the
+        panels and their widgets, then the « + » of the fields, then the keys of the links. Kept widgets keep their
+        place in the chain of Qt, and those made again would come last."""
+        chain: List[QWidget] = []
+        for band in self.drawn.bands():
+            chain += [self.band_labels[band.panel]] if band.panel in self.band_labels else []
+            chain += [self.node_buttons[band.panel, node.row] for node in band.nodes
+                      if (band.panel, node.row) in self.node_buttons]
+        for card in self.drawn.cards:
+            frame = self.cards.get(card.layer)
+            chain += [frame.adds[field.name] for field in card.fields if frame is not None and field.name in frame.adds]
+        chain += [pill for pill in self.pills if isinstance(pill, QPushButton)]
+        chain = [widget for widget in chain if widget.focusPolicy() & Qt.FocusPolicy.TabFocus]
+        for before, after in zip(chain, chain[1:]):
+            QWidget.setTabOrder(before, after)
+
+    def _remake(self, drawn: Map, names: Dict[str, str], figures: Dict[str, str]) -> None:
+        """Draw ``drawn``, making again only what changed (``show_map``)."""
         was, now = self.focus(), drawn.node(*self._focus) if self._focus is not None else None
         if was is None or now is None or (was.kind, was.layer) != (now.kind, now.layer):
             self._focus = None  # gone, or another widget under its name: that of another project
@@ -434,47 +483,77 @@ class RelationsMap(QWidget):
         held_band = next((panel for panel, label in self.band_labels.items() if label.hasFocus()), None)
         # A key clicked with the keyboard: the one of the same link has it again, guessed or added
         held_link = next((bond.link for pill, bond in zip(self.pills, self.plan.bonds) if pill.hasFocus()), None)
-        for child in (*self.band_labels.values(), *self.band_more.values(), *self.node_buttons.values(),
-                      *self.cards.values(), *self.pills):
-            child.hide()
-            child.setParent(None)
-            child.deleteLater()
-        self.band_labels, self.band_more, self.node_buttons, self.cards = {}, {}, {}, {}
-        self.pills, self._labels = [], {}
+        # What did not change stays as it is (the keyboard on it, a drag from it): only the rest is made again
+        bands, mores, buttons, cards, pills = {}, {}, {}, {}, []
         for band in drawn.bands():
-            words = _tr("{panel}, bottom") if band.side == BOTTOM else _tr("{panel}, top")
-            label = _Cut(words.format(panel=band.title), "label_relations_band_" + _name(band.panel), self)
-            label.setProperty("fm_relations", "band")
-            label.setToolTip(label.text())
-            label.show()
-            self.band_labels[band.panel] = label
-            if self.editable:
-                self.band_more[band.panel] = self._panel_menu_on(label, band.panel)
+            made = self._band_made.get(band.panel)
+            if made is not None and made == (band.title, band.side, self.editable) and band.panel in self.band_labels:
+                bands[band.panel] = self.band_labels.pop(band.panel)
+                if band.panel in self.band_more:
+                    mores[band.panel] = self.band_more.pop(band.panel)
+            else:
+                words = _tr("{panel}, bottom") if band.side == BOTTOM else _tr("{panel}, top")
+                label = _Cut(words.format(panel=band.title), "label_relations_band_" + _name(band.panel), self)
+                label.setProperty("fm_relations", "band")
+                label.setToolTip(label.text())
+                label.show()
+                bands[band.panel] = label
+                if self.editable:
+                    mores[band.panel] = self._panel_menu_on(label, band.panel)
             for node in band.nodes:
-                button = _Row(node, names.get(node.layer, node.layer), self, self.editable)
                 key = (node.panel, node.row)
+                layer = names.get(node.layer, node.layer)
+                if self._node_made.get(key) == (node, layer, self.editable) and key in self.node_buttons:
+                    buttons[key] = self.node_buttons.pop(key)
+                    continue
+                button = _Row(node, layer, self, self.editable)
                 button.clicked.connect(lambda _checked=False, key=key: self.click(key))
                 button.edit_asked.connect(lambda key=key: self.edit_asked.emit(key))
                 button.menu_asked.connect(lambda place, key=key: self.menu_asked.emit(key, place))
                 button.show()
-                self.node_buttons[node.panel, node.row] = button
+                buttons[key] = button
         for card in drawn.cards:
+            adds = self._adds(card)
             addable = self.addable
+            frame = self.cards.pop(card.layer, None)
+            if frame is not None and self._card_made.get(card.layer) == (card, adds):
+                frame.figure.setText(figures.get(card.layer, ""))
+                cards[card.layer] = frame
+                continue
+            if frame is not None:
+                self._drop(frame)
             frame = _Card(card, figures.get(card.layer, ""), self, None if addable is None else (
-                lambda field, layer=card.layer: addable(layer, field)))
+                lambda field, kept=adds: field in kept))
             frame.add_asked.connect(
                 lambda field, place, layer=card.layer: self.field_add_asked.emit((layer, field), place))
             frame.show()
-            self.cards[card.layer] = frame
+            cards[card.layer] = frame
+        # Each key with what it was made for and the width it asks
+        old_pills = {made: (pill, wide) for pill, (made, wide) in zip(self.pills, self._pill_made)}
+        self._labels, pill_made = {}, []
         for bond in relations_map.place(drawn, self.width()).bonds:
-            pill, wide = self._pill(bond, names)
-            pill.show()
-            self.pills.append(pill)
+            made = self._pill_key(bond, names)
+            pill, wide = old_pills.pop(made, (None, 0))
+            if pill is None:
+                pill, wide = self._pill(bond, names)
+                pill.show()
+            pills.append(pill)
+            pill_made.append((made, wide))
             self._labels[bond.link] = min(wide, PILL_MOST)
+        for child in (*self.band_labels.values(), *self.band_more.values(), *self.node_buttons.values(),
+                      *self.cards.values(), *(pill for pill, _wide in old_pills.values())):
+            self._drop(child)
+        self.band_labels, self.band_more, self.node_buttons, self.cards, self.pills = bands, mores, buttons, cards, pills
+        self._band_made = {band.panel: (band.title, band.side, self.editable) for band in drawn.bands()}
+        self._node_made = {(node.panel, node.row): (node, names.get(node.layer, node.layer), self.editable)
+                           for band in drawn.bands() for node in band.nodes}
+        self._card_made = {card.layer: (card, tuple(cards[card.layer].adds)) for card in drawn.cards}
+        self._pill_made = pill_made
         # Once everything of the map is there: a width that changes places it at once. No narrower than its links
         # ask: the tab scrolls sideways instead.
         self.setMinimumWidth(relations_map.least_width(drawn))
         self._place()
+        self._tab_order()
         self._say_focus()
         if held in self.node_buttons:  # the keyboard stays on the widget it was on
             self.node_buttons[held].setFocus(Qt.FocusReason.OtherFocusReason)
@@ -484,6 +563,24 @@ class RelationsMap(QWidget):
             if held_link is not None and bond.link == held_link and isinstance(pill, QPushButton):
                 pill.setFocus(Qt.FocusReason.OtherFocusReason)
         self.focus_changed.emit()
+
+    def _adds(self, card: Any) -> Tuple[str, ...]:
+        """The fields of ``card`` that have a « + »: those that take a widget, not the key of a link."""
+        addable = self.addable
+        return tuple(field.name for field in card.fields
+                     if addable is not None and not field.key and addable(card.layer, field.name))
+
+    def _pill_key(self, bond: Any, names: Dict[str, str]) -> Tuple[Any, ...]:
+        """What the key of a link shows: the same, it is kept as it is."""
+        link = bond.link
+        return (link, bond.guessed, link in self.added, names.get(link.child, link.child),
+                names.get(link.parent, link.parent))
+
+    @staticmethod
+    def _drop(child: QWidget) -> None:
+        child.hide()
+        child.setParent(None)
+        child.deleteLater()
 
     def _panel_menu_on(self, label: QLabel, panel: str) -> QToolButton:
         """The menu of the panel ``panel`` on its name ``label``: a right click on it, the key of the menu once Tab gave
@@ -725,9 +822,22 @@ class RelationsPage(QWidget):
         self.map.panel_menu_asked.connect(self._panel_popup)
         # Once the click is over: the map drawn again replaces the « + » that was clicked
         self.map.field_add_asked.connect(self._field_asked, Qt.ConnectionType.QueuedConnection)
-        self._poll = QTimer(self)
-        self._poll.setInterval(POLL_MS)
-        self._poll.timeout.connect(self.refresh)
+        # Read again once what it draws changed (``changed``), not at each turn of a timer
+        self._soon = QTimer(self)
+        self._soon.setSingleShot(True)
+        self._soon.setInterval(READ_AFTER_MS)
+        self._soon.timeout.connect(self.refresh)
+        self._later = QTimer(self)  # a change of the features or the fields of a layer drawn: ``data_changed``
+        self._later.setSingleShot(True)
+        self._later.setInterval(READ_DATA_AFTER_MS)
+        self._later.timeout.connect(self.refresh)
+        self._retry = QTimer(self)  # the links guessed that failed are read again: ``ready_duos.next_retry``
+        self._retry.setSingleShot(True)
+        self._retry.timeout.connect(self.refresh)
+        self._broken = False  # it could not be drawn: not read again until it shows again
+        self._project: Any = None  # whose layers and relations it follows (``watch``)
+        self.watched: Optional[Callable[[], Any]] = None  # that project, followed once the map shows
+        self._layers: Dict[str, Any] = {}  # layer id -> the layer whose signals it follows
         self.restyle()
         self._say()
 
@@ -797,6 +907,10 @@ class RelationsPage(QWidget):
         """Read the panels and the layers again, and draw them when they changed."""
         if self.source is None:
             return
+        if self._project is None and self.watched is not None and self.isVisible():
+            project = self.watched()  # the panels of the dock came after the map first showed
+            if project is not None:
+                self.watch(project)
         self._forgotten()
         try:
             found = self.source()
@@ -805,11 +919,97 @@ class RelationsPage(QWidget):
             return
         if found is None:
             return
+        self._soon.stop()
+        self._later.stop()
         try:
             self.map.show_map(*found)
-        except Exception:  # noqa: BLE001 - said once: not at each turn of its timer
+        except Exception:  # noqa: BLE001 - said once: not at each change of what it draws
             logger.exception("The map of the relations was not drawn")
-            self._poll.stop()  # until the tab shows again
+            self._broken = True  # until the tab shows again
+            return
+        self._retry_later()
+
+    def _retry_later(self) -> None:
+        """Read again when the links guessed that failed are to be read again: no signal says it."""
+        from ...adapters.modules import ready_duos
+        due = ready_duos.next_retry()
+        if due is None:
+            self._retry.stop()
+        elif self.isVisible():
+            self._retry.start(int(due * 1000) + 100)
+
+    def changed(self, *_args: Any) -> None:
+        """What it draws changed (the panels, the layers, their names, the relations): read again once,
+        ``READ_AFTER_MS`` after the last change. Hidden it reads nothing: it reads as it shows."""
+        if self.isVisible() and not self._broken:
+            self._soon.start()
+
+    def data_changed(self, layer: str) -> None:
+        """The features, the filter or the fields of ``layer`` changed: read again once, ``READ_DATA_AFTER_MS`` after the
+        last such change, when the map draws it; nothing else for a layer it does not draw."""
+        if layer in self.map.cards and self.isVisible() and not self._broken and not self._soon.isActive():
+            self._later.start()
+
+    def watch(self, project: Any) -> None:
+        """Read again (``changed``) when the layers of ``project`` come or go, its relations change, and a vector layer
+        changes its name, its fields or its features (``LAYER_SIGNALS``). The panels say themselves that they changed
+        (ui/layout/panels_window.py ``follow_panels``)."""
+        if project is self._project:
+            return
+        self._project = project
+        self._layers = {}
+        for name in ("layersAdded", "layersRemoved"):
+            signal = getattr(project, name, None)
+            if signal is not None:
+                signal.connect(self.changed)
+        added = getattr(project, "layersAdded", None)
+        if added is not None:
+            added.connect(self._follow_layers)
+        removed = getattr(project, "layersRemoved", None)
+        if removed is not None:
+            removed.connect(self._forget_layers)
+        manager = project.relationManager() if callable(getattr(project, "relationManager", None)) else None
+        for name in ("changed", "relationsLoaded"):
+            signal = getattr(manager, name, None)
+            if signal is not None:
+                signal.connect(self.changed)
+        layers = getattr(project, "mapLayers", None)
+        if callable(layers):
+            self._follow_layers(list(layers().values()))
+
+    def _follow_layers(self, layers: Any) -> None:
+        """Those of ``layers`` not followed yet: their name read the map again (a raster, a point cloud are drawn too);
+        the ``LAYER_SIGNALS`` of a vector layer read it again when the map draws it. Qt takes the connections away with
+        a layer deleted."""
+        for layer in layers or ():
+            try:
+                key = layer.id()
+                if self._layers.get(key) is layer:
+                    continue
+                for name in NAME_SIGNALS:
+                    signal = getattr(layer, name, None)
+                    if signal is not None:
+                        signal.connect(self.changed)
+                for name in LAYER_SIGNALS:
+                    signal = getattr(layer, name, None)
+                    if signal is not None:
+                        signal.connect(self._layer_data)  # a method of the page: gone with it, unlike a lambda
+            except (AttributeError, RuntimeError, TypeError):  # deleted meanwhile; not a layer
+                continue
+            self._layers[key] = layer
+
+    def _layer_data(self, *_args: Any) -> None:
+        layer = self.sender()
+        try:
+            key = layer.id() if layer is not None else None
+        except (AttributeError, RuntimeError):
+            return
+        if key is not None:
+            self.data_changed(key)
+
+    def _forget_layers(self, keys: Any) -> None:
+        for key in keys or ():
+            self._layers.pop(key, None)
 
     def _say(self, title: str = "", words: str = "") -> None:
         """What the map shows; ``title`` and ``words`` in its place when given, until the next click."""
@@ -1349,11 +1549,15 @@ class RelationsPage(QWidget):
             window.installEventFilter(self)
             self._window = window
         self.restyle()
-        self._poll.start()
-        self.refresh()  # after its timer starts: a map that cannot be drawn stops it
+        project = self.watched() if self.watched is not None else None
+        if project is not None:
+            self.watch(project)
+        self._broken = False  # tried again as it shows
+        self.refresh()
 
     def hideEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
-        self._poll.stop()
+        for timer in (self._soon, self._later, self._retry):
+            timer.stop()
         super().hideEvent(event)
 
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name

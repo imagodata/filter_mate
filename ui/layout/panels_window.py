@@ -667,6 +667,8 @@ class PanelsWindow(QWidget):
         self.pages.addWidget(self.stack)
         self.relations = RelationsPage(self.pages)
         self.relations.source = lambda: read_project(self.dock)
+        # Its layers, their names, fields and features, and its relations: the map read again when they change
+        self.relations.watched = lambda: getattr(getattr(self.dock, "_fm_modules", None), "_project", None)
         self.relations.edit_with(self)  # its widgets: their "⋯" and a double click, the drawer at its right
         self.pages.addWidget(self.relations)
         # The drawer of the settings of a widget, at the right of the page while it is edited (ui/layout/panels_board.py)
@@ -1636,6 +1638,7 @@ class PanelsWindow(QWidget):
         """The panels changed (ModulesController._sync: a duo made or undone, their order): the blocks follow them
         once the change is over, not at the next saying of the bands (none during a pass)."""
         self._follow_timer.start()
+        self.relations.changed()  # its map too, when it shows
 
     def _follow_now(self) -> None:
         if self._blocks and self._blocks_behind():

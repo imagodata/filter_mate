@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The Relations tab of the panels window is no longer read again every 1.5 s. It is read once, a moment after the
+  panels change, a layer comes or goes, is renamed, filtered or edited, gains or loses a field, or the relations of the
+  project change; hidden, it reads nothing until it shows. Only what changed is drawn again: the rows, layers, names
+  and keys that stay the same keep their place, the keyboard and what is pointed.
 - The page of proposed panels is « Add panels », and its button says how many panels it makes (« Add 6 panels »,
   « Add the panel »). Once they are made, « 6 panels added · Undo » stands over the first one for a few seconds: Undo
   takes back the panels, the links it wrote to the project and the options of FILTERING it set, each only as Add left

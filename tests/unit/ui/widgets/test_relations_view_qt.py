@@ -142,19 +142,28 @@ def test_what_is_read_again_keeps_the_widget_clicked_and_draws_only_what_changed
     page.source = lambda: (_drawn(pure), NAMES, dict(FIGURES, P="12"))
     page.refresh()  # the features of a layer only: its figure, on the same map
     assert drawn.cards["P"] is card and card.figure.text() == "12" and drawn.node_buttons["m1", "m1.w1"] is button
+    kept = {key: drawn.node_buttons[key] for key in (("m1", "m1.w1"), ("m1", "m1.w2"), ("m2", "m2.w1"))}
+    band, gone, pills = drawn.band_labels["m1"], drawn.node_buttons["m2", "m2.w2"], list(drawn.pills)
+    other_band = drawn.band_labels["m2"]
     renamed = [dict(id="m1", title="Places", place="top", rows=[_row(1, "values", "D", "name"), _row(2, "stat", "P")]),
                dict(id="m2", title="Sorts", place="bottom", rows=[_row(1, "chart", "P", "type", "m2")])]
     page.source = lambda: (_drawn(pure, renamed), NAMES, dict(FIGURES, P="12"))
-    page.refresh()  # a panel changed: the map is drawn again, the widget clicked still the one in view
-    assert drawn.node_buttons["m1", "m1.w1"] is not button and drawn.band_labels["m2"].text() == "Sorts, bottom"
+    page.refresh()  # a panel changed: only what changed is made again, the widget clicked still the one in view
+    assert all(drawn.node_buttons[key] is button for key, button in kept.items())
+    assert drawn.band_labels["m1"] is band and drawn.band_labels["m2"] is not other_band
+    assert drawn.band_labels["m2"].text() == "Sorts, bottom" and ("m2", "m2.w2") not in drawn.node_buttons
+    assert drawn.cards["D"] and "V" not in drawn.cards and drawn.pills == pills[:1]  # the link to Visits is gone
     assert drawn.focus().row == "m1.w1" and drawn.node_buttons["m1", "m1.w1"].isChecked()
     assert page.title.text() == "W1 chooses in Districts" and drawn.cards["P"].figure.text() == "12"
+    _flush()
+    assert all(child is not gone for child in drawn.findChildren(QtWidgets.QPushButton))  # its row is gone
     if page.isActiveWindow():  # the keyboard stays on the widget it was on (no active window off screen)
         assert drawn.node_buttons["m1", "m1.w1"].hasFocus()
     other = [dict(id="m1", title="Places", place="top", rows=[_row(1, "values", "V", "status")])]
     page.source = lambda: (_drawn(pure, other), NAMES, FIGURES)
     page.refresh()  # another widget under its name, as in another project: nothing clicked any more
     assert drawn.focus() is None and page.title.text() == "What the panels read"
+    assert drawn.node_buttons["m1", "m1.w1"] is not button  # it reads another layer: made again
     drawn.click(("m1", "m1.w1"))
     lone = [dict(id="m2", title="Kinds", place="bottom", rows=[_row(1, "chart", "P", "type", "m2")])]
     page.source = lambda: (_drawn(pure, lone), NAMES, FIGURES)
@@ -163,6 +172,20 @@ def test_what_is_read_again_keeps_the_widget_clicked_and_draws_only_what_changed
     assert page.title.text() == "What the panels read"
     _flush()
     assert len(drawn.findChildren(QtWidgets.QPushButton)) == 1  # those of before are gone
+
+
+def test_a_layer_renamed_makes_again_what_says_its_name_only(page, pure):
+    drawn = page.map
+    rows = {key: drawn.node_buttons[key] for key in drawn.node_buttons}
+    cards, pills = dict(drawn.cards), list(drawn.pills)
+    names = dict(NAMES, V="Calls")
+    page.source = lambda: (_drawn(pure, names=names), names, FIGURES)
+    page.refresh()
+    assert drawn.node_buttons["m2", "m2.w2"] is not rows["m2", "m2.w2"]  # it says « on Calls »
+    assert all(drawn.node_buttons[key] is rows[key] for key in rows if key != ("m2", "m2.w2"))
+    assert drawn.cards["V"] is not cards["V"] and drawn.cards["V"].name.text() == "Calls"
+    assert drawn.cards["D"] is cards["D"] and drawn.pills[0] is pills[0] and drawn.pills[1] is not pills[1]
+    assert "Calls" in drawn.pills[1].toolTip()
 
 
 def test_a_long_name_is_cut_in_its_row_and_in_its_layer_and_said_whole_in_a_tooltip(page, pure):
@@ -333,24 +356,194 @@ def test_a_spatial_filter_is_wired_to_the_layers_it_filters_and_says_them(page, 
     drawn.grab()
 
 
-def test_a_map_that_cannot_be_drawn_is_said_once_and_its_timer_stops(page, monkeypatch, caplog):
+def test_a_map_that_cannot_be_drawn_is_said_once_and_read_again_only_as_it_shows(page, monkeypatch, caplog):
+    tried = []
+
     def broken(*_args):
+        tried.append(1)
         raise KeyError("a layer the plan does not know")
     monkeypatch.setattr(page.map, "show_map", broken)
-    assert page._poll.isActive()
-    page.refresh()  # no error out of the timer, every second and a half
-    assert not page._poll.isActive() and "The map of the relations was not drawn" in caplog.text
+    page.refresh()  # no error out of a slot
+    assert "The map of the relations was not drawn" in caplog.text and tried == [1]
+    page.changed()
+    _wait(page)
+    assert tried == [1] and not page._soon.isActive()  # not said again at each change
     page.hide()
     page.show()
-    assert not page._poll.isActive()  # it fails again as it shows: stopped again
+    assert tried == [1, 1]  # tried again as it shows
 
 
-def test_the_map_is_read_again_only_while_it_shows(page):
-    assert page._poll.isActive()
+def _wait(page, ms=None):
+    QtTest.QTest.qWait(ms if ms is not None else page._soon.interval() + 100)
+
+
+def test_a_change_of_what_it_draws_reads_the_map_again_once_and_only_while_it_shows(page, view, pure):
+    read = []
+    page.source = lambda: read.append(1) or (_drawn(pure), NAMES, FIGURES)
+    assert view.READ_AFTER_MS <= 200
+    for _change in range(3):
+        page.changed()
+    assert not read  # not at once: once the changes are over
+    _wait(page)
+    assert read == [1]
+    _wait(page, 600)
+    assert read == [1]  # no timer reads it again
     page.hide()
-    assert not page._poll.isActive()
+    page.changed()
+    _wait(page)
+    assert read == [1]  # hidden, nothing is read
     page.show()
-    assert page._poll.isActive()
+    assert read == [1, 1]  # it reads as it shows
+
+
+def test_the_layers_their_names_fields_features_and_the_relations_of_the_project_read_the_map_again(
+        page, view, pure, monkeypatch):
+    signal = QtCore.pyqtSignal if hasattr(QtCore, "pyqtSignal") else QtCore.Signal
+
+    class Layer(QtCore.QObject):
+        nameChanged = signal()
+        dataSourceChanged = signal()
+        subsetStringChanged = signal()
+        dataChanged = signal()
+        featureAdded = signal(int)
+        featureDeleted = signal(int)
+        afterCommitChanges = signal()
+        afterRollBack = signal()
+        attributeAdded = signal(int)
+        attributeDeleted = signal(int)
+        updatedFields = signal()
+
+        def __init__(self, key):
+            super().__init__()
+            self.key = key
+
+        def id(self):
+            return self.key
+
+    class Raster(QtCore.QObject):
+        nameChanged = signal()
+
+        def id(self):
+            return "R"
+
+    class Manager(QtCore.QObject):
+        changed = signal()
+        relationsLoaded = signal()
+
+    class Project(QtCore.QObject):
+        layersAdded = signal(list)
+        layersRemoved = signal(list)
+
+        def __init__(self, layers):
+            super().__init__()
+            self.manager, self.layers = Manager(), layers
+
+        def relationManager(self):  # noqa: N802 - QGIS name
+            return self.manager
+
+        def mapLayers(self):  # noqa: N802 - QGIS name
+            return {layer.id(): layer for layer in self.layers}
+
+    drawn_layer, hidden, raster = Layer("P"), Layer("X"), Raster()  # P is drawn, X is not
+    project = Project([drawn_layer, hidden, raster])
+    read = []
+    page.source = lambda: read.append(1) or (_drawn(pure), NAMES, FIGURES)
+    page.watched = lambda: project
+    page.hide()
+    page.show()  # it follows the project once it shows
+    assert read == [1]
+    page.watch(project)  # once only
+
+    def reads(change, wait=None):
+        before = len(read)
+        change()
+        _wait(page, wait if wait is not None else view.READ_DATA_AFTER_MS + 150)
+        return len(read) - before
+    later = Layer("V")
+    assert reads(drawn_layer.nameChanged.emit) == 1
+    assert reads(raster.nameChanged.emit) == 1  # a raster is drawn too: its name
+    assert reads(drawn_layer.subsetStringChanged.emit) == 1
+    assert reads(drawn_layer.dataChanged.emit) == 1
+    assert reads(lambda: drawn_layer.featureAdded.emit(3)) == 1  # edited in its buffer
+    assert reads(lambda: drawn_layer.featureDeleted.emit(3)) == 1
+    assert reads(drawn_layer.afterCommitChanges.emit) == 1
+    assert reads(drawn_layer.afterRollBack.emit) == 1
+    assert reads(lambda: drawn_layer.attributeDeleted.emit(2)) == 1
+    assert reads(drawn_layer.updatedFields.emit) == 1  # out of the buffer: a field the provider gained
+    assert reads(lambda: hidden.featureAdded.emit(1)) == 0  # a layer the map does not draw: nothing read
+    assert reads(lambda: [drawn_layer.featureAdded.emit(n) for n in range(30)]) == 1  # a paste: once
+    assert reads(project.manager.changed.emit) == 1
+    assert reads(lambda: project.layersAdded.emit([later])) == 1
+    assert reads(later.subsetStringChanged.emit) == 1  # a layer added is followed too (V is drawn)
+    assert reads(lambda: project.layersRemoved.emit(["V"])) == 1 and "V" not in page._layers
+    assert reads(lambda: (drawn_layer.nameChanged.emit(), drawn_layer.dataChanged.emit(),
+                          project.manager.changed.emit())) == 1
+
+
+def test_the_links_guessed_that_failed_are_read_again_when_they_are_due(page, view, pure, monkeypatch):
+    ready_duos = importlib.import_module(PKG + ".adapters.modules.ready_duos")
+    due = [0.05]
+    monkeypatch.setattr(ready_duos, "next_retry", lambda clock=None: due[0])
+    read = []
+    page.source = lambda: read.append(1) or (_drawn(pure), NAMES, FIGURES)
+    page.refresh()
+    assert read == [1]
+    due[0] = None
+    _wait(page, 300)
+    assert read == [1, 1]  # read again once, when due; then nothing waits
+    _wait(page, 300)
+    assert read == [1, 1]
+
+
+def test_tab_goes_through_the_map_in_the_order_it_is_drawn_after_a_widget_is_put_in_the_middle(editable, pure):
+    drawn = editable.map
+    panels = [dict(id="m1", title="Places", place="top",
+                   rows=[_row(1, "values", "D", "name"), _row(3, "values", "P", "type"), _row(2, "stat", "P")]),
+              dict(id="m2", title="Kinds", place="bottom",
+                   rows=[_row(1, "chart", "P", "type", "m2"), _row(2, "values", "V", "status", "m2")])]
+    editable.source = lambda: (_drawn(pure, panels), NAMES, FIGURES)
+    editable.refresh()
+    chain, widget = [], drawn.band_labels["m1"]
+    for _step in range(6):
+        chain.append(widget.objectName())
+        widget = widget.nextInFocusChain()
+        while not (widget.focusPolicy() & QtCore.Qt.FocusPolicy.TabFocus) or widget.parent() is not drawn:
+            widget = widget.nextInFocusChain()
+    assert chain == ["label_relations_band_m1", "pushButton_relations_widget_m1_w1", "pushButton_relations_widget_m1_w3",
+                     "pushButton_relations_widget_m1_w2", "label_relations_band_m2", "pushButton_relations_widget_m2_w1"]
+
+
+def test_a_map_that_fails_as_it_is_drawn_leaves_nothing_behind_and_is_drawn_whole_at_the_next_reading(
+        page, view, pure, monkeypatch, caplog):
+    drawn = page.map
+    renamed = [dict(id="m1", title="Lieux", place="top", rows=[_row(1, "values", "D", "name"), _row(2, "stat", "P")])]
+    page.source = lambda: (_drawn(pure, renamed), NAMES, FIGURES)
+    place = view.relations_map.place
+
+    def broken(*args, **kwargs):
+        raise KeyError("a layer the plan does not know")
+    monkeypatch.setattr(view.relations_map, "place", broken)
+    page.refresh()
+    _flush()
+    assert "The map of the relations was not drawn" in caplog.text
+    assert not drawn.node_buttons and not drawn.findChildren(QtWidgets.QPushButton)
+    monkeypatch.setattr(view.relations_map, "place", place)
+    page.hide()
+    page.show()
+    assert set(drawn.node_buttons) == {("m1", "m1.w1"), ("m1", "m1.w2")}
+    drawn.resize(drawn.width() + 40, drawn.height())  # placed again: every row is known
+    _flush()
+
+
+def test_a_field_that_gains_or_loses_its_plus_makes_its_layer_again(page, pure):
+    drawn = page.map
+    takes = {"name"}
+    drawn.addable = lambda layer, field: field in takes
+    page.refresh()
+    assert set(drawn.cards["D"].adds) == {"name"}
+    takes.clear()  # the field left the layer: the same panels, the same map
+    page.refresh()
+    assert not drawn.cards["D"].adds
 
 
 def test_the_legend_names_the_four_lines(view):
