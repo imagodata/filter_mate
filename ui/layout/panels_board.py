@@ -27,11 +27,14 @@
   (« Edit the page » in the "⋯" of the banner; « Done » ends it, Escape too): a tile, the head of a panel or the map dragged moves, its
   right edge, its bottom edge or its corner sized, with the rules of the grid (core/modules/window_grid.py: the one
   held keeps its place, what it covers goes under it); the same with the keys, Alt+arrows and Alt+Shift+arrows. A
-  tile may be set lower than what it holds, which scrolls in it; never a figure lower than its number. Meanwhile
-  the controls under the tiles are not used, the banner offers Undo, Redo and the automatic layout again, each a step
-  of the page (Ctrl+Z, Ctrl+Y). The page set is kept with the window (``grid``), and written with the project; a
-  widget gone to another panel keeps its tile (ModulesController._forget_in_window). Only at twelve columns: a
-  narrower window shows the page, and says it is too narrow to move it.
+  tile may be set lower than what it holds, which scrolls in it; never a figure lower than its number. « Edit » is
+  one layout session of every panel of the window (LayoutEditor.begin_window, decided on 22/12/2026): the page
+  stays, the controls under the tiles are not used, the "⋯" of a tile changes its type, moves it to another panel of
+  the window or removes it; the banner offers Undo, Redo (Ctrl+Z, Ctrl+Y), the automatic layout again and Discard,
+  every change of the page a step of the session with those of the widgets. The page set is kept with the window
+  (``grid``), and written with the project; a widget gone to another panel keeps its tile
+  (ModulesController._forget_in_window). Only at twelve columns: a narrower window shows the page, and says it is too
+  narrow to move it.
 * The banner of the window is its own too (ui/layout/panels_banner.py).
 """
 from __future__ import annotations
@@ -51,7 +54,7 @@ try:
 except ImportError:  # Qt 5: QAction and QShortcut are in QtWidgets
     from qgis.PyQt.QtWidgets import QAction, QShortcut
 
-from ...core.modules import panel_layout, row_shape
+from ...core.modules import row_shape
 from ...core.modules import window_grid as grid
 from ...core.modules.panels_window import FIGURES, GAP, MAP, RAIL, use_grid, zone_of
 from ..widgets.scroll_cues import ScrollCues
@@ -536,11 +539,11 @@ class Board(Banner):
         self.gesture: Optional[_Gesture] = None
         self._marker: Optional[QRubberBand] = None  # where the tile dragged lands
         self._escape = None  # the Escape of the window while a tile is dragged or sized
-        self.page_history = panel_layout.History()
         window.edit_button.clicked.connect(lambda _checked=False: self.set_editing(False))
         window.edit_actions["undo"].clicked.connect(self.page_undo)
         window.edit_actions["redo"].clicked.connect(self.page_redo)
         window.edit_actions["reset"].clicked.connect(self.reset_layout)
+        window.edit_actions["discard"].clicked.connect(self.discard)
 
     # --- what it reaches ---------------------------------------------------------------
 
@@ -611,9 +614,12 @@ class Board(Banner):
         return plan
 
     def _edited(self) -> bool:
-        """A layout session is open on a panel of the window, or on a panel that lends it a row, or on them all."""
+        """A layout session is open on a panel of the window, or on a panel that lends it a row, or on them all; not the
+        session of its page (« Edit the page »), which keeps it."""
         editor = getattr(self.window.dock, "_fm_layout_editor", None)
         if editor is None or not getattr(editor, "editing", False) or getattr(editor, "closed", False):
+            return False
+        if self._session() is not None:
             return False
         host = getattr(editor, "editing_host", None)
         lenders = {tab.host_id() for tab in self.lenders() if _alive(tab) and hasattr(tab, "host_id")}
@@ -625,12 +631,27 @@ class Board(Banner):
         if editor is self._editor or editor is None or not hasattr(editor, "session_changed"):
             return
         if self._editor is not None:
-            try:
-                self._editor.session_changed.disconnect(self.decide)
-            except (TypeError, RuntimeError):
-                pass
+            for signal, slot in ((getattr(self._editor, "session_changed", None), self.decide),
+                                 (getattr(self._editor, "steps_changed", None), self._say_edit)):
+                try:
+                    if signal is not None:
+                        signal.disconnect(slot)
+                except (TypeError, RuntimeError):
+                    pass
         editor.session_changed.connect(self.decide)
+        if hasattr(editor, "steps_changed"):  # the steps of the session of the page: its Undo, Redo, Discard
+            editor.steps_changed.connect(self._say_edit)
         self._editor = editor
+
+    def _session(self) -> Any:
+        """The layout editor while the session of the page is open (« Edit the page »): None otherwise."""
+        editor = getattr(self.window.dock, "_fm_layout_editor", None)
+        edits_window = getattr(editor, "edits_window", None)
+        try:
+            edits = callable(edits_window) and edits_window() and not getattr(editor, "closed", False)
+            return editor if edits else None
+        except RuntimeError:  # the editor went with the dock
+            return None
 
     # --- columns or the page -------------------------------------------------------------
 
@@ -641,6 +662,8 @@ class Board(Banner):
         self._deciding = True
         try:
             self._watch_editor()
+            if self.editing and self._session() is None:
+                self.set_editing(False)  # its session ended elsewhere: another panel edited, the project closed
             window = self.window
             wanted = (bool(window.members) and use_grid(window.chosen_layout, self._edited())
                       and self._plan() is not None)
@@ -674,9 +697,9 @@ class Board(Banner):
         columns again."""
         self.active = False
         self.end_gesture(False)
-        if self.editing:  # the page leaves: its edit is over
+        if self.editing:  # the page leaves: its edit is over, as by « Done »
             self.editing = False
-            self.page_history = panel_layout.History()
+            self._close_session()
         self._grip_all()
         try:
             self.window.say_editing(False)
@@ -971,10 +994,16 @@ class Board(Banner):
                 offer(0)
                 lent.control.updateGeometry()
             lent.natural = lent.frame.need()
-        shown = {key: bool(rows) for key, rows in self._panels}
         for key, head in self._heads.items():
             head.title.set_name(self.window.title_of(key))
-            head.add.setVisible(not shown.get(key, False))
+        self._say_adds()
+
+    def _say_adds(self) -> None:
+        """« Add widget » in the head of a panel with no widget yet; not while the page is edited, where its form would
+        have nowhere to show (the drawer of the settings comes after)."""
+        shown = {key: bool(rows) for key, rows in self._panels}
+        for key, head in self._heads.items():
+            head.add.setVisible(not shown.get(key, False) and not self.editing)
 
     def _measured(self) -> Dict[str, int]:
         """The rows each head needs, at the width it has."""
@@ -1160,19 +1189,23 @@ class Board(Banner):
     # --- « Edit »: the tiles moved and sized -------------------------------------------------------
 
     def set_editing(self, on: bool) -> None:
-        """« Edit » (``on``): a grip over each tile, the head of each panel and the map, the steps of the page in the
-        banner; or « Done »: what was set stays, the controls are used again. Only on the page of the dashboard."""
+        """« Edit » (``on``): the layout session of the panels of the window opens (``LayoutEditor.begin_window``), a
+        grip over each tile, the head of each panel and the map, its steps in the banner; or « Done »: the session
+        ends, what was set stays, the controls are used again. Only on the page of the dashboard, and with its
+        session: none can open (an operation under way, a project that cannot be written), the page is not edited."""
         try:
             on = bool(on) and self.active and self.window.tab() != "relations"
         except RuntimeError:  # the window goes with the plugin
             on = False
+        if on and not self.editing and not self._open_session():
+            on = False
         if on != self.editing:
             self.end_gesture(False)
             self.editing = on
-            self.page_history = panel_layout.History()
-            if on:
-                self.page_history.begin(self._page_state())
             self._grip_all()
+            self._say_adds()
+            if not on:
+                self._close_session()
         try:
             self.window.say_editing(self.editing)
         except RuntimeError:
@@ -1181,18 +1214,33 @@ class Board(Banner):
         self._said_last = None  # the banner says how, or what waits for Filter again
         self._said.start()
 
+    def _open_session(self) -> bool:
+        """The layout session of the panels of the window and of its page: False when it cannot open."""
+        self._watch_editor()
+        editor = getattr(self.window.dock, "_fm_layout_editor", None)
+        begin = getattr(editor, "begin_window", None)
+        return bool(callable(begin) and not getattr(editor, "closed", False) and begin(self.window))
+
+    def _close_session(self) -> None:
+        """« Done » of the session of the page, still open: what it did is kept."""
+        editor = self._session()
+        if editor is not None:
+            editor.finish()
+
     def _edit_notes(self) -> List[str]:
         if self.shown_columns < grid.COLUMNS:
             return [_tr("Widen the window to move the tiles: it shows fewer than twelve columns")]
         return [_tr("Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it")]
 
-    def _page_state(self) -> Dict[str, Any]:
-        """What a step of the page changes: its tiles, the sizes and the order the zones kept, the width of the map."""
+    def page_state(self) -> Dict[str, Any]:
+        """What a step of the page changes: its tiles, the sizes and the order the zones kept, the width of the map. In
+        each step of its session (``LayoutEditor.step_page``), with the widgets and their panels."""
         window = self.window
         return {"grid": grid.written(window.grid_items), "zones": copy.deepcopy(window.adjustments),
                 "map": window.map_width}
 
-    def _restore_page(self, state: Dict[str, Any]) -> None:
+    def restore_page(self, state: Dict[str, Any]) -> None:
+        """The page as a step of its session left it (Undo, Redo, Discard)."""
         window = self.window
         window.set_adjustments(state.get("zones") or None, by_user=True)
         window.set_grid(state.get("grid") or None, by_user=True)
@@ -1200,30 +1248,38 @@ class Board(Banner):
         self.lay_out()
 
     def _step(self, change: Any) -> None:
-        """``change`` made to the page, one step of it while it is edited: Undo puts the page back as it was."""
-        before = self._page_state()
-        change()
-        if self.editing:
-            self.page_history.record(before, self._page_state())
+        """``change`` made to the page, one step of its session while it is edited: Undo puts the page back as it
+        was, Discard as it was when the session began."""
+        editor = self._session() if self.editing else None
+        if editor is not None:
+            editor.step_page(change)
+        else:
+            change()
         self._say_edit()
 
     def page_changed(self) -> None:
-        """The page changed by something else than its edit (a widget gone to another panel, a panel deleted): the
-        steps before would bring back tiles under names that are no longer theirs. They are forgotten."""
-        if self.editing:
-            self.page_history = panel_layout.History()
-            self.page_history.begin(self._page_state())
-            self._say_edit()
+        """The page changed by something else than its edit (a widget gone to another panel, a panel deleted). Its steps
+        are those of its session, which puts the widgets back with the page: they stay."""
+        self._say_edit()
 
     def page_undo(self) -> None:
-        if self.editing and self.gesture is None and self.page_history.undo_stack:
-            self._restore_page(self.page_history.undo(self._page_state()))
+        editor = self._session()
+        if self.editing and self.gesture is None and editor is not None:
+            editor.undo()
             self._say_edit()
 
     def page_redo(self) -> None:
-        if self.editing and self.gesture is None and self.page_history.redo_stack:
-            self._restore_page(self.page_history.redo(self._page_state()))
+        editor = self._session()
+        if self.editing and self.gesture is None and editor is not None:
+            editor.redo()
             self._say_edit()
+
+    def discard(self) -> None:
+        """« Discard »: the panels of the window and the page as the session found them, asked first (it ends then)."""
+        editor = self._session()
+        if self.editing and editor is not None:
+            self.end_gesture(False)
+            editor.abandon(confirm=True)
 
     def reset_layout(self) -> None:
         """The automatic layout again; a step of the page while it is edited."""
@@ -1232,9 +1288,18 @@ class Board(Banner):
     def _say_edit(self) -> None:
         try:
             actions = self.window.edit_actions
-            actions["undo"].setEnabled(bool(self.page_history.undo_stack))
-            actions["redo"].setEnabled(bool(self.page_history.redo_stack))
+            editor = self._session()
+            history = getattr(editor, "history", None)
+            actions["undo"].setEnabled(bool(history is not None and history.undo_stack))
+            actions["redo"].setEnabled(bool(history is not None and history.redo_stack))
             actions["reset"].setEnabled(self.window.is_set())
+            # Greyed during an operation, and says why, as Discard of the bar of a session of the dock
+            refusal = editor.discard_refusal() if editor is not None else ""
+            discard = actions["discard"]
+            discard.setEnabled(editor is not None and not refusal)
+            tip = refusal or QCoreApplication.translate("LayoutEditor", "Discard layout edits")
+            discard.setToolTip(tip)
+            discard.setAccessibleName(tip)
         except RuntimeError:
             pass
 
@@ -1543,15 +1608,20 @@ class Board(Banner):
             menu.insertSeparator(first)
         return menu
 
-    def _row_actions(self, menu: QMenu, lent: _Lent) -> List[QAction]:
-        """Use the row or not (when it has a button in the margin); fold or unfold its card."""
-        out = []
+    def _row_actions(self, menu: QMenu, lent: _Lent) -> List[Optional[QAction]]:
+        """Use the row or not (when it has a button in the margin); fold or unfold its card; while the page is edited,
+        « Change to ▸ », « Move to ▸ » and « Remove widget », steps of its session (``LayoutEditor.page_row_actions``).
+        ``None``: a separator."""
+        out: List[Optional[QAction]] = []
         try:
             button, _control, _error, holder = lent.owner._views[lent.row_id]
             row = lent.owner._rows.get(lent.row_id, {})
         except (KeyError, RuntimeError):
             return out
         title = _title(row)
+        editor = self._session() if self.editing else None
+        if editor is not None:  # the page edited: what the menu offers changes the layout, not what it shows
+            return editor.page_row_actions(menu, lent.row_id)
         if not button.property("fm_keyless") and button.isEnabled():
             use = QAction(_tr("Use “{}”").format(title), menu)
             use.setObjectName("action_panels_window_use")

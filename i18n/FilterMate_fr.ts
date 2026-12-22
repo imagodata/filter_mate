@@ -15857,6 +15857,11 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <translation>Changer en</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2903"/>
+        <source>Move to</source>
+        <translation>Déplacer vers</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/layout_editor.py" line="2465"/>
         <source>“{panel}” is full: a panel holds {count} widgets at most.</source>
         <translation>« {panel} » est plein : un panneau tient {count} widgets au plus.</translation>

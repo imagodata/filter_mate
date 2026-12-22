@@ -16061,6 +16061,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>ወደ ቀይር</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2903"/>
+        <source>Move to</source>
+        <translation>ወደ … አንቀሳቅስ</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/layout_editor.py" line="2465"/>
         <source>“{panel}” is full: a panel holds {count} widgets at most.</source>
         <translation>«{panel}» ሞልቷል፦ አንድ ፓነል ቢበዛ {count} ዊጅቶችን ይይዛል።</translation>

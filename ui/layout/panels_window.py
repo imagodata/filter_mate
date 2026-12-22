@@ -743,13 +743,16 @@ class PanelsWindow(QWidget):
             button.setEnabled(False)
             row.addWidget(button)
             self.action_buttons[command] = button
-        # While the page is edited (« Edit »), in the place of the actions on the panels: the steps of the page, and
-        # its layout back to the automatic one (ui/layout/panels_board.py).
+        # While the page is edited (« Edit »), in the place of the actions on the panels: the steps of its layout
+        # session, its layout back to the automatic one, and the session discarded (ui/layout/panels_board.py).
+        # Discard says it in the words of the bar of a session of the dock.
         self.edit_actions: Dict[str, QPushButton] = {}
         for command, source_name, text, tip in (
                 ("undo", "pushButton_action_undo_filter", _tr("Undo"), _tr("Undo")),
                 ("redo", "pushButton_action_redo_filter", _tr("Redo"), _tr("Redo")),
-                ("reset", "", _tr("Reset"), _tr("Reset the layout of the window"))):
+                ("reset", "", _tr("Reset"), _tr("Reset the layout of the window")),
+                ("discard", "", QCoreApplication.translate("LayoutEditor", "Discard"),
+                 QCoreApplication.translate("LayoutEditor", "Discard layout edits"))):
             button = QPushButton(self.bar)
             button.setObjectName(f"pushButton_panels_window_page_{command}")
             button.setCursor(Qt.CursorShape.PointingHandCursor)

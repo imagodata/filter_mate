@@ -77,6 +77,14 @@ def shows_only(row) -> bool:
     return kinds.shows_only(row.get("kind"))
 
 
+def _rows_edited(editor, host):
+    """Whether the rows of ``host`` show what edits them (their tools, their settings, a plain row each): in its layout
+    session, not in that of the page of the panels window, whose tiles keep showing the widgets
+    (``LayoutEditor.edits_rows``)."""
+    edits_rows = getattr(editor, "edits_rows", None)
+    return edits_rows(host) if callable(edits_rows) else editor.is_editing(host)
+
+
 class ModuleTab(QWidget):
     changed = pyqtSignal(dict)
     validity_changed = pyqtSignal()
@@ -416,7 +424,7 @@ class ModuleTab(QWidget):
 
     def _editing(self):
         editor = getattr(self, "_layout_editor", None)
-        return editor.is_editing(self.host_id()) if editor is not None else self._local_editing
+        return _rows_edited(editor, self.host_id()) if editor is not None else self._local_editing
 
     def set_editing(self, editing):
         """Show the tools of the rows without the layout editor of the dock (a panel alone)."""
@@ -427,7 +435,7 @@ class ModuleTab(QWidget):
         cards = model.layout_of(self._module) == "groups"
         for row_id, (button, control, error, holder) in self._views.items():
             editor = getattr(self, "_layout_editor", None)
-            row_editing = editor.is_editing(editor.host_of(row_id)) if editor is not None else editing
+            row_editing = _rows_edited(editor, editor.host_of(row_id)) if editor is not None else editing
             row = self._rows[row_id]
             title = str(row.get("title") or row.get("field") or row.get("layer_name") or "")
             # Edited, each is a plain row: its name and its tools on one line, its settings under them.
@@ -844,7 +852,7 @@ class ModuleTab(QWidget):
 
     def _row_editing(self, row_id):
         editor = getattr(self, "_layout_editor", None)
-        return editor.is_editing(editor.host_of(row_id)) if editor is not None else self._local_editing
+        return _rows_edited(editor, editor.host_of(row_id)) if editor is not None else self._local_editing
 
     def _collapsed(self, row_id, collapsed):
         """Keep the fold the user gave a group. A group of QGIS also says its state at its first show, and a row

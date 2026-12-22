@@ -15,6 +15,11 @@ from qgis.PyQt.QtWidgets import (
     QScrollArea, QSplitter, QTextEdit, QVBoxLayout, QWidget, QWidgetAction,
 )
 
+try:
+    from qgis.PyQt.QtGui import QAction
+except ImportError:  # Qt 5: QAction is in QtWidgets
+    from qgis.PyQt.QtWidgets import QAction
+
 from ...adapters.modules import layout_store
 from ...core.modules import model as module_model
 from ...core.modules import kinds, panel_layout, row_shape
@@ -90,6 +95,9 @@ WINDOW_PENCIL = "pushButton_panels_window_edit"
 # The pencils of the heads of the panels window: each session tells them (``_pencils_follow``), whichever was made first,
 # the pencil or the layout editor.
 _PENCILS = weakref.WeakSet()
+# The ``editing_host`` of the session of the page of the panels window (« Edit the page », ui/layout/panels_board.py):
+# it edits the panels the window holds (``_window``), and has no bar in the dock: its commands are in the banner.
+WINDOW_SESSION = "panels_window"
 
 
 def _pencils_follow(dock):
@@ -339,8 +347,11 @@ class LayoutEditor(QObject):
     """The layout entry owns placement; the original row owner keeps every business signal."""
 
     # A session began, changed panel, or ended: the panels window shows the panels edited in columns (ui/layout/
-    # panels_board.py), where their rows are, as in the dock. Said before anything of the session is placed.
+    # panels_board.py), where their rows are, as in the dock; the session of its page keeps the page. Said before
+    # anything of the session is placed.
     session_changed = pyqtSignal()
+    # Undo, Redo or Discard of the session of the page may have changed: the banner of the window says them again.
+    steps_changed = pyqtSignal()
 
     def __init__(self, dock):
         super().__init__(dock)
@@ -350,6 +361,11 @@ class LayoutEditor(QObject):
         self.editing_host = None
         # The session of a duo: (upper panel, lower panel), both edited, the bar on ``editing_host``, one of them.
         self._duo = ()
+        # The session of the page of the panels window (``begin_window``): the panels it held when it began, all
+        # edited; the window; its page as the last step left it (the tiles, the zones, the map), in each snapshot.
+        self._window = ()
+        self._page_window = None
+        self._page = None
         self.session = 0  # counts the sessions: what opened one can tell it from a later one
         self._edited_hosts = set()
         self._pending_place = None  # (row, panel, index): where the row a move gives the other half of a duo goes
@@ -745,9 +761,9 @@ class LayoutEditor(QObject):
 
     def destinations(self, row_id):
         """The panels a row can be moved to from its menu: not where it is, nor a section turned off; in the session
-        of a duo, the other half."""
+        of a duo, the other half; in that of the page of the panels window, the other panels of the window."""
         host, hidden = self.host_of(row_id), self._hidden_hosts()
-        return [key for key in self._duo or self.hosts if key != host and key not in hidden]
+        return [key for key in self._window or self._duo or self.hosts if key != host and key not in hidden]
 
     def host_of(self, row_id):
         return next((key for key, names in self.positions().items() if row_id in names), None)
@@ -773,12 +789,22 @@ class LayoutEditor(QObject):
             state["window"] = kept
 
     def _snapshot(self):
-        return {"layout": copy.deepcopy(self._state), "modules": copy.deepcopy(self._last_modules)}
+        snapshot = {"layout": copy.deepcopy(self._state), "modules": copy.deepcopy(self._last_modules)}
+        if self._page is not None:  # the session of the page of the panels window: its page too
+            snapshot["page"] = copy.deepcopy(self._page)
+        return snapshot
+
+    def _page_now(self):
+        """The page of the panels window whose session is open, as it is now (``Board.page_state``); None for another
+        session."""
+        page_state = getattr(getattr(self._page_window, "board", None), "page_state", None)
+        return page_state() if self._window and callable(page_state) else None
 
     def _record(self, state):
         before = self._snapshot()
         self._state = panel_layout.clean(state)
         self._last_modules = self._modules_data()
+        self._page = self._page_now()  # what the change did to the page (a tile kept by a widget gone elsewhere)
         if self.editing and self._section_drag_before is None:
             self.history.record(before, self._snapshot())
         self._write()
@@ -802,6 +828,10 @@ class LayoutEditor(QObject):
 
     def sections_changed(self):
         if not self.restoring and not self.closed and not self._project_changing and not self._updating_modules:
+            if self.editing and self._window and set(self._window_members()) != set(self._window):
+                # A panel came into the panels window, or left it: the session of its page edits the panels it held,
+                # and ends as by Done, saying what is kept
+                self.finish(say=True)
             captured = self.capture()
             if self.editing and self.editing_host is not None:
                 self._state = captured
@@ -846,7 +876,7 @@ class LayoutEditor(QObject):
             return
         self._collect()
         if self.editing_host is not None and self.editing_host != "exploring" and any(
-                key not in self.hosts for key in self._duo or (self.editing_host,)):
+                key not in self.hosts for key in self._window or self._duo or (self.editing_host,)):
             self._end_session("panel_removed")
         elif self._duo and self.duo_of(self.editing_host) != self._duo:
             # No longer a duo (``links_change`` ended the session of the ways the user has): the panel with the bar
@@ -1047,6 +1077,7 @@ class LayoutEditor(QObject):
         self._lines.clear()
         self.editing = False
         self.editing_host, self._duo, self._halves = None, (), ()
+        self._window, self._page_window, self._page = (), None, None
         modules = getattr(self.dock, "_fm_modules", None)
         if modules is not None:
             self._quietly(modules.close_widget_editors)
@@ -1157,6 +1188,9 @@ class LayoutEditor(QObject):
             return
         with self._steady_panels():
             self._apply_state(panels)
+        board = getattr(self._page_window, "board", None)
+        if self._window and board is not None and getattr(board, "gesture", None) is None:  # never under a held tile
+            self._quietly(board.decide)  # each widget under the panel it is placed in now (Move to, Undo)
 
     def _apply_state(self, panels):
         self.restoring = True
@@ -1250,18 +1284,24 @@ class LayoutEditor(QObject):
         It ended the session in silence, as Done, while Done and Discard were on the bar (audit of 2026-12-07).
         Ctrl+Shift+E keeps the toggle (``toggle_editing``) for the keyboard.
         """
-        if self.editing:
-            self.toggle.setChecked(True)
+        if self.editing and not (self._window and self.panel_to_edit() not in self._window):
+            self.toggle.setChecked(not self._window)  # the pencil of the dock edits no panel of the window
             self.show_exit()
-        else:
+        else:  # during the session of the page of the panels window, a panel of the dock: its own session
             self.begin_panel(self.panel_to_edit())
-            self.toggle.setChecked(self.editing)
+            self.toggle.setChecked(self.editing and not self._window)
 
     def show_exit(self):
         """Bring the edited panel into view, flash the bar of the session and put the keyboard on Done.
 
-        Another section opened in the same stack hid the page, and the bar with it.
+        Another section opened in the same stack hid the page, and the bar with it. The session of the page of the
+        panels window has its Done in the banner of the window: the window comes in front, the keyboard on it.
         """
+        if self._window:
+            window = self._page_window
+            self._quietly(window.bring_forward)
+            self._quietly(lambda: window.edit_button.setFocus(Qt.FocusReason.OtherFocusReason))
+            return
         for key in self._session_keys():
             self._quietly(lambda key=key: self.dock._fm_sections.open_section(key))
         self._quietly(lambda: self.finish_button.setFocus(Qt.FocusReason.OtherFocusReason))
@@ -1307,7 +1347,8 @@ class LayoutEditor(QObject):
         self._session_writable = layout_store.writable(self.project)
         self._marked_elsewhere = False
         self._watch_dirty(True)
-        self._edited_hosts = set(self._duo) or ({self.editing_host} if self.editing_host is not None else set())
+        self._edited_hosts = set(self._window) or set(self._duo) or (
+            {self.editing_host} if self.editing_host is not None else set())
         self._selected = None  # the row of the last session, maybe of another panel, is not this one's (M9)
         self.toggle.setToolTip(tr("Edit panel layout"))
         self.history.begin(self._baseline)
@@ -1397,7 +1438,7 @@ class LayoutEditor(QObject):
         if not self._busy() and layout_store.writable(self.project):
             return True
         words = _busy_words()
-        self.toggle.setChecked(self.editing)
+        self.toggle.setChecked(self.editing and not self._window)  # the session of the page edits no panel of it
         from ...infrastructure.feedback import show_warning
         show_warning(words)
         return False
@@ -1433,14 +1474,31 @@ class LayoutEditor(QObject):
         """Whether the bar of a session can hold the commands of the panel ``key``.
 
         Not where its session cannot be had (a layout this version cannot write, a panel with no page here),
-        nor during a session of every panel, whose bar has no menu of a panel: the menu of the chip keeps
-        the commands then, or the panel could not be renamed or deleted at all.
+        nor during a session of every panel, whose bar has no menu of a panel, nor during that of the page of the
+        panels window, which has no bar: the menu of the chip keeps the commands then, or the panel could not be
+        renamed or deleted at all.
         """
         return (not self.closed and key in self.hosts and layout_store.writable(self.project)
-                and not (self.editing and self.editing_host is None))
+                and not (self.editing and (self.editing_host is None or self._window)))
 
     def is_editing(self, host):
-        return self.editing and (self.editing_host is None or self.editing_host == host or host in self._duo)
+        return self.editing and (self.editing_host is None or self.editing_host == host or host in self._duo
+                                 or host in self._window)
+
+    def edits_rows(self, host):
+        """Whether the rows of ``host`` show what edits them (their tools, their settings, a plain row each): in its
+        session, but not in that of the page of the panels window, whose tiles keep showing the widgets."""
+        return self.is_editing(host) and not self._window
+
+    def edits_window(self):
+        """Whether the session open is that of the page of the panels window (« Edit the page »)."""
+        return self.editing and bool(self._window)
+
+    def _window_members(self):
+        try:
+            return tuple(self._page_window.members) if self._page_window is not None else ()
+        except RuntimeError:  # the window went with the main window of QGIS
+            return ()
 
     def edited_duo(self):
         """The two panels of the session of a duo, the upper one first; () for any other session, and without one."""
@@ -1536,14 +1594,54 @@ class LayoutEditor(QObject):
         self._place_edit_ui()
         return True
 
+    def begin_window(self, window):
+        """« Edit the page » of the panels ``window`` (decided on 22/12/2026): one session of every panel it holds, and
+        of its page. The page stays as it is, its tiles moved and sized; Undo, Redo, Discard and Done are in the
+        banner of the window (ui/layout/panels_board.py), each step of the page a step of the session, with those of
+        the widgets (Change to, Move to, Remove). The session open is ended first, as by Done. A panel whose other
+        half is in the dock is edited alone: the other half stays as it is. False when it cannot open."""
+        if self.closed or self._project_changing:
+            return False
+        if self.edits_window() and self._page_window is window:
+            return True
+        if not self._may_edit():  # before the session that is open is closed
+            return False
+        if self.editing and not self.finish(say=True):
+            return False
+        try:
+            members = tuple(key for key in window.members if key in self.hosts)
+        except RuntimeError:  # the window went
+            return False
+        if not members:
+            return False
+        self.editing_host, self._window, self._page_window = WINDOW_SESSION, members, window
+        self._page = self._page_now()
+        if not self.begin():
+            self.editing_host, self._window, self._page_window, self._page = None, (), None, None
+            return False
+        return True
+
+    def step_page(self, change):
+        """``change`` made to the page of the panels window whose session is open: one step of the session (the tiles,
+        the zones, the map), put back by Undo and by Discard; done as it is without that session."""
+        if not self.edits_window():
+            change()
+            return
+        before = self._snapshot()
+        change()
+        self._page = self._page_now()
+        self.history.record(before, self._snapshot())
+        self._buttons()
+
     def widen(self):
         """Open the session of one panel to every panel; False when it stays as it is.
 
         The same session: what it changed, its history and what Discard puts back are kept. The tabs of the
         other panels were live until now, so every snapshot takes them as they are today: the whole dock
-        puts back every tab, and would undo what these did meanwhile.
+        puts back every tab, and would undo what these did meanwhile. Not the session of the page of the panels
+        window, whose page stays as it is.
         """
-        if not self.editing or self.editing_host is None or self.closed or self._project_changing:
+        if not self.editing or self.editing_host is None or self._window or self.closed or self._project_changing:
             return False
         if not self._may_edit():
             return False
@@ -1588,10 +1686,10 @@ class LayoutEditor(QObject):
         return True
 
     def panel_menu(self, parent=None):
-        """The commands of the panel of the session, for its bar; None when the session is of every panel. The session
-        of a duo has those of each of its two panels, under its name."""
+        """The commands of the panel of the session, for its bar; None when the session is of every panel, or of the
+        page of the panels window. The session of a duo has those of each of its two panels, under its name."""
         key = self.editing_host
-        if not self.editing or key is None:
+        if not self.editing or key is None or self._window:
             return None
         menu = QMenu(parent if parent is not None else self.toolbar)
         if self._duo:
@@ -1838,6 +1936,9 @@ class LayoutEditor(QObject):
     def _place_edit_ui(self):
         if not self.editing:
             return
+        if self._window:
+            self._park_edit_ui()  # no bar in the dock: its commands are in the banner of the panels window
+            return
         host = self.hosts.get(self.editing_host)
         page = host.page if host is not None else self.dock._fm_sections._pages.get(self.editing_host)
         if page is None:
@@ -1897,7 +1998,8 @@ class LayoutEditor(QObject):
             tag.show()
 
     def _end_if_hidden(self):
-        if self.editing and not self.closed and not self.dock.isVisible():
+        # The session of the page of the panels window is seen there: the dock hidden leaves it open
+        if self.editing and not self.closed and not self._window and not self.dock.isVisible():
             self.finish(say=True)
 
     def can_discard(self):
@@ -1918,6 +2020,8 @@ class LayoutEditor(QObject):
         able = self.can_discard()
         self.abandon_button.setEnabled(able)
         self.abandon_button.setToolTip("" if able else _busy_words())
+        if self._window:
+            self.steps_changed.emit()  # the Discard of the banner of the panels window
 
     def _end_session(self, reason):
         """End the session whatever happens, the dock thawed; never raises (audit of 2026-12-07).
@@ -1946,6 +2050,7 @@ class LayoutEditor(QObject):
         logger.debug("Layout session ends: %s", reason)
         self.editing = False
         self.editing_host, self._duo, self._halves = None, (), ()
+        self._window, self._page_window, self._page = (), None, None
         steps = (
             self._busy_timer.stop,
             self._edited_hosts.clear,
@@ -2008,7 +2113,7 @@ class LayoutEditor(QObject):
         self._refresh_discard()
         if not self.is_editing("exploring"):
             self._exploring_drag.clear_handles()
-        self.toggle.setChecked(self.editing)
+        self.toggle.setChecked(self.editing and not self._window)  # the pencil of the dock: no panel of the window
         self.toggle.setToolTip(tr("Edit panel layout"))  # it never ends the session: Done and Discard do
         self.exploring_button.setVisible(self.is_editing("exploring"))
         self.panel_button.setVisible(self.editing and self.editing_host is not None)
@@ -2184,6 +2289,8 @@ class LayoutEditor(QObject):
         self.redo_button.setEnabled(bool(self.history.redo_stack))
         self._say_mode(self.toolbar.width() if self._pinned is None and self.toolbar.isVisible() else 0)
         self._pin_bar()  # the words wrap: the bar may need another height
+        if self._window:
+            self.steps_changed.emit()  # the Undo and Redo of the banner of the panels window
 
     def finish(self, *_signal, say=False, leaving=""):
         """Done: end the session and keep what it did; always True (audit of 2026-12-07).
@@ -2294,6 +2401,11 @@ class LayoutEditor(QObject):
         finally:
             self.restoring = False
         self._apply(panels=True)
+        restore_page = getattr(getattr(self._page_window, "board", None), "restore_page", None)
+        if "page" in snapshot and self._window and callable(restore_page):
+            # Once the widgets are back: a tile is put back where the step found it, under the name it had then
+            self._quietly(lambda: restore_page(snapshot["page"]))
+            self._page = self._page_now()
         panels = getattr(self.dock, "_fm_panels", None)
         remember = getattr(panels, "remember_groups", None)
         if callable(remember):
@@ -2310,7 +2422,8 @@ class LayoutEditor(QObject):
             return False
         now = self._snapshot()
         return (self._layout_effect(now["layout"]) != self._layout_effect(self._baseline["layout"])
-                or self._session_modules(now, but) != self._session_modules(self._baseline, but))
+                or self._session_modules(now, but) != self._session_modules(self._baseline, but)
+                or now.get("page") != self._baseline.get("page"))  # the page of the panels window, in its session
 
     def _layout_effect(self, layout):
         """``layout`` with the orders of EXPLORING as they are applied.
@@ -2419,7 +2532,8 @@ class LayoutEditor(QObject):
         self.abandon(confirm=True)
 
     def _confirm_discard(self):
-        box = QMessageBox(self.toolbar.window())
+        # Over the panels window for the session of its page: the user is there, not at the dock
+        box = QMessageBox(self._page_window if self._window else self.toolbar.window())
         box.setObjectName("messageBox_layout_discard")
         box.setIcon(QMessageBox.Icon.Question)
         box.setWindowTitle(tr("Discard layout edits"))
@@ -2469,8 +2583,11 @@ class LayoutEditor(QObject):
         if (not self.is_editing(self.host_of(row_id)) or self._busy() or row_id not in self.rows or destination not in self.hosts
                 or not any(row_id in names for names in self.owners().values())):
             return False
-        if destination in self._hidden_hosts() or (self._duo and destination not in self._duo):
-            return False  # the session of a duo moves the rows of its two panels between them, nowhere else
+        if destination in self._hidden_hosts() or (self._duo and destination not in self._duo) or (
+                self._window and destination not in self._window):
+            # The session of a duo moves the rows of its two panels between them, nowhere else; that of the page of the
+            # panels window, between the panels of the window
+            return False
         modules = getattr(self.dock, "_fm_modules", None)
         # A scoped session follows the row: keep pending edits in the panel left
         ready = modules._inline.flush() if modules is not None else True
@@ -2495,8 +2612,9 @@ class LayoutEditor(QObject):
         self._record(state)
         self._follow_editing(destination)
         self._apply()
-        self.dock._fm_sections.open_section(destination)
-        QTimer.singleShot(0, self._reveal_selected)
+        if not self._window:  # on the page of the panels window, the widget keeps its tile, in view
+            self.dock._fm_sections.open_section(destination)
+            QTimer.singleShot(0, self._reveal_selected)
         return True
 
     def _give_to_mate(self, row_id, destination, index, ready=True):
@@ -2583,8 +2701,9 @@ class LayoutEditor(QObject):
             show_warning(text)
 
     def _follow_editing(self, host):
-        """Keep the session controls with a row moved to another panel; the session of a duo keeps to its two."""
-        if self.editing_host is None or self.editing_host == host or self._duo:
+        """Keep the session controls with a row moved to another panel; the session of a duo keeps to its two, that of
+        the page of the panels window to the panels of the window."""
+        if self.editing_host is None or self.editing_host == host or self._duo or self._window:
             return
         if host not in self._edited_hosts:
             self._edited_hosts.add(host)
@@ -2749,19 +2868,59 @@ class LayoutEditor(QObject):
                 action.triggered.connect(lambda _checked=False, count=steps:
                                          run(lambda: self.size_row(row_id, steps=count)))
         if options:
-            types = menu.addMenu(tr("Change to"))
-            types.setObjectName("menu_layout_row_type")
-            types.setToolTipsVisible(True)
-            current = row_shape.type_of(row)
-            for name in options:
-                action = types.addAction(_type_name(name))
-                action.setObjectName("action_layout_row_type_" + name)
-                action.setCheckable(True)
-                action.setChecked(name == current)
-                refusal = "" if name == current else self._type_refusal(row, name)
-                action.setEnabled(name != current and not refusal)
-                action.setToolTip(refusal)
-                action.triggered.connect(lambda _checked=False, to=name: run(lambda: self.retype_row(row_id, to)))
+            menu.addMenu(self._type_menu(menu, row_id, row, options, run))
+
+    def _type_menu(self, parent, row_id, row, options, run):
+        """« Change to ▸ »: the types ``options`` the row ``row_id`` can take (``retype_row``), the one it has ticked, one
+        another widget of its panel refuses greyed with why."""
+        types = QMenu(tr("Change to"), parent)
+        types.setObjectName("menu_layout_row_type")
+        types.setToolTipsVisible(True)
+        current = row_shape.type_of(row)
+        for name in options:
+            action = types.addAction(_type_name(name))
+            action.setObjectName("action_layout_row_type_" + name)
+            action.setCheckable(True)
+            action.setChecked(name == current)
+            refusal = "" if name == current else self._type_refusal(row, name)
+            action.setEnabled(name != current and not refusal)
+            action.setToolTip(refusal)
+            action.triggered.connect(lambda _checked=False, to=name: run(lambda: self.retype_row(row_id, to)))
+        return types
+
+    def page_row_actions(self, menu, row_id):
+        """What the "⋯" of a tile of the page of the panels window offers while its session is open (ui/layout/
+        panels_board.py): « Change to ▸ », « Move to ▸ » the other panels of the window, « Remove widget », each a
+        step of the session, as in the menu of a row of the dock (``row_menu``, ``add_shape_commands``). The actions,
+        made in ``menu``; none for a row this session does not edit, nor out of it. « Edit widget » waits for the
+        drawer of its settings: its form would have nowhere to show."""
+        if not self.edits_window() or row_id not in self.rows or not self.is_editing(self.host_of(row_id)):
+            return []
+        actions = []
+        row = self._edited_row(row_id)  # of a panel of the window: Discard puts its panel back
+        options = self._types(row) if row is not None else []
+        if options:
+            actions.append(self._type_menu(menu, row_id, row, options, _now).menuAction())
+        moves = QMenu(tr("Move to"), menu)
+        moves.setObjectName("menu_layout_row_move")
+        for key in self.destinations(row_id):
+            section = REGISTRY.get(key)
+            action = moves.addAction(section.title.replace("&", "&&") if section is not None else key)
+            action.setObjectName("action_layout_row_move_" + key)
+            action.triggered.connect(lambda _checked=False, target=key:
+                                     self.move_row(row_id, target, len(self.positions().get(target, ()))))
+        moves.setEnabled(not moves.isEmpty())
+        actions.append(moves.menuAction())
+        modules = getattr(self.dock, "_fm_modules", None)
+        owner = self.rows[row_id].owner
+        if row is not None and modules is not None:
+            tab = modules.tab(owner[len("module_"):])
+            remove = QAction(QCoreApplication.translate("Modules", "Remove widget"), menu)
+            remove.setObjectName("action_layout_row_remove")
+            remove.triggered.connect(lambda _checked=False: tab is not None and modules.widget_command(
+                modules._generation, tab, "remove", row_id))
+            actions.append(remove)
+        return actions
 
     def _edited_row(self, row_id):
         """The row of a custom panel ``row_id`` is, as the project holds it, while it is edited; None otherwise. Not
@@ -3187,7 +3346,8 @@ class LayoutEditor(QObject):
     def can_drop_row(self, source, row_id, host):
         return (self.editing and not self.closed and not self._busy() and source is self.dock
                 and row_id == self._drag_row and row_id in self.rows and host in self.hosts
-                and host not in self._hidden_hosts() and (not self._duo or host in self._duo))
+                and host not in self._hidden_hosts() and (not self._duo or host in self._duo)
+                and (not self._window or host in self._window))
 
     def accept_rail_row(self, event, key):
         row_id = RowDrag.row_id(event.mimeData())
@@ -3211,6 +3371,8 @@ class LayoutEditor(QObject):
         if self.closed:
             return False
         kind = event.type()
+        if watched is self.dock and self._window:
+            return False  # the session of the page: ended from the panels window, not from the dock
         if watched is self.dock:
             if kind == QEvent.Type.Close and self.editing:
                 self.finish(say=True)  # a session nobody sees would keep the actions held back
@@ -3534,6 +3696,7 @@ class LayoutEditor(QObject):
         self._thaw()
         self._place(self.owners())
         self.editing, self.editing_host, self._duo, self._halves = False, None, (), ()
+        self._window, self._page_window, self._page = (), None, None
         self.closed = True
         for watched in self._watched:
             try:

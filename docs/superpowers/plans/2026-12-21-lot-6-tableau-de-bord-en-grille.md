@@ -279,6 +279,24 @@ branches se croisent : fusionner `private/main` avant chaque PR.
   `ui/layout/panels_page.py`. Après la fusion du lot 4 (`ui/dialogs/module_editor.py`).
 - **Suivi.** Un outil `set_widget` pour l'agent, qui retire puis recrée aujourd'hui (`core/agent/tool_catalog.py`).
 
+**Précisions faites en codant le 6e-1** (décision de Simon le 22/12 : « Une session »).
+
+- « Modifier la page » ouvre une seule session de mise en page sur les panneaux de la fenêtre
+  (`LayoutEditor.begin_window`, `editing_host` = `WINDOW_SESSION`, ses panneaux dans `_window`) ; la page reste en
+  grille (`Board._edited` ne compte pas cette session). Une session ouverte avant est terminée comme par « Terminé » ;
+  une session qui ne peut pas s'ouvrir (une opération en cours, un projet en lecture seule) laisse la page telle
+  quelle. Une autre session ouverte ensuite (le crayon d'un panneau du dock), un panneau qui entre dans la fenêtre ou
+  en sort, le projet qui change terminent l'édition de la page.
+- Une seule histoire : chaque étape de la page (déplacer, dimensionner, « Réinitialiser ») est une étape de la
+  session (`step_page`, l'instantané gagne la page) ; Annuler, Rétablir, Ctrl+Z et Ctrl+Y du bandeau la parcourent ;
+  « Abandonner » (nouveau bouton du bandeau, avec la question de la session) remet les widgets et la page.
+  `Board.page_history` n'existe plus.
+- Le menu d'une tuile, pendant l'édition, offre « Changer en ▸ », « Déplacer vers ▸ » (les autres panneaux de la
+  fenêtre seulement : la tuile suit son widget) et « Retirer le widget ». Pas de barre de session dans le dock, ni de
+  menu de panneau ; les rangées des panneaux ne passent pas en édition dans le dock.
+- Un duo dont une moitié seulement est dans la fenêtre : seule celle-ci est éditée.
+- Laissés au 6e-2, faute de tiroir : « Modifier » d'un widget et le « + » des en-têtes, cachés pendant l'édition.
+
 ### 6f — Les outils de carte dans l'en-tête
 
 - **But.** Dans l'en-tête de chaque panneau qui choisit, les boutons de sa marge (`ui/controllers/panel_actions.py`)

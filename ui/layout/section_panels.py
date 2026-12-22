@@ -1638,8 +1638,8 @@ class SectionPanels:
 
     @staticmethod
     def _page_changed(window: Any) -> None:
-        """The page of ``window`` changed by something else than its edit: the steps of its edit before are
-        forgotten (PanelsBoard.page_changed)."""
+        """The page of ``window`` changed by something else than its edit: its banner says its steps again
+        (PanelsBoard.page_changed)."""
         changed = getattr(getattr(window, "board", None), "page_changed", None)
         if callable(changed):
             changed()
