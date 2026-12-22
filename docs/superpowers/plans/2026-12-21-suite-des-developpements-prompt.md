@@ -25,7 +25,7 @@ vérifies dans un vrai QGIS, tu le fusionnes, tu rends compte.
 3. Les notes de mémoire du projet (chargées à chaque session) : audit des panneaux du 21/12, journaux du 21/12,
    banc QGIS de la machine, dépôt privé, fusion au fur et à mesure, validation de l'archive.
 
-## État au 22/12/2026 au soir (`main` du dépôt privé, après la #143)
+## État au 22/12/2026 au soir (`main` du dépôt privé, après la #146)
 
 Fait et fusionné :
 
@@ -54,11 +54,11 @@ Fait et fusionné :
   (#133). Aucune chaîne nouvelle ; ce qui a été choisi, vérifié et laissé est dans la section du lot 5. Suivi : le
   sélecteur « Une · Plusieurs · Expression » d'un panneau entier de nouveau (#142).
 - Lot 6 de la proposition, le tableau de bord en grille : 6a à 6e fusionnés, puis Relations palier A en deux PR
-  (#117, #125, #128, #131, #135, #138, #140, #143). Le 6f est en cours, le 6g est le suivant : voir la section du
+  (#117, #125, #128, #131, #135, #138, #140, #143), puis le 6f (#146). Le 6g est le suivant : voir la section du
   lot 6.
 - Lot 4 du rapport (création simplifiée), mené dans une autre session : conception (#136, #137), PR 0, la recherche
   dans une couche trop grosse pour être lue (#139), PR 1, le « + » qui ouvre un menu de ce qu'on peut faire de la
-  couche active (#141). La suite est dans `docs/superpowers/specs/2026-12-22-creation-simplifiee-panneaux-design.md`
+  couche active (#141), PR 2 (#144). La suite est dans `docs/superpowers/specs/2026-12-22-creation-simplifiee-panneaux-design.md`
   et `docs/superpowers/plans/2026-12-22-choisir-grosse-couche.md`.
 
 Le 21/12 au soir, Simon a demandé de reprendre le développement, puis d'enchaîner sur le lot 2 dans la même
@@ -230,7 +230,7 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
   l'ancien « Déplacer » de la puce. Sous QGIS 4.4, `check_panel_workflow` échoue à « the bar holds its buttons in
   its width » sur `main` d'avant le lot comme après.
 
-### Lot 6 — Tableau de bord en grille, mode « Modifier », tiroir — en cours (6f, puis 6g)
+### Lot 6 — Tableau de bord en grille, mode « Modifier », tiroir — en cours (reste le 6g)
 
 - **Le plan fait foi** : `docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md`, validé par Simon le
   21/12. Chaque PR y a sa section « Précisions faites en codant … » : ce qui a été choisi, corrigé après revue, laissé
@@ -252,14 +252,11 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     sur un champ lu (type par `rows.proposed_kind`, la règle du formulaire), « 12 of 48 » sur les couches. Le compte
     d'une table PostgreSQL filtrée en estimatedmetadata est lu une fois par filtre et gardé 30 s ; une lecture tardive
     garde son nombre pour ce filtre ; jamais l'estimation du planificateur (#130) (#143).
-- **En cours : 6f, les outils de carte dans l'en-tête** (branche `claude/window-head-tools`, worktree
-  `filter_mate-wt/head-tools`). Les boutons de la marge d'un panneau qui choisit (`ui/controllers/panel_actions.py`)
-  en rangée d'icônes dans son en-tête de la page ; le contrôle « on its page, no column of buttons in view » de
-  `check_panels_window.py` est remplacé. Si la branche n'est pas fusionnée quand tu reprends : la lire
-  (`git log private/main..private/claude/window-head-tools`, section « Précisions faites en codant le 6f » du plan),
-  la finir, la vérifier, la fusionner. Si elle n'existe pas sur `private`, le travail n'a pas été poussé : repartir du
-  plan.
-- **Ensuite : 6g, Relations palier B, au glisser** : un widget d'un panneau à l'autre, un champ vers un panneau. Il
+  - 6f, les outils de carte dans l'en-tête : la marge d'un panneau (`ActionMargin`) prêtée à l'en-tête de la page,
+    en rangée d'icônes de 22 px à droite du nom (sous lui quand le nom garderait moins de 120 px), selon la règle de
+    la marge du dock (`PanelActions.holder`) ; rendue au dock en colonnes, hors de la fenêtre et au déchargement ;
+    grisée pendant l'édition de la page (#146).
+- **À faire : 6g, Relations palier B, au glisser** (la dernière PR du lot ; écrire d'abord son plan détaillé) : un widget d'un panneau à l'autre, un champ vers un panneau. Il
   demande une carte mise à jour sur signal, par différence, qui ne se reconstruit plus sous un glisser (aujourd'hui
   elle se relit toutes les 1,5 s, `POLL_MS`, et se redessine quand son contenu change). Le palier C (fils cliquables,
   recâblage, clés des liens) est hors lot.
@@ -275,7 +272,11 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     `reltuples` ;
   - tiroir : les formulaires spatial et summary sont plus larges que lui (environ 450 px) ; changer de tuile perd une
     saisie incomplète ; le « + » d'un en-tête se montre sur un panneau plein ;
-  - l'outil `set_widget` de l'agent, qui retire puis recrée aujourd'hui (`core/agent/tool_catalog.py`).
+  - l'outil `set_widget` de l'agent, qui retire puis recrée aujourd'hui (`core/agent/tool_catalog.py`) ;
+  - 6f : le gel de la session ne suit pas un `set_busy` arrivé pendant elle ; rien n'appelle `PanelActions.place`
+    quand la page sort de la vue (la marge ne revient au dock qu'au `place()` suivant) ; un en-tête plus étroit que
+    la rangée la coupe à droite (un nuage de points et ses dix boutons) ; dans le banc, la page relue des contrôles
+    d'édition n'a aucun panneau du haut, le gel de la marge n'y est donc éprouvé que par les tests unitaires.
 - **À confirmer par Simon** (le détail et le pourquoi sont dans le plan) :
   - « Modifier » est dans le ⋯ de la fenêtre et non un bouton ; la première modification fige toute la page ; la carte
     cachée revient en haut à droite ; les changements de la page ne marquent pas le projet modifié ;
@@ -286,10 +287,14 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
   - Relations : changer d'onglet termine la session ; deux « Déplacer vers » de sens différents (Relations change le
     panneau du widget, la tuile ne change que l'endroit où il est montré) ; un widget du dock modifié depuis la carte
     laisse sa session ouverte au dock jusqu'à son « Terminé » ;
+  - 6f : la rangée suit la règle de la marge du dock (pas le seul rôle « Explorer ») ; à droite du nom, sous lui
+    au-dessous de 120 px ; grisée pendant l'édition de la page ; un outil tenu au début de l'édition est rangé et
+    « Terminé » ne le rend pas ;
   - Relations A2 : le ⋯ d'un panneau toujours visible (celui d'un widget au survol) ; « S'ouvre avec » plutôt que
     « Duo avec » ; le « + » toujours visible, qui crée le widget sans ouvrir son formulaire ; le compte gardé 30 s.
 - **Vérifier un changement du lot 6.**
-  - Banc : `check_panels_window.py` sous QGIS LTR, environ 12 minutes, 314 contrôles après la #143 (commande dans le
+  - Banc : `check_panels_window.py` sous QGIS LTR, environ 12 minutes, 314 contrôles après la #146 ; seul sur la machine (sous la charge d'autres tests, il dépasse son délai de 12
+    minutes) (commande dans le
     skill `qgis-headless-bench`). Sous `qgis/qgis:4.4.0-trixie`, ajouter `-e QTWEBENGINE_DISABLE_SANDBOX=1 -e
     QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox` (sinon QGIS quitte sans écrire `checks.log`) ; ce banc y finit en
     segfault (139) à un endroit variable, sur `main` aussi : la LTR fait foi.
