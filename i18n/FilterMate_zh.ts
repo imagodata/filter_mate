@@ -22450,6 +22450,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     </message>
     <message>
         <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Grid</source>
+        <translation>网格</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Every widget of the panels a tile, on one page</source>
+        <translation>面板的每个控件各占一块磁贴，排在同一页上</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
         <source>Every widget by what it does: the figures at the top, what chooses at the left, what shows in tiles</source>
         <translation>每个控件按用途摆放：数字在顶部，用于选择的在左侧，用于显示的在平铺块中</translation>
     </message>

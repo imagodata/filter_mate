@@ -1565,7 +1565,7 @@
 }
 /* Columns | Zones: two light buttons, the one chosen marked as a selected chip; Map, shown or not, the same. */
 #dockWidgetContents QPushButton#pushButton_panels_window_columns,
-#dockWidgetContents QPushButton#pushButton_panels_window_zones,
+#dockWidgetContents QPushButton#pushButton_panels_window_grid,
 #dockWidgetContents QPushButton#pushButton_panels_window_map {
     background-color: transparent;
     border: 1px solid {fm_field_border};
@@ -1576,13 +1576,13 @@
     font-weight: 500;
 }
 #dockWidgetContents QPushButton#pushButton_panels_window_columns:hover,
-#dockWidgetContents QPushButton#pushButton_panels_window_zones:hover,
+#dockWidgetContents QPushButton#pushButton_panels_window_grid:hover,
 #dockWidgetContents QPushButton#pushButton_panels_window_map:hover {
     background-color: {fm_hover};
     color: {fm_text};
 }
 #dockWidgetContents QPushButton#pushButton_panels_window_columns:checked,
-#dockWidgetContents QPushButton#pushButton_panels_window_zones:checked,
+#dockWidgetContents QPushButton#pushButton_panels_window_grid:checked,
 #dockWidgetContents QPushButton#pushButton_panels_window_map:checked {
     background-color: {fm_active};
     border: 1px solid {fm_active_border};
@@ -1603,25 +1603,38 @@
     background-color: {fm_active_border};
 }
 
-/* Zones (ui/layout/panels_zones.py): the figures, the groups of the rail and the tiles on the surface of a group,
-   each under a rule, without a shadow; the background of the dock between them. */
-#dockWidgetContents QWidget#widget_panels_window_zones,
-#dockWidgetContents QWidget#widget_panels_window_figures,
-#dockWidgetContents QWidget#widget_panels_window_rail,
-#dockWidgetContents QWidget#widget_panels_window_tiles,
-#dockWidgetContents QScrollArea#scrollArea_panels_window_rail,
-#dockWidgetContents QScrollArea#scrollArea_panels_window_tiles,
-#dockWidgetContents QScrollArea#scrollArea_panels_window_rail > QWidget#qt_scrollarea_viewport,
-#dockWidgetContents QScrollArea#scrollArea_panels_window_tiles > QWidget#qt_scrollarea_viewport {
+/* The page (ui/layout/panels_board.py): the figures, the tiles and the map on the surface of a group, each under
+   a rule, without a shadow; the background of the dock between them. The head of a panel is a line on that
+   background: its name, and its band under it. */
+#dockWidgetContents QWidget#widget_panels_window_page,
+#dockWidgetContents QScrollArea#scrollArea_panels_window_page,
+#dockWidgetContents QScrollArea#scrollArea_panels_window_page > QWidget#qt_scrollarea_viewport {
     background-color: {fm_bg};
 }
 #dockWidgetContents QFrame#frame_panels_window_figure,
-#dockWidgetContents QFrame#frame_panels_window_group,
 #dockWidgetContents QFrame#frame_panels_window_tile,
 #dockWidgetContents QFrame#frame_panels_window_map {
     background-color: {fm_group};
     border: 1px solid {fm_group_border};
     border-radius: 6px;
+}
+#dockWidgetContents QFrame#frame_panels_window_head {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid {fm_group_border};
+    border-radius: 0px;
+}
+#dockWidgetContents QLabel#label_panels_window_panel {
+    background: transparent;
+    color: {fm_text};
+    font-weight: 600;
+}
+/* What a tile holds scrolls in it when the tile is lower: on the surface of the tile. */
+#dockWidgetContents QScrollArea#scrollArea_panels_window_tile,
+#dockWidgetContents QScrollArea#scrollArea_panels_window_tile > QWidget#qt_scrollarea_viewport,
+#dockWidgetContents QWidget#widget_panels_window_tile_body {
+    background: transparent;
+    border: none;
 }
 /* The canvas of the map of the window, flush in its frame: not the padding every QFrame of the dock has. */
 #dockWidgetContents QFrame#mapCanvas_panels_window {
@@ -1631,33 +1644,16 @@
     padding: 0px;
     margin: 0px;
 }
-#dockWidgetContents QWidget#widget_panels_window_filter {
-    background: transparent;
-    border: none;
-}
-/* With the keyboard on it (Alt+arrows move it, Alt+Shift+arrows size a tile); dragged by its name: where it lands. */
 #dockWidgetContents QFrame#frame_panels_window_figure:focus,
 #dockWidgetContents QFrame#frame_panels_window_tile:focus {
     border-color: {fm_active_border};
-}
-#dockWidgetContents QFrame#frame_panels_window_figure[fm_moving="true"],
-#dockWidgetContents QFrame#frame_panels_window_tile[fm_moving="true"],
-#dockWidgetContents QWidget#widget_panels_window_filter[fm_moving="true"] {
-    border: 1px dashed {fm_accent};
-    border-radius: 6px;
-}
-#dockWidgetContents QLabel#label_panels_window_group_title {
-    background: transparent;
-    color: {fm_text};
-    font-weight: 600;
 }
 #dockWidgetContents QFrame#frame_panels_window_tile QLabel#label_panels_window_name {
     background: transparent;
     color: {fm_text};
     font-weight: 600;
 }
-#dockWidgetContents QFrame#frame_panels_window_figure QLabel#label_panels_window_name,
-#dockWidgetContents QWidget#widget_panels_window_filter QLabel#label_panels_window_name {
+#dockWidgetContents QFrame#frame_panels_window_figure QLabel#label_panels_window_name {
     background: transparent;
     color: {fm_text_muted};
 }

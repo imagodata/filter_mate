@@ -512,15 +512,15 @@ class PanelTwins(QObject):
         return undo
 
     def _host(self, module_id: str) -> Any:
-        """Where the panel ``module_id`` is seen: itself, or the zones of the panels window, which show its widgets
-        and hide it."""
+        """Where the panel ``module_id`` is seen: itself, or the page of the panels window, which shows its widgets
+        and hides it."""
         tab = self._panels.tab(module_id)
         sections = getattr(self._panels._dock, "_fm_sections", None)
         window = getattr(sections, "_panels_window", None)
         try:
             if tab is not None and window is not None and sections.in_window(model.section_key(module_id)) \
-                    and window.zones.active:
-                return window.zones
+                    and window.board.active:
+                return window.board.surface  # the page itself: the board that lays it out is never shown
         except (AttributeError, RuntimeError):  # a window going
             pass
         return tab

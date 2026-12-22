@@ -105,8 +105,8 @@ class ModuleTab(QWidget):
         self.layer_resolver = None
         self.mate_rows = None  # the rows of the panel that opens with this one, given by its host; none without it
         self.row_acceptor = None
-        # The zones of the panels window (ui/layout/panels_zones.py), while this panel is there or lends it a widget:
-        # they show its controls elsewhere, the rows stay here. Told when its rows are built again and when what it
+        # The page of the panels window (ui/layout/panels_board.py), while this panel is there or lends it a widget:
+        # it shows its controls elsewhere, the rows stay here. Told when its rows are built again and when what it
         # says changes; asked whether it is in view.
         self.placer = None
         self._row_layout_mode = None

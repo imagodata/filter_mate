@@ -459,18 +459,19 @@ def test_a_panel_in_the_place_of_exploring_names_filtering_and_hands_it_its_plac
     assert lines.shown_line(ctrl.tab("m4")).text().endswith(f"“Above” now opens with {title}.")
 
 
-def test_in_the_zones_of_the_panels_window_undo_stands_over_the_zones(pair, monkeypatch):
-    """The zones lend the widgets of the panels and hide the panels: a line over the panel would not be seen."""
+def test_on_the_page_of_the_panels_window_undo_stands_over_the_page(pair, monkeypatch):
+    """The page lends the widgets of the panels and hides the panels: a line over the panel would not be seen, nor
+    one over the board that lays the page out, which is never shown."""
     ctrl, dock = pair.ctrl, pair.dock
-    zones = QtWidgets.QWidget()
-    zones.active = True
+    page = QtWidgets.QWidget()
+    board = types.SimpleNamespace(active=True, surface=page)
     monkeypatch.setattr(dock._fm_sections, "in_window", lambda key: key == "module_m1", raising=False)
-    monkeypatch.setattr(dock._fm_sections, "_panels_window", types.SimpleNamespace(zones=zones), raising=False)
+    monkeypatch.setattr(dock._fm_sections, "_panels_window", types.SimpleNamespace(board=board), raising=False)
     ctrl.twins.merge("m1", "m2")
     settle()
-    assert lines.shown_line(zones) is not None and lines.shown_line(ctrl.tab("m1")) is None
-    lines.dismiss_undo(zones)
-    zones.deleteLater()
+    assert lines.shown_line(page) is not None and lines.shown_line(ctrl.tab("m1")) is None
+    lines.dismiss_undo(page)
+    page.deleteLater()
 
 
 def test_a_slot_never_raises(pair, monkeypatch):

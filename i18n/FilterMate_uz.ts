@@ -22450,6 +22450,16 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
     </message>
     <message>
         <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Grid</source>
+        <translation>Panjara</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Every widget of the panels a tile, on one page</source>
+        <translation>Panellarning har bir vidjeti plitka sifatida, bitta sahifada</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
         <source>Every widget by what it does: the figures at the top, what chooses at the left, what shows in tiles</source>
         <translation>Har bir vidjet vazifasiga ko‘ra: raqamlar yuqorida, tanlaydiganlar chapda, ko‘rsatadiganlar plitkalarda</translation>
     </message>

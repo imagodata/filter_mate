@@ -4,6 +4,19 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The panels window shows its panels on one page. « Zones » gave each block its own figures, its own filters and
+  its own tiles, side by side: a window with three panels was three narrow columns, each scrolling by itself. « Grid »
+  takes its place: every widget of the panels is a tile on one page of twelve columns, under the head of its panel
+  (its name, its pencil, its « ⋯ », its way back to the dock, and the band of its criteria); the page scrolls down
+  as one. A tile is as wide as its kind (a figure small, a chart or a list of results wide) and as high as what it
+  holds: a figure is shown whole, a drop-down list takes one line, a pie or a histogram draws larger in the rows of
+  its kind. A long record scrolls in its tile, and a widget with nothing to show stays and says why. The map of the
+  window is a tile too, at the top right. A narrow window shows six columns, a very narrow one a single column, in
+  the same order: it no longer falls back to the columns of the dock. A project that kept zones opens on the page,
+  its widgets in the same order and its tiles of the widths and the heights set there; what it kept stays in the
+  file, so that 5.1.5 still reads it. « Columns » is as before. Nothing is moved nor sized on the page yet: that
+  comes with « Edit ». The line that offers to undo a merge of twin panels shows over the page: over the zones it
+  was never seen.
 - A spatial filter beside the list of its layer starts from what the list chooses. In a panel that holds a list of
   the layer a spatial filter starts from (« Choose », or its values to tick), the features were chosen twice: in the
   list, then in the filter. The filter now reads the list. It says « Reads the choice of « Zone ». » where its own

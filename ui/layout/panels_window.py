@@ -14,18 +14,20 @@
   (``adjustments``, core/modules/panels_window.clean_adjustments).
 * The pages are those of the dock, moved by ui/layout/section_panels.py the way it moves them to a panel of QGIS:
   the same widgets, the same passes, the buttons of the section with it.
-* In columns, each half shows its page as in the dock; in zones (the default, ui/layout/panels_zones.py), the widgets
-  of each half by what they do: the figures in a row, what chooses, what shows in tiles. The banner above says what
-  waits for Filter, and acts on the panels it names.
+* In columns, each half shows its page as in the dock. On its page (the default, ui/layout/panels_board.py), every
+  widget of its panels is a tile of a grid of twelve columns, under the head of its panel; the blocks are not shown
+  then. The banner above says what waits for Filter, and acts on the panels it names
+  (ui/layout/panels_banner.py).
 * Two tabs in its banner: « Dashboard », its blocks, and « Relations », the map of what the panels of the project
   read (ui/layout/relations_view.py), which changes nothing: the actions of the banner give way to its legend.
-* « Map » in the banner of the dashboard shows the map of the project in the middle of the blocks, as the mockup has it
-  (chosen by Simon on 20/12/2026), in columns as in zones (ui/layout/window_map.py): in their row, between the first
-  half of them and the others; a block moved beside it crosses it, and stands on its other side from then on. Hidden
-  until the user shows it: with one screen, the map of QGIS is beside the dock already. Hidden, the blocks join.
-* Closed by the user, its panels go back to the dock; with none left, it closes. What it holds, columns or zones,
-  what the user set of its blocks and of its zones, its map and where it stands are kept with the layout of the
-  project (core/modules/panels_window.py).
+* « Map » in the banner of the dashboard shows the map of the project (ui/layout/window_map.py). In columns, in the
+  middle of the blocks, as the mockup has it (chosen by Simon on 20/12/2026): in their row, between the first half of
+  them and the others; a block moved beside it crosses it, and stands on its other side from then on. On the page, a
+  tile as the others, at its top right. Hidden until the user shows it: with one screen, the map of QGIS is beside
+  the dock already. Hidden, the blocks join.
+* Closed by the user, its panels go back to the dock; with none left, it closes. What it holds, columns or the page,
+  what the user set of its blocks, the tiles of its page, its map and where it stands are kept with the layout of
+  the project (core/modules/panels_window.py, core/modules/window_grid.py).
 * It never takes the focus by itself (a project opened, Undo): only when the user asks for it.
 """
 from __future__ import annotations
@@ -46,14 +48,14 @@ try:
 except ImportError:  # QGIS < 3.34.2 (Qt5): QShortcut is in QtWidgets
     from qgis.PyQt.QtWidgets import QShortcut
 
-from ...core.modules.panels_window import (BLOCK_STEP, BOTTOM, COLUMNS, MAP, MAP_LEAST, MAP_SHARE, TOP,
-                                           ZONE_LEAST, ZONES, block_key, block_want, block_width, block_widths, blocks,
+from ...core.modules.panels_window import (BLOCK_STEP, BOTTOM, COLUMNS, GRID, MAP, MAP_LEAST, MAP_SHARE, TOP,
+                                           block_key, block_want, block_width, block_widths, blocks,
                                            clean_adjustments, clean_map, kept_order, layout_of, map_beside_columns,
                                            map_cut, map_split, moved, with_map, zone_of)
+from ...core.modules.window_grid import read as read_grid
 from .dock_chrome import TITLE_BUTTON, TITLE_GLYPH, DockTitleButton, _title_colors
 from .section_registry import REGISTRY
 from .window_map import WindowMap
-from ..widgets.scroll_cues import ScrollCues
 
 logger = logging.getLogger("FilterMate")
 WINDOW_NAME = "FilterMatePanelsWindow"
@@ -213,9 +215,9 @@ class _Title(QLabel):
 
 class _Column(QWidget):
     """A panel of the window, one half of its block. In a duo, a line above it says which half it is (``header``):
-    what is chosen above, what filters below. Then its page, that scrolls when the block is lower than it, or in zones
-    its widgets by what they do (``zone_area``, ui/layout/panels_zones.py); then the bar of its buttons when it
-    carries them (ui/layout/section_bars.py)."""
+    what is chosen above, what filters below. Then its page, that scrolls when the block is lower than it; then the
+    bar of its buttons when it carries them (ui/layout/section_bars.py). The blocks are not shown while the window
+    shows its page (ui/layout/panels_board.py): the controls of its rows are lent to tiles there."""
 
     def __init__(self, key: str, page: QWidget, window: "PanelsWindow") -> None:
         # Into its block at once (``_Block.hold``): never a child of the splitter of the blocks, which would take it.
@@ -223,7 +225,6 @@ class _Column(QWidget):
         self.key = key
         self.page = page
         self.place = ""  # TOP or BOTTOM in a duo; "" alone, its block says its name
-        self.zoned = False  # its widgets in zones, its page hidden
         self._window = window
         self.setObjectName("widget_panels_window_half")
         column = QVBoxLayout(self)
@@ -253,16 +254,8 @@ class _Column(QWidget):
         self.area.setWidgetResizable(True)
         self.area.setFrameShape(QFrame.Shape.NoFrame)
         self.area.setWidget(page)
-        self.zone_area = QScrollArea(self)  # in zones: down only, its widgets as wide as the block
-        self.zone_area.setObjectName("scrollArea_panels_window_tiles")
-        self.zone_area.setWidgetResizable(True)
-        self.zone_area.setFrameShape(QFrame.Shape.NoFrame)
-        self.zone_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.zone_area.hide()
-        self.cues = ScrollCues.attach(self.zone_area)  # a shade says its widgets go on below, above
         column.addWidget(self.header)
         column.addWidget(self.area, 1)
-        column.addWidget(self.zone_area, 1)
         page.show()
         page.installEventFilter(self)  # its rows change (a widget added, a panel edited): the width it needs too
         self._fit_width()
@@ -274,23 +267,12 @@ class _Column(QWidget):
         if need > 0:
             self.area.setMinimumWidth(need + self.area.verticalScrollBar().sizeHint().width())
 
-    def _fit_zone_width(self) -> None:
-        """In zones, never narrower than its widest widget (``_Half.least_width``): the splitter stops there, and the
-        blocks scroll across, rather than cut a list or a range under its edge (no scroll bar across a half)."""
-        least = getattr(self.zone_area.widget(), "least_width", None) if self.zoned else None
-        need = least() if callable(least) else 0
-        self.zone_area.setMinimumWidth(need + self.zone_area.verticalScrollBar().sizeHint().width() if need > 0 else 0)
-
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
-        if event.type() == QEvent.Type.LayoutRequest:
-            # Its rows change (a widget added, a panel edited), or in zones what its half holds (a list filled, an
-            # error line, another font): its block may ask another width, the half above of a duo another height
-            if watched is self.page:
-                self._fit_width()
-                self._window.fit_soon()
-            elif watched is self.zone_area.widget():
-                self._fit_zone_width()
-                self._window.fit_soon()
+        if event.type() == QEvent.Type.LayoutRequest and watched is self.page:
+            # Its rows change (a widget added, a panel edited): its block may ask another width, the half above of a
+            # duo another height
+            self._fit_width()
+            self._window.fit_soon()
         return False
 
     def retitle(self) -> None:
@@ -322,34 +304,16 @@ class _Column(QWidget):
         rows = getattr(self.page, "_rows", None)
         return [row.get("kind") for row in rows.values() if isinstance(row, dict)] if isinstance(rows, dict) else []
 
-    def show_zone(self, zone: Optional[QWidget]) -> None:
-        """Its widgets by what they do (``zone``, made by the zones, which drop it), or its page again (None)."""
-        if self.zone_area.widget() is not zone:
-            before = self.zone_area.takeWidget()  # kept: the zones drop it once its controls are back in their rows
-            if before is not None:
-                before.removeEventFilter(self)
-            if zone is not None:
-                self.zone_area.setWidget(zone)
-                zone.installEventFilter(self)  # what it holds changes: the width and the height its block needs
-                zone.show()
-        self.zoned = zone is not None
-        self.zone_area.setVisible(self.zoned)
-        self.area.setVisible(not self.zoned)
-        self._fit_zone_width()
-
     def sizeHint(self) -> QSize:  # noqa: N802 - Qt name
-        """The half above of a duo: as high as what it holds needs (``need``), the height its block gives it. Its
-        scroll area keeps the size its widget had when it was first asked: widgets lent to its zones since were
-        left under its edge."""
+        """The half above of a duo: as high as what it holds needs (``need``), the height its block gives it."""
         hint = super().sizeHint()
         return QSize(hint.width(), self.need()) if self.place == TOP else hint
 
     def need(self) -> int:
-        """The height it needs to show what it holds without scrolling: its line, its page or its zones."""
-        shown = self.zone_area.widget() if self.zoned else self.page
+        """The height it needs to show what it holds without scrolling: its line and its page."""
         # A panel: not what its lists were offered when it had the whole height (alone in its block), what they need
-        natural = None if self.zoned else getattr(self.page, "natural_height", None)  # ModuleTab
-        height = natural() if callable(natural) else shown.sizeHint().height() if shown is not None else 0
+        natural = getattr(self.page, "natural_height", None)  # ModuleTab
+        height = natural() if callable(natural) else self.page.sizeHint().height()
         if self.place:
             height += self.header.sizeHint().height()
         return height + 2
@@ -361,13 +325,10 @@ class _Column(QWidget):
         page.removeEventFilter(self)
         if self.area.widget() is page:
             self.area.takeWidget()
-        zone = self.zone_area.takeWidget()
-        if zone is not None:
-            zone.removeEventFilter(self)
         layout = self.layout()
         for index in reversed(range(layout.count())):
             widget = layout.itemAt(index).widget()
-            if widget is None or widget in (self.header, self.area, self.zone_area):
+            if widget is None or widget in (self.header, self.area):
                 continue
             layout.removeWidget(widget)
             if home is not None:
@@ -595,7 +556,7 @@ class _Block(QFrame):
 
 
 class PanelsWindow(QWidget):
-    """The window: its panels in blocks, a duo in one (``_Block``), in columns or in zones."""
+    """The window: its panels in blocks, a duo in one (``_Block``), in columns; or their widgets on its page."""
 
     closed_by_user = pyqtSignal()
     # Closed by the application, not by the user (QApplication.closeAllWindows as QGIS closes, a close the user may
@@ -603,8 +564,8 @@ class PanelsWindow(QWidget):
     closed_by_application = pyqtSignal()
     back_asked = pyqtSignal(list)  # the button of a block: its panels back to the dock, one step of the layout
     menu_asked = pyqtSignal(str, object)  # a right click on the line of a half, at this place of the screen
-    layout_chosen = pyqtSignal()  # the user chose columns or zones
-    adjusted = pyqtSignal()  # the user moved or sized a block, or a widget in zones (``adjustments``)
+    layout_chosen = pyqtSignal()  # the user chose columns or the page
+    adjusted = pyqtSignal()  # the user moved or sized a block (``adjustments``), or set its page back (``grid_items``)
     map_chosen = pyqtSignal()  # the user showed or hid the map, or gave it a width (``map_state``)
 
     def __init__(self, parent: Optional[QWidget], dock: Any) -> None:
@@ -617,10 +578,12 @@ class PanelsWindow(QWidget):
         self._normal: Optional[QRect] = None  # the last geometry seen neither maximized nor full screen
         self._was_maximized = False  # before full screen: what leaving it goes back to
         self.placed = False  # shown once at least: where it stands is its own, not that of the layout read
-        self.chosen_layout = ZONES  # what the user chose; columns all the same while its panels are edited, or narrow
-        # What the user set over the automatic layout, of its blocks and in zones:
-        # core/modules/panels_window.clean_adjustments.
+        self.chosen_layout = GRID  # what the user chose; columns all the same while its panels are edited
+        # What the user set over the automatic layout of its blocks, and what a project of before kept of its zones
+        # (the page starts from it): core/modules/panels_window.clean_adjustments.
         self.adjustments: Dict[str, Any] = {}
+        # The tiles of its page as the project keeps them (core/modules/window_grid.read); none: laid out by itself.
+        self.grid_items: Dict[str, Any] = {}
         # The map of the project in the middle of the blocks: shown by the user, as wide as the user left it (None:
         # automatic); squeezed: shown, but the window leaves it no room.
         self.map_shown = False
@@ -688,8 +651,10 @@ class PanelsWindow(QWidget):
         self.columns_scroll.setWidget(self.splitter)
         self.columns_scroll.viewport().installEventFilter(self)  # its width: that the blocks and the map share
         self.stack.addWidget(self.columns_area)
-        from .panels_zones import Zones
-        self.zones = Zones(self)
+        # Its page: every widget of its panels a tile (in the place of the blocks, ``show_board``), and its banner
+        from .panels_board import Board
+        self.board = Board(self)
+        self.stack.addWidget(self.board.area)
         self.window_map = WindowMap(self.splitter)
         self.window_map.hide()  # until the user shows it (``place_map``)
         self.splitter.addWidget(self.window_map)
@@ -713,7 +678,7 @@ class PanelsWindow(QWidget):
 
     def _make_bar(self, dock: Any) -> None:
         """The banner: the title, what waits for Filter (``notes``), the actions on the panels it names, columns or
-        zones, full screen. ui/layout/panels_zones.py says what is in it."""
+        the page, full screen. ui/layout/panels_banner.py says what is in it."""
         self.bar = QWidget(self.contents)
         self.bar.setObjectName("widget_panels_window_bar")
         self.bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
@@ -782,8 +747,7 @@ class PanelsWindow(QWidget):
         self._layouts.setExclusive(True)
         self.layout_buttons: Dict[str, QPushButton] = {}
         for name, text, tip in ((COLUMNS, _tr("Columns"), _tr("The panels side by side, as in the dock")),
-                                (ZONES, _tr("Zones"), _tr("In each block, every widget by what it does: the figures, "
-                                                          "what chooses, what shows in tiles"))):
+                                (GRID, _tr("Grid"), _tr("Every widget of the panels a tile, on one page"))):
             button = _Tab(text, self.bar)
             button.setObjectName(f"pushButton_panels_window_{name}")
             button.setCheckable(True)
@@ -794,8 +758,8 @@ class PanelsWindow(QWidget):
             self._layouts.addButton(button)
             row.addWidget(button)
             self.layout_buttons[name] = button
-        self.layout_buttons[ZONES].setChecked(True)
-        # The menu of the dashboard (ui/layout/panels_zones.py fills it): its layout back to the automatic one.
+        self.layout_buttons[GRID].setChecked(True)
+        # The menu of the dashboard (ui/layout/panels_banner.py fills it): its layout back to the automatic one.
         self.more_button = QToolButton(self.bar)
         self.more_button.setObjectName("toolButton_panels_window_more")
         self.more_button.setText("⋯")
@@ -803,9 +767,9 @@ class PanelsWindow(QWidget):
         self.more_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.more_button.setToolTip(_tr("More"))
         self.more_button.setAccessibleName(_tr("More"))
-        self.more_button.hide()  # shown with the zones: the banner of the columns stays narrow (a block has its menu)
+        self.more_button.hide()  # shown with the page: the banner of the columns stays narrow (a block has its menu)
         row.addWidget(self.more_button)
-        # The map of the project at the right of the blocks, or not: a light button as columns and zones.
+        # The map of the project among the blocks or on the page, or not: a light button as columns and grid.
         self.map_button = _Tab(_tr("Map"), self.bar)
         self.map_button.setObjectName("pushButton_panels_window_map")
         self.map_button.setCheckable(True)
@@ -815,7 +779,7 @@ class PanelsWindow(QWidget):
         row.addWidget(self.map_button)
         self._say_map()
         from .relations_view import Legend
-        self.legend = Legend(self.bar)  # of the map of the relations: in the place of columns or zones
+        self.legend = Legend(self.bar)  # of the map of the relations: in the place of columns or grid
         self.legend.hide()
         row.addWidget(self.legend)
         self.full_button = _Button(_Button.FULL, dock, "", self.bar)
@@ -825,7 +789,7 @@ class PanelsWindow(QWidget):
 
     def _fit_notes(self) -> None:
         """The notes beside the actions while the room the banner leaves them holds what they need (what waits for
-        Filter or went wrong, 150 px and its Apply: ``panels_zones._Note``); short of it, on a line of their own
+        Filter or went wrong, 150 px and its Apply: ``panels_banner._Note``); short of it, on a line of their own
         under them, as wide as the banner: never cut away (with words on the buttons, a window of 900 px)."""
         row, notes = self._bar_row, self.notes
         others = [row.itemAt(index) for index in range(row.count())]
@@ -866,13 +830,13 @@ class PanelsWindow(QWidget):
         self.tab_buttons[RELATIONS if on else DASHBOARD].setChecked(True)
         for widget in (self.notes, *self.action_buttons.values(), *self.layout_buttons.values(), self.map_button):
             widget.setVisible(not on)
-        self.more_button.setVisible(not on and self.shows_zones())
+        self.more_button.setVisible(not on and self.shows_board())
         self.tab_gap.setVisible(on)
         self.legend.setVisible(on)
-        if on or self.zones.active:
+        if on or self.board.active:
             self.pages.setCurrentWidget(self.relations if on else self.stack)
             if not on:
-                self.zones.shown()  # its figures and charts are in view again: those that waited are read
+                self.board.shown()  # its figures and charts are in view again: those that waited are read
             return
         # Its columns in view again. A panel that shows says so (ModulesController.section_opened, which read it as
         # the one the dock acts on until 21/12/2026: the bar of the dock serves no panel of this window now): not for
@@ -891,23 +855,23 @@ class PanelsWindow(QWidget):
             except Exception:  # noqa: BLE001 - a figure read later is no reason to fail the tab
                 logger.debug("Panel %s was not told it shows again", key, exc_info=True)
 
-    # --- columns or zones ---------------------------------------------------------------
+    # --- columns or the page ------------------------------------------------------------
 
     def set_layout(self, layout: Any, by_user: bool = False) -> None:
-        """Columns or zones, as the user chose (``by_user``: said, the layout of the project keeps it) or as the
-        layout read says (zones when it says nothing)."""
+        """Columns or the page, as the user chose (``by_user``: said, the layout of the project keeps it) or as the
+        layout read says (the page when it says nothing, or zones)."""
         layout = layout_of(layout)
         changed = layout != self.chosen_layout
         self.chosen_layout = layout
         self.layout_buttons[layout].setChecked(True)
-        self.zones.decide()
+        self.board.decide()
         if changed and by_user:
             self.layout_chosen.emit()
 
     def set_adjustments(self, value: Any, by_user: bool = False, rows: Optional[Sequence[str]] = None) -> None:
-        """What the user set of the blocks and in zones (``by_user``: said, the layout of the project keeps it with
-        the project), or as the layout read says (nothing: the automatic layout). ``rows``: the widgets whose tile or
-        place alone changed, in zones: only their halves are laid out again."""
+        """What the user set of the blocks (``by_user``: said, the layout of the project keeps it with the project),
+        or as the layout read says (nothing: the automatic layout), with what a project of before kept of its zones.
+        ``rows``: the widgets whose tile or place alone changed."""
         adjustments = clean_adjustments(value)
         before, self.adjustments = self.adjustments, adjustments
         if adjustments == before:
@@ -918,12 +882,36 @@ class PanelsWindow(QWidget):
             self._fit_blocks()
         if any(adjustments.get(name) != before.get(name)
                for name in set(adjustments) | set(before) if name not in ("blocks", "widths")):
-            self.zones.adjusted(rows)  # the tiles, the order of the widgets: the halves move with their blocks
+            self.board.adjusted(rows)  # the sizes and the order the zones kept: the page starts from them
         if by_user:
             self.adjusted.emit()
 
-    def shows_zones(self) -> bool:
-        return self.zones.active
+    def set_grid(self, value: Any, by_user: bool = False) -> None:
+        """The tiles of the page as a layout keeps them (core/modules/window_grid.read), or none: the page laid out by
+        itself (``by_user``: said, the layout of the project keeps it)."""
+        items = read_grid(value)
+        if items == self.grid_items:
+            return
+        self.grid_items = items
+        self.board.adjusted()
+        if by_user:
+            self.adjusted.emit()
+
+    def is_set(self) -> bool:
+        """Something of its layout is not the automatic one: « Reset the layout of the window » has something to do."""
+        return bool(self.adjustments) or bool(self.grid_items) or self.map_width is not None
+
+    def shows_board(self) -> bool:
+        return self.board.active
+
+    def show_board(self, shown: bool) -> None:
+        """Its page in the place of its blocks (the board lent it their controls), or its blocks again."""
+        page = self.board.area if shown else self.columns_area
+        self.stack.setCurrentWidget(page)
+        if self.stack.isVisible():  # at once: what is fitted next reads its width, not the one it had when it left
+            page.setGeometry(self.stack.contentsRect())
+        self.more_button.setVisible(shown and self.legend.isHidden())  # not over the map of the relations
+        self.layout_buttons[self.chosen_layout].setChecked(True)
 
     # --- its map ------------------------------------------------------------------------
 
@@ -944,7 +932,7 @@ class PanelsWindow(QWidget):
         self.map_shown = shown
         self.map_button.setChecked(shown)
         self.place_map()
-        self.zones.refresh_banner()  # it may say the window is too narrow for it
+        self.board.refresh_banner()  # it may say the window is too narrow for it
         if changed and by_user:
             self.map_chosen.emit()
 
@@ -958,16 +946,39 @@ class PanelsWindow(QWidget):
             self.map_chosen.emit()
 
     def place_map(self) -> None:
-        """The map among the blocks, in columns as in zones, as wide as the room gives it (``_fit_blocks``); hidden
-        when the user hides it, or when the window leaves it no room."""
+        """The map among the blocks, as wide as the room gives it (``_fit_blocks``), hidden when the user hides it or
+        when the window leaves it no room; on the page, a tile of it, shown or not."""
         if getattr(self, "window_map", None) is None:
             return  # the window is being made
         self._fit_blocks()
+        self.board.adjusted()  # on the page: its tile comes or goes
         self._say_map()
 
     def map_in_row(self) -> bool:
         """The map shows among the blocks: shown by the user, and the window has the room (``_fit_map``)."""
-        return self.map_shown and not self.map_squeezed and getattr(self, "window_map", None) is not None
+        return (self.map_shown and not self.map_squeezed and not self.board.active
+                and getattr(self, "window_map", None) is not None)
+
+    def map_on_page(self) -> bool:
+        """The map is a tile of the page: shown by the user, and QGIS could make it."""
+        window_map = getattr(self, "window_map", None)
+        return self.map_shown and self.board.active and window_map is not None and window_map.failed is None
+
+    def seat_map(self, page: Optional[QWidget]) -> None:
+        """The map a child of the page (``page``: the board gives it its place there), or among the blocks again
+        (None: at its place in their row, ``_arrange``)."""
+        window_map = getattr(self, "window_map", None)
+        if window_map is None or not _alive(window_map):
+            return
+        if page is not None:
+            if window_map.parentWidget() is not page:
+                window_map.hide()
+                window_map.setMinimumWidth(0)
+                window_map.setParent(page)
+        elif self.splitter.indexOf(window_map) < 0:
+            window_map.hide()
+            self.splitter.addWidget(window_map)
+            self._arrange()
 
     def _fit_map(self) -> bool:
         """The map shown among the blocks when the user shows it and the window holds it beside a column
@@ -976,12 +987,17 @@ class PanelsWindow(QWidget):
         window_map = getattr(self, "window_map", None)
         if window_map is None:
             return False
+        if self.splitter.indexOf(window_map) < 0:  # on the page: a tile, as wide as its cells (the board shows it)
+            if self.map_squeezed:
+                self.map_squeezed = False
+                self.board.refresh_banner()
+            return False
         frame = self.splitter.width() - self.splitter.contentsRect().width()
         room = self.columns_scroll.viewport().width() - frame - self.splitter.handleWidth()
         shown = self.map_shown and map_beside_columns(room)
         if self.map_squeezed != (self.map_shown and not shown):
             self.map_squeezed = self.map_shown and not shown
-            self.zones.refresh_banner()  # its note comes and goes with the width of the window
+            self.board.refresh_banner()  # its note comes and goes with the width of the window
         window_map.setMinimumWidth(MAP_LEAST if shown else 0)
         if window_map.isHidden() == shown:
             window_map.setVisible(shown)
@@ -992,7 +1008,7 @@ class PanelsWindow(QWidget):
         """The handles either side of the map while it shows among the blocks: dragged, they size it; double-clicked,
         they give it its automatic width again (``eventFilter``), as « Reset the layout of the window » does."""
         splitter, window_map = self.splitter, getattr(self, "window_map", None)
-        if window_map is None or window_map.isHidden():
+        if window_map is None or window_map.isHidden() or splitter.indexOf(window_map) < 0:
             return []
         at = splitter.indexOf(window_map)
         shown = [index for index in range(splitter.count()) if not splitter.widget(index).isHidden()]
@@ -1054,10 +1070,10 @@ class PanelsWindow(QWidget):
         self._columns[key] = _Column(key, page, self)
         self.members = members[:at] + [key] + members[at:]
         self._current = key
-        if hasattr(page, "placer"):  # a panel of the project: its rows tell the zones when they are built again
-            page.placer = self.zones
+        if hasattr(page, "placer"):  # a panel of the project: its rows tell the board when they are built again
+            page.placer = self.board
         self._arrange()
-        self.zones.decide()
+        self.board.decide()
         self.say_bands()
 
     def take(self, key: str) -> Optional[QWidget]:
@@ -1066,7 +1082,7 @@ class PanelsWindow(QWidget):
         if column is None:
             return None
         self.flush_bands()  # what was just set in a band written while every panel is still in its place
-        self.zones.forget(key)  # its controls back in its rows before it leaves
+        self.board.forget(key)  # its controls back in its rows before it leaves
         self._columns.pop(key, None)
         block = self.block_of(key, column)
         if block is not None:
@@ -1078,10 +1094,10 @@ class PanelsWindow(QWidget):
         self.members = [name for name in self.members if name != key]
         if self._current == key:
             self._current = self.members[0] if self.members else None
-        if getattr(page, "placer", None) is self.zones and page not in self.zones.lenders():
+        if getattr(page, "placer", None) is self.board and page not in self.board.lenders():
             page.placer = None
         self._arrange()
-        self.zones.decide()
+        self.board.decide()
         self.say_bands()
         return page
 
@@ -1146,7 +1162,7 @@ class PanelsWindow(QWidget):
         for block in self._blocks.values():
             if key is None or key in block.keys():
                 block.retitle()
-        self.zones.retitle()
+        self.board.retitle()
 
     def set_order(self, order: Sequence[str]) -> None:
         """Its panels in that order (a layout read): the blocks keep that of the tabs of the dock, or the one the user
@@ -1156,7 +1172,7 @@ class PanelsWindow(QWidget):
         self.members = wanted
         if changed:
             self._arrange()
-            self.zones.decide()
+            self.board.decide()
 
     # --- its blocks ---------------------------------------------------------------------
 
@@ -1175,6 +1191,11 @@ class PanelsWindow(QWidget):
         mates = getattr(sections, "_mates", None)
         return blocks(self.members, stacks[0], stacks[1], mates if isinstance(mates, dict) else {},
                       self.adjustments.get("blocks", ()))
+
+    def panel_order(self) -> List[str]:
+        """Its panels block after block from the left, the upper one of a duo first: the order of its page."""
+        keys = [key for name in self.block_names() for key in self._blocks[name].keys() if key in self.members]
+        return keys + [key for key in self.members if key not in keys]
 
     def block_names(self) -> List[str]:
         """The blocks, from the left."""
@@ -1212,8 +1233,11 @@ class PanelsWindow(QWidget):
                 block.hide()
                 block.setParent(None)
                 block.deleteLater()
-            # The map at its place among them, shown or not (``_fit_map``): hidden, the blocks join
-            for index, name in enumerate(with_map(names, self.adjustments.get("blocks", ()))):
+            # The map at its place among them, shown or not (``_fit_map``): hidden, the blocks join. Not while it
+            # is a tile of the page (``seat_map``).
+            on_page = self.splitter.indexOf(self.window_map) < 0
+            row = [name for name in with_map(names, self.adjustments.get("blocks", ())) if name != MAP or not on_page]
+            for index, name in enumerate(row):
                 widget = self.window_map if name == MAP else self._blocks[name]
                 if self.splitter.indexOf(widget) != index:
                     self.splitter.insertWidget(index, widget)
@@ -1225,6 +1249,8 @@ class PanelsWindow(QWidget):
         self._say_map_handles()
         self._fit_blocks()
         self.fit_soon()  # again once the layouts have taken what the halves show
+        # On the page: the panels in the order of the blocks, the band of a duo made or undone in its head of now
+        self.board.sync()
 
     def fit_soon(self) -> None:
         self._fit_timer.start()
@@ -1276,10 +1302,8 @@ class PanelsWindow(QWidget):
                 handles, frame, map_width)
 
     def _least(self, block: _Block) -> int:
-        """The narrowest ``block`` shows: what its widgets need; in zones, where they reflow, never so narrow that a
-        tile or a list is lost there (``ZONE_LEAST``)."""
-        least = max(block.minimumSizeHint().width(), block.minimumWidth())
-        return max(least, ZONE_LEAST) if self.zones.active else least
+        """The narrowest ``block`` shows: what its widgets need."""
+        return max(block.minimumSizeHint().width(), block.minimumWidth())
 
     def _blocks_moved(self, _pos: int, index: int) -> None:
         """The user moved the handle between two blocks, or between a block and the map: both keep the widths he gave
@@ -1295,7 +1319,7 @@ class PanelsWindow(QWidget):
         for at in (before, index):
             widget = self.splitter.widget(at) if at is not None else None
             if isinstance(widget, _Block):
-                # The splitter lets it go down to what its widgets need: in zones, never under a tile whole
+                # The splitter lets it go down to what its widgets need: never narrower
                 given[widget.name], moved_by[widget.name] = max(sizes[at], self._least(widget)), sizes[at]
             elif widget is self.window_map:
                 map_width = sizes[at]
@@ -1309,7 +1333,7 @@ class PanelsWindow(QWidget):
             self.map_width = clean_map({"width": map_width}).get("width")
             shown = self._block_sizes(self.adjustments.get("widths", {}))[3]
             if shown != map_width:
-                # Wider than the blocks leave it (in zones, a tile whole each): kept as it shows
+                # Wider than the blocks leave it: kept as it shows
                 self.map_width = clean_map({"width": shown}).get("width")
                 back = True
             self.map_chosen.emit()
@@ -1387,6 +1411,32 @@ class PanelsWindow(QWidget):
         """The button of a block: its panels back to the dock together (SectionPanels.back_from_window)."""
         if block.keys():
             self.back_asked.emit(list(block.keys()))
+
+    def bring_back_panel(self, key: str) -> None:
+        """The button of the head of a panel on the page: its block back to the dock, its duo with it."""
+        block = self.block_of(key)
+        if block is not None:
+            self.bring_back(block)
+
+    def back_button(self, parent: QWidget) -> QWidget:
+        """A button « Bring back to the dock » as that of a block, for the head of a panel on the page."""
+        return _Button(_Button.BACK, self.dock, _tr("Bring back to the dock"), parent)
+
+    def band_hosts(self) -> Dict[str, _Block]:
+        """``{panel: block}``: the panel whose head holds the band of each block on the page: the lower one of a duo,
+        the one that filters, as the band stands above it in the block; the panel alone."""
+        return {block.keys()[-1]: block for block in self._blocks.values() if _alive(block) and block.keys()}
+
+    def holds_block(self, block: Any) -> bool:
+        return any(block is found for found in self._blocks.values())
+
+    def seat_pencils(self) -> None:
+        """The pencil of each panel where its block shows it: on the line of its half in a duo, on the title of its
+        block alone (they were in the heads of the page)."""
+        for block in self._blocks.values():
+            for column in (block.upper, block.lower):
+                if column is not None and _alive(column):
+                    column.seat_pencil(None if column.place else block.tools)
 
     def begin_block_move(self, block: _Block) -> bool:
         """``block`` dragged by its title: a line shows where it lands among the others, on either side of the map.
@@ -1469,7 +1519,7 @@ class PanelsWindow(QWidget):
     def menu_of(self, block: _Block) -> QMenu:
         """The "⋯" of a block: move it, its width, back to the dock, the layout of the window automatic again; then the
         menu of the chip of each of its panels (SectionPanels.build_menu)."""
-        menu = QMenu(self.zones)  # the parent of the menus of its tiles
+        menu = QMenu(self.board)  # the parent of the menus of its tiles
         menu.setObjectName("menu_panels_window_block")
         row = self._row()  # the map among them: a block beside it moves across it
         index = row.index(block.name) if block.name in row else 0
@@ -1495,8 +1545,8 @@ class PanelsWindow(QWidget):
         back.triggered.connect(lambda _checked=False: self.bring_back(block) if self._still(block) else None)
         reset = menu.addAction(_tr("Reset the layout of the window"))
         reset.setObjectName("action_panels_window_reset_layout")
-        reset.setEnabled(bool(self.adjustments) or self.map_width is not None)
-        reset.triggered.connect(lambda _checked=False: self.zones.reset_layout())
+        reset.setEnabled(self.is_set())
+        reset.triggered.connect(lambda _checked=False: self.board.reset_layout())
         builder = self.menu_builder
         for key in block.keys() if callable(builder) else ():
             try:
@@ -1754,14 +1804,11 @@ class PanelsWindow(QWidget):
         super().resizeEvent(event)
         self._note_normal()
         self.heading.setVisible(self.width() >= HEADING_FROM)
-        zones = getattr(self, "zones", None)
-        if zones is not None:
-            zones.decide()  # narrower than zones need: columns, and back
 
     def showEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().showEvent(event)
-        if self.zones.active and self.tab() == DASHBOARD:
-            self.zones.shown()  # its figures and charts are in view: those that waited are read
+        if self.board.active and self.tab() == DASHBOARD:
+            self.board.shown()  # its figures and charts are in view: those that waited are read
         self.say_bands()
 
     def changeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
