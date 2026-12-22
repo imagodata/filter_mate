@@ -39,6 +39,24 @@ class Made:
     filtering: Dict[str, Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]] = field(default_factory=dict)
 
 
+# What only shows a panel made (a group folded, a list sorted, the height of a row) and what « Filter directly » of the
+# dock says for every panel (``store.with_direct``): no change of the panel for its Undo (review of 22/12/2026)
+_LOOKS = ("collapsed", "sort", "descending", "lines", "quantity", "at", "height", "other_view", "show_title")
+_DOCK_SAYS = ("auto",)
+# What an offer sets of FILTERING (``adapter.native_settings``): its layers to filter, its relation, its distance, and
+# the box of each; the only options its Undo writes back
+_SET = frozenset(name for pair in KEPT for name in pair)
+
+
+def _held(module: Any) -> Any:
+    """What a panel holds, without what only shows it (``_LOOKS``) nor what the dock says for every panel."""
+    if not isinstance(module, dict):
+        return module
+    rows = [{key: value for key, value in row.items() if key not in _LOOKS} if isinstance(row, dict) else row
+            for row in module.get("rows") or ()]
+    return dict({key: value for key, value in module.items() if key not in _DOCK_SAYS + ("rows",)}, rows=rows)
+
+
 def _option_group(key: str) -> Tuple[str, ...]:
     """An option of FILTERING with its box (``has_…``): the two go back together, or neither."""
     for option, box in KEPT:
@@ -181,7 +199,7 @@ class ReadyDuos(QObject):
         try:
             current = layer.id() if layer is not None else ""
             self._offers = adapter.offers(project, current, modules=self._panels.modules())
-        except Exception:  # « + » still builds a panel by hand, and asks the agent
+        except Exception:  # the page still says there is nothing to offer, and asks the agent
             logger.warning("The duos of the project were not read", exc_info=True)
             self._offers = []
 
@@ -372,12 +390,12 @@ class ReadyDuos(QObject):
         if panels.working():
             return Later(_tr("Wait for filtering to finish."))
         editor = getattr(panels._dock, "_fm_layout_editor", None)
-        if editor is not None and editor.editing:
+        if panels._closed or panels._loading or (editor is not None and editor.editing):
             return Later(_tr("The panels are being rearranged."))
         panels._flush_tabs()  # a choice not written yet is a change too
         current = panels.modules()
         now = {module["id"]: module for module in current}
-        if any(now.get(module["id"]) != module for module in made.new):
+        if any(_held(now.get(module["id"])) != _held(module) for module in made.new):
             return _tr("Nothing to undo: the panels changed since.")
         left = current
         for module in made.new:
@@ -411,7 +429,8 @@ class ReadyDuos(QObject):
         from ...adapters.public_api.panel_options import set_layer_options
         dock = self._panels._dock
         now = _filtering_of(dock, layer_id)
-        changed = {key for key in set(before) | set(after) if before.get(key) != after.get(key)}
+        # Only what an offer sets: another option the dock put in order meanwhile (``_show``) is not Add's
+        changed = {key for key in _SET if before.get(key) != after.get(key)}
 
         def as_left(key: str) -> bool:
             return all(now.get(name) == after.get(name) for name in _option_group(key))
@@ -420,6 +439,14 @@ class ReadyDuos(QObject):
         for option, box in KEPT:  # an option written back without its box would tick it (``set_layer_options``)
             if option in values and box not in values and now.get(box) is not None:
                 values[box] = now[box]
+        gone = sorted(key for key in back if before.get(key) is None)
+        options = ((getattr(dock, "PROJECT_LAYERS", None) or {}).get(layer_id) or {}).get("filtering")
+        if gone and isinstance(options, dict):  # not there before Add: taken out again, before the layer is shown
+            for key in gone:
+                options.pop(key, None)
+            layer = project.mapLayer(layer_id) if project is not None else None
+            if layer is not None:  # out of its saved variables too: kept, they would come back with the project
+                dock.resettingLayerVariable.emit(layer, [("filtering", key) for key in gone])
         if values:
             try:
                 set_layer_options(dock, [dict(layer=layer_id, filtering=values)], project)
@@ -431,14 +458,6 @@ class ReadyDuos(QObject):
                         set_layer_options(dock, [dict(layer=layer_id, filtering=part)], project)
                     except Exception:  # noqa: BLE001 - this one stays as Add set it
                         logger.info("Ready duos: FILTERING kept %s for %s", list(part), layer_id, exc_info=True)
-        gone = [key for key in back if before.get(key) is None]
-        options = ((getattr(dock, "PROJECT_LAYERS", None) or {}).get(layer_id) or {}).get("filtering")
-        if gone and isinstance(options, dict):  # not there before Add: taken out again
-            for key in gone:
-                options.pop(key, None)
-            layer = project.mapLayer(layer_id) if project is not None else None
-            if layer is not None:
-                dock.settingLayerVariable.emit(layer, [("filtering", key) for key in gone])
         follower = getattr(self._panels, "_follower", None)
         took = {key: value for key, value in made_own.items() if as_left(key)}
         if took and follower is not None:

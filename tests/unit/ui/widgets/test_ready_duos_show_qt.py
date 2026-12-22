@@ -296,3 +296,47 @@ def test_add_offers_undo_over_the_first_panel(scene, real_qt):  # noqa: F811
     finally:
         tab.close()
         tab.deleteLater()
+
+
+def test_undo_takes_back_panels_only_looked_at_differently(undoing):
+    """Review of 22/12/2026: a group folded, a list sorted in a panel made, or « Filter directly » of the dock turned,
+    changes nothing the panel holds: Undo still takes it back. A choice made in it is a change (the test above)."""
+    rows = [dict(undoing.current[1]["rows"][0], collapsed=True, sort="name", descending=True)]
+    undoing.current[1] = dict(undoing.current[1], rows=rows, auto=True)
+    assert undoing.undo() == "" and undoing.calls.saved == [["m1"]]
+
+
+def test_undo_writes_back_only_what_add_set(undoing):
+    """Only the options an offer sets (its layers to filter, its relation, its distance, with their boxes): another
+    option the dock put in order meanwhile stays as it is, its box with it."""
+    undoing.made.filtering["a"] = (dict(BEFORE, buffer_type="Flat"), dict(AFTER, buffer_type="Round"), {})
+    undoing.filtering.update(buffer_type="Round")
+    assert undoing.undo() == ""
+    assert set(undoing.calls.options[-1][0]["filtering"]) == {"buffer_value", "has_buffer_value"}
+    assert undoing.filtering["buffer_type"] == "Round"
+
+
+def test_an_option_add_brought_is_taken_out_before_the_others_are_shown(undoing):
+    """An option the layer did not have before Add goes again, out of its saved variables too, and before what is put
+    back is shown (``set_layer_options`` shows the layer: what it shows is what is left)."""
+    order, layer = [], object()
+    before = {key: value for key, value in BEFORE.items() if key not in ("buffer_value", "has_buffer_value")}
+    undoing.made.filtering["a"] = (before, dict(AFTER, geometric_predicates=["Within"]), {})
+    undoing.filtering.update(geometric_predicates=["Within"])
+    undoing.panels._project = SimpleNamespace(mapLayer=lambda layer_id: layer)
+    undoing.panels._dock.resettingLayerVariable = SimpleNamespace(
+        emit=lambda qgis_layer, keys: order.append(("reset", qgis_layer, sorted(keys))))
+    shown = sys.modules[PKG + ".adapters.public_api.panel_options"].set_layer_options
+    sys.modules[PKG + ".adapters.public_api.panel_options"].set_layer_options = (
+        lambda dock, layers, project: (order.append(("set", sorted(layers[0]["filtering"]))),
+                                       shown(dock, layers, project)))
+    assert undoing.undo() == ""
+    assert order == [("reset", layer, [("filtering", "buffer_value"), ("filtering", "has_buffer_value")]),
+                     ("set", ["geometric_predicates", "has_geometric_predicates"])]
+    assert "buffer_value" not in undoing.filtering and undoing.filtering["geometric_predicates"] == ["Intersect"]
+
+
+def test_undo_waits_while_the_project_loads(undoing):
+    undoing.panels._loading = True
+    said = undoing.undo()
+    assert isinstance(said, undoing.module.Later) and undoing.calls.saved == []

@@ -1026,8 +1026,6 @@ def test_a_copy_keeps_the_icon_name_of_its_panel_where_a_pair_shows_one_cell(lay
     ctrl.save(model.changed_module(ctrl.modules(), "m1", icon="map_white.png"))
     dialog = ctrl.edit_module("m1")
     assert dialog.icon.currentData() == "map_black.png" and dialog.description()["icon"] == "map_white.png"
-    dialog.icon.select("layers.png")
-    assert dialog.description()["icon"] == "layers.png"
     dialog.close()
 
 

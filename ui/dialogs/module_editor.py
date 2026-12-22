@@ -232,8 +232,10 @@ class ModuleEditor(_Editor):
         source = self._modules.get(chosen)
         asked = not self._allow_empty and not (source and source["rows"])
         icon = self.icon.currentData()
-        if source is not None and self.icon.shown_name(source["icon"]) == icon:
-            icon = source["icon"]  # the copy keeps the name its panel has, where a pair shows one cell
+        if source is not None:
+            # The copy keeps the icon its panel has: its name where a pair shows one cell, and one the grid holds no
+            # cell for (no grid to see since 22/12/2026: nothing would say it was lost)
+            icon = source["icon"]
         place, mate = self._place()
         return dict(title=self.title.text().strip(), source_id=chosen if source is not None else "",
                     icon=icon, place=place,
