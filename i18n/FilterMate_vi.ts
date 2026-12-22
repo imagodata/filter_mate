@@ -22724,6 +22724,11 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
         <translation>Đặt lại bố cục cửa sổ</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="842"/>
+        <source>Its panel is edited in the dock: Done, Undo and Discard are there.</source>
+        <translation>Bảng của nó đang được chỉnh sửa trong dock: Xong, Hoàn tác và Hủy bỏ ở đó.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
         <translation>Dashboard</translation>

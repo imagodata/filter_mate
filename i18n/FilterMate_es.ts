@@ -22724,6 +22724,11 @@ Procede de {1}, se comprueba con su suma SHA-256 y va a su perfil de QGIS. Despu
         <translation>Restablecer la disposición de la ventana</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="842"/>
+        <source>Its panel is edited in the dock: Done, Undo and Discard are there.</source>
+        <translation>Su panel se edita en el acoplable: Hecho, Deshacer y Descartar están allí.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
         <translation>Dashboard</translation>

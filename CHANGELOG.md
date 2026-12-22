@@ -8,6 +8,15 @@ All notable changes to FilterMate will be documented in this file.
   chooses one of its features, with the buttons of EXPLORING beside it, or opens the one it has; « Add “Choose” of
   “layer” to “panel” » adds that list to the panel open. The page of proposed panels, an empty panel and the agent
   are a line below.
+- The Relations tab of the panels window edits its widgets. Each widget of the map has a « ⋯ », shown when the
+  pointer is over it, when it is highlighted or has the focus; it, a right click and the menu key offer « Edit
+  widget », « Move to ▸ » and « Remove widget », and a double click edits it. A widget of a panel of the window is
+  edited in the session of the page, without leaving Relations: its settings open in the drawer at the right of the
+  map, and the banner offers Undo, Redo, Discard and « Done » (not « Reset », the page not being in view). « Move to ▸ »
+  gives the widget to another panel (of the window, as a step of that session; of the dock, to any other panel, out of
+  a session); a panel that cannot take it is greyed. A widget of a panel of the dock is edited, and removed, in the
+  session of that panel in the dock, as by its pencil, and the map says so. Changing tab ends the session, keeping what
+  was typed, as « Done » does.
 - A list to choose one from searches a layer too large to read, as EXPLORING: type a name, the arrows go from one
   feature to the next by name, through the whole layer. It comes where the list held more than 20,000 entries (the
   last ones could not be chosen) and where the count is unknown (PostgreSQL with estimated metadata). Its own choice

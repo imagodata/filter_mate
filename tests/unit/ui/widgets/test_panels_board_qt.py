@@ -2030,3 +2030,202 @@ def test_a_click_on_a_tile_its_panel_does_not_edit_opens_no_drawer(drawn, monkey
     assert board.grip_clicked("m1.w2") is False
     _flush()
     assert drawer.isHidden()
+
+
+# --- a widget edited from the map of the relations (lot 6, Relations palier A) ---------------------------------------
+
+DOCK_SAID = "Its panel is edited in the dock: Done, Undo and Discard are there."
+
+
+def _relations(page, with_dock=False):
+    """The map of the relations of the panels window of ``page``, in view, drawn from its panels as the project keeps
+    them (no layer of QGIS is read here). ``with_dock``: m3 « Third », a copy of m1, stays in the dock."""
+    ctrl, relations = page.ctrl, page.window.relations
+    if with_dock:
+        ctrl.create("Third", source_id="m1")
+        _flush()
+        assert "module_m3" not in page.window.members and "module_m3" in page.editor.hosts
+    pure = importlib.import_module(PKG + ".core.modules.relations_map")
+
+    def read():
+        modules = ctrl.modules()
+        names = {row["layer_id"]: row.get("layer_name") or row["layer_id"] for module in modules for row in module["rows"]}
+        return pure.build(modules, model.duos(modules), names, lambda layers: []), names, {}
+    relations.source = read
+    page.window.show_tab("relations")
+    _flush()
+    assert relations.isVisible() and relations.map.editable
+    return relations
+
+
+def _moves(found):
+    return sorted(name for name in found if name.startswith("action_relations_widget_move_"))
+
+
+def test_edit_widget_from_the_relations_opens_the_drawer_beside_the_map_in_the_session_of_the_page(drawn):
+    editor, ctrl, board, window, drawer = drawn.editor, drawn.ctrl, drawn.board, drawn.window, drawn.drawer
+    relations = _relations(drawn)
+    assert relations.map.node_buttons["m1", "m1.w2"].more is not None
+    found = _menu_entries(relations.widget_menu("m1", "m1.w2"))
+    assert found["action_relations_widget_edit"].text() == "Edit widget"
+    assert found["menu_relations_widget_move"].text() == "Move to"
+    assert found["action_relations_widget_remove"].text() == "Remove widget"
+    assert not editor.editing  # a menu opened changes nothing
+    found["action_relations_widget_edit"].trigger()
+    _flush()
+    form = ctrl._inline.form("m1.w2")
+    assert form is not None and drawer.form is form and drawer.isVisible() and drawer.title.full() == "range"
+    assert window.tab() == "relations" and editor.edits_window() and board.editing
+    assert relations.map.focus().row == "m1.w2"  # the widget edited is the one in view
+    assert not editor.edits_rows("module_m1") and not ctrl.tab("m1")._forms  # no row of the dock edited
+    # The banner: the steps of the session, Discard and Done; not Reset, the page is not in view; no action on panels
+    assert window.edit_button.isVisible() and window.edit_actions["reset"].isHidden()
+    assert all(window.edit_actions[name].isVisible() for name in ("undo", "redo", "discard"))
+    assert all(button.isHidden() for button in window.action_buttons.values()) and window.more_button.isHidden()
+    form.title.setText("Depth")
+    ctrl._inline.flush()  # as the pause after the keystroke does
+    _flush()
+    assert _setting(ctrl, "m1.w2") == "Depth" and len(editor.history.undo_stack) == 1
+    assert window.edit_actions["undo"].isEnabled()
+    relations.refresh()  # the next turn of its timer
+    assert relations.map.node_buttons["m1", "m1.w2"].name.text() == "Depth"
+    window.edit_actions["undo"].click()
+    _flush()
+    assert _setting(ctrl, "m1.w2") == "range" and drawer.isVisible() and board.editing
+    assert relations.map.node_buttons["m1", "m1.w2"].name.text() == "range"  # drawn again at once
+    window.edit_button.click()  # « Done »: the session ends, the map stays
+    _flush()
+    assert not editor.editing and not board.editing and drawer.isHidden() and window.tab() == "relations"
+    assert window.edit_button.isHidden() and all(button.isHidden() for button in window.edit_actions.values())
+    assert all(button.isHidden() for button in window.action_buttons.values()) and window.more_button.isHidden()
+
+
+def test_a_double_click_edits_from_the_relations_and_leaving_the_map_ends_the_session_keeping_what_was_typed(drawn):
+    editor, ctrl, board, window, drawer = drawn.editor, drawn.ctrl, drawn.board, drawn.window, drawn.drawer
+    relations = _relations(drawn)
+    _double_click(relations.map.node_buttons["m1", "m1.w1"])
+    _flush()
+    form = ctrl._inline.form("m1.w1")
+    assert form is not None and drawer.form is form and board.editing and relations.map.focus().row == "m1.w1"
+    form.title.setText("Typed")  # not kept yet: its pause is not over
+    window.show_tab("dashboard")  # as « Done »: what was typed is kept, the page is not edited
+    _flush()
+    assert _setting(ctrl, "m1.w1") == "Typed" and not editor.editing and not board.editing and drawer.isHidden()
+    assert board.active and not board._grips and window.more_button.isVisible()
+    assert all(button.isVisible() for button in window.action_buttons.values())
+    assert board.tile("m1.w1") is not None and board.tile("m1.w1").isAncestorOf(ctrl.tab("m1")._views["m1.w1"][1])
+    window.show_tab("relations")
+    _flush()
+    relations.edit(("m1", "m1.w2"))
+    _flush()
+    assert board.editing and drawer.isVisible()
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    QTest.keyClick(window, QtCore.Qt.Key.Key_Escape)  # under the map too, as « Done »
+    _flush()
+    assert not editor.editing and not board.editing and drawer.isHidden() and window.tab() == "relations"
+
+
+def test_move_to_and_remove_from_the_relations_are_steps_of_the_session_of_the_page(paged, monkeypatch):
+    editor, board, window, state = paged.editor, paged.board, paged.window, paged.state
+    monkeypatch.setattr(type(editor), "_numeric", staticmethod(lambda row: None))
+    relations = _relations(paged)
+    found = _menu_entries(relations.widget_menu("m1", "m1.w1"))
+    assert _moves(found) == ["action_relations_widget_move_m2"]  # the other panels of the window
+    assert found["action_relations_widget_move_m2"].text() == "Second"
+    assert found["action_relations_widget_move_m2"].isEnabled()
+    refused = _menu_entries(relations.widget_menu("m1", "m1.w2"))  # Second filters its field already
+    assert not refused["action_relations_widget_move_m2"].isEnabled()
+    assert not refused["menu_relations_widget_move"].isEnabled()
+    found["action_relations_widget_move_m2"].trigger()
+    _flush()
+    assert _rows_of(state, "m1") == ["m1.w2"] and _rows_of(state, "m2") == ["m2.w1", "m2.w2", "m2.w3"]
+    assert editor.edits_window() and board.editing and window.tab() == "relations"
+    assert len(editor.history.undo_stack) == 1 and window.edit_actions["undo"].isEnabled()
+    nodes = relations.map.node_buttons
+    assert ("m2", "m2.w3") in nodes and ("m1", "m1.w1") not in nodes  # drawn again at once
+    assert board.tile("m2.w3") is not None  # the widget has its tile on the page, under its new panel
+    window.edit_actions["undo"].click()
+    _flush()
+    assert _rows_of(state, "m1") == ["m1.w1", "m1.w2"] and _rows_of(state, "m2") == ["m2.w1", "m2.w2"]
+    assert ("m1", "m1.w1") in relations.map.node_buttons and ("m2", "m2.w3") not in relations.map.node_buttons
+    _menu_entries(relations.widget_menu("m2", "m2.w1"))["action_relations_widget_remove"].trigger()
+    _flush()
+    assert _rows_of(state, "m2") == ["m2.w2"] and ("m2", "m2.w1") not in relations.map.node_buttons
+    assert len(editor.history.undo_stack) == 1 and board.editing
+    asked = []
+    editor._confirm_discard = lambda: asked.append(editor.discard_question()) or True
+    window.edit_actions["discard"].click()
+    _flush()
+    assert asked == ["Discard the changes made to Zones, Second?"]
+    assert not editor.editing and not board.editing and _rows_of(state, "m2") == ["m2.w1", "m2.w2"]
+    assert ("m2", "m2.w1") in relations.map.node_buttons
+
+
+def test_a_widget_of_a_panel_of_the_dock_is_edited_in_its_session_there_and_the_map_says_so(drawn):
+    editor, ctrl, board, window, drawer = drawn.editor, drawn.ctrl, drawn.board, drawn.window, drawn.drawer
+    relations = _relations(drawn, with_dock=True)
+    found = _menu_entries(relations.widget_menu("m3", "m3.w2"))
+    assert _moves(found) == ["action_relations_widget_move_m1", "action_relations_widget_move_m2"]  # every other one
+    found["action_relations_widget_edit"].trigger()
+    _flush()
+    form = ctrl._inline.form("m3.w2")
+    assert editor.editing_host == "module_m3" and not editor.edits_window() and not board.editing
+    assert form is not None and form._drawer is None and form.parentWidget() is ctrl.tab("m3")._views["m3.w2"][3]
+    assert drawer.isHidden() and window.tab() == "relations" and window.edit_button.isHidden()
+    assert (relations.title.text(), relations.words.text()) == ("range", DOCK_SAID)
+    relations.edit(("m1", "m1.w2"))  # a widget of the window now: that session ends as by « Done », the drawer opens
+    _flush()
+    assert editor.edits_window() and board.editing and drawer.form is ctrl._inline.form("m1.w2") is not None
+    assert ctrl._inline.form("m3.w2") is None
+
+
+def test_from_the_relations_a_widget_of_the_dock_moves_out_of_any_session_and_is_removed_in_its_own(paged):
+    editor, board, state = paged.editor, paged.board, paged.state
+    relations = _relations(paged, with_dock=True)
+    board.set_editing(True)  # the session of the page, opened under the map
+    assert editor.edits_window()
+    relations.move(("m3", "m3.w1"), "m1")  # to a panel of the window: that session ends first, as by « Done »
+    _flush()
+    assert not editor.editing and not board.editing
+    assert _rows_of(state, "m3") == ["m3.w2"] and _rows_of(state, "m1") == ["m1.w1", "m1.w2", "m1.w3"]
+    assert ("m1", "m1.w3") in relations.map.node_buttons and ("m3", "m3.w1") not in relations.map.node_buttons
+    relations.remove(("m3", "m3.w2"))  # a step of the session of its panel, in the dock
+    _flush()
+    assert editor.editing_host == "module_m3" and _rows_of(state, "m3") == []
+    assert ("m3", "m3.w2") not in relations.map.node_buttons
+    assert (relations.title.text(), relations.words.text()) == ("range", DOCK_SAID)
+    editor.undo()
+    _flush()
+    assert _rows_of(state, "m3") == ["m3.w2"]
+    editor.finish()
+
+
+def test_move_to_from_the_relations_keeps_a_widget_whose_settings_are_not_complete(drawn, monkeypatch):
+    editor, ctrl, window, drawer = drawn.editor, drawn.ctrl, drawn.window, drawn.drawer
+    monkeypatch.setattr(type(editor), "_numeric", staticmethod(lambda row: None))
+    relations = _relations(drawn)
+    relations.edit(("m1", "m1.w1"))
+    _flush()
+    form = ctrl._inline.form("m1.w1")
+    assert form is not None and drawer.form is form
+    form.title.setText("Half typed")
+    monkeypatch.setattr(form, "is_valid", lambda: False)  # not complete: no save keeps it
+    relations.move(("m1", "m1.w1"), "m2")
+    _flush()
+    assert [row["id"] for row in model.find_row(ctrl.modules(), "m1.w1")[0]["rows"]][0] == "m1.w1"  # it stays
+    assert ctrl._inline.form("m1.w1") is form and form._dirty and drawer.form is form  # what was typed is there
+    assert relations.words.text() == "Complete or put back the settings of this widget first: it stays in its panel."
+    assert editor.edits_window() and window.tab() == "relations"
+    editor.finish()
+
+
+def test_a_command_of_the_relations_on_a_widget_gone_opens_no_session(paged):
+    editor, board = paged.editor, paged.board
+    relations = _relations(paged)
+    relations.edit(("m1", "m1.w9"))
+    relations.move(("m1", "m1.w9"), "m2")
+    relations.remove(("m1", "m1.w9"))
+    relations.move(("m1", "m1.w2"), "m2")  # Second filters its field already: a menu open while it changed
+    _flush()
+    assert not editor.editing and not board.editing
+    assert _rows_of(paged.state, "m1") == ["m1.w1", "m1.w2"]

@@ -22724,6 +22724,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Pencere düzenini sıfırla</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="842"/>
+        <source>Its panel is edited in the dock: Done, Undo and Discard are there.</source>
+        <translation>Paneli yuvada düzenleniyor: Bitti, Geri al ve Vazgeç orada.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
         <translation>Dashboard</translation>

@@ -22724,6 +22724,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>የመስኮቱን አቀማመጥ ዳግም አስጀምር</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="842"/>
+        <source>Its panel is edited in the dock: Done, Undo and Discard are there.</source>
+        <translation>ፓነሉ በዶክ ውስጥ እየተስተካከለ ነው፤ ተጠናቋል፣ ቀልብስ እና አስወግድ እዚያ ይገኛሉ።</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
         <translation>ዳሽቦርድ</translation>

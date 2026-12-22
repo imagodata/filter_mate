@@ -1335,10 +1335,12 @@ class Board(Banner):
     def set_editing(self, on: bool) -> None:
         """« Edit » (``on``): the layout session of the panels of the window opens (``LayoutEditor.begin_window``), a
         grip over each tile, the head of each panel and the map, its steps in the banner; or « Done »: the session
-        ends, what was set stays, the controls are used again. Only on the page of the dashboard, and with its
-        session: none can open (an operation under way, a project that cannot be written), the page is not edited."""
+        ends, what was set stays, the controls are used again. On the page of the dashboard, and under the map of the
+        relations, for a widget edited from there (ui/layout/relations_view.py: its settings in the drawer, the page
+        not in view, in columns too); and with its session: none can open (an operation under way, a project that
+        cannot be written), the page is not edited."""
         try:
-            on = bool(on) and self.active and self.window.tab() != "relations"
+            on = bool(on) and (self.active or self.window.tab() == "relations")
         except RuntimeError:  # the window goes with the plugin
             on = False
         if on and not self.editing and not self._open_session():
