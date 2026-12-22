@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from . import periods
-from .choosers import CHOOSE_ONE, PERIOD, PICK, RECORD, RESULTS
+from .choosers import CHOOSE_ONE, CUSTOM, PERIOD, PICK, RECORD, RESULTS, filters_by_expression, mode_of
 from .map_choice import MAP_CHOICE
 from .widget_types import (
     CATEGORIES, CHART, EXTENT, PER, RANGE, SELECTION, SHARE, STAT, SUMMARY, VALUES, _number,
@@ -110,6 +110,8 @@ def test_of(row: Dict[str, Any], picked: Optional[dict] = None) -> Optional[Test
         return _values_test(row)
     if kind == CHART:
         return pick_test(picked)
+    if kind == PICK and mode_of(row) == CUSTOM:
+        return None  # an expression is read by the layer, not here (``told``)
     if kind == MAP_CHOICE or kind in CHOOSE_ONE:
         return set(row["chosen"]).__contains__ if row.get("chosen") else None
     if kind == PERIOD:
@@ -120,6 +122,9 @@ def test_of(row: Dict[str, Any], picked: Optional[dict] = None) -> Optional[Test
 def told(row: Dict[str, Any], picked: Optional[dict] = None) -> bool:
     """Whether ``test_of`` says all that a widget asks: not the bars clicked over the map extent, which keep the
     features in view alone."""
+    if row.get("kind") == PICK and mode_of(row) == CUSTOM:
+        # The values read here do not tell what an expression keeps; a field alone keeps every feature
+        return not filters_by_expression(row)
     return not (row.get("kind") == CHART and row.get("scope") == EXTENT and picked)
 
 

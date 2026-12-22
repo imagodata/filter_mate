@@ -54,6 +54,30 @@ def test_moving_a_row_keeps_settings_and_filter_ownership_without_modifying_inpu
     assert moved[1]["applied"] == {} and modules == before
 
 
+def test_a_row_moved_to_another_panel_is_told_by_its_two_ids_and_nothing_else_is():
+    chart = kinds.get("chart").make(dict(id="m1.w2", kind="chart", layer_id="L", layer_name="Layer", field="kind",
+                                         title="Kinds"))
+    source = dict(tab(), rows=[row(), chart, row("m1.w3", title="Count")])
+    target = dict(model.make_module([source], "Other"), rows=[row("m2.w1", title="There")])
+    modules = model.settled(model.with_module(model.with_module([], source), target))  # as a project keeps them
+    moved = model.settled(model.moved_row(modules, "m1.w2", "m2", 0))
+    assert model.renamed_rows(modules, moved) == {"m1.w2": "m2.w2"}
+    assert model.renamed_rows(moved, modules) == {"m2.w2": "m1.w2"}  # Undo: back under its id of before
+    assert model.renamed_rows(modules, modules) == {}
+    assert model.renamed_rows(modules, model.moved_row(modules, "m1.w2", "m1", 0)) == {}  # another place, its panel
+    # Removed, and another made elsewhere: not the same widget
+    other = model.with_row(model.without_row(modules, "m1.w2"), "m2", dict(chart, id="m2.w2", title="Others"))
+    assert model.renamed_rows(modules, other) == {}
+    # Two rows that are the same but for their ids: which went where cannot be told, neither is followed
+    twins = [dict(source, rows=[row(), row("m1.w2")]), dict(target, rows=[])]
+    both = [dict(source, rows=[]), dict(target, rows=[row("m2.w1"), row("m2.w2")])]
+    assert model.renamed_rows(twins, both) == {}
+    one = [dict(source, rows=[row("m1.w2")]), dict(target, rows=[row("m2.w1")])]
+    assert model.renamed_rows(twins, one) == {"m1.w1": "m2.w1"}  # one of the twins went: the one no longer there
+    for wrong in (None, [], [None], [{"rows": None}], [{"rows": [None, {"id": 3}, {"kind": "stat"}]}]):
+        assert model.renamed_rows(wrong, modules) == {} and model.renamed_rows(modules, wrong) == {}
+
+
 def test_move_refuses_a_full_destination_or_a_duplicate_filter_field():
     base = dict(id="m1.w1", kind="range", layer_id="L", field="n", title="N", layer_name="Layer")
     first = model.with_row([tab()], "m1", kinds.get("range").make(base, minimum=0, maximum=10))[0]

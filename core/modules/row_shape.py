@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
-from .choosers import LEAST_LINES, LINES, MOST_LINES
+from .choosers import CUSTOM, LEAST_LINES, LINES, MOST_LINES, MULTIPLE
 from .model import MOST_ROW_HEIGHT
 from .widget_types import BARS, COLUMNS, HISTOGRAM, PIE
 
@@ -156,6 +156,22 @@ def described(row: Mapping[str, Any], to: str, layer: str = "", rows: Sequence[M
             out["scope"] = row["scope"]
     elif to == PICK:
         out.update(kind=PICK, key=row["field"])  # its key is its field: it chooses a value, not a feature
+        out.update(_ticked_as_chosen(row))
     else:
         out["kind"] = to
+        if to == VALUES and row.get("kind") == PICK and row.get("chosen") and row.get("mode") != CUSTOM:
+            out["chosen"] = list(row["chosen"])  # what the list chose stays ticked (M7 of the audit of 21/12/2026)
     return out
+
+
+def _ticked_as_chosen(row: Mapping[str, Any]) -> Dict[str, Any]:
+    """What a list of values to tick keeps, as a list to choose from takes it: one, or several; nothing for all of
+    them, which choose nothing."""
+    if row.get("kind") != VALUES or not isinstance(row.get("chosen"), list):
+        return {}
+    ticked, every = list(row["chosen"]), list(row.get("values") or [])
+    if not ticked or set(ticked) == set(every) or None in ticked:
+        # Nothing to choose by: all of them. A list does not choose « no value »: with it ticked, the list keeps
+        # all rather than a part (wider, and it says « All »)
+        return {}
+    return dict(chosen=ticked, mode=MULTIPLE) if len(ticked) > 1 else dict(chosen=ticked)

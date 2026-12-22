@@ -667,10 +667,13 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
         found: Optional[Dict[Key, dict]] = {}
         for row in panel.rows:
             key, column = (panel.name, row["id"]), facet_rows.column_of(row)
-            if (kinds.get(row.get("kind")) is None or not row.get("layer_id") or column is None
-                    or facet_rows.test_of(row, picks.get(key)) is None):
+            if kinds.get(row.get("kind")) is None or not row.get("layer_id") or column is None:
                 continue
-            if row["layer_id"] in aside or not facet_rows.told(row, picks.get(key)):
+            told = facet_rows.told(row, picks.get(key))
+            # An expression asks nothing of the values read (no test), and they do not tell what it keeps
+            if facet_rows.test_of(row, picks.get(key)) is None and told:
+                continue
+            if row["layer_id"] in aside or not told:
                 found = None  # a choice that cannot be counted here
                 break
             if layer_of(row["layer_id"]) is None:

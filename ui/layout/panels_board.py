@@ -23,27 +23,35 @@
   nothing to show stays, and says why. Folded by the user, it is as high as its name.
 * What the margin button of a row did is in the "⋯" of its tile, and in its right click: use the row or not, fold
   what only shows; the commands of the panel, and the menu of its chip.
-* Nothing is moved nor sized by the user here yet: the page is laid out by itself, or as the project kept it
-  (``PanelsWindow.grid_items``).
+* The page is laid out by itself, or as the project kept it (``PanelsWindow.grid_items``). It moves only in « Edit »
+  (« Edit the page » in the "⋯" of the banner; « Done » ends it, Escape too): a tile, the head of a panel or the map dragged moves, its
+  right edge, its bottom edge or its corner sized, with the rules of the grid (core/modules/window_grid.py: the one
+  held keeps its place, what it covers goes under it); the same with the keys, Alt+arrows and Alt+Shift+arrows. A
+  tile may be set lower than what it holds, which scrolls in it; never a figure lower than its number. Meanwhile
+  the controls under the tiles are not used, the banner offers Undo, Redo and the automatic layout again, each a step
+  of the page (Ctrl+Z, Ctrl+Y). The page set is kept with the window (``grid``), and written with the project; a
+  widget gone to another panel keeps its tile (ModulesController._forget_in_window). Only at twelve columns: a
+  narrower window shows the page, and says it is too narrow to move it.
 * The banner of the window is its own too (ui/layout/panels_banner.py).
 """
 from __future__ import annotations
 
+import copy
 import logging
 import math
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, Qt, QTimer
-from qgis.PyQt.QtGui import QFont
-from qgis.PyQt.QtWidgets import (QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QScrollArea, QSizePolicy,
-                                 QToolButton, QVBoxLayout, QWidget)
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QRect, QRectF, Qt, QTimer
+from qgis.PyQt.QtGui import QColor, QFont, QKeySequence, QPainter, QPalette, QPen
+from qgis.PyQt.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QRubberBand,
+                                 QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 try:
-    from qgis.PyQt.QtGui import QAction
-except ImportError:  # Qt 5: QAction is in QtWidgets
-    from qgis.PyQt.QtWidgets import QAction
+    from qgis.PyQt.QtGui import QAction, QShortcut
+except ImportError:  # Qt 5: QAction and QShortcut are in QtWidgets
+    from qgis.PyQt.QtWidgets import QAction, QShortcut
 
-from ...core.modules import row_shape
+from ...core.modules import panel_layout, row_shape
 from ...core.modules import window_grid as grid
 from ...core.modules.panels_window import FIGURES, GAP, MAP, RAIL, use_grid, zone_of
 from ..widgets.scroll_cues import ScrollCues
@@ -57,6 +65,12 @@ FOLDED_ROWS = 2  # a tile folded by the user: as high as its name
 # What keeps the rows of its kind with nothing set, whatever it shows: the lines of the results come and go with each
 # filter, and the tiles under them would go up and down with them. More lines than its tile holds scroll in it.
 STEADY = ("results",)
+# « Edit »
+EDGE = 7  # px: the band along the right edge, the bottom edge of a tile that sizes it
+RIGHT, BOTTOM = 1, 2  # the edges a gesture sizes
+MOVE, SIZE = "move", "size"
+DRAG_SCROLL = 40  # px: a tile dragged this near the top or the bottom of the view scrolls the page
+KEYS = {Qt.Key.Key_Left: (-1, 0), Qt.Key.Key_Right: (1, 0), Qt.Key.Key_Up: (0, -1), Qt.Key.Key_Down: (0, 1)}
 
 
 def _title(row: Dict[str, Any]) -> str:
@@ -253,6 +267,217 @@ class _PanelHead(QFrame):
         return high if high >= 0 else self.sizeHint().height()
 
 
+class _Grip(QWidget):
+    """Over a tile, the head of a panel or the map while the page is edited: dragged, it moves what it covers (the
+    controls under it are not used meanwhile); its edges size it (``_Edge``); with the focus, Alt+arrows move it and
+    Alt+Shift+arrows size it; a right click opens the menu of the tile."""
+
+    def __init__(self, board: "Board", name: str, host: QWidget, edges: Tuple[int, ...], said: str) -> None:
+        super().__init__(host)
+        self.board, self.name, self.host = board, name, host
+        self.setObjectName("widget_panels_window_grip")
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setCursor(Qt.CursorShape.OpenHandCursor)
+        self.setAttribute(Qt.WidgetAttribute.WA_Hover, True)
+        self.setAccessibleName(said)
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        # not in a gesture: the menu would take the button let go after, and the tile would stay held
+        self.customContextMenuRequested.connect(
+            lambda pos: board.gesture is None and board.grip_menu(name, self.mapToGlobal(pos)))
+        self._press: Optional[QPoint] = None  # where it was pressed, before the pointer went the drag distance
+        self.edges: List["_Edge"] = []
+        self.set_edges(edges)
+        host.installEventFilter(self)  # its size, what comes into it: covered whole, always above
+        self.fit()
+        self.show()
+
+    def set_edges(self, edges: Tuple[int, ...]) -> None:
+        if tuple(edge.edges for edge in self.edges) == tuple(edges):
+            return
+        for edge in self.edges:
+            edge.hide()
+            edge.setParent(None)
+            edge.deleteLater()
+        self.edges = [_Edge(self, kind) for kind in edges]
+        self.fit()
+
+    def fit(self) -> None:
+        """As large as what it covers, above everything in it; its edges along its right and its bottom."""
+        width, height = self.host.width(), self.host.height()
+        self.setGeometry(0, 0, width, height)
+        for edge in self.edges:
+            edge.setGeometry({RIGHT: QRect(width - EDGE, 0, EDGE, height - EDGE),
+                              BOTTOM: QRect(0, height - EDGE, width - EDGE, EDGE)}.get(
+                                  edge.edges, QRect(width - EDGE, height - EDGE, EDGE, EDGE)))
+            edge.show()
+            edge.raise_()
+        self.raise_()
+
+    def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
+        if watched is self.host:
+            if event.type() == QEvent.Type.Resize:
+                self.fit()
+            elif event.type() == QEvent.Type.ChildAdded and event.child() is not self:
+                self.raise_()  # a band seated in a head, made after it, would be above it
+        return False
+
+    def held(self) -> bool:
+        gesture = self.board.gesture
+        return gesture is not None and gesture.name == self.name
+
+    def mousePressEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._press = event.pos()
+            self.setFocus(Qt.FocusReason.MouseFocusReason)
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        board = self.board
+        if self.held() and board.gesture.kind == MOVE:
+            board.follow(self.mapTo(board.surface, event.pos()))
+            return
+        if (self._press is not None and event.buttons() & Qt.MouseButton.LeftButton
+                and (event.pos() - self._press).manhattanLength() >= QApplication.startDragDistance()):
+            press, self._press = self._press, None
+            if board.begin_move(self.name, press):
+                board.follow(self.mapTo(board.surface, event.pos()))
+            return
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        self._press = None
+        if self.held():
+            self.board.end_gesture(True)
+            return
+        super().mouseReleaseEvent(event)
+
+    def event(self, event: Any) -> bool:
+        # Asked before any shortcut: Alt+arrows are its own, not those of another widget of QGIS
+        if (event.type() == QEvent.Type.ShortcutOverride and event.key() in KEYS
+                and event.modifiers() & Qt.KeyboardModifier.AltModifier
+                and not event.modifiers() & Qt.KeyboardModifier.ControlModifier):
+            event.accept()
+            return True
+        return super().event(event)
+
+    def keyPressEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        modifiers = event.modifiers()
+        if (event.key() in KEYS and modifiers & Qt.KeyboardModifier.AltModifier
+                and not modifiers & Qt.KeyboardModifier.ControlModifier):
+            across, down = KEYS[event.key()]
+            self.board.key(self.name, SIZE if modifiers & Qt.KeyboardModifier.ShiftModifier else MOVE, across, down)
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+    def enterEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().enterEvent(event)
+        self.update()
+
+    def leaveEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().leaveEvent(event)
+        self.update()
+
+    def focusInEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().focusInEvent(event)
+        self.update()
+
+    def focusOutEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().focusOutEvent(event)
+        self.update()
+
+    def paintEvent(self, _event: Any) -> None:  # noqa: N802 - Qt name
+        """A dashed outline in the colour of the selection, and six dots at the top that say it is taken from there;
+        tinted under the pointer, with the focus, and more while it is held."""
+        painter = QPainter(self)
+        try:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            accent = self.palette().color(QPalette.ColorRole.Highlight)
+            held, focused = self.held(), self.hasFocus()
+            if held or focused or self.underMouse():
+                fill = QColor(accent)
+                fill.setAlpha(56 if held else 24)
+                painter.setBrush(fill)
+            else:
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(accent, 2 if focused else 1,
+                                Qt.PenStyle.SolidLine if held or focused else Qt.PenStyle.DashLine))
+            painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 6, 6)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(accent)
+            middle = self.width() / 2
+            for across in (-5, 0, 5):
+                for down in (5, 10):
+                    painter.drawEllipse(QPointF(middle + across, down), 1.4, 1.4)
+        finally:
+            painter.end()
+
+
+class _Edge(QWidget):
+    """The band along the right edge, the bottom edge or the corner of a tile while the page is edited: dragged, the
+    tile is wider or narrower by whole columns, higher or lower by whole rows; double-clicked, that size is the
+    automatic one again."""
+
+    def __init__(self, grip: _Grip, edges: int) -> None:
+        super().__init__(grip)
+        self.grip, self.edges = grip, edges
+        self.setObjectName("widget_panels_window_edge")
+        self.setCursor({RIGHT: Qt.CursorShape.SizeHorCursor, BOTTOM: Qt.CursorShape.SizeVerCursor}.get(
+            edges, Qt.CursorShape.SizeFDiagCursor))
+
+    def _ours(self) -> bool:
+        gesture = self.grip.board.gesture
+        return gesture is not None and gesture.name == self.grip.name and gesture.kind == SIZE
+
+    def mousePressEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        if event.button() != Qt.MouseButton.LeftButton:
+            event.ignore()
+            return
+        board = self.grip.board
+        self.grip.setFocus(Qt.FocusReason.MouseFocusReason)
+        board.begin_size(self.grip.name, self.edges, self.mapTo(board.surface, event.pos()))
+        event.accept()
+
+    def mouseMoveEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        if self._ours():
+            self.grip.board.follow(self.mapTo(self.grip.board.surface, event.pos()))
+
+    def mouseReleaseEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        if self._ours():
+            self.grip.board.end_gesture(True)
+
+    def mouseDoubleClickEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        self.grip.board.automatic_size(self.grip.name, self.edges)
+
+    def paintEvent(self, _event: Any) -> None:  # noqa: N802 - Qt name
+        if self.edges != RIGHT | BOTTOM:
+            return
+        painter = QPainter(self)  # the corner: three short strokes, as the grip of a window
+        try:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            painter.setPen(QPen(self.palette().color(QPalette.ColorRole.Highlight), 1))
+            size = self.width()
+            for step in (2, 4, 6):
+                painter.drawLine(QPointF(size - step, size - 1), QPointF(size - 1, size - step))
+        finally:
+            painter.end()
+
+
+class _Gesture:
+    """A tile being dragged to another place (``MOVE``), or sized from its edges (``SIZE``)."""
+
+    def __init__(self, kind: str, name: str, widget: QWidget, cells: grid.Items, point: QPoint) -> None:
+        self.kind, self.name, self.widget = kind, name, widget
+        self.start: grid.Items = dict(cells)  # the page of twelve columns before it
+        self.preview: grid.Items = dict(cells)  # as it lands, now
+        self.point = QPoint(point)  # where it began, on the page
+        self.origin = QRect(widget.geometry())
+        self.grab = QPoint()  # MOVE: where the tile was taken, in it
+        self.edges = 0  # SIZE: the edges that follow the pointer
+
+
 class _Surface(QWidget):
     """The page itself: its tiles are its children, each where the board puts it. As wide as the window."""
 
@@ -305,6 +530,17 @@ class Board(Banner):
         self._refit.setSingleShot(True)
         self._refit.setInterval(0)
         self._refit.timeout.connect(self._fit_page)
+        self._auto_cells: grid.Items = {}  # the page as it is laid out by itself, now: the automatic size of a tile
+        # « Edit »: the grips over the tiles, the gesture under way, the steps of the page
+        self._grips: Dict[str, _Grip] = {}
+        self.gesture: Optional[_Gesture] = None
+        self._marker: Optional[QRubberBand] = None  # where the tile dragged lands
+        self._escape = None  # the Escape of the window while a tile is dragged or sized
+        self.page_history = panel_layout.History()
+        window.edit_button.clicked.connect(lambda _checked=False: self.set_editing(False))
+        window.edit_actions["undo"].clicked.connect(self.page_undo)
+        window.edit_actions["redo"].clicked.connect(self.page_redo)
+        window.edit_actions["reset"].clicked.connect(self.reset_layout)
 
     # --- what it reaches ---------------------------------------------------------------
 
@@ -437,6 +673,15 @@ class Board(Banner):
         """Every control back in its row, every band in its block, the map among the blocks: the window shows its
         columns again."""
         self.active = False
+        self.end_gesture(False)
+        if self.editing:  # the page leaves: its edit is over
+            self.editing = False
+            self.page_history = panel_layout.History()
+        self._grip_all()
+        try:
+            self.window.say_editing(False)
+        except RuntimeError:  # the window goes with the plugin
+            pass
         try:
             self._refit.stop()
         except RuntimeError:  # the board went with the main window: what it lent goes back all the same
@@ -454,6 +699,7 @@ class Board(Banner):
 
     def forget(self, key: str) -> None:
         """The panel ``key`` leaves the window: what it shows goes back to its rows first."""
+        self.end_gesture(False)
         self._queue = [waiting for waiting in self._queue if waiting != key]  # the next project may have its id again
         self._give_back([lent for lent in self._lent.values() if lent.member == key])
         self._drop_head(key)
@@ -530,6 +776,13 @@ class Board(Banner):
                     widget.updateGeometry()
 
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
+        gesture = self.gesture
+        if gesture is not None and (watched is self.window or watched is gesture.widget):
+            kind = event.type()
+            if kind in (QEvent.Type.WindowDeactivate, QEvent.Type.Hide) or (
+                    kind == QEvent.Type.EnabledChange and not watched.isEnabled()):
+                self.end_gesture(False)  # its button let go where it cannot be told (a pass begins): nothing kept
+            return False
         if event.type() == QEvent.Type.LayoutRequest and self.active:  # of a head, of what a tile holds
             self._refit.start()  # it needs another height (a band shows its line, a list has other lines)
         return False
@@ -541,6 +794,7 @@ class Board(Banner):
         not lent yet is lent, a head for each panel, every tile where the grid puts it."""
         if not self.active or self._syncing:
             return
+        self.end_gesture(False)  # the tiles change under it
         plan = self._plan()
         if plan is None:
             return
@@ -775,12 +1029,13 @@ class Board(Banner):
 
     def lay_out(self) -> None:
         """The cells of every tile: as the project kept them, or laid out by themselves; then each where they say."""
-        if not self.active:
-            return
+        if not self.active or self.gesture is not None:
+            return  # a tile held: laid out once it is let go (``end_gesture``)
         window = self.window
         panels = [(key, [(row, kind) for row, kind in rows if row in self._lent]) for key, rows in self._panels]
         self._head_rows = self._measured()
         page = grid.arranged(panels, window.map_on_page(), window.adjustments.get("order", ()), self.sizes())
+        self._auto_cells = page
         if window.grid_items:
             folded = {row for row, lent in self._lent.items() if lent.folded}
             page = self._kept(window.grid_items, page, panels, self._head_rows, folded)
@@ -817,7 +1072,7 @@ class Board(Banner):
     def place(self) -> None:
         """Every tile where its cells put it on a page as wide as the window gives it: in twelve columns, in six or in
         one. The page as high as its lowest tile."""
-        if not self.active or self._placing:
+        if not self.active or self._placing or self.gesture is not None:
             return
         self._placing = True
         try:
@@ -826,28 +1081,43 @@ class Board(Banner):
             # in six would show its bar, lose its twelve columns with the width the bar takes, then its bar, and so on
             columns = grid.columns_for(max(width, self.area.width() - 2 * PAGE_MARGIN))
             cells = grid.shown(self._cells, columns)
+            self._put(cells, columns, width)
             window_map = getattr(self.window, "window_map", None)
-            for name, cell in cells.items():
-                left, top, wide, high = grid.rect_of(cell, width, columns)
-                key = grid.panel_of(name)
-                lent = self._lent.get(name)
-                widget = window_map if name == MAP else self._heads.get(key) if key else lent.frame if lent else None
-                if widget is None or not _alive(widget):
-                    continue
-                widget.setGeometry(PAGE_MARGIN + left, PAGE_MARGIN + top, wide, high)
-                if lent is not None:
-                    self._offer(lent, high)
-                if widget.isHidden():
-                    widget.show()
             if MAP not in cells and window_map is not None and window_map.parentWidget() is self.surface:
                 window_map.hide()
-            self.surface.setMinimumHeight(grid.page_height(cells) + 2 * PAGE_MARGIN)
+            narrower = columns != self.shown_columns
             self.shown_cells, self.shown_columns = cells, columns
             for line in self.surface.findChildren(QFrame, UNDO_LINE, Qt.FindChildOption.FindDirectChildrenOnly):
                 line.raise_()  # the line that offers to undo a merge, over tiles made after it
         finally:
             self._placing = False
+        self._grip_all()
+        if narrower and self.editing:  # moved only at twelve columns: the banner says it
+            self._said_last = None
+            self._said.start()
         self._refit.start()  # the heads at the width they have now
+
+    def _put(self, cells: grid.Items, columns: int, width: int, skip: Optional[str] = None,
+             offer: bool = True) -> None:
+        """Every tile of ``cells`` where they put it on a page ``width`` wide, but ``skip`` (the one the pointer
+        holds); what a tile offers its control (``offer``: not while a gesture lasts). The page as high as its
+        lowest tile."""
+        window_map = getattr(self.window, "window_map", None)
+        for name, cell in cells.items():
+            if name == skip:
+                continue
+            left, top, wide, high = grid.rect_of(cell, width, columns)
+            key = grid.panel_of(name)
+            lent = self._lent.get(name)
+            widget = window_map if name == MAP else self._heads.get(key) if key else lent.frame if lent else None
+            if widget is None or not _alive(widget):
+                continue
+            widget.setGeometry(PAGE_MARGIN + left, PAGE_MARGIN + top, wide, high)
+            if lent is not None and offer:
+                self._offer(lent, high)
+            if widget.isHidden():
+                widget.show()
+        self.surface.setMinimumHeight(grid.page_height(cells) + 2 * PAGE_MARGIN)
 
     def page_width(self) -> int:
         """The width the tiles are laid on: that of the page as if its scroll bar showed, whether it does or not. A
@@ -886,6 +1156,323 @@ class Board(Banner):
         says now."""
         if self.active:
             self.lay_out()
+
+    # --- « Edit »: the tiles moved and sized -------------------------------------------------------
+
+    def set_editing(self, on: bool) -> None:
+        """« Edit » (``on``): a grip over each tile, the head of each panel and the map, the steps of the page in the
+        banner; or « Done »: what was set stays, the controls are used again. Only on the page of the dashboard."""
+        try:
+            on = bool(on) and self.active and self.window.tab() != "relations"
+        except RuntimeError:  # the window goes with the plugin
+            on = False
+        if on != self.editing:
+            self.end_gesture(False)
+            self.editing = on
+            self.page_history = panel_layout.History()
+            if on:
+                self.page_history.begin(self._page_state())
+            self._grip_all()
+        try:
+            self.window.say_editing(self.editing)
+        except RuntimeError:
+            pass
+        self._say_edit()
+        self._said_last = None  # the banner says how, or what waits for Filter again
+        self._said.start()
+
+    def _edit_notes(self) -> List[str]:
+        if self.shown_columns < grid.COLUMNS:
+            return [_tr("Widen the window to move the tiles: it shows fewer than twelve columns")]
+        return [_tr("Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it")]
+
+    def _page_state(self) -> Dict[str, Any]:
+        """What a step of the page changes: its tiles, the sizes and the order the zones kept, the width of the map."""
+        window = self.window
+        return {"grid": grid.written(window.grid_items), "zones": copy.deepcopy(window.adjustments),
+                "map": window.map_width}
+
+    def _restore_page(self, state: Dict[str, Any]) -> None:
+        window = self.window
+        window.set_adjustments(state.get("zones") or None, by_user=True)
+        window.set_grid(state.get("grid") or None, by_user=True)
+        window.set_map_width(state.get("map"), by_user=True)
+        self.lay_out()
+
+    def _step(self, change: Any) -> None:
+        """``change`` made to the page, one step of it while it is edited: Undo puts the page back as it was."""
+        before = self._page_state()
+        change()
+        if self.editing:
+            self.page_history.record(before, self._page_state())
+        self._say_edit()
+
+    def page_changed(self) -> None:
+        """The page changed by something else than its edit (a widget gone to another panel, a panel deleted): the
+        steps before would bring back tiles under names that are no longer theirs. They are forgotten."""
+        if self.editing:
+            self.page_history = panel_layout.History()
+            self.page_history.begin(self._page_state())
+            self._say_edit()
+
+    def page_undo(self) -> None:
+        if self.editing and self.gesture is None and self.page_history.undo_stack:
+            self._restore_page(self.page_history.undo(self._page_state()))
+            self._say_edit()
+
+    def page_redo(self) -> None:
+        if self.editing and self.gesture is None and self.page_history.redo_stack:
+            self._restore_page(self.page_history.redo(self._page_state()))
+            self._say_edit()
+
+    def reset_layout(self) -> None:
+        """The automatic layout again; a step of the page while it is edited."""
+        self._step(super().reset_layout)
+
+    def _say_edit(self) -> None:
+        try:
+            actions = self.window.edit_actions
+            actions["undo"].setEnabled(bool(self.page_history.undo_stack))
+            actions["redo"].setEnabled(bool(self.page_history.redo_stack))
+            actions["reset"].setEnabled(self.window.is_set())
+        except RuntimeError:
+            pass
+
+    def _widget_of(self, name: str) -> Optional[QWidget]:
+        """What the tile ``name`` is on the page: the frame of a widget, the head of a panel, the map."""
+        if name == MAP:
+            window_map = getattr(self.window, "window_map", None)
+            return window_map if window_map is not None and window_map.parentWidget() is self.surface else None
+        key = grid.panel_of(name)
+        if key:
+            return self._heads.get(key)
+        lent = self._lent.get(name)
+        return lent.frame if lent is not None else None
+
+    def _edges_of(self, name: str) -> Tuple[int, ...]:
+        """The edges that size a tile: the right one alone for a head, as high as what it holds, and for a tile folded
+        by the user, as high as its name."""
+        lent = self._lent.get(name)
+        if grid.panel_of(name) or (lent is not None and lent.folded):
+            return (RIGHT,)
+        return RIGHT, BOTTOM, RIGHT | BOTTOM
+
+    def _said_of(self, name: str) -> str:
+        if name == MAP:
+            return _tr("Map")
+        key = grid.panel_of(name)
+        if key:
+            head = self._heads.get(key)
+            return head.title.full() if head is not None else key
+        lent = self._lent.get(name)
+        return lent.frame.title.full() if lent is not None else name
+
+    def least(self, name: str) -> grid.Size:
+        """The least columns and rows the user gives a tile: those of its kind; a figure as high as its number."""
+        if name == MAP:
+            return grid.least_of(MAP)
+        key = grid.panel_of(name)
+        if key:
+            wide, high = grid.least_of(grid.HEAD)
+            return wide, self._head_rows.get(key, high)
+        lent = self._lent.get(name)
+        if lent is None:
+            return 1, 1
+        wide, high = grid.least_of(lent.kind)
+        if lent.folded:
+            return wide, FOLDED_ROWS
+        if lent.frame.figure:  # never lower than its number: a figure does not scroll to it
+            high = max(high, grid.rows_for(lent.frame.edges() + lent.natural))
+        return wide, high
+
+    def _grip_all(self) -> None:
+        """A grip over every tile the page shows while it is edited at twelve columns; none otherwise."""
+        want: Dict[str, QWidget] = {}
+        if self.editing and self.active and self.shown_columns >= grid.COLUMNS:
+            for name in self.shown_cells:
+                widget = self._widget_of(name)
+                if widget is not None and _alive(widget):
+                    want[name] = widget
+        for name, grip in list(self._grips.items()):
+            if not _alive(grip) or want.get(name) is not grip.host:
+                del self._grips[name]
+                if _alive(grip.host):
+                    grip.host.removeEventFilter(grip)
+                self._drop(grip)
+        for name, widget in want.items():
+            grip = self._grips.get(name)
+            if grip is None:
+                self._grips[name] = _Grip(self, name, widget, self._edges_of(name), self._said_of(name))
+            else:
+                grip.set_edges(self._edges_of(name))
+                grip.fit()
+
+    def grip_menu(self, name: str, place: Any) -> None:
+        key = grid.panel_of(name)
+        if key:
+            self.panel_menu(key, place)
+        elif name in self._lent:
+            self.row_menu(name, place)
+
+    def _can_hold(self, name: str) -> bool:
+        return (self.editing and self.active and self.gesture is None and self.shown_columns >= grid.COLUMNS
+                and name in self._cells and self._widget_of(name) is not None)
+
+    def begin_move(self, name: str, grab: QPoint) -> bool:
+        """The tile ``name`` taken at ``grab`` (in it) and dragged: it follows the pointer, the others make room as the
+        rules of the grid say, a frame shows where it lands."""
+        if not self._can_hold(name):
+            return False
+        widget = self._widget_of(name)
+        gesture = _Gesture(MOVE, name, widget, self._cells, widget.mapTo(self.surface, grab))
+        gesture.grab = QPoint(grab)
+        self.gesture = gesture
+        self._marker = QRubberBand(QRubberBand.Shape.Rectangle, self.surface)
+        self._marker.setObjectName("rubberBand_panels_window_drop")
+        self._marker.setGeometry(widget.geometry())
+        self._marker.show()
+        widget.raise_()  # above the frame, and above the tiles it passes over
+        self._held(name, True)
+        self._watch_gesture(widget)
+        return True
+
+    def begin_size(self, name: str, edges: int, point: QPoint) -> None:
+        """An edge of the tile ``name`` dragged from ``point`` (on the page): the tile takes the size it lands at."""
+        if not self._can_hold(name) or edges not in self._edges_of(name):
+            return
+        widget = self._widget_of(name)
+        gesture = _Gesture(SIZE, name, widget, self._cells, point)
+        gesture.edges = edges
+        self.gesture = gesture
+        widget.raise_()
+        self._held(name, True)
+        self._watch_gesture(widget)
+
+    def follow(self, point: QPoint) -> None:
+        """The pointer at ``point`` of the page, the tile held."""
+        gesture = self.gesture
+        if gesture is None:
+            return
+        width = self.page_width()
+        name = gesture.name
+        if gesture.kind == MOVE:
+            corner = point - gesture.grab
+            if _alive(gesture.widget):
+                gesture.widget.move(corner)
+            column, row = grid.cell_at(corner.x() - PAGE_MARGIN, corner.y() - PAGE_MARGIN, width)
+            preview = grid.moved(gesture.start, name, column, row)
+        else:
+            _x, _y, wide, high = gesture.start[name]
+            moved = point - gesture.point
+            across, down = grid.span_at(gesture.origin.width() + moved.x(), gesture.origin.height() + moved.y(), width)
+            preview = grid.sized(gesture.start, name, across if gesture.edges & RIGHT else wide,
+                                 down if gesture.edges & BOTTOM else high, self.least(name))
+        if preview != gesture.preview:
+            gesture.preview = preview
+            self._put(preview, grid.COLUMNS, width, name if gesture.kind == MOVE else None, offer=False)
+        if gesture.kind == MOVE and self._marker is not None:
+            left, top, wide, high = grid.rect_of(preview[name], width)
+            self._marker.setGeometry(PAGE_MARGIN + left, PAGE_MARGIN + top, wide, high)
+        self.area.ensureVisible(point.x(), point.y(), 0, DRAG_SCROLL)  # near the edge of the view: the page scrolls
+
+    def end_gesture(self, keep: bool) -> None:
+        """The gesture over: kept (the button let go), or not (Escape, the window left, the panels changed)."""
+        gesture, self.gesture = self.gesture, None
+        if gesture is None:
+            return
+        self._unwatch_gesture(gesture.widget)
+        if self._marker is not None:
+            self._drop(self._marker)
+            self._marker = None
+        self._held(gesture.name, False)
+        if keep and gesture.preview != gesture.start and self.active:
+            self._commit(gesture.preview)
+        self.lay_out()  # where the page puts it, and what was asked meanwhile
+
+    def _held(self, name: str, held: bool) -> None:
+        grip = self._grips.get(name)
+        if grip is not None and _alive(grip):
+            grip.setCursor(Qt.CursorShape.ClosedHandCursor if held else Qt.CursorShape.OpenHandCursor)
+            grip.update()
+
+    def _watch_gesture(self, widget: QWidget) -> None:
+        """While a gesture lasts: Escape of the window cancels it (a shortcut: the keyboard is never taken from the
+        rest of QGIS), and so does whatever leaves its button released elsewhere or never: the window deactivated or
+        hidden, the tile hidden or disabled (a pass begins)."""
+        self._escape = QShortcut(QKeySequence(Qt.Key.Key_Escape), self.window)
+        self._escape.setContext(Qt.ShortcutContext.WindowShortcut)
+        self._escape.activated.connect(lambda: self.end_gesture(False))
+        for watched in (self.window, widget):
+            watched.installEventFilter(self)
+
+    def _unwatch_gesture(self, widget: QWidget) -> None:
+        escape, self._escape = self._escape, None
+        if escape is not None:
+            escape.setEnabled(False)
+            escape.deleteLater()
+        for watched in (self.window, widget):
+            if _alive(watched) and watched not in self._heads.values():  # a head is watched for its height
+                watched.removeEventFilter(self)
+
+    def key(self, name: str, what: str, across: int, down: int) -> None:
+        """Alt+arrows on a tile (``MOVE``): a column to the side at its row, before the tile above it or after the one
+        under it; Alt+Shift+arrows (``SIZE``): a column wider or narrower, a row higher or lower."""
+        if not self._can_hold(name):
+            return
+        if what == MOVE:
+            cells = grid.stepped(self._cells, name, across, down)
+        else:
+            if down and BOTTOM not in self._edges_of(name):
+                return
+            _x, _y, wide, high = self._cells[name]
+            cells = grid.sized(self._cells, name, wide + across, high + down, self.least(name))
+        if cells != self._cells:
+            self._commit(cells)
+        widget, grip = self._widget_of(name), self._grips.get(name)
+        if widget is not None:
+            self.area.ensureWidgetVisible(widget, 0, DRAG_SCROLL)
+        if grip is not None and _alive(grip):
+            grip.setFocus(Qt.FocusReason.OtherFocusReason)
+
+    def automatic_size(self, name: str, edges: int) -> None:
+        """A double click on an edge: the width (``RIGHT``), the height (``BOTTOM``) of the tile as it has them on the
+        page laid out by itself."""
+        automatic = self._auto_cells.get(name)
+        if not self._can_hold(name) or automatic is None:
+            return
+        _x, _y, wide, high = self._cells[name]
+        cells = grid.sized(self._cells, name, automatic[2] if edges & RIGHT else wide,
+                           automatic[3] if edges & BOTTOM else high, self.least(name))
+        if cells != self._cells:
+            self._commit(cells)
+
+    def _commit(self, cells: grid.Items) -> None:
+        """The page as the user set it, kept with the window (``set_grid``): a step of it. A tile folded by the user
+        keeps the height it has unfolded. The tiles the page keeps and does not show (a panel back in the dock, a
+        widget being set) stay in it, of their sizes: where they were, or under the page if a tile was put there;
+        the map hidden is left out: shown again, it is at the top right, as on a page with nothing set."""
+        kept = dict(cells)
+        folded = False
+        for name, lent in self._lent.items():
+            if lent.folded and name in kept:
+                x, y, wide, _high = kept[name]
+                before = self.window.grid_items.get(name)
+                kept[name] = (x, y, wide, before[3] if before else grid.size_of(lent.kind)[1])
+                folded = True
+        if folded:
+            kept = grid.settled(kept)
+        bottom = max((y + high for _x, y, _wide, high in kept.values()), default=0)
+        hidden: grid.Items = {}
+        for name, cell in self.window.grid_items.items():
+            if name in kept or name == MAP:
+                continue
+            x, y, wide, high = cell
+            free = not any(grid.overlap(cell, other) for other in (*kept.values(), *hidden.values()))
+            hidden[name] = cell if free else (x, bottom + y, wide, high)  # where it was, or under the page
+        if hidden:
+            kept = grid.settled({**kept, **hidden})  # none of those shown moves: no tile kept is on one of them
+        self._step(lambda: self.window.set_grid(grid.written(kept), by_user=True))
+        self.lay_out()
 
     # --- what the banner asks of it -----------------------------------------------------------
 

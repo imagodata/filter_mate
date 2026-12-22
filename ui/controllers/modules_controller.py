@@ -878,8 +878,8 @@ class ModulesController(QObject):
             room = getattr(self._dock._fm_sections, "room", None)
             if room is not None:
                 room.forget(model.section_key(module_id) for module_id in retired)
-        self._forget_in_window(previous, checked, set() if later else retired,
-                               () if exact or getattr(editor, "restoring", False) else came)
+        fresh = not (exact or getattr(editor, "restoring", False))  # not brought back by Undo, Discard
+        self._forget_in_window(previous, checked, set() if later else retired, came if fresh else (), fresh)
         self._sync(checked)
         if not exact:
             self._lead_first(previous, checked)
@@ -977,21 +977,26 @@ class ModulesController(QObject):
         except Exception:  # noqa: BLE001 - the panels are saved: a source that does not follow is no failure of it
             logger.warning("The source of FILTERING did not follow the panel", exc_info=True)
 
-    def _forget_in_window(self, previous, checked, gone, came):
+    def _forget_in_window(self, previous, checked, gone, came, fresh=True):
         """What the user set in the panels window goes with the panels ``gone`` (deleted, their history going too),
-        and is never inherited by the panels ``came`` and their widgets, made anew under the name of one deleted (the
-        first free one): not those that Undo or Discard brings back."""
-        forget = getattr(getattr(self._dock, "_fm_panels", None), "forget_panels", None)
-        if not callable(forget):
-            return
-        rows = set()
-        if came:
-            def rows_of(modules):
-                return {row.get("id") for module in modules for row in module.get("rows", ())}
-            rows = rows_of(checked) - rows_of(previous.values()) - {None}
-        panels = set(gone) | set(came)
-        if panels or rows:
-            forget([model.section_key(module_id) for module_id in sorted(panels)], sorted(rows))
+        and is never inherited by the panels ``came`` nor by the widgets made by this save (``fresh``), each under the
+        name of one deleted (the first free one): not those that Undo or Discard brings back. A widget that went to
+        another panel keeps its tile under its new id (``model.renamed_rows``), Undo of its move too."""
+        holder = getattr(self._dock, "_fm_panels", None)
+        moved = model.renamed_rows(list(previous.values()), checked)
+        forget = getattr(holder, "forget_panels", None)
+        if callable(forget):
+            rows = set()
+            if fresh:
+                def rows_of(modules):
+                    return {row.get("id") for module in modules for row in module.get("rows", ())}
+                rows = rows_of(checked) - rows_of(previous.values()) - {None}
+            panels = set(gone) | set(came)
+            if panels or rows:  # first: what a widget deleted left under the id a widget moved takes now
+                forget([model.section_key(module_id) for module_id in sorted(panels)], sorted(rows))
+        follow = getattr(holder, "follow_rows", None)
+        if moved and callable(follow):
+            follow(moved)
 
     def create(self, title, source_id="", place="bottom", icon=model.DEFAULT_ICON, widget=None, layout=None,
                allow_empty=False, mate="", by_user=False):
@@ -1200,8 +1205,9 @@ class ModulesController(QObject):
                     row.update(at=old["at"], width=old["width"])  # where its handle is left
                 elif row["kind"] in choosers.CHOOSE_ONE and old.get("key") == row["key"]:
                     # With what its other view keeps beside it (« List · Card »): the form does not hold it
-                    row.update({name: model._copy(old[name]) for name in ("chosen", "name", choosers.OTHER_VIEW)
-                                if name in old})
+                    # and its mode, One or Several, clicked on the widget
+                    row.update({name: model._copy(old[name]) for name in ("chosen", "name", "mode",
+                                                                          choosers.OTHER_VIEW) if name in old})
                 elif row["kind"] == choosers.PERIOD:
                     row.update({name: old[name] for name in ("low", "high", "preset") if name in old})
             elif old["kind"] != row["kind"] and choosers.same_choice(old, row):
@@ -2546,6 +2552,8 @@ class ModulesController(QObject):
             panel_pass.NOT_READY: _tr("FilterMate has not read the layer {} yet: filter again in a moment."),
             panel_pass.WEB_SERVICE_SOURCE: QCoreApplication.translate("Modules", panel_pass.WEB_SERVICE_SOURCE),
             panel_pass.KEEPS_NOTHING: QCoreApplication.translate("SourceSelection", panel_pass.KEEPS_NOTHING),
+            panel_pass.NO_KEY: QCoreApplication.translate("VectorTargetJob", panel_pass.NO_KEY),
+            panel_pass.TOO_MANY_LISTED: QCoreApplication.translate("AgentWidgets", panel_pass.TOO_MANY_LISTED),
             runner.REFUSED_BY: _tr("The filter was refused by {}."),
             runner.BUSY: _tr("FilterMate is busy."),
             runner.EDITS_FIRST: _tr("Save or discard layer edits before removing this filter."),

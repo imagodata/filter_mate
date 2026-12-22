@@ -9,7 +9,7 @@ from types import MappingProxyType
 from typing import Callable, Mapping, Optional, Sequence
 
 from ...core.agent.widgets import conjuncts, recomposed
-from ...core.modules import kinds, model
+from ...core.modules import choosers, kinds, model
 from ...core.modules.apply_plan import FieldStep, SpatialStep, settings, steps
 from ...core.modules.cross import fingerprint
 from ...core.modules.pass_state import pass_base, starting_point
@@ -25,7 +25,7 @@ from ..native_filter.parameters import (
 )
 from ..public_api import operations
 from ..qgis.coverage_layers.snapshots import restore_snapshot
-from . import layer_filter, runner
+from . import layer_filter, pick_expression, runner
 from .rows import WEB_SERVICE_SOURCE
 from .store import layer_of, read_modules
 
@@ -46,6 +46,13 @@ REFUSED = "The filter was refused: "
 # Why a choice cannot filter, in the words the panel and FILTERING already say it with.
 KEEPS_NOTHING = "The selection of '{0}' keeps no feature: nothing was filtered."
 REFUSALS = {REFUSED_WEB_SERVICE: WEB_SERVICE_SOURCE, REFUSED_KEEPS_NOTHING: KEEPS_NOTHING}
+# Why the expression of a list is not written in the filter of its layer (pick_expression), in the words the filter
+# of the targets and the lists already say it with
+NO_KEY = ("{0}: no unique key field, its features cannot be listed in its filter (a web service, or a virtual layer "
+          "without a unique id column).")
+TOO_MANY_LISTED = "This layer has too many features to list them."
+UNWRITTEN = {pick_expression.KEEPS_NOTHING: KEEPS_NOTHING, pick_expression.NO_KEY: NO_KEY,
+             pick_expression.TOO_MANY: TOO_MANY_LISTED}
 # Why FilterMateApp.run_native_filter launched no step (its ``native_filter_refusal``); FilterMate is busy otherwise.
 # The dialog of the layers in edit mode canceled is the user's own choice: said as a cancel, not an error.
 NOT_LAUNCHED = {NOT_LAUNCHED_CLOSING: CANCELED, NOT_LAUNCHED_EDITS: CANCELED, NOT_LAUNCHED_GONE: LAYERS_CHANGED,
@@ -142,6 +149,7 @@ class PanelPass:
         # (``placed``) take the place of ``own`` in ``text`` (pass_state.starting_point)
         self._slots = {}
         self._conditions, self._spatial = {}, set()
+        self._expressions = {}  # row id -> a list on « Expression »: its QGIS expression is written in SQL
         self._waiting = None  # the token of the native task under way
         self._looping = self._canceled = self._closed = False
         self._reset = lambda *_args: self.close()
@@ -159,6 +167,8 @@ class PanelPass:
         report = self._report = runner.RunReport(applied=model._copy(module.get("applied", {})),
                                                  settings=settings(module), charts=runner.charts_of(module["rows"]))
         prepared = _prepared(module, project, report)
+        self._expressions = {row["id"]: row for row in prepared["rows"] if row.get("kind") == choosers.PICK
+                             and row.get("on", True) and choosers.filters_by_expression(row)}
         self._steps = steps(prepared, agent_widgets.quote_field, agent_widgets.quote_value, order=self._order,
                             quote_value_for_layer=lambda key: agent_widgets.value_quoter(project.mapLayer(key)))
         self._steps += tuple(step for step in self._links if project.mapLayer(step.layer_id) is not None)
@@ -271,7 +281,10 @@ class PanelPass:
 
     def _condition(self, step):
         key = step.layer_id
-        layer, parts = self._layer(key), tuple(conjuncts(step.condition))
+        layer, row = self._layer(key), self._expressions.get(step.row_id)
+        if row is not None and row.get("layer_id") != key:
+            row = None  # a condition it asks of a linked layer (``links``)
+        parts = tuple(conjuncts(self._native(layer, row) if row is not None else step.condition))
         self._conditions.setdefault(key, []).extend(parts)
         self._holders.setdefault(key, []).append(step.row_id)
         text, own, placed, written = self._slots[key]
@@ -283,6 +296,14 @@ class PanelPass:
         else:  # a spatial step filtered the layer meanwhile
             expression = recomposed(current, (), parts)
         runner.write(layer, expression)
+
+    def _native(self, layer, row):
+        """The expression of a list in the language of the source of its layer (``pick_expression``)."""
+        infos = ((self._environment().get("project_layers") or {}).get(layer.id()) or {}).get("infos") or {}
+        try:
+            return pick_expression.native_condition(layer, row, infos)
+        except pick_expression.Unwritten as exc:
+            raise runner.Said(UNWRITTEN[exc.args[0]], layer.name()) from exc
 
     def _filter(self, row):
         """Launch the native task of a spatial filter; nothing when its choice is empty."""

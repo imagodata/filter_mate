@@ -4,6 +4,21 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A list to choose from is the card « Choose » of EXPLORING, on three lines: « One · Several · Expression », then
+  the list between its two arrows (or the field of several, or the expression), then « Shown by » and the field the
+  list is written with. The modes work without an editing session. Several are ticked in a field that opens their
+  list, with a search when they are many; the field says them (« Port, Bar +2 »), and « All (N) » when nothing is
+  ticked, which keeps every feature (its « All » unticks them). More than 2,000 are not taken. An expression filters
+  by itself; the choice of the list stays beside it. What was chosen stays when the mode changes: « Several » keeps it
+  ticked and filters the same, « One » keeps the first. Undo gives the mode back with the choice. The expression is
+  written in the language of the source of the layer, or as the keys of the features QGIS keeps, as EXPLORING reads
+  it; a field alone filters nothing, as there. « Shown by » writes a list of features with another field of the
+  layer, not an expression; a list of values changes its field in its form.
+  The band says « Port +2 ». « Change to » keeps what was chosen between a list and values to tick, where it lost it.
+  The agent asks a list of several, or an expression, with `options.mode` and `options.expression`. The project keeps
+  several, and an expression, where 5.1 does not see them: 5.1 opens such a list on « All », and filters nothing by
+  it, rather than by the first alone. In a card of several lists, each named at its left, the modes show on a list of
+  several or an expression alone, to bring it back to one, and « Shown by » is in the form of the widget.
 - The editor of widgets lists ten widgets: « Choose » stands for a list to choose from and values to tick, with
   « List · Values » under it, as « List · Card » under the results. The list chooses one or several in the widget; the
   values keep their counts, side by side when they are few. On a raster or a point cloud « Choose » is its values
@@ -18,8 +33,15 @@ All notable changes to FilterMate will be documented in this file.
   window is a tile too, at the top right. A narrow window shows six columns, a very narrow one a single column, in
   the same order: it no longer falls back to the columns of the dock. A project that kept zones opens on the page,
   its widgets in the same order and its tiles of the widths and the heights set there; what it kept stays in the
-  file, so that 5.1.5 still reads it. « Columns » is as before. Nothing is moved nor sized on the page yet: that
-  comes with « Edit ». The line that offers to undo a merge of twin panels shows over the page: over the zones it
+  file, so that 5.1.5 still reads it. « Columns » is as before. « Edit the page », in the « ⋯ » of the window, puts
+  a grip over each tile, each head of a panel and the map: a tile dragged takes its place, the others making room;
+  its right edge, its bottom edge or its corner dragged size it by whole columns and rows (never smaller than what it
+  shows), and a double click on an edge gives it its automatic size again. With the keyboard, Alt+arrows move the
+  tile that has the focus and Alt+Shift+arrows size it. Each change is a step that Ctrl+Z and Ctrl+Y, or the two
+  arrows of the banner, undo and do again, and « Reset » lays the page out by itself again. Escape in a drag puts
+  the tile back; « Done », Escape, « Relations » or « Columns » end the edit. The page is moved at twelve columns
+  only: a narrower window says so. The page set is kept with the project; a widget moved to another panel keeps its
+  tile, a new widget takes the place the page gives it. The line that offers to undo a merge of twin panels shows over the page: over the zones it
   was never seen.
 - A panel has a role and a placement, chosen in its menu. « Role ▸ Explore · Filter · Read » and « Placement ▸ Alone
   · Above FILTERING · Duo · Dashboard » are the first two entries of the menu of a custom panel, on its tab, on its

@@ -8,7 +8,8 @@ from ...core.modules import duos, icon_choice, icons, kinds, model, profile, rol
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
 from ...core.modules.ready_duos import ABOVE, DUO, FORMS, SINGLE, explained, there
-from ...core.modules.spatial import MAX_EXPRESSION, MODES, SETTING_KEYS, fits as setting_fits
+from ...core.modules import choosers
+from ...core.modules.spatial import MAX_EXPRESSION, MODES, SETTING_KEYS, fits as setting_fits, is_display_expression
 from ..modules import rows, runner, store, twins_store
 
 logger = logging.getLogger("FilterMate.agent")
@@ -76,9 +77,10 @@ NO_OFFER = ("No dashboard to offer now: the panels of the project show what coul
             "what they want to see, then build that with create_module and create_widget.")
 
 
+PICK_MODES = choosers.MODES
 # What create_widget takes in ``options``, beside the arguments of its schema (core/modules/choosers.py, widget_types).
 WIDGET_OPTIONS = {
-    "pick": ("key",), "record": ("key", "fields", "subtitle", "related"),
+    "pick": ("key", "mode", "expression"), "record": ("key", "fields", "subtitle", "related"),
     "results": ("key", "fields", "related", "sort", "descending", "lines"),
     "stat": ("among", "per", "look"), "values": ("look",),
     # Its choice and the settings create_widget has no argument for (core/modules/spatial.py: SETTING_KEYS)
@@ -115,12 +117,19 @@ def widget_options(kind, given):
     for name in ("key", "subtitle", "sort", "look", "card", "expression"):
         if name in given and not isinstance(given[name], str):
             raise ToolFailure(f"{name} is a text.")
-    if "mode" in given and given["mode"] not in MODES:
-        raise ToolFailure(f"mode is one of {', '.join(MODES)}.")
+    modes = PICK_MODES if kind == "pick" else MODES
+    if "mode" in given and given["mode"] not in modes:
+        raise ToolFailure(f"mode is one of {', '.join(modes)}.")
     if "settings" in given and (not isinstance(given["settings"], dict) or set(given["settings"]) - set(SETTING_KEYS)):
         raise ToolFailure(f"settings takes {', '.join(SETTING_KEYS)}.")
-    if kind == "spatial" and len(given.get("expression") or "") > MAX_EXPRESSION:
+    if kind in ("spatial", "pick") and len(given.get("expression") or "") > MAX_EXPRESSION:
         raise ToolFailure(f"expression is a text of {MAX_EXPRESSION} characters at most.")
+    if kind == "pick" and (given.get("mode") == choosers.CUSTOM) != bool((given.get("expression") or "").strip()):
+        raise ToolFailure("A pick filters by an expression with mode custom_selection and options.expression "
+                          "together.")
+    if kind == "pick" and given.get("expression") and is_display_expression(given["expression"]):
+        raise ToolFailure("options.expression keeps features by a comparison, such as \"stars\" > 3: a field "
+                          "alone keeps all of them.")
     # Those the options of a panel do not check (rows._spatial_options): named here, not refused as a whole later
     for name, bound in SETTING_BOUNDS.items():
         if name in (given.get("settings") or {}) and not setting_fits(name, given["settings"][name]):

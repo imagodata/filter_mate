@@ -1159,3 +1159,306 @@ def test_a_panel_that_leaves_is_no_longer_waiting_for_filter(boarded):
         _app().processEvents()
         QtCore.QThread.msleep(10)
     assert modules.runs == [("m1", "filter")]
+
+
+# --- « Edit the page »: the tiles moved and sized (lot 6d) ---------------------------------------------------------
+
+def _send(widget, kind, place, buttons, modifiers=None):
+    """A mouse event at ``place`` of ``widget`` (a QPoint), the left button pressed or let go, or held (``buttons``)."""
+    button = QtCore.Qt.MouseButton.NoButton if kind == QtCore.QEvent.Type.MouseMove else QtCore.Qt.MouseButton.LeftButton
+    _app().sendEvent(widget, QtGui.QMouseEvent(
+        kind, QtCore.QPointF(place), QtCore.QPointF(widget.mapToGlobal(place)), button, buttons,
+        modifiers or QtCore.Qt.KeyboardModifier.NoModifier))
+
+
+def _drag(widget, start, end, release=True):
+    """Pressed at ``start`` of ``widget``, dragged past the drag distance then to ``end`` (in ``widget``), let go."""
+    held = QtCore.Qt.MouseButton.LeftButton
+    _send(widget, QtCore.QEvent.Type.MouseButtonPress, start, held)
+    _send(widget, QtCore.QEvent.Type.MouseMove, start + QtCore.QPoint(0, 2 * _app().startDragDistance()), held)
+    _send(widget, QtCore.QEvent.Type.MouseMove, end, held)
+    if release:
+        _send(widget, QtCore.QEvent.Type.MouseButtonRelease, end, QtCore.Qt.MouseButton.NoButton)
+    _flush()
+
+
+def _edit(boarded):
+    """« Edit the page », from the "⋯" of the banner."""
+    window = boarded.window
+    window.more_button.click()
+    menu = window.more_button.findChild(QtWidgets.QMenu, "menu_panels_window_more")
+    actions = [action for action in menu.actions() if not action.isSeparator()]
+    assert actions[0].objectName() == "action_panels_window_edit" and actions[0].text() == "Edit the page"
+    assert actions[0].isEnabled()
+    actions[0].trigger()
+    menu.close()
+    _flush()
+    assert boarded.board.editing
+
+
+def _grip(board, name):
+    grip = board._grips[name]
+    assert grip.parentWidget() is (board.window.window_map if name == grid.MAP else board.head(grid.panel_of(name))
+                                   if grid.panel_of(name) else board.tile(name))
+    return grip
+
+
+def test_the_page_is_edited_from_the_menu_of_its_banner_and_done_from_it_a_grip_over_each_tile(boarded):
+    window, board = boarded.window, boarded.board
+    assert not board.editing and not board._grips and window.edit_button.isHidden()
+    assert all(button.isHidden() for button in window.edit_actions.values())
+    _edit(boarded)
+    assert set(board._grips) == set(board.shown_cells)  # every tile, the head of every panel
+    for name in board.shown_cells:
+        grip = _grip(board, name)
+        assert grip.isVisible() and grip.geometry() == grip.parentWidget().rect()
+        assert grip.focusPolicy() == QtCore.Qt.FocusPolicy.StrongFocus
+        edges = {edge.edges for edge in grip.edges}
+        assert edges == ({1} if grid.panel_of(name) else {1, 2, 3})  # a head is as high as what it holds
+    # The banner: the steps of the page and « Done » in the place of the actions on the panels and of its "⋯"
+    assert all(button.isHidden() for button in window.action_buttons.values()) and window.more_button.isHidden()
+    assert window.edit_button.isVisible() and window.edit_button.text() == "Done"
+    assert all(button.isVisible() for button in window.edit_actions.values())
+    assert not window.edit_actions["undo"].isEnabled() and not window.edit_actions["redo"].isEnabled()
+    board.refresh_banner()
+    assert [note.text() for note in _notes(boarded)] == [
+        "Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it"]
+    window.edit_button.click()  # « Done »
+    _flush()
+    assert not board.editing and not board._grips and window.edit_button.isHidden() and window.more_button.isVisible()
+    assert all(button.isVisible() for button in window.action_buttons.values())
+    assert not board.surface.findChildren(QtWidgets.QWidget, "widget_panels_window_grip")
+
+
+def test_out_of_edit_a_tile_dragged_moves_nothing(boarded):
+    board, window = boarded.board, boarded.window
+    cells = dict(board._cells)
+    tile = board.tile("m3.w3")
+    _drag(tile, tile.title.geometry().center(), board.tile("m3.w1").geometry().center() - tile.pos())
+    assert board._cells == cells and not window.grid_items and board.gesture is None
+
+
+def test_a_tile_dragged_lands_where_the_rules_say_one_step_of_the_page_undone_and_redone(boarded):
+    board, window = boarded.board, boarded.window
+    said = []
+    window.adjusted.connect(lambda: said.append(True))
+    _edit(boarded)
+    start = dict(board._cells)
+    grip = _grip(board, "m3.w3")
+    grab = QtCore.QPoint(20, 8)
+    target = board.tile("m3.w1").geometry().topLeft() + QtCore.QPoint(4, 4)  # on the page: on the upper half of it
+    _drag(grip, grab, grip.mapFrom(board.surface, target + grab), release=False)
+    assert board.gesture is not None and board._marker is not None and board._marker.isVisible()
+    corner = target - QtCore.QPoint(board_module_margin(), board_module_margin())
+    column, row = grid.cell_at(corner.x(), corner.y(), board.page_width())
+    expected = grid.moved(start, "m3.w3", column, row)
+    assert board.gesture.preview == expected and expected != start
+    for name, cell in expected.items():  # the others made room already; the one held follows the pointer
+        if name != "m3.w3":
+            assert _widget(boarded, name).geometry().topLeft() == QtCore.QPoint(
+                *(value + board_module_margin() for value in grid.rect_of(cell, board.page_width())[:2]))
+    _send(grip, QtCore.QEvent.Type.MouseButtonRelease, grip.mapFrom(board.surface, target + grab),
+          QtCore.Qt.MouseButton.NoButton)
+    _flush()
+    assert board.gesture is None and board._marker is None and said
+    assert board._cells == expected and window.grid_items == grid.read(grid.written(expected))
+    _assert_placed(boarded)
+    assert window.edit_actions["undo"].isEnabled() and window.edit_actions["reset"].isEnabled()
+    window.edit_actions["undo"].click()
+    _flush()
+    assert window.grid_items == {} and board._cells == start and not window.is_set()
+    assert window.edit_actions["redo"].isEnabled() and not window.edit_actions["undo"].isEnabled()
+    window.edit_actions["redo"].click()
+    _flush()
+    assert board._cells == expected and window.grid_items == grid.read(grid.written(expected))
+
+
+def board_module_margin():
+    return _board_module().PAGE_MARGIN
+
+
+def test_escape_or_the_window_left_cancels_the_drag_nothing_kept(boarded):
+    board, window = boarded.board, boarded.window
+    _edit(boarded)
+    start = dict(board._cells)
+    for cancel in (lambda: board._escape.activated.emit(), lambda: _app().sendEvent(
+            window, QtCore.QEvent(QtCore.QEvent.Type.WindowDeactivate))):
+        grip = _grip(board, "m3.w3")
+        _drag(grip, QtCore.QPoint(20, 8), QtCore.QPoint(20, 8) - QtCore.QPoint(0, 300), release=False)
+        assert board.gesture is not None and board.gesture.preview != start
+        cancel()
+        _flush()
+        assert board.gesture is None and board._cells == start and not window.grid_items
+        _assert_placed(boarded)
+        assert not board.page_history.undo_stack
+
+
+def test_an_edge_dragged_sizes_the_tile_by_whole_cells_never_under_its_least_a_double_click_as_it_was(boarded):
+    board, window = boarded.board, boarded.window
+    _edit(boarded)
+    start = dict(board._cells)
+    x, y, wide, high = start["m3.w1"]
+    grip = _grip(board, "m3.w1")
+    right = next(edge for edge in grip.edges if edge.edges == 1)
+    step = grid.pitch(board.page_width())
+    middle = right.rect().center()
+    _drag(right, middle, middle + QtCore.QPoint(round(2 * step), 0))
+    expected = grid.sized(start, "m3.w1", wide + 2, high, board.least("m3.w1"))
+    assert board._cells == expected and board._cells["m3.w1"][2] == wide + 2
+    corner = next(edge for edge in _grip(board, "m3.w1").edges if edge.edges == 3)
+    _drag(corner, corner.rect().center(), corner.rect().center() - QtCore.QPoint(2000, 2000))  # far too small
+    least = board.least("m3.w1")
+    assert board._cells["m3.w1"][2:] == least == grid.least_of("chart")
+    _double_click(next(edge for edge in _grip(board, "m3.w1").edges if edge.edges == 3))
+    _flush()
+    automatic = board._auto_cells["m3.w1"][2:]  # as laid out by itself; never under its least all the same
+    assert board._cells["m3.w1"][2:] == (max(automatic[0], least[0]), max(automatic[1], least[1]))
+    assert len(board.page_history.undo_stack) == 3
+    # A figure: never lower than its number
+    figure = board.tile("m2.w1")
+    assert figure.figure and board.least("m2.w1")[1] >= grid.rows_for(figure.edges() + board._lent["m2.w1"].natural)
+
+
+def test_alt_arrows_move_a_tile_alt_shift_arrows_size_it(boarded):
+    board = boarded.board
+    _edit(boarded)
+    grip = _grip(board, "m3.w1")
+    grip.setFocus()
+    alt, shift = QtCore.Qt.KeyboardModifier.AltModifier, QtCore.Qt.KeyboardModifier.ShiftModifier
+    start = dict(board._cells)
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    QTest.keyClick(grip, QtCore.Qt.Key.Key_Right, alt)
+    _flush()
+    assert board._cells == grid.stepped(start, "m3.w1", 1, 0)
+    moved = dict(board._cells)
+    QTest.keyClick(_grip(board, "m3.w1"), QtCore.Qt.Key.Key_Down, alt | shift)
+    _flush()
+    x, y, wide, high = moved["m3.w1"]
+    assert board._cells == grid.sized(moved, "m3.w1", wide, high + 1, board.least("m3.w1"))
+    assert len(board.page_history.undo_stack) == 2
+    # A head: as high as what it holds
+    head = grid.head_of("module_m3")
+    before = dict(board._cells)
+    QTest.keyClick(_grip(board, head), QtCore.Qt.Key.Key_Down, alt | shift)
+    _flush()
+    assert board._cells == before
+
+
+def test_reset_in_edit_is_a_step_and_the_page_is_moved_only_at_twelve_columns(boarded):
+    board, window = boarded.board, boarded.window
+    _edit(boarded)
+    board.key("m3.w3", "move", -1, 0)
+    _flush()
+    assert window.is_set()
+    window.edit_actions["reset"].click()
+    _flush()
+    assert not window.is_set() and board.page_history.undo_stack
+    board.page_undo()
+    _flush()
+    assert window.is_set()
+    window.resize(900, 700)  # six columns: shown, not moved
+    _flush()
+    assert board.shown_columns == grid.HALF and not board._grips and not board.begin_move("m3.w1", QtCore.QPoint())
+    board.refresh_banner()
+    assert [note.text() for note in _notes(boarded)] == [
+        "Widen the window to move the tiles: it shows fewer than twelve columns"]
+    window.resize(1300, 700)
+    _flush()
+    assert set(board._grips) == set(board.shown_cells)
+
+
+def test_the_relations_columns_or_escape_end_the_edit(boarded):
+    board, window = boarded.board, boarded.window
+    _edit(boarded)
+    window.show_tab("relations")
+    assert not board.editing and not board._grips
+    window.show_tab("dashboard")
+    _flush()
+    assert window.more_button.isVisible() and all(button.isVisible() for button in window.action_buttons.values())
+    _edit(boarded)
+    window.set_layout("columns", by_user=True)
+    _flush()
+    assert not board.editing and not board._grips and window.edit_button.isHidden()
+    assert all(button.isHidden() for button in window.edit_actions.values())
+    window.set_layout("grid", by_user=True)
+    _flush()
+    _edit(boarded)
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    QTest.keyClick(window, QtCore.Qt.Key.Key_Escape)
+    assert not board.editing
+
+
+def test_a_folded_tile_is_moved_and_keeps_the_height_it_has_unfolded(boarded, monkeypatch):
+    board, window = boarded.board, boarded.window
+    holder = board._lent["m3.w1"].holder
+    monkeypatch.setattr(holder, "isCollapsed", lambda: True, raising=False)  # QgsCollapsibleGroupBox
+    board.decide()
+    _flush()
+    _edit(boarded)
+    assert {edge.edges for edge in _grip(board, "m3.w1").edges} == {1}
+    assert board._cells["m3.w1"][3] == _board_module().FOLDED_ROWS
+    board.key("m3.w1", "move", 1, 0)
+    _flush()
+    assert window.grid_items["m3.w1"][3] == grid.size_of("chart")[1]  # unfolded, as high as its kind
+    assert board._cells["m3.w1"][3] == _board_module().FOLDED_ROWS
+
+
+def test_a_tile_moved_keeps_on_the_page_the_tiles_it_does_not_show_and_leaves_out_the_map_hidden(boarded):
+    window, board = boarded.window, boarded.board
+    fake_map(window)
+    window.set_map_shown(True)
+    _flush()
+    _edit(boarded)
+    window.set_grid(grid.written(board._cells), by_user=True)  # a page set, the map on it
+    _flush()
+    page = dict(window.grid_items)
+    assert grid.MAP in page and "m1.w1" in page
+    taken = window.take("module_m1")  # back in the dock: its tiles are no longer shown
+    window.set_map_shown(False)
+    _flush()
+    assert "m1.w1" not in board._cells and grid.MAP not in board._cells
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    QTest.keyClick(_grip(board, "m3.w1"), QtCore.Qt.Key.Key_Right, QtCore.Qt.KeyboardModifier.AltModifier)
+    _flush()
+    kept = window.grid_items
+    assert kept.get("m3.w1") == board._cells["m3.w1"] != page["m3.w1"]
+    for name in ("m1.w1", grid.head_of("module_m1")):  # of their sizes, where they were when that is free
+        assert kept[name][2:] == page[name][2:]
+        assert not any(grid.overlap(kept[name], kept[other]) for other in board._cells)
+    assert grid.MAP not in kept  # shown again: at the top right, as on a page with nothing set
+    assert all(kept[name] == cell for name, cell in board._cells.items())  # none of those shown moved
+    window.add("module_m1", taken)
+    _flush()
+    assert board._cells["m1.w1"] == kept["m1.w1"]
+
+
+def test_a_right_click_during_a_drag_opens_no_menu_and_the_tile_is_let_go(boarded, monkeypatch):
+    board = boarded.board
+    _edit(boarded)
+    opened = []
+    monkeypatch.setattr(board, "grip_menu", lambda name, place: opened.append(name))
+    grip = _grip(board, "m3.w3")
+    _drag(grip, QtCore.QPoint(20, 8), QtCore.QPoint(20, 8) - QtCore.QPoint(0, 300), release=False)
+    assert board.gesture is not None
+    grip.customContextMenuRequested.emit(QtCore.QPoint(20, 8))
+    assert opened == []
+    _send(grip, QtCore.QEvent.Type.MouseButtonRelease, QtCore.QPoint(20, 8) - QtCore.QPoint(0, 300),
+          QtCore.Qt.MouseButton.NoButton)
+    _flush()
+    assert board.gesture is None
+    grip = _grip(board, "m3.w3")
+    grip.customContextMenuRequested.emit(QtCore.QPoint(20, 8))
+    assert opened == ["m3.w3"]
+
+
+def test_the_page_changed_by_something_else_than_its_edit_forgets_the_steps_before(boarded):
+    window, board = boarded.window, boarded.board
+    _edit(boarded)
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    QTest.keyClick(_grip(board, "m3.w1"), QtCore.Qt.Key.Key_Right, QtCore.Qt.KeyboardModifier.AltModifier)
+    _flush()
+    assert window.edit_actions["undo"].isEnabled()
+    board.page_changed()
+    assert not board.page_history.undo_stack and not window.edit_actions["undo"].isEnabled()
+    board.page_undo()  # nothing to undo: the page stays
+    assert window.grid_items.get("m3.w1") == board._cells["m3.w1"]

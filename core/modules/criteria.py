@@ -105,8 +105,13 @@ def _text(row: Mapping[str, Any], named: Optional[Callable[[Any], str]] = None,
     if kind == "values":
         return _values(row, list(row.get("chosen") or []), len(row.get("values") or []),
                        _namer(row, named))
+    if kind == "pick" and row.get("mode") == "custom_selection":
+        return _title(row) if row.get("expression") else ""
     if kind in CHOOSE_ONE:
-        return str(row.get("name") or row["chosen"][0]) if row.get("chosen") else ""
+        if not row.get("chosen"):
+            return ""
+        first = str(row.get("name") or row["chosen"][0])
+        return f"{first} +{len(row['chosen']) - 1}" if len(row["chosen"]) > 1 else first
     if kind == PERIOD:
         return f"{_title(row)}: {(period or _days)(row)}"
     if kind == MAP_CHOICE:
