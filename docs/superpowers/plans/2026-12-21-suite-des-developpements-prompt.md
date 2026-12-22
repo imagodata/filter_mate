@@ -56,7 +56,7 @@ Le 21/12 au soir, Simon a demandé de reprendre le développement, puis d'encha�
 session ; le lot 4 a suivi dans la nuit, puis le lot 3 le 22/12, en autonomie ; le lot 5 le 22/12, conception
 approuvée par Simon (option « `mode` + `several` ») et widget refait sur sa capture de la carte d'EXPLORING : les
 lots 1, 2, 4, 3 et 5 sont faits. **Le lot 6 se poursuit dans la session du tableau de bord.** Ensuite : les restes
-ci-dessous, le lot 4 du rapport (création simplifiée) à concevoir avec Simon. Des choix des lots 2, 4, 3 et 5
+ci-dessous, le lot 4 du rapport (création simplifiée) : voir `2026-12-22-creation-simplifiee-reprise-prompt.md`. Des choix des lots 2, 4, 3 et 5
 attendent sa confirmation : ils sont listés dans leurs sections (« À confirmer »).
 
 ## Les lots, dans l'ordre décidé par Simon : 1, 2, 4, 3, 6, 5
@@ -255,7 +255,8 @@ Petits lots indépendants, à prendre entre deux lots ou quand Simon le demande.
 **Du rapport d'audit**
 
 - Ses lots 2 (rangée d'onglets, O2 à O16), 3 (liens des duos, D3 à D15), 7 (fenêtre, F3 à F12, S2 à S9), 8 (session
-  de mise en page, M2 à M14). Son lot 4 (création simplifiée, axe A) est à concevoir avec Simon avant le code.
+  de mise en page, M2 à M14). Son lot 4 (création simplifiée, axe A) est conçu (#136, #137) et codé en partie (PR 0 à 2 : #139, #141, #142,
+  #144) ; la suite (PR 3 et 4) a son propre prompt : `2026-12-22-creation-simplifiee-reprise-prompt.md`.
 - Ses décisions de fin de rapport que la proposition n'a pas tranchées : ordre des onglets (O8), création (axe A),
   fusion des jumeaux (D9), Annuler après la suppression d'un panneau (C6).
 - Restes du lot 1 : la garde de zone (D2) ne couvre ni `set_module` de l'agent ni un widget glissé vers un autre
