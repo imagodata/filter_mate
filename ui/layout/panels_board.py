@@ -77,6 +77,8 @@ RIGHT, BOTTOM = 1, 2  # the edges a gesture sizes
 MOVE, SIZE = "move", "size"
 DRAG_SCROLL = 40  # px: a tile dragged this near the top or the bottom of the view scrolls the page
 DRAWER_WIDTH = 360  # px: the drawer of the settings of a widget, at the right of the page
+NAME_ROOM = 120  # px: the name of a panel keeps this much beside the buttons of its margin, else they go under it
+BELOW_GAP = 2  # px: between the line of the name of a panel and the buttons of its margin under it
 KEYS = {Qt.Key.Key_Left: (-1, 0), Qt.Key.Key_Right: (1, 0), Qt.Key.Key_Up: (0, -1), Qt.Key.Key_Down: (0, 1)}
 
 
@@ -222,8 +224,10 @@ class _Tile(QFrame):
 
 
 class _PanelHead(QFrame):
-    """The head of a panel on the page: its name, the pencil that edits its layout, its "⋯", its way back to the dock;
-    under them the band of its block when it is the one that holds it, and « Add widget » while it has none."""
+    """The head of a panel on the page: its name, the buttons of its margin when it holds them (what is done on the
+    map with its choice), the pencil that edits its layout, its "⋯", its way back to the dock; under them the band of
+    its block when it is the one that holds it, and « Add widget » while it has none. The buttons of the margin go on a
+    line of their own under its name when they would leave it less than ``NAME_ROOM``."""
 
     def __init__(self, board: "Board", key: str, parent: QWidget) -> None:
         super().__init__(parent)
@@ -232,14 +236,18 @@ class _PanelHead(QFrame):
         self.board, self.key = board, key
         self.band: Optional[QWidget] = None  # the band lent by a block of the window
         self.lender: Any = None  # that block
+        self.margin: Optional[QWidget] = None  # the margin of buttons lent by its panel (``hold_margin``)
         column = QVBoxLayout(self)
         column.setContentsMargins(10, 3, 4, 4)
         column.setSpacing(4)
-        row = QHBoxLayout()
+        row = self._row = QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(4)
         self.title = _Name("label_panels_window_panel", self)
         row.addWidget(self.title, 1)
+        self.inline = QHBoxLayout()  # the buttons of its margin, beside its name
+        self.inline.setContentsMargins(0, 0, 4, 0)
+        row.addLayout(self.inline)
         self.tools = QHBoxLayout()  # the pencil of its panel (``_Column.seat_pencil``)
         self.tools.setContentsMargins(0, 0, 0, 0)
         self.tools.setSpacing(2)
@@ -263,7 +271,16 @@ class _PanelHead(QFrame):
         self.back = board.window.back_button(self)
         self.back.clicked.connect(lambda: board.window.bring_back_panel(key))
         row.addWidget(self.back, 0, Qt.AlignmentFlag.AlignVCenter)
-        column.addLayout(row)
+        # Under its name when it lacks the room beside it, the buttons of its margin: a row of the page lower
+        # (``BELOW_GAP`` and their height make ``grid.ROW``), never two
+        top = QVBoxLayout()
+        top.setContentsMargins(0, 0, 0, 0)
+        top.setSpacing(BELOW_GAP)
+        top.addLayout(row)
+        self.below = QHBoxLayout()
+        self.below.setContentsMargins(0, 0, 0, 0)
+        top.addLayout(self.below)
+        column.addLayout(top)
         self.band_slot = QVBoxLayout()
         self.band_slot.setContentsMargins(0, 0, 6, 0)
         self.band_slot.setSpacing(0)
@@ -279,12 +296,71 @@ class _PanelHead(QFrame):
         self.customContextMenuRequested.connect(lambda pos: board.panel_menu(key, self.mapToGlobal(pos)))
 
     def need(self) -> int:
-        """The height it needs at its width: its line, and what is under it (the chips of a band fit its width)."""
+        """The height it needs at its width: its line, and what is under it (the buttons of its margin when they
+        lack the room beside its name, the chips of a band fit its width)."""
         wide = self.width()
         if not self.testAttribute(Qt.WidgetAttribute.WA_Resized) and self.parentWidget() is not None:
             wide = self.parentWidget().width()  # never placed yet: the page, where it takes the row that is free
+        self._fit_margin(wide)
         high = self.heightForWidth(wide) if self.hasHeightForWidth() and wide > 0 else -1
         return high if high >= 0 else self.sizeHint().height()
+
+    def hold_margin(self, margin: Optional[QWidget]) -> bool:
+        """The margin of buttons of its panel in a row here (ActionMargin.seat); the one held before back in its
+        panel. Whether it changed."""
+        if margin is self.margin:
+            return False
+        held, self.margin = self.margin, None
+        if held is not None and _alive(held):
+            held.removeEventFilter(self)
+            self.inline.removeWidget(held)
+            self.below.removeWidget(held)
+            try:
+                held.seat(None)
+            except RuntimeError:  # its panel went: it goes with it
+                held.hide()
+                held.deleteLater()
+        if margin is not None:
+            self.margin = margin
+            margin.seat(self)
+            margin.installEventFilter(self)  # it takes another width with other buttons
+            self._fit_margin()
+        return True
+
+    def _fit_margin(self, wide: Optional[int] = None) -> None:
+        """The buttons of its margin beside its name when they leave it ``NAME_ROOM`` at the width it has (or
+        ``wide``), else on the line under it."""
+        margin = self.margin
+        if margin is None or not _alive(margin):
+            return
+        line = self.inline if self._fits(self.width() if wide is None else wide) else self.below
+        if line.indexOf(margin) < 0:
+            (self.below if line is self.inline else self.inline).removeWidget(margin)
+            line.addWidget(margin, 0, Qt.AlignmentFlag.AlignVCenter if line is self.inline
+                           else Qt.AlignmentFlag.AlignLeft)
+
+    def _fits(self, wide: int) -> bool:
+        """Whether the buttons of its margin leave its name ``NAME_ROOM`` on its line, ``wide`` wide. Its "+" counts,
+        shown or not: its line stays as it is while the page is edited."""
+        row, margins = self._row, self.layout().contentsMargins()
+        used = self.plus.sizeHint().width() + row.spacing() if self.plus.isHidden() else 0
+        for index in range(row.count()):
+            item = row.itemAt(index)
+            if item.widget() is self.title or item.layout() is self.inline or item.isEmpty():
+                continue
+            used += item.sizeHint().width() + row.spacing()
+        inline = self.inline.contentsMargins()
+        room = wide - margins.left() - margins.right() - used - inline.left() - inline.right() - row.spacing()
+        return room - self.margin.width() >= NAME_ROOM
+
+    def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().resizeEvent(event)
+        self._fit_margin()
+
+    def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
+        if watched is self.margin and event.type() == QEvent.Type.Resize:
+            self._fit_margin()
+        return False
 
 
 class _Grip(QWidget):
@@ -870,7 +946,8 @@ class Board(Banner):
         self._panels = [(panel, rows) for panel, rows in self._panels if panel != key]
 
     def _drop_head(self, key: str) -> None:
-        """The head of ``key`` off the page: its band back in its block, its pencil back on its line first."""
+        """The head of ``key`` off the page: its band back in its block, its pencil back on its line, the margin of its
+        panel back beside its rows first."""
         head = self._heads.pop(key, None)
         if head is None:
             return
@@ -879,6 +956,10 @@ class Board(Banner):
         column = self.window.column(key)
         if column is not None and _alive(column):
             column.seat_pencil(None)
+        try:
+            self._lend_margin(head, None)
+        except RuntimeError:  # its panel or its margin went with the plugin: the other heads give theirs back
+            logger.debug("The margin of a head was not given back", exc_info=True)
         if _alive(head):
             head.removeEventFilter(self)
         self._drop(head)
@@ -1102,7 +1183,31 @@ class Board(Banner):
             column = self.window.column(key)
             if column is not None:
                 column.seat_pencil(head.tools)
+                self._lend_margin(head, column.page)
         self.window.seat_map(self.surface)
+
+    @staticmethod
+    def _lend_margin(head: _PanelHead, tab: Any) -> None:
+        """The margin of buttons of ``tab`` in a row in ``head``; None: the one it holds back beside the rows of its
+        panel. What shows is decided again: in the head when its panel holds it, as in the dock
+        (ModuleTab._show_as_is)."""
+        if not _alive(head):
+            return
+        margin = getattr(tab, "actions", None)
+        if not hasattr(margin, "seat") or not _alive(margin):
+            margin = None
+        held = head.margin
+        alive = held is not None and _alive(held)
+        if not head.hold_margin(margin):
+            return
+        for panel in (getattr(held, "_page", None) if alive else None, tab if margin is not None else None):
+            configure = getattr(panel, "_configure", None)
+            if not callable(configure) or not _alive(panel):
+                continue
+            try:
+                configure()
+            except RuntimeError:  # a row of the panel went meanwhile: it is shown as it is at its next change
+                logger.debug("A panel whose margin moved was not shown again", exc_info=True)
 
     def _band_home(self, head: _PanelHead) -> None:
         """The band ``head`` holds back in its block; one whose block went (a duo undone) goes with it."""

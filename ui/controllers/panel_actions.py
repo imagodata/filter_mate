@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""What the margin of the upper panel of a duo does (ui/widgets/action_margin.py), on the layers its widgets read.
+"""What the margin of the upper panel of a duo does (ui/widgets/action_margin.py), on the layers its widgets read. On
+the page of the panels window, the same margin is a row of buttons in the head of the panel (ui/layout/panels_board.py).
 
 * Flash: what is chosen in those layers, and the zones drawn for the duo, flash on the map, as with Identify of
   EXPLORING.
@@ -208,8 +209,9 @@ class PanelActions(QObject):
         """The panel in which the margin of buttons stands for ``module_id``: in a duo, the half in which features are
         chosen (``roles.margin``), never both; alone, itself when it is an upper panel. None for a lower panel alone.
 
-        The lower half folded, shown in the zones of the panels window, or with a column of buttons of its own (a
-        spatial filter turned off), the margin stays in view: above, as before the roles (reviews of 21/12/2026).
+        The lower half folded, its rows shown elsewhere with no head to hold the margin, or with a column of buttons
+        of its own (a spatial filter turned off), the margin stays in view: above, as before the roles (reviews of
+        21/12/2026). On the page of the panels window, the head of each panel has room for it (``margin_room``).
 
         Args:
             mates: What ``DuoActions.mates(modules)`` said, for a caller that asks for every panel.
@@ -371,7 +373,8 @@ class PanelActions(QObject):
 
     def refresh(self) -> None:
         """The margins in view say what they would do now, each where it stands (``place``: a half folded or shown
-        again since)."""
+        again since); on the page of the panels window, in the head of its panel, whose page of the dock does not
+        show (ActionMargin.seat)."""
         panels, zones, objects = self._panels, [], []
         try:
             self.place()
@@ -380,7 +383,7 @@ class PanelActions(QObject):
         self._drop_copy()
         for module in panels.modules():
             tab = panels.tab(module["id"])
-            if tab is None or not tab.isVisible():
+            if tab is None or not (tab.isVisible() or tab.actions.seated() and tab.in_view()):
                 continue
             try:
                 zones += self._drawn(tab)

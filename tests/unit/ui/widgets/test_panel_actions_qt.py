@@ -209,6 +209,59 @@ def test_the_margin_stays_in_view_however_far_the_panel_is_scrolled(margin):
     assert margin.actions.mapTo(margin.area.viewport(), QtCore.QPoint()).y() == -40
 
 
+def test_seated_in_the_head_of_a_panel_the_margin_is_a_row_of_smaller_buttons_and_back_a_column(margin):
+    """On the page of the panels window (ui/layout/panels_board.py): the same buttons, in a row, as high as the pencil
+    of the head; its room in the column takes no place meanwhile."""
+    actions = margin.actions
+    actions.set_shown(True)
+    _APP.processEvents()
+    head = QtWidgets.QWidget()
+    line = QtWidgets.QHBoxLayout(head)
+    line.setContentsMargins(0, 0, 0, 0)
+    try:
+        assert actions.seat(head) and not actions.seat(head)
+        line.addWidget(actions)
+        head.show()
+        _APP.processEvents()
+        assert actions.seated() and actions.parentWidget() is head and not actions.isHidden()
+        assert actions.room.isHidden()
+        shown = [button for button in actions.buttons.values() if button.isVisible()]
+        assert {(button.width(), button.height()) for button in shown} == {(22, 22)}
+        assert [(button.x(), button.y()) for button in shown] == [(24 * index, 0) for index in range(7)]
+        assert actions.size() == QtCore.QSize(7 * 22 + 6 * 2, 22)
+        actions.set_tools(("zoom", "follow"))
+        assert actions.size() == QtCore.QSize(3 * 22 + 2 * 2, 22)
+        actions.set_shown(False)
+        actions.set_shown(True)
+        assert actions.room.isHidden()  # no room in the column while it is in a row
+        line.removeWidget(actions)
+        assert actions.seat(None)
+        _APP.processEvents()
+        assert not actions.seated() and actions.parentWidget() is margin.page and not actions.isHidden()
+        assert not actions.room.isHidden() and actions.size() == QtCore.QSize(32, 3 * 32 + 2 * 2)
+        assert actions.room.minimumHeight() == actions.height()
+        assert {(button.width(), button.height()) for button in actions.buttons.values() if button.isVisible()} == {
+            (32, 32)}
+        assert actions.mapTo(margin.area.viewport(), QtCore.QPoint()).y() == 0  # beside what the page shows again
+    finally:
+        head.deleteLater()
+
+
+def test_a_button_greyed_while_its_margin_is_frozen_is_greyed_once_it_is_free(margin):
+    """A layout session freezes the margin (LayoutEditor._freeze): what a button is told meanwhile is its own state,
+    which it has once the margin is free again, with what it says."""
+    actions, zoom = margin.actions, margin.actions.buttons["zoom"]
+    actions.say("zoom", "Zoom to what is shown", True)
+    actions.setEnabled(False)
+    actions.say("zoom", "No widget reads a layer", False)
+    actions.setEnabled(True)
+    assert not zoom.isEnabled() and zoom.toolTip() == "No widget reads a layer"
+    actions.setEnabled(False)
+    actions.say("zoom", "Zoom to what is shown", True)
+    actions.setEnabled(True)
+    assert zoom.isEnabled()
+
+
 def test_a_button_says_what_it_does_now(margin):
     margin.actions.say("pick", "Choose on the map: Places", True, True)
     button = margin.actions.buttons["pick"]
@@ -315,6 +368,37 @@ def test_the_lower_half_folded_or_in_the_panels_window_the_margin_stays_in_view_
     lower._rows_elsewhere = lambda: False
     world.actions.refresh()
     assert upper.actions.isHidden() and not lower.actions.isHidden()
+
+
+def test_on_the_page_of_the_panels_window_the_margin_of_the_half_that_explores_is_said_and_used_in_its_head(world):
+    """6f: the margin of a panel on the page of the panels window stands in its head (ActionMargin.seat), whatever the
+    other half shows in the dock; it is said there, though the page of its panel does not show, and its tool chooses
+    for the duo as from the dock."""
+    upper, lower = reads_above(world.ctrl)
+    upper.isVisible = lambda: True  # the upper one in view in the dock, the lower one on the page
+    lower._rows_elsewhere = lambda: True
+    head = QtWidgets.QWidget()
+    try:
+        lower.actions.seat(head)
+        world.actions.refresh()
+        assert upper.actions.isHidden() and not lower.actions.isHidden() and lower.margin_room()
+        assert lower.actions.tools() == FEATURES
+        assert lower.actions.buttons["pick"].toolTip() == "Choose on the map: Places"
+        world.actions.act("m2", "pick", True)
+        assert lower.actions.buttons["pick"].isChecked() and world.tools["actionSelect"].isChecked()
+        click_map(world)
+        world.driver.user_selected.emit("L")
+        assert [row["chosen"] for row in kept(world, "m1")] == [[2, 4]] and kept(world, "m2") == []
+        world.actions.act("m2", "pick", False)
+        lower.in_view = lambda: False  # the window hidden, or its relations shown: the margin of the duo in view above
+        world.actions.refresh()
+        assert not upper.actions.isHidden() and lower.actions.isHidden() and not lower.margin_room()
+        lower.in_view = lambda: True
+        world.actions.refresh()
+        assert upper.actions.isHidden() and not lower.actions.isHidden()
+    finally:
+        lower.actions.seat(None)
+        head.deleteLater()
 
 
 def test_the_buttons_chosen_for_the_margin_follow_it_to_the_other_half(world):
@@ -816,6 +900,27 @@ def test_the_zone_of_a_raster_is_drawn_with_the_tool_of_filtermate(zoned):
     assert (row["layer_id"], row["wkt"], row["area"], row["on"]) == ("R", *zoned.text, True)
     zoned.actions.refresh()
     assert zoned.drawer.outlines == [(zoned.text[0], "crs")] and zoned.touched == []
+
+
+def test_the_zone_drawn_from_the_head_of_a_panel_of_the_page_shows_on_the_map(zoned):
+    """6f: a panel on the page of the panels window, whose page of the dock does not show: the zone drawn with the
+    button of its head shows on the map all the same (PanelActions.refresh), as long as the page is in view."""
+    upper = zoned.ctrl.tab("m1")
+    upper.isVisible = lambda: False
+    upper._rows_elsewhere = lambda: True
+    head = QtWidgets.QWidget()
+    try:
+        upper.actions.seat(head)
+        zoned.actions.act("m1", "zone", True)
+        zoned.drawer.drawn.emit("polygon")
+        zoned.actions.refresh()
+        assert zoned.drawer.outlines == [(zoned.text[0], "crs")]
+        upper.in_view = lambda: False  # the window hidden, or its relations shown
+        zoned.actions.refresh()
+        assert zoned.drawer.outlines == []
+    finally:
+        upper.actions.seat(None)
+        head.deleteLater()
 
 
 def test_a_second_zone_takes_the_place_of_the_first_and_clearing_it_keeps_none(zoned):

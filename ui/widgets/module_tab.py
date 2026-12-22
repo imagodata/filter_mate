@@ -382,8 +382,10 @@ class ModuleTab(QWidget):
         self.keys.setVisible(any(not button.isHidden() for button in self.keys.findChildren(
             QPushButton, options=Qt.FindChildOption.FindDirectChildrenOnly)))
         has_rows = bool(editor.positions().get(self.host_id())) if editor is not None else bool(self._rows)
-        self.actions.set_shown(self.holds_margin() and bool(self._rows) and not editing
-                               and self.keys.isHidden() and not self._rows_elsewhere())
+        # In the head of the panel on the page of the panels window (ActionMargin.seat): no column of buttons beside
+        # it there, and greyed rather than hidden while the page is edited (LayoutEditor._freeze), as its tiles
+        self.actions.set_shown(self.holds_margin() and bool(self._rows) and (self.actions.seated() or (
+            not editing and self.keys.isHidden() and not self._rows_elsewhere())))
         self._stretch_body()
         self.empty.setVisible(not has_rows)
         self.add_widget.setVisible(editing or not has_rows)
@@ -417,9 +419,12 @@ class ModuleTab(QWidget):
             self.need_changed.emit(False)
 
     def margin_room(self):
-        """Whether a margin would show in this panel now: it is on screen, its widgets in place (not in the zones of
-        the panels window), and without a column of buttons of its own, beside which no margin shows (``model.keyed``:
-        a spatial filter turned off, or a series of them)."""
+        """Whether a margin would show in this panel now: in the head of the panel on the page of the panels window,
+        while that page is in view (not under the relations, nor with the window hidden); else on screen, its widgets in
+        place (not on that page), and without a column of buttons of its own, beside which no margin shows
+        (``model.keyed``: a spatial filter turned off, or a series of them)."""
+        if self.actions.seated():
+            return bool(self.in_view())
         return self.isVisible() and not self._rows_elsewhere() and self.keys.isHidden()
 
     def _editing(self):
@@ -500,7 +505,7 @@ class ModuleTab(QWidget):
         fill = self._row_layout_mode == SECTION_FILL
         # Shorter than the margin of actions, the cards keep their height, at the top
         self._columns.setAlignment(self.values, Qt.AlignmentFlag(0) if fill or self.actions.isHidden()
-                                   else Qt.AlignmentFlag.AlignTop)
+                                   or self.actions.seated() else Qt.AlignmentFlag.AlignTop)
         self._body_layout.setStretch(0, 1 if fill else 0)
         self._body_layout.setStretch(self._body_layout.count() - 1, 1 if not fill or self._nothing_shown else 0)
 

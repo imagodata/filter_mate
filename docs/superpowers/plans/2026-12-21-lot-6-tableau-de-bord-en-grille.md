@@ -436,6 +436,76 @@ branches se croisent : fusionner `private/main` avant chaque PR.
 - **But.** Dans l'en-tête de chaque panneau qui choisit, les boutons de sa marge (`ui/controllers/panel_actions.py`)
   en rangée d'icônes. Le contrôle « in zones, no column of buttons in a block » est remplacé.
 
+**Précisions faites en codant le 6f.**
+
+- La rangée est la marge elle-même, prêtée à l'en-tête comme le crayon et la bande, jamais copiée
+  (`ActionMargin.seat`, `_PanelHead.hold_margin`, `Board._lend_margin`) : les mêmes boutons, les mêmes signaux, les
+  mêmes infobulles et le même état pressé, tenus par `PanelActions._say` comme dans le dock. Dans l'en-tête ils font
+  22 px (icône de 16), comme le crayon et le retour au dock (`fm_margin="head"` dans `mockup.qss`) ; More reste au
+  bout de la rangée. En colonnes, au retour au dock ou au déchargement, la marge revient à côté des rangées de son
+  panneau, en colonne de 32 px. Aucune chaîne nouvelle.
+- Le panneau qui la montre suit la règle de la marge du dock (`PanelActions.holder`) : dans un duo la moitié qui
+  explore (`roles.margin`), sinon un panneau du haut. Pas le seul rôle EXPLORE : un panneau du haut qui ne fait que
+  lire a sa marge dans le dock et l'a dans son en-tête ; un panneau du bas seul n'en a ni dans l'un ni dans l'autre.
+  Dans l'en-tête, la marge se montre même à côté d'une colonne de boutons du panneau (un filtre spatial éteint), qui
+  ne se voit pas sur la page ; un en-tête a la place tant que la page est en vue (`ModuleTab.margin_room` rend
+  `in_view()` pour une marge assise) : un duo dont une moitié est au dock et l'autre sur la page garde la marge dans
+  la moitié qui explore ; page cachée ou Relations montrées, elle va à la moitié du dock, au prochain
+  `PanelActions.place` (voir les suites). **À confirmer par Simon.**
+- Elle se place à droite du nom, avant le crayon. À côté du nom, ses boutons de 22 px ne grandissent pas
+  l'en-tête : la ligne du nom est plus haute qu'eux. Quand elle laisserait au nom moins de 120 px (`NAME_ROOM`),
+  elle passe sur une ligne à elle sous le nom, à `BELOW_GAP` (2 px) de lui : 22 + 2 = 24 px, une rangée de la page
+  exactement, l'en-tête a alors une rangée de plus qu'il n'aurait sans elle, quelle que soit sa hauteur (sans cet
+  écart, 22 px donnaient tantôt une rangée de plus, tantôt aucune). Sa hauteur est mesurée (`_PanelHead.need`,
+  `Board._measured`), la règle pure (`HEAD_SIZE`, 2 rangées au moins) ne change pas. Le « + »
+  de l'édition compte toujours, montré ou non : la rangée ne change pas de ligne en entrant dans « Modifier ».
+  À 1 600 px, un en-tête de six colonnes et plus (celui que la page range seule) la garde à côté du nom ; un en-tête
+  réduit à trois colonnes la met dessous. **À confirmer par Simon** (le côté, les 120 px). Laissé : un en-tête plus étroit que la
+  rangée entière (trois colonnes réduites à deux sur six, un nuage de points et ses dix boutons) la coupe à droite.
+- Pendant l'édition de la page, les boutons sont **grisés, pas cachés** : la session gèle les contrôles des tuiles
+  (`LayoutEditor._freeze`), la marge de chaque panneau de la page est gelée avec eux, par le même garde (une opération
+  qui finit ne la rallume pas) ; « Terminé » et toute fin de session la rendent. Cachée, elle aurait rendu sa place
+  au nom et pu changer la hauteur de l'en-tête sous la main de qui le déplace ; active, elle aurait choisi sur la carte
+  pour un panneau en session, ce que le dock refuse (`PanelActions._edited`). Elle reste sous la poignée de l'en-tête
+  (pas dans `over_grip`). Un outil tenu quand l'édition commence est rangé au tour suivant du statut, son bouton grisé
+  (règle de `_say`, non éprouvée par un test). **À confirmer par Simon.**
+- Les zones dessinées pour un panneau de la page se voient sur la carte (`PanelActions.refresh` compte les panneaux
+  dont la marge est dans un en-tête de la page en vue) : avant, la page de ces panneaux ne se montrant pas, une zone
+  tracée depuis la fenêtre disparaissait de la carte. Sous Relations ou la fenêtre cachée, elles ne se voient pas,
+  comme celles d'un onglet du dock caché.
+- Un panneau qui quitte la fenêtre (`PanelsWindow.take`) refait ce qu'il montre une fois sorti : sa marge revient à
+  côté de ses rangées dans le dock (elle restait cachée jusqu'au changement suivant).
+- Le banc : « on its page, no column of buttons in view » devient « the buttons of the margin of each duo in a row in
+  the head of its panel above, beside its name, the head no higher; none below », plus « the buttons of a head say
+  what they do » ; dans `edit_checks`, les boutons des en-têtes grisés pendant l'édition (une marge au moins en vue)
+  et, après « Done », encore assis dans leur en-tête, visibles et actifs.
+- Le banc LTR du 22/12 (284 PASS, 2 FAIL) : à 1 600 px, la rangée à côté du nom mais l'en-tête de 3 rangées et non
+  `least_of(HEAD)` (2). Cause : pas le 6f. Avec les feuilles de style du dock (`StyleLoader.load_stylesheet`), le nom
+  fait 27 px et les cadres ont leur marge : sur `main` sans le 6f, l'en-tête d'un duo mesure déjà 47 px, 3 rangées ;
+  avec la rangée de boutons à côté du nom, 47 px aussi. C'est le contrôle qui supposait 2 rangées. Il compare
+  maintenant à la hauteur de l'en-tête sans ses boutons (`bare_rows` : la même à côté du nom, une rangée de plus
+  au plus dessous), sans dépendre de la largeur choisie par la page. Test unitaire sous les mêmes feuilles :
+  `test_with_the_sheets_of_the_dock_the_buttons_beside_the_name_add_no_row_and_under_it_one` (il passe aussi sans
+  correctif, faute de régression : il fixe la cause ; sa dernière assertion tient avec ou sans `BELOW_GAP` à cette
+  hauteur-là).
+- Le chien de garde (plus de 12 min après les contrôles d'Unfilter) : rien trouvé dans le 6f qui boucle. Le
+  placement de la rangée dépend de la seule largeur (`_fits`), le même dans `need` et `resizeEvent` ; `_lend_margin`
+  ne refait le panneau que si la marge change ; `set_tools` à taille égale ne redimensionne rien. Le coût ajouté :
+  `PanelActions.refresh` dit l'état des boutons (`_say`, zones, objets) des panneaux de la page à chaque tour du
+  statut, plus seulement de l'onglet du dock en vue. Non reproduit hors QGIS ; à relancer seul (banc chargé).
+- Corrections de la revue du 22/12 : `ActionMargin.say` compare l'état propre du bouton
+  (`WA_ForceDisabled`), pas `isEnabled()` que le gel de la marge fausse : un bouton dit éteint pendant la session
+  l'est encore après. `LayoutEditor._freeze` ne gèle que de vraies marges (`hasattr(margin, "seat")`), pas la
+  méthode `QWidget.actions` d'une page qui n'en a pas. `Board._lend_margin` ne touche ni un en-tête ni une marge
+  détruits et rattrape un `_configure` qui échoue ; `_drop_head` aussi : un en-tête qui échoue n'empêche pas
+  `release_all` de rendre les autres.
+- Suites, non faites : le gel ne suit pas `set_busy` pendant la session ; une marge tenue par deux en-têtes
+  (ping-pong, injoignable aujourd'hui) ; un onglet détruit sans `take` ; un en-tête détruit par Qt sans `_drop_head`
+  (la marge resterait son enfant) ; la page qui sort de la vue (Relations, fenêtre cachée) n'appelle pas
+  `PanelActions.place`, la marge du duo ne passe à la moitié du dock qu'au changement suivant.
+- **À confirmer par Simon** : un outil tenu (Choisir sur la carte, une zone) quand l'édition commence est rangé ;
+  « Terminé » ne le rend pas, il faut le reprendre.
+
 ### 6g — Relations, palier B
 
 - **But.** La vue mise à jour sur signal et par différence ; glisser un widget d'un panneau à l'autre, un champ vers

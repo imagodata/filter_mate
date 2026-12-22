@@ -1156,6 +1156,9 @@ class PanelsWindow(QWidget):
             self._current = self.members[0] if self.members else None
         if getattr(page, "placer", None) is self.board and page not in self.board.lenders():
             page.placer = None
+        configure = getattr(page, "_configure", None)
+        if callable(configure):
+            configure()  # off the page: its margin beside its rows again, as the dock shows it (ModuleTab)
         self._arrange()
         self.board.decide()
         self.say_bands()
