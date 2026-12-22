@@ -17620,6 +17620,26 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <translation>“{}” đã có sẵn</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/create_menu.py" line="189"/>
+        <source>Other fields…</source>
+        <translation>Các trường khác…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="155"/>
+        <source>Figures of “{}”</source>
+        <translation>Con số của “{}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="173"/>
+        <source>Filter by</source>
+        <translation>Lọc theo</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="173"/>
+        <source>Filter “{}” by</source>
+        <translation>Lọc “{}” theo</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/create_menu.py" line="82"/>
         <source>The panels do not read a layer of a web service: make a local copy of it first.</source>
         <translation>Các bảng không đọc lớp của dịch vụ web: hãy tạo bản sao cục bộ của nó trước.</translation>

@@ -17620,6 +17620,26 @@ Certifique-se de que a tabela PostgreSQL tem um PRIMARY KEY definido.</translati
         <translation>«{}» já existe</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/create_menu.py" line="189"/>
+        <source>Other fields…</source>
+        <translation>Outros campos…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="155"/>
+        <source>Figures of “{}”</source>
+        <translation>Números de «{}»</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="173"/>
+        <source>Filter by</source>
+        <translation>Filtrar por</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="173"/>
+        <source>Filter “{}” by</source>
+        <translation>Filtrar «{}» por</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/create_menu.py" line="82"/>
         <source>The panels do not read a layer of a web service: make a local copy of it first.</source>
         <translation>Os painéis não leem uma camada de um serviço web: faça primeiro uma cópia local.</translation>

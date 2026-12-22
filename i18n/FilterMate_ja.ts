@@ -17620,6 +17620,26 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <translation>「{}」はすでにあります</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/create_menu.py" line="189"/>
+        <source>Other fields…</source>
+        <translation>その他のフィールド…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="155"/>
+        <source>Figures of “{}”</source>
+        <translation>「{}」の数値</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="173"/>
+        <source>Filter by</source>
+        <translation>フィルタ項目</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="173"/>
+        <source>Filter “{}” by</source>
+        <translation>「{}」のフィルタ項目</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/create_menu.py" line="82"/>
         <source>The panels do not read a layer of a web service: make a local copy of it first.</source>
         <translation>パネルはWebサービスのレイヤを読み込めません。先にローカルコピーを作成してください。</translation>

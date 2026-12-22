@@ -7,7 +7,8 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
-from .choosers import PICK, SINGLE
+from . import profile
+from .choosers import PERIOD, PICK, SINGLE
 from .model import MAX_TITLE
 
 
@@ -63,3 +64,35 @@ def explore_widget(layer_id: str, field: str, key: str) -> Dict[str, Any]:
 
 
 __all__: List[str] = ["shown_field", "exploration_panel", "unique_title", "explore_widget"]
+
+
+MOST_FIELDS = 30  # the fields « Filter by » lists, then « Other fields… »
+
+
+def field_widget(layer_id: str, field: Optional[profile.FieldProfile], name: str) -> Dict[str, Any]:
+    """The widget « Filter by » adds for field ``name``: a period for days, a range for a number that spans
+    something, values to tick for few values read, else « Choose » with no key asked: it then chooses by the values of
+    the field when they are few, else by the key of the layer (``chooser_rows._key``), and searches a layer too large
+    to read."""
+    kind = field.kind if field is not None else profile.OTHER
+    if kind == profile.DATE:
+        return dict(kind=PERIOD, layer=layer_id, field=name)
+    if kind in (profile.INTEGER, profile.REAL) and field.minimum is not None and field.maximum is not None \
+            and field.minimum < field.maximum:
+        return dict(kind="range", layer=layer_id, field=name)
+    if field is not None and profile._choosable(field):
+        return dict(kind="values", layer=layer_id, field=name)
+    return dict(kind=PICK, layer=layer_id, field=name, mode=SINGLE)
+
+
+def figures_panel(modules: Sequence[Dict[str, Any]], layer_id: str,
+                  same_layer: Callable[[Dict[str, Any]], bool]) -> Optional[str]:
+    """The panel of figures of the layer: the first below that chooses with no list (« Choose ») and counts its
+    features."""
+    for module in modules:
+        rows = module.get("rows") or []
+        if module.get("place") != "bottom" or any(row.get("kind") == PICK and same_layer(row) for row in rows):
+            continue
+        if any(row.get("kind") == "stat" and row.get("aggregate") == "count" and same_layer(row) for row in rows):
+            return module["id"]
+    return None

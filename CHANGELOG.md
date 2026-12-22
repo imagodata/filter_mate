@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- « + » also offers « Filter “layer” by ▸ field », which adds the widget of the field (a period, a range, values to
+  tick, else « Choose ») to the panel the layer is explored in, made first when it has none, and « Figures of
+  “layer” », a panel below with its count and its chart.
 - The Relations tab of the panels window edits its panels too. Each panel has a « ⋯ » at the right of its name; it, a
   right click on the name and the menu key offer « Rename… » (the little form of the menu of its chip), « Opens
   with ▸ » (the panels it can make a duo with, greyed while it cannot), « Split into panels… » when a split is proposed
