@@ -1,6 +1,7 @@
 # Création simplifiée des panneaux — conception (lot 4 de l'audit, axe A)
 
-État : approuvé par Simon le 22/12/2026 (« oui »), avec une remarque à préciser : « choisir peut etre avec icones de exploring ». Rapport d'origine : `docs/audits/2026-12-21-panneaux-onglets-duos-ergonomie.md`
+État : approuvé par Simon le 22/12/2026 (« oui »), avec « choisir peut etre avec icones de exploring », précisé ensuite :
+les boutons d'EXPLORING à côté du widget (sa lecture 1). Rapport d'origine : `docs/audits/2026-12-21-panneaux-onglets-duos-ergonomie.md`
 (« A. Simplifier la création des panneaux », constats C2, C5, C7).
 
 ## Pourquoi
@@ -82,7 +83,10 @@ l'agent, gardée). *Mon choix.*
     un champ ; sinon le champ de libellé du profil de la couche (`profile` / `ready_duos._Layer.label`) ; sinon le
     premier champ texte ; sinon la clé ;
   - mode « Une ».
-- Il prend le rôle Explorer (`roles.role` : un widget qui choisit) et donc la marge de boutons d'EXPLORING.
+- Il prend le rôle Explorer (`roles.role` : un widget qui choisit) et donc la marge de boutons d'EXPLORING. **Exigence
+  de Simon** (22/12) : le « Choisir » d'un tel panneau a les boutons d'EXPLORING à côté de lui (identifier, zoomer,
+  sélectionner, suivre…, ceux de `ui/widgets/action_margin.py`), et ils agissent sur ce qu'il choisit. Le banc de la
+  PR 1 le vérifie : marge présente, Zoomer va aux entités choisies, Sélectionner les sélectionne.
 - Il s'ouvre hors session, utilisable aussitôt ; le crayon reste là pour l'arranger.
 - **Titre** : le nom de la couche, tronqué à `MAX_TITLE` (24).
 - **La couche a déjà son panneau d'exploration** (décidé le 22/12, sur la recommandation) : rien n'est créé, ce
