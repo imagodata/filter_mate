@@ -22252,6 +22252,36 @@ Procede de {1}, se comprueba con su suma SHA-256 y va a su perfil de QGIS. Despu
         <translation>Añadir</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="154"/>
+        <source>Add panels</source>
+        <translation>Añadir paneles</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="331"/>
+        <source>Add {} panels</source>
+        <translation>Añadir {} paneles</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="331"/>
+        <source>Add the panel</source>
+        <translation>Añadir el panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="248"/>
+        <source>{} panels added</source>
+        <translation>{} paneles añadidos</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="248"/>
+        <source>Panel added</source>
+        <translation>Panel añadido</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="381"/>
+        <source>Nothing to undo: the panels changed since.</source>
+        <translation>Nada que deshacer: los paneles han cambiado desde entonces.</translation>
+    </message>
+    <message>
         <source>Something else?</source>
         <translation>¿Algo más?</translation>
     </message>

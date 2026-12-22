@@ -22252,6 +22252,36 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <translation>Adaugă</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="154"/>
+        <source>Add panels</source>
+        <translation>Adaugă panouri</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="331"/>
+        <source>Add {} panels</source>
+        <translation>Adaugă panouri ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="331"/>
+        <source>Add the panel</source>
+        <translation>Adaugă panoul</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="248"/>
+        <source>{} panels added</source>
+        <translation>Panouri adăugate: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="248"/>
+        <source>Panel added</source>
+        <translation>Panou adăugat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="381"/>
+        <source>Nothing to undo: the panels changed since.</source>
+        <translation>Nimic de anulat: panourile s-au schimbat între timp.</translation>
+    </message>
+    <message>
         <source>Something else?</source>
         <translation>Altceva?</translation>
     </message>

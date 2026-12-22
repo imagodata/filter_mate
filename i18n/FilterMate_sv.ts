@@ -22252,6 +22252,36 @@ Den kommer från {1}, kontrolleras mot sin SHA-256 och hamnar i din QGIS-profil.
         <translation>Lägg till</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="154"/>
+        <source>Add panels</source>
+        <translation>Lägg till paneler</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="331"/>
+        <source>Add {} panels</source>
+        <translation>Lägg till {} paneler</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="331"/>
+        <source>Add the panel</source>
+        <translation>Lägg till panelen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="248"/>
+        <source>{} panels added</source>
+        <translation>{} paneler tillagda</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="248"/>
+        <source>Panel added</source>
+        <translation>Panel tillagd</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="381"/>
+        <source>Nothing to undo: the panels changed since.</source>
+        <translation>Inget att ångra: panelerna har ändrats sedan dess.</translation>
+    </message>
+    <message>
         <source>Something else?</source>
         <translation>Något annat?</translation>
     </message>

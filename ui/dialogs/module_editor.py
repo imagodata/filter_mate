@@ -114,7 +114,9 @@ ROWS, GROUPS = "__rows__", "__groups__"  # the two empty models of a panel; any 
 
 
 class ModuleEditor(_Editor):
-    """Create a panel: its title, what it starts with and its icon.
+    """Create a panel: its title and what it starts with. No icon is asked (« Empty panel… » of the menu of « + »,
+    22/12/2026): a new panel takes the one of its subject (``ModulesController.create``), a copy the one of the panel it
+    copies, held by the grid ``icon``, which stays hidden (the icon of a panel changes from its tab).
 
     Where it goes is not asked: what it starts with says it, in a line under it (``_where``). As EXPLORING, it
     stands above and opens with FILTERING (asked by the user on 20/12/2026: « filtering doit venir souvent avec des
@@ -144,6 +146,7 @@ class ModuleEditor(_Editor):
         from ..widgets.icon_grid import IconGrid
         self.icon = IconGrid(icons, self)
         self.icon.setAccessibleName(_tr("Icon"))
+        self.icon.hide()
         self.form.addRow(_tr("Title"), self.title)
         self.form.addRow(_tr("Start with"), self.source)
         self.where = QLabel(self)
@@ -151,7 +154,6 @@ class ModuleEditor(_Editor):
         self.where.setProperty("fm_muted", "true")
         self.where.setWordWrap(True)
         self.form.addRow("", self.where)
-        self.form.addRow(_tr("Icon"), self.icon)
         self._mate = next((module for module in modules if module["id"] == mate), None)
         if self._mate is not None:
             beside = QLabel(self._mate["title"], self)
@@ -230,8 +232,10 @@ class ModuleEditor(_Editor):
         source = self._modules.get(chosen)
         asked = not self._allow_empty and not (source and source["rows"])
         icon = self.icon.currentData()
-        if source is not None and self.icon.shown_name(source["icon"]) == icon:
-            icon = source["icon"]  # the copy keeps the name its panel has, where a pair shows one cell
+        if source is not None:
+            # The copy keeps the icon its panel has: its name where a pair shows one cell, and one the grid holds no
+            # cell for (no grid to see since 22/12/2026: nothing would say it was lost)
+            icon = source["icon"]
         place, mate = self._place()
         return dict(title=self.title.text().strip(), source_id=chosen if source is not None else "",
                     icon=icon, place=place,

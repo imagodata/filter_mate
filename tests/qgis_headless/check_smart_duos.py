@@ -467,6 +467,42 @@ def main():
     # recipe reads, is the form asked for here, and it stays the one chosen for the offers that follow
     forms = {str(radio.property("fm_form")): radio for radio in page.forms}
     check("an offer around a layer comes above FILTERING", page.form() == "above", page.form())
+    # « Panel added · Undo » (C5 of the audit of 21/12/2026): above FILTERING, Add sets FILTERING for the amenities;
+    # Undo takes the panel back and puts FILTERING as it was
+    kept_keys = ("layers_to_filter", "has_layers_to_filter", "geometric_predicates", "has_geometric_predicates",
+                 "buffer_value", "has_buffer_value")
+
+    def filtering_now():
+        found = ((dock.PROJECT_LAYERS or {}).get(amenities.id()) or {}).get("filtering") or {}
+        return {key: found.get(key) for key in kept_keys}
+    before = filtering_now()
+    note(f"FILTERING of the amenities before Add: {before}")
+    check("Add says it makes one panel above FILTERING", page.add.text() == tr("ReadyDuos", "Add the panel"),
+          page.add.text())
+    QTest.mouseClick(page.add, Qt.MouseButton.LeftButton)
+    until(lambda: not page.isVisible(), 10)
+    settle(1500)
+    made = store.read_modules(project)
+    check("one panel, above FILTERING", len(made) == 1 and made[0].get("duo") == "filtering",
+          [(m["title"], m["place"], m.get("duo")) for m in made])
+    check("FILTERING is set for the amenities: 150 m", filtering_now()["buffer_value"] == METRES
+          and filtering_now()["has_buffer_value"], filtering_now())
+    from filter_mate.ui.widgets.undo_line import shown_line
+    line = shown_line(modules.tab(made[0]["id"])) if made and modules.tab(made[0]["id"]) is not None else None
+    check("« Panel added · Undo » over it", line is not None and line.isVisible()
+          and line.text() == tr("ReadyDuos", "Panel added"), line.text() if line is not None else None)
+    shot("01b_above_added.png")
+    if line is not None:
+        QTest.mouseClick(line.button, Qt.MouseButton.LeftButton)
+        settle(1200)
+    check("Undo takes the panel back", not store.read_modules(project),
+          [m["title"] for m in store.read_modules(project)])
+    check("and FILTERING as it was for the amenities", filtering_now() == before,
+          dict(before=before, now=filtering_now()))
+    shot("01c_undone.png")
+    page = plus()
+    require("the offer is back once the panel is undone", len(page.cards) == 1, [said(card)[0] for card in page.cards])
+    QTest.mouseClick(page.cards[0], Qt.MouseButton.LeftButton)
     QTest.mouseClick(forms["duo"], Qt.MouseButton.LeftButton, pos=QPoint(8, forms["duo"].height() // 2))
     require("the duo of two panels is asked for", page.form() == "duo", page.form())
     QTest.mouseClick(page.add, Qt.MouseButton.LeftButton)

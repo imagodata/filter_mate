@@ -540,6 +540,28 @@ plus).
   n'est lu, et l'affichage relit ; un panneau changé garde les lignes, cartes et clés des autres ; une carte cassée
   ne relit plus. Banc : `check_panels_window` (LTR) ; ses contrôles de Relations attendaient le tour du minuteur.
 
+**Précisions faites en codant le 6g-1.**
+
+- Suivis : les panneaux (`PanelsWindow.follow_panels`, appelé à la fin de chaque `ModulesController._sync`, relu 150 ms
+  après) ; les couches ajoutées ou retirées et les relations du projet (150 ms) ; le nom et la source de chaque couche,
+  raster et nuage compris (150 ms) ; pour une couche vecteur dessinée sur la carte seulement, son filtre, ses entités
+  (`dataChanged` ne vient que d'un filtre ou d'un `reload` : aussi `featureAdded`, `featureDeleted`,
+  `afterCommitChanges`, `afterRollBack`) et ses champs (`attributeAdded`, `attributeDeleted`, `updatedFields`), relus
+  une fois 500 ms après le dernier (un filtre de plusieurs couches, un collage de mille entités). Les liens devinés qui
+  ont échoué sont relus à leur échéance (`ready_duos.next_retry`), aucun signal ne le dit.
+- Non suivi (la relecture périodique le rattrapait) : une table changée hors de QGIS (une autre session PostgreSQL) ;
+  le cache de 30 s des comptes PostgreSQL n'est relu qu'au signal suivant. Le chiffre se met à jour au prochain
+  affichage de l'onglet.
+- Gardés au redessin : une ligne si son widget, le nom de sa couche et l'état « éditable » de la carte n'ont pas
+  changé ; une carte si ses champs et ses « + » n'ont pas changé ; un nom de panneau, une clé de lien de même. L'ordre
+  de Tab est refait dans l'ordre du dessin. Une erreur au milieu du dessin vide la carte (aucun widget orphelin), qui
+  se redessine entière à la lecture suivante.
+- Revue du 22/12 : tous ses constats importants corrigés (entités éditées, ordre de Tab, dessin interrompu, raster
+  renommé, liens devinés en échec, « + » qui changent, `editable`). Le banc `check_relations_guess` relit lui-même la
+  carte là où aucun signal ne dit la modification (`changeAttributeValues` du fournisseur).
+- Banc LTR : `check_relations_guess` 33/33 ; `check_panels_window` 315/316, l'échec (« edited, the buttons of any
+  margin in the heads greyed… (4, []) ») est le même sur `private/main` 2b9864987.
+
 *6g-2 — le glisser* (palier B).
 
 - Un widget glissé de sa ligne vers la bande d'un autre panneau : « Déplacer vers ▸ » ce panneau
