@@ -1168,3 +1168,68 @@ def test_a_linked_layer_being_edited_refuses_the_pass(env):
     done = _run(env, _panel(env, _range(env, 20, 100)), Project(places, visits),
                 links=[_field_step("V", '"place" IN (1)')])
     assert done.reports[0].error == env.panel_pass.EDITING.format("V") and places.subset == visits.subset == ""
+
+
+# --- a list on « Expression » (lot 5) ----------------------------------------------------------------------------
+
+class Keyed(Feature):
+    def __getitem__(self, name):
+        return self._fid
+
+
+class Source(Layer):
+    """A layer of a provider (``ogr`` by default): its filter is written in its own language."""
+
+    def __init__(self, layer_id, provider="ogr", **more):
+        super().__init__(layer_id, **more)
+        self.provider = provider
+
+    def providerType(self):  # noqa: N802 - QGIS name
+        return self.provider
+
+
+def _expression(env, expression='"stars" > 40', layer="Z"):
+    entry = dict(id="w", kind="pick", layer_id=layer, layer_name=layer, field="name", title="")
+    return env.kinds.get("pick").make(entry, key="fid", mode="custom_selection", expression=expression)
+
+
+@pytest.fixture
+def translated(env, monkeypatch):
+    """What the translation of QGIS into the language of the source gives (None: not every part)."""
+    pick_expression = env.panel_pass.pick_expression
+    given = {"sql": None, "asked": []}
+
+    def subset_for_layer(layer, expression, key_name=None, evaluate=False):
+        given["asked"].append((layer.id(), expression, key_name, evaluate))
+        return given["sql"]
+
+    monkeypatch.setattr(pick_expression, "subset_for_layer", subset_for_layer)
+    monkeypatch.setattr(pick_expression, "features_matching", lambda layer, _expression: [
+        Keyed(fid) for fid in layer.keeps])
+    return given
+
+
+def test_an_expression_is_written_in_the_language_of_its_source(env, translated):
+    zones = Source("Z")
+    translated["sql"] = "\"stars\" > 40"
+    done = _run(env, _panel(env, _expression(env)), Project(zones))
+    assert not done.reports[0].error and zones.subset == '"stars" > 40'
+    assert translated["asked"] == [("Z", '"stars" > 40', "fid", True)]
+
+
+def test_an_expression_the_source_cannot_read_keeps_the_keys_qgis_keeps(env, translated):
+    zones = Source("Z", keeps=(4, 9))
+    done = _run(env, _panel(env, _expression(env, "regexp_match(\"name\", 'a') = true")), Project(zones))
+    assert not done.reports[0].error and zones.subset == '"fid" IN (4, 9)'
+
+
+def test_an_expression_that_keeps_nothing_filters_nothing_and_says_so(env, translated):
+    zones = Source("Z", keeps=())
+    done = _run(env, _panel(env, _expression(env)), Project(zones))
+    assert done.reports[0].error == "The selection of 'Z' keeps no feature: nothing was filtered."
+
+
+def test_a_memory_layer_reads_the_expression_of_qgis_as_it_is(env, translated):
+    zones = Source("Z", provider="memory")
+    done = _run(env, _panel(env, _expression(env, "regexp_match(\"name\", 'a') = true")), Project(zones))
+    assert zones.subset == "regexp_match(\"name\", 'a') = true" and translated["asked"] == []

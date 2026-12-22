@@ -37,7 +37,7 @@ _SHOWN = {"chart": ("shape", "label_expression"), "values": ("look", "labels"), 
 _AMONG = {"values": ("values",), "range": ("minimum", "maximum", "integer")}
 # What goes with the choice of a widget: the objects a search found, of which some are rejected (``similar_objects``),
 # what the layer selector keeps beside the features chosen (``spatial``).
-_WITH_CHOICE = {SIMILAR_OBJECTS: ALIKE_SHOWN, "spatial": ("by_layer",)}
+_WITH_CHOICE = {SIMILAR_OBJECTS: ALIKE_SHOWN, "spatial": ("by_layer",), **model._CHOICE_MODE}
 # What parts two widgets though it only shows them (``model._SHOWN_KEYS``: a segment clicked asks no pass): the
 # values of a zone measure its pixels or their slope, two widgets of one raster (D10 of the audit of 21/12/2026)
 _PARTS = {ZONE_VALUES: ("quantity",)}

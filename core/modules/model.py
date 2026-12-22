@@ -345,11 +345,20 @@ def parse(text: str) -> Tuple[List[Dict[str, Any]], int]:
     return modules, version
 
 
+def stored_modules(modules: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The panels as the project holds them, ``modules`` unchanged: a list of several keeps its choice where a version
+    that reads one at most does not see it (``choosers.stored_pick``); ``parse`` gives them back as they were."""
+    return [dict(module, rows=[choosers.stored_pick(row) if isinstance(row, dict) else row
+                               for row in module["rows"]])
+            if isinstance(module, dict) and isinstance(module.get("rows"), list) else module for module in modules]
+
+
 def dumps(modules: Sequence[Dict[str, Any]]) -> str:
     """Serialize descriptions deterministically without changing them."""
     try:
         version = VERSION if len(modules) > FIRST_MAX else FIRST_VERSION
-        return json.dumps({"version": version, "modules": list(modules)}, ensure_ascii=False, sort_keys=True, allow_nan=False)
+        return json.dumps({"version": version, "modules": stored_modules(modules)}, ensure_ascii=False,
+                          sort_keys=True, allow_nan=False)
     except (TypeError, ValueError, RecursionError) as exc:
         raise ModuleError("Panels must contain finite JSON data.") from exc
 
@@ -572,12 +581,21 @@ def find_row(modules, row_id: str) -> Tuple[Dict[str, Any], Dict[str, Any]]:
 
 # What the control of a row changes outside an editing session (its choice), and what only shows the row.
 _CHOICE_KEYS = ("on", "low", "high", "chosen", "name", "preset", "wkt", "area", "likeness", "rejected", "near")
+# « One · Several » of a list to choose from is clicked in the widget, as a choice: Undo gives it back with what was
+# chosen. The mode of a spatial filter is set in its form, part of its definition.
+_CHOICE_MODE = {choosers.PICK: ("mode", "expression")}
+
 # The object of a « Clicked object » too (``clicked_object.SHOWN``): a click outlines it, nothing is chosen; and what a
 # search of « Similar objects » found (``similar_objects.SHOWN``)
 _SHOWN_KEYS = ("title", "show_title", "collapsed", "icon", "card", "sort", "descending", "lines", "quantity", "at",
                "engine", "object_wkt", "object_area", "object_at", "found", "searched_from", "height",
                # what the other view of the results, or of a card, keeps beside the row (``choosers.OTHER_VIEW``)
                "other_view")
+
+
+def choice_keys(row: Dict[str, Any]) -> Tuple[str, ...]:
+    """What ``row`` chooses: ``_CHOICE_KEYS``, and the mode of a list to choose from."""
+    return _CHOICE_KEYS + _CHOICE_MODE.get(row.get("kind"), ())
 
 
 def shows_only(old: Dict[str, Any], new: Dict[str, Any]) -> bool:
@@ -601,7 +619,7 @@ def with_choices(module: Dict[str, Any], rows: Sequence[Dict[str, Any]]) -> Dict
     views = ("kind",) + tuple(dict.fromkeys(name for names in choosers.OWN.values() for name in names))
 
     def definition(row, turned=False):
-        left = handed + _SHOWN_KEYS + (views if turned else ())
+        left = handed + _CHOICE_MODE.get(row.get("kind"), ()) + _SHOWN_KEYS + (views if turned else ())
         return {key: value for key, value in row.items() if key not in left}
 
     earlier = {row.get("id"): row for row in rows if isinstance(row, dict)}
@@ -613,8 +631,9 @@ def with_choices(module: Dict[str, Any], rows: Sequence[Dict[str, Any]]) -> Dict
         # filters by itself kept every choice of the step undone, while its layers went back (review of 21/12/2026).
         turned = old is not None and old.get("kind") != row.get("kind") and choosers.same_choice(old, row)
         if old is not None and definition(old, turned) == definition(row, turned):
-            choice = {key: _copy(old[key]) for key in handed if key in old}
-            result["rows"][index] = dict({key: value for key, value in row.items() if key not in handed},
+            given = handed + _CHOICE_MODE.get(row.get("kind"), ())
+            choice = {key: _copy(old[key]) for key in given if key in old}
+            result["rows"][index] = dict({key: value for key, value in row.items() if key not in given},
                                          **choice)
     return result
 
@@ -647,6 +666,8 @@ def _choose_nothing(row: Dict[str, Any]) -> None:
     elif name in choosers.CHOOSE_ONE:
         row["chosen"] = []
         row.pop("name", None)
+        if "expression" in row:  # typed in a list to choose from (« Expression »), as a choice
+            row["expression"] = ""
     elif name == choosers.PERIOD:
         row.update(low=None, high=None)
         row.pop("preset", None)

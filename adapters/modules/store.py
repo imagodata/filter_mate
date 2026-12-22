@@ -95,7 +95,7 @@ def add_module(module: Dict[str, Any], project=None) -> bool:
         value = None
     with own_write():
         if isinstance(value, dict) and isinstance(value.get("modules"), list):
-            kept = value["modules"] + wanted[-1:]
+            kept = value["modules"] + model.stored_modules(wanted[-1:])
             least = model.VERSION if len(kept) > model.FIRST_MAX else model.FIRST_VERSION
             written = project.writeEntry(SCOPE, KEY, json.dumps(
                 dict(value, version=max(value["version"], least), modules=kept),

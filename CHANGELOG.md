@@ -4,6 +4,21 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A list to choose from is the card « Choose » of EXPLORING, on three lines: « One · Several · Expression », then
+  the list between its two arrows (or the field of several, or the expression), then « Shown by » and the field the
+  list is written with. The modes work without an editing session. Several are ticked in a field that opens their
+  list, with a search when they are many; the field says them (« Port, Bar +2 »), and « All (N) » when nothing is
+  ticked, which keeps every feature (its « All » unticks them). More than 2,000 are not taken. An expression filters
+  by itself; the choice of the list stays beside it. What was chosen stays when the mode changes: « Several » keeps it
+  ticked and filters the same, « One » keeps the first. Undo gives the mode back with the choice. The expression is
+  written in the language of the source of the layer, or as the keys of the features QGIS keeps, as EXPLORING reads
+  it; a field alone filters nothing, as there. « Shown by » writes a list of features with another field of the
+  layer, not an expression; a list of values changes its field in its form.
+  The band says « Port +2 ». « Change to » keeps what was chosen between a list and values to tick, where it lost it.
+  The agent asks a list of several, or an expression, with `options.mode` and `options.expression`. The project keeps
+  several, and an expression, where 5.1 does not see them: 5.1 opens such a list on « All », and filters nothing by
+  it, rather than by the first alone. In a card of several lists, each named at its left, the modes show on a list of
+  several or an expression alone, to bring it back to one, and « Shown by » is in the form of the widget.
 - The panels window shows its panels on one page. « Zones » gave each block its own figures, its own filters and
   its own tiles, side by side: a window with three panels was three narrow columns, each scrolling by itself. « Grid »
   takes its place: every widget of the panels is a tile on one page of twelve columns, under the head of its panel
