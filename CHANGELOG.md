@@ -16,6 +16,13 @@ All notable changes to FilterMate will be documented in this file.
   for a web service, which is not asked, nor for a filtered PostgreSQL table with estimated metadata whose count was not
   read. What such a table shows under its filter is kept 30 s for that filter, for the band too; a reading that took
   longer than 0.3 s is not run again at each turn: the number it ended with is kept for that filter.
+- « One · Several · Expression » of a list in a panel, and the distances of « Similar objects », are whole again:
+  their frame lost the look of the choices of words of the dock (renamed, it took the padding of a frame) and the
+  foot of their words was cut.
+- « + » opens a menu of what to do with the active layer: « Explore “layer” » makes a panel above FILTERING that
+  chooses one of its features, with the buttons of EXPLORING beside it, or opens the one it has; « Add “Choose” of
+  “layer” to “panel” » adds that list to the panel open. The page of proposed panels, an empty panel and the agent
+  are a line below.
 - The Relations tab of the panels window edits its widgets. Each widget of the map has a « ⋯ », shown when the
   pointer is over it, when it is highlighted or has the focus; it, a right click and the menu key offer « Edit
   widget », « Move to ▸ » and « Remove widget », and a double click edits it. A widget of a panel of the window is

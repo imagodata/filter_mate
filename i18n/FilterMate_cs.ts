@@ -17607,6 +17607,46 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Wait for the filtering operation of this panel to finish.</source>
         <translation>Počkejte na dokončení filtrování tohoto panelu.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="157"/>
+        <source>“{}” is already there</source>
+        <translation>„{}“ už tam je</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="82"/>
+        <source>The panels do not read a layer of a web service: make a local copy of it first.</source>
+        <translation>Panely nečtou vrstvu z webové služby: nejprve z ní vytvořte místní kopii.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="80"/>
+        <source>Choose a vector layer in QGIS</source>
+        <translation>Vyberte vektorovou vrstvu v QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="120"/>
+        <source>Ask the agent</source>
+        <translation>Zeptat se agenta</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="119"/>
+        <source>Empty panel…</source>
+        <translation>Prázdný panel…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="118"/>
+        <source>Panels proposed for the project…</source>
+        <translation>Panely navržené pro projekt…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="114"/>
+        <source>Add “Choose” of “{}” to “{}”</source>
+        <translation>Přidat „Vybrat“ z „{}“ do „{}“</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="107"/>
+        <source>Explore “{}”</source>
+        <translation>Prozkoumat „{}“</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

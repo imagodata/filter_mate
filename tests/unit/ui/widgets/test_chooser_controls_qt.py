@@ -895,3 +895,49 @@ def test_the_picker_read_again_comes_back_to_the_choice(big):
     control.picker.fid = 101
     control._hold_choice()
     assert control.picker.fid == 101
+
+
+@pytest.mark.parametrize("style", ["", "QPushButton { min-height: 12px; max-height: 14px; padding: 0px; }"])
+def test_at_the_height_it_asks_for_no_line_covers_another(style):
+    """Simon's capture of 22/12/2026: the list drawn over the foot of « One · Several · Expression », whose words lost
+    their bottom. The segments are 30 px high whatever their buttons ask (``setFixedHeight``): the height the control
+    asks for counts what each line takes, not its size hint."""
+    control = build("pick", key="id")
+    control.setStyleSheet(style)
+    control.set_options(PLACES)
+    control.resize(300, control.minimumSizeHint().height())
+    control.layout().activate()
+    lines = [part for part in (control.modes, control.list, control.shown_by) if not part.isHidden()]
+    spans = [(part.mapTo(control, QtCore.QPoint(0, 0)).y(), part.height()) for part in lines]
+    assert all(top + height <= after for (top, height), (after, _h) in zip(spans, spans[1:])), spans
+    assert spans[-1][0] + spans[-1][1] <= control.height(), (spans, control.height())
+
+
+@pytest.mark.parametrize("name", ["frame_widget_pick_modes", "frame_similar_near"])
+def test_a_choice_of_words_renamed_keeps_its_look_in_the_dock(name):
+    """Simon's capture of 22/12/2026: « One · Several · Expression » of a panel lost the foot of its words. Its frame,
+    renamed, no longer took the rule of mockup.qss written for ``#frame_segments`` (no padding), but the padding of a
+    frame: 18 px left in 30 for buttons of 24. The rule reads a property every choice of words carries."""
+    import os
+    import re
+    path = os.path.join(os.path.dirname(_module("ui.widgets.segments").__file__), "..", "..", "resources", "styles",
+                        "mockup.qss")
+    with open(path, encoding="utf-8") as stream:
+        sheet = stream.read()
+    start = sheet.index("/* A choice among a few words (ui/widgets/segments.py). */")
+    rules = re.sub(r"\{fm_[a-z_]+\}", "#808080", sheet[start:sheet.index("/* Group check boxes", start)])
+    host = QtWidgets.QWidget()
+    host.setObjectName("dockWidgetContents")
+    host.setStyleSheet("#dockWidgetContents QFrame { padding: 3px; border: 1px solid black; }\n" + rules)
+    column = QtWidgets.QVBoxLayout(host)
+    words = _module("ui.widgets.segments").Segments((("a", "One", ""), ("b", "Several", ""), ("c", "Expression", "")),
+                                                     host)
+    words.setObjectName(name)
+    column.addWidget(words)
+    host.resize(300, 60)
+    host.show()
+    _APP.processEvents()
+    for key in words.keys():
+        button = words.button(key)
+        assert button.geometry().bottom() < words.height() - 1, (name, button.geometry(), words.contentsRect())
+    host.close()

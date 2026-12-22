@@ -125,7 +125,8 @@ def test_the_shortcut_edits_an_editable_panel_when_the_keyboard_is_elsewhere(lay
 
 def test_closing_the_creation_dialog_leaves_a_session_opened_since(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
-    ctrl.create_button.click()
+    ctrl.create_button.click()  # « + »: its menu; « Empty panel… », the dialog
+    next(action for action in ctrl.create_menu._menu.actions() if action.objectName() == "action_create_empty").trigger()
     dialog = ctrl._editors[-1]
     assert not editor.editing  # the dialog opens no session
     assert editor.begin_panel("filtering")
@@ -137,7 +138,8 @@ def test_closing_the_creation_dialog_leaves_a_session_opened_since(layout_editor
 def test_the_creation_dialog_holds_nothing_back_and_closing_it_changes_nothing(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
     before = dict(entries)
-    ctrl.create_button.click()
+    ctrl.create_button.click()  # « + »: its menu; « Empty panel… », the dialog
+    next(action for action in ctrl.create_menu._menu.actions() if action.objectName() == "action_create_empty").trigger()
     assert not editor.editing and not editor._frozen
     ctrl._editors[-1].close()
     assert not editor.editing and entries == before and len(ctrl.modules()) == 1

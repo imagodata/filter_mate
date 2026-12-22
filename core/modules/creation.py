@@ -1,0 +1,65 @@
+# -*- coding: utf-8 -*-
+"""The rules of a panel made from the menu of « + » (docs/superpowers/specs/2026-12-22-creation-simplifiee-panneaux-
+design.md): « Explore “layer” » makes a panel with one list to choose a feature from, or opens the one the layer has.
+
+Pure: the layers are read by the caller, which gives their names, their fields and how a row finds its layer."""
+from __future__ import annotations
+
+from typing import Any, Callable, Dict, List, Optional, Sequence
+
+from .choosers import PICK, SINGLE
+from .model import MAX_TITLE
+
+
+def _field_named(text: str, fields: Sequence[str]) -> str:
+    """``text`` when it names one of ``fields``, bare or between double quotes; "" for an expression."""
+    text = (text or "").strip()
+    if len(text) >= 2 and text[0] == text[-1] == '"':
+        text = text[1:-1].replace('""', '"')
+    return text if text in fields else ""
+
+
+def shown_field(exploring: Dict[str, Any], fields: Sequence[str], label: str, texts: Sequence[str], key: str) -> str:
+    """The field the list of a new panel writes its features with: the one EXPLORING shows for the layer when it is a
+    field; else the label of the layer; else its first text field; else its key."""
+    shown = _field_named(str((exploring or {}).get("single_selection_expression") or ""), fields)
+    if shown:
+        return shown
+    if label and label in fields:
+        return label
+    return next((field for field in texts if field in fields), "") or key
+
+
+def exploration_panel(modules: Sequence[Dict[str, Any]], layer_id: str,
+                      same_layer: Callable[[Dict[str, Any]], bool]) -> Optional[str]:
+    """The panel a layer is explored in: the first, in their order, with a list to choose from on it (``same_layer``
+    tells a row of the layer, found again when it was removed and added back). None for none."""
+    for module in modules:
+        if any(row.get("kind") == PICK and same_layer(row) for row in module.get("rows") or ()):
+            return module["id"]
+    return None
+
+
+def unique_title(modules: Sequence[Dict[str, Any]], title: str) -> str:
+    """``title``, or « title 2 », « title 3 »... when a panel bears it already (case and spaces aside), shortened to
+    keep its number within ``MAX_TITLE``."""
+    title = title.strip()[:MAX_TITLE]
+    taken = {str(module.get("title") or "").strip().casefold() for module in modules}
+    if title.casefold() not in taken:
+        return title
+    number = 2
+    while True:
+        suffix = f" {number}"
+        numbered = title[:MAX_TITLE - len(suffix)].rstrip() + suffix
+        if numbered.casefold() not in taken:
+            return numbered
+        number += 1
+
+
+def explore_widget(layer_id: str, field: str, key: str) -> Dict[str, Any]:
+    """The list of « Explore »: one feature of the layer, written with ``field``, chosen by ``key`` (by the values of
+    the field when the layer has no key)."""
+    return dict(kind=PICK, layer=layer_id, field=field, key=key or field, mode=SINGLE)
+
+
+__all__: List[str] = ["shown_field", "exploration_panel", "unique_title", "explore_widget"]

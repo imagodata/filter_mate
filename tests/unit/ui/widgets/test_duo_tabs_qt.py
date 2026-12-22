@@ -1181,3 +1181,15 @@ def test_the_band_of_a_duo_proposes_a_spatial_filter_with_a_choice_never_at_rest
     band.set_relation(None)
     band.set_relation(("module_m2", proposed), lambda *told: written.append(told), offer=False)
     assert band._own.isHidden() and not band.holds_relation(), "proposed: with a choice only"
+
+
+def test_the_plus_of_the_row_opens_the_menu_under_itself(row):
+    bar, opened, pressed = row(500, ["Places"], current="module_t0"), [], []
+    button = QtWidgets.QPushButton("+")
+    button.clicked.connect(lambda: pressed.append(True))
+    bar.set_creator(button, open_at=opened.append)
+    bar._create.click()
+    assert opened == [bar._create] and pressed == []
+    button.setEnabled(False)  # a filter running, a project that cannot be written: nothing opens
+    bar._create.click()
+    assert opened == [bar._create]

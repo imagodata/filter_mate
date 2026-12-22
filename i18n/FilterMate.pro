@@ -85,6 +85,7 @@ SOURCES = \
     ../ui/controllers/action_tips.py \
     ../ui/controllers/agent_chat_controller.py \
     ../ui/controllers/agent_library.py \
+    ../ui/controllers/create_menu.py \
     ../ui/controllers/agent_panels.py \
     ../ui/controllers/agent_processing.py \
     ../ui/controllers/agent_welcome_cloud.py \
