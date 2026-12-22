@@ -110,6 +110,7 @@ class ClassRows(QListWidget):
     def __init__(self, parent: Any = None) -> None:
         super().__init__(parent)
         self._most = 0
+        self._more = 0  # rows shown beyond MOST_ROWS: a taller tile of the panels window offered them (show_more)
         self._said_width = self._name_width = 0
         self._hovered: Any = None
         self._colors: Optional[Dict[str, str]] = None
@@ -220,7 +221,27 @@ class ClassRows(QListWidget):
         self.viewport().update()
 
     def _fit(self) -> None:
-        self.setFixedHeight(max(1, min(MOST_ROWS, self.count())) * ROW + 2 * self.frameWidth())
+        self.setFixedHeight(max(1, min(MOST_ROWS + self._more, self.count())) * ROW + 2 * self.frameWidth())
+
+    def hidden(self) -> int:
+        """The rows it does not show: it scrolls to them."""
+        return max(0, self.count() - MOST_ROWS - self._more)
+
+    def beyond(self) -> int:
+        """The rows beyond ``MOST_ROWS``, those it hides with nothing offered."""
+        return max(0, self.count() - MOST_ROWS)
+
+    def more(self) -> int:
+        """The rows it shows beyond ``MOST_ROWS``."""
+        return min(self._more, max(0, self.count() - MOST_ROWS))
+
+    def show_more(self, rows: int) -> int:
+        """Show ``rows`` rows beyond ``MOST_ROWS``, those it has at most; the rows it shows so."""
+        rows = max(0, min(int(rows), self.count() - MOST_ROWS))
+        if rows != self._more:
+            self._more = rows
+            self._fit()
+        return rows
 
     def sizeHint(self) -> QSize:  # noqa: N802 - Qt name
         return QSize(120, self.height())

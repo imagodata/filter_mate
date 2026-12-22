@@ -118,9 +118,15 @@ class _Lent:
         self.folded = False  # folded by the user in its row: as high as its name
 
     def taken(self) -> int:
-        """What the control took of the height its tile offered, as it draws now (none when it has nothing to draw)."""
+        """What the control took of the height its tile offered, as it draws now (none when it has nothing to draw);
+        less than 0 when it draws smaller in a tile lower than it needs."""
         taken = getattr(self.control, "taken_height", None)
-        return max(0, int(taken())) if callable(taken) and not self.control.isHidden() else 0
+        return int(taken()) if callable(taken) and not self.control.isHidden() else 0
+
+    def unseen(self) -> int:
+        """The height of what the control hides and would show in a higher tile (RowControl.unseen_height)."""
+        unseen = getattr(self.control, "unseen_height", None)
+        return max(0, int(unseen())) if callable(unseen) and not self.control.isHidden() else 0
 
     def current(self) -> bool:
         """The row still has this control, in a group that is still there: else it was built again, or went."""
@@ -132,7 +138,7 @@ class _Lent:
 
 class _Tile(QFrame):
     """A tile of the page: a frame that holds the control lent by its row, under its name and beside its "⋯". What
-    it holds scrolls in it when the tile is lower than it needs; a figure, one number, never does."""
+    it holds scrolls in it when the tile is lower than it needs: a figure too, never cut without a bar."""
 
     def __init__(self, board: "Board", row_id: str, kind: Optional[str], parent: QWidget) -> None:
         super().__init__(parent)
@@ -159,8 +165,8 @@ class _Tile(QFrame):
         self.area.setWidgetResizable(True)
         self.area.setFrameShape(QFrame.Shape.NoFrame)
         self.area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        if self.figure:
-            self.area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        # A figure is shown whole in a tile laid out by itself; in one set lower than its number, it scrolls to it:
+        # never cut without a bar
         self.inside = QWidget(self.area)
         self.inside.setObjectName("widget_panels_window_tile_body")
         self.body = QVBoxLayout(self.inside)
@@ -735,7 +741,7 @@ class Board(Banner):
             try:
                 if not lent.current() or not _alive(lent.frame):
                     continue
-                need = max(0, lent.frame.need() - (lent.taken() if lent.grows else 0))
+                need = max(0, lent.frame.need() - lent.taken())
             except RuntimeError:  # its control went before the page followed its panel
                 continue
             if need != lent.natural:
@@ -760,7 +766,8 @@ class Board(Banner):
             if lent.folded:
                 high = FOLDED_ROWS
             elif row not in set_high and not lent.steady:
-                high = grid.fitted_rows(kind, lent.frame.edges() + lent.natural, lent.grows, not lent.frame.figure)
+                high = grid.fitted_rows(kind, lent.frame.edges() + lent.natural + lent.unseen(), lent.grows,
+                                        not lent.frame.figure)
             sizes[row] = (wide, high)
         for key, rows in self._head_rows.items():
             sizes[grid.head_of(key)] = (grid.least_of(grid.HEAD)[0], rows)
@@ -861,12 +868,14 @@ class Board(Banner):
 
     @staticmethod
     def _offer(lent: _Lent, high: int) -> None:
-        """The room a tile ``high`` leaves under what its control needs, offered to what draws larger in it: a
-        taller pie, a taller histogram. Nothing is offered to a tile as high as what it holds: what it took would be
-        measured as what it needs, and the tile would take a row more each time."""
+        """The room a tile ``high`` leaves under what its control needs, offered to it (RowControl.offer_height): a
+        pie, a histogram draw larger in it, the classes of a cloud show more rows. A tile lower than what draws needs
+        makes it draw smaller (less than 0 offered); anything else keeps its height, and scrolls in its tile. What a
+        control took is left out of what it needs (``_fit_page``): it never asks for a row more for it."""
         offer = getattr(lent.control, "offer_height", None)
         if callable(offer):
-            offer(max(0, lent.frame.room(high) - lent.natural) if lent.grows and not lent.folded else 0)
+            extra = 0 if lent.folded else lent.frame.room(high) - lent.natural
+            offer(extra if lent.grows else max(0, extra))
 
     def retitle(self) -> None:
         if self.active:

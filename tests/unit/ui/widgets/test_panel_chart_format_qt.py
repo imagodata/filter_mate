@@ -488,3 +488,75 @@ def test_the_handles_leave_the_first_bar_whole():
     handle = image.pixelColor(int((rect.left() - 1) * ratio), int((rect.top() + 1) * ratio))
     assert handle.name() == histogram.palette().color(QtGui.QPalette.ColorRole.WindowText).name()
     holder.deleteLater()
+
+
+# --- In a tile of the panels window (ui/layout/panels_board.py) ---------------------------------------------------
+
+@pytest.mark.parametrize("shape, mode", [("histogram", "histogram"), ("columns", "categories")])
+def test_a_histogram_or_columns_draw_smaller_in_a_lower_tile_down_to_their_least(shape, mode):
+    bars = [dict(low=0, high=1, count=4), dict(low=1, high=2, count=2)] if mode == "histogram" else None
+    view = chart(shape, bars=bars, mode=mode)
+    natural = view.height()
+    assert view.offer_height(40) == 40 == view.taken_height() and view.height() == natural + 40
+    least = controls.LEAST_PLOT - controls.HISTOGRAM_HEIGHT
+    assert view.offer_height(-10) == -10 and view.height() == natural - 10
+    assert view.offer_height(-1000) == least == view.taken_height() and view.height() == natural + least
+    view.grow(40)  # the height the user gave its row: the least is the same, whatever it is
+    assert view.offer_height(-1000) == least - 40 and view.height() == natural + least
+    view.grow(0)
+    assert view.offer_height(0) == 0 and view.height() == natural  # the height of the dock again
+    view.deleteLater()
+
+
+def test_a_pie_draws_smaller_down_to_its_legend_and_bars_never_change():
+    view = chart("pie")
+    natural = view.height()
+    assert view.offer_height(-1000) == controls.LEAST_PIE - 108 and view.height() == controls.LEAST_PIE
+    assert view.offer_height(0) == 0 and view.height() == natural
+    many = chart("pie", bars=[dict(value=f"v{number}", count=number + 1) for number in range(8)])
+    legend = 8 * many.row() + 4
+    assert many.offer_height(-1000) == 0 and many.height() == legend  # its legend whole: no smaller
+    bars = chart("bars")
+    assert bars.offer_height(-50) == 0 and bars.offer_height(50) == 0 and bars.taken_height() == 0
+    for one in (view, many, bars):
+        one.deleteLater()
+
+
+def test_the_histogram_of_a_range_draws_smaller_in_a_lower_tile_down_to_its_least():
+    holder, control = shown_range()
+    histogram = control.histogram
+    assert histogram is not None and histogram.height() == controls.RANGE_HISTOGRAM_HEIGHT
+    assert control.offer_height(30) == 30 and histogram.height() == controls.RANGE_HISTOGRAM_HEIGHT + 30
+    least = controls.RANGE_LEAST_HEIGHT - controls.RANGE_HISTOGRAM_HEIGHT
+    assert control.offer_height(-1000) == least and histogram.height() == controls.RANGE_LEAST_HEIGHT
+    assert control.offer_height(0) == 0 and histogram.height() == controls.RANGE_HISTOGRAM_HEIGHT
+    assert control.unseen_height() == 0  # it hides nothing: a tile laid out by itself is as high as it needs
+    holder.deleteLater()
+
+
+def test_a_pie_drawn_smaller_keeps_its_legend_whole_when_it_has_more_parts():
+    """Offered its least with three parts, a fourth part made its legend higher than the pie: cut, with no bar."""
+    view = chart("pie", bars=[dict(value=f"v{number}", count=number + 1) for number in range(3)])
+    view.offer_height(-1000)
+    assert view.height() == max(controls.LEAST_PIE, 3 * view.row() + 4)
+    view.set_bars([dict(value=f"v{number}", count=number + 1) for number in range(4)])
+    support._APP.processEvents()
+    assert view.height() == max(controls.LEAST_PIE, 4 * view.row() + 4) and view.taken_height() == view.offered
+    view.deleteLater()
+
+
+def test_the_height_given_back_to_its_row_never_draws_a_chart_under_its_least():
+    view = chart("columns")
+    natural = view.height()
+    view.grow(40)
+    view.offer_height(-1000)
+    view.grow(0)  # its row as high as in the dock again, while it is lent to a lower tile
+    assert view._plot() == controls.LEAST_PLOT
+    assert view.height() == natural + controls.LEAST_PLOT - controls.HISTOGRAM_HEIGHT
+    holder, control = shown_range()
+    control.grow(40)
+    control.offer_height(-1000)
+    control.grow(0)
+    assert control.histogram.height() == controls.RANGE_LEAST_HEIGHT
+    holder.deleteLater()
+    view.deleteLater()

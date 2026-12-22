@@ -138,8 +138,9 @@ SOURCES = \
     ../ui/widgets/half_header.py \
     ../ui/widgets/criteria_band.py \
     ../ui/layout/section_panels.py \
+    ../ui/layout/panels_banner.py \
+    ../ui/layout/panels_board.py \
     ../ui/layout/panels_window.py \
-    ../ui/layout/panels_zones.py \
     ../ui/layout/relations_view.py \
     ../ui/layout/window_map.py \
     ../ui/controllers/link_undo.py \

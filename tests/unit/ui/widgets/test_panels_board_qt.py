@@ -234,7 +234,8 @@ def test_the_page_shows_every_control_of_its_panels_in_a_tile_the_same_instance(
         assert tile.parentWidget() is board.surface and tile.area.widget().isAncestorOf(lent.control)
     figure = board.tile("m2.w1")
     assert figure.objectName() == "frame_panels_window_figure" and _view(tabs["m2"], "m2.w1")[1].isVisible()
-    assert figure.area.verticalScrollBarPolicy() == QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff  # never scrolls
+    # Set lower than its number, it scrolls to it: never cut without a bar (laid out by itself, it is shown whole)
+    assert figure.area.verticalScrollBarPolicy() == QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded
     assert {board.tile(row).objectName() for row in ("m1.w1", "m3.w1", "m3.w2", "m3.w3")} == {
         "frame_panels_window_tile"}
     assert board.tile("m3.w1").area.verticalScrollBarPolicy() != QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff
@@ -631,9 +632,10 @@ def test_with_nothing_set_a_tile_is_as_high_as_what_it_holds_needs(boarded):
         tile, kind = lent.frame, lent.kind
         wide, rows = board._cells[row_id][2:]
         assert (wide, rows) == sizes[row_id] and wide == grid.size_of(kind)[0], row_id
-        assert rows == grid.fitted_rows(kind, tile.edges() + lent.natural, lent.grows, not tile.figure), row_id
+        assert rows == grid.fitted_rows(kind, tile.edges() + lent.natural + lent.unseen(), lent.grows,
+                                        not tile.figure), row_id
         high = grid.rect_of(board.shown_cells[row_id], width, board.shown_columns)[3]
-        assert tile.height() == high and lent.natural == tile.need() - (lent.taken() if lent.grows else 0), row_id
+        assert tile.height() == high and lent.natural == tile.need() - lent.taken(), row_id
         if rows < grid.MOST_FITTED:
             assert tile.room(high) >= lent.natural, row_id  # shown whole: nothing scrolls in it, nothing is cut
         if not lent.grows and not lent.steady:
@@ -721,6 +723,39 @@ def test_a_tile_folded_by_the_user_is_as_high_as_its_name_its_error_line_folded_
                                                                    _board_module().FOLDED_ROWS)
     tab.set_error("m3.w1", "Its layer is no longer in the project.")
     assert not lent.error.isHidden()
+
+
+def test_in_a_tile_set_lower_than_it_needs_a_chart_draws_smaller_and_the_page_keeps_the_tile(boarded):
+    """A tile can be smaller than what it holds (decision 3 of the plan of lot 6): what draws draws smaller, down to
+    what still draws well, then it scrolls in its tile; the rows set stay those set."""
+    window, board = boarded.window, boarded.board
+    chart = _columns_chart(boarded)
+    lent = board._lent["m3.w1"]
+    automatic = dict(board._cells)
+    natural = lent.natural
+    x, y, wide, _high = automatic["m3.w1"]
+    low = grid.rows_for(lent.frame.edges() + natural) - 1  # a row lower than it needs, whatever the fonts
+    assert low >= 1
+    page = grid.settled({**automatic, "m3.w1": (x, y, wide, low)}, "m3.w1", grid.COLUMNS, grid.KEPT)
+    window.set_grid(grid.written(page), by_user=True)
+    _flush()
+    _flush()
+    assert board._cells["m3.w1"][3] == low and lent.natural == natural  # what it needs, measured as before
+    room = lent.frame.room(lent.frame.height())
+    assert chart.offered == max(room - natural, chart._least_offer()) < 0 and chart.taken_height() == chart.offered
+    if room - natural >= chart._least_offer():
+        assert lent.frame.area.verticalScrollBar().maximum() == 0  # drawn smaller: nothing scrolls
+    tall = grid.settled({**automatic, "m3.w1": (x, y, wide, 2 * automatic["m3.w1"][3])}, "m3.w1", grid.COLUMNS,
+                        grid.KEPT)
+    window.set_grid(grid.written(tall), by_user=True)
+    _flush()
+    _flush()
+    assert chart.offered == lent.frame.room(lent.frame.height()) - lent.natural > 0 and lent.natural == natural
+    window.set_grid(None, by_user=True)
+    _flush()
+    _flush()
+    assert board._cells == automatic and lent.natural == natural
+    _assert_placed(boarded)
 
 
 def test_a_chart_takes_the_height_its_tile_leaves_and_has_that_of_the_dock_again_in_columns(boarded):

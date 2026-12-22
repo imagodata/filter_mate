@@ -191,8 +191,8 @@ branches se croisent : fusionner `private/main` avant chaque PR.
   En bas de la page, elle ne se voyait pas sans défiler.
 - La page a les ombres de défilement du dock, et le clic droit sur sa barre liste ses tuiles dans l'ordre de lecture.
   Une tuile prend le clavier au clic, comme la tuile d'une zone : les touches de son panneau agissent de là.
-- Quatre commentaires de `ui/controllers/modules_controller.py` et un de `ui/widgets/module_tab.py` citent encore
-  `panels_zones.py` : ces fichiers sont tenus par le lot 4, à corriger après sa dernière fusion.
+- Les commentaires de `ui/controllers/modules_controller.py` et de `ui/widgets/module_tab.py` qui citaient
+  `panels_zones.py` sont corrigés, le lot 4 fusionné (n° 120).
 
 ### 6c — Les tailles des widgets
 
@@ -203,6 +203,28 @@ branches se croisent : fusionner `private/main` avant chaque PR.
   les contrôles des résultats et de la fiche, `core/modules/window_grid.py` (tailles par type).
 - **Vérifier.** Chaque type à sa taille minimale, par défaut et au double, en capture ; le dock inchangé
   (`check_panel_rows`, `check_row_heights` ou leurs équivalents).
+
+**Précisions faites en codant le 6c.**
+
+- Le contrat reste `RowControl.offer_height(extra)` (un seul, celui du dock et des tuiles), étendu : moins de 0, la
+  tuile est plus basse que ce que le contrôle demande. Un histogramme, des colonnes, un camembert et l'histogramme
+  d'une plage dessinent alors plus petit, jusqu'à `LEAST_PLOT` (24 px de barres), `LEAST_PIE` (64 px, la légende
+  entière) et `RANGE_LEAST_HEIGHT` ; au-delà, la tuile défile. Plus que 0, ils dessinent plus grand, comme au 6b.
+- Ce qui ne dessine pas garde sa hauteur : le surplus reste dessous, ce qui dépasse défile dans la tuile.
+- Une liste de valeurs de plus de trois valeurs est un champ qui s'ouvre, d'une ligne, dans le dock comme dans une
+  tuile : elle ne cache pas de lignes. La liste des classes d'un nuage (et des surfaces d'un raster) en cache au-delà
+  de neuf : dans une tuile plus haute elle en montre plus, par lignes entières (`ClassRows.show_more`). Un nouveau
+  `unseen_height()` dit ce qu'un contrôle cache ; la page sans réglage le compte dans la hauteur de la tuile (vingt
+  rangées au plus).
+- La page offre à tous les contrôles et retire de leur besoin ce qu'ils ont pris (`taken_height`, négatif quand ils
+  dessinent plus petit) : aucune tuile ne grandit de ce qu'on lui a donné.
+- Le dock ne change pas : il ne partage sa place libre que selon `more_height`, que rien ne rend (depuis le 17/12,
+  les graphiques gardent la taille de la maquette dans le dock).
+- La hauteur réglée d'une rangée (`height`, « Plus haut » du menu) reste dans la mesure de ce que le contrôle
+  demande : dans une tuile réglée, elle ne s'y ajoute pas, la place offerte la compense.
+- Reportés : les résultats montrent les lignes que leur widget demande (`lines`, « et N de plus ») ; en montrer
+  plus dans une tuile plus haute demande de lire plus de lignes, à faire avec le tiroir du 6e. La fiche et le
+  résumé défilent dans une tuile plus basse.
 
 ### 6d — « Modifier » la page
 
