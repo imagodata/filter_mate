@@ -22677,6 +22677,11 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <translation>Obnovit rozložení okna</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="842"/>
+        <source>Its panel is edited in the dock: Done, Undo and Discard are there.</source>
+        <translation>Jeho panel se upravuje v doku: Hotovo, Zpět a Zahodit jsou tam.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
         <translation>Dashboard</translation>

@@ -22684,6 +22684,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>창 레이아웃 초기화</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="842"/>
+        <source>Its panel is edited in the dock: Done, Undo and Discard are there.</source>
+        <translation>이 패널은 도크에서 편집 중입니다. 완료, 실행 취소, 취소는 그곳에 있습니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
         <translation>Dashboard</translation>

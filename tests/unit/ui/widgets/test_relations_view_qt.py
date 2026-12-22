@@ -684,3 +684,87 @@ def test_a_click_that_adds_nothing_says_so(page, view, pure, holding, monkeypatc
 
 def test_without_the_panels_of_the_dock_nothing_is_read(view):
     assert view.read_project(None) is None and view.read_project(object()) is None
+
+
+# --- its widgets edited, in the panels window (lot 6, Relations palier A) ---------------------------------------------
+
+def _mouse(widget, kind, button=None):
+    """A mouse event of the left button in the middle of ``widget``."""
+    place = QtCore.QPoint(widget.width() // 2, widget.height() // 2)
+    held = QtCore.Qt.MouseButton.NoButton if kind == QtCore.QEvent.Type.MouseButtonRelease else (
+        QtCore.Qt.MouseButton.LeftButton)
+    QtWidgets.QApplication.instance().sendEvent(widget, QtGui.QMouseEvent(
+        kind, QtCore.QPointF(place), QtCore.QPointF(widget.mapToGlobal(place)), button or QtCore.Qt.MouseButton.LeftButton,
+        held, QtCore.Qt.KeyboardModifier.NoModifier))
+
+
+def _double_click(widget):
+    """As the window system gives it: pressed, let go, pressed again as a double click, let go."""
+    for kind in (QtCore.QEvent.Type.MouseButtonPress, QtCore.QEvent.Type.MouseButtonRelease,
+                 QtCore.QEvent.Type.MouseButtonDblClick, QtCore.QEvent.Type.MouseButtonRelease):
+        _mouse(widget, kind)
+    _flush()
+
+
+@pytest.fixture
+def editable(view, pure):
+    """The map edits its widgets, as in the panels window; no panel of a dock behind it here."""
+    page = view.RelationsPage()
+    page.resize(1100, 600)
+    page.edit_with(types.SimpleNamespace(dock=types.SimpleNamespace(), members=[], board=None))
+    page.source = lambda: (_drawn(pure), NAMES, FIGURES)
+    page.show()
+    _flush()
+    yield page
+    page.hide()
+    page.deleteLater()
+    _flush()
+
+
+def test_out_of_the_panels_window_a_widget_has_no_menu_and_a_double_click_clicks_it_twice(page):
+    row = page.map.node_buttons["m1", "m1.w1"]
+    asked = []
+    page.map.edit_asked.connect(asked.append)
+    assert row.more is None and page.widget_menu("m1", "m1.w1") is None
+    _double_click(row)
+    assert asked == [] and page.map.focus() is None  # in view, then the whole map: as before
+
+
+def test_a_widget_has_its_more_while_pointed_clicked_or_with_the_keyboard_and_it_opens_its_menu(editable):
+    drawn = editable.map
+    row = drawn.node_buttons["m1", "m1.w1"]
+    menus = []
+    drawn.menu_asked.connect(lambda key, place: menus.append(key))
+    more = row.more
+    assert more is not None and more.isHidden() and more.text() == "⋯" and more.toolTip() == "More"
+    QtWidgets.QApplication.instance().sendEvent(row, QtCore.QEvent(QtCore.QEvent.Type.Enter))
+    assert more.isVisible()
+    QtWidgets.QApplication.instance().sendEvent(row, QtCore.QEvent(QtCore.QEvent.Type.Leave))
+    assert more.isHidden()
+    width = row.name.contentsRect().width()  # its room kept: the name is cut at the same place, shown or not
+    row.click()  # in view: its "⋯" stays
+    _flush()
+    assert drawn.focus().row == "m1.w1" and more.isVisible() and row.name.contentsRect().width() == width
+    more.click()
+    row.customContextMenuRequested.emit(QtCore.QPoint(4, 4))  # a right click, the key of the menu
+    assert menus == [("m1", "m1.w1"), ("m1", "m1.w1")]
+    row.click()
+    _flush()
+    assert drawn.focus() is None and more.isHidden()
+    assert editable.widget_menu("m1", "m1.w1") is None  # no panel of the project behind it: nothing to offer
+
+
+def test_a_double_click_edits_the_widget_and_leaves_it_in_view_a_click_only_brings_it_into_view(editable):
+    drawn = editable.map
+    asked, focused = [], []
+    drawn.edit_asked.connect(asked.append)
+    drawn.focus_changed.connect(lambda: focused.append(drawn.focus().row if drawn.focus() else None))
+    row = drawn.node_buttons["m2", "m2.w1"]
+    _mouse(row, QtCore.QEvent.Type.MouseButtonPress)
+    _mouse(row, QtCore.QEvent.Type.MouseButtonRelease)
+    _flush()
+    assert drawn.focus().row == "m2.w1" and asked == [] and focused == ["m2.w1"]  # a click: as before
+    assert editable.title.text() == "W1 chooses in Places"
+    _double_click(drawn.node_buttons["m1", "m1.w1"])
+    assert asked == [("m1", "m1.w1")] and drawn.focus().row == "m1.w1" and focused == ["m2.w1", "m1.w1"]
+    assert drawn.node_buttons["m1", "m1.w1"].isChecked()

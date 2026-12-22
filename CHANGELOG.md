@@ -4,6 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The Relations tab of the panels window edits its widgets. Each widget of the map has a « ⋯ », shown when the
+  pointer is over it, when it is highlighted or has the focus; it, a right click and the menu key offer « Edit
+  widget », « Move to ▸ » and « Remove widget », and a double click edits it. A widget of a panel of the window is
+  edited in the session of the page, without leaving Relations: its settings open in the drawer at the right of the
+  map, and the banner offers Undo, Redo, Discard and « Done » (not « Reset », the page not being in view). « Move to ▸ »
+  gives the widget to another panel (of the window, as a step of that session; of the dock, to any other panel, out of
+  a session); a panel that cannot take it is greyed. A widget of a panel of the dock is edited, and removed, in the
+  session of that panel in the dock, as by its pencil, and the map says so. Changing tab ends the session, keeping what
+  was typed, as « Done » does.
 - A list to choose from is the card « Choose » of EXPLORING, on three lines: « One · Several · Expression », then
   the list between its two arrows (or the field of several, or the expression), then « Shown by » and the field the
   list is written with. The modes work without an editing session. Several are ticked in a field that opens their

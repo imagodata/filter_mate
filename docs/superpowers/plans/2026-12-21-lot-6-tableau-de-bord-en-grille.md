@@ -314,6 +314,49 @@ branches se croisent : fusionner `private/main` avant chaque PR.
   « Terminé » et toute fin de la session, le widget retiré ou défait par Annuler ; ce qui est tapé et valide est gardé
   d'abord. Fermer le tiroir ne termine pas l'édition de la page.
 
+**Précisions faites en codant Relations A1** (palier A, la partie « widgets » ; `ui/layout/relations_view.py`).
+
+- Le « ⋯ » d'un widget (`_Row.more`) se montre au survol, quand le widget est mis en valeur ou a le clavier ; caché, il
+  garde sa place : le nom est coupé au même endroit. Le clic droit et la touche menu ouvrent le même menu : « Modifier le
+  widget », « Déplacer vers ▸ », « Retirer le widget ». Un clic reste la mise en valeur ; un double clic modifie le
+  widget et le laisse en valeur. Une `RelationsPage` hors de la fenêtre des panneaux (sans `edit_with`) ne change pas.
+- Un widget d'un panneau de la fenêtre (son panneau y est et l'y montre) : la session de la page (`begin_window`)
+  s'ouvre sous Relations, sans changer d'onglet (`Board.set_editing` l'accepte sous Relations, en colonnes aussi) ; son
+  formulaire va dans le tiroir, à droite de la carte (chemin du 6e-2). Le bandeau montre Annuler, Rétablir, Abandonner
+  et « Terminé », pas « Réinitialiser » (la page n'est pas en vue). Échap et « Terminé » finissent comme sur le tableau
+  de bord.
+- **Changer d'onglet termine la session, dans les deux sens**, comme « Terminé » : ce qui est tapé et valide est gardé ;
+  revenu sur le tableau de bord, la page n'est pas en édition. Écarté : garder la session et remettre la page en
+  édition au retour — plus doux, mais il faut décider du cas des colonnes, où la page ne s'édite pas. **À confirmer
+  par Simon.**
+- « Déplacer vers ▸ » de Relations change le panneau du widget (`ModulesController.move_row` : un nouvel identifiant, sa
+  tuile le suit). Celui du menu d'une tuile (`page_row_actions`) ne change que l'endroit où il est montré, ce que
+  Relations ne dessine pas : elle range chaque widget sous le panneau qui l'a. D'un panneau de la fenêtre, vers les
+  autres panneaux de la fenêtre seulement, une étape de la session de la page (Annuler et Abandonner remettent les deux
+  panneaux). D'un panneau du dock, vers tous les autres panneaux, hors session : une session qui édite l'un des deux se
+  termine d'abord comme par « Terminé », sinon son Annuler remettrait le widget dans un panneau sans l'ôter de l'autre.
+  Un panneau qui ne peut pas le prendre (plein, ou qui filtre déjà ce champ) est grisé. **À confirmer par Simon.**
+- « Modifier » et « Retirer » d'un widget d'un panneau du dock passent par la session de ce panneau dans le dock, comme
+  son crayon (`ModulesController.edit_widget`, `widget_command("remove")`) : le formulaire dans sa rangée, le retrait
+  annulable là ; la carte le dit sous elle (« Its panel is edited in the dock: Done, Undo and Discard are there. »).
+  Cette session reste ouverte dans le dock jusqu'à son « Terminé ». **À confirmer par Simon.**
+- La carte se relit aussitôt après Déplacer, Retirer, et Annuler, Rétablir ou Abandonner du bandeau ; après un
+  enregistrement du tiroir, au tour suivant de son minuteur (1,5 s).
+- Après la revue : « Déplacer vers ▸ » garde d'abord ce qui est tapé et valide ; une saisie incomplète, ou que le projet
+  a refusée, laisse le widget dans son panneau et le dit sous la carte (comme `_give_to_mate`). Une commande sur un
+  widget parti (menu resté ouvert, double clic en attente, panneau qui ne le prend plus) n'ouvre aucune session : la
+  carte se relit. Le dock caché est montré avant d'ouvrir la session d'un de ses panneaux. La carte ne dit « …in the
+  dock » que si elle est encore en vue.
+- Suivis de la revue, non faits : un widget d'un panneau du dock en duo avec un panneau de la fenêtre ouvre la session
+  du duo, qui ramène au tableau de bord ; un type caché ouvre la session de la page sans rien dans le tiroir ; le menu
+  ne vérifie pas l'ère du projet (un menu ouvert pendant un changement de projet) ; déplacer hors session depuis un
+  panneau qui s'applique seul ne relance pas de passe (comme le glisser entre onglets) ; après un déplacement, le
+  widget n'est plus mis en valeur ; sous Relations, la page cachée reçoit ses poignées.
+- Laissés : un widget qu'un panneau du dock prête à un panneau de la fenêtre (une rangée placée ailleurs) suit le
+  chemin du dock, dont la session d'un panneau de la fenêtre ramène sur le tableau de bord, en colonnes ; « Changer
+  en ▸ » n'est pas dans le menu de Relations ; le reste du palier A (menu d'un panneau, « + » sur un champ, « 12 sur
+  48 ») est à faire.
+
 ### 6f — Les outils de carte dans l'en-tête
 
 - **But.** Dans l'en-tête de chaque panneau qui choisit, les boutons de sa marge (`ui/controllers/panel_actions.py`)
