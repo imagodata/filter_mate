@@ -17413,7 +17413,7 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <message>
         <location filename="../ui/controllers/create_menu.py" line="157"/>
         <source>“{}” is already there</source>
-        <translation>« {} » est déjà là</translation>
+        <translation>« {} » est déjà là</translation>
     </message>
     <message>
         <location filename="../ui/controllers/create_menu.py" line="82"/>
@@ -17443,12 +17443,12 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <message>
         <location filename="../ui/controllers/create_menu.py" line="114"/>
         <source>Add “Choose” of “{}” to “{}”</source>
-        <translation>Ajouter « Choisir » de « {} » à « {} »</translation>
+        <translation>Ajouter « Choisir » de « {} » à « {} »</translation>
     </message>
     <message>
         <location filename="../ui/controllers/create_menu.py" line="107"/>
         <source>Explore “{}”</source>
-        <translation>Explorer « {} »</translation>
+        <translation>Explorer « {} »</translation>
     </message>
 </context>
 <context>
