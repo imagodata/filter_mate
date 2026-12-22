@@ -31,12 +31,28 @@ class ModuleEditors:
         self._pending = {}  # valid settings a project write refused; Retry must not lose the typed data
         self._save_message = None
         self._refreshing = self._saving = False
+        # « Edit the page »: (panel, row) whose settings the drawer of the panels window shows, "" for a new widget
+        self._drawn = None
 
     def form(self, row_id):
         return self.forms.get(row_id)
 
     def draft(self, module_id):
         return self._drafts.get(module_id)
+
+    def _drawer(self):
+        """The drawer of the panels window whose page is edited (« Edit the page », ui/layout/panels_board.Drawer): the
+        settings of one widget show there, not in its row, its tile showing the widget. None in any other session."""
+        layout = getattr(self.controller._dock, "_fm_layout_editor", None)
+        page_window = getattr(layout, "page_window", None)
+        return getattr(page_window(), "drawer", None) if callable(page_window) else None
+
+    def drawn(self):
+        """The form the drawer of the panels window shows, None when it is closed."""
+        if self._drawn is None:
+            return None
+        module_id, row_id = self._drawn
+        return self.forms.get(row_id) if row_id else self._drafts.get(module_id)
 
     def _active(self, form):
         ctrl = self.controller
@@ -46,7 +62,7 @@ class ModuleEditors:
         return (registered and not ctrl._closed and not ctrl._loading and form._generation == ctrl._generation and tab is not None
                 and ctrl._editing(ctrl._widget_host(form._module_id, form._row_id)))
 
-    def _make(self, tab, row=None, kind=""):
+    def _make(self, tab, row=None, kind="", drawer=None):
         from ..dialogs.module_editor import WidgetEditor
         ctrl = self.controller
         current = getattr(ctrl._dock, "current_layer", None)
@@ -58,6 +74,7 @@ class ModuleEditors:
         form._saved_parameters = _parameters(row or {})
         form._saved_description = model._copy(form.description())
         form._dirty = False
+        form._drawer = drawer  # shown in the drawer of the panels window, not in its row
         form._apply_timer = QTimer(form)
         form._apply_timer.setSingleShot(True)
         form._apply_timer.setInterval(EDIT_DELAY_MS)
@@ -82,6 +99,10 @@ class ModuleEditors:
             return
         self._refreshing = True
         try:
+            drawer = self._drawer()
+            if drawer is None:
+                self._drawn = None
+            drawn = self._drawn[1] if self._drawn is not None else ""
             wanted = {}
             for module in ctrl.modules():
                 for row in module["rows"]:
@@ -90,18 +111,26 @@ class ModuleEditors:
                     host = ctrl._widget_host(module["id"], row["id"])
                     layout = getattr(ctrl._dock, "_fm_layout_editor", None)
                     tab = ctrl.tab(module["id"])
-                    editing = layout.is_editing(host) if layout is not None else tab._local_editing
-                    if editing:
+                    # Not on the page of the panels window being edited: its tiles show the widgets, not their forms
+                    editing = (getattr(layout, "edits_rows", layout.is_editing)(host) if layout is not None
+                               else tab._local_editing)
+                    # The page edited: the one widget whose settings the drawer shows (« Edit widget », its tile)
+                    if editing or (row["id"] == drawn and ctrl._editing(host)):
                         wanted[row["id"]] = (tab, row)
             for row_id, form in list(self.forms.items()):
                 current = wanted.get(row_id)
                 if current is None or _parameters(current[1]) != form._saved_parameters:
-                    self._close(form)
+                    self._close(form)  # its settings changed elsewhere (Undo, Change to): made again below
+            if drawn and drawn not in wanted:
+                self._drawn = None  # its widget went (Undo, Remove widget), or left the panels of the window
             for row_id, (tab, row) in wanted.items():
                 form = self.forms.get(row_id)
                 if form is None:
-                    form = self.forms[row_id] = self._make(tab, row)
-                tab.set_editor(row_id, form)
+                    form = self.forms[row_id] = self._make(tab, row, drawer=drawer if row_id == drawn else None)
+                if form._drawer is not None:
+                    self._hold(form, row)
+                else:
+                    tab.set_editor(row_id, form)
             for form in list(self._drafts.values()):
                 if not self._active(form):
                     self._close(form)
@@ -111,6 +140,8 @@ class ModuleEditors:
             self._refreshing = False
 
     def open(self, module_id, row_id="", kind=""):
+        if self._drawer() is not None:
+            return self._open_drawn(module_id, row_id, kind)
         self.refresh()
         form = self.form(row_id) if row_id else self.draft(module_id)
         tab = self.controller.tab(module_id)
@@ -128,6 +159,48 @@ class ModuleEditors:
                 # Once the form unfolded is laid out: revealed before, the view stopped short of it.
                 QTimer.singleShot(0, layout._reveal_selected)
         return form
+
+    def _open_drawn(self, module_id, row_id="", kind=""):
+        """« Edit the page »: the settings of one widget at a time, in the drawer beside the page; its tile keeps showing
+        the widget, drawn again as they are saved. Those shown before are kept first, as Done keeps them."""
+        shown = self.drawn()
+        if shown is not None and (shown._module_id, shown._row_id) != (module_id, row_id):
+            self._keep_and_close(shown)
+        self._drawn = (module_id, row_id)
+        if row_id:
+            self.refresh()  # its form, made and put in the drawer
+        form = self.drawn()
+        tab = self.controller.tab(module_id)
+        drawer = self._drawer()
+        if form is None and not row_id and tab is not None and drawer is not None:
+            form = self._drafts[module_id] = self._make(tab, kind=kind, drawer=drawer)
+            self._hold(form)
+        if form is None:
+            self._drawn = None
+            return None
+        form.layer.setFocus()
+        return form
+
+    def _hold(self, form, row=None):
+        """``form`` in the drawer of the panels window, under the name of its widget (« Add widget » for a new one)."""
+        name = str(row.get("title") or row.get("field") or row.get("layer_name") or "") if row else ""
+        try:
+            form._drawer.hold(form, name or (_tr("Edit widget") if row else _tr("Add widget")), self.close_drawn)
+        except RuntimeError:  # the drawer went with its window
+            pass
+
+    def close_drawn(self):
+        """The drawer closed (its button, Escape): what was typed and is valid is kept first, as Done keeps it; the page
+        stays edited."""
+        form = self.drawn()
+        if form is not None:
+            self._keep_and_close(form)
+        self._drawn = None  # after: a new widget kept is the one the drawer shows until it closes
+
+    def _keep_and_close(self, form):
+        if form._dirty and self._active(form) and not self.commit(form):
+            self.say_unsaved()  # not complete: not kept, as by Done
+        self._close(form)
 
     def menu(self, row_id):
         """The row header edits its name, title visibility and icon without opening a widget window."""
@@ -224,7 +297,10 @@ class ModuleEditors:
                 form._row_id = row["id"]
                 self._drafts.pop(form._module_id, None)
                 self.forms[row["id"]] = form
-            ctrl.tab(form._module_id).set_editor(row["id"], form)
+                if form._drawer is not None:
+                    self._drawn = (form._module_id, row["id"])  # the drawer shows the settings of the widget added
+            if form._drawer is None:
+                ctrl.tab(form._module_id).set_editor(row["id"], form)
             if not previous_id:
                 self._unfold(form)  # a widget just added keeps the form it was typed in, open
             self._saving = True
@@ -244,11 +320,15 @@ class ModuleEditors:
                     generation=form._generation, description=model._copy(description), parameters=model._copy(previous))
             form._saved_parameters = previous
             if not previous_id and form._row_id:
-                ctrl.tab(form._module_id).set_editor(form._row_id, None)
+                if form._drawer is None:
+                    ctrl.tab(form._module_id).set_editor(form._row_id, None)
                 self.forms.pop(form._row_id, None)
                 form._row_id = ""
                 self._drafts[form._module_id] = form
-                ctrl.tab(form._module_id).add_editor(form)
+                if form._drawer is None:
+                    ctrl.tab(form._module_id).add_editor(form)
+                else:
+                    self._drawn = (form._module_id, "")
             form.show_error(str(exc))
             self._unfold(form)
             return False
@@ -260,7 +340,7 @@ class ModuleEditors:
         """Show the settings of a row whose form has something to say (an error, a widget just added): a panel
         being edited folds every form but one, and an error in a folded one would not be seen."""
         tab = self.controller.tab(form._module_id)
-        if tab is not None and form._row_id:
+        if tab is not None and form._row_id and form._drawer is None:  # in the drawer, it is the one shown
             tab.open_form(form._row_id)
 
     def flush(self, say=False):
@@ -329,6 +409,7 @@ class ModuleEditors:
                 self._close(form)
 
     def close_all(self):
+        self._drawn = None
         for form in list(self.forms.values()) + list(self._drafts.values()):
             self._close(form)
         self.discard_pending()
@@ -349,6 +430,8 @@ class ModuleEditors:
         registered = (self.forms.get(form._row_id) is form if form._row_id
                       else self._drafts.get(form._module_id) is form)
         if registered:
+            if self._drawn == (form._module_id, form._row_id):
+                self._drawn = None  # closed: the refresh that follows does not open the drawer again
             self._close(form, close=False)
             if form._row_id:
                 QTimer.singleShot(0, self.refresh)
@@ -360,7 +443,12 @@ class ModuleEditors:
         if self._drafts.get(form._module_id) is form:
             self._drafts.pop(form._module_id, None)
         tab = self.controller.tab(form._module_id)
-        if tab is not None and form._row_id:
+        if form._drawer is not None:
+            try:
+                form._drawer.release(form, tab)
+            except RuntimeError:  # the drawer went with its window
+                pass
+        elif tab is not None and form._row_id:
             tab.set_editor(form._row_id, None)
         for menu in list(self.controller._menus):
             if form._row_id and menu.property("fm_inline_row") == form._row_id:

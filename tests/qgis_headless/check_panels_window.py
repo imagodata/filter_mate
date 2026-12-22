@@ -2266,6 +2266,12 @@ def edit_checks(scope):
           and not any(button.isVisible() for button in holder.action_buttons.values()),
           (board.editing, sorted(set(board.shown_cells) - set(board._grips)), holder.edit_button.isVisible()))
     shot("13_grid_edit.png")
+    editor = dock._fm_layout_editor
+    check("the edit of the page is one session of the panels of the window: the page stays, no bar in the dock",
+          editor.editing and editor.edits_window() and board.active and holder.shows_board()
+          and not editor.toolbar.isVisible()
+          and all(editor.is_editing(key) for key in holder.members),
+          (editor.editing, editor.edits_window(), board.active, editor.toolbar.isVisible()))
 
     # A real drag of the tile of a list by its grip, two columns aside on its row
     holder.raise_()
@@ -2336,6 +2342,25 @@ def edit_checks(scope):
     check("Alt+arrows on its grip move it a column aside and back", gone == x + (-1 if x > 0 else 1)
           and board.shown_cells.get(name) == start[name], (x, gone, board.shown_cells.get(name)))
 
+    # A click on its grip (no drag): its settings in the drawer beside the page, which keeps its twelve columns
+    inline = dock._fm_modules._inline
+    board.area.ensureWidgetVisible(board.tile(name), 0, 40)
+    settle(400)
+    grip = board._grips[name]
+    spot = at(grip, grip.width() // 2, min(20, grip.height() // 2))
+    mouse("move", spot[0], spot[1], "sleep", 0.2, "down", 1, "sleep", 0.15, "up", 1, "sleep", 0.3)
+    form = inline.drawn()
+    check("a click on the grip of a tile opens its settings in the drawer; the page keeps its columns and its grips",
+          until(lambda: holder.drawer.isVisible() and inline.drawn() is not None, 10)
+          and getattr(inline.drawn(), "_row_id", "") == name and board.shown_columns == 12
+          and set(board._grips) == set(board.shown_cells) and board.tile(name).isVisible(),
+          (holder.drawer.isVisible(), form is not None and form._row_id, board.shown_columns))
+    shot("13_grid_drawer.png")
+    holder.drawer.close_button.click()
+    settle(600)
+    check("its button closes the drawer, the page still edited", not holder.drawer.isVisible()
+          and inline.drawn() is None and board.editing, (holder.drawer.isVisible(), board.editing))
+
     # Escape in a drag: nothing kept
     kept = dict(holder.grid_items)
     board.area.ensureWidgetVisible(board.tile(name), 0, 40)
@@ -2353,7 +2378,8 @@ def edit_checks(scope):
     page = dict(holder.grid_items)
     holder.edit_button.click()
     settle(600)
-    check("Done ends the edit: no grip, the ⋯ of the banner back", not board.editing and not board._grips
+    check("Done ends the edit and its session: no grip, the ⋯ of the banner back", not editor.editing
+          and not board.editing and not board._grips
           and not holder.edit_button.isVisible() and holder.more_button.isVisible()
           and not any(button.isVisible() for button in holder.edit_actions.values()))
 

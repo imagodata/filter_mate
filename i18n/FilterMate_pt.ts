@@ -16061,6 +16061,11 @@ Certifique-se de que a tabela PostgreSQL tem um PRIMARY KEY definido.</translati
         <translation>Mudar para</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="2903"/>
+        <source>Move to</source>
+        <translation>Mover para</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/layout_editor.py" line="2465"/>
         <source>“{panel}” is full: a panel holds {count} widgets at most.</source>
         <translation>«{panel}» está cheio: um painel contém no máximo {count} widgets.</translation>

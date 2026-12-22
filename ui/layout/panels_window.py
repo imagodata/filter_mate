@@ -652,7 +652,7 @@ class PanelsWindow(QWidget):
         self.columns_scroll.viewport().installEventFilter(self)  # its width: that the blocks and the map share
         self.stack.addWidget(self.columns_area)
         # Its page: every widget of its panels a tile (in the place of the blocks, ``show_board``), and its banner
-        from .panels_board import Board
+        from .panels_board import Board, Drawer
         self.board = Board(self)
         self.stack.addWidget(self.board.area)
         self.window_map = WindowMap(self.splitter)
@@ -668,8 +668,15 @@ class PanelsWindow(QWidget):
         self.relations = RelationsPage(self.pages)
         self.relations.source = lambda: read_project(self.dock)
         self.pages.addWidget(self.relations)
+        # The drawer of the settings of a widget, at the right of the page while it is edited (ui/layout/panels_board.py)
+        self.drawer = Drawer(self.contents)
+        self._drawer_row = QHBoxLayout()
+        self._drawer_row.setContentsMargins(0, 0, 0, 0)
+        self._drawer_row.setSpacing(MARGIN)
+        self._drawer_row.addWidget(self.pages, 1)
+        self._drawer_row.addWidget(self.drawer)
         body.addWidget(self.bar)
-        body.addWidget(self.pages, 1)
+        body.addLayout(self._drawer_row, 1)
         outer.addWidget(self.contents)
         self._full_key = QShortcut(QKeySequence("F11"), self)
         self._full_key.setContext(Qt.ShortcutContext.WindowShortcut)
@@ -743,13 +750,16 @@ class PanelsWindow(QWidget):
             button.setEnabled(False)
             row.addWidget(button)
             self.action_buttons[command] = button
-        # While the page is edited (« Edit »), in the place of the actions on the panels: the steps of the page, and
-        # its layout back to the automatic one (ui/layout/panels_board.py).
+        # While the page is edited (« Edit »), in the place of the actions on the panels: the steps of its layout
+        # session, its layout back to the automatic one, and the session discarded (ui/layout/panels_board.py).
+        # Discard says it in the words of the bar of a session of the dock.
         self.edit_actions: Dict[str, QPushButton] = {}
         for command, source_name, text, tip in (
                 ("undo", "pushButton_action_undo_filter", _tr("Undo"), _tr("Undo")),
                 ("redo", "pushButton_action_redo_filter", _tr("Redo"), _tr("Redo")),
-                ("reset", "", _tr("Reset"), _tr("Reset the layout of the window"))):
+                ("reset", "", _tr("Reset"), _tr("Reset the layout of the window")),
+                ("discard", "", QCoreApplication.translate("LayoutEditor", "Discard"),
+                 QCoreApplication.translate("LayoutEditor", "Discard layout edits"))):
             button = QPushButton(self.bar)
             button.setObjectName(f"pushButton_panels_window_page_{command}")
             button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -944,6 +954,10 @@ class PanelsWindow(QWidget):
         self.more_button.setVisible(shown and self.legend.isHidden() and not self.board.editing)  # not over the
         # map of the relations; while the page is edited, « Done » and its steps stand in the banner
         self.layout_buttons[self.chosen_layout].setChecked(True)
+
+    def drawer_room(self) -> int:
+        """The width the drawer takes from the page while it shows, 0 otherwise."""
+        return 0 if self.drawer.isHidden() else self.drawer.maximumWidth() + self._drawer_row.spacing()
 
     def say_editing(self, on: bool) -> None:
         """The banner while the page is edited: the steps of the page and « Done » in the place of the actions on the

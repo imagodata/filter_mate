@@ -8,14 +8,17 @@ from unittest.mock import Mock
 import pytest
 
 from .test_module_tab_qt import (BINDING, PKG, QtCore, QtGui, QtWidgets, controller_module,  # noqa: F401
-                                 kinds, model, registry, real_qt, tab_module)
+                                 host, kinds, layout_editor, model, registry, real_qt, tab_module)
+from .test_panel_inline_edit_qt import inline_panel  # noqa: F401 - a fixture
 from .test_panels_window_qt import _double_click, fake_map
+from .test_widget_edit_lock_qt import widget_dialogs  # noqa: F401 - a fixture
 
 pytestmark = pytest.mark.unit
 KEYS = ("module_m1", "module_m2", "module_m3")
 TITLES = {"module_m1": "Choose", "module_m2": "Figures", "module_m3": "Mixed"}
 STATE = dict(auto=False, pending=False, valid=True, applied=False, undo=False, redo=False, busy=False)
 grid = importlib.import_module(PKG + ".core.modules.window_grid")
+panel_layout = importlib.import_module(PKG + ".core.modules.panel_layout")
 
 
 def _app():
@@ -87,18 +90,76 @@ class FakeModules:
 
 
 class FakeEditor(QtCore.QObject):
+    """The layout editor as the page asks it: the session of a panel (``edit``), or that of the page, whose steps are
+    those of the page alone here (tests/unit/ui/widgets/test_panels_board_qt.py ``paged``: the real one)."""
     session_changed = QtCore.pyqtSignal()
+    steps_changed = QtCore.pyqtSignal()
 
     def __init__(self):
         super().__init__()
         self.editing, self.editing_host, self.closed = False, None, False
+        self.window, self.history, self.start, self.refusal, self.refuse = None, None, None, "", False
+        self.ends = []
 
-    def edit(self, host):
-        self.editing, self.editing_host = host is not False, (host if host is not False else None)
+    def edit(self, key):
+        self.window = None
+        self.editing, self.editing_host = key is not False, (key if key is not False else None)
         self.session_changed.emit()
 
-    def is_editing(self, host):  # what the pencil of a column follows (ui/controllers/layout_editor.py)
-        return self.editing and self.editing_host in (None, host)
+    def is_editing(self, key):  # what the pencil of a column follows (ui/controllers/layout_editor.py)
+        if self.window is not None:
+            return self.editing and key in self.window.members
+        return self.editing and self.editing_host in (None, key)
+
+    def edits_window(self):
+        return self.editing and self.window is not None
+
+    def begin_window(self, window):
+        if self.refuse:
+            return False
+        self.editing, self.editing_host, self.window = True, "panels_window", window
+        self.history = panel_layout.History()
+        self.start = window.board.page_state()
+        self.session_changed.emit()
+        return True
+
+    def _page(self):
+        return {"page": self.window.board.page_state()}
+
+    def step_page(self, change):
+        before = self._page()
+        change()
+        self.history.record(before, self._page())
+        self.steps_changed.emit()
+
+    def undo(self):
+        if self.history.undo_stack:
+            self.window.board.restore_page(self.history.undo(self._page())["page"])
+            self.steps_changed.emit()
+
+    def redo(self):
+        if self.history.redo_stack:
+            self.window.board.restore_page(self.history.redo(self._page())["page"])
+            self.steps_changed.emit()
+
+    def discard_refusal(self):
+        return self.refusal
+
+    def finish(self, *_signal, **_options):
+        self.ends.append("done")
+        self.editing, self.editing_host, self.window = False, None, None
+        self.session_changed.emit()
+        return True
+
+    def abandon(self, confirm=False):
+        self.window.board.restore_page(self.start)
+        self.ends.append("discard")
+        self.editing, self.editing_host, self.window = False, None, None
+        self.session_changed.emit()
+        return True
+
+    def page_row_actions(self, _menu, _row_id):
+        return []
 
 
 @pytest.fixture
@@ -1290,7 +1351,7 @@ def test_escape_or_the_window_left_cancels_the_drag_nothing_kept(boarded):
         _flush()
         assert board.gesture is None and board._cells == start and not window.grid_items
         _assert_placed(boarded)
-        assert not board.page_history.undo_stack
+        assert not boarded.dock._fm_layout_editor.history.undo_stack
 
 
 def test_an_edge_dragged_sizes_the_tile_by_whole_cells_never_under_its_least_a_double_click_as_it_was(boarded):
@@ -1313,7 +1374,7 @@ def test_an_edge_dragged_sizes_the_tile_by_whole_cells_never_under_its_least_a_d
     _flush()
     automatic = board._auto_cells["m3.w1"][2:]  # as laid out by itself; never under its least all the same
     assert board._cells["m3.w1"][2:] == (max(automatic[0], least[0]), max(automatic[1], least[1]))
-    assert len(board.page_history.undo_stack) == 3
+    assert len(boarded.dock._fm_layout_editor.history.undo_stack) == 3
     # A figure: never lower than its number
     figure = board.tile("m2.w1")
     assert figure.figure and board.least("m2.w1")[1] >= grid.rows_for(figure.edges() + board._lent["m2.w1"].natural)
@@ -1335,7 +1396,7 @@ def test_alt_arrows_move_a_tile_alt_shift_arrows_size_it(boarded):
     _flush()
     x, y, wide, high = moved["m3.w1"]
     assert board._cells == grid.sized(moved, "m3.w1", wide, high + 1, board.least("m3.w1"))
-    assert len(board.page_history.undo_stack) == 2
+    assert len(boarded.dock._fm_layout_editor.history.undo_stack) == 2
     # A head: as high as what it holds
     head = grid.head_of("module_m3")
     before = dict(board._cells)
@@ -1352,7 +1413,7 @@ def test_reset_in_edit_is_a_step_and_the_page_is_moved_only_at_twelve_columns(bo
     assert window.is_set()
     window.edit_actions["reset"].click()
     _flush()
-    assert not window.is_set() and board.page_history.undo_stack
+    assert not window.is_set() and boarded.dock._fm_layout_editor.history.undo_stack
     board.page_undo()
     _flush()
     assert window.is_set()
@@ -1451,14 +1512,521 @@ def test_a_right_click_during_a_drag_opens_no_menu_and_the_tile_is_let_go(boarde
     assert opened == ["m3.w3"]
 
 
-def test_the_page_changed_by_something_else_than_its_edit_forgets_the_steps_before(boarded):
+def test_the_page_changed_by_something_else_than_its_edit_keeps_the_steps_of_its_session(boarded):
+    """Its steps are those of its layout session, which puts the widgets back with the page (22/12/2026): a widget gone
+    to another panel no longer forgets them."""
     window, board = boarded.window, boarded.board
     _edit(boarded)
     QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    before = dict(board._cells)
     QTest.keyClick(_grip(board, "m3.w1"), QtCore.Qt.Key.Key_Right, QtCore.Qt.KeyboardModifier.AltModifier)
     _flush()
     assert window.edit_actions["undo"].isEnabled()
     board.page_changed()
-    assert not board.page_history.undo_stack and not window.edit_actions["undo"].isEnabled()
-    board.page_undo()  # nothing to undo: the page stays
-    assert window.grid_items.get("m3.w1") == board._cells["m3.w1"]
+    assert window.edit_actions["undo"].isEnabled()
+    board.page_undo()
+    _flush()
+    assert board._cells == before and not window.grid_items
+
+
+# --- « Edit the page » is one layout session of the panels of the window (decided on 22/12/2026, lot 6e-1) ------------
+
+def test_the_page_is_not_edited_when_its_session_cannot_open(boarded):
+    window, board, editor = boarded.window, boarded.board, boarded.dock._fm_layout_editor
+    editor.refuse = True  # an operation under way, a project that cannot be written: the editor said why
+    board.set_editing(True)
+    _flush()
+    assert not board.editing and not board._grips and window.edit_button.isHidden()
+    assert all(button.isHidden() for button in window.edit_actions.values())
+
+
+def test_done_escape_and_discard_end_the_session_of_the_page_and_one_ended_elsewhere_ends_the_edit(boarded):
+    window, board, editor = boarded.window, boarded.board, boarded.dock._fm_layout_editor
+    _edit(boarded)
+    assert editor.edits_window() and editor.window is window and board.active  # the page stays
+    assert window.edit_actions["discard"].isVisible() and window.edit_actions["discard"].text() == "Discard"
+    assert window.edit_actions["discard"].isEnabled()
+    window.edit_button.click()  # « Done »
+    _flush()
+    assert editor.ends == ["done"] and not editor.editing and not board.editing
+    _edit(boarded)
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    QTest.keyClick(window, QtCore.Qt.Key.Key_Escape)
+    assert editor.ends == ["done", "done"] and not board.editing
+    _edit(boarded)
+    board.key("m3.w3", "move", -1, 0)
+    _flush()
+    assert window.is_set()
+    editor.refusal = "Wait for the current operation to finish."
+    board._say_edit()
+    discard = window.edit_actions["discard"]
+    assert not discard.isEnabled() and discard.toolTip() == "Wait for the current operation to finish."
+    editor.refusal = ""
+    board._say_edit()
+    discard.click()
+    _flush()
+    assert editor.ends[-1] == "discard" and not board.editing and not board._grips and not window.is_set()
+    _edit(boarded)
+    editor.edit("module_m9")  # the session of a panel of the dock: the edit of the page is over
+    _flush()
+    assert not board.editing and not board._grips and window.edit_button.isHidden() and board.active
+
+
+def test_while_the_page_is_edited_every_head_offers_a_widget_by_its_plus_above_its_grip(boarded):
+    """« Add widget » of a panel with no widget gives way to the "+" of every head, its settings in the drawer
+    (6e-2)."""
+    window, board = boarded.window, boarded.board
+    registry.REGISTRY.add(registry.Section("module_m4", "Empty", "filter_multi.png", "top", custom=True))
+    empty = tab_module.ModuleTab(_module("m4", "Empty", []), types.SimpleNamespace(set_button_icon=Mock()))
+    try:
+        window.add("module_m4", empty)
+        _flush()
+        add = board.head("module_m4").add
+        assert not add.isHidden() and board.head("module_m1").add.isHidden()
+        assert all(head.plus.isHidden() for head in board._heads.values())
+        _edit(boarded)
+        assert add.isHidden() and all(head.plus.isVisible() for head in board._heads.values())
+        head = board.head("module_m4")
+        grip = _grip(board, grid.head_of("module_m4"))
+        siblings = head.children()  # the last one is drawn above the others, and is clicked
+        assert siblings.index(head.plus) > siblings.index(grip) < siblings.index(head.menu_button)
+        tile = board.tile("m1.w1")
+        assert tile.children().index(tile.menu_button) > tile.children().index(_grip(board, "m1.w1"))
+        asked = []
+        empty.widget_command.connect(lambda command, row_id: asked.append((command, row_id)))
+        head.plus.click()
+        assert asked == [("add", "")]
+        window.edit_button.click()
+        _flush()
+        assert not add.isHidden() and all(head.plus.isHidden() for head in board._heads.values())
+    finally:
+        window.take("module_m4").deleteLater()
+        registry.REGISTRY.remove("module_m4")
+
+
+# --- the session of the page with the real layout editor ------------------------------------------------------------
+
+def _on_the_page(editor, ctrl, state, dock):
+    """m1 and m2, a copy of it, on the page of a panels window."""
+    ctrl.create("Second", source_id="m1")
+    window_module = importlib.import_module(PKG + ".ui.layout.panels_window")
+    window = window_module.PanelsWindow(None, dock)
+    for module_id in ("m1", "m2"):
+        window.add("module_" + module_id, ctrl.tab(module_id))
+    dock._fm_panels = types.SimpleNamespace(groups=lambda: (), _panels_window=window,
+                                            in_window=lambda key: key in window.members)
+    window.resize(1300, 700)
+    window.show()
+    _flush()
+    assert window.board.active and window.board.tile("m1.w2") is not None
+    return types.SimpleNamespace(editor=editor, ctrl=ctrl, state=state, dock=dock, window=window, board=window.board)
+
+
+def _off_the_page(paged):
+    if paged.editor.editing:
+        paged.editor.finish()
+    window = paged.window
+    for key in list(window.members):
+        window.take(key).setParent(paged.dock)
+    window.hide()
+    window.deleteLater()
+    _flush()
+
+
+@pytest.fixture
+def paged(layout_editor):  # noqa: F811
+    """The real layout editor; m1 (a count m1.w1, a range of the field n m1.w2) and m2, a copy of it, on the page of
+    the panels window."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    page = _on_the_page(editor, ctrl, state, dock)
+    yield page
+    _off_the_page(page)
+
+
+def _rows_of(state, module_id):
+    return [row["id"] for row in next(module for module in state.data if module["id"] == module_id)["rows"]]
+
+
+def _menu_entries(menu):
+    found = {}
+    for action in menu.actions():
+        if action.objectName():
+            found[action.objectName()] = action
+        if action.menu() is not None:
+            if action.menu().objectName():
+                found[action.menu().objectName()] = action
+            found.update(_menu_entries(action.menu()))
+    return found
+
+
+def test_edit_the_page_is_one_session_of_the_panels_of_the_window_and_the_page_stays(paged):
+    editor, board, window, ctrl = paged.editor, paged.board, paged.window, paged.ctrl
+    _edit(paged)
+    assert editor.editing and editor.edits_window() and editor._window == ("module_m1", "module_m2")
+    assert editor.is_editing("module_m1") and editor.is_editing("module_m2") and not editor.is_editing("filtering")
+    assert editor._edited_hosts == {"module_m1", "module_m2"}
+    assert board.active and window.stack.currentWidget() is board.area  # not in columns
+    assert board.tile("m1.w2") is not None and board.tile("m2.w1") is not None
+    control = ctrl.tab("m1")._views["m1.w2"][1]
+    assert board.tile("m1.w2").isAncestorOf(control) and not control.isHidden()  # no form in its place
+    assert not ctrl._inline.forms and not editor.edits_rows("module_m1")
+    assert not control.isEnabled()  # under its grip, not used meanwhile: Tab no longer reaches it
+    # No bar in the dock: its commands are in the banner of the window; the pencil of the dock edits no panel of it
+    assert editor.toolbar.isHidden() and editor.inspector.isHidden() and not editor.toggle.isChecked()
+    assert editor.panel_menu() is None and not editor.offers_panel_menu("module_m1") and not editor.widen()
+    window.edit_button.click()  # « Done »
+    _flush()
+    assert not editor.editing and not board.editing and board.active and board.tile("m1.w2") is not None
+    assert control.isEnabled() and board.tile("m1.w2").isAncestorOf(control)
+
+
+def test_a_tile_moved_is_a_step_of_the_session_and_discard_puts_back_the_page_and_the_widgets(paged, monkeypatch):
+    editor, board, window, state = paged.editor, paged.board, paged.window, paged.state
+    editors = importlib.import_module(PKG + ".ui.controllers.layout_editor")
+    # No layer of QGIS here (qgis.core may be a mock, collected with other files): the menu asks for the types
+    monkeypatch.setattr(editors.LayoutEditor, "_numeric", staticmethod(lambda row: None))
+    _edit(paged)
+    start = dict(board._cells)
+    board.key("m1.w2", "move", 1, 0)
+    _flush()
+    moved = dict(board._cells)
+    assert moved != start and window.grid_items and len(editor.history.undo_stack) == 1
+    assert window.edit_actions["undo"].isEnabled() and not window.edit_actions["redo"].isEnabled()
+    window.edit_actions["undo"].click()
+    _flush()
+    assert board._cells == start and not window.grid_items and window.edit_actions["redo"].isEnabled()
+    window.edit_actions["redo"].click()
+    _flush()
+    assert board._cells == moved
+    # Removed from its tile: a step of the same session, with the page
+    menu = board.menu("module_m2", board._lent["m2.w1"])
+    _menu_entries(menu)["action_layout_row_remove"].trigger()
+    _flush()
+    assert _rows_of(state, "m2") == ["m2.w2"] and len(editor.history.undo_stack) == 2
+    assert board.tile("m2.w1") is None
+    window.edit_actions["undo"].click()
+    _flush()
+    assert _rows_of(state, "m2") == ["m2.w1", "m2.w2"] and board.tile("m2.w1") is not None
+    _menu_entries(board.menu("module_m2", board._lent["m2.w1"]))["action_layout_row_remove"].trigger()
+    _flush()
+    asked = []
+    editor._confirm_discard = lambda: asked.append(editor.discard_question()) or True
+    window.edit_actions["discard"].click()
+    _flush()
+    assert asked == ["Discard the changes made to Zones, Second?"]
+    assert not editor.editing and not board.editing and board.active
+    assert _rows_of(state, "m2") == ["m2.w1", "m2.w2"] and not window.grid_items and board._cells == start
+
+
+def test_the_menu_of_a_tile_changes_its_type_and_moves_it_while_the_page_is_edited(paged, monkeypatch):
+    editor, board, ctrl = paged.editor, paged.board, paged.ctrl
+    editors = importlib.import_module(PKG + ".ui.controllers.layout_editor")
+    monkeypatch.setattr(editors.LayoutEditor, "_numeric", staticmethod(lambda row: row.get("field") == "n"))
+    asked = []
+    monkeypatch.setattr(ctrl, "save_widget", lambda module_id, described, row_id="": asked.append(
+        (module_id, described, row_id)))
+    names = ("menu_layout_row_type", "menu_layout_row_move", "action_layout_row_remove")
+    found = _menu_entries(board.menu("module_m1", board._lent["m1.w2"]))
+    assert not any(name in found for name in names)  # out of the edit: the menu as it was
+    _edit(paged)
+    found = _menu_entries(board.menu("module_m1", board._lent["m1.w2"]))
+    assert all(name in found for name in names)
+    assert found["menu_layout_row_type"].text() == "Change to" and found["menu_layout_row_move"].text() == "Move to"
+    assert found["action_layout_row_remove"].text() == "Remove widget"
+    assert "action_layout_row_type_range" in found and not found["action_layout_row_type_range"].isEnabled()
+    moves = [name for name in found if name.startswith("action_layout_row_move_")]
+    assert moves == ["action_layout_row_move_module_m2"]
+    assert found["action_layout_row_edit"].text() == "Edit widget"  # its settings in the drawer (6e-2)
+    found["action_layout_row_type_histogram"].trigger()
+    assert asked == [("m1", dict(layer="L", field="n", title="range", kind="chart", shape="histogram"), "m1.w2")]
+    # Moved to the other panel of the window: it keeps its tile; Undo gives it back
+    board.key("m1.w2", "move", 1, 0)
+    _flush()
+    cell = board._cells["m1.w2"]
+    _menu_entries(board.menu("module_m1", board._lent["m1.w2"]))["action_layout_row_move_module_m2"].trigger()
+    _flush()
+    assert editor.positions()["module_m2"][-1] == "m1.w2" and board._lent["m1.w2"].member == "module_m2"
+    assert board._cells["m1.w2"] == cell and board.active and editor.edits_window()
+    editor.undo()
+    _flush()
+    assert "m1.w2" in editor.positions()["module_m1"] and board._lent["m1.w2"].member == "module_m1"
+    assert not editor.move_row("m1.w2", "filtering", 0)  # nowhere out of the window
+    assert editor.destinations("m1.w2") == ["module_m2"]
+
+
+def test_a_session_of_a_panel_of_the_dock_ends_that_of_the_page(paged):
+    editor, board, window = paged.editor, paged.board, paged.window
+    _edit(paged)
+    board.key("m1.w2", "move", 1, 0)
+    _flush()
+    assert editor.begin_panel("filtering")
+    _flush()
+    assert editor.editing_host == "filtering" and not editor.edits_window()
+    assert not board.editing and not board._grips and window.edit_button.isHidden()
+    assert board.active  # FILTERING is in the dock: the page stays
+    assert window.grid_items  # Done kept what the page had
+    editor.finish()
+    _edit(paged)
+    assert editor.begin_panel("module_m1")  # a panel of the window, its rows where they are in columns
+    _flush()
+    assert not board.editing and not board.active and editor.editing_host == "module_m1"
+
+
+def test_a_panel_leaving_the_window_ends_the_session_of_its_page(paged):
+    editor, board, window, dock = paged.editor, paged.board, paged.window, paged.dock
+    _edit(paged)
+    page = window.take("module_m2")
+    page.setParent(dock)
+    editor.sections_changed()  # what the dock says when a panel goes (SectionPanels._remember)
+    _flush()
+    assert not editor.editing and not board.editing
+    window.add("module_m2", page)
+    _flush()
+
+
+def test_the_session_of_the_page_is_not_ended_from_the_dock_and_leaves_its_pencil_alone(paged, monkeypatch):
+    editor, board, dock = paged.editor, paged.board, paged.dock
+    _edit(paged)
+    monkeypatch.setattr(dock, "isVisible", lambda: False)
+    editor._end_if_hidden()  # the dock hidden behind another tab: the page is edited in the window all the same
+    key = QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress, QtCore.Qt.Key.Key_Escape, QtCore.Qt.KeyboardModifier.NoModifier)
+    assert editor.eventFilter(dock, key) is False
+    _flush()
+    assert editor.editing and editor.edits_window() and board.editing
+    monkeypatch.setattr(editor, "_busy", lambda: True)
+    monkeypatch.setattr(importlib.import_module(PKG + ".infrastructure.feedback"), "show_warning", lambda *_a: None)
+    assert not editor.begin_panel("filtering")  # refused: no panel of the dock is edited, its pencil says so
+    assert not editor.toggle.isChecked()
+
+
+def test_while_the_page_is_edited_the_menu_of_a_tile_offers_what_changes_the_layout_only(paged, monkeypatch):
+    board = paged.board
+    # QgsVectorLayer is a mock once other files are collected: what reads a numeric field is told here
+    monkeypatch.setattr(type(paged.editor), "_numeric", staticmethod(lambda row: row.get("field") == "n"))
+    _edit(paged)
+    found = _menu_entries(board.menu("module_m1", board._lent["m1.w2"]))
+    assert "action_panels_window_use" not in found and "action_panels_window_fold" not in found
+    assert "action_layout_row_remove" in found
+
+
+# --- the drawer of the settings of a widget, while the page is edited (6e-2) ---------------------------------------
+
+@pytest.fixture
+def drawn(inline_panel, monkeypatch):  # noqa: F811
+    """The real layout editor and forms over the fake layers Zones, Numbers and Bare: m1 (a count m1.w1 « stat », a
+    range m1.w2 « range » of the field depth of Zones) and m2, a copy of it, on the page of the panels window."""
+    editor, ctrl, state, project, dock, entries, dialogs = inline_panel
+    # No layer of QGIS here (qgis.core may be a mock, collected with other files): the menu asks for the types
+    monkeypatch.setattr(type(editor), "_numeric", staticmethod(lambda row: None))
+    page = _on_the_page(editor, ctrl, state, dock)
+    page.drawer = page.window.drawer
+    yield page
+    _off_the_page(page)
+
+
+def _setting(ctrl, row_id, name="title"):
+    """A setting of the widget ``row_id`` as the project holds it; None when it has no such widget."""
+    try:
+        return model.find_row(ctrl.modules(), row_id)[1].get(name)
+    except model.ModuleError:
+        return None
+
+
+def _click(grip):
+    """Pressed and let go where it was pressed: a click, no drag."""
+    place = QtCore.QPoint(20, 30)
+    _send(grip, QtCore.QEvent.Type.MouseButtonPress, place, QtCore.Qt.MouseButton.LeftButton)
+    _send(grip, QtCore.QEvent.Type.MouseButtonRelease, place, QtCore.Qt.MouseButton.NoButton)
+    _flush()
+
+
+def test_edit_widget_opens_its_settings_in_the_drawer_beside_the_page_and_its_tile_keeps_the_widget(drawn):
+    editor, ctrl, board, window, drawer = drawn.editor, drawn.ctrl, drawn.board, drawn.window, drawn.drawer
+    assert drawer.isHidden()
+    _edit(drawn)
+    assert drawer.isHidden() and not ctrl._inline.forms
+    cells = dict(board._cells)
+    _menu_entries(board.menu("module_m1", board._lent["m1.w2"]))["action_layout_row_edit"].trigger()
+    _flush()
+    form = ctrl._inline.form("m1.w2")
+    assert form is not None and drawer.form is form and drawer.body.isAncestorOf(form) and form.isVisible()
+    assert drawer.isVisible() and drawer.title.full() == "range" and not form.isWindow() and form.buttons.isHidden()
+    # The widget stays in its tile, in use as before; no row of the dock is edited
+    control = ctrl.tab("m1")._views["m1.w2"][1]
+    assert board.tile("m1.w2").isAncestorOf(control) and not control.isHidden()
+    assert not ctrl.tab("m1")._forms and not editor.edits_rows("module_m1")
+    # Beside the page, which keeps its twelve columns and its tiles where they were, narrower; still edited
+    area_right = board.area.mapTo(window, QtCore.QPoint(board.area.width(), 0)).x()
+    assert area_right <= drawer.mapTo(window, QtCore.QPoint(0, 0)).x()
+    assert board.page_width() < grid.WIDE_FROM
+    assert board.shown_columns == grid.COLUMNS and board._cells == cells and set(board._grips) == set(board.shown_cells)
+    assert board.editing and editor.edits_window()
+    # A click on another tile, not a drag: its settings in the place of those, nothing moved
+    _click(_grip(board, "m1.w1"))
+    assert ctrl._inline.form("m1.w2") is None and drawer.form is ctrl._inline.form("m1.w1") is not None
+    assert drawer.title.full() == "stat" and board.gesture is None and board._cells == cells
+    assert not editor.history.undo_stack  # nothing typed, nothing kept
+    # Enter on the grip of a tile, the same
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    QTest.keyClick(_grip(board, "m1.w2"), QtCore.Qt.Key.Key_Return)
+    _flush()
+    assert drawer.form is ctrl._inline.form("m1.w2") is not None and ctrl._inline.form("m1.w1") is None
+
+
+def test_the_settings_saved_from_the_drawer_are_steps_of_the_session_the_tile_drawn_again(drawn):
+    editor, ctrl, board, window, drawer = drawn.editor, drawn.ctrl, drawn.board, drawn.window, drawn.drawer
+    _edit(drawn)
+    board.edit_row("m1.w2")
+    _flush()
+    form = drawer.form
+    form.title.setText("Depth")
+    assert form._apply_timer.isActive()  # kept 400 ms after the keystroke
+    importlib.import_module(BINDING + ".QtTest").QTest.qWait(form._apply_timer.interval() + 100)
+    _flush()
+    assert _setting(ctrl, "m1.w2") == "Depth" and len(editor.history.undo_stack) == 1
+    assert window.edit_actions["undo"].isEnabled()
+    assert board.tile("m1.w2").title.full() == "Depth" and drawer.title.full() == "Depth"
+    assert drawer.form is form is ctrl._inline.form("m1.w2")  # the same form, being typed in
+    window.edit_actions["undo"].click()
+    _flush()
+    assert _setting(ctrl, "m1.w2") == "range" and board.editing and drawer.isVisible()
+    assert drawer.form is ctrl._inline.form("m1.w2") and drawer.form.title.text() == "range"
+    assert drawer.title.full() == "range"
+    window.edit_actions["redo"].click()
+    _flush()
+    assert _setting(ctrl, "m1.w2") == "Depth" and drawer.form.title.text() == "Depth"
+
+
+def test_the_plus_of_a_head_opens_a_new_widget_in_the_drawer_which_once_saved_has_its_tile(drawn):
+    editor, ctrl, board, window, drawer = drawn.editor, drawn.ctrl, drawn.board, drawn.window, drawn.drawer
+    _edit(drawn)
+    board.head("module_m1").plus.click()
+    _flush()
+    draft = ctrl._inline.draft("m1")
+    assert draft is not None and drawer.form is draft and drawer.isVisible() and drawer.title.full() == "Add widget"
+    draft.kind.setCurrentIndex(draft.kind.findData("values"))
+    draft.title.setText("Categories")
+    ctrl._inline.flush()  # as the pause after the keystroke does
+    _flush()
+    row = ctrl.modules()[0]["rows"][-1]
+    assert row["id"] == "m1.w3" and row["kind"] == "values" and row["title"] == "Categories"
+    assert ctrl._inline.form("m1.w3") is draft and ctrl._inline.draft("m1") is None
+    assert drawer.form is draft and drawer.title.full() == "Categories"  # its settings stay open
+    assert board.tile("m1.w3") is not None and board.tile("m1.w3").isAncestorOf(ctrl.tab("m1")._views["m1.w3"][1])
+    assert editor.history.undo_stack
+    window.edit_actions["undo"].click()  # the widget goes: its drawer closes, the page stays edited
+    _flush()
+    assert _setting(ctrl, "m1.w3") is None and board.tile("m1.w3") is None
+    assert drawer.isHidden() and drawer.form is None and ctrl._inline.drawn() is None and not ctrl._inline.forms
+    assert board.editing and editor.edits_window()
+
+
+def test_the_drawer_closes_by_its_button_by_escape_out_of_a_field_and_by_done_keeping_what_was_typed(drawn):
+    editor, ctrl, board, window, drawer = drawn.editor, drawn.ctrl, drawn.board, drawn.window, drawn.drawer
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    _edit(drawn)
+    board.edit_row("m1.w2")
+    _flush()
+    drawer.form.title.setText("Typed")
+    drawer.close_button.click()
+    _flush()
+    assert _setting(ctrl, "m1.w2") == "Typed" and len(editor.history.undo_stack) == 1
+    assert drawer.isHidden() and not ctrl._inline.forms and board.editing and editor.edits_window()
+    board.edit_row("m1.w2")
+    _flush()
+    form = drawer.form
+    form.title.setFocus()
+    QTest.keyClick(form.title, QtCore.Qt.Key.Key_Escape)  # in a field: neither the drawer nor the edit ends
+    _flush()
+    assert drawer.isVisible() and drawer.form is form and board.editing
+    assert form.layer.isVisible()  # its list of layers
+    form.layer.setFocus()
+    QTest.keyClick(form.layer, QtCore.Qt.Key.Key_Escape)  # out of one: the drawer closes, the page stays edited
+    _flush()
+    assert drawer.isHidden() and not ctrl._inline.forms and board.editing and editor.edits_window()
+    board.edit_row("m1.w2")
+    _flush()
+    drawer.form.title.setText("Last")
+    window.edit_button.click()  # « Done »: what was typed is kept, the drawer closes with the session
+    _flush()
+    assert _setting(ctrl, "m1.w2") == "Last" and not editor.editing and not board.editing
+    assert drawer.isHidden() and not ctrl._inline.forms and ctrl._inline.drawn() is None
+
+
+def test_the_drawer_closes_with_its_widget_removed_and_with_the_page_left(drawn):
+    editor, ctrl, board, window, drawer = drawn.editor, drawn.ctrl, drawn.board, drawn.window, drawn.drawer
+    _edit(drawn)
+    board.edit_row("m1.w2")
+    _flush()
+    _menu_entries(board.menu("module_m1", board._lent["m1.w2"]))["action_layout_row_remove"].trigger()
+    _flush()
+    assert _setting(ctrl, "m1.w2") is None and drawer.isHidden() and ctrl._inline.drawn() is None and board.editing
+    window.edit_actions["undo"].click()
+    _flush()
+    assert _setting(ctrl, "m1.w2") == "range" and drawer.isHidden()  # back, its drawer closed
+    board.edit_row("m1.w1")
+    _flush()
+    assert drawer.isVisible()
+    window.show_tab("relations")  # the page left: its edit ends as by « Done », the drawer with it
+    _flush()
+    assert drawer.isHidden() and not editor.editing and not ctrl._inline.forms
+    window.show_tab("dashboard")
+    _flush()
+
+
+def test_out_of_the_page_edited_the_settings_of_a_widget_open_in_its_row_never_in_the_drawer(drawn):
+    editor, ctrl, drawer = drawn.editor, drawn.ctrl, drawn.drawer
+    assert editor.begin_panel("module_m1")  # the session of the panel: the window shows its columns
+    _flush()
+    form = ctrl.edit_widget("m1", "m1.w2")
+    assert form is not None and form._drawer is None and drawer.isHidden() and drawer.form is None
+    assert form.parentWidget() is ctrl.tab("m1")._views["m1.w2"][3] and ctrl.tab("m1")._forms
+
+
+def test_escape_in_an_editable_list_of_the_drawer_keeps_it_and_closed_the_keyboard_goes_back_to_its_tile(drawn):
+    ctrl, board, drawer = drawn.ctrl, drawn.board, drawn.drawer
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    _edit(drawn)
+    board.edit_row("m1.w2")
+    _flush()
+    form = drawer.form
+    typed = QtWidgets.QComboBox(form)  # as the field or the expression of a widget: a list one types in
+    typed.setEditable(True)
+    typed.show()
+    typed.setFocus()
+    drawer.keyPressEvent(QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress, QtCore.Qt.Key.Key_Escape,
+                                         QtCore.Qt.KeyboardModifier.NoModifier))
+    _flush()
+    assert drawer.isVisible() and drawer.form is form and board.editing
+    typed.deleteLater()
+    form.layer.setFocus()
+    _flush()
+    QTest.keyClick(form.layer, QtCore.Qt.Key.Key_Escape)
+    _flush()
+    assert drawer.isHidden() and board.editing
+    grip = board._grips.get("m1.w2")
+    if _app().focusWidget() is not None:  # offscreen, a window may hold no keyboard: where it went, when it went
+        assert _app().focusWidget() is grip
+    assert ctrl._inline.drawn() is None
+
+
+def test_a_form_of_the_drawer_finished_is_not_opened_again_by_the_next_refresh(drawn):
+    ctrl, board, drawer = drawn.ctrl, drawn.board, drawn.drawer
+    _edit(drawn)
+    board.edit_row("m1.w2")
+    _flush()
+    form = drawer.form
+    ctrl._inline._finished(form)  # its form closed by itself (rejected)
+    _flush()
+    ctrl._inline.refresh()
+    _flush()
+    assert ctrl._inline.drawn() is None and drawer.isHidden() and board.editing
+
+
+def test_a_click_on_a_tile_its_panel_does_not_edit_opens_no_drawer(drawn, monkeypatch):
+    editor, board, drawer = drawn.editor, drawn.board, drawn.drawer
+    _edit(drawn)
+    monkeypatch.setattr(editor, "_edited_row", lambda row_id: None)  # as a row a panel of the dock lends
+    assert board.grip_clicked("m1.w2") is False
+    _flush()
+    assert drawer.isHidden()
