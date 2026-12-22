@@ -743,6 +743,28 @@ class PanelsWindow(QWidget):
             button.setEnabled(False)
             row.addWidget(button)
             self.action_buttons[command] = button
+        # While the page is edited (« Edit »), in the place of the actions on the panels: the steps of the page, and
+        # its layout back to the automatic one (ui/layout/panels_board.py).
+        self.edit_actions: Dict[str, QPushButton] = {}
+        for command, source_name, text, tip in (
+                ("undo", "pushButton_action_undo_filter", _tr("Undo"), _tr("Undo")),
+                ("redo", "pushButton_action_redo_filter", _tr("Redo"), _tr("Redo")),
+                ("reset", "", _tr("Reset"), _tr("Reset the layout of the window"))):
+            button = QPushButton(self.bar)
+            button.setObjectName(f"pushButton_panels_window_page_{command}")
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+            source = getattr(dock, source_name, None) if source_name else None
+            if source is not None and not source.icon().isNull():
+                button.setIcon(source.icon())
+                button.setIconSize(source.iconSize())
+            else:
+                button.setText(text)
+            button.setToolTip(tip)
+            button.setAccessibleName(tip)
+            button.hide()
+            row.addWidget(button)
+            self.edit_actions[command] = button
         self._layouts = QButtonGroup(self.bar)
         self._layouts.setExclusive(True)
         self.layout_buttons: Dict[str, QPushButton] = {}
@@ -759,6 +781,13 @@ class PanelsWindow(QWidget):
             row.addWidget(button)
             self.layout_buttons[name] = button
         self.layout_buttons[GRID].setChecked(True)
+        # « Done » while the page is edited (« Edit the page », in the "⋯" of the banner: ui/layout/panels_board.py)
+        self.edit_button = _Tab(_tr("Done"), self.bar)
+        self.edit_button.setObjectName("pushButton_panels_window_done")
+        self.edit_button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        self.edit_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.edit_button.hide()
+        row.addWidget(self.edit_button)
         # The menu of the dashboard (ui/layout/panels_banner.py fills it): its layout back to the automatic one.
         self.more_button = QToolButton(self.bar)
         self.more_button.setObjectName("toolButton_panels_window_more")
@@ -825,6 +854,8 @@ class PanelsWindow(QWidget):
         on = name == RELATIONS
         if on == (self.tab() == RELATIONS):
             return
+        if on:
+            self.board.set_editing(False)  # the page is not in view: its edit is over
         if not on:
             self.say_bands()  # not read under the map of the relations (``bands``): said again once in view
         self.tab_buttons[RELATIONS if on else DASHBOARD].setChecked(True)
@@ -910,8 +941,19 @@ class PanelsWindow(QWidget):
         self.stack.setCurrentWidget(page)
         if self.stack.isVisible():  # at once: what is fitted next reads its width, not the one it had when it left
             page.setGeometry(self.stack.contentsRect())
-        self.more_button.setVisible(shown and self.legend.isHidden())  # not over the map of the relations
+        self.more_button.setVisible(shown and self.legend.isHidden() and not self.board.editing)  # not over the
+        # map of the relations; while the page is edited, « Done » and its steps stand in the banner
         self.layout_buttons[self.chosen_layout].setChecked(True)
+
+    def say_editing(self, on: bool) -> None:
+        """The banner while the page is edited: the steps of the page and « Done » in the place of the actions on the
+        panels and of its "⋯"; as before once it is over."""
+        for button in self.action_buttons.values():
+            button.setVisible(not on and self.legend.isHidden())
+        for button in self.edit_actions.values():
+            button.setVisible(on)
+        self.edit_button.setVisible(on)
+        self.more_button.setVisible(not on and self.shows_board() and self.legend.isHidden())
 
     # --- its map ------------------------------------------------------------------------
 
@@ -1819,10 +1861,12 @@ class PanelsWindow(QWidget):
                 self.say_bands()  # nothing was read for them while it was minimized
         elif event.type() == QEvent.Type.ActivationChange and not self.isActiveWindow():
             self.end_block_move(False)  # its button let go elsewhere (Alt+Tab, a dialog): where it was
+            self.board.end_gesture(False)
 
     def hideEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().hideEvent(event)
         self.end_block_move(False)
+        self.board.end_gesture(False)
 
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
         if watched is getattr(self, "bar", None):
@@ -1839,6 +1883,10 @@ class PanelsWindow(QWidget):
     def keyPressEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         # Only the keys no widget of a panel took: Escape in a field, or ending a layout session, stays theirs. The
         # map lets its Escape go on to here (ui/layout/window_map.py).
+        if event.key() == Qt.Key.Key_Escape and self.board.editing:
+            self.board.set_editing(False)  # as « Done »: what was set is kept
+            event.accept()
+            return
         if event.key() == Qt.Key.Key_Escape and self.isFullScreen():
             self.leave_full_screen()
             event.accept()

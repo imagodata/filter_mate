@@ -30,8 +30,8 @@ Fait et fusionné :
 
 - Rapport d'audit (#78) et son lot 1, huit défauts graves (#81, #82, #85, #86).
 - Proposition (#79) et ses décisions (#89). **Ses lots 1, 2, 4 et 3 sont codés (#99 ; #104, #106, #109, #110 ;
-  #115, #116, #118, #120 ; #124) ; le lot 5 ne l'est pas ; le lot 6 se code dans une autre session (#117 et #125
-  fusionnées).**
+  #115, #116, #118, #120 ; #124) ; le lot 5 ne l'est pas ; le lot 6 se code dans une autre session (6a #117, 6b #125,
+  6c #128 et 6d fusionnées).**
 - Journaux : `propose_panels` (#80), traces des refus PostgreSQL (#83), couche PostgreSQL mal enregistrée et faux
   « OGR (fallback) » (#91, #92), couleur de sélection (#88), tâche des couches hors du fil principal (#94).
 - Clic sur une barre puis Filtrer sans effet quand deux relations joignent les deux mêmes couches (#95, test de
@@ -229,7 +229,7 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
 - **Plan écrit et validé** par Simon le 21/12 au soir : `2026-12-21-lot-6-tableau-de-bord-en-grille.md`, sept PR
   (6a à 6g). Tranché : les outils de carte vont dans l'en-tête du panneau, en tuile ; glisser une tuile ne change
   pas son panneau ; Relations s'édite par paliers, le premier avec le tiroir. Se code dans la session du tableau de
-  bord (6a fusionné, #117). Le 6e attendait le lot 4, qui est fusionné : il lit le choix d'un filtre spatial par
+  bord (6a #117, 6b #125, 6c #128, 6d « Modifier » la page fusionnés ; le 6e, le tiroir, est le suivant). Le 6e attendait le lot 4, qui est fusionné : il lit le choix d'un filtre spatial par
   `shared_choice.read` et remet un panneau à zéro par `shared_choice.neutral`.
 
 ### Lot 5 — Widget « Choisir » (Une · Plusieurs)

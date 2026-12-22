@@ -22978,6 +22978,31 @@ Het komt van {1}, wordt gecontroleerd aan de hand van de SHA-256 en komt in uw Q
         <source>{panel} (dock)</source>
         <translation>{panel} (dock)</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1184"/>
+        <source>Widen the window to move the tiles: it shows fewer than twelve columns</source>
+        <translation>Maak het venster breder om de tegels te verplaatsen: het toont minder dan twaalf kolommen</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1185"/>
+        <source>Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it</source>
+        <translation>Sleep een tegel om hem te verplaatsen, zijn randen om zijn grootte te wijzigen; Alt+pijlen verplaatsen, Alt+Shift+pijlen wijzigen de grootte</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="752"/>
+        <source>Reset</source>
+        <translation>Herstellen</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="785"/>
+        <source>Done</source>
+        <translation>Klaar</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_banner.py" line="160"/>
+        <source>Edit the page</source>
+        <translation>Pagina bewerken</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

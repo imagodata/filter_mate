@@ -22978,6 +22978,31 @@ Es stammt von {1}, wird anhand seiner SHA-256-Prüfsumme geprüft und kommt in I
         <source>{panel} (dock)</source>
         <translation>{panel} (Dock)</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1184"/>
+        <source>Widen the window to move the tiles: it shows fewer than twelve columns</source>
+        <translation>Fenster verbreitern, um die Kacheln zu verschieben: Es zeigt weniger als zwölf Spalten</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1185"/>
+        <source>Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it</source>
+        <translation>Kachel ziehen, um sie zu verschieben, an ihren Rändern, um ihre Größe zu ändern; Alt+Pfeiltasten verschieben, Alt+Umschalt+Pfeiltasten ändern die Größe</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="752"/>
+        <source>Reset</source>
+        <translation>Zurücksetzen</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="785"/>
+        <source>Done</source>
+        <translation>Fertig</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_banner.py" line="160"/>
+        <source>Edit the page</source>
+        <translation>Seite bearbeiten</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

@@ -14,8 +14,15 @@ All notable changes to FilterMate will be documented in this file.
   window is a tile too, at the top right. A narrow window shows six columns, a very narrow one a single column, in
   the same order: it no longer falls back to the columns of the dock. A project that kept zones opens on the page,
   its widgets in the same order and its tiles of the widths and the heights set there; what it kept stays in the
-  file, so that 5.1.5 still reads it. « Columns » is as before. Nothing is moved nor sized on the page yet: that
-  comes with « Edit ». The line that offers to undo a merge of twin panels shows over the page: over the zones it
+  file, so that 5.1.5 still reads it. « Columns » is as before. « Edit the page », in the « ⋯ » of the window, puts
+  a grip over each tile, each head of a panel and the map: a tile dragged takes its place, the others making room;
+  its right edge, its bottom edge or its corner dragged size it by whole columns and rows (never smaller than what it
+  shows), and a double click on an edge gives it its automatic size again. With the keyboard, Alt+arrows move the
+  tile that has the focus and Alt+Shift+arrows size it. Each change is a step that Ctrl+Z and Ctrl+Y, or the two
+  arrows of the banner, undo and do again, and « Reset » lays the page out by itself again. Escape in a drag puts
+  the tile back; « Done », Escape, « Relations » or « Columns » end the edit. The page is moved at twelve columns
+  only: a narrower window says so. The page set is kept with the project; a widget moved to another panel keeps its
+  tile, a new widget takes the place the page gives it. The line that offers to undo a merge of twin panels shows over the page: over the zones it
   was never seen.
 - A panel has a role and a placement, chosen in its menu. « Role ▸ Explore · Filter · Read » and « Placement ▸ Alone
   · Above FILTERING · Duo · Dashboard » are the first two entries of the menu of a custom panel, on its tab, on its
