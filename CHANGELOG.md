@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- « One · Several · Expression » of a list in a panel, and the distances of « Similar objects », are whole again:
+  their frame lost the look of the choices of words of the dock (renamed, it took the padding of a frame) and the
+  foot of their words was cut.
 - « + » opens a menu of what to do with the active layer: « Explore “layer” » makes a panel above FILTERING that
   chooses one of its features, with the buttons of EXPLORING beside it, or opens the one it has; « Add “Choose” of
   “layer” to “panel” » adds that list to the panel open. The page of proposed panels, an empty panel and the agent
