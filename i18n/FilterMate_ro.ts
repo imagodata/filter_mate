@@ -17614,6 +17614,46 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <source>Wait for the filtering operation of this panel to finish.</source>
         <translation>Așteptați finalizarea filtrării acestui panou.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="157"/>
+        <source>“{}” is already there</source>
+        <translation>„{}” există deja</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="82"/>
+        <source>The panels do not read a layer of a web service: make a local copy of it first.</source>
+        <translation>Panourile nu citesc un strat dintr-un serviciu web: faceți mai întâi o copie locală a acestuia.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="80"/>
+        <source>Choose a vector layer in QGIS</source>
+        <translation>Alegeți un strat vectorial în QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="120"/>
+        <source>Ask the agent</source>
+        <translation>Întreabă agentul</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="119"/>
+        <source>Empty panel…</source>
+        <translation>Panou gol…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="118"/>
+        <source>Panels proposed for the project…</source>
+        <translation>Panouri propuse pentru proiect…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="114"/>
+        <source>Add “Choose” of “{}” to “{}”</source>
+        <translation>Adaugă „Alege” din „{}” în „{}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="107"/>
+        <source>Explore “{}”</source>
+        <translation>Explorează „{}”</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

@@ -17614,6 +17614,46 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Wait for the filtering operation of this panel to finish.</source>
         <translation>Περιμένετε να ολοκληρωθεί το φιλτράρισμα αυτού του πάνελ.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="157"/>
+        <source>“{}” is already there</source>
+        <translation>Το «{}» υπάρχει ήδη</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="82"/>
+        <source>The panels do not read a layer of a web service: make a local copy of it first.</source>
+        <translation>Τα πάνελ δεν διαβάζουν επίπεδο υπηρεσίας ιστού: δημιουργήστε πρώτα ένα τοπικό αντίγραφό του.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="80"/>
+        <source>Choose a vector layer in QGIS</source>
+        <translation>Επιλέξτε ένα διανυσματικό επίπεδο στο QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="120"/>
+        <source>Ask the agent</source>
+        <translation>Ρωτήστε τον πράκτορα</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="119"/>
+        <source>Empty panel…</source>
+        <translation>Κενό πάνελ…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="118"/>
+        <source>Panels proposed for the project…</source>
+        <translation>Προτεινόμενα πάνελ για το έργο…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="114"/>
+        <source>Add “Choose” of “{}” to “{}”</source>
+        <translation>Προσθήκη «Επιλογή» του «{}» στο «{}»</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="107"/>
+        <source>Explore “{}”</source>
+        <translation>Εξερεύνηση «{}»</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

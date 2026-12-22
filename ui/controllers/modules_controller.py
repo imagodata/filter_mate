@@ -124,12 +124,14 @@ class ModulesController(QObject):
         self.create_button = dock._fm_sections.bottom_rail.add_action("+", _tr("Add panels"))
         self.create_button.setObjectName("pushButton_module_create")
         self.create_button.setFixedSize(RAIL_HEIGHT, RAIL_HEIGHT)
-        self.create_button.clicked.connect(lambda: self.add_panels())
+        from .create_menu import CreateMenu
+        self.create_menu = CreateMenu(self)
+        self.create_button.clicked.connect(lambda: self.open_create(self.create_button))
         self._view = getattr(dock._fm_sections, "view", None)
         if self._view is not None:
             from .panel_criteria import PanelCriteria
             criteria = PanelCriteria(self)
-            self._view.set_panels(criteria, self.create_button, self.link)
+            self._view.set_panels(criteria, self.create_button, self.link, open_at=self.open_create)
             self._view.on_explorer = self._explorer_chosen
             band = getattr(self._view, "band", None)
             if callable(getattr(band, "set_unfilter", None)):  # replaces the one of a controller gone: no signal left
@@ -1087,6 +1089,16 @@ class ModulesController(QObject):
         editor.finished.connect(closed)
         editor.show()
         return editor
+
+    def open_create(self, anchor):
+        """« + »: the menu of what to do with the active layer, under ``anchor``; the page of proposed panels closed
+        when it is the one shown, as before."""
+        if self._closed:
+            return
+        if self.ready.showing():
+            self.ready.close()
+            return
+        self.create_menu.popup(anchor)
 
     def add_panels(self):
         """« + »: the duos read in the links of the project, on a page of the dock; the dialog that builds a panel by

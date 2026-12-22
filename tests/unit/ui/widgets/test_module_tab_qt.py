@@ -1096,7 +1096,9 @@ def test_confirmation_is_nonmodal_and_cannot_delete_a_new_projects_same_id(host)
 
 def test_creation_button_builds_multiple_project_tabs_without_touching_layers(host):
     ctrl, state, project, dock, driver = host
-    ctrl.create_button.click()
+    ctrl.create_button.click()  # « + »: its menu, under it; « Empty panel… », the dialog
+    empty = next(action for action in ctrl.create_menu._menu.actions() if action.objectName() == "action_create_empty")
+    empty.trigger()
     editor = ctrl._editors[-1]
     assert editor.windowModality() == QtCore.Qt.WindowModality.NonModal
     editor.title.setText("Câbles")

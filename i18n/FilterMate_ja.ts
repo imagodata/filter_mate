@@ -17614,6 +17614,46 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <source>Wait for the filtering operation of this panel to finish.</source>
         <translation>このパネルのフィルタ処理が完了するまでお待ちください。</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="157"/>
+        <source>“{}” is already there</source>
+        <translation>「{}」はすでにあります</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="82"/>
+        <source>The panels do not read a layer of a web service: make a local copy of it first.</source>
+        <translation>パネルはWebサービスのレイヤを読み込めません。先にローカルコピーを作成してください。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="80"/>
+        <source>Choose a vector layer in QGIS</source>
+        <translation>QGISでベクタレイヤを選択してください</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="120"/>
+        <source>Ask the agent</source>
+        <translation>エージェントに頼む</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="119"/>
+        <source>Empty panel…</source>
+        <translation>空のパネル…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="118"/>
+        <source>Panels proposed for the project…</source>
+        <translation>プロジェクトに提案されたパネル…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="114"/>
+        <source>Add “Choose” of “{}” to “{}”</source>
+        <translation>「{}」の「選ぶ」を「{}」に追加</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="107"/>
+        <source>Explore “{}”</source>
+        <translation>「{}」を探索</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

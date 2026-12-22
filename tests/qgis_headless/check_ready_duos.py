@@ -218,7 +218,11 @@ def main():
         dock.grab().save(str(SHOTS / name))
 
     def plus():
-        QTest.mouseClick(view.row._create, Qt.MouseButton.LeftButton)
+        QTest.mouseClick(view.row._create, Qt.MouseButton.LeftButton)  # « + »: its menu, then the proposed panels
+        settle(300)
+        menu = modules.create_menu._menu
+        menu.close()
+        next(item for item in menu.actions() if item.objectName() == "action_create_proposed").trigger()
         until(lambda: modules.ready.page is not None and (modules.ready.page.cards or not modules.ready.showing()), 10)
         settle(400)
         return modules.ready.page
