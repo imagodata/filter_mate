@@ -17385,6 +17385,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <translation>완료되지 않은 위젯 설정은 저장되지 않았습니다.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="176"/>
+        <source>Complete these settings, or close the drawer to put them back, before editing another widget.</source>
+        <translation>다른 위젯을 편집하기 전에 이 설정을 완료하거나, 서랍을 닫아 되돌리세요.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>위젯 제거</translation>

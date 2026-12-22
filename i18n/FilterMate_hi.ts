@@ -17385,6 +17385,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>विजेट की अधूरी सेटिंग सहेजी नहीं गईं।</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="176"/>
+        <source>Complete these settings, or close the drawer to put them back, before editing another widget.</source>
+        <translation>दूसरा विजेट संपादित करने से पहले ये सेटिंग्स पूरी करें, या उन्हें वापस लेने के लिए दराज़ बंद करें।</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>विजेट हटाएँ</translation>

@@ -17385,6 +17385,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>未保存不完整的组件设置。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="176"/>
+        <source>Complete these settings, or close the drawer to put them back, before editing another widget.</source>
+        <translation>在编辑其他小部件之前，请完成这些设置，或关闭抽屉以放弃它们。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>移除控件</translation>

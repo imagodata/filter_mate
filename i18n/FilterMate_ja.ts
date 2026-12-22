@@ -17385,6 +17385,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <translation>未完了のウィジェット設定は保存されませんでした。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="176"/>
+        <source>Complete these settings, or close the drawer to put them back, before editing another widget.</source>
+        <translation>別のウィジェットを編集する前に、この設定を完了するか、ドロワーを閉じて元に戻してください。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>ウィジェットを削除</translation>

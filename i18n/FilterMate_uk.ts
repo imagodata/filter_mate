@@ -17385,6 +17385,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Неповні налаштування віджетів не було збережено.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="176"/>
+        <source>Complete these settings, or close the drawer to put them back, before editing another widget.</source>
+        <translation>Завершіть ці налаштування або закрийте панель, щоб скасувати їх, перш ніж змінювати інший віджет.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>Видалити віджет</translation>

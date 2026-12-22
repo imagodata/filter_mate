@@ -17385,6 +17385,11 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
         <translation>Nepopolne nastavitve gradnikov niso bile shranjene.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="176"/>
+        <source>Complete these settings, or close the drawer to put them back, before editing another widget.</source>
+        <translation>Preden urejate drug gradnik, dokončajte te nastavitve ali zaprite predal, da jih zavržete.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>Odstrani gradnik</translation>

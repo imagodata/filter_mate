@@ -17385,6 +17385,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <translation>Các cài đặt tiện ích chưa hoàn chỉnh không được lưu.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="176"/>
+        <source>Complete these settings, or close the drawer to put them back, before editing another widget.</source>
+        <translation>Hoàn tất các thiết lập này, hoặc đóng ngăn kéo để hủy chúng, trước khi chỉnh sửa tiện ích khác.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>Xóa tiện ích</translation>

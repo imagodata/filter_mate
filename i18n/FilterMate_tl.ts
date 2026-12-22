@@ -17385,6 +17385,11 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <translation>Hindi na-save ang mga hindi kumpletong setting ng widget.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="176"/>
+        <source>Complete these settings, or close the drawer to put them back, before editing another widget.</source>
+        <translation>Kumpletuhin ang mga setting na ito, o isara ang drawer para ibalik ang mga ito, bago mag-edit ng ibang widget.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>Alisin ang widget</translation>

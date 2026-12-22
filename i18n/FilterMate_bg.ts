@@ -17385,6 +17385,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Непълните настройки на уиджетите не бяха запазени.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/module_editors.py" line="176"/>
+        <source>Complete these settings, or close the drawer to put them back, before editing another widget.</source>
+        <translation>Довършете тези настройки или затворете панела, за да ги върнете, преди да редактирате друга джаджа.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/module_tab.py" line="230"/>
         <source>Remove widget</source>
         <translation>Премахни уиджета</translation>
