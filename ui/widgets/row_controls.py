@@ -40,7 +40,7 @@ from .coverage_panels.histogram_widget import _GRIP_HEIGHT, HIGH_HANDLE, LOW_HAN
 from .check_field import CheckField
 from .checkable_menu import CheckableMenu
 from .class_colors import class_color, format_count
-from .class_rows import COLOR_ROLE, ClassRows
+from .class_rows import COLOR_ROLE, ROW as CLASS_ROW, ClassRows
 
 APPLY_DELAY_MS = 400
 VALUES_LINES = 10  # the values a list shows before it scrolls; a shorter list is as tall as its values
@@ -67,6 +67,10 @@ LEGEND_MOST = 220  # px: the legend of a pie in a wide tile, its counts not far 
 LEGEND_NAME = 9  # the average characters of a name of the legend of a pie it keeps before its counts and shares
 HISTOGRAM_HEIGHT = 48
 RANGE_HISTOGRAM_HEIGHT = HISTOGRAM_HEIGHT + 11
+# In a tile lower than they need (ui/layout/panels_board.py), what draws smaller draws so down to these, then scrolls
+LEAST_PLOT = 24  # px: the bars of a histogram or of columns, at their tallest
+LEAST_PIE = 64  # px: a pie, its legend beside it whole
+RANGE_LEAST_HEIGHT = LEAST_PLOT + 11  # px: the histogram of a range, its handles under it
 RANGE_HISTOGRAM_MIN_WIDTH = 60
 
 
@@ -300,14 +304,22 @@ class ChartView(QWidget):
         return not (self.mode == CATEGORIES and self.shape == BARS)
 
     def offer_height(self, extra: int) -> int:
-        """Draw ``extra`` pixels taller than it needs (the tile it is shown in is that much higher); the pixels it
-        takes: none for bars."""
-        offered = max(0, int(extra)) if self.grows() else 0
+        """Draw ``extra`` pixels taller than it needs (the tile it is shown in is that much higher), or smaller when
+        ``extra`` is less than 0 (a lower tile), down to what still draws well (``LEAST_PLOT``, ``LEAST_PIE``); the
+        pixels it takes, less than 0 when it gives some. None for bars: they keep their thickness."""
+        offered = max(int(extra), self._least_offer()) if self.grows() else 0
         if offered != self.offered:
             self.offered = offered
             self._fit()
             self.update()
         return offered
+
+    def _least_offer(self) -> int:
+        """The least it is offered: what makes it draw at its least height, whatever the user gave it."""
+        if self.mode == CATEGORIES and self.shape == PIE:
+            legend = len(self.bars) * self.row() + 4
+            return min(0, max(LEAST_PIE, legend) - max(108, legend) - self.grown)
+        return min(0, LEAST_PLOT - HISTOGRAM_HEIGHT - self.grown)
 
     def taken_height(self) -> int:
         return self.offered if self.bars or self.read is None else 0  # nothing to draw: one line (_fit)
@@ -855,8 +867,16 @@ class RowControl(QWidget):
         self._timer.timeout.connect(self._emit)
 
     def offer_height(self, extra: int) -> int:
-        """Show more in ``extra`` pixels of height a tile of the panels window offers (ui/layout/panels_board.py):
-        the pixels it takes. Nothing by default; 0 gives back the height it has in the dock."""
+        """Use ``extra`` pixels of height beyond what it needs, those a tile of the panels window offers
+        (ui/layout/panels_board.py): draw larger, show more lines. Less than 0, the tile is lower than it needs:
+        what draws draws smaller. The pixels it takes (``taken_height``). Nothing by default: what it shows keeps
+        its height, the room stays under it, what is higher than the tile scrolls in it. 0 gives back the height it
+        has in the dock."""
+        return 0
+
+    def unseen_height(self) -> int:
+        """The height of what it hides now and would show in more room (lines of a list beyond those it shows): a
+        tile laid out by itself takes it. Nothing by default."""
         return 0
 
     def more_height(self) -> int:
@@ -1091,10 +1111,11 @@ class RangeControl(RowControl):
         return box.value()
 
     def offer_height(self, extra: int) -> int:
-        """A taller histogram: its bars, its handles where they were along it."""
+        """A taller histogram, or a lower one when ``extra`` is less than 0 (``RANGE_LEAST_HEIGHT`` at least): its
+        bars, its handles where they were along it."""
         if self.histogram is None:
             return 0
-        extra = max(0, int(extra))
+        extra = max(int(extra), min(0, RANGE_LEAST_HEIGHT - RANGE_HISTOGRAM_HEIGHT - self._grown))
         if extra != self._offered:
             self._offered = extra
             self.histogram.setFixedHeight(RANGE_HISTOGRAM_HEIGHT + self._grown + extra)
@@ -1407,6 +1428,16 @@ class ClassesControl(ValuesControl):
 
     def _fit_values(self) -> None:
         pass  # its rows have one height, whatever the style
+
+    def offer_height(self, extra: int) -> int:
+        """More of its classes in a taller tile, those it scrolled to before: whole rows, as many as it hides."""
+        return self.values.show_more(max(0, int(extra)) // CLASS_ROW) * CLASS_ROW
+
+    def taken_height(self) -> int:
+        return self.values.more() * CLASS_ROW
+
+    def unseen_height(self) -> int:
+        return self.values.hidden() * CLASS_ROW
 
     def _on_values(self, _item=None) -> None:
         rows = range(self.values.count())

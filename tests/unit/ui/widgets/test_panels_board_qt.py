@@ -723,6 +723,38 @@ def test_a_tile_folded_by_the_user_is_as_high_as_its_name_its_error_line_folded_
     assert not lent.error.isHidden()
 
 
+def test_in_a_tile_set_lower_than_it_needs_a_chart_draws_smaller_and_the_page_keeps_the_tile(boarded):
+    """A tile can be smaller than what it holds (decision 3 of the plan of lot 6): what draws draws smaller, down to
+    what still draws well, then it scrolls in its tile; the rows set stay those set."""
+    window, board = boarded.window, boarded.board
+    chart = _columns_chart(boarded)
+    lent = board._lent["m3.w1"]
+    automatic = dict(board._cells)
+    natural = lent.natural
+    x, y, wide, _high = automatic["m3.w1"]
+    low = grid.least_of("chart")[1]
+    page = grid.settled({**automatic, "m3.w1": (x, y, wide, low)}, "m3.w1", grid.COLUMNS, grid.KEPT)
+    window.set_grid(grid.written(page), by_user=True)
+    _flush()
+    _flush()
+    assert board._cells["m3.w1"][3] == low and lent.natural == natural  # what it needs, measured as before
+    room = lent.frame.room(lent.frame.height())
+    assert chart.offered == max(room - natural, chart._least_offer()) < 0 and chart.taken_height() == chart.offered
+    if room - natural >= chart._least_offer():
+        assert lent.frame.area.verticalScrollBar().maximum() == 0  # drawn smaller: nothing scrolls
+    tall = grid.settled({**automatic, "m3.w1": (x, y, wide, 2 * automatic["m3.w1"][3])}, "m3.w1", grid.COLUMNS,
+                        grid.KEPT)
+    window.set_grid(grid.written(tall), by_user=True)
+    _flush()
+    _flush()
+    assert chart.offered == lent.frame.room(lent.frame.height()) - lent.natural > 0 and lent.natural == natural
+    window.set_grid(None, by_user=True)
+    _flush()
+    _flush()
+    assert board._cells == automatic and lent.natural == natural
+    _assert_placed(boarded)
+
+
 def test_a_chart_takes_the_height_its_tile_leaves_and_has_that_of_the_dock_again_in_columns(boarded):
     window, board = boarded.window, boarded.board
     chart = _columns_chart(boarded)
