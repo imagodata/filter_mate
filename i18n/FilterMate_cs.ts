@@ -22782,6 +22782,31 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <translation>Přidat widget pro {field}</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="303"/>
+        <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
+        <translation>Přetáhněte ho do jiného panelu nebo na volné místo mapy, aby měl vlastní panel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>1 other field</source>
+        <translation>1 další pole</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>{count} other fields</source>
+        <translation>Další pole: {count}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="466"/>
+        <source>The fields of {layer} no widget reads: drag one to a panel, or click its « + »</source>
+        <translation>Pole vrstvy {layer}, která nečte žádný widget: přetáhněte jedno do panelu nebo klikněte na jeho „+“</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="482"/>
+        <source>Drag it to a panel to add a widget on it, or to a free place of the map to make a panel of its own.</source>
+        <translation>Přetáhněte ho do panelu pro přidání widgetu nad ním nebo na volné místo mapy, aby měl vlastní panel.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="149"/>
         <source>{count} of {total}</source>
         <translation>{count} z {total}</translation>

@@ -1429,13 +1429,18 @@ class LayoutEditor(QObject):
         """Whether the layout can change now; says why not where it can be read (for what opens no session)."""
         return self._may_edit()
 
+    def can_edit(self):
+        """Whether the layout can change now, said nowhere: asked at each move of what is dragged on the map of the
+        relations (``may_edit`` says why not)."""
+        return not self._busy() and layout_store.writable(self.project)
+
     def _may_edit(self):
         """Whether the layout can change now; says why not where it can be read.
 
         The tooltip of the title button alone was missed, and a session may be asked from elsewhere (the menu
         of a section, the rail of EXPLORING, a shortcut).
         """
-        if not self._busy() and layout_store.writable(self.project):
+        if self.can_edit():
             return True
         words = _busy_words()
         self.toggle.setChecked(self.editing and not self._window)  # the session of the page edits no panel of it

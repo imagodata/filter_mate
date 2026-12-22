@@ -22789,6 +22789,31 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>在 {field} 上添加控件</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="303"/>
+        <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
+        <translation>将其拖到另一个面板，或拖到地图的空白处，为它单独建立一个面板。</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>1 other field</source>
+        <translation>另有 1 个字段</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>{count} other fields</source>
+        <translation>另有 {count} 个字段</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="466"/>
+        <source>The fields of {layer} no widget reads: drag one to a panel, or click its « + »</source>
+        <translation>{layer} 中没有任何控件读取的字段：将其中一个拖到面板，或点击它的“+”</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="482"/>
+        <source>Drag it to a panel to add a widget on it, or to a free place of the map to make a panel of its own.</source>
+        <translation>将其拖到面板以在其上添加控件，或拖到地图的空白处，为它单独建立一个面板。</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="149"/>
         <source>{count} of {total}</source>
         <translation>{count} / {total}</translation>

@@ -9,6 +9,15 @@ All notable changes to FilterMate will be documented in this file.
   renamed even when that first click moved the tabs. The right click menu of a custom panel has « Icon ▸ » out of its
   session too, after « Role ▸ » and « Placement ▸ »: the grid of icons of the bar of its session, which changes it at
   once. « Duplicate panel » proposes « X (copy) », then « X (copy) 2 »: a long title is shortened, never « (copy) ».
+- On the Relations tab of the panels window, widgets and fields are dragged. A widget dragged to another panel goes
+  after its widgets, as « Move to ▸ » puts it; dragged in its own panel, it takes the place the line in the accent
+  colour shows. A widget of a panel of the dock dropped on a free place of the map gets a panel of its own, on the side
+  of its panel. A field dragged to a panel gets the widget its « + » makes; dropped on a free place, a new panel above
+  with that widget. The fields of a layer no widget reads are under a fold, « 12 other fields », each one with its
+  « + »; a key, bytes, a geometry, a map, a list or a JSON document are not among them. A panel framed says where it
+  goes; a drop just beside a panel or a layer makes nothing, and the map scrolls when what is dragged nears its edge.
+  Not taken: a widget shown in another panel than its own reordered in its own, and a widget of a panel of the window
+  dropped on a free place, whose new panel would leave the session of the page.
 - The Relations tab of the panels window is no longer read again every 1.5 s. It is read once, a moment after the
   panels change, a layer comes or goes, is renamed, filtered or edited, gains or loses a field, or the relations of the
   project change; hidden, it reads nothing until it shows. Only what changed is drawn again: the rows, layers, names

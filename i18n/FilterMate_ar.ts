@@ -22789,6 +22789,31 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>إضافة عنصر على {field}</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="303"/>
+        <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
+        <translation>اسحبه إلى لوحة أخرى، أو إلى مكان فارغ في الخريطة لإنشاء لوحة خاصة به.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>1 other field</source>
+        <translation>حقل آخر واحد</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>{count} other fields</source>
+        <translation>{count} حقول أخرى</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="466"/>
+        <source>The fields of {layer} no widget reads: drag one to a panel, or click its « + »</source>
+        <translation>حقول {layer} التي لا تقرؤها أي أداة: اسحب أحدها إلى لوحة، أو انقر على «+» الخاص به</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="482"/>
+        <source>Drag it to a panel to add a widget on it, or to a free place of the map to make a panel of its own.</source>
+        <translation>اسحبه إلى لوحة لإضافة أداة عليه، أو إلى مكان فارغ في الخريطة لإنشاء لوحة خاصة به.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="149"/>
         <source>{count} of {total}</source>
         <translation>{count} من {total}</translation>
