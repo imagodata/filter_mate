@@ -1822,6 +1822,7 @@ class ModulesController(QObject):
         mates, titles = duos.both_ways(model.duos(modules)), {item["id"]: item["title"] for item in modules}
         # Not while a panel works or asks: a panel of the same stack would change its stack under it (review of lot 3)
         possible, explores = store.writable() and not self.working(), module_id in roles.explorers(modules)
+        generation = self._generation  # a menu left open while another project is read does nothing there
 
         def entry(name, text, run, checked=None, enabled=None):
             action = menu.addAction(text)
@@ -1831,7 +1832,7 @@ class ModulesController(QObject):
                 action.setCheckable(True)
                 action.setChecked(checked)
             if action.isEnabled():  # Qt 5 says « triggered » of a greyed entry asked by code: it does nothing then
-                action.triggered.connect(lambda _checked=False: self._ask_mate(module_id, run))
+                action.triggered.connect(lambda _checked=False: self._ask_mate(module_id, run, generation))
 
         alone = module_id not in mates and not explores
         # Checked for a panel that filters by itself, which opens alone: a click on it takes nothing away, and the
@@ -1865,8 +1866,11 @@ class ModulesController(QObject):
         detached = getattr(getattr(self._dock, "_fm_sections", None), "detached", ())
         return model.section_key(module_id) in detached
 
-    def _ask_mate(self, module_id, run):
-        """What an entry of « Opens with » does, its refusal said where the panel says its errors."""
+    def _ask_mate(self, module_id, run, generation=None):
+        """What an entry of « Opens with » does, its refusal said where the panel says its errors; nothing from a menu
+        made in the project read before (``generation``), whose panels may bear the same ids."""
+        if generation is not None and generation != self._generation:
+            return
         tab = self.tab(module_id)  # looked up when asked: the menu may outlive the panel
         if tab is None:
             return
@@ -2993,6 +2997,8 @@ class ModulesController(QObject):
         action.setDefaultWidget(form)
         menu.addAction(action)
 
+        refused = []
+
         def accepted():
             if field is not None and not field.text().strip():
                 return
@@ -3005,7 +3011,13 @@ class ModulesController(QObject):
                     self.rename(module_id, field.text()) if command == "rename" else self.delete(module_id)
                 except (model.ModuleError, WidgetError) as exc:
                     tab.set_status(str(exc), error=True)
+                    refused.append(str(exc))
                     return
+                # Taken at a later try: the refusal of an earlier one, still said in the panel, is answered now
+                now = self.tab(module_id)
+                if refused and now is not None and now.status() == (refused[-1], True):
+                    now.set_status("")
+                    self.refresh_status()
             menu.close()
 
         confirm.clicked.connect(accepted)

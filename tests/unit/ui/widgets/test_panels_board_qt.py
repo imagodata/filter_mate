@@ -2386,6 +2386,7 @@ def test_move_to_and_remove_from_the_relations_are_steps_of_the_session_of_the_p
     refused = _menu_entries(relations.widget_menu("m1", "m1.w2"))  # Second filters its field already
     assert not refused["action_relations_widget_move_m2"].isEnabled()
     assert not refused["menu_relations_widget_move"].isEnabled()
+    relations.map.click(("m1", "m1.w1"))  # in view
     found["action_relations_widget_move_m2"].trigger()
     _flush()
     assert _rows_of(state, "m1") == ["m1.w2"] and _rows_of(state, "m2") == ["m2.w1", "m2.w2", "m2.w3"]
@@ -2524,7 +2525,7 @@ def test_a_duo_refused_from_the_menu_of_a_panel_is_said_under_the_map(paged, mon
     ctrl = paged.ctrl
     relations = _relations(paged)
 
-    def refused(module_id, _run):  # as ModulesController._ask_mate says a refusal: in the panel
+    def refused(module_id, _run, *_era):  # as ModulesController._ask_mate says a refusal: in the panel
         ctrl.tab(module_id).set_status("Refused for the test", error=True)
     monkeypatch.setattr(ctrl, "_ask_mate", refused)
     _menu_entries(relations.panel_menu("m1"))["action_panel_mate_m2"].trigger()
@@ -3046,3 +3047,98 @@ def test_the_map_is_not_drawn_again_while_something_is_dragged_and_is_read_once_
     assert not read  # once what was dropped is made: queued after it
     _flush()
     assert read == [1] and not relations._behind
+
+
+# --- review of the follow-ups of lot 6 (#153): what the map says and keeps in view -------------------------------
+
+
+def test_a_rename_refused_then_taken_says_no_old_refusal_under_the_map_nor_in_the_panel(paged, monkeypatch):
+    ctrl, state = paged.ctrl, paged.state
+    relations = _relations(paged)
+    real, tries = ctrl.rename, []
+
+    def once_refused(module_id, title):
+        tries.append(title)
+        if len(tries) == 1:
+            raise model.ModuleError("Refused once")
+        return real(module_id, title)
+    monkeypatch.setattr(ctrl, "rename", once_refused)
+    _menu_entries(relations.panel_menu("m1"))["action_relations_panel_rename"].trigger()
+    _flush()
+    form = ctrl._menus[-1]
+    form.findChild(QtWidgets.QLineEdit).setText("Areas")
+    confirm = form.findChild(QtWidgets.QPushButton, "pushButton_module_confirm")
+    confirm.click()
+    _flush()
+    assert ctrl.tab("m1").status() == ("Refused once", True) and form.isVisible()  # the form stays, to try again
+    confirm.click()
+    _flush()
+    assert next(module for module in state.data if module["id"] == "m1")["title"] == "Areas"
+    assert ctrl.tab("m1").status() != ("Refused once", True)  # answered: no longer said in the panel
+    assert relations.words.text() != "Refused once"  # nor under the map
+
+
+def test_the_same_refusal_of_opens_with_said_again_is_said_again_under_the_map(paged, monkeypatch):
+    ctrl = paged.ctrl
+    relations = _relations(paged)
+
+    def refused(module_id, _run, *_era):
+        ctrl.tab(module_id).set_status("Refused for the test", error=True)
+    monkeypatch.setattr(ctrl, "_ask_mate", refused)
+    _menu_entries(relations.panel_menu("m1"))["action_panel_mate_m2"].trigger()
+    _flush()
+    assert relations.words.text() == "Refused for the test"
+    relations.map.click(("m1", "m1.w1"))
+    assert relations.words.text() != "Refused for the test"
+    _menu_entries(relations.panel_menu("m1"))["action_panel_mate_m2"].trigger()  # the same refusal, again
+    _flush()
+    assert relations.words.text() == "Refused for the test"
+
+
+def test_opens_with_of_a_menu_of_the_relations_left_open_while_another_project_is_read_does_nothing(paged):
+    ctrl = paged.ctrl
+    relations = _relations(paged)
+    found = _menu_entries(relations.panel_menu("m1"))
+    ctrl._generation += 1  # another project read meanwhile, whose panels may bear the same ids
+    found["action_panel_mate_m2"].trigger()
+    _flush()
+    assert not model.duos(ctrl.modules())
+
+
+def test_a_widget_moved_from_its_menu_leaves_the_view_as_it_was(paged, monkeypatch):
+    editor = paged.editor
+    monkeypatch.setattr(type(editor), "_numeric", staticmethod(lambda row: None))
+    relations = _relations(paged)
+    assert relations.map.focus() is None  # the whole map: it stays whole
+    _menu_entries(relations.widget_menu("m1", "m1.w1"))["action_relations_widget_move_m2"].trigger()
+    _flush()
+    assert relations.map.focus() is None
+    paged.window.edit_actions["undo"].click()
+    _flush()
+    relations.refresh()
+    relations.map.click(("m1", "m1.w2"))  # another widget in view: it stays in view
+    _menu_entries(relations.widget_menu("m1", "m1.w1"))["action_relations_widget_move_m2"].trigger()
+    _flush()
+    focus = relations.map.focus()
+    assert focus is not None and (focus.panel, focus.row) == ("m1", "m1.w2")
+
+
+def test_a_move_refused_at_the_last_moment_is_said_under_the_map_too(paged, monkeypatch):
+    ctrl, editor, state = paged.ctrl, paged.editor, paged.state
+    monkeypatch.setattr(type(editor), "_numeric", staticmethod(lambda row: None))
+    relations = _relations(paged)
+
+    def refused(_generation, _source, target, _row_id, _index):  # as ModulesController.move_row says a refusal
+        target.set_status("Not taken for the test", error=True)
+    monkeypatch.setattr(ctrl, "move_row", refused)
+    _menu_entries(relations.widget_menu("m1", "m1.w1"))["action_relations_widget_move_m2"].trigger()
+    _flush()
+    assert _rows_of(state, "m1") == ["m1.w1", "m1.w2"]
+    assert relations.words.text() == "Not taken for the test"
+
+
+def test_words_said_without_a_title_are_under_the_title_of_the_map(paged):
+    relations = _relations(paged)
+    relations._say("", "Said without a title")
+    assert relations.words.text() == "Said without a title" and relations.title.text()
+

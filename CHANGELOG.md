@@ -21,6 +21,10 @@ All notable changes to FilterMate will be documented in this file.
   goes; a drop just beside a panel or a layer makes nothing, and the map scrolls when what is dragged nears its edge.
   Not taken: a widget shown in another panel than its own reordered in its own, and a widget of a panel of the window
   dropped on a free place, whose new panel would leave the session of the page.
+- On the Relations tab, a refusal of « Opens with ▸ » said a second time is said again under the map, and one of
+  « Move to ▸ » is said there too; a name refused once, then taken, no longer leaves its refusal in the panel. A menu
+  of the map left open while another project is read does nothing there, « Opens with ▸ » included. A widget moved
+  stays in view only when it was: the whole map, or another widget in view, stays as it was.
 - The Relations tab of the panels window is no longer read again every 1.5 s. It is read once, a moment after the
   panels change, a layer comes or goes, is renamed, filtered or edited, gains or loses a field, or the relations of the
   project change; hidden, it reads nothing until it shows. Only what changed is drawn again: the rows, layers, names
