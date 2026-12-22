@@ -302,7 +302,8 @@ def main():
         lambda: drawn.drawn.guessed == (guess,), 10), (drawn.drawn.links, drawn.drawn.guessed))
     edited = next(stops.getFeatures())
     stops.dataProvider().changeAttributeValues({edited.id(): {stops.fields().lookupField("quartier"): "Nulle part"}})
-    settle(1800)  # a turn of the map: the same filter, fields and features, the guess stays drawn
+    page.refresh()  # read again: the same filter, fields and features (no signal says such an edit), the guess stays
+    settle(300)
     check("a value edited that changes no count: the guess stays drawn", drawn.drawn.guessed == (guess,),
           drawn.drawn.guessed)
     project.setDirty(False)
