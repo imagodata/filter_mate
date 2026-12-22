@@ -2053,6 +2053,36 @@ def test_edit_widget_opens_its_settings_in_the_drawer_beside_the_page_and_its_ti
     assert drawer.form is ctrl._inline.form("m1.w2") is not None and ctrl._inline.form("m1.w1") is None
 
 
+def test_the_drawer_is_as_wide_as_its_settings_need_and_never_wider_than_its_limit(drawn):
+    ctrl, board, window, drawer = drawn.ctrl, drawn.board, drawn.window, drawn.drawer
+    room = _board_module()
+    _edit(drawn)
+    _menu_entries(board.menu("module_m1", board._lent["m1.w2"]))["action_layout_row_edit"].trigger()
+    _flush()
+    form = drawer.form
+    assert drawer.isVisible() and drawer.maximumWidth() == room.DRAWER_WIDTH  # a range: 360 px are enough
+    assert drawer.area.viewport().width() >= form.minimumSizeHint().width()
+    # The settings of a summary: two columns of statistics, 450 px and more, were cut; the drawer widens to them
+    summary = kinds.get("summary").make(dict(id="m1.w9", kind="summary", layer_id="Zones", layer_name="Zones",
+                                             title="Summary", field="depth"))
+    wide = ctrl._inline._make(ctrl.tab("m1"), summary, "", drawer)
+    drawer.hold(wide, "Summary", None)
+    _flush()
+    assert wide.minimumSizeHint().width() > room.DRAWER_WIDTH
+    assert room.DRAWER_WIDTH < drawer.width() <= room.DRAWER_MAX_WIDTH
+    assert drawer.area.viewport().width() >= wide.minimumSizeHint().width()
+    assert window.drawer_room() == drawer.width() + window._drawer_row.spacing()
+    assert board.shown_columns == grid.COLUMNS  # the page keeps its columns beside it, its tiles narrower
+    # Settings that ask more once shown (a fold opened, a kind changed): wider, never past its limit
+    wide.setMinimumWidth(2000)
+    _flush()
+    assert drawer.width() == room.DRAWER_MAX_WIDTH
+    drawer.release(wide, None)
+    wide.deleteLater()
+    _flush()
+    assert drawer.isHidden() and drawer.maximumWidth() == room.DRAWER_WIDTH  # shown again at its own width
+
+
 def test_another_tile_clicked_keeps_in_the_drawer_settings_not_complete_and_says_why(drawn, monkeypatch):
     editor, ctrl, board, drawer = drawn.editor, drawn.ctrl, drawn.board, drawn.drawer
     _edit(drawn)

@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The drawer of the settings of a widget, beside the page edited, is as wide as the settings need, up to 520 px: those
+  of a summary (two columns of statistics) and of a spatial filter (its long boxes) were cut at 360 px. The page keeps
+  its columns beside it, its tiles narrower.
 - A double click on the tab of a custom panel (the row of tabs, the rails, the rail of a panel of QGIS that holds
   several sections) opens « Rename… » under the pointer; the panel stays open, and the tab pressed first is the one
   renamed even when that first click moved the tabs. The right click menu of a custom panel has « Icon ▸ » out of its
