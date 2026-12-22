@@ -677,7 +677,8 @@ def test_a_copy_proposes_its_title_and_never_writes_over_one_typed(layout_editor
     editor, ctrl, state, project, dock, entries = layout_editor
     dialog = ctrl.edit_module()
     dialog.source.setCurrentIndex(dialog.source.findData("m1"))
-    assert dialog.title.text() == "Zones" and dialog.icon.currentData() == ctrl.modules()[0]["icon"]
+    # « X (copy) » (« Autour », 22/12/2026): a copy proposed under its own title
+    assert dialog.title.text() == "Zones (copy)" and dialog.icon.currentData() == ctrl.modules()[0]["icon"]
     dialog.source.setCurrentIndex(dialog.source.findData("__rows__"))
     dialog.title.setText("Mine")
     dialog.source.setCurrentIndex(dialog.source.findData("m1"))
@@ -694,7 +695,7 @@ def test_duplicate_from_the_bar_opens_the_dialog_on_the_panel_to_copy(layout_edi
     assert editor.begin_panel("module_m1")
     actions(editor.panel_menu())["action_layout_panel_duplicate"].trigger()
     dialog = ctrl._editors[-1]
-    assert dialog.source.currentData() == "m1" and dialog.title.text() == "Zones"
+    assert dialog.source.currentData() == "m1" and dialog.title.text() == "Zones (copy)"
     dialog.close()
 
 
@@ -888,7 +889,8 @@ def test_the_chip_of_a_custom_panel_places_it_and_leads_to_its_session(layout_ed
     placed = ["action_section_delete", "action_section_mates", "action_panel_direct"]
     # First, its role: « Role ▸ » took the place of the one entry that put it above FILTERING (20/12/2026) and of
     # « Move to the top / bottom » (lot 3 of the proposal of 21/12/2026); not while its own session is open
-    above = ["action_panel_roles", "action_panel_placement"]  # and where it opens, drawn
+    # and where it opens, drawn; then its icon, out of its own session too (« Autour », 22/12/2026)
+    above = ["action_panel_roles", "action_panel_placement", "action_panel_icon"]
     assert _chip_menu(dock, "module_m1") == above + ["action_section_edit_layout"] + placed  # no row of tabs too
     ctrl._view = View()
     assert _chip_menu(dock, "module_m1") == above + ["action_section_edit_layout"] + placed
@@ -908,7 +910,7 @@ def test_the_chip_keeps_the_commands_of_its_panel_where_no_bar_can_offer_them(la
     assert editor.begin()  # every panel: the bar has no menu of a panel
     assert editor.panel_menu() is None
     # Its role and where it opens stay on the chip too, as its commands (review of lot 3)
-    assert _chip_menu(dock, "module_m1") == ["action_panel_roles", "action_panel_placement",
+    assert _chip_menu(dock, "module_m1") == ["action_panel_roles", "action_panel_placement", "action_panel_icon",
                                              "action_section_edit_done", "action_section_edit_discard"] + properties
     editor.finish()
     entries[("FilterMate", "ui_layout")] = json.dumps({"version": 99})  # a layout this version cannot write
@@ -916,7 +918,7 @@ def test_the_chip_keeps_the_commands_of_its_panel_where_no_bar_can_offer_them(la
     monkeypatch.setattr(feedback, "show_warning", lambda *args, **more: None)
     assert not editor.begin_panel("module_m1")
     # No copy there: it would be edited in a session that cannot be had.
-    assert _chip_menu(dock, "module_m1") == ["action_panel_roles", "action_panel_placement",
+    assert _chip_menu(dock, "module_m1") == ["action_panel_roles", "action_panel_placement", "action_panel_icon",
                                              "action_section_edit_layout"] + [
         name for name in properties if name != "action_section_duplicate"]
 
@@ -1009,7 +1011,7 @@ def test_what_a_copy_proposed_goes_when_the_panel_is_no_longer_a_copy(layout_edi
     module_editor = importlib.import_module(PKG + ".ui.dialogs.module_editor")
     ctrl.save(model.changed_module(ctrl.modules(), "m1", icon="zip.png"))
     dialog = ctrl.edit_module("m1")
-    assert dialog.title.text() == "Zones" and dialog.icon.currentData() == "zip.png"
+    assert dialog.title.text() == "Zones (copy)" and dialog.icon.currentData() == "zip.png"
     dialog.source.setCurrentIndex(dialog.source.findData(module_editor.ROWS))
     assert dialog.title.text() == "" and dialog.icon.currentData() == model.DEFAULT_ICON
     dialog.title.setText("Mine")
@@ -1018,6 +1020,21 @@ def test_what_a_copy_proposed_goes_when_the_panel_is_no_longer_a_copy(layout_edi
     assert dialog.icon.currentData() == "layers.png"  # picked: not replaced by the icon of the copy
     dialog.source.setCurrentIndex(dialog.source.findData(module_editor.GROUPS))
     assert dialog.title.text() == "Mine" and dialog.icon.currentData() == "layers.png"  # kept, to a copy and back
+    dialog.close()
+
+
+def test_a_copy_of_a_title_with_emoji_is_still_the_one_proposed(layout_editor):
+    """The field counts the length of a title in UTF-16, the title in characters: a proposal it shortened is still the
+    one the dialog proposed, replaced when the panel to copy changes, cleared when it is no longer a copy (review of
+    PR 4)."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    module_editor = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    ctrl.save(model.changed_module(ctrl.modules(), "m1", title="🌳🌳🌳🌳🌳🌳 Arbres"))
+    dialog = ctrl.edit_module("m1")
+    proposed = dialog.title.text()
+    assert proposed and proposed.startswith("🌳")
+    dialog.source.setCurrentIndex(dialog.source.findData(module_editor.ROWS))
+    assert dialog.title.text() == ""  # what the copy proposed goes with it
     dialog.close()
 
 
@@ -1079,3 +1096,34 @@ def test_discard_of_the_chip_is_greyed_while_an_operation_runs(layout_editor):
         assert actions["action_section_edit_done"].isEnabled()
     finally:
         ctrl._feedback = None
+
+
+# --- « Autour » (PR 4 of the simplified creation, 22/12/2026) -------------------------------------------------------
+
+def test_a_double_click_on_the_tab_of_a_panel_opens_its_rename_out_of_a_session(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert not ctrl.rename_from_tab("filtering") and not ctrl.rename_from_tab("module_gone")
+    assert not ctrl._menus
+    assert ctrl.rename_from_tab("module_m1") and not editor.editing  # no session for a title
+    field = ctrl._menus[-1].findChild(QtWidgets.QLineEdit)
+    assert field.text() == "Zones"
+    field.setText("Mes zones")
+    ctrl._menus[-1].findChild(QtWidgets.QPushButton, "pushButton_module_confirm").click()
+    assert ctrl.modules()[0]["title"] == "Mes zones"
+
+
+def test_the_icon_of_a_panel_changes_from_its_chip_out_of_a_session(layout_editor):
+    """« Icon ▸ » in the menu of a panel (its chip, its tab, its title), out of its session: the grid of its bar."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    section_panels = importlib.import_module(PKG + ".ui.layout.section_panels")
+    holder = types.SimpleNamespace(_dock=dock, groups=lambda: [], _present=lambda: (), _home={},
+                                   can_detach=lambda _key: False, detach=None, detach_all=None, group=None,
+                                   attach=None, attach_all=None,
+                                   _panel_command_possible=section_panels.SectionPanels._panel_command_possible)
+    menu = section_panels.SectionPanels.build_menu(holder, "module_m1", dock)
+    pictures = next(action.menu() for action in menu.actions() if action.objectName() == "action_panel_icon")
+    assert pictures.title() == "Icon"
+    grid = pictures.findChild(QtWidgets.QListWidget, "listWidget_module_icons")
+    assert grid.currentData() == ctrl.modules()[0]["icon"]
+    grid.chosen.emit("layers.png")
+    assert ctrl.modules()[0]["icon"] == "layers.png" and not editor.editing

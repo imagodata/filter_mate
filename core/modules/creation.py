@@ -41,6 +41,37 @@ def exploration_panel(modules: Sequence[Dict[str, Any]], layer_id: str,
     return None
 
 
+COPY = "{} (copy)"  # « Duplicate » proposes « X (copy) » (« Autour », 22/12/2026), translated by the dialog
+COPY_ROOM = 8  # the characters of the title a copy keeps at least: words that leave fewer say it in English
+
+
+def _copy_words(words: str) -> str:
+    """``words`` when they hold one place for the title, no other brace, and leave the title its room; else
+    ``COPY``: the dialog of a copy must open whatever a translation says."""
+    rest = words.replace("{}", "", 1) if isinstance(words, str) else "{"
+    if "{}" not in words or "{" in rest or "}" in rest or MAX_TITLE - len(rest) < COPY_ROOM:
+        return COPY
+    return words
+
+
+def copy_title(modules: Sequence[Dict[str, Any]], title: str, words: str = COPY) -> str:
+    """The title proposed for a copy of the panel ``title``: ``words`` around it (« {} (copy) » in the words of the
+    user), the title shortened to keep them within ``MAX_TITLE``, then « 2 », « 3 »... after them when taken (case and
+    spaces aside, as ``unique_title``): the title is shortened for the number, never the words. A translation that
+    lost its place says it in English."""
+    words = _copy_words(words)
+    rest, title = len(words) - 2, title.strip()
+    taken = {str(module.get("title") or "").strip().casefold() for module in modules}
+    number = 1
+    while True:
+        suffix = f" {number}" if number > 1 else ""
+        room = max(1, MAX_TITLE - rest - len(suffix))
+        proposed = words.format(title[:room].rstrip()) + suffix
+        if proposed.casefold() not in taken:
+            return proposed
+        number += 1
+
+
 def unique_title(modules: Sequence[Dict[str, Any]], title: str) -> str:
     """``title``, or « title 2 », « title 3 »... when a panel bears it already (case and spaces aside), shortened to
     keep its number within ``MAX_TITLE``."""
@@ -63,7 +94,7 @@ def explore_widget(layer_id: str, field: str, key: str) -> Dict[str, Any]:
     return dict(kind=PICK, layer=layer_id, field=field, key=key or field, mode=SINGLE)
 
 
-__all__: List[str] = ["shown_field", "exploration_panel", "unique_title", "explore_widget"]
+__all__: List[str] = ["shown_field", "exploration_panel", "copy_title", "unique_title", "explore_widget"]
 
 
 MOST_FIELDS = 30  # the fields « Filter by » lists, then « Other fields… »

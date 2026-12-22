@@ -1193,3 +1193,39 @@ def test_the_plus_of_the_row_opens_the_menu_under_itself(row):
     button.setEnabled(False)  # a filter running, a project that cannot be written: nothing opens
     bar._create.click()
     assert opened == [bar._create]
+
+
+# --- a double click renames (« Autour », PR 4 of the simplified creation, 22/12/2026) -----------------------------
+
+def _clicked_twice(chip):
+    """A double click as the mouse makes it: press, release, the second press (a double click), release."""
+    held, none = QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.MouseButton.NoButton
+    place = chip.rect().center()
+    for kind, buttons in ((QtCore.QEvent.Type.MouseButtonPress, held), (QtCore.QEvent.Type.MouseButtonRelease, none),
+                          (QtCore.QEvent.Type.MouseButtonDblClick, held), (QtCore.QEvent.Type.MouseButtonRelease, none)):
+        _APP.sendEvent(chip, QtGui.QMouseEvent(kind, QtCore.QPointF(place), QtCore.QPointF(chip.mapToGlobal(place)),
+                                               QtCore.Qt.MouseButton.LeftButton, buttons,
+                                               QtCore.Qt.KeyboardModifier.NoModifier))
+    settled()
+
+
+def test_a_double_click_on_the_tab_of_a_panel_asks_to_rename_it_and_is_no_second_click(row):
+    """The first click opens the tab, as always; the second one is the double click, which asks the rename of the panel
+    and does not click again (a second click on an open chip of a rail folds it)."""
+    bar = row(600, ["Zones", "Arbres"], current="module_t0")
+    asked, chosen = [], []
+    bar.chosen.connect(chosen.append)
+    bar.on_rename = lambda key: asked.append(key) or key.startswith("module_")
+    _clicked_twice(bar.chip("module_t1"))
+    assert asked == ["module_t1"] and chosen == ["module_t1"]
+    del asked[:], chosen[:]
+    _clicked_twice(bar.chip("exploring"))  # no panel to rename: the double click is the two clicks it was
+    assert asked == ["exploring"] and chosen == ["exploring", "exploring"]
+
+
+def test_without_a_rename_a_double_click_stays_two_clicks(row):
+    bar = row(600, ["Zones"], current="module_t0")
+    chosen = []
+    bar.chosen.connect(chosen.append)
+    _clicked_twice(bar.chip("module_t0"))
+    assert chosen == ["module_t0", "module_t0"]
