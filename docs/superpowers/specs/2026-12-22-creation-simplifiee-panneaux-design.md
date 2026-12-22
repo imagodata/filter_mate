@@ -204,6 +204,9 @@ added », « Undo », « Icon », « Other fields… ». Réutiliser une chaîne
    panneau actif (la barre sert FILTERING) mais compte pour « Ajouter “Choisir” » ; quand la page des panneaux
    proposés est ouverte, « + » la ferme, comme avant ; la clé d'un GeoPackage est son `fid`.
 2. **« Filtrer par » et « Chiffres »**, avec leurs bancs.
+   **Fait (PR 2, 22/12).** Le profil de la seule couche active est lu au clic (`read_project(only=…)`, sous
+   budget) ; un champ dont les valeurs ne sont pas lues devient « Choisir » par la clé. La liste des champs est celle
+   de la couche (le formulaire n'en écarte aucun), par alias.
 3. **La page des duos** : nom, nombre sur le bouton, ligne Annuler (C5) ; « Panneau vide… » sans icône.
 4. **Autour** : double-clic pour renommer, « Icône ▸ » au clic droit, « X (copie) ».
 

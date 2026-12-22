@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- « + » also offers « Filter “layer” by ▸ field », which adds the widget of the field (a period, a range, values to
+  tick, else « Choose ») to the panel the layer is explored in, made first when it has none, and « Figures of
+  “layer” », a panel below with its count and its chart.
 - « One · Several · Expression » of a list in a panel, and the distances of « Similar objects », are whole again:
   their frame lost the look of the choices of words of the dock (renamed, it took the padding of a frame) and the
   foot of their words was cut.
