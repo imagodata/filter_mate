@@ -35,13 +35,13 @@ Fait et fusionné :
 - **PR 2** (#144) : « Filtrer “couche” par ▸ champ » (widget selon le type du champ : période, plage, valeurs, sinon
   « Choisir ») et « Chiffres de “couche” » (panneau du bas, compte et graphique). Le profil de la seule couche active
   est lu au clic.
-- **PR 3** (la page des duos, voir « PR 3 » plus bas) : la page s'appelle « Add panels », son bouton dit combien de
+- **PR 3** (#149, la page des duos, voir « PR 3 » plus bas) : la page s'appelle « Add panels », son bouton dit combien de
   panneaux il crée (`ready_duos.panel_count`, « Add 6 panels », « Add the panel »), la ligne « N panels added · Undo »
   au-dessus du premier panneau reprend panneaux, relations et options de FILTERING écrits (`ReadyDuos.made` / `undo`,
   `ChoiceFollower.carried` / `carry`), « Build one by hand » est parti (« Empty panel… » du menu), `ModuleEditor` ne
   demande plus d'icône (un panneau neuf prend celle de son sujet). Bancs `check_ready_duos` (63 PASS) et
   `check_smart_duos` (49 PASS) verts en LTR et QGIS 4.4, rouges sur `main` (7 et 6 FAIL).
-- **PR 4** (« Autour », voir « PR 4 » plus bas) : un double-clic sur l'onglet d'un panneau perso (rangée, rails,
+- **PR 4** (#152, « Autour », voir « PR 4 » plus bas) : un double-clic sur l'onglet d'un panneau perso (rangée, rails,
   rail d'un panneau QGIS) ouvre « Rename… » sous le pointeur ; « Icon ▸ » au clic droit d'un panneau perso hors de
   sa session (`ModulesController.fill_icon`, la grille de la barre partagée) ; « Duplicate panel » propose
   « X (copy) » (`creation.copy_title`). Banc `check_around_tabs` vert en LTR et QGIS 4.4 (23 PASS), rouge sur `main`
