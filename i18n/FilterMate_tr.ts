@@ -17614,6 +17614,46 @@ PostgreSQL tablosunun tanımlı bir PRIMARY KEY içerdiğinden emin olun.</trans
         <source>Wait for the filtering operation of this panel to finish.</source>
         <translation>Bu panelin filtreleme işleminin bitmesini bekleyin.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="157"/>
+        <source>“{}” is already there</source>
+        <translation>“{}” zaten var</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="82"/>
+        <source>The panels do not read a layer of a web service: make a local copy of it first.</source>
+        <translation>Paneller bir web hizmeti katmanını okumaz: önce yerel bir kopyasını oluşturun.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="80"/>
+        <source>Choose a vector layer in QGIS</source>
+        <translation>QGIS'te bir vektör katmanı seçin</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="120"/>
+        <source>Ask the agent</source>
+        <translation>Aracıya sor</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="119"/>
+        <source>Empty panel…</source>
+        <translation>Boş panel…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="118"/>
+        <source>Panels proposed for the project…</source>
+        <translation>Proje için önerilen paneller…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="114"/>
+        <source>Add “Choose” of “{}” to “{}”</source>
+        <translation>“{}” katmanının “Seç” öğesini “{}” paneline ekle</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="107"/>
+        <source>Explore “{}”</source>
+        <translation>“{}” keşfet</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

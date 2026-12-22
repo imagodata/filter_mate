@@ -148,6 +148,7 @@ def _tabs_class():
             self._create.setFixedSize(SQUARE, ROW_HEIGHT)
             self._create.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             self._creator: Any = None
+            self._open_at: Any = None
             self._creating = False  # the page of « + » is open
             self.left_creating: Any = None  # called when another section opens under that page
             self.on_theme: Any = None  # called once its icons took the colours of another theme
@@ -257,15 +258,19 @@ def _tabs_class():
                 self._counts = dict(counts)
                 self._fit_chips()
 
-        def set_creator(self, button: Any) -> None:
-            """The button that creates a panel, hidden with the rails: « + » presses it."""
-            self._creator = button
+        def set_creator(self, button: Any, open_at: Any = None) -> None:
+            """The button that creates a panel, hidden with the rails: « + » presses it, or, with ``open_at``, opens
+            what it opens under itself (the menu of ``CreateMenu``)."""
+            self._creator, self._open_at = button, open_at
             self._create.setToolTip(button.toolTip())
             self._create.setAccessibleName(button.toolTip())
 
         def _on_create(self) -> None:
             if self._creator is not None and self._creator.isEnabled():
-                self._creator.click()
+                if self._open_at is not None:
+                    self._open_at(self._create)
+                else:
+                    self._creator.click()
             self.set_creating(self._creating)  # the click checked it, or not: the page says what it is
 
         def set_creating(self, on: bool) -> None:

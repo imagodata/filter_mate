@@ -111,11 +111,11 @@ class DuoView(QObject):
         from ..widgets.export_band import ExportBand
         self.export_band = ExportBand(sections._dock, sections.top)
 
-    def set_panels(self, criteria: Any, create_button: Any, link: Any = None) -> None:
-        """What the custom panels choose, the button that creates one, hidden with the rail it is in, and what makes
-        a duo of two panels (``on_link``)."""
+    def set_panels(self, criteria: Any, create_button: Any, link: Any = None, open_at: Any = None) -> None:
+        """What the custom panels choose, the button that creates one, hidden with the rail it is in, what makes
+        a duo of two panels (``on_link``), and what « + » of the row opens under itself (``open_at``)."""
         self.criteria, self.on_link = criteria, link
-        self.row.set_creator(create_button)
+        self.row.set_creator(create_button, open_at=open_at)
         self.row.set_history(self._show_history, lambda: self._project_history() is not None)
         self._say_window()
 

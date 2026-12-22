@@ -17614,6 +17614,46 @@ Pastikan jadual PostgreSQL mempunyai PRIMARY KEY yang ditakrifkan.</translation>
         <source>Wait for the filtering operation of this panel to finish.</source>
         <translation>Tunggu sehingga penapisan panel ini selesai.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="157"/>
+        <source>“{}” is already there</source>
+        <translation>“{}” sudah ada</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="82"/>
+        <source>The panels do not read a layer of a web service: make a local copy of it first.</source>
+        <translation>Panel tidak membaca lapisan perkhidmatan web: buat salinan tempatan dahulu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="80"/>
+        <source>Choose a vector layer in QGIS</source>
+        <translation>Pilih lapisan vektor dalam QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="120"/>
+        <source>Ask the agent</source>
+        <translation>Tanya ejen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="119"/>
+        <source>Empty panel…</source>
+        <translation>Panel kosong…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="118"/>
+        <source>Panels proposed for the project…</source>
+        <translation>Panel yang dicadangkan untuk projek…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="114"/>
+        <source>Add “Choose” of “{}” to “{}”</source>
+        <translation>Tambah “Pilih” bagi “{}” ke “{}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="107"/>
+        <source>Explore “{}”</source>
+        <translation>Teroka “{}”</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

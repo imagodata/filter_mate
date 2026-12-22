@@ -17609,6 +17609,46 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
         <source>Wait for the filtering operation of this panel to finish.</source>
         <translation>Wait for the filtering operation of this panel to finish.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="157"/>
+        <source>“{}” is already there</source>
+        <translation>“{}” is already there</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="82"/>
+        <source>The panels do not read a layer of a web service: make a local copy of it first.</source>
+        <translation>The panels do not read a layer of a web service: make a local copy of it first.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="80"/>
+        <source>Choose a vector layer in QGIS</source>
+        <translation>Choose a vector layer in QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="120"/>
+        <source>Ask the agent</source>
+        <translation>Ask the agent</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="119"/>
+        <source>Empty panel…</source>
+        <translation>Empty panel…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="118"/>
+        <source>Panels proposed for the project…</source>
+        <translation>Panels proposed for the project…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="114"/>
+        <source>Add “Choose” of “{}” to “{}”</source>
+        <translation>Add “Choose” of “{}” to “{}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="107"/>
+        <source>Explore “{}”</source>
+        <translation>Explore “{}”</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>

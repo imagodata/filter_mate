@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- « + » opens a menu of what to do with the active layer: « Explore “layer” » makes a panel above FILTERING that
+  chooses one of its features, with the buttons of EXPLORING beside it, or opens the one it has; « Add “Choose” of
+  “layer” to “panel” » adds that list to the panel open. The page of proposed panels, an empty panel and the agent
+  are a line below.
 - The Relations tab of the panels window edits its widgets. Each widget of the map has a « ⋯ », shown when the
   pointer is over it, when it is highlighted or has the focus; it, a right click and the menu key offer « Edit
   widget », « Move to ▸ » and « Remove widget », and a double click edits it. A widget of a panel of the window is
