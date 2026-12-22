@@ -17091,6 +17091,16 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <translation>Duo</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1812"/>
+        <source>{title} (comes below)</source>
+        <translation>{title} (passe en bas)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1812"/>
+        <source>{title} (comes above)</source>
+        <translation>{title} (passe en haut)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1490"/>
         <source>Open with {}</source>
         <translation>Ouvrir avec {}</translation>

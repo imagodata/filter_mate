@@ -17295,6 +17295,16 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <translation>Duo</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1812"/>
+        <source>{title} (comes below)</source>
+        <translation>{title} (siirtyy alas)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1812"/>
+        <source>{title} (comes above)</source>
+        <translation>{title} (siirtyy ylös)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1490"/>
         <source>Open with {}</source>
         <translation>Avaa yhdessä: {}</translation>

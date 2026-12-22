@@ -17295,6 +17295,16 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <translation>Duo</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1812"/>
+        <source>{title} (comes below)</source>
+        <translation>{title} (flyttes ned)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1812"/>
+        <source>{title} (comes above)</source>
+        <translation>{title} (flyttes op)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1490"/>
         <source>Open with {}</source>
         <translation>Åbn sammen med {}</translation>

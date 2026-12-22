@@ -17288,6 +17288,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Dvojice</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1812"/>
+        <source>{title} (comes below)</source>
+        <translation>{title} (přejde dolů)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1812"/>
+        <source>{title} (comes above)</source>
+        <translation>{title} (přejde nahoru)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1490"/>
         <source>Open with {}</source>
         <translation>Otevřít s {}</translation>

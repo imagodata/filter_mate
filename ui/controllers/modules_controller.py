@@ -1639,21 +1639,31 @@ class ModulesController(QObject):
         """The panels once ``module_id`` and ``mate_id`` open together (``model.with_duo``). A partner of the same stack
         goes to the other one first, in the same step: « Move to the top / bottom » is gone from the menu since lot 3
         of the proposal of 21/12/2026, and the row of tabs, where the halves open together, moves no panel."""
-        places = {module["id"]: module["place"] for module in modules}
-        if mate_id and mate_id != duos.FILTERING and places.get(mate_id) == places.get(module_id):
-            modules = model.changed_module(modules, mate_id, place="bottom" if places[module_id] == "top" else "top")
+        if ModulesController._moves(modules, module_id, mate_id):
+            place = next(module["place"] for module in modules if module["id"] == module_id)
+            modules = model.changed_module(modules, mate_id, place="bottom" if place == "top" else "top")
         return model.with_duo(modules, module_id, mate_id)
+
+    @staticmethod
+    def _moves(modules, module_id, mate_id):
+        """Whether ``mate_id`` is a panel of the stack of ``module_id``, which goes to the other one to open with it."""
+        places = {module["id"]: module["place"] for module in modules}
+        return bool(mate_id and mate_id != duos.FILTERING and module_id in places
+                    and places.get(mate_id) == places[module_id])
 
     def set_mate(self, module_id, mate_id=""):
         """``module_id`` and ``mate_id``, another panel or FILTERING, open together from now on, and now; with no
         ``mate_id``, ``module_id`` opens alone again. A panel of the same stack goes to the other one (``_with_mate``)."""
         modules = self.modules()
-        self._zone_kept(modules, self._with_mate(modules, module_id, mate_id))
+        moved = self._moves(modules, module_id, mate_id)
+        if moved and self.working():  # a panel that changes its stack, as the chain and « Above FILTERING »
+            raise model.ModuleError(_tr("Wait for filtering to finish."))
+        self._zone_kept(modules, self._with_mate(modules, module_id, mate_id), moved=moved)
         editor = getattr(self._dock, "_fm_layout_editor", None)
         if editor is not None and self._with_mate(modules, module_id, mate_id) != modules:  # refused before it ends
             editor.links_change(module_id, mate_id, model.mate(modules, module_id))
             modules = self.modules()
-            self._zone_kept(modules, self._with_mate(modules, module_id, mate_id))  # as the session left them
+            self._zone_kept(modules, self._with_mate(modules, module_id, mate_id), moved=moved)  # as left
         self.save(self._with_mate(self.modules(), module_id, mate_id))
         if mate_id:
             self.open_pair(module_id, mate_id, by_user=True)  # a menu of the tab
@@ -1773,7 +1783,8 @@ class ModulesController(QObject):
         if module is None:
             return
         mates, titles = duos.both_ways(model.duos(modules)), {item["id"]: item["title"] for item in modules}
-        possible, explores = store.writable() and self._feedback is None, module_id in roles.explorers(modules)
+        # Not while a panel works or asks: a panel of the same stack would change its stack under it (review of lot 3)
+        possible, explores = store.writable() and not self.working(), module_id in roles.explorers(modules)
 
         def entry(name, text, run, checked=None):
             action = menu.addAction(text)
@@ -1790,12 +1801,22 @@ class ModulesController(QObject):
         kept = alone and module_id in model.explorers(modules)
         entry("none", _tr("No other panel"), (lambda: None) if kept else (lambda: self.set_mate(module_id)),
               checked=alone)
-        # FILTERING is not a partner here: « Role ▸ Explore » puts a panel above it (lot 3, decision 2 of 21/12/2026)
+        # FILTERING is not a partner here: « Placement ▸ Above FILTERING » puts a panel above it (lot 3, decision 2 of
+        # 21/12/2026). The panels of its own stack come after, and say they change their stack; only those of the dock:
+        # out of it (the panels window, a panel of QGIS), a panel that changes its stack comes back to it first.
         others = [other for other in modules if other["place"] != module["place"]]
-        for other in others + [other for other in modules if other not in others and other["id"] != module_id]:
+        detached = getattr(getattr(self._dock, "_fm_sections", None), "detached", ())
+        if model.section_key(module_id) not in detached:
+            others += [other for other in modules if other["place"] == module["place"] and other["id"] != module_id
+                       and model.section_key(other["id"]) not in detached]
+        moves = _tr("{title} (comes below)") if module["place"] == "top" else _tr("{title} (comes above)")
+        for other in others:
             taken = mates.get(other["id"], module_id)
-            text = other["title"] if taken == module_id else _tr("{title} (now with “{mate}”)").format(
-                title=other["title"], mate=titles[taken])
+            if other["place"] == module["place"]:
+                text = moves.format(title=other["title"])
+            else:
+                text = other["title"] if taken == module_id else _tr("{title} (now with “{mate}”)").format(
+                    title=other["title"], mate=titles[taken])
             entry(other["id"], text.replace("&", "&&"), lambda name=other["id"]: self.set_mate(module_id, name),
                   checked=mates.get(module_id) == other["id"])
         menu.addSeparator()

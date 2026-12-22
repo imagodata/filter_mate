@@ -76,7 +76,8 @@ def fill(panels: Any, menu: Any, module_id: str) -> Optional[Any]:
         action.setEnabled(not why and possible)
         if why:
             action.setToolTip(text)
-        action.triggered.connect(lambda _checked=False, does=does: _choose(panels, module_id, does))
+        if action.isEnabled():  # Qt 5 says « triggered » of a greyed entry asked by code: it does nothing then
+            action.triggered.connect(lambda _checked=False, does=does: _choose(panels, module_id, does))
     return submenu
 
 

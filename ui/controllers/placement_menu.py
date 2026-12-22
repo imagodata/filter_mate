@@ -8,7 +8,8 @@ presentation of its widgets (Groups · EXPLORING, Rows · FILTERING) in the bar 
 
 The placement the panel has (``roles.placement``) is checked; one that cannot be chosen is greyed, and its tip says
 why (``roles.placements``). Chosen, a placement does what the gesture it stands for does: « Opens with ▸ No other
-panel », « Role ▸ Explore », the dialog of a panel that opens with it, « Open in the panels window ».
+panel », the removed « Open with FILTERING » (``above_filtering``), the dialog of a panel that opens with it, « Open
+in the panels window ».
 """
 from __future__ import annotations
 
@@ -87,8 +88,9 @@ def fill(panels: Any, menu: Any, module_id: str) -> Optional[Any]:
         action.setEnabled(not why and possible and movable)
         if why:
             action.setToolTip(_why(why))
-        action.triggered.connect(
-            lambda _checked=False, place=place: _choose(panels, module_id, place, current))
+        if action.isEnabled():  # Qt 5 says « triggered » of a greyed entry asked by code: it does nothing then
+            action.triggered.connect(
+                lambda _checked=False, place=place: _choose(panels, module_id, place, current))
     return submenu
 
 

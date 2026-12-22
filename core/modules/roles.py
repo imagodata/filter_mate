@@ -118,11 +118,9 @@ FILTERS, CHOOSES = "filters", "chooses"  # READ
 def _explore(modules: Sequence[Dict[str, Any]], module: Dict[str, Any], current: str, filtering: bool):
     if current == FILTER:
         return STAY, UNTICK  # FILTER wins over what it chooses (``role``): its layers ticked, it opens alone
-    if module["id"] in model.explorers(modules) or current == EXPLORE and model.mate(modules, module["id"]):
-        return STAY, ""  # in the place of EXPLORING, or the half that explores of a duo: it is there already
-    if not filtering:
-        return STAY, "" if current == EXPLORE else NO_ROW
-    return ABOVE, ""
+    if current == EXPLORE:
+        return STAY, ""  # it explores: where it opens is « Placement ▸ » (the checked entry does nothing)
+    return (STAY, NO_ROW) if not filtering else (ABOVE, "")
 
 
 def _filter(module: Dict[str, Any], current: str):
@@ -144,11 +142,12 @@ def offers(modules: Sequence[Dict[str, Any]], module_id: str, filtering: bool = 
     """What « Role ▸ » offers for the panel ``module_id``: ``[(role, what choosing it does, why it cannot be
     chosen)]`` for the three roles, in their order. The role of the panel (``role``) is the one checked.
 
-    - EXPLORE puts the panel above FILTERING, in the place of EXPLORING (``ABOVE``), moved to the upper stack when it was
-      in the lower one, out of the duo it was in; nothing when it is there already, or when it is the half that
-      explores of a duo. Greyed for a panel that filters by itself (``UNTICK``), and, where FILTERING cannot stand
-      under a panel (``filtering`` False: FILTERING turned off, or a dock without its row of tabs), for one that only
-      reads (``NO_ROW``).
+    - EXPLORE makes a panel that only reads explore: it goes above FILTERING, in the place of EXPLORING (``ABOVE``),
+      moved to the upper stack when it was in the lower one, out of the duo it was in. Checked, for a panel that
+      explores, it does nothing: where such a panel opens is « Placement ▸ » (review of lot 3: a checked entry that
+      moved a panel, or did nothing in a duo without a word). Greyed for a panel that filters by itself (``UNTICK``),
+      and, where FILTERING cannot stand under a panel (``filtering`` False: FILTERING turned off, or a dock without
+      its row of tabs), for one that only reads (``NO_ROW``).
     - FILTER is checked for a panel that filters by itself, greyed otherwise: tick the layers of its spatial filter
       (``NO_TARGETS``), or add one (``NO_SPATIAL``).
     - READ takes the panel away from FILTERING (``ALONE``) when that link alone made it explore. Greyed when it
@@ -171,8 +170,8 @@ def offers(modules: Sequence[Dict[str, Any]], module_id: str, filtering: bool = 
 # --- « Placement ▸ »: where a panel opens (lot 3 of the proposal of 21/12/2026, § 2) ------------------------------------
 #
 # The same four forms as the drawn thumbnails of the page « + »: alone on the whole height, above FILTERING, in a duo,
-# in the panels window. Chosen, a placement writes what « Opens with ▸ », « Role ▸ Explore » or « Open in the panels
-# window » write; the duo of a panel alone is made by the dialog of its other half.
+# in the panels window. Chosen, a placement writes what « Opens with ▸ », the removed « Open with FILTERING » or « Open
+# in the panels window » write; the duo of a panel alone is made by the dialog of its other half.
 
 DUO, WINDOW = "duo", "window"
 PLACEMENTS = (ALONE, ABOVE, DUO, WINDOW)
@@ -195,9 +194,9 @@ def placements(modules: Sequence[Dict[str, Any]], module_id: str, filtering: boo
     """What « Placement ▸ » offers for the panel ``module_id``: ``[(placement, why it cannot be chosen)]`` in the
     order of ``PLACEMENTS``; ``why`` "" when it can.
 
-    ``ABOVE`` is refused as « Role ▸ Explore » is: to a panel that filters by itself (``UNTICK``), and where FILTERING
-    cannot stand under a panel (``NO_ROW``). In the panels window, the placements of the dock wait for the panel to
-    come back to it (``IN_WINDOW``).
+    ``ABOVE`` is refused as the « Explore » of ``offers`` is: to a panel that filters by itself (``UNTICK``), and
+    where FILTERING cannot stand under a panel (``NO_ROW``). In the panels window, the placements of the dock wait for
+    the panel to come back to it (``IN_WINDOW``).
     """
     module = next(item for item in modules if item["id"] == module_id)
     if windowed:

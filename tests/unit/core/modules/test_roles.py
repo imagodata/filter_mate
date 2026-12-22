@@ -142,9 +142,10 @@ def test_the_three_roles_are_offered_in_their_order():
 
 
 @pytest.mark.parametrize("place", ["top", "bottom"])
-def test_a_panel_that_chooses_alone_is_put_above_filtering_by_explore(place):
+def test_a_panel_that_chooses_alone_already_explores_so_explore_does_nothing(place):
+    # Where it opens is « Placement ▸ »: the checked entry stays where it is.
     found = offered([panel(row("pick"), place=place)])
-    assert found[roles.EXPLORE] == (roles.ABOVE, "")
+    assert found[roles.EXPLORE] == (roles.STAY, "")
     assert found[roles.FILTER] == (roles.STAY, roles.NO_SPATIAL)
     assert found[roles.READ] == (roles.STAY, roles.CHOOSES)
 

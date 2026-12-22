@@ -17295,6 +17295,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>ثنائي</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1812"/>
+        <source>{title} (comes below)</source>
+        <translation>{title} (ينتقل إلى الأسفل)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1812"/>
+        <source>{title} (comes above)</source>
+        <translation>{title} (ينتقل إلى الأعلى)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1490"/>
         <source>Open with {}</source>
         <translation>فتح مع {}</translation>

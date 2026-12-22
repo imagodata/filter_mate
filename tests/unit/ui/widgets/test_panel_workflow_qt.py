@@ -879,7 +879,9 @@ def test_the_chip_keeps_the_commands_of_its_panel_where_no_bar_can_offer_them(la
     ctrl._view = View()  # the dock has its row of tabs: a panel can stand above FILTERING
     assert editor.begin()  # every panel: the bar has no menu of a panel
     assert editor.panel_menu() is None
-    assert _chip_menu(dock, "module_m1") == ["action_section_edit_done", "action_section_edit_discard"] + properties
+    # Its role and where it opens stay on the chip too, as its commands (review of lot 3)
+    assert _chip_menu(dock, "module_m1") == ["action_panel_roles", "action_panel_placement",
+                                             "action_section_edit_done", "action_section_edit_discard"] + properties
     editor.finish()
     entries[("FilterMate", "ui_layout")] = json.dumps({"version": 99})  # a layout this version cannot write
     feedback = importlib.import_module(PKG + ".infrastructure.feedback")
