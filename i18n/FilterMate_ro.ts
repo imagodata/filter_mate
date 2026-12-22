@@ -17620,6 +17620,26 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <translation>„{}” există deja</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/create_menu.py" line="189"/>
+        <source>Other fields…</source>
+        <translation>Alte câmpuri…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="155"/>
+        <source>Figures of “{}”</source>
+        <translation>Cifre pentru „{}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="173"/>
+        <source>Filter by</source>
+        <translation>Filtrează după</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="173"/>
+        <source>Filter “{}” by</source>
+        <translation>Filtrează „{}” după</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/create_menu.py" line="82"/>
         <source>The panels do not read a layer of a web service: make a local copy of it first.</source>
         <translation>Panourile nu citesc un strat dintr-un serviciu web: faceți mai întâi o copie locală a acestuia.</translation>

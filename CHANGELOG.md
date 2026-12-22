@@ -13,6 +13,9 @@ All notable changes to FilterMate will be documented in this file.
   row of the page (24 px) higher than without them, whatever height it had. While the page is edited they are greyed
   as the widgets of the tiles, never hidden, so that a head keeps its height. The zones drawn for the panels of the
   page now show on the map too.
+- « + » also offers « Filter “layer” by ▸ field », which adds the widget of the field (a period, a range, values to
+  tick, else « Choose ») to the panel the layer is explored in, made first when it has none, and « Figures of
+  “layer” », a panel below with its count and its chart.
 - The Relations tab of the panels window edits its panels too. Each panel has a « ⋯ » at the right of its name; it, a
   right click on the name and the menu key offer « Rename… » (the little form of the menu of its chip), « Opens
   with ▸ » (the panels it can make a duo with, greyed while it cannot), « Split into panels… » when a split is proposed

@@ -102,13 +102,13 @@ def written(memory, name):
 
 
 def amenities():
-    """40 points 1 km apart: ``id`` 1 to 40, ``nom`` « Lieu 01 »..., ``type`` « école » or « parc »."""
+    """40 points 1 km apart: ``id`` 1 to 40, ``nom`` « Lieu 01 »..., ``type`` « école », « parc » or « musée »."""
     memory = QgsVectorLayer("Point?crs=EPSG:2154&field=id:integer&field=nom:string(20)&field=type:string(10)",
                             "Aménités", "memory")
     features = []
     for number in range(1, 41):
         item = QgsFeature(memory.fields())
-        item.setAttributes([number, f"Lieu {number:02}", "école" if number % 2 else "parc"])
+        item.setAttributes([number, f"Lieu {number:02}", ("école", "parc", "musée")[number % 3]])
         item.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(650000 + 1000 * number, 6860000)))
         features.append(item)
     memory.dataProvider().addFeatures(features)
@@ -199,8 +199,9 @@ def main():
     require("Aménités is the layer of EXPLORING", current(places), dock.current_layer)
     menu, said = entries()
     check("the menu of + says the active layer", [text for text, _on in said] == [
-        "Explore “Aménités”", "—", "Panels proposed for the project…", "Empty panel…", "Ask the agent"]
-        and [on for _text, on in said] == [True, True, True, True, False], said)  # the agent is off here
+        "Explore “Aménités”", "Filter “Aménités” by", "Figures of “Aménités”", "—", "Panels proposed for the project…",
+        "Empty panel…", "Ask the agent"]
+        and [on for _text, on in said] == [True, True, True, True, True, True, False], said)  # the agent is off here
     before = [item["id"] for item in modules.modules()]
     action(menu, "action_create_explore").trigger()
     wait()
@@ -288,6 +289,62 @@ def main():
         wait()
     check("the list is added to it", len(picks(zoned[0], places)) == 1, picks(zoned[0], places))
     shot(dock, "02_added.png")
+
+    # --- PR 2: « Filter “layer” by ▸ field » and « Figures of “layer” » ----------------------------------------------
+    def rows_of(module_id):
+        return next((item.get("rows", []) for item in modules.modules() if item["id"] == module_id), [])
+
+    require("Aménités for filter by", current(places), dock.current_layer)
+    menu, _said = entries()
+    sub = action(menu, "menu_create_filter_by").menu()
+    by_type = next((item for item in sub.actions() if item.objectName() == "action_create_filter_by_type"), None)
+    check("filter by lists the fields", by_type is not None and [item.objectName() for item in sub.actions()] == [
+        "action_create_filter_by_" + name for name in ("fid", "id", "nom", "type")],
+        [item.objectName() for item in sub.actions()])
+    if by_type is not None:
+        by_type.trigger()
+        wait()
+    added = [row for row in rows_of(explored) if row.get("field") == "type"]
+    check("filter by type adds its values to the exploration panel", len(added) == 1
+          and added[0]["kind"] == "values" and added[0].get("layer_id") == places.id(), rows_of(explored))
+    sections.open_section(zkey, by_user=True)  # another panel in view: the one filtered by comes back
+    modules.section_opened(zkey)
+    settle(900)
+    modules.create_menu.filter_by("id")
+    wait()
+    added = [row for row in rows_of(explored) if row.get("field") == "id"]
+    check("filter by id adds a range", len(added) == 1 and added[0]["kind"] == "range", rows_of(explored))
+    check("and shows the panel it is added to", modules.tab(explored).isVisible(), modules.active_id())
+    before_rows = len(rows_of(explored))
+    modules.create_menu.filter_by("nom")
+    settle(300)
+    said_now = modules.tab(explored)._status.text()
+    check("filter by nom again: already there", len(rows_of(explored)) == before_rows
+          and "already there" in said_now, (len(rows_of(explored)), before_rows, said_now))
+    wait()
+    shot(dock, "04_filter_by.png")
+    known = {item["id"] for item in modules.modules()}
+    menu, _said = entries()
+    action(menu, "action_create_figures").trigger()
+    wait()
+    counted = [item for item in modules.modules() if item["id"] not in known]
+    rows = counted[0].get("rows", []) if len(counted) == 1 else []
+    check("figures make a bottom panel with the count and a chart", len(counted) == 1
+          and counted[0].get("place") == "bottom"
+          and any(row["kind"] == "stat" and row.get("aggregate") == "count" for row in rows)
+          and any(row["kind"] == "chart" for row in rows), [(item.get("title"), item.get("place"), item.get("rows"))
+                                                              for item in counted])
+    if counted:
+        key_figures = model.section_key(counted[0]["id"])
+        sections.open_section(key_figures, by_user=True)
+        modules.section_opened(key_figures)
+        settle(1500)
+        shot(dock, "05_figures.png")
+    count = len(modules.modules())
+    modules.create_menu.figures()
+    settle(300)
+    check("figures again open it", len(modules.modules()) == count, (count, len(modules.modules())))
+    wait()
     view = getattr(sections, "view", None)
     row_plus = getattr(getattr(view, "row", None), "_create", None)
     opened = []

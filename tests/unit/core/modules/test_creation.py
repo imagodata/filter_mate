@@ -48,3 +48,49 @@ def test_the_widget_of_explore_is_a_list_of_one():
     widget = creation.explore_widget("L", "nom", "")
     assert widget == dict(kind="pick", layer="L", field="nom", key="nom", mode="single_selection")
     assert creation.explore_widget("L", "nom", "id")["key"] == "id"
+
+
+def test_a_field_gets_the_widget_of_its_kind():
+    from core.modules import profile
+
+    def field(kind, distinct=None, name="f", low=0.0, high=None):
+        values = tuple(range(distinct)) if distinct is not None and distinct <= profile.MAX_VALUES else None
+        return profile.FieldProfile(name, kind=kind, distinct=distinct, values=values, null_share=0.0, minimum=low,
+                                    maximum=high if high is not None else distinct)
+
+    assert creation.field_widget("L", field(profile.DATE, name="jour"), "jour") == dict(
+        kind="period", layer="L", field="jour")
+    for kind in (profile.INTEGER, profile.REAL):
+        assert creation.field_widget("L", field(kind, 300), "f")["kind"] == "range"
+    assert creation.field_widget("L", field(profile.TEXT, 4, "type"), "type") == dict(
+        kind="values", layer="L", field="type")
+    assert creation.field_widget("L", field(profile.BOOLEAN, 2), "f")["kind"] == "values"
+    # Too many to tick, or not read: « Choose » with no key asked, which then chooses by the values of the field
+    # when they are few, else by the key (``chooser_rows._key``): a category not read still filters by its values
+    pick = dict(kind="pick", layer="L", field="nom", mode="single_selection")
+    for many in (field(profile.TEXT, 300, "nom"), field(profile.TEXT, None, "nom"), None):
+        assert creation.field_widget("L", many, "nom") == pick
+
+
+def test_a_number_without_a_span_is_no_range():
+    """Review of 22/12/2026: a range refuses a field whose features all have the same number (a layer filtered down
+    to one feature), or none: values when they are few, else « Choose »."""
+    from core.modules import profile
+    one = profile.FieldProfile("id", kind=profile.INTEGER, distinct=1, values=(7,), null_share=0.0, minimum=7.0,
+                               maximum=7.0)
+    assert creation.field_widget("L", one, "id")["kind"] == "pick"
+    empty = profile.FieldProfile("id", kind=profile.REAL, distinct=0, values=(), null_share=1.0)
+    assert creation.field_widget("L", empty, "id")["kind"] == "pick"
+
+
+def test_the_figures_panel_of_a_layer():
+    same = lambda row: row.get("layer_id") == "L"  # noqa: E731
+    count = dict(id="w1", kind="stat", aggregate="count", layer_id="L")
+    modules = [
+        dict(id="m1", place="top", rows=[count]),  # above: not a panel of figures
+        dict(id="m2", place="bottom", rows=[count, dict(id="w2", kind="pick", layer_id="L")]),  # it chooses
+        dict(id="m3", place="bottom", rows=[dict(count, aggregate="sum")]),
+        dict(id="m4", place="bottom", rows=[count, dict(id="w3", kind="chart", layer_id="L")]),
+    ]
+    assert creation.figures_panel(modules, "L", same) == "m4"
+    assert creation.figures_panel(modules[:3], "L", same) is None
