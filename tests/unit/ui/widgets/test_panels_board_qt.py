@@ -1774,8 +1774,10 @@ def test_the_session_of_the_page_is_not_ended_from_the_dock_and_leaves_its_penci
     assert not editor.toggle.isChecked()
 
 
-def test_while_the_page_is_edited_the_menu_of_a_tile_offers_what_changes_the_layout_only(paged):
+def test_while_the_page_is_edited_the_menu_of_a_tile_offers_what_changes_the_layout_only(paged, monkeypatch):
     board = paged.board
+    # QgsVectorLayer is a mock once other files are collected: what reads a numeric field is told here
+    monkeypatch.setattr(type(paged.editor), "_numeric", staticmethod(lambda row: row.get("field") == "n"))
     _edit(paged)
     found = _menu_entries(board.menu("module_m1", board._lent["m1.w2"]))
     assert "action_panels_window_use" not in found and "action_panels_window_fold" not in found
