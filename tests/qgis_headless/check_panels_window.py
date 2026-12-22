@@ -1348,9 +1348,13 @@ def blocks_checks(scope):
     ask (charts wider than lists that choose); beside the map, narrow; moved and sized from the menu, the keys and the
     title of a block, reset; one column of buttons at most per block. On the page again, the band grey at rest, the
     colour of the selection while a choice waits for Filter, blue once filtered, the same in the dock. The three panels
-    of before come back after."""
+    of before come back after. On the page, the buttons of the margin of each duo in a row in the head of its panel
+    above."""
     from filter_mate.core.modules import band_words
-    from filter_mate.core.modules.window_grid import head_of, size_of
+    import math
+    from filter_mate.core.modules.panels_window import GAP
+    from filter_mate.core.modules.window_grid import HEAD, ROW, head_of, least_of, size_of
+    from filter_mate.ui.layout.panels_board import BELOW_GAP
     names = ("project", "modules", "panels", "sections", "editor", "window", "keys", "model", "done", "tick", "shot",
              "row_id")
     (project, modules, panels, sections, editor, window, keys, model, done, tick, shot, row_id) = (
@@ -1449,9 +1453,41 @@ def blocks_checks(scope):
           and (board.shown_cells.get(listed) or (0, 0))[2:] == size_of("results")
           and until(lambda: lent.control.note.isVisible() and bool(lent.control.note.text()), 10),
           lent and (lent.folded, board.shown_cells.get(listed), lent.control.note.text()))
-    margins = {block.name: [modules.tab(key[len("module_"):]).actions.isVisible() for key in block.keys()]
-               for block in blocks}
-    check("on its page, no column of buttons in view", not any(any(shown) for shown in margins.values()), margins)
+    # The buttons of the margin of each duo (what is done on the map with its choice) in a row in the head of the
+    # panel that holds it, the half that explores (6f): the same ones as in the dock, beside its name, the head as
+    # high as without them (as high as its line: the sheets of the dock make it more than ``least_of(HEAD)``), one
+    # row higher at most when they go under its name; none in the head of the panel below, no column of buttons
+    least = least_of(HEAD)[1]
+
+    def bare_rows(head):
+        """The rows of a head without the buttons of its margin: under its name they take their height and
+        ``BELOW_GAP``; beside it, what they are higher than the rest of its line."""
+        margin, need = head.margin, head.need()
+        if head.below.indexOf(margin) >= 0:
+            need -= margin.height() + BELOW_GAP
+        else:
+            line = max([item.sizeHint().height() for item in map(head._row.itemAt, range(head._row.count()))
+                        if item.layout() is not head.inline and not item.isEmpty()] or [0])
+            need -= max(0, margin.height() - line)
+        return max(least, math.ceil((need + GAP) / ROW))
+
+    margins = {upper: (modules.tab(upper[len("module_"):]).actions, modules.tab(lower[len("module_"):]).actions)
+               for upper, lower in pairs}
+    check("on its page, the buttons of the margin of each duo in a row in the head of its panel above, beside its "
+          "name, the head no higher; none below", bool(margins) and all(
+              heads[upper].margin is above and heads[upper].inline.indexOf(above) >= 0 and above.isVisible()
+              and above.width() > above.height() and above.buttons["zoom"].isVisible()
+              and above.buttons["zoom"].height() == above.height() and above.buttons["more"].isVisible()
+              and (board.shown_cells.get(head_of(upper)) or (0, 0, 0, 0))[3] == bare_rows(heads[upper])
+              and not below.isVisible()
+              and not above.room.isVisible() and not below.room.isVisible()
+              for upper, (above, below) in margins.items()),
+          {upper: (above.isVisible(), above.size(), heads[upper].inline.indexOf(above), board.shown_cells.get(
+              head_of(upper)), bare_rows(heads[upper]) if heads[upper].margin is not None else None, below.isVisible())
+           for upper, (above, below) in margins.items()})
+    zoom = margins[pairs[0][0]][0].buttons["zoom"]
+    check("the buttons of a head say what they do, as in the dock", zoom.isEnabled() and bool(zoom.toolTip())
+          and zoom.accessibleName() == zoom.toolTip(), (zoom.isEnabled(), zoom.toolTip()))
     check("1600 px: every widget of the page whole in its tile", not cut(), cut())
     shot("30_blocks_1600.png")
 
@@ -2289,6 +2325,9 @@ def edit_checks(scope):
           and not editor.toolbar.isVisible()
           and all(editor.is_editing(key) for key in holder.members),
           (editor.editing, editor.edits_window(), board.active, editor.toolbar.isVisible()))
+    margins = [head.margin for head in board._heads.values() if head.margin is not None and head.margin.isVisible()]
+    check("edited, the buttons of the margin in the heads greyed as the controls of the tiles, still in view (6f)",
+          bool(margins) and not any(margin.isEnabled() for margin in margins), [margin.isEnabled() for margin in margins])
 
     # A real drag of the tile of a list by its grip, two columns aside on its row
     holder.raise_()
@@ -2395,10 +2434,14 @@ def edit_checks(scope):
     page = dict(holder.grid_items)
     holder.edit_button.click()
     settle(600)
-    check("Done ends the edit and its session: no grip, the ⋯ of the banner back", not editor.editing
-          and not board.editing and not board._grips
+    check("Done ends the edit and its session: no grip, the ⋯ of the banner back, the buttons of the heads usable",
+          not editor.editing and not board.editing and not board._grips
           and not holder.edit_button.isVisible() and holder.more_button.isVisible()
-          and not any(button.isVisible() for button in holder.edit_actions.values()))
+          and not any(button.isVisible() for button in holder.edit_actions.values())
+          and bool(margins) and all(not sip.isdeleted(margin) and margin.seated() and margin.isVisible()
+                                    and margin.isEnabled() for margin in margins),
+          [(margin.seated(), margin.isVisible(), margin.isEnabled()) for margin in margins
+           if not sip.isdeleted(margin)])
 
     # Kept with the project, read again
     require("the project is saved with the page edited", project.write(project_path))

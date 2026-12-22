@@ -1208,11 +1208,27 @@
     min-height: 30px;
     max-height: 30px;
 }
-#dockWidgetContents QPushButton[fm_margin="true"]:hover {
+/* The same buttons in a row in the head of a panel on the page of the panels window (ui/layout/panels_board.py):
+   22 px with their border, as its pencil and its way back to the dock. */
+#dockWidgetContents QPushButton[fm_margin="head"] {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 0px;
+    margin: 0px;
+    min-width: 20px;
+    max-width: 20px;
+    min-height: 20px;
+    max-height: 20px;
+}
+#dockWidgetContents QPushButton[fm_margin="true"]:hover,
+#dockWidgetContents QPushButton[fm_margin="head"]:hover {
     background-color: {fm_hover};
 }
 #dockWidgetContents QPushButton[fm_margin="true"]:checked,
-#dockWidgetContents QPushButton[fm_margin="true"]:pressed {
+#dockWidgetContents QPushButton[fm_margin="true"]:pressed,
+#dockWidgetContents QPushButton[fm_margin="head"]:checked,
+#dockWidgetContents QPushButton[fm_margin="head"]:pressed {
     background-color: {fm_active};
     border-color: {fm_active_border};
 }

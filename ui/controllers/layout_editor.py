@@ -2239,6 +2239,10 @@ class LayoutEditor(QObject):
             widgets.append(getattr(native.filtering, "options", None))  # none without the cards
         if self.is_editing("exploring"):
             widgets.extend(self._exploring_drag.frozen_widgets(self.toolbar, self.inspector))
+        # The margin of each panel of the page, in its head (ui/layout/panels_board.py): greyed as the controls of its
+        # tiles, never hidden (the head would change its height under the hands of the one who moves it)
+        margins = [getattr(getattr(self.hosts.get(key), "page", None), "actions", None) for key in self._window]
+        widgets += [margin for margin in margins if hasattr(margin, "seat")]  # not QWidget.actions of another page
         widgets += [getattr(self.dock, name, None) for name in (
             "pushButton_action_filter", "pushButton_action_export", "pushButton_action_unfilter",
             "pushButton_action_undo_filter", "pushButton_action_redo_filter", "pushButton_action_compare",

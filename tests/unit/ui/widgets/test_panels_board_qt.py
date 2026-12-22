@@ -439,6 +439,7 @@ def test_release_all_gives_every_control_band_pencil_and_the_map_back(boarded):
     _flush()
     board.release_all()
     assert not board.active and not board._lent and not board._heads and _all_home(boarded)
+    assert all(tab.actions.parentWidget() is tab and not tab.actions.seated() for tab in boarded.tabs.values())
     assert window.splitter.indexOf(window.window_map) >= 0
     for key in KEYS:
         block = window.block_of(key)
@@ -614,6 +615,160 @@ def test_a_panel_with_no_widget_keeps_its_head_and_offers_one(boarded):
     assert not board.head("module_m1").add.isVisibleTo(board.head("module_m1"))
     head.add.click()
     assert asked == [("add", "")]
+
+
+# --- the buttons of the margin in the head (6f) ---------------------------------------------------------------------
+
+def _margin_module():
+    return importlib.import_module(PKG + ".ui.widgets.action_margin")
+
+
+def _head_wide(boarded, key, columns):
+    """The head of ``key`` set ``columns`` wide on the page kept."""
+    board, name = boarded.board, grid.head_of(key)
+    cells = dict(board._cells)
+    x, y, _wide, high = cells[name]
+    cells[name] = (x, y, columns, high)
+    boarded.window.set_grid(grid.written(cells), by_user=True)
+    _flush()
+
+
+def test_the_head_of_the_panel_that_holds_the_margin_shows_its_buttons_in_a_row_and_gives_them_back_in_columns(
+        boarded):
+    """What is done on the map with the choice of a panel, in its head on the page: the buttons of its margin
+    (ui/widgets/action_margin.py), lent as its pencil, never a copy; smaller, in a row beside its name, the head as
+    high as before. None in the head of a panel that does not hold it."""
+    window, board, tabs = boarded.window, boarded.board, boarded.tabs
+    _duo(boarded)
+    least = grid.least_of(grid.HEAD)[1]
+    margin = tabs["m1"].actions
+    assert board._head_rows["module_m1"] == least  # the head above of a duo holds no band
+    tabs["m1"].set_margin(True)
+    _flush()
+    head = board.head("module_m1")
+    assert head.margin is margin and margin.seated() and margin.parentWidget() is head
+    assert head.inline.indexOf(margin) >= 0 and margin.isVisible() and not margin.room.isVisible()
+    shown = [button for button in margin.buttons.values() if button.isVisible()]
+    assert [name for name, button in margin.buttons.items() if button.isVisible()] == list(
+        _margin_module().FEATURES) + ["more"]
+    assert {button.y() for button in shown} == {0} and [button.x() for button in shown] == [24 * index for index in
+                                                                                           range(len(shown))]
+    assert {(button.width(), button.height()) for button in shown} == {(22, 22)}
+    assert {button.property("fm_margin") for button in margin.buttons.values()} == {"head"}
+    assert board._head_rows["module_m1"] == least and head.title.width() >= _board_module().NAME_ROOM
+    assert head.geometry().contains(margin.geometry().translated(head.pos()))
+    for key in ("module_m2", "module_m3"):  # theirs are in their heads, hidden: they do not hold one
+        assert board.head(key).margin is tabs[key[len("module_"):]].actions and board.head(key).margin.isHidden()
+    asked = []
+    margin.asked.connect(lambda name, on: asked.append((name, on)))
+    margin.buttons["zoom"].click()
+    margin.buttons["pick"].click()
+    assert asked == [("zoom", False), ("pick", True)] and margin.buttons["pick"].isChecked()
+    assert board.owner_of(margin.buttons["zoom"]) is tabs["m1"]  # the keys of its panel act from there
+    window.set_layout("columns")
+    _flush()
+    assert not margin.seated() and margin.parentWidget() is tabs["m1"] and margin.isVisible() and margin.room.isVisible()
+    assert {(button.width(), button.height()) for button in margin.buttons.values() if button.isVisible()} == {(32, 32)}
+    assert {button.property("fm_margin") for button in margin.buttons.values()} == {"true"}
+    assert margin.width() == 32 and margin.buttons["pick"].isChecked()  # the same buttons, pressed as they were
+    window.set_layout("grid")
+    _flush()
+    assert margin.seated() and board.head("module_m1").margin is margin and margin.isVisible()
+
+
+def test_a_head_too_narrow_for_the_buttons_beside_its_name_takes_them_on_a_line_under_it(boarded, monkeypatch):
+    window, board, tabs = boarded.window, boarded.board, boarded.tabs
+    _duo(boarded)
+    tabs["m1"].set_margin(True)
+    _flush()
+    head, margin, name = board.head("module_m1"), tabs["m1"].actions, grid.head_of("module_m1")
+    least, room = grid.least_of(grid.HEAD)[1], _board_module().NAME_ROOM
+    _head_wide(boarded, "module_m1", 3)
+    assert head.below.indexOf(margin) >= 0 and head.inline.indexOf(margin) < 0 and margin.isVisible()
+    higher = board._cells[name][3]
+    assert higher == board._measured()["module_m1"] > least and head.title.width() >= room  # the name whole
+    assert head.rect().contains(margin.geometry()) and margin.y() > head.title.geometry().bottom()
+    _assert_placed(boarded)
+    _edit(boarded)  # its "+" shows: the buttons stay where they are
+    assert head.plus.isVisible() and head.below.indexOf(margin) >= 0
+    window.edit_button.click()
+    _flush()
+    _head_wide(boarded, "module_m1", 6)
+    assert head.inline.indexOf(margin) >= 0 and board._cells[name][3] == least and head.title.width() >= room
+    _assert_placed(boarded)
+    # Other buttons, another width: placed again (the room of the name made larger than the head here)
+    monkeypatch.setattr(_board_module(), "NAME_ROOM", head.width())
+    margin.set_tools(margin.buttons)
+    _flush()
+    assert head.below.indexOf(margin) >= 0 and board._cells[name][3] == higher
+    monkeypatch.setattr(_board_module(), "NAME_ROOM", 0)
+    margin.set_tools(_margin_module().FEATURES)
+    _flush()
+    assert head.inline.indexOf(margin) >= 0 and board._cells[name][3] == least
+    tabs["m1"].set_margin(False)  # hidden: no line of its own
+    _flush()
+    assert margin.isHidden() and board._cells[name][3] == least
+
+
+def _sheet():
+    """The style sheets of the dock, as the plugin gives them to the window: the height of a head is measured on them."""
+    loader = importlib.import_module(PKG + ".ui.styles.style_loader")
+    return loader.StyleLoader.load_stylesheet("default")
+
+
+def test_with_the_sheets_of_the_dock_the_buttons_beside_the_name_add_no_row_and_under_it_one(boarded):
+    """Review of the bench of 22/12/2026: a head of three rows at 1600 px with its buttons beside its name was as high
+    without them (the padding of the frames of the dock, a name of 27 px); the buttons of 22 px never make it higher.
+    Under its name, its buttons make it one row higher (``BELOW_GAP``), never two. The margin seated anew (the page
+    left and laid out again) is measured in its row, never in its column of 32 px."""
+    window, board, tabs = boarded.window, boarded.board, boarded.tabs
+    window.setStyleSheet(_sheet())
+    window.resize(1600, 900)
+    _duo(boarded)
+    _flush()
+    head, margin, name = board.head("module_m1"), tabs["m1"].actions, grid.head_of("module_m1")
+    bare = board._head_rows["module_m1"]
+    tabs["m1"].set_margin(True)
+    _flush()
+    assert head.inline.indexOf(margin) >= 0 and margin.isVisible() and board._head_rows["module_m1"] == bare
+    board.release_all()
+    _flush()
+    board.decide()  # a new head, the margin seated before the head is placed
+    _flush()
+    head = board.head("module_m1")
+    assert head.inline.indexOf(margin) >= 0 and board._head_rows["module_m1"] == bare == board._cells[name][3]
+    _head_wide(boarded, "module_m1", 3)
+    assert head.below.indexOf(margin) >= 0 and board._cells[name][3] == bare + 1
+
+
+def test_a_head_that_fails_to_give_its_margin_back_does_not_keep_the_others(boarded):
+    board, tabs = boarded.board, boarded.tabs
+    for tab in tabs.values():
+        tab.set_margin(True)
+    _flush()
+
+    def gone():
+        raise RuntimeError("wrapped C/C++ object has been deleted")
+    tabs["m1"]._configure = gone
+    try:
+        board.release_all()
+    finally:
+        del tabs["m1"]._configure  # the window gives its pages back after the test
+    assert not board._heads and not any(tab.actions.seated() for tab in tabs.values())
+    assert all(tab.actions.parentWidget() is tab for tab in tabs.values())
+
+
+def test_a_panel_leaving_the_window_takes_its_margin_back_beside_its_rows(boarded):
+    window, board, tab = boarded.window, boarded.board, boarded.tabs["m1"]
+    tab.set_margin(True)
+    _flush()
+    assert tab.actions.seated() and tab.actions.isVisible()
+    page = window.take("module_m1")
+    assert page is tab and not tab.actions.seated() and tab.actions.parentWidget() is tab
+    assert not tab.actions.isHidden() and not tab.actions.room.isHidden()  # as the dock shows it
+    window.add("module_m1", page)
+    _flush()
+    assert tab.actions.seated() and board.head("module_m1").margin is tab.actions and tab.actions.isVisible()
 
 
 # --- the map -------------------------------------------------------------------------------------------------------
@@ -1356,7 +1511,7 @@ def test_escape_or_the_window_left_cancels_the_drag_nothing_kept(boarded):
 
 
 def test_an_edge_dragged_sizes_the_tile_by_whole_cells_never_under_its_least_a_double_click_as_it_was(boarded):
-    board, window = boarded.board, boarded.window
+    board = boarded.board
     _edit(boarded)
     start = dict(board._cells)
     x, y, wide, high = start["m3.w1"]
@@ -1679,6 +1834,30 @@ def test_edit_the_page_is_one_session_of_the_panels_of_the_window_and_the_page_s
     _flush()
     assert not editor.editing and not board.editing and board.active and board.tile("m1.w2") is not None
     assert control.isEnabled() and board.tile("m1.w2").isAncestorOf(control)
+
+
+def test_while_the_page_is_edited_the_buttons_of_a_head_are_greyed_as_its_tiles_never_hidden(paged, monkeypatch):
+    """The session of the page freezes the controls of its tiles (LayoutEditor._freeze): the buttons of the margin in
+    the head of a panel are greyed with them, and stay in view: the head keeps its line and its height. An operation
+    that ends meanwhile does not free them; Done does."""
+    board, window, ctrl = paged.board, paged.window, paged.ctrl
+    monkeypatch.setattr(ctrl._margin, "holder", lambda module_id, *_args: module_id if module_id == "m1" else None)
+    # Said in its head at each turn of the status (PanelActions.refresh): a layer not drawn on the map
+    monkeypatch.setattr(controller_module.store, "layer_of", lambda row, project=None: types.SimpleNamespace(
+        id=lambda: "L", isSpatial=lambda: False))
+    ctrl._margin.place()
+    _flush()
+    margin, head = ctrl.tab("m1").actions, board.head("module_m1")
+    assert head.margin is margin and margin.isVisible() and margin.isEnabled()
+    rows = board._head_rows["module_m1"]
+    _edit(paged)
+    assert margin.isVisible() and not margin.isEnabled() and head.margin is margin
+    assert board._head_rows["module_m1"] == rows
+    ctrl.tab("m1").set_busy(False)
+    assert not margin.isEnabled()
+    window.edit_button.click()  # « Done »
+    _flush()
+    assert margin.isVisible() and margin.isEnabled()
 
 
 def test_a_tile_moved_is_a_step_of_the_session_and_discard_puts_back_the_page_and_the_widgets(paged, monkeypatch):

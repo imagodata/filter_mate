@@ -8,14 +8,15 @@ what the user hid of them (More at the foot, or a right click on a button, ``cor
 first four stand where those of EXPLORING do for a vector layer, Zoom and Follow drawn as there, so that going from
 the EXPLORING tab to a panel moves none of them (asked on 21/12/2026). Drawn like the mockup, without a background,
 and in view however far the panel is scrolled: the margin is a child of the page, put beside what the page shows;
-``room`` keeps its place in the layout.
+``room`` keeps its place in the layout. On the page of the panels window, the same margin stands in a row in the head
+of its panel, its buttons as small as the others there (``seat``, ui/layout/panels_board.py): lent, never a copy.
 """
 from __future__ import annotations
 
 from typing import Any, Dict, Iterable, Optional, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSize, Qt, pyqtSignal
-from qgis.PyQt.QtWidgets import QAbstractScrollArea, QPushButton, QVBoxLayout, QWidget
+from qgis.PyQt.QtWidgets import QAbstractScrollArea, QBoxLayout, QPushButton, QVBoxLayout, QWidget
 
 FLASH, ZOOM, FOLLOW, PICK, DROP, OBJECT, ALIKE, ZONE, CUT, LAYER, MORE = (
     "flash", "zoom", "follow", "pick", "drop", "object", "alike", "zone", "cut", "layer", "more")
@@ -27,6 +28,7 @@ ICONS = {ZOOM: "zoom", PICK: "pick", FLASH: "identify", FOLLOW: "track", DROP: "
 HELD = (FOLLOW, PICK, DROP, OBJECT, ZONE, CUT)  # those that stay pressed
 FEATURES = (ZOOM, PICK, FLASH, FOLLOW, ZONE, LAYER)  # of a panel that reads layers with features, or none yet
 BUTTON, GAP, ICON = 32, 2, 18
+IN_ROW, IN_ROW_ICON = 22, 16  # in the head of a panel on the page: as its pencil and its way back (TITLE_BUTTON)
 
 
 def _tr(text: str) -> str:
@@ -43,6 +45,7 @@ class ActionMargin(QWidget):
         self.setObjectName("widget_module_actions")
         self.setAccessibleName(_tr("Actions on the map"))
         self._page, self._viewport, self._dark = page, None, None
+        self._head: Optional[QWidget] = None  # the head it stands in on the page of the panels window (``seat``)
         self._names: Optional[Tuple[str, ...]] = None
         self.room = QWidget(page)
         self.room.setFixedWidth(BUTTON)
@@ -78,7 +81,7 @@ class ActionMargin(QWidget):
     def set_shown(self, shown: bool) -> None:
         if shown == self.isHidden():
             self.setVisible(shown)
-            self.room.setVisible(shown)
+            self.room.setVisible(shown and self._head is None)
             if shown:
                 self.shown.emit()
         self.place()
@@ -96,10 +99,46 @@ class ActionMargin(QWidget):
         self._names = names
         for name, button in self.buttons.items():
             button.setVisible(name in names or name == MORE)
-        height = (len(names) + 1) * BUTTON + len(names) * GAP
+        self._fit()
+        self.place()
+
+    def _fit(self) -> None:
+        """As high as its buttons in its column, its room with it; as wide as them in a row."""
+        count = len(self._names or ()) + 1  # More too
+        if self._head is not None:
+            self.setFixedSize(count * IN_ROW + (count - 1) * GAP, IN_ROW)
+            return
+        height = count * BUTTON + (count - 1) * GAP
         self.setFixedSize(BUTTON, height)
         self.room.setMinimumHeight(height)
+
+    def seated(self) -> bool:
+        """Whether it stands in the head of its panel on the page of the panels window (``seat``)."""
+        return self._head is not None
+
+    def seat(self, head: Optional[QWidget]) -> bool:
+        """In a row in ``head``, the head of its panel on the page of the panels window, which gives it its place
+        there; or back in its column beside the rows of its panel (None). The same buttons, saying and doing the same,
+        smaller in a row; shown or not as it was. Whether it moved."""
+        if head is self._head:
+            return False
+        shown = not self.isHidden()
+        self._head = head
+        self.setParent(head if head is not None else self._page)
+        row = head is not None
+        self.layout().setDirection(QBoxLayout.Direction.LeftToRight if row else QBoxLayout.Direction.TopToBottom)
+        side, icon = (IN_ROW, IN_ROW_ICON) if row else (BUTTON, ICON)
+        for button in self.buttons.values():
+            button.setProperty("fm_margin", "head" if row else "true")  # its size in the sheets (mockup.qss)
+            button.setFixedSize(side, side)
+            button.setIconSize(QSize(icon, icon))
+            button.style().unpolish(button)
+            button.style().polish(button)
+        self._fit()
+        self.setVisible(shown)  # Qt hides a widget given another parent
+        self.room.setVisible(shown and not row)
         self.place()
+        return True
 
     def say(self, name: str, text: str, enabled: bool = True, held: bool = False) -> None:
         """What a button does now, and whether it is pressed."""
@@ -107,7 +146,8 @@ class ActionMargin(QWidget):
         if button.toolTip() != text:
             button.setToolTip(text)
             button.setAccessibleName(text)
-        if button.isEnabled() != enabled:
+        # Its own state, not that of its parent: greyed while a session freezes the margin, it is told all the same
+        if button.testAttribute(Qt.WidgetAttribute.WA_ForceDisabled) == enabled:
             button.setEnabled(enabled)
         if button.isChecked() != (held and button.isCheckable()):
             button.setChecked(held)
@@ -126,7 +166,7 @@ class ActionMargin(QWidget):
     # --- beside what the page shows -----------------------------------------------------
 
     def place(self) -> None:
-        if self.isHidden():
+        if self.isHidden() or self._head is not None:  # in a row in a head: placed by its layout
             return
         viewport, page = self._follow(), self._page
         place = self.room.mapTo(page, QPoint(0, 0))

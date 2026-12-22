@@ -4,6 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- On the page of the panels window, the head of the panel that holds the margin of buttons (the half that explores
+  of a duo, or an upper panel alone, as in the dock) shows those buttons in a row beside its name: Zoom, Choose on the
+  map, Flash, Follow and the others its layers give it, with More. They are the same buttons as in the dock, lent to
+  the head, never a copy: they say, do and keep pressed the same, and go back beside the rows of the panel in columns,
+  when the panel goes back to the dock or when the plugin unloads. Beside its name they leave the head as high as
+  without them. A head too narrow to leave its name 120 px puts them on a line under it: the head is then exactly one
+  row of the page (24 px) higher than without them, whatever height it had. While the page is edited they are greyed
+  as the widgets of the tiles, never hidden, so that a head keeps its height. The zones drawn for the panels of the
+  page now show on the map too.
 - The Relations tab of the panels window edits its panels too. Each panel has a « ⋯ » at the right of its name; it, a
   right click on the name and the menu key offer « Rename… » (the little form of the menu of its chip), « Opens
   with ▸ » (the panels it can make a duo with, greyed while it cannot), « Split into panels… » when a split is proposed
