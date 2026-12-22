@@ -37,6 +37,15 @@ def install_widgets_driver(dock):
     return driver
 
 
+
+def is_web_service(layer) -> bool:
+    """Whether ``layer`` is served by a web service: a list does not search it (its panels do not read it)."""
+    try:
+        from ...filtermate_core.domain.source_capability import classify_layer
+        return bool(classify_layer(layer).is_remote_service)
+    except Exception:  # nosec B110 - a layer the capabilities do not know: not a web service
+        return False
+
 class WidgetsDriver(QObject):
     layer_changed = pyqtSignal(str)
     user_selected = pyqtSignal(str)  # the id of a layer whose selection no choice of a host made
@@ -899,6 +908,11 @@ class WidgetsDriver(QObject):
         if reading is None or not reading.counts(row):
             reading, panel = self.facets.alone(row) if self.facets is not None else None, ""
         if reading is None:
+            if (row["kind"] == choosers.PICK and choosers.mode_of(row) == choosers.SINGLE
+                    and not is_web_service(layer)):
+                # Too many features to list: searched as EXPLORING does, by QGIS (``PickControl.set_searched``)
+                show(row["id"], "set_searched")
+                return
             show(row["id"], "set_unread", QCoreApplication.translate(
                 "AgentWidgets", "This layer has too many features to list them."))
             return

@@ -592,3 +592,27 @@ def test_the_pictures_of_the_objects_alike_are_asked_for_those_shown_only(env, m
     env.driver.refresh_stats()
     assert shown == [("m1.w9", "set_pictures", {print_of("Point (0 1)"): image, print_of("Point (1 1)"): None,
                                                 print_of("Point (2 1)"): None})]
+
+
+# --- a list of one on a layer too large to read (lot 4 of the audit, PR 0) ----------------------------------------
+
+def _pick_host(env, **args):
+    choosers = importlib.import_module(PKG + ".core.modules.choosers")
+    row = choosers.make_pick(dict(id="m1.w1", kind="pick", layer_id="L", layer_name="Places", title="", field="name"),
+                             key="id", **args)
+    host, shown = Host("module", [row]), []
+    host.module_id = lambda: "m1"
+    host.show_read = lambda row_id, method, *values: shown.append((row_id, method))
+    env.driver.add_host(host)
+    env.driver.refresh_stats()
+    return shown
+
+
+def test_a_list_of_one_on_a_layer_not_read_searches_it(env):
+    assert ("m1.w1", "set_searched") in _pick_host(env)
+
+
+def test_a_list_of_several_or_a_web_service_is_still_not_read(env, monkeypatch):
+    assert ("m1.w1", "set_unread") in _pick_host(env, mode="multiple_selection")
+    monkeypatch.setattr(env.module, "is_web_service", lambda layer: True)
+    assert ("m1.w1", "set_unread") in _pick_host(env)
