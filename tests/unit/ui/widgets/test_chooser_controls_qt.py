@@ -604,8 +604,23 @@ class _Request:
 class _BigLayer:
     """25 000 features: their ids 100 and on, their key ``id`` 0 and on, their name « Place <id> »."""
 
-    def __init__(self):
-        self.requests = []
+    def __init__(self, subset=""):
+        self.requests, self.subset, self.copies = [], subset, []
+
+    def clone(self):
+        copy = _BigLayer(self.subset)
+        self.copies.append(copy)
+        return copy
+
+    def setSubsetString(self, subset):  # noqa: N802 - QGIS name
+        self.subset = subset
+        return True
+
+    def setParent(self, parent):  # noqa: N802 - Qt name
+        self.parent = parent
+
+    def deleteLater(self):  # noqa: N802 - Qt name
+        self.deleted = True
 
     def fields(self):
         return [_Field("id"), _Field("name")]
@@ -759,3 +774,18 @@ def test_a_name_being_typed_is_no_choice_until_an_entry_is_taken(big):
     control.picker.combo.activated.emit(0)  # an entry of its list taken
     _APP.processEvents()
     assert control.told[-1]["chosen"] == [12] and control.told[-1]["name"] == "Place 12"
+
+
+def test_the_search_reads_a_copy_of_the_layer_without_what_its_panel_wrote(big):
+    control = build("pick", key="id", chosen=[3], name="Place 3")
+    control.set_searched('"type" = 1')
+    copy = big.copies[-1]
+    assert control.picker.layer is copy and copy.subset == '"type" = 1' and control.picker.fid == 103
+    assert copy.requests and not big.requests  # the chosen feature is found in the copy
+    control.set_searched('"type" = 1')
+    assert len(big.copies) == 1  # the same filter: the same copy
+    control.set_searched(None)
+    assert control.picker.layer is big and getattr(copy, "deleted", False)
+    control.set_searched('"type" = 2')
+    control.set_options(PLACES)
+    assert control.picker.layer is None and big.copies[-1].deleted  # out of the search, nothing is held

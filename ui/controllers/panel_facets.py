@@ -109,6 +109,24 @@ class PanelFacets:
             return None
         return found if found is not None and found.counts(row) else None
 
+    def unwritten(self, module_id: str, layer: Any) -> Optional[str]:
+        """The filter of ``layer`` without the conditions the panel ``module_id``, and those it works with, wrote on
+        it: where a list too large to read searches, its own choice not hiding the other features. None to search the
+        layer as it is: they wrote nothing there, or a copy of it would not name its features as it does."""
+        from ...adapters.modules.facets import _without
+        from ...adapters.qgis.whole_layer import keeps_ids
+        panels = self._panels
+        modules = {module["id"]: module for module in panels.modules()}
+        if module_id not in modules or layer.isEditable() or not keeps_ids(layer):
+            return None
+        names = {module_id, *panels._duos.of(module_id, list(modules.values()))}
+        parts = tuple(part for name in names if name in modules
+                      for condition in (self._applied(modules[name]).get(layer.id()) or {}).get("conditions") or ()
+                      for part in cut(condition))
+        text = agent_widgets.filter_of(layer)
+        base = _without(text, parts) if parts else text
+        return None if base == text else base
+
     def known(self, host_id: str) -> Optional[Reading]:
         """What ``of`` found last for the panel shown as ``host_id``, without reading anything; None for nothing."""
         return next((reading for kept in (self._held, self._last) for names, reading in kept.items()

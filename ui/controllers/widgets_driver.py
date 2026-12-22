@@ -910,8 +910,15 @@ class WidgetsDriver(QObject):
         if reading is None:
             if (row["kind"] == choosers.PICK and choosers.mode_of(row) == choosers.SINGLE
                     and not is_web_service(layer)):
-                # Too many features to list: searched as EXPLORING does, by QGIS (``PickControl.set_searched``)
-                show(row["id"], "set_searched")
+                # Too many features to list: searched as EXPLORING does, by QGIS (``PickControl.set_searched``), in
+                # the layer without what its panel wrote on it: its own choice does not hide the others
+                unwritten = getattr(self.facets, "unwritten", None)
+                try:
+                    base = unwritten(host.module_id(), layer) if callable(unwritten) else None
+                except (AttributeError, RuntimeError, TypeError, ValueError):
+                    logger.debug("The filter of a layer searched was not read", exc_info=True)
+                    base = None
+                show(row["id"], "set_searched", base)
                 return
             show(row["id"], "set_unread", QCoreApplication.translate(
                 "AgentWidgets", "This layer has too many features to list them."))

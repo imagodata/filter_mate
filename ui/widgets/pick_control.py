@@ -122,6 +122,9 @@ class PickControl(RowControl):
         self._typing = False  # a name being typed in the picker: what it shows meanwhile is no choice
         self._settling = False  # an entry taken from its list: the name typed is not forgotten
         self._note = ""  # why its layer is not read (``set_unread``)
+        self._stage: Optional[str] = None  # the filter of its layer without what its panel wrote (``set_searched``)
+        self._copy: Any = None  # (the layer, the filter, its copy with the filter) the picker reads
+        self._old: Any = None  # the copy it read before, deleted once it reads the new one
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(LINES_GAP)
@@ -255,25 +258,76 @@ class PickControl(RowControl):
         if self._read and options == self.options and not self.searching:
             return
         self.options, self._read = options, True
-        self.searching, self._note = False, ""
+        self._leave_search()
+        self._note = ""
         self._fill()
 
     def set_unread(self, note: str = "") -> None:
         """Its layer is not read (too many features, a web service): what was chosen can be given up, not changed."""
         self._read = False
         self.options = []
-        self.searching, self._note = False, note
+        self._leave_search()
+        self._note = note
         self._fill()
 
-    def set_searched(self) -> None:
+    def set_searched(self, stage: Optional[str] = None) -> None:
         """Its layer has too many features to list: it is searched as the list of one feature of EXPLORING searches
-        it, by QGIS. Several of them are still too many to tick."""
+        it, by QGIS. Several of them are still too many to tick.
+
+        Args:
+            stage: The filter of the layer without what its panel wrote on it, read through a copy of the layer: its
+                own choice does not hide the other features. None: the layer as it is.
+        """
         if not self._fields_read:
             self._fill_fields()
         self._read = False
         self.options = []
-        self.searching, self._note = True, QCoreApplication.translate("AgentWidgets", TOO_MANY)
+        self.searching, self._stage = True, stage
+        self._note = QCoreApplication.translate("AgentWidgets", TOO_MANY)
         self._fill()
+
+    def _leave_search(self) -> None:
+        """Its layer is listed again, or not read: the picker lets go of the layer it searched."""
+        if not self.searching:
+            return
+        self.searching, self._stage = False, None
+        if self.picker is not None:
+            self._loading = True
+            try:
+                self.picker.setLayer(None)
+            finally:
+                self._loading = False
+        self._searched = None
+        self._drop_copy()
+
+    def _searched_layer(self) -> Any:
+        """The layer the picker reads: a copy of its layer with the filter of the stage, else the layer itself."""
+        live = self._layer()
+        if live is None or self._stage is None:
+            return live
+        if self._copy is not None and self._copy[0] is live and self._copy[1] == self._stage:
+            return self._copy[2]
+        try:
+            copy = live.clone()
+            if copy is None or not copy.setSubsetString(self._stage):
+                if copy is not None:
+                    copy.deleteLater()
+                return live
+            copy.setParent(self)  # deleted with the control, whatever happens to the stage
+        except (AttributeError, RuntimeError, TypeError):
+            logger.debug("A layer searched was not copied", exc_info=True)
+            return live
+        self._copy, self._old = (live, self._stage, copy), self._copy
+        return copy
+
+    def _drop_copy(self, kept: Any = None) -> None:
+        """Delete the copies the picker no longer reads."""
+        for held in (self._old, self._copy):
+            if held is not None and held[2] is not kept:
+                held[2].deleteLater()
+        self._old = None
+        if self._copy is not None and self._copy[2] is not kept:
+            self._copy = None
 
     def _chosen(self) -> Any:
         return self.widget["chosen"][0] if self.widget.get("chosen") else None
@@ -557,7 +611,7 @@ class PickControl(RowControl):
         """The picker on its layer, written with the field of the widget, on the feature chosen (on its empty entry
         when there is none, or when its key is no longer in the layer: the choice stays, as a list keeps one left
         out). What the picker reports of it is no choice."""
-        layer = self._layer()
+        layer = self._searched_layer()
         if self.picker is None:
             if layer is None:
                 return
@@ -573,6 +627,7 @@ class PickControl(RowControl):
                 self.picker.setDisplayExpression(QgsExpression.quotedColumnRef(field) if field else "")
             if self._searched is None or self._searched[0] is not layer:
                 self.picker.setLayer(layer)
+                self._drop_copy(kept=layer)  # after the picker took the new one
             feature = self._feature_of(layer, key) if key is not None and layer is not None else None
             if feature is not None:
                 self.picker.setFeature(feature.id())
@@ -609,7 +664,7 @@ class PickControl(RowControl):
         if self._loading or not self._user_acted or self._typing:
             return
         self._user_acted = False
-        layer = self._layer()
+        layer = self._searched_layer()
         key, name = None, ""
         if feature is not None and feature.isValid() and layer is not None:
             whole = layer.getFeature(feature.id())

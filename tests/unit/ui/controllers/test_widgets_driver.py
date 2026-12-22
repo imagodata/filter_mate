@@ -602,14 +602,21 @@ def _pick_host(env, **args):
                              key="id", **args)
     host, shown = Host("module", [row]), []
     host.module_id = lambda: "m1"
-    host.show_read = lambda row_id, method, *values: shown.append((row_id, method))
+    host.show_read = lambda row_id, method, *values: shown.append((row_id, method, *values)[:2 + (method == "set_searched")])
     env.driver.add_host(host)
     env.driver.refresh_stats()
     return shown
 
 
 def test_a_list_of_one_on_a_layer_not_read_searches_it(env):
-    assert ("m1.w1", "set_searched") in _pick_host(env)
+    assert ("m1.w1", "set_searched", None) in _pick_host(env)
+
+
+def test_the_search_reads_the_layer_without_what_its_panel_wrote_on_it(env):
+    import types as _types
+    env.driver.facets = _types.SimpleNamespace(alone=lambda row: None, of=lambda host_id: None, turn=lambda: None,
+                                               unwritten=lambda module_id, layer: f"base of {module_id}")
+    assert ("m1.w1", "set_searched", "base of m1") in _pick_host(env)
 
 
 def test_a_list_of_several_or_a_web_service_is_still_not_read(env, monkeypatch):
