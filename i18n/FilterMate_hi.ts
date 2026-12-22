@@ -22252,6 +22252,36 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>जोड़ें</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="154"/>
+        <source>Add panels</source>
+        <translation>पैनल जोड़ें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="331"/>
+        <source>Add {} panels</source>
+        <translation>{} पैनल जोड़ें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/ready_duos_page.py" line="331"/>
+        <source>Add the panel</source>
+        <translation>पैनल जोड़ें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="248"/>
+        <source>{} panels added</source>
+        <translation>{} पैनल जोड़े गए</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="248"/>
+        <source>Panel added</source>
+        <translation>पैनल जोड़ा गया</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="381"/>
+        <source>Nothing to undo: the panels changed since.</source>
+        <translation>पूर्ववत करने के लिए कुछ नहीं: तब से पैनल बदल गए हैं।</translation>
+    </message>
+    <message>
         <source>Something else?</source>
         <translation>कुछ और?</translation>
     </message>

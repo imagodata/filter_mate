@@ -619,7 +619,9 @@ def test_each_theme_of_the_menu_is_a_title_and_a_line_of_eight(monkeypatch, room
     grid.deleteLater()
 
 
-def test_the_creation_dialog_asks_a_title_a_model_and_an_icon(layout_editor):
+def test_the_dialog_of_a_panel_asks_no_icon(layout_editor):
+    """« Empty panel… » of the menu of « + » (22/12/2026): a title and what it starts with; no icon to choose, the
+    panel takes the one of its subject (``test_a_new_panel_takes_the_icon_of_its_subject``)."""
     editor, ctrl, state, project, dock, entries = layout_editor
     # A dock without its row of tabs has no place above FILTERING to offer (a panel linked to it filters by itself
     # there): the panel goes below, as before 20/12/2026
@@ -631,7 +633,10 @@ def test_the_creation_dialog_asks_a_title_a_model_and_an_icon(layout_editor):
     save = dialog.buttons.button(QtWidgets.QDialogButtonBox.StandardButton.Save)
     fields = [dialog.form.itemAt(row, QtWidgets.QFormLayout.ItemRole.FieldRole).widget()
               for row in range(dialog.form.rowCount())]
-    assert fields == [dialog.title, dialog.source, dialog.where, dialog.icon]  # where it goes: said, not asked
+    assert fields == [dialog.title, dialog.source, dialog.where]  # where it goes: said, not asked; no icon
+    labels = [dialog.form.itemAt(row, QtWidgets.QFormLayout.ItemRole.LabelRole) for row in range(dialog.form.rowCount())]
+    assert "Icon" not in [item.widget().text() for item in labels if item is not None and item.widget() is not None]
+    assert dialog.icon.isHidden(), "the grid stays, hidden: a copy keeps the icon of its panel through it"
     assert [dialog.source.itemData(n) for n in range(dialog.source.count())] == ["__groups__", "__rows__", "m1"]
     # As EXPLORING it stands above and opens with FILTERING (asked on 20/12/2026); as FILTERING, below, as before
     assert dialog.source.currentData() == "__groups__" and dialog.where.text() == "At the top, with FILTERING below."
@@ -641,14 +646,31 @@ def test_the_creation_dialog_asks_a_title_a_model_and_an_icon(layout_editor):
     dialog.title.setText("Réseau")
     assert save.isEnabled()
     dialog.source.setCurrentIndex(dialog.source.findData("__rows__"))
-    assert dialog.icon.select("layers.png") and dialog.where.text() == "At the bottom."
-    assert dialog.description() == dict(title="Réseau", source_id="", icon="layers.png", place="bottom",
+    assert dialog.where.text() == "At the bottom."
+    assert dialog.description() == dict(title="Réseau", source_id="", icon=model.DEFAULT_ICON, place="bottom",
                                         layout="rows", widget=None)
     dialog.submitted.emit()
     created = ctrl.modules()[-1]
     assert (created["title"], created["icon"], created.get("layout"), created["rows"]) == (
-        "Réseau", "layers.png", "rows", [])
+        "Réseau", model.DEFAULT_ICON, "rows", [])  # a title that names no subject: the icon of a panel
     assert editor.is_editing("module_" + created["id"])
+
+
+def test_a_new_panel_takes_the_icon_of_its_subject(layout_editor):
+    """As the panels of the page of « + » and of the agent (core/modules/icon_choice.py): its title says its subject.
+    A copy keeps the icon of the panel it copies, whatever its title."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    dialog = ctrl.edit_module()
+    dialog.title.setText("Arbres")
+    dialog.submitted.emit()
+    assert editor.finish()
+    created = ctrl.modules()[-1]
+    assert (created["title"], created["icon"]) == ("Arbres", "theme_tree.svg")
+    ctrl.save(model.changed_module(ctrl.modules(), "m1", icon="zip.png"))
+    copy = ctrl.edit_module("m1")
+    copy.title.setText("Routes")
+    copy.submitted.emit()
+    assert (ctrl.modules()[-1]["title"], ctrl.modules()[-1]["icon"]) == ("Routes", "zip.png")
 
 
 def test_a_copy_proposes_its_title_and_never_writes_over_one_typed(layout_editor):
@@ -1004,8 +1026,6 @@ def test_a_copy_keeps_the_icon_name_of_its_panel_where_a_pair_shows_one_cell(lay
     ctrl.save(model.changed_module(ctrl.modules(), "m1", icon="map_white.png"))
     dialog = ctrl.edit_module("m1")
     assert dialog.icon.currentData() == "map_black.png" and dialog.description()["icon"] == "map_white.png"
-    dialog.icon.select("layers.png")
-    assert dialog.description()["icon"] == "layers.png"
     dialog.close()
 
 

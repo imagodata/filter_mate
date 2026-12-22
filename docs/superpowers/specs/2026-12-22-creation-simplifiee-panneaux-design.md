@@ -208,6 +208,14 @@ added », « Undo », « Icon », « Other fields… ». Réutiliser une chaîne
    budget) ; un champ dont les valeurs ne sont pas lues devient « Choisir » par la clé. La liste des champs est celle
    de la couche (le formulaire n'en écarte aucun), par alias.
 3. **La page des duos** : nom, nombre sur le bouton, ligne Annuler (C5) ; « Panneau vide… » sans icône.
+   **Fait (PR 3, 22/12).** Le nombre du bouton est lu dans les duos seuls (`ready_duos.panel_count`), sans relire
+   les couches ; la ligne dit le vrai nombre (un duo que ses couches ne font pas en est retiré). Annuler suit la
+   ligne de `offer_undo` : « Panel added » / « N panels added » au-dessus du premier panneau ; il refuse dès qu'un
+   panneau fait n'est plus tel que sauvé, laisse une relation ou une option de FILTERING changée depuis par
+   l'utilisateur, et attend pendant un filtrage ou une session (`Later`). Une option de FILTERING revient avec sa case
+   (`has_…`), ou pas du tout. Ce que la couche avait repris d'un autre panneau (`ChoiceFollower`) lui est rendu.
+   « Panneau vide… » : la grille d'icônes reste un enfant caché du dialogue (la copie garde l'icône de son panneau),
+   un panneau neuf prend l'icône de son sujet (`ModulesController.create(subject_icon=True)`).
 4. **Autour** : double-clic pour renommer, « Icône ▸ » au clic droit, « X (copie) ».
 
 Chaque PR : tests unitaires, banc QGIS LTR et QGIS 4, archive validée, fusion sur le dépôt privé.

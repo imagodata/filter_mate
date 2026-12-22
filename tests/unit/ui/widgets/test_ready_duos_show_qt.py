@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from .test_module_tab_qt import PKG, real_qt  # noqa: F401 - real_qt is a fixture
+from .test_module_tab_qt import PKG, QtWidgets, real_qt  # noqa: F401 - real_qt is a fixture
 
 pytestmark = pytest.mark.unit
 PAIR = [dict(id="m2", place="bottom"), dict(id="m3", place="top"), dict(id="m4", place="bottom"),
@@ -137,7 +137,9 @@ def test_panels_made_above_filtering_open_with_it_and_say_what_could_not_be_set(
     panels.open_pair = lambda module_id, mate, by_user=False: (
         scene.said.append(("pair", module_id, mate)), pairs.append(by_user))
     page = SimpleNamespace(_panels=panels)
-    page._ready_filtering = lambda layers, project: module.ReadyDuos._ready_filtering(page, layers, project)
+    page._ready_filtering = lambda layers, project, kept=None: module.ReadyDuos._ready_filtering(
+        page, layers, project, kept)
+    page.made = lambda *args, **kwargs: module.ReadyDuos.made(page, *args, **kwargs)
     assert module.ReadyDuos.create(page, ["around a"], form=scene.forms.ABOVE) == ["m3", "m5"]
     assert [item["id"] for item in saved[0]] == ["m1", "m3", "m5"]
     assert scene.said == [("open", "module_m3"), ("opened", "module_m3"), ("pair", "m3", "filtering")]
@@ -155,3 +157,186 @@ def test_panels_made_above_filtering_open_with_it_and_say_what_could_not_be_set(
     monkeypatch.setattr(adapter, "panels", lambda modules, duos, words, project, form: (list(modules) + pair, ["m3"]))
     assert module.ReadyDuos.create(page, ["around a"], form=scene.forms.DUO) == ["m3"]
     assert scene.said == [("open", "module_m3"), ("opened", "module_m3")] and statuses == {}
+
+
+# --- « 2 panels added · Undo » (PR 3 of the simplified creation, 22/12/2026) ------------------------------------------
+
+MADE = [dict(id="m3", place="top", duo="filtering", title="Arbres", rows=[dict(id="m3.w1", kind="pick", layer_id="a")]),
+        dict(id="m5", place="bottom", title="Bancs", rows=[dict(id="m5.w1", kind="stat", layer_id="b")])]
+BEFORE = dict(buffer_value=0.0, has_buffer_value=False, geometric_predicates=["Intersect"],
+              has_geometric_predicates=True, layers_to_filter=["x"], has_layers_to_filter=True)
+AFTER = dict(BEFORE, buffer_value=150.0, has_buffer_value=True)
+
+
+@pytest.fixture
+def undoing(scene, monkeypatch):
+    """What an Add made (``Made``) and the panels, the links and FILTERING as they are after it; each call recorded."""
+    module = importlib.import_module(PKG + ".ui.controllers.ready_duos")
+    adapter = importlib.import_module(PKG + ".adapters.modules.ready_duos")
+    calls = SimpleNamespace(saved=[], dropped=[], options=[], carried=[], intact={"filtermate_q_l_id"})
+    current = [dict(id="m1", place="bottom", title="Zones", rows=[])] + [dict(item) for item in MADE]
+    filtering = dict(AFTER)
+    panels = scene.panels
+    panels._project, panels._closed, panels._loading = object(), False, False
+    panels._flush_tabs = lambda: None
+    panels.working = lambda: False
+    panels.modules = lambda: [dict(item) for item in current]
+
+    def save(modules):
+        calls.saved.append([item["id"] for item in modules])
+        current[:] = modules
+        return modules
+    panels.save = save
+    panels._dock.PROJECT_LAYERS = {"a": dict(filtering=filtering)}
+    panels._dock._fm_layout_editor = SimpleNamespace(editing=False)
+    panels._follower = SimpleNamespace(carry=lambda layer, took: calls.carried.append((layer, dict(took))))
+    monkeypatch.setattr(adapter, "still_added", lambda link, made, project=None: made[0] in calls.intact)
+    monkeypatch.setattr(adapter, "drop_links", lambda made, project=None: calls.dropped.extend(made))
+
+    def set_layer_options(dock, layers, project):
+        calls.options.append(layers)
+        for layer in layers:
+            dock.PROJECT_LAYERS[layer["layer"]]["filtering"].update(layer["filtering"])
+    stub = types.ModuleType(PKG + ".adapters.public_api.panel_options")
+    stub.set_layer_options = set_layer_options
+    monkeypatch.setitem(sys.modules, stub.__name__, stub)
+    made = module.Made(uppers=["m3"], new=[dict(item) for item in MADE], links=[("link", "filtermate_q_l_id")],
+                       filtering={"a": (dict(BEFORE), dict(AFTER), dict(buffer_value=50.0))})
+    controller = SimpleNamespace(_panels=panels)
+    controller._put_back = lambda *args: module.ReadyDuos._put_back(controller, *args)
+    return SimpleNamespace(undo=lambda: module.ReadyDuos.undo(controller, made), made=made, calls=calls,
+                           current=current, filtering=filtering, panels=panels, module=module)
+
+
+def test_undo_takes_back_the_panels_the_links_and_filtering(undoing):
+    assert undoing.undo() == ""
+    assert undoing.calls.saved == [["m1"]], "the panels made go, in one save; the one of before stays"
+    assert undoing.calls.dropped == ["filtermate_q_l_id"]
+    assert undoing.filtering == BEFORE, "FILTERING as it was before Add"
+    # What FILTERING had taken under another panel is taken again: Add had made it the layer's own
+    assert undoing.calls.carried == [("a", dict(buffer_value=50.0))]
+
+
+def test_undo_refuses_once_a_panel_changed(undoing):
+    """Review focus of the plan: a panel made then changed (a widget added, renamed, a choice made in it) is the
+    user's; nothing is taken back, and the line says so."""
+    undoing.current[1] = dict(undoing.current[1], title="Mes arbres")
+    said = undoing.undo()
+    assert said == "Nothing to undo: the panels changed since." and not isinstance(said, undoing.module.Later)
+    assert undoing.calls.saved == [] and undoing.calls.dropped == [] and undoing.calls.options == []
+    assert undoing.filtering == AFTER
+    del undoing.current[1]  # a panel deleted since: the same
+    assert undoing.undo() == "Nothing to undo: the panels changed since." and undoing.calls.saved == []
+
+
+def test_undo_leaves_a_filtering_option_the_user_changed_and_a_link_changed(undoing):
+    undoing.filtering.update(buffer_value=300.0)  # the distance set again by the user, its box as Add ticked it
+    undoing.calls.intact.clear()  # the relation written again by the user meanwhile
+    assert undoing.undo() == ""
+    assert undoing.calls.saved == [["m1"]] and undoing.calls.dropped == []
+    assert undoing.filtering["buffer_value"] == 300.0 and undoing.filtering["has_buffer_value"] is True
+    assert undoing.calls.carried == [], "the distance is the user's now: nothing taken from another panel"
+
+
+def test_undo_puts_back_what_add_wrote_and_leaves_the_rest_as_it_is(undoing):
+    """Only the options Add changed are written back, each with its box: a box left as it was keeps its value."""
+    undoing.filtering.update(layers_to_filter=["y"])  # changed by the user, Add never wrote it
+    assert undoing.undo() == ""
+    asked = undoing.calls.options[-1][0]["filtering"]
+    assert set(asked) == {"buffer_value", "has_buffer_value"}
+    assert undoing.filtering["layers_to_filter"] == ["y"]
+
+
+def test_undo_waits_for_a_filter(undoing):
+    undoing.panels.working = lambda: True
+    said = undoing.undo()
+    assert isinstance(said, undoing.module.Later) and said == "Wait for filtering to finish."
+    undoing.panels.working = lambda: False
+    undoing.panels._dock._fm_layout_editor.editing = True
+    assert isinstance(undoing.undo(), undoing.module.Later)
+    assert undoing.calls.saved == [] and undoing.filtering == AFTER
+    undoing.panels._dock._fm_layout_editor.editing = False
+    assert undoing.undo() == "" and undoing.calls.saved == [["m1"]]
+
+
+def test_the_choice_follower_gives_and_takes_back_what_a_layer_carried():
+    follower = importlib.import_module(PKG + ".ui.controllers.choice_follower").ChoiceFollower
+    held = SimpleNamespace(_carried={"a": dict(buffer_value=50.0)})
+    took = follower.carried(held, "a")
+    took["buffer_value"] = 1.0
+    assert held._carried["a"] == dict(buffer_value=50.0) and follower.carried(held, "b") == {}
+    follower.set_otherwise(held, "a", ["buffer_value"])
+    follower.carry(held, "a", dict(buffer_value=50.0))
+    follower.carry(held, "b", {})
+    assert held._carried == {"a": dict(buffer_value=50.0)}
+
+
+def test_add_offers_undo_over_the_first_panel(scene, real_qt):  # noqa: F811
+    module = importlib.import_module(PKG + ".ui.controllers.ready_duos")
+    lines = importlib.import_module(PKG + ".ui.widgets.undo_line")
+    tab = QtWidgets.QWidget()
+    tab.resize(320, 300)
+    tab.show()
+    asked, closed = [], []
+    made = module.Made(uppers=["m3"], new=[dict(id="m3"), dict(id="m2")])
+    controller = SimpleNamespace(
+        _offers=[SimpleNamespace(made=lambda confirmed: ("duo",), links=())], close=lambda: closed.append(True),
+        page=SimpleNamespace(form=lambda: "duo", say=lambda text: asked.append(("said", text))),
+        _panels=SimpleNamespace(tab=lambda module_id: tab if module_id == "m3" else None),
+        made=lambda duos, found, form: made, undo=lambda what: asked.append(what) or "")
+    try:
+        module.ReadyDuos._add(controller, 0, False)
+        line = lines.shown_line(tab)
+        assert closed == [True] and line is not None and line.text() == "2 panels added"
+        line.button.click()
+        assert asked == [made]
+        made.new[:] = made.new[:1]  # a duo of the offer that its layers could not make: the true number
+        module.ReadyDuos._add(controller, 0, False)
+        assert lines.shown_line(tab).text() == "Panel added"
+    finally:
+        tab.close()
+        tab.deleteLater()
+
+
+def test_undo_takes_back_panels_only_looked_at_differently(undoing):
+    """Review of 22/12/2026: a group folded, a list sorted in a panel made, or « Filter directly » of the dock turned,
+    changes nothing the panel holds: Undo still takes it back. A choice made in it is a change (the test above)."""
+    rows = [dict(undoing.current[1]["rows"][0], collapsed=True, sort="name", descending=True)]
+    undoing.current[1] = dict(undoing.current[1], rows=rows, auto=True)
+    assert undoing.undo() == "" and undoing.calls.saved == [["m1"]]
+
+
+def test_undo_writes_back_only_what_add_set(undoing):
+    """Only the options an offer sets (its layers to filter, its relation, its distance, with their boxes): another
+    option the dock put in order meanwhile stays as it is, its box with it."""
+    undoing.made.filtering["a"] = (dict(BEFORE, buffer_type="Flat"), dict(AFTER, buffer_type="Round"), {})
+    undoing.filtering.update(buffer_type="Round")
+    assert undoing.undo() == ""
+    assert set(undoing.calls.options[-1][0]["filtering"]) == {"buffer_value", "has_buffer_value"}
+    assert undoing.filtering["buffer_type"] == "Round"
+
+
+def test_an_option_add_brought_is_taken_out_before_the_others_are_shown(undoing):
+    """An option the layer did not have before Add goes again, out of its saved variables too, and before what is put
+    back is shown (``set_layer_options`` shows the layer: what it shows is what is left)."""
+    order, layer = [], object()
+    before = {key: value for key, value in BEFORE.items() if key not in ("buffer_value", "has_buffer_value")}
+    undoing.made.filtering["a"] = (before, dict(AFTER, geometric_predicates=["Within"]), {})
+    undoing.filtering.update(geometric_predicates=["Within"])
+    undoing.panels._project = SimpleNamespace(mapLayer=lambda layer_id: layer)
+    undoing.panels._dock.resettingLayerVariable = SimpleNamespace(
+        emit=lambda qgis_layer, keys: order.append(("reset", qgis_layer, sorted(keys))))
+    shown = sys.modules[PKG + ".adapters.public_api.panel_options"].set_layer_options
+    sys.modules[PKG + ".adapters.public_api.panel_options"].set_layer_options = (
+        lambda dock, layers, project: (order.append(("set", sorted(layers[0]["filtering"]))),
+                                       shown(dock, layers, project)))
+    assert undoing.undo() == ""
+    assert order == [("reset", layer, [("filtering", "buffer_value"), ("filtering", "has_buffer_value")]),
+                     ("set", ["geometric_predicates", "has_geometric_predicates"])]
+    assert "buffer_value" not in undoing.filtering and undoing.filtering["geometric_predicates"] == ["Intersect"]
+
+
+def test_undo_waits_while_the_project_loads(undoing):
+    undoing.panels._loading = True
+    said = undoing.undo()
+    assert isinstance(said, undoing.module.Later) and undoing.calls.saved == []

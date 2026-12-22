@@ -239,3 +239,15 @@ def test_filtering_stands_for_the_lower_panel_of_a_duo_around_and_for_no_other()
     assert ready.native_filter(named)["targets"] == ["m"]  # a duo that names its layers still says them
     assert all(ready.native_filter(duo) is None for duo in (*family.duos, *near.duos))
     assert ready.ABOVE in ready.FORMS
+
+
+def test_the_count_of_panels_follows_the_form():
+    """The button of the page says how many panels Add makes (C5 of the audit of 21/12/2026), read in the duos alone:
+    two for a duo, the same two apart, one for a single panel, one above FILTERING for a duo it can stand for."""
+    family, near, guessed = ready.offers(EVERY, LINKS, keys=KEYS, current="l")
+    assert [ready.panel_count(family.duos, form) for form in (ready.DUO, ready.APART, ready.SINGLE, ready.ABOVE)] == [
+        6, 6, 3, 6]  # a key followed: FILTERING cannot stand for it, each is a duo
+    around = ready.Duo(("B",), ({"kind": "pick", "layer": "b"},),
+                       ({"kind": "spatial", "layer": "b", "targets": [], "settings": {}},))
+    assert ready.panel_count((around, *near.duos), ready.ABOVE) == 3
+    assert ready.panel_count((around,), "whatever") == 2 and ready.panel_count((), ready.DUO) == 0
