@@ -35,18 +35,11 @@ def _tr(text):
     return QCoreApplication.translate("Modules", text)
 
 
-def menu_label(command, place):
-    if command == "configure":
-        return _tr("Configure")
-    if command == "duplicate":
-        return _tr("Duplicate panel")
-    if command == "rename":
-        return _tr("Rename…")
-    if command == "delete":
-        return _tr("Delete this panel")
-    if command == "split":
-        return _tr("Split into panels…")
-    return _tr("Move to the top") if place == "bottom" else _tr("Move to the bottom")
+def menu_label(command, place=None):
+    """The text of a command of the menu of a panel. « Move to the top / bottom » is « Role ▸ » since lot 3 of the
+    proposal of 21/12/2026 (ui/controllers/role_menu.py); ``place`` is kept for the callers of before."""
+    return {"configure": _tr("Configure"), "duplicate": _tr("Duplicate panel"), "rename": _tr("Rename…"),
+            "delete": _tr("Delete this panel"), "split": _tr("Split into panels…")}[command]
 
 
 class _Refused(Exception):
@@ -1641,17 +1634,37 @@ class ModulesController(QObject):
                                 moved=True)  # as the session left them
         self.save(model.changed_module(self.modules(), module_id, place=place))
 
+    @staticmethod
+    def _with_mate(modules, module_id, mate_id):
+        """The panels once ``module_id`` and ``mate_id`` open together (``model.with_duo``). A partner of the same stack
+        goes to the other one first, in the same step: « Move to the top / bottom » is gone from the menu since lot 3
+        of the proposal of 21/12/2026, and the row of tabs, where the halves open together, moves no panel."""
+        if ModulesController._moves(modules, module_id, mate_id):
+            place = next(module["place"] for module in modules if module["id"] == module_id)
+            modules = model.changed_module(modules, mate_id, place="bottom" if place == "top" else "top")
+        return model.with_duo(modules, module_id, mate_id)
+
+    @staticmethod
+    def _moves(modules, module_id, mate_id):
+        """Whether ``mate_id`` is a panel of the stack of ``module_id``, which goes to the other one to open with it."""
+        places = {module["id"]: module["place"] for module in modules}
+        return bool(mate_id and mate_id != duos.FILTERING and module_id in places
+                    and places.get(mate_id) == places[module_id])
+
     def set_mate(self, module_id, mate_id=""):
-        """``module_id`` and ``mate_id``, a panel of the other stack or FILTERING, open together from now on, and now;
-        with no ``mate_id``, ``module_id`` opens alone again."""
+        """``module_id`` and ``mate_id``, another panel or FILTERING, open together from now on, and now; with no
+        ``mate_id``, ``module_id`` opens alone again. A panel of the same stack goes to the other one (``_with_mate``)."""
         modules = self.modules()
-        self._zone_kept(modules, model.with_duo(modules, module_id, mate_id))
+        moved = self._moves(modules, module_id, mate_id)
+        if moved and self.working():  # a panel that changes its stack, as the chain and « Above FILTERING »
+            raise model.ModuleError(_tr("Wait for filtering to finish."))
+        self._zone_kept(modules, self._with_mate(modules, module_id, mate_id), moved=moved)
         editor = getattr(self._dock, "_fm_layout_editor", None)
-        if editor is not None and model.with_duo(modules, module_id, mate_id) != modules:  # refused before it ends
+        if editor is not None and self._with_mate(modules, module_id, mate_id) != modules:  # refused before it ends
             editor.links_change(module_id, mate_id, model.mate(modules, module_id))
             modules = self.modules()
-            self._zone_kept(modules, model.with_duo(modules, module_id, mate_id))  # as the session left them
-        self.save(model.with_duo(self.modules(), module_id, mate_id))
+            self._zone_kept(modules, self._with_mate(modules, module_id, mate_id), moved=moved)  # as left
+        self.save(self._with_mate(self.modules(), module_id, mate_id))
         if mate_id:
             self.open_pair(module_id, mate_id, by_user=True)  # a menu of the tab
 
@@ -1762,23 +1775,26 @@ class ModulesController(QObject):
             raise model.ModuleError(text.format(panel=left[0], mate=left[1]))
 
     def fill_mates(self, menu, module_id):
-        """The panels of the other stack ``module_id`` can open with, in ``menu`` (« Opens with »), the one it has
-        checked; a panel taken by another duo says so, and is taken from it when chosen."""
+        """The panels ``module_id`` can open with, in ``menu`` (« Opens with »), the one it has checked; a panel taken by
+        another duo says so, and is taken from it when chosen. Those of the other stack first, then those of its own,
+        which go to the other stack when chosen (``_with_mate``): « Move to the top / bottom » is gone (lot 3)."""
         modules = self.modules()
         module = next((item for item in modules if item["id"] == module_id), None)
         if module is None:
             return
         mates, titles = duos.both_ways(model.duos(modules)), {item["id"]: item["title"] for item in modules}
-        possible, explores = store.writable() and self._feedback is None, module_id in roles.explorers(modules)
+        # Not while a panel works or asks: a panel of the same stack would change its stack under it (review of lot 3)
+        possible, explores = store.writable() and not self.working(), module_id in roles.explorers(modules)
 
-        def entry(name, text, run, checked=None):
+        def entry(name, text, run, checked=None, enabled=None):
             action = menu.addAction(text)
             action.setObjectName("action_panel_mate_" + name)
-            action.setEnabled(possible)
+            action.setEnabled(possible if enabled is None else enabled)
             if checked is not None:
                 action.setCheckable(True)
                 action.setChecked(checked)
-            action.triggered.connect(lambda _checked=False: self._ask_mate(module_id, run))
+            if action.isEnabled():  # Qt 5 says « triggered » of a greyed entry asked by code: it does nothing then
+                action.triggered.connect(lambda _checked=False: self._ask_mate(module_id, run))
 
         alone = module_id not in mates and not explores
         # Checked for a panel that filters by itself, which opens alone: a click on it takes nothing away, and the
@@ -1786,21 +1802,31 @@ class ModulesController(QObject):
         kept = alone and module_id in model.explorers(modules)
         entry("none", _tr("No other panel"), (lambda: None) if kept else (lambda: self.set_mate(module_id)),
               checked=alone)
-        # Not for a panel that filters by itself: FILTERING does not open under it (core/modules/roles.py)
-        if module["place"] == "top" and REGISTRY.get(duos.FILTERING) is not None and not roles.filters(module):
-            entry(duos.FILTERING, REGISTRY.get(duos.FILTERING).title,
-                  lambda: self.set_mate(module_id, duos.FILTERING), checked=explores)
-        for other in modules:
-            if other["place"] == module["place"]:
-                continue
+        # FILTERING is not a partner here: « Placement ▸ Above FILTERING » puts a panel above it (lot 3, decision 2 of
+        # 21/12/2026). The panels of its own stack come after, and say they change their stack; only those of the dock:
+        # out of it (the panels window, a panel of QGIS), a panel that changes its stack comes back to it first.
+        others = [other for other in modules if other["place"] != module["place"]]
+        if not self.out_of_dock(module_id):
+            others += [other for other in modules if other["place"] == module["place"] and other["id"] != module_id
+                       and not self.out_of_dock(other["id"])]
+        moves = _tr("{title} (comes below)") if module["place"] == "top" else _tr("{title} (comes above)")
+        for other in others:
             taken = mates.get(other["id"], module_id)
-            text = other["title"] if taken == module_id else _tr("{title} (now with “{mate}”)").format(
-                title=other["title"], mate=titles[taken])
+            text = moves.format(title=other["title"]) if other["place"] == module["place"] else other["title"]
+            if taken != module_id:  # taken from its duo when chosen: said, as it changes its stack (review of lot 3)
+                text = _tr("{title} (now with “{mate}”)").format(title=text, mate=titles[taken])
             entry(other["id"], text.replace("&", "&&"), lambda name=other["id"]: self.set_mate(module_id, name),
                   checked=mates.get(module_id) == other["id"])
         menu.addSeparator()
+        # A new panel moves none: it waits only for a pass, as the button that makes one (``_feedback``)
         entry("new", _tr("New panel below…") if module["place"] == "top" else _tr("New panel above…"),
-              lambda: self.edit_module(mate=module_id))
+              lambda: self.edit_module(mate=module_id), enabled=store.writable() and self._feedback is None)
+
+    def out_of_dock(self, module_id):
+        """The panel ``module_id`` is in the panels window or in a panel of QGIS (``DockSections.detached``): a gesture
+        that changes its stack would bring it back to the dock first, so none is offered for it (review of lot 3)."""
+        detached = getattr(getattr(self._dock, "_fm_sections", None), "detached", ())
+        return model.section_key(module_id) in detached
 
     def _ask_mate(self, module_id, run):
         """What an entry of « Opens with » does, its refusal said where the panel says its errors."""
@@ -1812,25 +1838,21 @@ class ModulesController(QObject):
         except (model.ModuleError, WidgetError) as exc:
             tab.set_status(str(exc), error=True)
 
-    def fill_above_filtering(self, menu, module_id):
-        """« Open with FILTERING », first in the menu of a panel of widgets: one entry for what « Opens with » does
-        in three gestures, and for a panel of the lower stack, which is moved above first (asked by the user on
-        20/12/2026: « filtering doit venir souvent avec des pannels optimisé spé widgets (mode exploring en haut),
-        donc faciliter duo avec filtering en bas »). None for the panel that opens with FILTERING already, and for one
-        that filters by itself, which opens alone whatever is written (core/modules/roles.py)."""
-        modules = self.modules()
-        module = next((item for item in modules if item["id"] == module_id), None)
-        section = REGISTRY.get(duos.FILTERING)
-        if (module is None or not self._has_filtering() or module_id in model.explorers(modules)
-                or roles.filters(module)):
-            return None
-        text = _tr("Open with {}") if module["place"] == "top" else _tr("Place above {}")
-        action = menu.addAction(text.format(section.title))
-        action.setObjectName("action_panel_above_filtering")
-        action.setEnabled(store.writable() and not self.working())
-        action.triggered.connect(
-            lambda _checked=False: self._ask_mate(module_id, lambda: self.above_filtering(module_id)))
-        return action
+    def fill_roles(self, menu, module_id):
+        """« Role ▸ Explore · Filter · Read », first in the menu of a panel of widgets (ui/controllers/role_menu.py).
+        It took the place of « Open with FILTERING », asked on 20/12/2026 (« filtering doit venir souvent avec des
+        pannels optimisé spé widgets (mode exploring en haut), donc faciliter duo avec filtering en bas »): « Explore »
+        puts a panel that only reads above FILTERING, and a panel that explores already stays where it is; where it
+        opens is « Placement ▸ » (``fill_placement``), whose « Above FILTERING » does what « Open with FILTERING » did.
+        « Move to the top / bottom » is gone (decision 2 of 21/12/2026). The submenu, or None."""
+        from .role_menu import fill
+        return fill(self, menu, module_id)
+
+    def fill_placement(self, menu, module_id):
+        """« Placement ▸ Alone · Above FILTERING · Duo · Dashboard », after « Role ▸ » in the menu of a panel of widgets
+        (ui/controllers/placement_menu.py, lot 3 of the proposal of 21/12/2026). The submenu, or None."""
+        from .placement_menu import fill
+        return fill(self, menu, module_id)
 
     def above_filtering(self, module_id):
         """``module_id`` stands above FILTERING from now on, and now: in the upper stack, where it is moved when it was
@@ -2836,13 +2858,6 @@ class ModulesController(QObject):
             return
         if command == "duplicate":
             self.edit_module(module_id)
-            return
-        if command == "move":
-            section = REGISTRY.get(model.section_key(module_id))
-            try:
-                self.move(module_id, "bottom" if section.stack == "top" else "top")
-            except model.ModuleError as exc:
-                tab.set_status(str(exc), error=True)
             return
         if command not in ("rename", "delete", "split"):
             return

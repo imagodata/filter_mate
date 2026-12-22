@@ -10,7 +10,7 @@ from .test_module_tab_qt import (  # noqa: F401 - host, layout_editor and real_q
     PKG, QtWidgets, host, layout_editor, model, real_qt,
 )
 from .test_module_tab_qt import _APP
-from .test_panel_duos_qt import led, offered, three  # noqa: F401 - led and three are fixtures
+from .test_panel_duos_qt import led, offered, role_menu, three  # noqa: F401 - led and three are fixtures
 
 pytestmark = pytest.mark.unit
 roles = importlib.import_module(PKG + ".core.modules.roles")
@@ -212,9 +212,17 @@ def test_filtering_is_not_offered_to_a_panel_that_filters_by_itself(three, own):
     assert list(found) == ["none", "m1", "m2", "new"] and found["none"].isChecked()
     found["none"].trigger()  # checked already: a click on it does not take away the link the project keeps
     assert model.explorers(state.data) == ["m3"]
-    assert ctrl.fill_above_filtering(QtWidgets.QMenu(), "m3") is None
-    assert ctrl.fill_above_filtering(QtWidgets.QMenu(), "m1") is None, "nor to one of below, to place above it"
-    assert ctrl.fill_above_filtering(QtWidgets.QMenu(), "m2") is not None
+    # « Role ▸ » (lot 3): « Filter » checked, « Explore » greyed with what to do, above or below
+    for module_id in ("m3", "m1"):
+        menu, sub, entries = role_menu(ctrl, module_id)
+        assert entries["filter"].isChecked() and entries["filter"].isEnabled()
+        assert not entries["explore"].isEnabled()
+        assert entries["explore"].text() == "Explore: untick the layers of its spatial filter"
+        assert entries["read"].text() == "Read: it filters other layers"
+    menu, sub, entries = role_menu(ctrl, "m2")
+    assert entries["explore"].isEnabled() and entries["explore"].isChecked()
     own("m3", False), own("m1", False)
     menu, found = offered(ctrl, "m3")
-    assert list(found) == ["none", "filtering", "m1", "m2", "new"] and found["filtering"].isChecked()
+    assert list(found) == ["none", "m1", "m2", "new"] and not found["none"].isChecked()
+    menu, sub, entries = role_menu(ctrl, "m3")
+    assert entries["explore"].isChecked() and entries["explore"].isEnabled()

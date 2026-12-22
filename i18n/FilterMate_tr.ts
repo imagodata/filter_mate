@@ -17225,6 +17225,86 @@ PostgreSQL tablosunun tanımlı bir PRIMARY KEY içerdiğinden emin olun.</trans
         <translation>Birlikte açılır</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/role_menu.py" line="61"/>
+        <source>Role</source>
+        <translation>Rol</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="31"/>
+        <source>Explore</source>
+        <translation>Keşfet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="31"/>
+        <source>Filter</source>
+        <translation>Filtrele</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="31"/>
+        <source>Read</source>
+        <translation>Oku</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="37"/>
+        <source>Explore: untick the layers of its spatial filter</source>
+        <translation>Keşfet: mekânsal filtresinin katmanlarındaki işaretleri kaldırın</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="38"/>
+        <source>Explore: FILTERING does not open under a panel in this dock</source>
+        <translation>Keşfet: bu yuvada FILTERING bir panelin altında açılmaz</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="39"/>
+        <source>Filter: add a spatial filter and tick its layers</source>
+        <translation>Filtrele: bir mekânsal filtre ekleyin ve katmanlarını işaretleyin</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="40"/>
+        <source>Filter: tick the layers of its spatial filter</source>
+        <translation>Filtrele: mekânsal filtresinin katmanlarını işaretleyin</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="41"/>
+        <source>Read: it filters other layers</source>
+        <translation>Oku: başka katmanları filtreler</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="42"/>
+        <source>Read: one of its widgets chooses features</source>
+        <translation>Oku: bileşenlerinden biri nesneleri seçer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="71"/>
+        <source>Placement</source>
+        <translation>Yerleşim</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="36"/>
+        <source>Alone</source>
+        <translation>Tek başına</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="36"/>
+        <source>Above FILTERING</source>
+        <translation>FILTERING'in üstünde</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="36"/>
+        <source>Duo</source>
+        <translation>Duo</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1812"/>
+        <source>{title} (comes below)</source>
+        <translation>{title} (alta geçer)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1812"/>
+        <source>{title} (comes above)</source>
+        <translation>{title} (üste geçer)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1490"/>
         <source>Open with {}</source>
         <translation>{} ile aç</translation>

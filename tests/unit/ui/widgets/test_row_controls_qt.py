@@ -58,9 +58,9 @@ def english():
 
 def test_the_core_ui_and_tool_schema_agree_on_the_dashboard_kinds():
     schema = next(tool.input_schema for tool in catalog.chat_tools() if tool.name == "create_widget")
-    # The agent makes a spatial list as "cross" (the spatial filter is set by the agent in PR 7); a row of kind cross
-    # is read as a spatial filter before it reaches a control: the controls draw every kind but that reader.
-    assert tuple(schema["properties"]["kind"]["enum"]) == tuple(name for name in kinds.names() if name != kinds.SPATIAL)
+    # The agent asks a spatial filter under its own name since lot 4 (#116): "cross" is still read, not offered. A row
+    # of kind cross is read as a spatial filter before it reaches a control: the controls draw every kind but that one.
+    assert tuple(schema["properties"]["kind"]["enum"]) == tuple(name for name in kinds.names() if name != "cross")
     assert model.KINDS == kinds.names(dashboard=True)
     assert controls.kinds() == tuple(name for name in kinds.names() if name != "cross")
     assert kinds.get("cross").role == kinds.CROSS and kinds.get(kinds.SPATIAL).role == kinds.SPATIAL

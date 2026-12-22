@@ -739,12 +739,13 @@ def test_a_panel_that_went_away_does_not_stop_the_others_from_being_turned_off()
     assert not holder._panels[2].visible and not holder._panels[2].action.enabled
 
 
-def test_the_menu_of_a_custom_panel_moves_it_and_leaves_its_properties_to_the_session():
+def test_the_menu_of_a_custom_panel_leaves_its_properties_to_the_session():
+    """« Move to the top / bottom » is « Role ▸ » since lot 3 of the proposal of 21/12/2026, added by ``build_menu``
+    (tests/unit/ui/widgets/test_panel_workflow_qt.py): no entry of ``menu_entries`` moves a panel any more."""
     panels.REGISTRY.add(panels.Section("module_m1", "Zones", "filter_multi.png", "bottom", custom=True))
     try:
         commands = [command for command, _name in panels.menu_entries("module_m1", ())]
-        assert commands[-1] == "move"
-        assert not {"configure", "duplicate", "rename", "delete"} & set(commands)
+        assert not {"configure", "duplicate", "rename", "delete", "move"} & set(commands)
         assert "move" not in [command for command, _name in panels.menu_entries("filtering", ())]
     finally:
         panels.REGISTRY.remove("module_m1")
@@ -763,10 +764,9 @@ def two_custom_panels():
 
 def test_a_custom_panel_of_the_dock_or_of_a_panel_can_open_in_the_panels_window(two_custom_panels):
     assert panels.menu_entries("module_m1", ()) == [
-        ("detach", "module_m1"), ("window", "module_m1"), ("detach_all", ""), ("window_all", ""), ("move", "module_m1")]
+        ("detach", "module_m1"), ("window", "module_m1"), ("detach_all", ""), ("window_all", "")]
     assert panels.menu_entries("module_m1", (("module_m1",),)) == [
-        ("window", "module_m1"), ("attach", "module_m1"), ("detach_all", ""), ("window_all", ""), ("attach_all", ""),
-        ("move", "module_m1")]
+        ("window", "module_m1"), ("attach", "module_m1"), ("detach_all", ""), ("window_all", ""), ("attach_all", "")]
     for key in ("filtering", "agent", "exploring"):  # a section of FilterMate stays out of it
         commands = [command for command, _name in panels.menu_entries(key, (), windowed=("module_m1",))]
         assert "window" not in commands and "window_all" not in commands

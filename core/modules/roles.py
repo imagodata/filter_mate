@@ -100,3 +100,106 @@ def margin(upper: Dict[str, Any], lower: Dict[str, Any]) -> str:
         The id of the panel that holds the margin.
     """
     return lower["id"] if picks(lower) and not picks(upper) else upper["id"]
+
+
+# --- « Role ▸ » in the menu of a panel (lot 3 of the proposal of 21/12/2026) ---------------------------------------------
+#
+# Chosen, a role writes ``place`` and ``duo`` as the gestures it replaces did (« Open with FILTERING », « Opens with ▸
+# No other panel »), or nothing. FILTER is never written: it comes from the layers ticked in a spatial filter, so its
+# entry is checked or greyed with what to do in the panel.
+
+ABOVE, ALONE, STAY = "above", "alone", ""  # what choosing a role does: above FILTERING, alone, nothing
+# Why a role cannot be chosen, said in its greyed entry
+UNTICK, NO_ROW = "untick", "no_row"  # EXPLORE
+NO_SPATIAL, NO_TARGETS = "no_spatial", "no_targets"  # FILTER
+FILTERS, CHOOSES = "filters", "chooses"  # READ
+
+
+def _explore(modules: Sequence[Dict[str, Any]], module: Dict[str, Any], current: str, filtering: bool):
+    if current == FILTER:
+        return STAY, UNTICK  # FILTER wins over what it chooses (``role``): its layers ticked, it opens alone
+    if current == EXPLORE:
+        return STAY, ""  # it explores: where it opens is « Placement ▸ » (the checked entry does nothing)
+    return (STAY, NO_ROW) if not filtering else (ABOVE, "")
+
+
+def _filter(module: Dict[str, Any], current: str):
+    if current == FILTER:
+        return STAY, ""
+    return STAY, NO_TARGETS if any(_spatial(row) for row in _rows(module)) else NO_SPATIAL
+
+
+def _read(module: Dict[str, Any], current: str):
+    if current == READ:
+        return STAY, ""
+    if current == FILTER:
+        return STAY, FILTERS
+    # A widget that chooses keeps it an explorer; else only the link above FILTERING did, which choosing READ undoes
+    return (STAY, CHOOSES) if chooses(module) else (ALONE, "")
+
+
+def offers(modules: Sequence[Dict[str, Any]], module_id: str, filtering: bool = True) -> List[tuple]:
+    """What « Role ▸ » offers for the panel ``module_id``: ``[(role, what choosing it does, why it cannot be
+    chosen)]`` for the three roles, in their order. The role of the panel (``role``) is the one checked.
+
+    - EXPLORE makes a panel that only reads explore: it goes above FILTERING, in the place of EXPLORING (``ABOVE``),
+      moved to the upper stack when it was in the lower one, out of the duo it was in. Checked, for a panel that
+      explores, it does nothing: where such a panel opens is « Placement ▸ » (review of lot 3: a checked entry that
+      moved a panel, or did nothing in a duo without a word). Greyed for a panel that filters by itself (``UNTICK``),
+      and, where FILTERING cannot stand under a panel (``filtering`` False: FILTERING turned off, or a dock without
+      its row of tabs), for one that only reads (``NO_ROW``).
+    - FILTER is checked for a panel that filters by itself, greyed otherwise: tick the layers of its spatial filter
+      (``NO_TARGETS``), or add one (``NO_SPATIAL``).
+    - READ takes the panel away from FILTERING (``ALONE``) when that link alone made it explore. Greyed when it
+      filters (``FILTERS``) or one of its widgets chooses (``CHOOSES``).
+
+    Args:
+        modules: The panels of the project.
+        module_id: The panel whose menu is shown.
+        filtering: Whether FILTERING can open under a panel in this dock.
+
+    Returns:
+        Three ``(role, does, why)``: ``does`` one of ``ABOVE``, ``ALONE``, ``STAY``; ``why`` "" when it can be chosen.
+    """
+    module = next(item for item in modules if item["id"] == module_id)
+    current = role(module)
+    return [(EXPLORE, *_explore(modules, module, current, filtering)), (FILTER, *_filter(module, current)),
+            (READ, *_read(module, current))]
+
+
+# --- « Placement ▸ »: where a panel opens (lot 3 of the proposal of 21/12/2026, § 2) ------------------------------------
+#
+# The same four forms as the drawn thumbnails of the page « + »: alone on the whole height, above FILTERING, in a duo,
+# in the panels window. Chosen, a placement writes what « Opens with ▸ », the removed « Open with FILTERING » or « Open
+# in the panels window » write; the duo of a panel alone is made by the dialog of its other half.
+
+DUO, WINDOW = "duo", "window"
+PLACEMENTS = (ALONE, ABOVE, DUO, WINDOW)
+IN_WINDOW = "in_window"  # why a placement of the dock cannot be chosen: the panel is in the panels window
+
+
+def placement(modules: Sequence[Dict[str, Any]], module_id: str, windowed: bool = False) -> str:
+    """Where the panel ``module_id`` opens: ``WINDOW`` in the panels window (``windowed``), ``ABOVE`` with FILTERING
+    under it (``explorers``: not a panel that filters by itself, whose link sleeps), ``DUO`` with another panel,
+    ``ALONE`` otherwise."""
+    if windowed:
+        return WINDOW
+    if module_id in explorers(modules):
+        return ABOVE
+    return DUO if model.mate(modules, module_id) else ALONE
+
+
+def placements(modules: Sequence[Dict[str, Any]], module_id: str, filtering: bool = True,
+               windowed: bool = False) -> List[tuple]:
+    """What « Placement ▸ » offers for the panel ``module_id``: ``[(placement, why it cannot be chosen)]`` in the
+    order of ``PLACEMENTS``; ``why`` "" when it can.
+
+    ``ABOVE`` is refused as the « Explore » of ``offers`` is: to a panel that filters by itself (``UNTICK``), and
+    where FILTERING cannot stand under a panel (``NO_ROW``). In the panels window, the placements of the dock wait for
+    the panel to come back to it (``IN_WINDOW``).
+    """
+    module = next(item for item in modules if item["id"] == module_id)
+    if windowed:
+        return [(ALONE, IN_WINDOW), (ABOVE, IN_WINDOW), (DUO, IN_WINDOW), (WINDOW, "")]
+    above = UNTICK if filters(module) else "" if filtering else NO_ROW
+    return [(ALONE, ""), (ABOVE, above), (DUO, ""), (WINDOW, "")]

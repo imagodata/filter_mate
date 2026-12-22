@@ -111,7 +111,10 @@ def test_the_bar_of_a_custom_panel_holds_its_commands(layout_editor):
     assert set(found) == {
         "action_panel_mate_none", "action_panel_mate_new",  # « Opens with »
         "action_layout_panel_add_widget", "action_layout_panel_rename", "action_layout_panel_duplicate",
-        "action_layout_panel_move", "action_layout_panel_layout_rows", "action_layout_panel_layout_groups",
+        "action_panel_roles", "action_panel_role_explore", "action_panel_role_filter",  # « Role ▸ » (lot 3)
+        "action_panel_role_read", "action_layout_panel_layout_rows", "action_layout_panel_layout_groups",
+        "action_panel_placement", "action_panel_place_alone", "action_panel_place_above",  # « Placement ▸ »
+        "action_panel_place_duo", "action_panel_place_window",
         "action_layout_panel_zoom", "action_layout_panel_delete", "action_layout_every_panel"}
     assert found["action_layout_panel_layout_groups"].isChecked()
     found["action_layout_panel_layout_rows"].trigger()
@@ -854,10 +857,11 @@ def test_the_chip_of_a_custom_panel_places_it_and_leads_to_its_session(layout_ed
     editor, ctrl, state, project, dock, entries = layout_editor
     # Deleted from its chip too, not only from its bar; « Opens with » says the panel it makes a duo with, and
     # « Filter directly » whether a choice filters at once.
-    placed = ["action_section_move", "action_section_delete", "action_section_mates", "action_panel_direct"]
-    # First, the one entry that puts it above FILTERING (20/12/2026); not while its own session is open
-    above = ["action_panel_above_filtering"]
-    assert _chip_menu(dock, "module_m1") == ["action_section_edit_layout"] + placed  # no row of tabs: no duo to offer
+    placed = ["action_section_delete", "action_section_mates", "action_panel_direct"]
+    # First, its role: « Role ▸ » took the place of the one entry that put it above FILTERING (20/12/2026) and of
+    # « Move to the top / bottom » (lot 3 of the proposal of 21/12/2026); not while its own session is open
+    above = ["action_panel_roles", "action_panel_placement"]  # and where it opens, drawn
+    assert _chip_menu(dock, "module_m1") == above + ["action_section_edit_layout"] + placed  # no row of tabs too
     ctrl._view = View()
     assert _chip_menu(dock, "module_m1") == above + ["action_section_edit_layout"] + placed
     assert editor.begin_panel("module_m1")
@@ -870,19 +874,22 @@ def test_the_chip_of_a_custom_panel_places_it_and_leads_to_its_session(layout_ed
 def test_the_chip_keeps_the_commands_of_its_panel_where_no_bar_can_offer_them(layout_editor, monkeypatch):
     import json
     editor, ctrl, state, project, dock, entries = layout_editor
-    properties = ["action_section_move", "action_section_rename", "action_section_duplicate", "action_section_delete",
+    properties = ["action_section_rename", "action_section_duplicate", "action_section_delete",
                   "action_section_mates", "action_panel_direct"]
     ctrl._view = View()  # the dock has its row of tabs: a panel can stand above FILTERING
     assert editor.begin()  # every panel: the bar has no menu of a panel
     assert editor.panel_menu() is None
-    assert _chip_menu(dock, "module_m1") == ["action_section_edit_done", "action_section_edit_discard"] + properties
+    # Its role and where it opens stay on the chip too, as its commands (review of lot 3)
+    assert _chip_menu(dock, "module_m1") == ["action_panel_roles", "action_panel_placement",
+                                             "action_section_edit_done", "action_section_edit_discard"] + properties
     editor.finish()
     entries[("FilterMate", "ui_layout")] = json.dumps({"version": 99})  # a layout this version cannot write
     feedback = importlib.import_module(PKG + ".infrastructure.feedback")
     monkeypatch.setattr(feedback, "show_warning", lambda *args, **more: None)
     assert not editor.begin_panel("module_m1")
     # No copy there: it would be edited in a session that cannot be had.
-    assert _chip_menu(dock, "module_m1") == ["action_panel_above_filtering", "action_section_edit_layout"] + [
+    assert _chip_menu(dock, "module_m1") == ["action_panel_roles", "action_panel_placement",
+                                             "action_section_edit_layout"] + [
         name for name in properties if name != "action_section_duplicate"]
 
 

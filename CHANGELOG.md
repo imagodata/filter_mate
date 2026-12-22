@@ -17,6 +17,28 @@ All notable changes to FilterMate will be documented in this file.
   file, so that 5.1.5 still reads it. « Columns » is as before. Nothing is moved nor sized on the page yet: that
   comes with « Edit ». The line that offers to undo a merge of twin panels shows over the page: over the zones it
   was never seen.
+- A panel has a role and a placement, chosen in its menu. « Role ▸ Explore · Filter · Read » and « Placement ▸ Alone
+  · Above FILTERING · Duo · Dashboard » are the first two entries of the menu of a custom panel, on its tab, on its
+  chip during « Edit every panel » and in the bar of its session. The one the panel has is checked.
+  - « Role ▸ » is checked on what the widgets of the panel make it: it explores when one of them chooses features, it
+    filters when its spatial filter has layers ticked, it reads otherwise. « Explore » puts a panel that only reads
+    above FILTERING, in the place of EXPLORING, from either stack; a panel that explores already stays where it is.
+    « Read » takes it away from FILTERING when that link alone made it explore. « Filter » is never written: it comes
+    from the layers ticked in its spatial filter. A role that cannot be chosen is greyed and its entry says why
+    (« Filter: add a spatial filter and tick its layers »).
+  - « Placement ▸ » shows where the panel opens, each entry with a small drawing of the dock: the panel on its whole
+    height, the panel with FILTERING under it, the two halves of a duo, the panels window and its tiles. « Alone »
+    takes it out of its duo, or away from FILTERING; « Above FILTERING » puts it there in one step, from either
+    stack; « Duo » opens the dialog of the panel that opens with it; « Dashboard » sends it to the panels window. In
+    the window, the placements of the dock are greyed and say to bring it back first. The forms of the page « + » carry
+    the same drawings, in the colours of the dock, light or dark. Named « Placement » because « Layout ▸ » already
+    names how the widgets of a panel are shown.
+  - « Move to the top / bottom » and « Open with FILTERING » are gone. « Opens with ▸ » keeps the choice of the other
+    panel: FILTERING is no more one of them, and the panels of the same stack are offered too, after those of the
+    other one, saying « (comes below) » or « (comes above) »; chosen, such a panel goes to the other stack, in the step
+    that makes the duo. Only panels of the dock are offered so, and none while a panel filters or asks. A chip dragged
+    to the other rail, or a tab to the other row when the halves are chosen separately, still moves its panel.
+    Nothing changes in the format of the project.
 - A spatial filter beside the list of its layer starts from what the list chooses. In a panel that holds a list of
   the layer a spatial filter starts from (« Choose », or its values to tick), the features were chosen twice: in the
   list, then in the filter. The filter now reads the list. It says « Reads the choice of « Zone ». » where its own

@@ -29,8 +29,9 @@ vérifies dans un vrai QGIS, tu le fusionnes, tu rends compte.
 Fait et fusionné :
 
 - Rapport d'audit (#78) et son lot 1, huit défauts graves (#81, #82, #85, #86).
-- Proposition (#79) et ses décisions (#89). **Ses lots 1, 2 et 4 sont codés (#99 ; #104, #106, #109, #110 ; #115,
-  #116, #118, #120) ; les lots 3 et 5 ne le sont pas ; le lot 6 se code dans une autre session (#117 fusionnée).**
+- Proposition (#79) et ses décisions (#89). **Ses lots 1, 2, 4 et 3 sont codés (#99 ; #104, #106, #109, #110 ;
+  #115, #116, #118, #120 ; #124) ; le lot 5 ne l'est pas ; le lot 6 se code dans une autre session (#117 et #125
+  fusionnées).**
 - Journaux : `propose_panels` (#80), traces des refus PostgreSQL (#83), couche PostgreSQL mal enregistrée et faux
   « OGR (fallback) » (#91, #92), couleur de sélection (#88), tâche des couches hors du fil principal (#94).
 - Clic sur une barre puis Filtrer sans effet quand deux relations joignent les deux mêmes couches (#95, test de
@@ -44,11 +45,16 @@ Fait et fusionné :
 - Lot 4 de la proposition, le catalogue, en quatre PR : l'éditeur (#115), l'agent et D10 (#116), la bascule
   « Liste · Fiche » (#118), le filtre spatial qui lit la liste de sa couche (#120). Aucun format changé ; quatre
   chaînes nouvelles, dans les 34 catalogues ; ce qui a été choisi, vérifié et laissé est dans la section du lot 4.
+- Lot 3 de la proposition, les menus « Rôle ▸ » et « Placement ▸ », en une PR (#124) après deux revues
+  indépendantes. Aucun format changé ; seize chaînes nouvelles, dans les 34 catalogues ; ce qui a été choisi,
+  vérifié et laissé est dans la section du lot 3.
 
 Le 21/12 au soir, Simon a demandé de reprendre le développement, puis d'enchaîner sur le lot 2 dans la même
-session ; le lot 4 a suivi dans la nuit, en autonomie : les lots 1, 2 et 4 sont faits. **Le lot suivant est le
-lot 3.** Demande-lui le feu vert en ouvrant la session, sauf s'il te donne le lot dans son message. Des choix des
-lots 2 et 4 attendent sa confirmation : ils sont listés dans leurs sections (« À confirmer »).
+session ; le lot 4 a suivi dans la nuit, puis le lot 3 le 22/12, en autonomie : les lots 1, 2, 4 et 3 sont faits.
+**Le lot 6 se poursuit dans la session du tableau de bord ; le lot suivant ici est le lot 5**, qui commence par une
+conception à faire approuver par Simon : pas de code avant son accord. Demande-lui le feu vert en ouvrant la
+session, sauf s'il te donne le lot dans son message. Des choix des lots 2, 4 et 3 attendent sa confirmation : ils
+sont listés dans leurs sections (« À confirmer »).
 
 ## Les lots, dans l'ordre décidé par Simon : 1, 2, 4, 3, 6, 5
 
@@ -159,16 +165,56 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
   quand le champ du titre change, deux « Résultats » du même choix cachent la bascule, la fenêtre des panneaux non
   testée. Le détail est dans les #118 et #120.
 
-### Lot 3 — Menu « Rôle ▸ » et vignettes « Disposition ▸ »
+### Lot 3 — Menus « Rôle ▸ » et « Placement ▸ » — fait (#124)
 
-- **But.** Une entrée « Rôle ▸ Explorer · Filtrer · Lire » cochée sur le rôle déduit, un rôle impossible grisé avec
-  sa raison. Elle remplace « Déplacer en haut / en bas » et « Ouvrir avec FILTERING » ; « S'ouvre avec ▸ » ne garde
-  que le choix du partenaire. Quatre vignettes (Seul, Sur FILTERING, Duo, Tableau de bord) dans la page « + » et
-  dans le menu du panneau.
-- **Dépend du lot 2, fait.** La promotion écrit `place` et `duo` comme le font `above_filtering` et `set_mate`. Le
-  rôle déduit se lit par `roles.role(module)` ; `roles.own`, `roles.explorers`, `roles.picks` et `roles.margin`
-  existent. « Filtrer » ne s'écrit pas dans le projet : il vient des couches cochées d'un filtre spatial, et la
-  raison d'un rôle grisé est à dire à partir de là.
+- **Fait.** Une PR, cinq commits. « Rôle ▸ Explorer · Filtrer · Lire » et « Placement ▸ Seul · Sur FILTERING · Duo
+  · Tableau de bord » sont les deux premières entrées du menu d'un panneau personnalisé : sur son onglet, sur sa puce
+  pendant « Modifier tous les panneaux », dans la barre de sa session. L'entrée cochée est celle que le panneau a ;
+  une entrée impossible est grisée et son texte dit pourquoi (`roles.offers`, `roles.placements`,
+  `ui/controllers/role_menu.py`, `ui/controllers/placement_menu.py`). « Explorer » pose sur FILTERING un panneau qui
+  ne fait que lire ; un panneau qui explore déjà reste où il est, et « Sur FILTERING » est le geste qui place. Les
+  entrées de « Placement ▸ » et les quatre formes de la page « + » portent des dessins du dock
+  (`ui/widgets/placement_icons.py`). « Déplacer en haut / en bas » et « Ouvrir avec FILTERING » sont retirés.
+  « S'ouvre avec ▸ » propose aussi les panneaux de la même pile, avec « (passe en bas) » ou « (passe en haut) », et
+  « (aujourd'hui avec « … ») » pour un panneau pris par un autre duo ; choisi, un tel panneau change de pile dans le
+  même enregistrement que le duo (`_with_mate`). Hors du dock (fenêtre des panneaux, panneau de QGIS :
+  `ModulesController.out_of_dock`), aucune entrée de ces trois menus ne change la pile d'un panneau : grisée, elle
+  dit « Remettre dans le dock ». Rien ne change de pile pendant un filtrage ou une question. Seize chaînes
+  nouvelles, dans les 34 catalogues ; aucun format changé.
+- **À confirmer par Simon** (choisi en autonomie).
+  - « Placement ▸ » et non « Disposition ▸ » : en français, « Disposition » traduit déjà « Layout ▸ » (Groupes ·
+    Rangées) dans la barre d'une session.
+  - Le rôle et le placement sont séparés : « Explorer » coché ne déplace rien. C'est un écart avec la lettre de la
+    décision 2 (« Rôle ▸ » à la place d'« Ouvrir avec FILTERING ») : un panneau « Liste » seul dans la pile du bas
+    se pose sur FILTERING par « Placement ▸ Sur FILTERING », l'entrée juste en dessous. Pour l'inverse, rendre
+    `ABOVE` dans `roles._explore` à un panneau seul qui choisit (une ligne et ses tests).
+  - Le texte d'une entrée grisée de « Rôle ▸ » est la raison même, comme dans la citation de la proposition ; dans
+    « Placement ▸ », la raison est dans l'info-bulle.
+  - « S'ouvre avec ▸ » propose les panneaux de la même pile ; sans cela, deux panneaux du haut ne pouvaient plus
+    faire un duo dans la rangée d'onglets unique.
+  - Pas de forme « Tableau de bord » ajoutée à la page « + » (le lot 6 touche cette page) ; les quatre formes
+    existantes gardent leur rôle et reçoivent leur dessin.
+- **Vérifié.** Tests unitaires sous PyQt5 et PyQt6 sur la liste large des 26 fichiers voisins : 2598 et 2534 après
+  la fusion de la #125. Deux échecs, qui ne viennent pas du lot : `test_module_tab_qt.py::test_empty_original_…`,
+  qui dépend de l'ordre et échoue aussi sur `main` d'avant le lot ; `test_i18n_pro_sources.py`, qui réclame
+  `panels_banner.py` et `panels_board.py` (#125) dans `i18n/FilterMate.pro`, signalé à la session du lot 6. Bancs :
+  `check_panel_roles` (39, avec deux contrôles nouveaux du placement) et `check_panel_duos` (63) sous QGIS 3.44 et
+  4.4.0 ; `check_panel_workflow` (98), `check_ready_duos` (56) et `check_panels_window` (292, après la fusion de la
+  #125) sous QGIS 3.44. Deux revues indépendantes (les trois premiers commits, puis leurs corrections), constats
+  corrigés dans les deux derniers commits ou listés ci-dessous. Archive validée. **Pas vérifié** : QGIS 4.5 (pas
+  d'image) ; un vrai pointeur de souris ; `run_gui_smoke.py` (quinze échecs connus sur `main`), dont l'étape qui
+  déplaçait un panneau par le menu passe maintenant par la puce glissée.
+- **Points connus, laissés.** En mode empilé, ou avec la chaîne d'onglets, un panneau seul ne change plus de pile
+  par le menu : il faut glisser sa puce, et « Lire » le laisse en haut. Un panneau du haut à la fois lié à FILTERING
+  et moitié haute d'un duo perd son duo par « Lire » (rare). Sans la rangée d'onglets, le rôle affiché peut être
+  inexact. Noms d'actions en double dans une session de duo. Une session ouverte sur un seul panneau ne suit pas le
+  partenaire qui change de pile (même chemin que l'ancien « Déplacer »). Une puce glissée sur l'autre rail
+  (`can_move_section`) n'attend qu'un filtrage, pas une question (déjà vrai avant le lot). Le refus « Not moved: …
+  would lose its zone » parle d'un déplacement quand la zone se perd parce que le panneau quitte son propre duo.
+  Pendant « Modifier tous les panneaux », un placement puis « Annuler » peut laisser seul un panneau qui était en
+  duo : la session traite `duo` comme une modification immédiate et `place` comme une modification de session, comme
+  l'ancien « Déplacer » de la puce. Sous QGIS 4.4, `check_panel_workflow` échoue à « the bar holds its buttons in
+  its width » sur `main` d'avant le lot comme après.
 
 ### Lot 6 — Tableau de bord en grille, mode « Modifier », tiroir
 
