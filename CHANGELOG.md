@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- « + » opens a menu of what to do with the active layer: « Explore “layer” » makes a panel above FILTERING that
+  chooses one of its features, with the buttons of EXPLORING beside it, or opens the one it has; « Add “Choose” of
+  “layer” to “panel” » adds that list to the panel open. The page of proposed panels, an empty panel and the agent
+  are a line below.
 - A list to choose one from searches a layer too large to read, as EXPLORING: type a name, the arrows go from one
   feature to the next by name, through the whole layer. It comes where the list held more than 20,000 entries (the
   last ones could not be chosen) and where the count is unknown (PostgreSQL with estimated metadata). Its own choice

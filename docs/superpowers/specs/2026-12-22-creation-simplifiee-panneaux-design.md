@@ -199,6 +199,10 @@ added », « Undo », « Icon », « Other fields… ». Réutiliser une chaîne
 1. **Le menu et « Explorer »** : le menu sur les deux « + », « Explorer », la règle du panneau existant, les titres
    uniques, l'état sans couche. Tests unitaires du choix du champ et de la règle ; banc QGIS (un projet à deux
    couches : Explorer crée, Explorer rouvre, couche changée).
+   **Fait (PR 1, 22/12).** Écarts trouvés au banc : la ligne d'état est récrite deux fois par seconde, le
+   « déjà là » y reste quatre secondes (`ModulesController.tell`) ; le panneau à la place d'EXPLORING n'est pas le
+   panneau actif (la barre sert FILTERING) mais compte pour « Ajouter “Choisir” » ; quand la page des panneaux
+   proposés est ouverte, « + » la ferme, comme avant ; la clé d'un GeoPackage est son `fid`.
 2. **« Filtrer par » et « Chiffres »**, avec leurs bancs.
 3. **La page des duos** : nom, nombre sur le bouton, ligne Annuler (C5) ; « Panneau vide… » sans icône.
 4. **Autour** : double-clic pour renommer, « Icône ▸ » au clic droit, « X (copie) ».
