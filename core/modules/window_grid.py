@@ -392,6 +392,11 @@ def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], 
     return settled(out, None, columns)
 
 
+def whole_height(value: object) -> bool:
+    """Whether ``value`` is a height in pixels the zones set (``height`` of a tile of ``clean_adjustments``)."""
+    return isinstance(value, int) and not isinstance(value, bool) and 0 < value <= MOST_NUMBER
+
+
 def zone_sizes(adjustments: Mapping[str, object], kinds_of: Mapping[str, Optional[str]]) -> Dict[str, Size]:
     """The sizes the tiles of the zones give those of the page (``tiles`` of ``clean_adjustments``,
     core/modules/panels_window.py), for the widgets ``kinds_of`` names: a tile that spanned two to four columns of
@@ -408,7 +413,7 @@ def zone_sizes(adjustments: Mapping[str, object], kinds_of: Mapping[str, Optiona
         span, height = kept.get("span"), kept.get("height")
         if isinstance(span, int) and not isinstance(span, bool) and 1 < span <= MOST_TILES:
             wide = min(COLUMNS, max(least_wide, span * ZONE_COLUMN))
-        if isinstance(height, int) and not isinstance(height, bool) and 0 < height <= MOST_NUMBER:
+        if whole_height(height):
             high = max(least_high, min(MOST_HIGH, _near((height + GAP) / ROW)))
         out[name] = (wide, high)
     return out

@@ -174,8 +174,8 @@ def _assert_placed(boarded):
     """Every tile where the rules put its cells on a page as wide as the window gives it; the columns it shows."""
     board = boarded.board
     margin = _board_module().PAGE_MARGIN
-    width = board.surface.width() - 2 * margin
-    columns = grid.columns_for(width)
+    width = board.page_width()  # as if its scroll bar showed: a bar that comes moves no tile
+    columns = grid.columns_for(max(width, board.area.width() - 2 * margin))
     assert board.shown_columns == columns and board.shown_cells == grid.shown(board._cells, columns)
     for name, cell in board.shown_cells.items():
         left, top, wide, high = grid.rect_of(cell, width, columns)
@@ -626,18 +626,17 @@ def test_with_nothing_set_a_tile_is_as_high_as_what_it_holds_needs(boarded):
     """A figure cut at half its height, a drop-down list in a tile of twelve rows, a chart of three bars in one half
     empty: the rows of a tile came from its kind alone (22/12/2026, the first captures of the page)."""
     board = boarded.board
-    sizes, margin = board.sizes(), _board_module().PAGE_MARGIN
-    width = board.surface.width() - 2 * margin
+    sizes, width = board.sizes(), board.page_width()
     for row_id, lent in board._lent.items():
         tile, kind = lent.frame, lent.kind
         wide, rows = board._cells[row_id][2:]
         assert (wide, rows) == sizes[row_id] and wide == grid.size_of(kind)[0], row_id
         assert rows == grid.fitted_rows(kind, tile.edges() + lent.natural, lent.grows, not tile.figure), row_id
         high = grid.rect_of(board.shown_cells[row_id], width, board.shown_columns)[3]
-        assert tile.height() == high and lent.natural == tile.need() + (lent.bare - lent.asked()), row_id
+        assert tile.height() == high and lent.natural == tile.need() - (lent.taken() if lent.grows else 0), row_id
         if rows < grid.MOST_FITTED:
             assert tile.room(high) >= lent.natural, row_id  # shown whole: nothing scrolls in it, nothing is cut
-        if not lent.grows:
+        if not lent.grows and not lent.steady:
             assert tile.room(high) - lent.natural < grid.ROW, row_id  # and no row more than it needs
     figure = board._lent["m2.w1"]
     assert figure.frame.figure and not figure.grows
@@ -655,6 +654,32 @@ def test_a_tile_follows_what_its_control_asks_for(boarded):
     lent.control.setMinimumHeight(0)
     _flush()
     assert board._cells[row_id][3] == before
+    _assert_placed(boarded)
+
+
+def test_a_chart_read_after_the_page_followed_its_panels_is_shown_whole(boarded):
+    """Read once on the page (a pie of more parts, the histogram of a range that comes with its bars), what draws
+    larger asked for more than its tile was laid out for: it went under the edge of its tile."""
+    board, tab = boarded.board, boarded.tabs["m3"]
+    tab._rows["m3.w1"]["shape"] = "pie"
+    chart = _view(tab, "m3.w1")[1].chart
+    chart.shape = "pie"
+    chart.set_bars([])
+    chart._fit()
+    board.sync()
+    _flush()
+    lent = board._lent["m3.w1"]
+    assert lent.grows
+    rows = board._cells["m3.w1"][3]
+    many = [dict(value=f"v{number}", count=20 - number) for number in range(16)]
+    chart.set_bars(many)
+    chart._fit()
+    _flush()
+    _flush()
+    assert board._cells["m3.w1"][3] > rows  # the rows its parts need
+    high = lent.frame.height()
+    assert lent.frame.room(high) >= lent.natural + chart.offered and lent.natural == lent.frame.need() - lent.taken()
+    assert lent.frame.area.verticalScrollBar().maximum() == 0  # nothing scrolls in it
     _assert_placed(boarded)
 
 
@@ -707,7 +732,7 @@ def test_a_chart_takes_the_height_its_tile_leaves_and_has_that_of_the_dock_again
     window.set_layout("grid")
     _flush()
     lent = board._lent["m3.w1"]
-    width = board.surface.width() - 2 * _board_module().PAGE_MARGIN
+    width = board.page_width()
     high = grid.rect_of(board.shown_cells["m3.w1"], width, board.shown_columns)[3]
     assert chart.offered == lent.frame.room(high) - lent.natural > 0 and chart.height() > in_dock
     window.set_layout("columns")
