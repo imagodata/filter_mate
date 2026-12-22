@@ -48,7 +48,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QRect, QRectF, Qt, QTimer
 from qgis.PyQt.QtGui import QColor, QFont, QKeySequence, QPainter, QPalette, QPen
-from qgis.PyQt.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QRubberBand,
+from qgis.PyQt.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QRubberBand,
                                  QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 try:
@@ -601,11 +601,18 @@ class Drawer(QFrame):
         if form is not self.form:
             return
         self.form = self._closing = None
+        row_id = getattr(form, "_row_id", "") if _alive(form) else ""
+        had_focus = _alive(form) and form.isAncestorOf(QApplication.focusWidget()) or self.isAncestorOf(
+            QApplication.focusWidget())
         if _alive(form):
             self._column.removeWidget(form)
             form.hide()
             form.setParent(home)
         self.hide()
+        if had_focus:  # the keyboard back on the tile it came from, not on a tab of the banner Escape would leave by
+            grip = getattr(getattr(self.window(), "board", None), "_grips", {}).get(row_id)
+            if grip is not None and _alive(grip) and grip.isVisible():
+                grip.setFocus(Qt.FocusReason.OtherFocusReason)
 
     def ask_close(self) -> None:
         if callable(self._closing):
@@ -617,12 +624,22 @@ class Drawer(QFrame):
         # Escape no field took: the drawer closes, unless it was typed in a field (as Escape in the form of a widget of
         # the dock, ui/controllers/layout_editor.py); in neither case does it end the edit of the page.
         if event.key() == Qt.Key.Key_Escape:
-            from ..controllers.layout_editor import _typing
-            if not _typing(self.focusWidget()):
+            if not _types_in(self.focusWidget()):
                 self.ask_close()
             event.accept()
             return
         super().keyPressEvent(event)
+
+
+def _types_in(widget: Any) -> bool:
+    """Whether ``widget`` is a field the user types in, Escape there being for it: a line, a number, a text, an editable
+    list (a field or an expression: the list has the focus, not its line), an editor of code of QGIS."""
+    from ..controllers.layout_editor import _typing
+    if widget is None or _typing(widget):
+        return True
+    if isinstance(widget, QComboBox) and widget.isEditable():
+        return True
+    return any(kind.__name__ == "QsciScintilla" for kind in type(widget).__mro__)
 
 
 class Board(Banner):
@@ -1504,6 +1521,9 @@ class Board(Banner):
         the head of a panel, the map."""
         if name not in self._lent or not self.editing:
             return False
+        editor = self._session()
+        if editor is None or editor._edited_row(name) is None:
+            return False  # a row a panel of the dock lends: not edited by the session of the page, as its menu says
         self.edit_row(name)
         return True
 

@@ -430,6 +430,8 @@ class ModuleEditors:
         registered = (self.forms.get(form._row_id) is form if form._row_id
                       else self._drafts.get(form._module_id) is form)
         if registered:
+            if self._drawn == (form._module_id, form._row_id):
+                self._drawn = None  # closed: the refresh that follows does not open the drawer again
             self._close(form, close=False)
             if form._row_id:
                 QTimer.singleShot(0, self.refresh)

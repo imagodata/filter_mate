@@ -1981,3 +1981,52 @@ def test_out_of_the_page_edited_the_settings_of_a_widget_open_in_its_row_never_i
     form = ctrl.edit_widget("m1", "m1.w2")
     assert form is not None and form._drawer is None and drawer.isHidden() and drawer.form is None
     assert form.parentWidget() is ctrl.tab("m1")._views["m1.w2"][3] and ctrl.tab("m1")._forms
+
+
+def test_escape_in_an_editable_list_of_the_drawer_keeps_it_and_closed_the_keyboard_goes_back_to_its_tile(drawn):
+    ctrl, board, drawer = drawn.ctrl, drawn.board, drawn.drawer
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    _edit(drawn)
+    board.edit_row("m1.w2")
+    _flush()
+    form = drawer.form
+    typed = QtWidgets.QComboBox(form)  # as the field or the expression of a widget: a list one types in
+    typed.setEditable(True)
+    typed.show()
+    typed.setFocus()
+    drawer.keyPressEvent(QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress, QtCore.Qt.Key.Key_Escape,
+                                         QtCore.Qt.KeyboardModifier.NoModifier))
+    _flush()
+    assert drawer.isVisible() and drawer.form is form and board.editing
+    typed.deleteLater()
+    form.layer.setFocus()
+    _flush()
+    QTest.keyClick(form.layer, QtCore.Qt.Key.Key_Escape)
+    _flush()
+    assert drawer.isHidden() and board.editing
+    grip = board._grips.get("m1.w2")
+    if _app().focusWidget() is not None:  # offscreen, a window may hold no keyboard: where it went, when it went
+        assert _app().focusWidget() is grip
+    assert ctrl._inline.drawn() is None
+
+
+def test_a_form_of_the_drawer_finished_is_not_opened_again_by_the_next_refresh(drawn):
+    ctrl, board, drawer = drawn.ctrl, drawn.board, drawn.drawer
+    _edit(drawn)
+    board.edit_row("m1.w2")
+    _flush()
+    form = drawer.form
+    ctrl._inline._finished(form)  # its form closed by itself (rejected)
+    _flush()
+    ctrl._inline.refresh()
+    _flush()
+    assert ctrl._inline.drawn() is None and drawer.isHidden() and board.editing
+
+
+def test_a_click_on_a_tile_its_panel_does_not_edit_opens_no_drawer(drawn, monkeypatch):
+    editor, board, drawer = drawn.editor, drawn.board, drawn.drawer
+    _edit(drawn)
+    monkeypatch.setattr(editor, "_edited_row", lambda row_id: None)  # as a row a panel of the dock lends
+    assert board.grip_clicked("m1.w2") is False
+    _flush()
+    assert drawer.isHidden()
