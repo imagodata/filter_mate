@@ -96,6 +96,20 @@ l'agent, gardée). *Mon choix.*
   rôle : un graphique compte comme un widget qui choisit (`roles.CHOOSING`), et un panneau de chiffres, ou un panneau
   d'une seule plage, passerait pour lui. *Mon choix.*
 
+### Ajouter « Choisir » de « couche » à « panneau ouvert » (demandé par Simon le 22/12)
+
+« possibilité d'avoir plusieurs chosiir ds le panneau sur des couches différentes ». Un panneau porte déjà des widgets
+de plusieurs couches (chaque widget a la sienne) ; ce qui manquait est le chemin court.
+
+- L'entrée vient sous « Explorer », quand un panneau personnalisé est ouvert dans le dock (le dernier dont la
+  section a été ouverte) et qu'il n'a pas de « Choisir » sur la couche active : « Ajouter “Choisir” de “Aménités” à
+  “Zones” ».
+- Elle ajoute à ce panneau, sous ses widgets, le « Choisir » qu'« Explorer » aurait créé (même champ, même clé, mode
+  « Une »), hors session. Ce panneau devient alors le panneau d'exploration de la couche pour « Explorer » et
+  « Filtrer par » (la règle du premier panneau qui porte un « Choisir » sur elle).
+- Deux couches liées par une relation : la seconde liste suit le premier choix, comme dans une carte de listes
+  (rien de nouveau à coder).
+
 ### Une grosse couche (décidé par Simon le 22/12 : « C »)
 
 Au-delà de `ready_duos.MOST_PICKED` (20 000 entités), ou quand le fournisseur ne connaît pas le compte (PostgreSQL en
@@ -113,6 +127,12 @@ Au-delà de `ready_duos.MOST_PICKED` (20 000 entités), ou quand le fournisseur 
 - « Plusieurs » sur une grosse couche dit toujours qu'il y a trop d'entités à lister ; « Expression » marche. *Mon
   choix : la recherche ne vient qu'en « Une », comme dans EXPLORING où la liste cochée a aussi sa limite.*
 - Cette recherche est une PR à part, avant celles du menu (PR 0 ci-dessous).
+- **Fait (PR 0, 22/12).** Écarts trouvés au banc : le panneau lit jusqu'à 500 000 entités en mémoire, la liste
+  était donc remplie au-delà de 20 000 mais coupée à 20 000 : la recherche vient dès que la lecture donne plus de
+  20 000 entrées, et quand le compte est inconnu. Elle lit une copie de la couche sans ce que son panneau y a écrit
+  (sinon, après un choix, elle ne trouverait plus que l'entité choisie). ◀ ▶ sont ceux de la liste et vont au nom
+  suivant dans toute la couche : ceux de QGIS s'arrêtent aux 1 000 premières entités chargées puis effacent le choix.
+  L'entrée vide dit « Tout » en gris, pas « NULL ».
 
 ### Filtrer « couche » par ▸ champ
 

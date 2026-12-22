@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A list to choose one from searches a layer too large to read, as EXPLORING: type a name, the arrows go from one
+  feature to the next by name, through the whole layer. It comes where the list held more than 20,000 entries (the
+  last ones could not be chosen) and where the count is unknown (PostgreSQL with estimated metadata). Its own choice
+  does not hide the other features of the search. « Several » says the layer has too many features to tick them.
 - A list to choose from is the card « Choose » of EXPLORING, on three lines: « One · Several · Expression », then
   the list between its two arrows (or the field of several, or the expression), then « Shown by » and the field the
   list is written with. The modes work without an editing session. Several are ticked in a field that opens their

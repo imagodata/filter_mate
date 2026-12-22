@@ -592,3 +592,53 @@ def test_the_pictures_of_the_objects_alike_are_asked_for_those_shown_only(env, m
     env.driver.refresh_stats()
     assert shown == [("m1.w9", "set_pictures", {print_of("Point (0 1)"): image, print_of("Point (1 1)"): None,
                                                 print_of("Point (2 1)"): None})]
+
+
+# --- a list of one on a layer too large to read (lot 4 of the audit, PR 0) ----------------------------------------
+
+def _pick_host(env, **args):
+    choosers = importlib.import_module(PKG + ".core.modules.choosers")
+    row = choosers.make_pick(dict(id="m1.w1", kind="pick", layer_id="L", layer_name="Places", title="", field="name"),
+                             key="id", **args)
+    host, shown = Host("module", [row]), []
+    host.module_id = lambda: "m1"
+    host.show_read = lambda row_id, method, *values: shown.append((row_id, method, *values)[:2 + (method == "set_searched")])
+    env.driver.add_host(host)
+    env.driver.refresh_stats()
+    return shown
+
+
+def test_a_list_of_one_on_a_layer_not_read_searches_it(env):
+    assert ("m1.w1", "set_searched", None) in _pick_host(env)
+
+
+def test_the_search_reads_the_layer_without_what_its_panel_wrote_on_it(env):
+    import types as _types
+    env.driver.facets = _types.SimpleNamespace(alone=lambda row: None, of=lambda host_id: None, turn=lambda: None,
+                                               unwritten=lambda module_id, layer, row: f"base of {module_id} for {row['id']}")
+    assert ("m1.w1", "set_searched", "base of m1 for m1.w1") in _pick_host(env)
+
+
+def test_a_list_of_several_or_a_web_service_is_still_not_read(env, monkeypatch):
+    assert ("m1.w1", "set_unread") in _pick_host(env, mode="multiple_selection")
+    monkeypatch.setattr(env.module, "is_web_service", lambda layer: True)
+    assert ("m1.w1", "set_unread") in _pick_host(env)
+
+
+def test_a_list_of_one_read_with_more_options_than_it_holds_searches_its_layer(env):
+    import types as _types
+    reading = _types.SimpleNamespace(counts=lambda row: True,
+                                     options=lambda panel, row: [(key, str(key)) for key in range(20_001)])
+    env.driver.facets = _types.SimpleNamespace(alone=lambda row: None, of=lambda host_id: reading, turn=lambda: None,
+                                               unwritten=lambda module_id, layer, row: "")
+    assert ("m1.w1", "set_searched", "") in _pick_host(env)
+    reading.options = lambda panel, row: [(key, str(key)) for key in range(20_000)]
+    assert ("m1.w1", "set_options") in _pick_host(env)
+
+
+def test_several_of_more_options_than_a_list_holds_says_the_layer_is_too_large(env):
+    import types as _types
+    reading = _types.SimpleNamespace(counts=lambda row: True,
+                                     options=lambda panel, row: [(key, str(key)) for key in range(20_001)])
+    env.driver.facets = _types.SimpleNamespace(alone=lambda row: None, of=lambda host_id: reading, turn=lambda: None)
+    assert ("m1.w1", "set_unread") in _pick_host(env, mode="multiple_selection")
