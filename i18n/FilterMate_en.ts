@@ -22983,6 +22983,31 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>{panel} (dock)</source>
         <translation>{panel} (dock)</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1184"/>
+        <source>Widen the window to move the tiles: it shows fewer than twelve columns</source>
+        <translation>Widen the window to move the tiles: it shows fewer than twelve columns</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1185"/>
+        <source>Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it</source>
+        <translation>Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="752"/>
+        <source>Reset</source>
+        <translation>Reset</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="785"/>
+        <source>Done</source>
+        <translation>Done</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_banner.py" line="160"/>
+        <source>Edit the page</source>
+        <translation>Edit the page</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

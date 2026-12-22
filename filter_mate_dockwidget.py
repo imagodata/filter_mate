@@ -8440,6 +8440,16 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             logger.debug("The panels window did not say where the keyboard is", exc_info=True)
             return False
 
+    def _page_step(self, command):
+        """Ctrl+Z, Ctrl+Y with the keyboard in the panels window while its page is edited (« Edit »): a step of the
+        page (ui/layout/section_panels.py ``page_step``), never a filter undone. False elsewhere."""
+        step = getattr(getattr(self, '_fm_panels', None), 'page_step', None)
+        try:
+            return bool(step(command)) if callable(step) else False
+        except Exception:  # noqa: BLE001 - the shortcut acts as in the dock
+            logger.debug("The page of the panels window did not take the key", exc_info=True)
+            return False
+
     def _zones_run(self, target, command):
         """Undo or Redo of the panel whose control the keyboard is in, in the zones of the panels window; none
         when it is in none of them."""
@@ -8506,6 +8516,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
     def _on_undo_shortcut(self):
         """Handle Ctrl+Z to undo last filter, or the last step of the agent from the panel of AGENT."""
+        if self._page_step("undo"):
+            return
         target = self._zones_target()
         if target is not False:
             self._zones_run(target, "undo")
@@ -8522,6 +8534,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
     def _on_redo_shortcut(self):
         """Handle Ctrl+Y to redo last filter, or the last step undone of the agent from the panel of AGENT."""
+        if self._page_step("redo"):
+            return
         target = self._zones_target()
         if target is not False:
             self._zones_run(target, "redo")

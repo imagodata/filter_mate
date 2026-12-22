@@ -22978,6 +22978,31 @@ Vem de {1}, é verificado pela sua soma SHA-256 e vai para o seu perfil do QGIS.
         <source>{panel} (dock)</source>
         <translation>{panel} (painel acoplado)</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1184"/>
+        <source>Widen the window to move the tiles: it shows fewer than twelve columns</source>
+        <translation>Alargue a janela para mover os mosaicos: mostra menos de doze colunas</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1185"/>
+        <source>Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it</source>
+        <translation>Arraste um mosaico para o mover, as suas margens para o redimensionar; Alt+setas movem-no, Alt+Shift+setas redimensionam-no</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="752"/>
+        <source>Reset</source>
+        <translation>Repor</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="785"/>
+        <source>Done</source>
+        <translation>Concluído</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_banner.py" line="160"/>
+        <source>Edit the page</source>
+        <translation>Editar a página</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

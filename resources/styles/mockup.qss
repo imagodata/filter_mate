@@ -1590,6 +1590,30 @@
     font-weight: 600;
     padding: 3px 10px;
 }
+/* Done, while the page is edited: the chip of a choice made, so the way out of the edit is seen at once; Reset beside
+   the undo and redo of the page, a light chip. */
+#dockWidgetContents QPushButton#pushButton_panels_window_done,
+#dockWidgetContents QPushButton#pushButton_panels_window_page_reset {
+    border-radius: 4px;
+    padding: 3px 10px;
+    min-height: 0px;
+    font-weight: 600;
+}
+#dockWidgetContents QPushButton#pushButton_panels_window_done {
+    background-color: {fm_active};
+    border: 1px solid {fm_active_border};
+    color: {fm_text};
+}
+#dockWidgetContents QPushButton#pushButton_panels_window_page_reset {
+    background-color: transparent;
+    border: 1px solid {fm_field_border};
+    color: {fm_text_muted};
+}
+#dockWidgetContents QPushButton#pushButton_panels_window_done:hover,
+#dockWidgetContents QPushButton#pushButton_panels_window_page_reset:hover {
+    background-color: {fm_hover};
+    color: {fm_text};
+}
 /* As wide as the gap: not the margins of the handles of the dock (default.qss), 60 px across. */
 #dockWidgetContents QSplitter#splitter_panels_window::handle {
     background-color: transparent;

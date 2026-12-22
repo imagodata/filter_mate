@@ -22978,6 +22978,31 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>{panel} (dock)</source>
         <translation>{panel}（停靠栏）</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1184"/>
+        <source>Widen the window to move the tiles: it shows fewer than twelve columns</source>
+        <translation>请加宽窗口以移动磁贴：当前显示不足十二列</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1185"/>
+        <source>Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it</source>
+        <translation>拖动磁贴可移动它，拖动其边缘可调整大小；Alt+方向键移动，Alt+Shift+方向键调整大小</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="752"/>
+        <source>Reset</source>
+        <translation>重置</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="785"/>
+        <source>Done</source>
+        <translation>完成</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_banner.py" line="160"/>
+        <source>Edit the page</source>
+        <translation>编辑页面</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

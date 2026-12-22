@@ -235,6 +235,40 @@ branches se croisent : fusionner `private/main` avant chaque PR.
   `ui/controllers/modules_controller.py` et `ui/controllers/layout_editor.py` (report de l'identifiant).
 - **Vérifier.** Gestes à la souris par XTest dans le banc ; enregistrer, rouvrir ; un projet de la 5.1 se relit.
 
+**Précisions faites en codant le 6d.**
+
+- « Modifier la page » est la première entrée du « ⋯ » du bandeau, pas un bouton : un bouton de plus coupait les
+  notes du bandeau (`test_a_note_without_room_is_cut…`). Pendant l'édition, le bandeau montre à la place des
+  actions des panneaux et de son « ⋯ » les deux flèches d'Annuler et de Rétablir de la page, « Réinitialiser » et
+  « Terminé ». Échap, « Terminé », « Relations » et « Colonnes » finissent l'édition. **À confirmer par Simon.**
+- Le code est dans `ui/layout/panels_board.py` (pas de `panels_page.py`) : une poignée (`_Grip`) couvre chaque
+  tuile, chaque en-tête et la carte ; ses bords (`_Edge`) à droite, en bas et au coin. Un en-tête et une tuile
+  repliée n'ont que le bord droit. Glisser suit `grid.moved` avec un cadre où la tuile se pose, les autres faisant
+  place ; un bord suit `grid.sized` sans descendre sous le plus petit de la tuile (un chiffre jamais plus bas que
+  son nombre) ; un double clic sur un bord rend la taille automatique ; Alt+flèches suivent `grid.stepped`,
+  Alt+Maj+flèches `grid.sized`. Le clavier n'est jamais pris au reste de QGIS : Échap est un raccourci de la
+  fenêtre, le temps d'un geste.
+- Chaque changement est une étape (`panel_layout.History`) : la page, les réglages des zones et la largeur de la
+  carte. Ctrl+Z et Ctrl+Y, le clavier dans la fenêtre pendant l'édition, sont des étapes de la page, pas d'un
+  filtre (`SectionPanels.page_step`). Un changement venu d'ailleurs (un widget passé dans un autre panneau, un
+  panneau supprimé) oublie les étapes d'avant.
+- La page ne se modifie qu'à douze colonnes : plus étroite, le bandeau dit d'élargir la fenêtre.
+- Le premier changement écrit toute la page affichée : les tuiles que l'utilisateur n'a pas touchées ne suivent plus
+  leur contenu (une liste qui s'allonge défile). Les tuiles gardées et non montrées (un panneau rendu au dock, un
+  widget dont le formulaire est ouvert) restent à leur place si elle est libre, sinon sous la page ; la carte
+  masquée sort de la page et revient en haut à droite. **À confirmer par Simon.**
+- Un widget passé dans un autre panneau garde sa tuile et ce que les zones gardaient de lui
+  (`model.renamed_rows`, `SectionPanels.follow_rows`, `panels_window.followed`) ; ce qu'un widget supprimé avait
+  laissé sous le nouvel identifiant est oublié avant. La page écrite avec le projet est élaguée aux widgets, aux
+  en-têtes et à la carte connus (`_known_tiles`), ce que le 6b avait laissé.
+- Changer la page ne marque pas le projet modifié, comme les zones et les blocs.
+- Une tuile repliée déplacée garde la hauteur qu'elle a dépliée (celle de la page gardée, sinon celle de son type).
+- Laissés, pour un suivi : Tab atteint encore les contrôles sous les poignées ; le menu du clic droit d'une poignée
+  est celui de la tuile (ses Annuler et Rétablir sont ceux des filtres) ; une passe en cours désactive les poignées
+  de ses tuiles ; la page ne défile pas seule sous un pointeur immobile au bord ; le nom accessible d'une poignée
+  ne suit pas un renommage. Les règles des zones que plus rien n'appelle (`flow`, `span_of`, `tile_columns`,
+  `figure_columns`, `reordered`) ne sont pas reprises : à retirer dans un suivi.
+
 ### 6e — Le tiroir, dans le tableau de bord et dans Relations
 
 - **But.** En « Modifier », la page reste en grille ; le formulaire d'un widget s'ouvre dans un tiroir à droite et

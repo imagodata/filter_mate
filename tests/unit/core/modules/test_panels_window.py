@@ -455,3 +455,12 @@ def test_a_reader_of_before_drops_what_it_does_not_know_of_the_window_without_fa
     parsed, version = layout.parse(json.dumps(dict(_state(window), version=layout.VERSION)))
     assert version == layout.VERSION and "later" not in parsed["window"]
     assert parsed["window"]["layout"] == "columns" and parsed["window"]["map"] == {"shown": True}
+
+
+def test_what_the_zones_kept_of_a_widget_moved_to_another_panel_follows_it_not_what_a_widget_deleted_left():
+    kept = {"tiles": {"m1.w1": {"span": 2}, "m2.w1": {"height": 300}, "m3.w1": {"span": 1}},
+            "order": ["m2.w1", "m1.w1", "m3.w1"], "blocks": ["module_m1"]}
+    assert rules.followed(kept, {"m1.w1": "m2.w1"}) == {
+        "tiles": {"m2.w1": {"span": 2}, "m3.w1": {"span": 1}}, "order": ["m2.w1", "m3.w1"],
+        "blocks": ["module_m1"]}
+    assert rules.followed(kept, {}) == kept and rules.followed({}, {"a": "b"}) == {}

@@ -464,6 +464,59 @@ def test_a_panel_deleted_takes_the_place_and_the_width_of_its_block_along(setup)
     assert panels.window_state()["zones"] == {"blocks": ["module_m1"], "widths": {"module_m1": 300}}
 
 
+def test_a_tile_follows_its_widget_to_another_panel_and_the_page_kept_is_of_the_widgets_still_there(setup):
+    """Lot 6d: a widget gone to another panel keeps its tile under its new id, never the tile of a widget deleted
+    that had this id; what the project keeps of the page is of the widgets, the panels and the map it still has."""
+    panels, dock, _main, _remembered = setup
+    panels.all_to_window()
+    window = panels._panels_window
+    page = {"columns": 12, "items": {"head:module_m1": [0, 0, 6, 2], "m1.w1": [6, 0, 6, 4], "m2.w1": [0, 2, 3, 4],
+                                     "map": [6, 4, 6, 8]}}
+    window.set_grid(page, by_user=True)
+    panels.follow_rows({"m1.w1": "m2.w1"})  # m2.w1 was deleted, m1.w1 took its id there
+    assert window.grid_items["m2.w1"] == (6, 0, 6, 4) and "m1.w1" not in window.grid_items
+    assert panels._window_memory["grid"]["items"]["m2.w1"] == [6, 0, 6, 4]  # what the project keeps follows it
+    # What the zones kept of it follows it too, not what they kept of the widget deleted
+    window.set_adjustments({"tiles": {"m1.w4": {"span": 2}, "m2.w4": {"span": 1}}, "order": ["m2.w4", "m1.w4"]},
+                           by_user=True)
+    panels.follow_rows({"m1.w4": "m2.w4"})
+    assert window.adjustments["tiles"] == {"m2.w4": {"span": 2}} and window.adjustments["order"] == ["m2.w4"]
+    # The window closed: what it keeps follows all the same
+    panels.attach_all(remember=False)
+    panels._panels_window = None
+    try:
+        panels.follow_rows({"m2.w1": "m3.w1"})
+        assert panels._window_memory["grid"]["items"]["m3.w1"] == [6, 0, 6, 4]
+    finally:
+        panels._panels_window = window
+    # Written with the project: of the widgets and the panels it still has, and the map
+    dock._fm_modules = types.SimpleNamespace(_tabs={"m1": types.SimpleNamespace(_rows={"m3.w1": {}})})
+    panels._window_memory["grid"] = {"columns": 12, "items": {"head:module_m1": [0, 0, 6, 2], "m3.w1": [6, 0, 6, 4],
+                                                               "m2.w7": [0, 2, 3, 4], "head:module_m9": [0, 6, 6, 2],
+                                                               "map": [6, 4, 6, 8]}}
+    window.set_grid(panels._window_memory["grid"])
+    assert set(panels.window_state()["grid"]["items"]) == {"head:module_m1", "m3.w1", "map"}
+
+
+def test_ctrl_z_while_the_page_is_edited_is_a_step_of_the_page(setup, monkeypatch):
+    panels, _dock, _main, _remembered = setup
+    assert panels.page_step("undo") is False  # no window
+    panels.all_to_window()
+    window = panels._panels_window
+    _flush()
+    assert panels.page_step("undo") is False  # not edited: the keys do what they do
+    steps = []
+    window.board.editing = True
+    monkeypatch.setattr(window.board, "page_undo", lambda: steps.append("undo"))
+    monkeypatch.setattr(window.board, "page_redo", lambda: steps.append("redo"))
+    monkeypatch.setattr(QtWidgets.QApplication, "activeWindow", staticmethod(lambda: window))
+    assert panels.page_step("undo") is True and panels.page_step("redo") is True and steps == ["undo", "redo"]
+    monkeypatch.setattr(QtWidgets.QApplication, "activeWindow", staticmethod(lambda: None))
+    monkeypatch.setattr(QtWidgets.QApplication, "focusWidget", staticmethod(lambda: None))
+    assert panels.page_step("undo") is False  # the keyboard elsewhere
+    window.board.editing = False
+
+
 def test_the_button_of_a_block_brings_its_panels_back_in_one_step_of_the_layout(setup):
     """Review of 19/12/2026: a duo brought back from its block was two steps of the layout, one for each half."""
     panels, _dock, _main, remembered = setup

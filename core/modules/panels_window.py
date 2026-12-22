@@ -353,6 +353,23 @@ def pruned(adjustments: Dict[str, object], known: Sequence[str],
     return out
 
 
+def followed(adjustments: Dict[str, object], moved: Dict[str, str]) -> Dict[str, object]:
+    """``adjustments`` with what the zones kept of the widgets ``moved`` to another panel (``{id before: id now}``,
+    core/modules/model.renamed_rows) under their new ids: their sizes, their place in the order. What was kept
+    under a new id before (a widget deleted) is not inherited."""
+    if not moved:
+        return dict(adjustments)
+    targets = set(moved.values())
+    out = dict(adjustments)
+    if isinstance(out.get("order"), list):
+        order = [name for name in out["order"] if name not in targets]  # type: ignore[union-attr]
+        out["order"] = [moved.get(name, name) for name in order]
+    if isinstance(out.get("tiles"), dict):
+        tiles = {name: sizes for name, sizes in out["tiles"].items() if name not in targets}  # type: ignore
+        out["tiles"] = {moved.get(name, name): sizes for name, sizes in tiles.items()}
+    return out
+
+
 def forgotten(adjustments: Dict[str, object], panels: Sequence[str], rows: Sequence[str] = ()) -> Dict[str, object]:
     """``adjustments`` without the place and the width of the blocks named by ``panels``, nor the tile and the place
     of the widgets ``rows``: deleted, or made anew under the name of one deleted (core/modules/model gives the first

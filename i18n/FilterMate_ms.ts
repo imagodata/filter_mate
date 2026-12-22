@@ -22978,6 +22978,31 @@ Ia datang daripada {1}, disemak dengan SHA-256 dan disimpan dalam profil QGIS an
         <source>{panel} (dock)</source>
         <translation>{panel} (dok)</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1184"/>
+        <source>Widen the window to move the tiles: it shows fewer than twelve columns</source>
+        <translation>Lebarkan tetingkap untuk mengalihkan jubin: ia memaparkan kurang daripada dua belas lajur</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1185"/>
+        <source>Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it</source>
+        <translation>Seret jubin untuk mengalihkannya, tepinya untuk mengubah saiznya; Alt+anak panah mengalihkan, Alt+Shift+anak panah mengubah saiz</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="752"/>
+        <source>Reset</source>
+        <translation>Tetapkan semula</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="785"/>
+        <source>Done</source>
+        <translation>Selesai</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_banner.py" line="160"/>
+        <source>Edit the page</source>
+        <translation>Edit halaman</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

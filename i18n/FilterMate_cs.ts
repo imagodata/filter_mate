@@ -22971,6 +22971,31 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <source>{panel} (dock)</source>
         <translation>{panel} (dok)</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1184"/>
+        <source>Widen the window to move the tiles: it shows fewer than twelve columns</source>
+        <translation>Rozšiřte okno, abyste mohli přesouvat dlaždice: zobrazuje méně než dvanáct sloupců</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_board.py" line="1185"/>
+        <source>Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it</source>
+        <translation>Přetažením dlaždice ji přesunete, přetažením jejích okrajů změníte velikost; Alt+šipky přesouvají, Alt+Shift+šipky mění velikost</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="752"/>
+        <source>Reset</source>
+        <translation>Obnovit</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="785"/>
+        <source>Done</source>
+        <translation>Hotovo</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_banner.py" line="160"/>
+        <source>Edit the page</source>
+        <translation>Upravit stránku</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

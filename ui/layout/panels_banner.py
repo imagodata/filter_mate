@@ -5,7 +5,7 @@
   way (ModulesController.run): never the panel that happened to have the focus. A panel that waits has its Apply
   beside its note. Unfilter is that of the dock (the active layer; a right click, the choice of the layers); Undo and
   Redo act in the one panel that can, and ask which with several (each keeps its own history).
-* Its "⋯": the layout of the window back to the automatic one.
+* Its "⋯": « Edit the page » (its tiles moved and sized), the layout of the window back to the automatic one.
 * The buttons and the notes themselves are made by the window (``PanelsWindow._make_bar``); what shows its panels
   (ui/layout/panels_board.py) is a ``Banner``, and says what only it knows: why the window shows columns
   (``_layout_notes``), and which of its tiles a pass leaves usable (``_follow_busy``).
@@ -100,6 +100,7 @@ class Banner(QWidget):
         self.window = window
         self.hide()
         self.active = False  # the page shows: the line of each panel is out of view, the banner says it
+        self.editing = False  # « Edit »: its tiles are moved and sized, the banner says how (``_edit_notes``)
         self._queue: List[str] = []  # banner Filter: the panels still to apply, in their order
         self._said_last: Any = None
         self._titles: Dict[str, str] = {}  # the title of each panel of the window, as the banner last said them
@@ -142,6 +143,13 @@ class Banner(QWidget):
     def _follow_busy(self) -> None:
         """Its tiles usable or not, as their panels are now (a pass under way)."""
 
+    def set_editing(self, on: bool) -> None:
+        """« Edit the page » (``on``), or « Done »: what shows the panels moves its tiles."""
+
+    def _edit_notes(self) -> List[str]:
+        """What the banner says while the page is edited, in the place of what waits for Filter."""
+        return []
+
     # --- its "⋯" ---------------------------------------------------------------------------
 
     def _banner_menu(self) -> None:
@@ -149,6 +157,10 @@ class Banner(QWidget):
         button = self.window.more_button
         menu = QMenu(button)
         menu.setObjectName("menu_panels_window_more")
+        edit = menu.addAction(_tr("Edit the page"))
+        edit.setObjectName("action_panels_window_edit")
+        edit.setEnabled(self.active)
+        edit.triggered.connect(lambda _checked=False: self.set_editing(True))
         reset = menu.addAction(_tr("Reset the layout of the window"))
         reset.setObjectName("action_panels_window_reset_layout")
         reset.setEnabled(self.window.is_set())
@@ -326,6 +338,8 @@ class Banner(QWidget):
             elif automatic:
                 notes.append(("auto", "", _tr("Applies automatically: {}").format(", ".join(automatic))))
             self._titles = {key: state["title"] for key, state in states}
+            if self.editing:  # its actions are those of the page: what waits for Filter waits until « Done »
+                notes = [("info", "", text) for text in self._edit_notes()]
             self._say(notes, busy)
             pending = [state["title"] for _key, state in states if state["pending"] and state["valid"]]
             applied = [state["title"] for _key, state in states if state["applied"]]

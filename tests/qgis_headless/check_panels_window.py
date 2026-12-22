@@ -51,6 +51,7 @@ import faulthandler
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import time
 import traceback
@@ -1958,7 +1959,8 @@ def relations_checks(scope):
 
 def review_checks(scope):
     """Ctrl+Z and Ctrl+Y with the keyboard in a control lent to the page act on its panel, and on no other; a tile
-    dragged by its name moves nothing yet; a click on the chip of a panel of the window brings it in front."""
+    dragged by its name outside the edit of the page moves nothing; a click on the chip of a panel of the window
+    brings it in front."""
     (holder, board, mixed, m_key, panels, sections, dock, stored, count, counter, filters, pie, done,
      row_id) = (scope[name] for name in ("holder", "board", "mixed", "m_key", "panels", "sections", "dock", "stored",
                                          "count", "counter", "filters", "pie", "done", "row_id"))
@@ -2025,8 +2027,8 @@ def review_checks(scope):
     finally:
         QApplication.focusWidget = focus
 
-    # Nothing is moved by the user on the page yet (lot 6d): a tile pressed and dragged by its name onto another stays
-    # where it is, the keyboard stays QGIS's, the page keeps nothing. (The gestures of the zones are gone with them.)
+    # Outside the edit of the page (« Edit the page », ``edit_checks``) nothing moves: a tile pressed and dragged by
+    # its name onto another stays where it is, the keyboard stays QGIS's, the page keeps nothing.
     cells = dict(board.shown_cells)
     tiles = arranged(board, "tiles", m_key)
     first, second = (board.tile(row) for row in tiles[:2])
@@ -2040,7 +2042,7 @@ def review_checks(scope):
         QApplication.sendEvent(first, QMouseEvent(kind, QPointF(place), QPointF(first.mapToGlobal(place)), button,
                                                   buttons, Qt.KeyboardModifier.NoModifier))
         settle(150)
-    check("a tile dragged by its name onto another moves nothing yet, the keyboard stays where it was",
+    check("outside the edit, a tile dragged by its name onto another moves nothing, the keyboard stays where it was",
           board.shown_cells == cells and arranged(board, "tiles", m_key) == tiles and not holder.grid_items
           and QWidget.keyboardGrabber() is None, (tiles, arranged(board, "tiles", m_key), holder.grid_items))
 
@@ -2178,6 +2180,9 @@ def adjust_checks(scope):
           and (board.shown_cells.get(spread) or (0, 0))[2:] == zoned,
           (holder.grid_items == kept, board.shown_cells.get(types), board.shown_cells.get(spread)))
 
+    holder, board = edit_checks(dict(scope, holder=holder, board=board, types=types))
+    kept = dict(holder.grid_items)
+
     # A widget added to a page set: after the tiles of its panel; the page set stays as it was.
     layer = project.mapLayersByName("places")[0]  # the one of the project opened last
     modules.save_widget(mixed, dict(kind="stat", layer=layer.id(), aggregate="count", title="Kept count"))
@@ -2213,6 +2218,161 @@ def adjust_checks(scope):
     return board, holder
 
 
+def mouse(*actions, seconds=20):
+    """A real pointer does ``actions`` beside QGIS (x_mouse.py, the XTest extension of the X server: QGIS gets what a
+    hand sends, the grab of the button included); the events of Qt are handled meanwhile."""
+    process = subprocess.Popen(["python3", str(SOURCE / "filter_mate" / "tests" / "qgis_headless" / "x_mouse.py"),
+                                *[str(action) for action in actions]])
+    until(lambda: process.poll() is not None, seconds)
+    settle(400)
+    return process.poll() == 0
+
+
+def at(widget, x=None, y=None):
+    """The place of the screen of a point of ``widget`` (its centre by default)."""
+    centre = widget.rect().center()
+    point = widget.mapToGlobal(QPoint(centre.x() if x is None else x, centre.y() if y is None else y))
+    return point.x(), point.y()
+
+
+def drag(start, end, hold=0.3, before_release=()):
+    """Press at ``start``, go to ``end`` step by step, wait, release."""
+    return ["move", start[0], start[1], "sleep", 0.2, "down", 1, "sleep", 0.15, "drag", start[0] + 12, start[1],
+            "drag", end[0], end[1], "sleep", hold, *before_release, "up", 1, "sleep", 0.3, "move", 5, 5, "sleep", 0.2]
+
+
+def edit_checks(scope):
+    """« Edit the page » (lot 6d), with a real pointer: a grip over each tile; a tile dragged lands where the rules of
+    the grid say, a step undone and done again; an edge dragged sizes it, Alt+arrows move it; Escape in a drag keeps
+    nothing; Done ends the edit; the page so set is kept with the project and read again."""
+    from filter_mate.core.modules import window_grid
+    project, project_path, panels, window, dock, shot = (scope[name] for name in (
+        "project", "project_path", "panels", "window", "dock", "shot"))
+    holder, board, name = scope["holder"], scope["board"], scope["types"]
+    before = dict(holder.grid_items)
+    check("outside the edit, no grip", not board.editing and not board._grips, sorted(board._grips))
+    holder.more_button.click()
+    menu = holder.more_button.findChild(QMenu, "menu_panels_window_more")
+    edit = next((action for action in (menu.actions() if menu else []) if action.objectName()
+                 == "action_panels_window_edit"), None)
+    require("the menu of the banner offers to edit the page", edit is not None and edit.isEnabled())
+    edit.trigger()
+    menu.close()
+    settle(800)
+    check("edited: a grip over each tile, Done and the steps of the page in the banner, its ⋯ hidden",
+          board.editing and set(board._grips) == set(board.shown_cells) and holder.edit_button.isVisible()
+          and all(button.isVisible() for button in holder.edit_actions.values())
+          and not holder.more_button.isVisible()
+          and not any(button.isVisible() for button in holder.action_buttons.values()),
+          (board.editing, sorted(set(board.shown_cells) - set(board._grips)), holder.edit_button.isVisible()))
+    shot("13_grid_edit.png")
+
+    # A real drag of the tile of a list by its grip, two columns aside on its row
+    holder.raise_()
+    holder.activateWindow()
+    board.area.ensureWidgetVisible(board.tile(name), 0, 40)
+    settle(500)
+    start = dict(board.shown_cells)
+    x, y, wide, high = start[name]
+    across = min(2, window_grid.COLUMNS - x - wide) if x + wide < window_grid.COLUMNS else -min(2, x)
+    require("the list has room to move aside", across != 0, start[name])
+    step = window_grid.pitch(board.page_width())
+    grip = board._grips[name]
+    begin = at(grip, grip.width() // 2, min(20, grip.height() // 2))
+    end = (begin[0] + round(across * step), begin[1])
+    moved = window_grid.moved(start, name, x + across, y)
+    check("the pointer drags the tile", mouse(*drag(begin, end)) and until(lambda: board.gesture is None, 10))
+    settle(600)
+    check("dragged by the pointer, the tile lands where the rules of the grid say, the page kept with the window",
+          holder.grid_items.get(name) == moved[name] and board.shown_cells.get(name) == moved[name]
+          and panels._window_memory.get("grid") == window_grid.written(holder.grid_items),
+          (start[name], moved[name], holder.grid_items.get(name), board.shown_cells.get(name)))
+    landed = dict(holder.grid_items)
+    shot("13_grid_moved.png")
+
+    # Ctrl+Z, Ctrl+Y: steps of the page while it is edited, not of a filter
+    focus = QApplication.focusWidget
+    QApplication.focusWidget = staticmethod(lambda: grip)  # no window manager to say where the keyboard is
+    try:
+        dock._on_undo_shortcut()
+        settle(600)
+        check("Ctrl+Z while the page is edited: the tile where it was", holder.grid_items == before
+              and board.shown_cells.get(name) == start[name], (holder.grid_items.get(name), start[name]))
+        dock._on_redo_shortcut()
+        settle(600)
+        check("Ctrl+Y: where it was dragged again", holder.grid_items == landed, holder.grid_items.get(name))
+    finally:
+        QApplication.focusWidget = focus
+
+    # Its right edge dragged a column narrower or wider, as it has room
+    board.area.ensureWidgetVisible(board.tile(name), 0, 40)
+    settle(400)
+    start = dict(board.shown_cells)
+    x, y, wide, high = start[name]
+    more = 1 if x + wide < window_grid.COLUMNS else -1
+    grip = board._grips[name]
+    edge = next((band for band in grip.edges if band.edges == 1), None)  # RIGHT
+    require("the tile has a right edge", edge is not None)
+    begin = at(edge)
+    end = (begin[0] + round(more * step), begin[1])
+    sized = window_grid.sized(start, name, wide + more, high, board.least(name))
+    check("the pointer drags the edge", mouse(*drag(begin, end)) and until(lambda: board.gesture is None, 10))
+    settle(600)
+    check("its right edge dragged, the tile is a column " + ("wider" if more > 0 else "narrower"),
+          holder.grid_items.get(name) == sized[name] and board.shown_cells.get(name) == sized[name],
+          (start[name], sized[name], holder.grid_items.get(name)))
+
+    # Alt+Left, Alt+Right on its grip: a column to the side and back
+    grip = board._grips[name]
+    start = dict(board.shown_cells)
+    x = start[name][0]
+    key, back = ((Qt.Key.Key_Left, Qt.Key.Key_Right) if x > 0 else (Qt.Key.Key_Right, Qt.Key.Key_Left))
+    QTest.keyClick(grip, key, Qt.KeyboardModifier.AltModifier)
+    settle(500)
+    gone = (board.shown_cells.get(name) or (0,))[0]
+    grip = board._grips.get(name, grip)
+    QTest.keyClick(grip, back, Qt.KeyboardModifier.AltModifier)
+    settle(500)
+    check("Alt+arrows on its grip move it a column aside and back", gone == x + (-1 if x > 0 else 1)
+          and board.shown_cells.get(name) == start[name], (x, gone, board.shown_cells.get(name)))
+
+    # Escape in a drag: nothing kept
+    kept = dict(holder.grid_items)
+    board.area.ensureWidgetVisible(board.tile(name), 0, 40)
+    settle(400)
+    grip = board._grips[name]
+    begin = at(grip, grip.width() // 2, min(20, grip.height() // 2))
+    far = (begin[0] - round(step) if start[name][0] > 0 else begin[0] + round(step), begin[1])
+    mouse(*drag(begin, far, before_release=("key", "Escape", "sleep", 0.3)))
+    settle(600)
+    check("Escape in a drag: the tile back where it was, nothing kept", board.gesture is None
+          and holder.grid_items == kept and board.shown_cells.get(name) == kept.get(name),
+          (holder.grid_items.get(name), kept.get(name)))
+
+    # Done: the edit over, the banner as before
+    page = dict(holder.grid_items)
+    holder.edit_button.click()
+    settle(600)
+    check("Done ends the edit: no grip, the ⋯ of the banner back", not board.editing and not board._grips
+          and not holder.edit_button.isVisible() and holder.more_button.isVisible()
+          and not any(button.isVisible() for button in holder.edit_actions.values()))
+
+    # Kept with the project, read again
+    require("the project is saved with the page edited", project.write(project_path))
+    project.clear()
+    settle(1500)
+    require("and opened again", project.read(project_path))
+    until(lambda: window() is not None and window().isVisible() and len(panels.windowed()) == 4, 20)
+    settle(1500)
+    holder = window()
+    board = holder.board
+    holder.setGeometry(QRect(0, 0, WIDE, 720))
+    settle(1200)
+    check("read again: the page as it was edited", holder.grid_items == page and board.shown_cells.get(name)
+          == page[name] and not board.editing, (holder.grid_items.get(name), page.get(name)))
+    return holder, board
+
+
 def run():
     try:
         main()
@@ -2226,9 +2386,9 @@ def run():
 
 
 def watchdog():
-    check("watchdog", False, "The recipe exceeded eight minutes")
+    check("watchdog", False, "The recipe exceeded twelve minutes")
     os._exit(2)
 
 
-QTimer.singleShot(8 * 60 * 1000, watchdog)
+QTimer.singleShot(12 * 60 * 1000, watchdog)  # the edit of the page, a loaded machine
 QTimer.singleShot(0, run)
