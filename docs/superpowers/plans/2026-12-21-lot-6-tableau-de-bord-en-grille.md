@@ -156,8 +156,19 @@ branches se croisent : fusionner `private/main` avant chaque PR.
   qu'elle montre demande une autre hauteur (une liste a d'autres lignes, une erreur se dit sous un graphique), la
   page se range à nouveau. Une hauteur réglée en zones reste celle réglée : ce qui dépasse défile (décision 3).
   Le 6c fera que chaque contrôle se serve de la place qu'on lui donne.
+  Ce qu'un graphique a pris de la place offerte est retiré de sa mesure (`taken_height`) : un camembert lu avec plus
+  de parts, l'histogramme d'une plage qui vient avec ses barres demandent leurs rangées. Les résultats gardent les
+  rangées de leur type, quelles que soient les lignes du moment. La page cachée ne se remesure pas : elle le fait
+  en se montrant.
 - Le nombre de colonnes se décide sur la largeur de la page avec ou sans sa barre de défilement : une page plus
-  haute en douze colonnes qu'en six aurait montré sa barre, perdu ses douze colonnes, puis sa barre, sans fin.
+  haute en douze colonnes qu'en six aurait montré sa barre, perdu ses douze colonnes, puis sa barre, sans fin. Les
+  tuiles sont posées sur la largeur qu'a la page quand sa barre se montre, qu'elle se montre ou non : sinon une
+  tuile plus étroite d'une barre pouvait prendre une ligne de plus, et une page rangée à nouveau n'est pas toujours
+  plus basse.
+- Laissé tel quel, à revoir au 6d : une page sans réglage se range à nouveau quand une tuile change de hauteur (une
+  fiche, un résumé), et une tuile plus bas peut alors changer de colonne. Une page gardée ne bouge pas ainsi.
+- Les raccourcis (Ctrl+Z, Ctrl+Y, Ctrl+Maj+E) pris dans la bande d'un duo agissent sur le panneau du bas, qui la
+  porte et qui filtre ; avant, sur aucun.
 - Une tuile sans rien à montrer reste et dit pourquoi ; elle n'est plus repliée d'office. Repliée par l'utilisateur
   (« Replier » de son menu), elle fait deux lignes.
 - La ligne « Annuler » d'une fusion de panneaux jumeaux se pose sur la page (`board.surface`) : posée sur les zones,
