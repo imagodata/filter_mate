@@ -6,6 +6,33 @@ est en cours : « … et reprends le lot 6 » (voir sa section : la PR suivante 
 Un lot par session, sauf si Simon demande d'enchaîner (il l'a fait pour les lots 1 et 2) ; le mettre à jour à la
 fin de chaque lot (section « État »).
 
+**Prompt de reprise du lot 6 (au 22/12/2026, après la #147)**, à coller tel quel dans une session neuve :
+
+```
+Lis docs/superpowers/plans/2026-12-21-suite-des-developpements-prompt.md et reprends le lot 6.
+
+Il ne reste que le 6g, Relations palier B, au glisser : un widget glissé d'un panneau à l'autre, et un champ glissé
+vers un panneau. Avant de coder :
+1. Lis le plan du lot 6, docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md, en particulier
+   « Relations : ce qui s'y édite » et les sections « Précisions faites en codant » des Relations A1, A2 et du 6f.
+2. Écris le plan détaillé du 6g dans ce même fichier. Le point dur : aujourd'hui la carte se relit toutes les 1,5 s
+   (POLL_MS) et se reconstruit quand son contenu change. Elle doit passer à une mise à jour sur signal, par
+   différence, qui ne se reconstruit plus pendant un glisser.
+3. Si un choix produit n'est pas tranché par le plan, pose-moi la question avant de coder.
+
+Ensuite, applique les règles de travail du prompt :
+- ton propre worktree, depuis private/main, sur le dépôt privé uniquement ;
+- une revue opus-reviewer avant chaque commit non trivial ;
+- les 34 catalogues pour toute chaîne visible ;
+- l'ensemble large de tests sous PyQt5 et PyQt6 ;
+- le banc check_panels_window en LTR, seul sur la machine. Préviens l'autre session Claude avant et après chaque
+  banc (ListAgents puis SendMessage) ;
+- archive validée, puis fusion au fur et à mesure sans redemander.
+
+Après le 6g, fais en petites PR les suivis listés dans la section du lot 6. Mets à jour la section « État » du
+prompt et les notes de mémoire, puis rends-moi compte en français, avec les points « À confirmer » à part.
+```
+
 ---
 
 ## Ta mission
