@@ -22734,6 +22734,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Its panel is edited in the dock: Done, Undo and Discard are there.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="368"/>
+        <source>Add a widget on {field}</source>
+        <translation>Add a widget on {field}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="149"/>
+        <source>{count} of {total}</source>
+        <translation>{count} of {total}</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
         <translation>Dashboard</translation>

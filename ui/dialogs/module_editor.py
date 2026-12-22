@@ -25,6 +25,7 @@ from ...core.modules.widget_types import (
 from ...core.modules.zone_values import ZONE_VALUES
 from ...adapters.agent.agent_widgets import field_value_type
 from ...adapters.modules import chooser_rows, coverage_rows, store
+from ...adapters.modules.rows import proposed_kind
 from ..widgets.checkable_menu import CheckableMenu
 from ..widgets.row_controls import chart_formats, statistic_names, summary_scopes
 from ..widgets.segments import Segments
@@ -674,7 +675,7 @@ class WidgetEditor(_Editor):
             label.setVisible(visible)
 
     def _propose_kind(self):
-        """The widget that suits the field: a range for a number, a list of values otherwise.
+        """The widget that suits the field (``proposed_kind``): a range for a number, a list of values otherwise.
 
         Only while no widget was chosen, by the user or by what opened the editor: a choice is kept.
         """
@@ -682,10 +683,7 @@ class WidgetEditor(_Editor):
         name, is_expression, _valid = self.field.currentField()
         if self._kind_chosen or layer is None or not name or is_expression:
             return
-        field = next((item for item in self._fields(layer) if item.name() == name), None)
-        wanted = (coverage_rows.kind_for(layer, name) if coverage_rows.is_coverage(layer)
-                  else "range" if field is not None and field.isNumeric()
-                  else PERIOD if field is not None and chooser_rows.holds_days(field) else "values")
+        wanted = proposed_kind(layer, name)
         if kinds.get(wanted) is not None and self.kind.currentData() != wanted:
             self._proposing = True
             try:

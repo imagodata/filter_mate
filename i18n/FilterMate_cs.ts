@@ -22722,6 +22722,16 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <translation>Jeho panel se upravuje v doku: Hotovo, Zpět a Zahodit jsou tam.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="368"/>
+        <source>Add a widget on {field}</source>
+        <translation>Přidat widget pro {field}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="149"/>
+        <source>{count} of {total}</source>
+        <translation>{count} z {total}</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
         <translation>Dashboard</translation>

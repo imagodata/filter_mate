@@ -2,6 +2,7 @@
 under the head of its panel, and always given back to its row; its banner acts on the panels it names."""
 import importlib
 import itertools
+import sys
 import types
 from unittest.mock import Mock
 
@@ -2229,3 +2230,232 @@ def test_a_command_of_the_relations_on_a_widget_gone_opens_no_session(paged):
     _flush()
     assert not editor.editing and not board.editing
     assert _rows_of(paged.state, "m1") == ["m1.w1", "m1.w2"]
+
+
+# --- a panel and a field from the map of the relations (lot 6, Relations palier A) -----------------------------------
+
+def test_the_menu_of_a_panel_on_the_relations_renames_it_and_offers_its_duo_and_a_widget(paged):
+    editor, ctrl, state = paged.editor, paged.ctrl, paged.state
+    relations = _relations(paged)
+    assert sorted(relations.map.band_more) == ["m1", "m2"] and relations.panel_menu("m9") is None
+    found = _menu_entries(relations.panel_menu("m1"))
+    assert found["action_relations_panel_rename"].text() == "Rename…"
+    assert found["menu_relations_panel_mates"].text() == "Opens with"
+    assert found["action_relations_panel_add_widget"].text() == "Add widget"
+    assert "action_relations_panel_split" not in found  # two widgets: no split is proposed
+    # The panels it can open with, as the bar of its session offers them (``fill_mates``): alone now
+    assert found["action_panel_mate_none"].isChecked() and found["action_panel_mate_none"].isEnabled()
+    assert found["action_panel_mate_m2"].isEnabled() and not found["action_panel_mate_m2"].isChecked()
+    state.writable = False  # a project of a newer format: greyed
+    assert not any(action.isEnabled() for name, action in _menu_entries(relations.panel_menu("m1")).items()
+                   if name.startswith("action_panel_mate_"))
+    state.writable = True
+    assert not editor.editing  # a menu opened changes nothing
+    found["action_relations_panel_rename"].trigger()
+    _flush()
+    form = ctrl._menus[-1]  # the little form of the menu of its chip, under the pointer
+    field = form.findChild(QtWidgets.QLineEdit)
+    assert field.text() == "Zones"
+    field.setText("Areas")
+    form.findChild(QtWidgets.QPushButton, "pushButton_module_confirm").click()
+    _flush()
+    assert next(module for module in state.data if module["id"] == "m1")["title"] == "Areas"
+    assert relations.map.band_labels["m1"].text().startswith("Areas,")  # drawn again at once
+    assert not editor.editing and paged.window.tab() == "relations"
+    _menu_entries(relations.panel_menu("m1"))["action_panel_mate_m2"].trigger()  # a duo: one band, drawn at once
+    _flush()
+    assert model.mate(ctrl.modules(), "m1") == "m2"
+    assert [tuple(band.panel if band else None for band in pair) for pair in relations.map.drawn.duos] in (
+        [("m1", "m2")], [("m2", "m1")])
+
+
+def test_split_is_offered_on_the_relations_for_a_panel_a_split_is_proposed_for(paged, monkeypatch):
+    ctrl = paged.ctrl
+    relations = _relations(paged)
+    asked = []
+    monkeypatch.setattr(ctrl, "split_proposal", lambda module_id, modules=None: object() if module_id == "m2" else None)
+    monkeypatch.setattr(ctrl, "menu_command", lambda module_id, command: asked.append((module_id, command)))
+    assert "action_relations_panel_split" not in _menu_entries(relations.panel_menu("m1"))
+    found = _menu_entries(relations.panel_menu("m2"))
+    assert found["action_relations_panel_split"].text() == "Split into panels…"
+    found["action_relations_panel_split"].trigger()  # asked first, as from the menu of its chip
+    assert asked == [("m2", "split")]
+
+
+def test_add_widget_from_the_relations_opens_a_new_widget_in_the_drawer_or_in_its_row_of_the_dock(drawn):
+    editor, ctrl, board, window, drawer = drawn.editor, drawn.ctrl, drawn.board, drawn.window, drawn.drawer
+    relations = _relations(drawn, with_dock=True)
+    _menu_entries(relations.panel_menu("m1"))["action_relations_panel_add_widget"].trigger()
+    _flush()
+    draft = ctrl._inline.draft("m1")
+    assert draft is not None and drawer.form is draft and drawer.isVisible() and drawer.title.full() == "Add widget"
+    assert editor.edits_window() and board.editing and window.tab() == "relations"
+    relations.add_widget("m3")  # a panel of the dock: the session of the page ends as by « Done », its own opens
+    _flush()
+    assert editor.editing_host == "module_m3" and not board.editing and drawer.isHidden()
+    form = ctrl._inline.draft("m3")
+    assert form is not None and form._drawer is None and window.tab() == "relations"
+    assert (relations.title.text(), relations.words.text()) == ("Third", DOCK_SAID)
+    editor.finish()
+
+
+def _labels_in_second(ctrl):
+    """Second reads the field label of Zones, in a list of values, in the place of its range of depth."""
+    labels = kinds.get("values").make(dict(id="m2.w2", kind="values", layer_id="Zones", layer_name="Zones",
+                                           title="Labels", field="label"), values=["A", "B"])
+    ctrl.save(model.replaced_row(ctrl.modules(), labels))
+    _flush()
+
+
+def test_the_plus_of_a_field_on_the_relations_makes_the_widget_its_field_suits_in_the_panel_in_view(drawn):
+    editor, ctrl, board, window, state = drawn.editor, drawn.ctrl, drawn.board, drawn.window, drawn.state
+    _labels_in_second(ctrl)
+    relations = _relations(drawn)
+    card = relations.map.cards["Zones"]
+    assert sorted(card.adds) == ["depth", "label"]
+    relations.map.click(("m2", "m2.w1"))  # the count of Second in view: its panel takes the widget
+    card.adds["depth"].click()
+    _flush()
+    assert _rows_of(state, "m2") == ["m2.w1", "m2.w2", "m2.w3"]
+    made = model.find_row(ctrl.modules(), "m2.w3")[1]
+    assert (made["kind"], made["layer_id"], made["field"]) == ("range", "Zones", "depth")  # a number: a range
+    assert editor.edits_window() and board.editing and window.tab() == "relations"
+    assert len(editor.history.undo_stack) == 1 and board.tile("m2.w3") is not None
+    assert relations.map.focus().row == "m2.w3"  # the widget made, in view
+    window.edit_actions["undo"].click()
+    _flush()
+    assert _rows_of(state, "m2") == ["m2.w1", "m2.w2"] and ("m2", "m2.w3") not in relations.map.node_buttons
+    relations.map.click(None)
+    found = _menu_entries(relations.field_menu("Zones", "label"))  # no widget in view: the panels to choose from
+    assert found["action_relations_field_add_m1"].text() == "Zones"
+    assert found["action_relations_field_add_m1"].isEnabled()
+    assert not found["action_relations_field_add_m2"].isEnabled()  # Second filters that field already
+    state.writable = False
+    assert not any(action.isEnabled() for action in relations.field_menu("Zones", "label").actions())
+    state.writable = True
+    found["action_relations_field_add_m1"].trigger()
+    _flush()
+    made = model.find_row(ctrl.modules(), "m1.w3")[1]
+    assert (made["kind"], made["field"]) == ("values", "label") and len(editor.history.undo_stack) == 1
+    assert relations.field_menu("Zones", "gone") is None  # no such field: nothing offered
+    editor.finish()
+
+
+def test_the_plus_of_a_field_asks_for_a_panel_when_the_one_in_view_cannot_take_the_widget(drawn):
+    editor, state = drawn.editor, drawn.state
+    relations = _relations(drawn)
+    relations.map.click(("m1", "m1.w2"))  # the range of depth of Zones in view
+    relations._field_asked(("Zones", "depth"), QtCore.QPoint(10, 10))
+    _flush()
+    popup = QtWidgets.QApplication.activePopupWidget()
+    try:
+        assert popup is not None and popup.objectName() == "menu_relations_field_add"
+        assert not any(action.isEnabled() for action in popup.actions())  # both filter that field already
+    finally:
+        if popup is not None:
+            popup.close()
+            _flush()
+    assert not editor.editing and _rows_of(state, "m1") == ["m1.w1", "m1.w2"]
+
+
+def test_the_plus_of_a_field_makes_a_widget_of_a_panel_of_the_dock_in_its_session_there(drawn):
+    editor, ctrl, board, state = drawn.editor, drawn.ctrl, drawn.board, drawn.state
+    _labels_in_second(ctrl)
+    relations = _relations(drawn, with_dock=True)
+    relations.map.click(("m3", "m3.w1"))
+    relations.map.cards["Zones"].adds["label"].click()
+    _flush()
+    assert editor.editing_host == "module_m3" and not board.editing
+    assert _rows_of(state, "m3") == ["m3.w1", "m3.w2", "m3.w3"]
+    assert model.find_row(ctrl.modules(), "m3.w3")[1]["kind"] == "values"
+    assert relations.map.focus().row == "m3.w3" and (relations.title.text(), relations.words.text()) == (
+        "Third", DOCK_SAID)
+    editor.undo()
+    _flush()
+    assert _rows_of(state, "m3") == ["m3.w1", "m3.w2"]
+    editor.finish()
+
+
+def test_the_menu_of_a_panel_greys_opens_with_when_none_of_its_panels_can_be_chosen(paged):
+    state = paged.state
+    relations = _relations(paged)
+    assert _menu_entries(relations.panel_menu("m1"))["menu_relations_panel_mates"].isEnabled()
+    state.writable = False  # a project of a newer format: every entry greyed, the entry of the submenu too
+    assert not _menu_entries(relations.panel_menu("m1"))["menu_relations_panel_mates"].isEnabled()
+    state.writable = True
+
+
+def test_split_from_the_relations_shows_the_dock_once_the_split_is_made_only(paged, monkeypatch):
+    editor, ctrl = paged.editor, paged.ctrl
+    relations = _relations(paged)
+    shown = []
+    monkeypatch.setattr(relations, "_dock_shown", lambda: shown.append(True))
+
+    def asked(module_id, command):  # the question of the menu of its chip, under the pointer
+        question = QtWidgets.QMenu()
+        question.addAction("Split")
+        ctrl._menus.append(question)
+        question.popup(QtCore.QPoint(10, 10))
+    monkeypatch.setattr(ctrl, "menu_command", asked)
+    relations.split("m1")
+    _flush()
+    assert shown == [], "asked first: the dock stays as it is"
+    ctrl._menus[-1].close()  # put away
+    _flush()
+    assert shown == [] and not editor.editing
+    relations.split("m1")
+    _flush()
+    assert editor.begin()  # what the split confirmed does: a session of every panel
+    ctrl._menus[-1].close()
+    _flush()
+    assert shown == [True]
+    editor.finish()
+
+
+def test_a_field_takes_no_plus_by_another_name_nor_on_a_web_service_nor_while_the_project_is_read(drawn, monkeypatch):
+    editor, ctrl, state = drawn.editor, drawn.ctrl, drawn.state
+    probe = sys.modules[PKG + ".adapters.qgis.source_capability_probe"]
+    monkeypatch.setattr(probe, "capability_for_layer", lambda layer: types.SimpleNamespace(is_remote_service=True))
+    relations = _relations(drawn)
+    assert relations.map.cards["Zones"].adds == {} and relations.field_menu("Zones", "label") is None
+    relations.add_on_field("Zones", "label", "m1")  # from a menu opened before: no session, no widget
+    _flush()
+    assert not editor.editing and _rows_of(state, "m1") == ["m1.w1", "m1.w2"]
+    monkeypatch.setattr(probe, "capability_for_layer", lambda layer: None)
+    assert relations._field_layer("Zones", "label") is not None
+    assert relations._field_layer("Zones", "LABEL") is None, "its exact name, as the widget made would read it"
+    ctrl._loading = True  # a project being read: no panel takes a widget
+    try:
+        assert not any(action.isEnabled() for action in relations.field_menu("Zones", "label").actions())
+        relations.map.click(("m1", "m1.w1"))
+        relations._field_asked(("Zones", "label"), QtCore.QPoint(10, 10))  # its « + »: the menu, all greyed
+        _flush()
+        popup = QtWidgets.QApplication.activePopupWidget()
+        assert popup is not None and popup.objectName() == "menu_relations_field_add"
+        popup.close()
+        _flush()
+        relations.add_on_field("Zones", "label", "m1")
+        _flush()
+        assert not editor.editing and _rows_of(state, "m1") == ["m1.w1", "m1.w2"]
+    finally:
+        ctrl._loading = False
+
+
+def test_the_plus_of_a_field_asks_for_a_panel_when_the_one_in_view_has_no_tab(drawn, monkeypatch):
+    editor, ctrl, state = drawn.editor, drawn.ctrl, drawn.state
+    relations = _relations(drawn)
+    relations.map.click(("m1", "m1.w1"))  # the count of Zones in view: its panel would take a list of labels
+    tab = ctrl.tab
+    monkeypatch.setattr(ctrl, "tab", lambda module_id: None if module_id == "m1" else tab(module_id))
+    relations._field_asked(("Zones", "label"), QtCore.QPoint(10, 10))
+    _flush()
+    popup = QtWidgets.QApplication.activePopupWidget()
+    try:
+        assert popup is not None and popup.objectName() == "menu_relations_field_add"
+        found = _menu_entries(popup)
+        assert not found["action_relations_field_add_m1"].isEnabled() and found["action_relations_field_add_m2"].isEnabled()
+    finally:
+        if popup is not None:
+            popup.close()
+            _flush()
+    assert not editor.editing and _rows_of(state, "m1") == ["m1.w1", "m1.w2"]

@@ -22729,6 +22729,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Панелът му се редактира в дока: Готово, Отмяна и Отхвърляне са там.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="368"/>
+        <source>Add a widget on {field}</source>
+        <translation>Добавяне на уиджет за {field}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="149"/>
+        <source>{count} of {total}</source>
+        <translation>{count} от {total}</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
         <translation>Табло</translation>

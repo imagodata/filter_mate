@@ -22729,6 +22729,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>แผงของวิดเจ็ตนี้กำลังแก้ไขในด็อก: เสร็จสิ้น เลิกทำ และละทิ้ง อยู่ที่นั่น</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="368"/>
+        <source>Add a widget on {field}</source>
+        <translation>เพิ่มวิดเจ็ตบน {field}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="149"/>
+        <source>{count} of {total}</source>
+        <translation>{count} จาก {total}</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
         <translation>Dashboard</translation>

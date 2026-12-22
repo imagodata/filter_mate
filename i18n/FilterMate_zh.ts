@@ -22729,6 +22729,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>其面板正在停靠栏中编辑：完成、撤销和放弃在那里。</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="368"/>
+        <source>Add a widget on {field}</source>
+        <translation>在 {field} 上添加控件</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="149"/>
+        <source>{count} of {total}</source>
+        <translation>{count} / {total}</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
         <translation>Dashboard</translation>
