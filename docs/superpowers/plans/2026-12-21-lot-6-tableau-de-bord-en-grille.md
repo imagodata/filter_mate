@@ -596,10 +596,16 @@ plus).
 - Revue du 22/12 : ses constats importants corrigés (place du lâcher, widget prêté, panneau de la fenêtre dans le
   vide, coût de `can_drop`, traductions) et les mineurs aussi (ordre de Tab après un repli, défilement, lâcher à côté,
   `move_row` refusé, panneau vide retiré si le déplacement échoue, `drag_ended` après le lâcher).
+- Seconde revue (22/12) : la raison d'un refus est dite sous la carte (le panneau fait est retiré, et son onglet
+  avec le message) ; le panneau fait prend l'icône de son widget ; un verdict de `can_drop` vaut 0,5 s ; la place
+  montrée suit la carte qui défile sous un pointeur immobile ; un frère lâché après un widget prêté est refusé ; un
+  double clic sur une ligne de champ ne glisse plus ; la clé n'est écartée que si c'est un nombre (un code INSEE reste).
 - **À confirmer par Simon** : un widget d'un panneau du dock lâché dans le vide crée son panneau hors session (deux
   enregistrements, pas d'Annuler, comme « + » de la barre) ; un champ lâché dans le vide fait un panneau en haut sans
-  partenaire FILTERING ; l'info-bulle d'un widget de la fenêtre parle encore du lâcher dans le vide, qu'elle refuse ;
-  les champs calculés (expressions) restent dans le repli.
+  partenaire FILTERING ; l'info-bulle d'un widget de la fenêtre parle encore du lâcher dans le vide, qu'elle refuse
+  (sans un mot : curseur interdit) ; l'écart entre deux panneaux empilés (12 px) ne fait pas de panneau ; le glisser
+  refuse tout pendant un filtre, alors que « Déplacer vers ▸ » du menu reste actif ; les champs calculés (expressions)
+  restent dans le repli.
 
 ## Hors de ce lot
 

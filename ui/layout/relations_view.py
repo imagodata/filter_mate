@@ -26,7 +26,7 @@ from typing import Any, Callable, Dict, FrozenSet, List, Optional, Set, Tuple
 
 from qgis.PyQt.QtCore import (QByteArray, QCoreApplication, QEvent, QMimeData, QPoint, QPointF, QRectF, QSize, Qt,
                               QTimer, pyqtSignal)
-from qgis.PyQt.QtGui import QColor, QDrag, QGuiApplication, QPainter, QPainterPath, QPen, QTextOption
+from qgis.PyQt.QtGui import QColor, QCursor, QDrag, QGuiApplication, QPainter, QPainterPath, QPen, QTextOption
 from qgis.PyQt.QtWidgets import (QAbstractScrollArea, QApplication, QFrame, QGraphicsOpacityEffect, QHBoxLayout,
                                  QLabel, QMenu, QPushButton, QScrollArea, QSizePolicy, QToolButton, QVBoxLayout,
                                  QWidget)
@@ -63,6 +63,7 @@ NEAR = 12  # a drop this close to a panel or a layer missed it: it makes no new 
 EDGE = 24  # what is dragged this close to an edge of the map in view scrolls it...
 SCROLL_STEP = 16  # ... by this much...
 SCROLL_MS = 40  # ... this often
+VERDICT_S = 0.5  # what ``can_drop`` said of a place during a drag holds this long
 # The kinds of widgets, as the editor of a panel names them (ui/dialogs/module_editor.py, context « Modules »)
 KIND_WORDS = {"range": "Numeric range", "values": "Values", "pick": "Choice in a list", "period": "Period",
               "record": "Feature card", "results": "Results", "spatial": "Spatial filter", "stat": "Statistic",
@@ -400,8 +401,9 @@ class _FieldLine(QFrame):
         super().mouseReleaseEvent(event)
 
     def mouseDoubleClickEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        # Not passed on: QWidget would take it for a press again (``mousePressEvent``), and a move would drag
         self._pressed_at = None
-        super().mouseDoubleClickEvent(event)
+        event.accept()
 
 
 class _Card(QFrame):
@@ -541,8 +543,9 @@ class RelationsMap(QWidget):
         self._drop: Optional[Tuple[Target, bool]] = None  # where what is dragged would go, and whether it is taken
         self._unfolded: Set[str] = set()  # the layers whose other fields are shown
         self._dragged: Optional[Dragged] = None  # what is dragged over the map
-        # What ``can_drop`` said of each place during a drag: not asked again at each move of the pointer
-        self._verdicts: Dict[Tuple[Dragged, Target], bool] = {}
+        # What ``can_drop`` said of each place during a drag, and when: not asked again at each move of the pointer,
+        # asked again after ``VERDICT_S`` (a filter that ended, a panel that changed)
+        self._verdicts: Dict[Tuple[Dragged, Target], Tuple[bool, float]] = {}
         self._scroll_by = (0, 0)  # what is dragged near an edge of the map in view: the map scrolls that way
         self._scrolling = QTimer(self)
         self._scrolling.setInterval(SCROLL_MS)
@@ -822,8 +825,9 @@ class RelationsMap(QWidget):
         """Whether ``dragged`` is taken at ``target`` (``can_drop``), asked once for each place during a drag."""
         if target is None or self.can_drop is None:
             return False
-        found = self._verdicts.get((dragged, target))
-        if found is None:
+        now = time.monotonic()
+        found, when = self._verdicts.get((dragged, target), (False, None))
+        if when is None or now - when > VERDICT_S:
             try:
                 found = bool(self.can_drop(dragged, target))
             except Exception:  # noqa: BLE001 - a drag goes on: taken nowhere, said once
@@ -831,7 +835,7 @@ class RelationsMap(QWidget):
                     self._said_broken = True
                     logger.warning("The map of the relations could not tell where %s is taken", dragged, exc_info=True)
                 found = False
-            self._verdicts[dragged, target] = found
+            self._verdicts[dragged, target] = (found, now)
         return found
 
     def _over(self, event: Any) -> bool:
@@ -881,6 +885,12 @@ class RelationsMap(QWidget):
         for bar, step in zip((area.horizontalScrollBar(), area.verticalScrollBar()), self._scroll_by):
             if step:
                 bar.setValue(bar.value() + step)
+        if self._dragged is not None:  # the pointer still, the map moved under it: the place shown is the one under it
+            target = self.target_at(self.mapFromGlobal(QCursor.pos()), self._dragged)
+            drop = (target, self._verdict(self._dragged, target)) if target is not None else None
+            if self._drop != drop:
+                self._drop = drop
+                self.update()
 
     def dragEnterEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         if not self.dragging or self.dragged_of(event.mimeData()) is None:
@@ -1814,16 +1824,18 @@ class RelationsPage(QWidget):
             return None
 
     def _others_of(self, layer: str, card: Any) -> Tuple[str, ...]:
-        """The fields of ``layer`` that take a widget and that its card does not draw, for its fold: not its key, nor a
-        blob, bytes, a geometry, a map, a list or a JSON document, which no widget reads."""
+        """The fields of ``layer`` that take a widget and that its card does not draw, for its fold: not its key when
+        it is a number, nor a blob, bytes, a geometry, a map, a list or a JSON document, which no widget reads."""
         found = self._vector_layer(layer)
         if found is None:
             return ()
         drawn = {field.name for field in card.fields}
         try:
             fields = found.fields()
+            # Its key when it is a number (``fid``, a serial): a code that means something (INSEE) stays
             keys = {fields.at(index).name() for index in (found.primaryKeyAttributes() or ())
-                    if 0 <= index < len(fields)} if callable(getattr(found, "primaryKeyAttributes", None)) else set()
+                    if 0 <= index < len(fields) and getattr(fields.at(index), "isNumeric", lambda: True)()} \
+                if callable(getattr(found, "primaryKeyAttributes", None)) else set()
 
             def read(field: Any) -> bool:
                 kind = field.type()
@@ -2000,8 +2012,10 @@ class RelationsPage(QWidget):
             if panel == first:
                 from ...core.modules.model import section_key
                 rows = self._band_rows(panel)
-                return second in rows and index not in (rows.index(second), rows.index(second) + 1) and \
-                    controller._widget_host(panel, second) == section_key(panel)
+                # Its own widgets, those shown in it (a widget lent to another panel comes last in its band)
+                own = [name for name in rows if controller._widget_host(panel, name) == section_key(panel)]
+                return second in own and index not in (rows.index(second), rows.index(second) + 1) and \
+                    index <= rows.index(own[-1]) + 1
             return any(name == panel and able for name, _title, able in self.destinations(*key))
         kind_on = self._kind_on(first, second)
         if kind_on is None:
@@ -2015,7 +2029,12 @@ class RelationsPage(QWidget):
     def drop(self, dragged: Dragged, target: Target) -> None:
         """``dragged`` dropped at ``target`` (``can_drop`` said yes as it was dropped; asked again, the panels may have
         changed since)."""
-        if not self.can_drop(dragged, target):
+        try:
+            taken = self.can_drop(dragged, target)
+        except Exception:  # noqa: BLE001 - dropped: nothing made, the map read again
+            logger.warning("The map of the relations could not tell where %s is taken", dragged, exc_info=True)
+            taken = False
+        if not taken:
             self.refresh()
             return
         kind, first, second = dragged
@@ -2043,7 +2062,7 @@ class RelationsPage(QWidget):
             return
         others = [name for name in rows if name != row]
         position = index - (1 if index > rows.index(row) else 0)
-        inside = self.in_window(panel, row)
+        inside, opened = self.in_window(panel, row), False
         try:
             if inside:
                 if not self._page_session():
@@ -2051,7 +2070,8 @@ class RelationsPage(QWidget):
             else:
                 host = controller._widget_host(panel, row)
                 self._dock_shown()
-                if not editor.is_editing(host) and not editor.begin_panel(host):
+                opened = not editor.is_editing(host)
+                if opened and not editor.begin_panel(host):
                     return
             host = editor.host_of(row)
             shown = [name for name in editor.positions().get(host, ()) if name != row]
@@ -2066,13 +2086,14 @@ class RelationsPage(QWidget):
             self._refused(key, error)
             return
         self.refresh()
-        if moved and not inside:
+        if (moved or opened) and not inside:  # its session, opened in the dock: where its steps are
             self._say_in_dock(self._title_of(key))
 
     def to_new_panel(self, key: Tuple[str, str]) -> None:
         """The widget ``key`` dropped on a free place of the map: a panel of its own, made on the side of its panel,
-        under the name of the widget, then the widget moved there (« Move to ▸ » a new panel). A session of the layout
-        ends first, as by « Done », as « + » does. The panel made is opened in the dock."""
+        under the name of the widget and with the icon of its subject, then the widget moved there (« Move to ▸ » a new
+        panel). A session of the layout ends first, as by « Done », as « + » does. The panel made is opened in the
+        dock; when the widget cannot go there, it is taken away and why is said under the map."""
         panel, row = key
         controller, tab, _editor = self._reached(panel)
         if tab is None or not self._still(key):
@@ -2080,23 +2101,32 @@ class RelationsPage(QWidget):
         menu = getattr(controller, "create_menu", None)
         if menu is not None and not menu._may_create():
             return
-        from ...core.modules import model
+        from ...core.modules import icon_choice, model
         from ...core.modules.creation import unique_title
         module = next((item for item in controller.modules() if item["id"] == panel), None)
         node = self.map.drawn.node(*key)
         title = (node.title or kind_word(node.kind)) if node is not None else self._panel_title(panel)
+        made = ""
         try:
+            moved = model.find_row(controller.modules(), row)[1]
+            icon = icon_choice.panel_icon(dict(title=title, rows=[moved]), model.DEFAULT_ICON) or model.DEFAULT_ICON
             made = controller.create(unique_title(controller.modules(), title),
-                                     place=(module or {}).get("place") or "bottom", allow_empty=True, by_user=True,
-                                     subject_icon=True)
+                                     place=(module or {}).get("place") or "bottom", icon=icon, allow_empty=True,
+                                     by_user=True, subject_icon=True)
             source, goal = controller.tab(panel), controller.tab(made)
-            if source is not None and goal is not None and controller.can_move_row(source, goal, row):
-                controller.move_row(controller._generation, source, goal, row, 0)
-            if self._still(key):  # not moved (refused, said in the panel): the panel made has nothing to show
-                controller.save(model.without_module(controller.modules(), made))
+            if source is None or goal is None or not controller.can_move_row(source, goal, row):
+                controller.save(model.without_module(controller.modules(), made))  # nothing to show in it
                 self.refresh()
                 return
-        except ValueError as error:
+            # As ModulesController.move_row, but what is refused is said here: the panel it would say it in goes
+            controller._flush_tabs()
+            controller.save(model.moved_row(controller.modules(), row, made, 0))
+        except ValueError as error:  # a ModuleError, a WidgetError: the panel made has nothing to show, it goes
+            if made and any(item["id"] == made for item in controller.modules()):
+                try:
+                    controller.save(model.without_module(controller.modules(), made))
+                except ValueError:
+                    logger.warning("The panel %s made from the map of the relations stayed empty", made, exc_info=True)
             self._refused(key, error)
             return
         self.refresh()

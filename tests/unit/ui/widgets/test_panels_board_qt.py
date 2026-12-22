@@ -2719,6 +2719,9 @@ def test_a_widget_shown_in_another_panel_is_not_reordered_in_its_own(paged, monk
     relations.drop(("widget", "m1", "m1.w1"), ("panel", "m1", elsewhere))
     _flush()
     assert editor.positions() == shown and len(editor.history.undo_stack) == steps
+    # Its neighbour, dropped after it, at the end of the band: First shows nothing there
+    assert rows == ["m1.w2", "m1.w1"]
+    assert not relations.can_drop(("widget", "m1", "m1.w2"), ("panel", "m1", 2))
     editor.finish()
 
 
@@ -2781,21 +2784,30 @@ def test_a_widget_of_the_dock_dropped_on_a_free_place_of_the_map_makes_a_panel_o
     assert not relations.can_drop(("widget", *key), ("new", "", 0))
     state.writable = True
     asked = []
-    create, move_row = ctrl.create, ctrl.move_row
+    create, save = ctrl.create, ctrl.save
     monkeypatch.setattr(ctrl, "create", lambda *args, **more: asked.append(more) or create(*args, **more))
     before = [module["id"] for module in ctrl.modules()]
-    monkeypatch.setattr(ctrl, "move_row", lambda *args: None)  # refused meanwhile: the panel made has nothing to show
+
+    def refusing(modules, *args, **more):  # the project refuses the widget in the panel made
+        if any(module["id"] not in before and module["rows"] for module in modules):
+            raise model.ModuleError("Refused for the test")
+        return save(modules, *args, **more)
+    monkeypatch.setattr(ctrl, "save", refusing)  # the panel made has nothing to show: it goes, and why is said
     relations.drop(("widget", *key), ("new", "", 0))
     _flush()
     assert [module["id"] for module in ctrl.modules()] == before and _rows_of(state, "m3") == rows
-    monkeypatch.setattr(ctrl, "move_row", move_row)
+    assert relations.words.text() == "Refused for the test"
+    monkeypatch.setattr(ctrl, "save", save)
     side = next(module["place"] for module in ctrl.modules() if module["id"] == "m3")
     title = relations._title_of(key)
     relations.drop(("widget", *key), ("new", "", 0))
     _flush()
     made = [module for module in ctrl.modules() if module["id"] not in before]
     assert len(made) == 1 and made[0]["title"] == title and made[0]["place"] == side  # on the side of its panel
-    assert asked[-1]["subject_icon"]  # the icon of what it shows, as a panel made from the map of the agent
+    # The icon of what it shows (its widget, which it is made without), as a panel made from the map of the agent
+    icon_choice = importlib.import_module(PKG + ".core.modules.icon_choice")
+    assert made[0]["icon"] == icon_choice.panel_icon(dict(title=title, rows=made[0]["rows"]), model.DEFAULT_ICON)
+    assert made[0]["icon"] != model.DEFAULT_ICON and asked[-1]["subject_icon"]
     assert len(made[0]["rows"]) == 1 and _rows_of(state, "m3") == rows[1:]
     assert relations.map.focus() is not None and relations.map.focus().panel == made[0]["id"]
 
@@ -2871,8 +2883,11 @@ def test_a_drag_over_the_map_asks_each_place_once_and_is_dropped_where_it_is_sho
     assert drawn._drop is None
     _dnd("enter", drawn, point, dragged)
     assert asked == [("panel", "m2", 0)] * 2  # asked again once back: the panels may have changed meanwhile
+    view = importlib.import_module(PKG + ".ui.layout.relations_view")
+    monkeypatch.setattr(view, "VERDICT_S", -1.0)  # what it said, past: asked again at the next move
+    _dnd("move", drawn, point, dragged)
+    assert asked == [("panel", "m2", 0)] * 3
     drawn.can_drop = lambda what, where: 1 / 0  # broken: a drag goes on, taken nowhere
-    drawn._verdicts = {}
     assert not _dnd("move", drawn, point, dragged).isAccepted()
     drawn.can_drop, drawn._verdicts = can_drop, {}
     event = _dnd("drop", drawn, point, dragged)
@@ -2897,8 +2912,13 @@ def test_what_is_dragged_near_an_edge_of_the_map_in_view_scrolls_it(paged):
     assert _dnd("enter", drawn, middle, dragged).isAccepted()  # its moves come to the map from now on
     _dnd("move", drawn, drawn.mapFrom(seen, QtCore.QPoint(seen.width() // 2, seen.height() - 5)), dragged)
     assert drawn._scrolling.isActive() and drawn._scroll_by == (0, view.SCROLL_STEP)
+    under = []
+    target_at = drawn.target_at
+    drawn.target_at = lambda point, what=None: under.append(point) or target_at(point, what)
     drawn._scroll_on()
     assert bar.value() == view.SCROLL_STEP
+    assert len(under) == 1  # the place shown read again under the pointer that did not move: the map moved under it
+    drawn.target_at = target_at
     _dnd("move", drawn, drawn.mapFrom(seen, QtCore.QPoint(seen.width() // 2, seen.height() // 2)), dragged)
     assert not drawn._scrolling.isActive()
     _dnd("move", drawn, drawn.mapFrom(seen, QtCore.QPoint(seen.width() // 2, 3)), dragged)

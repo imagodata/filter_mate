@@ -1194,3 +1194,29 @@ def test_the_other_fields_of_a_layer_leave_out_its_key_and_what_no_widget_reads(
     assert editable._others_of("Gone", card) == ()
     layer.primaryKeyAttributes = lambda: []
     assert editable._others_of("Zones", card) == ("fid", "depth", "name")
+    fields[0].isNumeric = lambda: False  # a key that means something (a code of a town): among the others
+    layer.primaryKeyAttributes = lambda: [0]
+    assert editable._others_of("Zones", card) == ("fid", "depth", "name")
+
+
+def test_a_field_line_double_clicked_drags_nothing_when_the_pointer_moves_on(editable):
+    drawn = editable.map
+    drawn.others = lambda layer, card: ("kind", "opened") if layer == "P" else ()
+    editable.refresh()
+    drawn.cards["P"].fold.click()
+    _flush()
+    asked = []
+    drawn.drag = lambda dragged, source: asked.append((dragged, source))
+    line = drawn.cards["P"].lines["kind"]
+    start = QtCore.QPoint(5, line.height() // 2)
+    left, none = QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.MouseButton.NoButton
+    for kind, place, button, buttons in (
+            (QtCore.QEvent.Type.MouseButtonPress, start, left, left),
+            (QtCore.QEvent.Type.MouseButtonRelease, start, left, none),
+            (QtCore.QEvent.Type.MouseButtonDblClick, start, left, left),
+            (QtCore.QEvent.Type.MouseMove, start + QtCore.QPoint(40, 0), none, left)):
+        QtWidgets.QApplication.instance().sendEvent(line, QtGui.QMouseEvent(
+            kind, QtCore.QPointF(place), QtCore.QPointF(line.mapToGlobal(place)), button, buttons,
+            QtCore.Qt.KeyboardModifier.NoModifier))
+    _flush()
+    assert not asked
