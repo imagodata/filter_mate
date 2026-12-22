@@ -630,14 +630,19 @@ class CriteriaBand(QFrame):
         self.sign.setVisible(self._signed and bool(self.figures.text()))
 
     def _take_height(self) -> bool:
-        """From the fonts alone, whatever is said: the first choice moves nothing under the pointer."""
-        self._clear.ensurePolished()
-        self.figures.ensurePolished()
+        """From its fonts and its fields, whatever is said: the first choice moves nothing under the pointer."""
+        # Its edges drawn by the style sheet, and the links of its second line, shown or not: counted as the font of the
+        # sentence alone, they left the relation and the distance lent by FILTERING cut at their foot (22/12/2026)
+        for widget in (self, self._clear, self.figures, self.others, self.nearer, self._form):
+            widget.ensurePolished()
         margins, spacing = self.layout().contentsMargins(), self.layout().spacing()
-        height = max(HEIGHT, margins.top() + self._clear.sizeHint().height() + spacing
-                     + self.figures.fontMetrics().height() + margins.bottom())
+        edges = self.height() - self.contentsRect().height()
+        said = max(self.figures.fontMetrics().height(), self.sign.height(),
+                   *(link.sizeHint().height() for link in (self.others, self.nearer)))
+        height = max(HEIGHT, edges + margins.top() + self._clear.sizeHint().height() + spacing + said
+                     + margins.bottom())
         if self._lined():
-            height += spacing + self._form.sizeHint().height()
+            height += spacing + max(self._form.sizeHint().height(), self._form.minimumSizeHint().height())
         if height == self.maximumHeight():
             return False
         self.setFixedHeight(height)
