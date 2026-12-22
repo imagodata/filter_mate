@@ -885,13 +885,17 @@ class RelationsPage(QWidget):
             signal = getattr(project, name, None)
             if signal is not None:
                 signal.connect(self.changed)
-        project.layersAdded.connect(self._follow_layers)
+        added = getattr(project, "layersAdded", None)
+        if added is not None:
+            added.connect(self._follow_layers)
         manager = project.relationManager() if callable(getattr(project, "relationManager", None)) else None
         for name in ("changed", "relationsLoaded"):
             signal = getattr(manager, name, None)
             if signal is not None:
                 signal.connect(self.changed)
-        self._follow_layers(list(project.mapLayers().values()))
+        layers = getattr(project, "mapLayers", None)
+        if callable(layers):
+            self._follow_layers(list(layers().values()))
 
     def _follow_layers(self, layers: Any) -> None:
         """Those of ``layers`` that are vector layers, and not followed yet: their ``LAYER_SIGNALS`` read the map again.
@@ -906,7 +910,7 @@ class RelationsPage(QWidget):
                     signal = getattr(layer, name, None)
                     if signal is not None:
                         signal.connect(self.changed)
-            except RuntimeError:  # deleted meanwhile
+            except (AttributeError, RuntimeError, TypeError):  # deleted meanwhile; not a layer
                 continue
             self._layers[key] = layer
 
