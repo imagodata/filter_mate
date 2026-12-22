@@ -17225,6 +17225,86 @@ Upewnij się, że tabela PostgreSQL ma zdefiniowany PRIMARY KEY.</translation>
         <translation>Otwiera się z</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/role_menu.py" line="61"/>
+        <source>Role</source>
+        <translation>Rola</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="31"/>
+        <source>Explore</source>
+        <translation>Eksploruj</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="31"/>
+        <source>Filter</source>
+        <translation>Filtruj</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="31"/>
+        <source>Read</source>
+        <translation>Czytaj</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="37"/>
+        <source>Explore: untick the layers of its spatial filter</source>
+        <translation>Eksploruj: odznacz warstwy jego filtra przestrzennego</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="38"/>
+        <source>Explore: FILTERING does not open under a panel in this dock</source>
+        <translation>Eksploruj: FILTERING nie otwiera się pod panelem w tym doku</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="39"/>
+        <source>Filter: add a spatial filter and tick its layers</source>
+        <translation>Filtruj: dodaj filtr przestrzenny i zaznacz jego warstwy</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="40"/>
+        <source>Filter: tick the layers of its spatial filter</source>
+        <translation>Filtruj: zaznacz warstwy jego filtra przestrzennego</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="41"/>
+        <source>Read: it filters other layers</source>
+        <translation>Czytaj: filtruje inne warstwy</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="42"/>
+        <source>Read: one of its widgets chooses features</source>
+        <translation>Czytaj: jeden z jego widżetów wybiera obiekty</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="71"/>
+        <source>Placement</source>
+        <translation>Umiejscowienie</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="36"/>
+        <source>Alone</source>
+        <translation>Osobno</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="36"/>
+        <source>Above FILTERING</source>
+        <translation>Nad FILTERING</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="36"/>
+        <source>Duo</source>
+        <translation>Duet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1812"/>
+        <source>{title} (comes below)</source>
+        <translation>{title} (przejdzie na dół)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1812"/>
+        <source>{title} (comes above)</source>
+        <translation>{title} (przejdzie na górę)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1490"/>
         <source>Open with {}</source>
         <translation>Otwórz z {}</translation>

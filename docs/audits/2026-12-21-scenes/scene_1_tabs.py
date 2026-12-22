@@ -356,25 +356,34 @@ def main():
     scene("C", chain)
 
     # --------------------------------------------------------------------------------- D. moved to the other stack
+    def flip(name):
+        """What « Move to the top / bottom » did, gone from the menu since lot 3 of the proposal: a chip dragged to the
+        other rail still does it (``ModulesController.move``)."""
+        place = next(item["place"] for item in modules.modules() if item["id"] == ids[name])
+        try:
+            modules.move(ids[name], "bottom" if place == "top" else "top")
+        except Exception as exc:  # a refusal (ModuleError) is noted and the scene goes on, as the menu did
+            note("D", "move of " + name + " refused", error=str(exc))
+
     def moves():
         click(key["tourisme"])
         before = links()
-        modules.menu_command(ids["tourisme"], "move")
+        flip("tourisme")
         settle(700)
         note("D", "upper half of a duo moved to the bottom", before=before, after=links(), tabs=tab_names(),
              undo=undo_lines(), statuses=statuses(), shown=shown(), row=brief(row_state(view.row)))
         shot("D_1_upper_moved_down.png")
-        modules.menu_command(ids["tourisme"], "move")
+        flip("tourisme")
         settle(700)
         note("D", "and moved back to the top", after=links(), tabs=tab_names(), undo=undo_lines(), shown=shown())
         shot("D_2_moved_back.png")
         before = links()
-        modules.menu_command(ids["amenites"], "move")
+        flip("amenites")
         settle(700)
         note("D", "panel above FILTERING moved to the bottom", before=before, after=links(), tabs=tab_names(),
              undo=undo_lines(), statuses=statuses(), shown=shown())
         shot("D_3_explorer_moved_down.png")
-        modules.menu_command(ids["amenites"], "move")
+        flip("amenites")
         settle(700)
         note("D", "and back", after=links(), tabs=tab_names(), shown=shown())
     scene("D", moves)

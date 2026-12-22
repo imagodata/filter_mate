@@ -38,13 +38,180 @@ def offered(ctrl, module_id):
                   if action.objectName()}
 
 
-def test_a_panel_is_offered_the_panels_of_the_other_stack(three):
+def role_menu(ctrl, module_id):
+    """(the menu, « Role ▸ », its entries by role): the menu is kept, its submenu and actions go with it."""
+    menu = QtWidgets.QMenu()
+    sub = ctrl.fill_roles(menu, module_id)
+    return menu, sub, {action.objectName()[len("action_panel_role_"):]: action for action in sub.actions()}
+
+
+def placement_menu(ctrl, module_id):
+    """(the menu, « Placement ▸ », its entries by placement): the menu is kept, its entries go with it."""
+    menu = QtWidgets.QMenu()
+    sub = ctrl.fill_placement(menu, module_id)
+    return menu, sub, {action.objectName()[len("action_panel_place_"):]: action for action in sub.actions()}
+
+
+def window(windowed=(), movable=True):
+    """The panels of the dock as « Placement ▸ » reads them: which are in the panels window, which can go there."""
+    return SimpleNamespace(in_window=lambda key: key in windowed, can_detach=lambda _key: movable, to_window=Mock())
+
+
+def test_placement_checks_where_a_panel_opens_and_puts_it_elsewhere(three):
+    """Lot 3 of the proposal of 21/12/2026, § 2: the forms of the page « + », drawn, to change them after."""
+    ctrl, state, dock = three
+    ctrl._follower.leads = lambda _host, _layer: None
+    dock._fm_panels = window()
+    menu, sub, found = placement_menu(ctrl, "m3")
+    assert sub.title() == "Placement" and list(found) == ["alone", "above", "duo", "window"]
+    assert [action.text() for action in sub.actions()] == ["Alone", "Above FILTERING", "Duo", "Dashboard"]
+    assert found["alone"].isChecked() and all(not action.icon().isNull() for action in found.values())
+    assert all(action.isEnabled() for action in found.values())
+    found["above"].trigger()
+    assert model.explorers(state.data) == ["m3"]
+    menu, sub, found = placement_menu(ctrl, "m3")
+    assert found["above"].isChecked()
+    found["alone"].trigger()
+    assert model.explorers(state.data) == [] and model.duos(state.data) == {}
+    ctrl.set_mate("m3", "m1")
+    menu, sub, found = placement_menu(ctrl, "m1")
+    assert found["duo"].isChecked()
+    writes = state.writes
+    found["duo"].trigger()  # in a duo already: nothing to do
+    assert state.writes == writes
+    found["window"].trigger()
+    dock._fm_panels.to_window.assert_called_once_with("module_m1")
+
+
+def test_placement_makes_the_other_half_of_a_duo_by_its_dialog(three, monkeypatch):
+    ctrl, state, dock = three
+    asked = []
+    monkeypatch.setattr(ctrl, "edit_module", lambda source_id="", mate="": asked.append(mate))
+    menu, sub, found = placement_menu(ctrl, "m3")
+    found["duo"].trigger()
+    assert asked == ["m3"] and model.duos(state.data) == {}
+
+
+def test_placement_in_the_panels_window_waits_for_the_panel_to_come_back(three):
+    ctrl, state, dock = three
+    dock._fm_panels = window(windowed=("module_m3",), movable=False)
+    menu, sub, found = placement_menu(ctrl, "m3")
+    assert found["window"].isChecked() and found["window"].isEnabled()
+    assert [name for name, action in found.items() if not action.isEnabled()] == ["alone", "above", "duo"]
+    assert found["alone"].toolTip() == "Bring back to the dock"
+    menu, sub, found = placement_menu(ctrl, "m1")  # the dock cannot let it go: no window for it
+    assert found["alone"].isChecked() and not found["window"].isEnabled()
+    del dock._fm_panels  # no panels window in this dock
+    menu, sub, found = placement_menu(ctrl, "m1")
+    assert not found["window"].isEnabled() and found["alone"].isEnabled()
+
+
+def test_placement_says_why_a_panel_does_not_go_above_filtering(three, monkeypatch):
+    ctrl, state, dock = three
+    roles = importlib.import_module(PKG + ".core.modules.roles")
+    monkeypatch.setattr(roles, "filters", lambda module: module["id"] == "m3")
+    menu, sub, found = placement_menu(ctrl, "m3")
+    assert not found["above"].isEnabled()
+    assert found["above"].toolTip() == "Explore: untick the layers of its spatial filter"
+    ctrl._view.on = False  # a dock without its row of tabs
+    menu, sub, found = placement_menu(ctrl, "m1")
+    assert not found["above"].isEnabled()
+    assert found["above"].toolTip() == "Explore: FILTERING does not open under a panel in this dock"
+    ctrl._feedback = object()  # a pass under way: nothing moves
+    try:
+        menu, sub, found = placement_menu(ctrl, "m1")
+        assert not any(action.isEnabled() for action in found.values())
+    finally:
+        ctrl._feedback = None
+
+
+def test_a_panel_is_offered_the_panels_of_the_other_stack_then_those_of_its_own(three):
     ctrl, state, dock = three
     menu, found = offered(ctrl, "m1")
-    assert list(found) == ["none", "m3", "new"] and found["none"].isChecked() and not found["m3"].isChecked()
+    assert list(found) == ["none", "m3", "m2", "new"] and found["none"].isChecked() and not found["m3"].isChecked()
     assert found["m3"].text() == "Above && on top" and "above" in found["new"].text()
     menu, found = offered(ctrl, "m3")
-    assert list(found) == ["none", "filtering", "m1", "m2", "new"] and "below" in found["new"].text()
+    # FILTERING is no partner there: « Placement ▸ Above FILTERING » puts a panel above it (lot 3, decision 2)
+    assert list(found) == ["none", "m1", "m2", "new"] and "below" in found["new"].text()
+
+
+def test_a_partner_of_the_same_stack_goes_to_the_other_one_in_the_same_step(three, monkeypatch):
+    """Lot 3 of the proposal of 21/12/2026: « Move to the top / bottom » is gone from the menu, and the row of tabs moves
+    no panel while its halves open together. Chosen in « Opens with », a panel of the same stack goes to the other one,
+    by the save that makes the duo, or not at all."""
+    ctrl, state, dock = three
+    writes = state.writes
+    menu, found = offered(ctrl, "m1")
+    assert found["m2"].text() == "Second (comes above)", "the entry says the partner changes its stack"
+    found["m2"].trigger()
+    places = {module["id"]: module["place"] for module in state.data}
+    assert places == {"m1": "bottom", "m2": "top", "m3": "top"} and model.duos(state.data) == {"m2": "m1"}
+    assert state.writes == writes + 1
+    dock._fm_sections.pair.assert_called_once_with("module_m1")
+    menu, found = offered(ctrl, "m3")  # m2 and m3 above: m3 takes m2 below, out of its duo with m1
+    assert list(found) == ["none", "m1", "m2", "new"] and "now with" in found["m1"].text()
+    assert found["m2"].text() == "Second (comes below) (now with “Zones”)", "it changes its stack and leaves its duo"
+    found["m2"].trigger()
+    places = {module["id"]: module["place"] for module in state.data}
+    assert places == {"m1": "bottom", "m2": "bottom", "m3": "top"} and model.duos(state.data) == {"m3": "m2"}
+    writes = state.writes
+    with monkeypatch.context() as patch:  # refused as the chain is: nothing moves
+        patch.setattr(ctrl, "_zone_left", lambda *_args: ("Second", "Above"))
+        menu, found = offered(ctrl, "m1")
+        found["m2"].trigger()
+    places = {module["id"]: module["place"] for module in state.data}
+    assert state.writes == writes and places["m2"] == "bottom" and model.duos(state.data) == {"m3": "m2"}
+    assert "would lose its zone" in ctrl.tab("m1")._status.text()
+
+
+def test_a_panel_out_of_the_dock_is_offered_only_the_other_stack(three):
+    """Review of lot 3: a partner of the same stack changes its stack, which only the dock has. A panel in the panels
+    window or in a panel of QGIS (``detached``) neither takes one nor is taken."""
+    ctrl, state, dock = three
+    for apart in ({"module_m2"}, {"module_m1"}):
+        dock._fm_sections.detached = apart
+        menu, found = offered(ctrl, "m1")
+        assert list(found) == ["none", "m3", "new"], apart
+
+
+def test_out_of_the_dock_role_and_placement_wait_for_the_panel_to_come_back(three):
+    """Review of lot 3: « Role ▸ Explore » and « Placement ▸ Above FILTERING » change the stack of a panel of below,
+    which brought it back from the panels window or from its panel of QGIS without a word."""
+    ctrl, state, dock = three
+    ctrl._follower.leads = lambda _host, _layer: None
+    for module in state.data:  # figures only: « Explore » would put the panel above FILTERING
+        module["rows"] = [row for row in module["rows"] if row["kind"] == "stat"]
+    dock._fm_sections.detached = {"module_m1"}  # in a panel of QGIS: not in the panels window
+    menu, sub, found = role_menu(ctrl, "m1")
+    assert found["read"].isChecked() and not found["explore"].isEnabled()
+    assert found["explore"].text() == "Explore" and found["explore"].toolTip() == "Bring back to the dock"
+    kept, place_sub, placed = placement_menu(ctrl, "m1")  # both menus kept: their entries go with them
+    assert placed["alone"].isChecked() and not any(action.isEnabled() for action in placed.values())
+    assert placed["above"].toolTip() == "Bring back to the dock"
+    writes = state.writes
+    found["explore"].trigger()
+    placed["above"].trigger()
+    assert state.writes == writes and model.explorers(state.data) == []
+    dock._fm_sections.detached = set()  # back in the dock
+    menu, sub, found = role_menu(ctrl, "m1")
+    assert found["explore"].isEnabled()
+
+
+def test_no_partner_is_chosen_while_a_panel_works_or_asks(three, monkeypatch):
+    """Review of lot 3: « Opens with » answered during a pass or a question, and a partner of the same stack changed
+    its stack under it. Its entries are greyed then, and ``set_mate`` refuses a partner that moves."""
+    ctrl, state, dock = three
+    ctrl._confirming = object()  # a panel asks before it filters
+    try:
+        menu, found = offered(ctrl, "m1")
+        assert not any(action.isEnabled() for name, action in found.items() if name != "new")
+        assert found["new"].isEnabled(), "a new panel moves none: it waits only for a pass, as its button"
+        writes = state.writes
+        with pytest.raises(model.ModuleError, match="Wait for filtering to finish"):
+            ctrl.set_mate("m1", "m2")
+        assert state.writes == writes and model.duos(state.data) == {}
+    finally:
+        ctrl._confirming = None
 
 
 def test_choosing_one_makes_the_duo_and_shows_it_now(three):
@@ -66,49 +233,85 @@ def test_choosing_one_makes_the_duo_and_shows_it_now(three):
 
 
 def test_a_panel_above_takes_the_place_of_exploring(three):
-    """Asked on 17/12/2026: a custom panel above, in a duo with FILTERING."""
+    """Asked on 17/12/2026: a custom panel above, in a duo with FILTERING; by « Placement ▸ Above FILTERING » since
+    lot 3."""
     ctrl, state, dock = three
-    menu, found = offered(ctrl, "m3")
-    found["filtering"].trigger()
+    menu, sub, found = placement_menu(ctrl, "m3")
+    found["above"].trigger()
     assert model.explorers(state.data) == ["m3"] and model.duos(state.data) == {}
     assert dock._fm_sections.set_duos.call_args.args == ({}, ["module_m3"])
     dock._fm_sections.pair.assert_called_once_with("module_m3")
     menu, found = offered(ctrl, "m3")
-    assert found["filtering"].isChecked() and not found["none"].isChecked()
+    assert not found["none"].isChecked() and not any(action.isChecked() for action in found.values())
     found["m1"].trigger()
     assert model.explorers(state.data) == [] and model.duos(state.data) == {"m3": "m1"}
 
 
 def test_one_entry_of_the_menu_puts_a_panel_above_filtering(three):
     """Asked on 20/12/2026: « faciliter duo avec filtering en bas ». One entry where « Opens with » took three
-    gestures, and five for a panel of the lower stack, which is moved above first."""
+    gestures, and five for a panel of the lower stack, which is moved above first: « Placement ▸ Above FILTERING »
+    since lot 3 of the proposal of 21/12/2026, in the place of « Open with FILTERING » and « Move to the top /
+    bottom ». « Role ▸ » checks what the panel does; a panel that chooses explores already, its entry does nothing."""
     ctrl, state, dock = three
     followed = []
-    ctrl._follower.leads = lambda host, layer: followed.append((host, layer))
-    menu = QtWidgets.QMenu()
-    above = ctrl.fill_above_filtering(menu, "m3")
-    assert above.objectName() == "action_panel_above_filtering" and above.text() == "Open with FILTERING"
-    above.trigger()
+    ctrl._follower.leads = lambda key, layer: followed.append((key, layer))
+    menu, sub, found = role_menu(ctrl, "m3")
+    assert sub.title() == "Role" and sub.menuAction().objectName() == "action_panel_roles"
+    assert [action.text() for action in sub.actions()] == [
+        "Explore", "Filter: add a spatial filter and tick its layers", "Read: one of its widgets chooses features"]
+    assert found["explore"].isChecked() and found["explore"].isEnabled(), "it chooses: it explores, alone"
+    assert not found["filter"].isEnabled() and not found["read"].isEnabled()
+    assert found["filter"].toolTip() == found["filter"].text()
+    writes = state.writes
+    found["explore"].trigger()
+    assert state.writes == writes and model.explorers(state.data) == [], "the role it has: nothing moves"
+    menu, sub, found = placement_menu(ctrl, "m3")
+    found["above"].trigger()
     assert model.explorers(state.data) == ["m3"] and model.duos(state.data) == {}
     dock._fm_sections.pair.assert_called_once_with("module_m3")
     dock._fm_sections.halves_changed.assert_called()  # FILTERING takes its short form at once, not at the first choice
-    assert ctrl.fill_above_filtering(QtWidgets.QMenu(), "m3") is None, "done: the entry is gone"
-    below = ctrl.fill_above_filtering(menu, "m1")
-    assert below.text() == "Place above FILTERING"
-    below.trigger()
+    writes = state.writes
+    menu, sub, found = placement_menu(ctrl, "m3")  # the menu is kept: its entries go with it
+    found["above"].trigger()
+    assert state.writes == writes and dock._fm_sections.pair.call_count == 1, "there already: nothing written"
+    menu, sub, below = placement_menu(ctrl, "m1")
+    below["above"].trigger()
     places = {module["id"]: module["place"] for module in state.data}
     assert places["m1"] == "top" and sorted(model.explorers(state.data)) == ["m1", "m3"]
     # The layer its widgets read is the source of FILTERING before any choice: each of the two reads « L » only
     assert followed == [("module_m3", "L"), ("module_m1", "L")]
     ctrl._view.on = False  # a dock without its row of tabs: a panel linked to FILTERING filters by itself there
-    assert ctrl.fill_above_filtering(QtWidgets.QMenu(), "m2") is None
+    menu, sub, found = placement_menu(ctrl, "m2")
+    assert not found["above"].isEnabled()
+    found["above"].trigger()
+    assert "m2" not in model.explorers(state.data), "it explores where it is: nothing to put above"
+
+
+def test_a_panel_that_only_reads_explores_above_filtering_and_reads_again_alone(three):
+    ctrl, state, dock = three
+    ctrl._follower.leads = lambda _host, _layer: None
+    for module in state.data:  # figures only: the panels read
+        module["rows"] = [row for row in module["rows"] if row["kind"] == "stat"]
+    menu, sub, found = role_menu(ctrl, "m3")
+    assert found["read"].isChecked() and found["explore"].isEnabled() and found["read"].isEnabled()
+    found["explore"].trigger()
+    assert model.explorers(state.data) == ["m3"]
+    menu, sub, found = role_menu(ctrl, "m3")
+    assert found["explore"].isChecked(), "the user put it above FILTERING: it explores"
+    found["read"].trigger()
+    assert model.explorers(state.data) == [] and model.duos(state.data) == {}
+    assert next(module for module in state.data if module["id"] == "m3")["place"] == "top", "where it was"
+    ctrl._view.on = False  # FILTERING cannot stand under it in this dock: said in the entry
+    menu, sub, found = role_menu(ctrl, "m3")
+    assert not found["explore"].isEnabled()
+    assert found["explore"].text() == "Explore: FILTERING does not open under a panel in this dock"
 
 
 def test_a_panel_of_below_is_put_above_filtering_in_one_step_or_not_at_all(three, monkeypatch):
     """Review of 20/12/2026: moved by one save and linked by another, a panel whose link was refused stayed above
     without FILTERING, and the entry answered while a panel worked. Refused as the chain is (``link``)."""
     ctrl, state, dock = three
-    ctrl._follower.leads = lambda host, layer: None
+    ctrl._follower.leads = lambda _host, _layer: None
     writes = state.writes
     ctrl.above_filtering("m1")
     places = {module["id"]: module["place"] for module in state.data}
@@ -121,9 +324,8 @@ def test_a_panel_of_below_is_put_above_filtering_in_one_step_or_not_at_all(three
             ctrl.above_filtering("m2")
     ctrl._feedback = object()  # a pass under way
     try:
-        menu = QtWidgets.QMenu()  # kept: its actions go with it
-        entry = ctrl.fill_above_filtering(menu, "m2")
-        assert entry is not None and not entry.isEnabled()
+        menu, sub, found = role_menu(ctrl, "m2")
+        assert not found["explore"].isEnabled() and found["explore"].isChecked()
         with pytest.raises(model.ModuleError):
             ctrl.above_filtering("m2")
     finally:
@@ -131,7 +333,10 @@ def test_a_panel_of_below_is_put_above_filtering_in_one_step_or_not_at_all(three
     places = {module["id"]: module["place"] for module in state.data}
     assert state.writes == writes + 1 and places["m2"] == "bottom" and model.explorers(state.data) == ["m1"]
     dock._fm_sections.shown["filtering"] = False  # FILTERING turned off: nothing to open with
-    assert ctrl.fill_above_filtering(QtWidgets.QMenu(), "m2") is None
+    menu, sub, found = placement_menu(ctrl, "m2")
+    assert not found["above"].isEnabled()
+    found["above"].trigger()
+    assert state.writes == writes + 1 and model.explorers(state.data) == ["m1"]
 
 
 def _widget(ctrl, kinds, module_id, layer_id, row_id=""):
@@ -149,7 +354,7 @@ def led(three):
     ctrl, state, dock = three
     kinds = importlib.import_module(PKG + ".core.modules.kinds")
     followed = []
-    ctrl._follower.leads = lambda host, layer: followed.append((host, layer))
+    ctrl._follower.leads = lambda key, layer: followed.append((key, layer))
     ctrl.save([dict(module, rows=[]) if module["id"] == "m3" else module for module in model._copy(state.data)])
     ctrl.set_mate("m3", "filtering")
     assert followed == [], "no widget yet: no layer to take"
@@ -247,7 +452,7 @@ def test_a_panel_linked_to_filtering_by_a_plain_save_leads_when_it_shows(three):
     FILTERING kept the layer that happened to be active (review of 20/12/2026)."""
     ctrl, state, dock = three
     followed = []
-    ctrl._follower.leads = lambda host, layer: followed.append((host, layer))
+    ctrl._follower.leads = lambda key, layer: followed.append((key, layer))
     ctrl._view.above = "module_m3"  # it shows over FILTERING already: the chain closes on the two
     assert ctrl.link("module_m3", "filtering") is True
     assert followed == [("module_m3", "L")]
@@ -308,7 +513,7 @@ def test_a_panel_made_with_filtering_shows_with_it_at_once(three):
     first choice; the entry of the menu gave the short one at once."""
     ctrl, state, dock = three
     followed = []
-    ctrl._follower.leads = lambda host, layer: followed.append((host, layer))
+    ctrl._follower.leads = lambda key, layer: followed.append((key, layer))
     dock._fm_sections.halves_changed.reset_mock()
     made = ctrl.create("Types", source_id="m3", place="top", mate="filtering")
     assert made in model.explorers(state.data)

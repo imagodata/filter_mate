@@ -1633,11 +1633,18 @@ class LayoutEditor(QObject):
             from ...core.modules import model
             entry(menu, "add_widget", QCoreApplication.translate("Modules", "Add widget"), add_widget)
             menu.addSeparator()
-            for command in ("rename", "duplicate", "move"):
+            for command in ("rename", "duplicate"):
                 action = entry(menu, command, menu_label(command, section.stack),
                                lambda cmd=command: modules.menu_command(module_id, cmd))
                 if command == "duplicate":
                     action.setEnabled(len(modules.modules()) < model.MAX_MODULES)
+            # « Role ▸ » where « Move to the top / bottom » stood (lot 3 of the proposal of 21/12/2026)
+            roles = modules.fill_roles(menu, module_id)
+            if roles is not None:
+                roles.setObjectName("menu_layout_panel_roles" + suffix)
+            placed = modules.fill_placement(menu, module_id)  # where it opens, after its role
+            if placed is not None:
+                placed.setObjectName("menu_layout_panel_placement" + suffix)
             if modules.split_proposal(module_id) is not None:  # a panel of many widgets
                 entry(menu, "split", menu_label("split", section.stack),
                       lambda: modules.menu_command(module_id, "split"))
