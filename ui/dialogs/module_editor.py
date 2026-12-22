@@ -12,6 +12,7 @@ from qgis.PyQt.QtWidgets import (
 from ...core.agent.panel_options import MAX_BUFFER
 from ...core.domain.api_requests import PREDICATES
 from ...core.modules import catalogue, kinds, model
+from ...core.modules.creation import copy_title
 from ...core.modules.duos import FILTERING
 from ...core.modules.choosers import PERIOD, PICK, RECORD, RESULTS
 from ...core.modules.spatial import CUSTOM, DEFAULT_SETTINGS, MAX_EXPRESSION, MAX_SEGMENTS, MULTIPLE, SINGLE
@@ -182,8 +183,9 @@ class ModuleEditor(_Editor):
         if module is not None:
             # The title of the copy is proposed, never written over one the user typed.
             if self.title.text() in ("", self._named):
-                self._named = module["title"]
-                self.title.setText(module["title"])
+                # « X (copy) », a title of its own (« Autour », 22/12/2026)
+                self._named = copy_title(list(self._modules.values()), module["title"], _tr("{} (copy)"))
+                self.title.setText(self._named)
             # Its icon as well: one picked by hand is not the default nor the one of the copy before.
             if self.icon.currentData() in (model.DEFAULT_ICON, self._pictured) and self.icon.select(module["icon"]):
                 self._pictured = self.icon.currentData()

@@ -677,7 +677,8 @@ def test_a_copy_proposes_its_title_and_never_writes_over_one_typed(layout_editor
     editor, ctrl, state, project, dock, entries = layout_editor
     dialog = ctrl.edit_module()
     dialog.source.setCurrentIndex(dialog.source.findData("m1"))
-    assert dialog.title.text() == "Zones" and dialog.icon.currentData() == ctrl.modules()[0]["icon"]
+    # « X (copy) » (« Autour », 22/12/2026): a copy proposed under its own title
+    assert dialog.title.text() == "Zones (copy)" and dialog.icon.currentData() == ctrl.modules()[0]["icon"]
     dialog.source.setCurrentIndex(dialog.source.findData("__rows__"))
     dialog.title.setText("Mine")
     dialog.source.setCurrentIndex(dialog.source.findData("m1"))
@@ -694,7 +695,7 @@ def test_duplicate_from_the_bar_opens_the_dialog_on_the_panel_to_copy(layout_edi
     assert editor.begin_panel("module_m1")
     actions(editor.panel_menu())["action_layout_panel_duplicate"].trigger()
     dialog = ctrl._editors[-1]
-    assert dialog.source.currentData() == "m1" and dialog.title.text() == "Zones"
+    assert dialog.source.currentData() == "m1" and dialog.title.text() == "Zones (copy)"
     dialog.close()
 
 
@@ -1010,7 +1011,7 @@ def test_what_a_copy_proposed_goes_when_the_panel_is_no_longer_a_copy(layout_edi
     module_editor = importlib.import_module(PKG + ".ui.dialogs.module_editor")
     ctrl.save(model.changed_module(ctrl.modules(), "m1", icon="zip.png"))
     dialog = ctrl.edit_module("m1")
-    assert dialog.title.text() == "Zones" and dialog.icon.currentData() == "zip.png"
+    assert dialog.title.text() == "Zones (copy)" and dialog.icon.currentData() == "zip.png"
     dialog.source.setCurrentIndex(dialog.source.findData(module_editor.ROWS))
     assert dialog.title.text() == "" and dialog.icon.currentData() == model.DEFAULT_ICON
     dialog.title.setText("Mine")

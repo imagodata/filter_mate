@@ -94,3 +94,16 @@ def test_the_figures_panel_of_a_layer():
     ]
     assert creation.figures_panel(modules, "L", same) == "m4"
     assert creation.figures_panel(modules[:3], "L", same) is None
+
+
+def test_a_copy_is_proposed_as_its_title_and_copy():
+    """« Duplicate » proposes « X (copy) » (« Autour », 22/12/2026): its title shortened to keep « (copy) » within the
+    room of a title, then numbered when taken, as every title made from the menu of « + »."""
+    modules = [{"id": "m1", "title": "Zones"}]
+    assert creation.copy_title(modules, "Zones") == "Zones (copy)"
+    assert creation.copy_title(modules, "Zones", "{} (copie)") == "Zones (copie)"
+    long = "Aménités de la commune"  # 22 characters: « (copy) » would not fit
+    proposed = creation.copy_title(modules, long)
+    assert proposed.endswith(" (copy)") and len(proposed) <= model.MAX_TITLE and proposed.startswith("Aménités")
+    assert creation.copy_title(modules + [{"id": "m2", "title": "Zones (copy)"}], "Zones") == "Zones (copy) 2"
+    assert creation.copy_title(modules, "Zones", "a translation that lost its place") == "Zones (copy)"

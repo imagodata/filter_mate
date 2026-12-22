@@ -41,6 +41,18 @@ def exploration_panel(modules: Sequence[Dict[str, Any]], layer_id: str,
     return None
 
 
+COPY = "{} (copy)"  # « Duplicate » proposes « X (copy) » (« Autour », 22/12/2026), translated by the dialog
+
+
+def copy_title(modules: Sequence[Dict[str, Any]], title: str, words: str = COPY) -> str:
+    """The title proposed for a copy of the panel ``title``: ``words`` around it (« {} (copy) » in the words of the
+    user), the title shortened to keep them within ``MAX_TITLE``, then numbered when taken (``unique_title``). A
+    translation that lost its place says it in English."""
+    words = words if words.count("{}") == 1 else COPY
+    room = max(1, MAX_TITLE - (len(words) - 2))
+    return unique_title(modules, words.format(title.strip()[:room].rstrip()))
+
+
 def unique_title(modules: Sequence[Dict[str, Any]], title: str) -> str:
     """``title``, or « title 2 », « title 3 »... when a panel bears it already (case and spaces aside), shortened to
     keep its number within ``MAX_TITLE``."""
