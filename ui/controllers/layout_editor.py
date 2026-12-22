@@ -12,7 +12,7 @@ from qgis.PyQt.QtGui import QContextMenuEvent, QCursor, QDrag, QPalette
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView, QAbstractSpinBox, QApplication, QComboBox, QDialog, QDialogButtonBox, QFrame, QGroupBox,
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPlainTextEdit, QPushButton,
-    QScrollArea, QSplitter, QTextEdit, QVBoxLayout, QWidget, QWidgetAction,
+    QScrollArea, QSplitter, QTextEdit, QVBoxLayout, QWidget,
 )
 
 try:
@@ -1775,38 +1775,9 @@ class LayoutEditor(QObject):
                          lambda: modules.menu_command(module_id, "zoom_on" if zoom.isChecked() else "zoom_off"))
             zoom.setCheckable(True)
             zoom.setChecked(any(module["id"] == module_id and module.get("zoom") for module in modules.modules()))
-            pictures = menu.addMenu(QCoreApplication.translate("Modules", "Icon"))
-            pictures.setObjectName("menu_layout_panel_icon" + suffix)
-            from ..widgets.icon_grid import IconGrid
-            grid = IconGrid(getattr(self.dock, "_icon_manager", None), pictures, rows=0, columns=8)
-            grid.select(section.icon)
-
-            generation = modules._generation
-
-            def set_icon(name):
-                menu.close()
-                root.close()  # the whole menu, as a click on any other command
-                page = modules.tab(module_id)  # looked up when asked, as Add widget
-                if page is None or generation != modules._generation or grid.shown_name(section.icon) == name:
-                    return  # the panel went, or its icon is this one already (its pair shows the same cell)
-                try:
-                    modules.set_icon(module_id, name)
-                except ValueError as exc:  # a ModuleError: said where the panel says its errors
-                    page.set_status(str(exc), error=True)
-
-            grid.chosen.connect(set_icon)
-            # A widget of a menu gets no key unless it holds the keyboard: the arrows and Enter pick an icon.
-
-            def to_grid():
-                try:
-                    grid.setFocus()
-                except RuntimeError:  # the menu closed meanwhile
-                    pass
-
-            pictures.aboutToShow.connect(lambda: QTimer.singleShot(0, to_grid))
-            holder = QWidgetAction(pictures)
-            holder.setDefaultWidget(grid)
-            pictures.addAction(holder)
+            pictures = modules.fill_icon(menu, module_id, root=root)  # the grid, shared with the menu of a panel
+            if pictures is not None:
+                pictures.setObjectName("menu_layout_panel_icon" + suffix)
             menu.addSeparator()
             entry(menu, "delete", menu_label("delete", section.stack),
                   lambda: modules.menu_command(module_id, "delete"))

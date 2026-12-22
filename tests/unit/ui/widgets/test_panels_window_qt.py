@@ -1400,3 +1400,18 @@ def test_a_panel_of_qgis_says_whether_a_click_on_its_rail_or_a_program_opened_a_
     panel.rail.chosen.emit(first)  # a click on its chip
     _flush()
     assert pairs == [(second, False), (first, True)] and panel.by_user is False
+
+
+def test_a_double_click_in_the_rail_of_a_panel_of_qgis_renames_its_panel(setup):
+    """The rail of a panel of QGIS that holds several sections renames a custom panel by a double click, as the rails
+    and the rows of the dock do (review of PR 4, « Autour »)."""
+    panels, dock, _main, _remembered = setup
+    first, second = KEYS[0], KEYS[1]
+    asked = []
+    dock._fm_sections.pair = lambda key, by_user=False: None
+    assert panels.detach(first)
+    panel = panels.panel(first)
+    assert panels.move(second, panel) and panels.panel(second) is panel
+    _flush()
+    dock._fm_modules = types.SimpleNamespace(rename_from_tab=lambda key: asked.append(key) or True)
+    assert panel.rail.on_rename is not None and panel.rail.on_rename(second) is True and asked == [second]

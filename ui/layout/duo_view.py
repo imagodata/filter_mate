@@ -85,6 +85,7 @@ class DuoView(QObject):
             row.dropped_in.connect(lambda key, index, place=stack: self._on_dropped_in(key, index, place))
             row.dropped_out.connect(self._on_dropped_out)
             row.menu_requested.connect(self._on_tab_menu)
+            row.on_rename = getattr(sections, "_rename_from_chip", None)  # a double click renames a panel
         from ..widgets.chain_button import ChainButton
         self.chain = ChainButton(sections._splitter, sections._dark)
         self.chain.clicked.connect(lambda _checked=False: self._on_chain())

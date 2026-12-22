@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A double click on the tab of a custom panel (the row of tabs, the rails, the rail of a panel of QGIS that holds
+  several sections) opens « Rename… » under the pointer; the panel stays open, and the tab pressed first is the one
+  renamed even when that first click moved the tabs. The right click menu of a custom panel has « Icon ▸ » out of its
+  session too, after « Role ▸ » and « Placement ▸ »: the grid of icons of the bar of its session, which changes it at
+  once. « Duplicate panel » proposes « X (copy) », then « X (copy) 2 »: a long title is shortened, never « (copy) ».
 - On the Relations tab of the panels window, widgets and fields are dragged. A widget dragged to another panel goes
   after its widgets, as « Move to ▸ » puts it; dragged in its own panel, it takes the place the line in the accent
   colour shows. A widget of a panel of the dock dropped on a free place of the map gets a panel of its own, on the side

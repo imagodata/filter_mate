@@ -14,9 +14,13 @@ The order and the moves are plain rules (``drop_index``, ``moved``, ``parse_orde
 """
 from __future__ import annotations
 
+import logging
+import time
 from typing import Any, Callable, Iterable, List, Mapping, Optional, Sequence
 
 from ..layout.section_registry import FieldView, REGISTRY
+
+logger = logging.getLogger(__name__)
 
 SECTION_MIME = "application/x-filtermate-section"
 CHIP_NAME = "pushButton_rail_section"  # every chip bears this name: one rule of the style sheet for all
@@ -181,6 +185,12 @@ def _rail_class():
             self._trailer: Any = None
             self._dragging = False
             self._editing = None  # None keeps standalone/legacy rails compatible; the shared editor sets it.
+            # Called with the key of a chip double clicked: True when it renamed what the chip names (a custom panel,
+            # 22/12/2026), and the double click is then no second click; None: a double click is two clicks
+            self.on_rename: Optional[Callable[[str], bool]] = None
+            # The last press on a chip: its key, whether its section was open, when. The double click that follows
+            # renames that chip, wherever the first click moved the chips (review of « Autour »)
+            self._pressed: Any = None
             self._retired: List[Any] = []  # chips that left while one of them was dragged: deleted once it ends
             self._row_hover = None
             self._row_timer = QTimer(self)
@@ -453,6 +463,39 @@ def _rail_class():
             self.set_current(self._current)  # the click toggled the chip: what is open is said by the owner
             self.chosen.emit(key)
 
+        def _double_clicked(self, under: Optional[str]) -> bool:
+            """A double click, on the chip ``under`` or beside the chips (None). It renames the chip of the press it
+            follows, the first click of the two: that click opened its section, or folded it when it was open, and may
+            have moved the chips under the pointer (an open chip shows its name). A section the first click folded is
+            opened again, as the second click did. True: the double click is taken, it is no second click."""
+            pressed, self._pressed = self._pressed, None
+            if self.on_rename is None:
+                return False
+            key, was_open = under, False
+            interval = QApplication.doubleClickInterval() / 1000 + 0.5
+            if pressed is not None and time.monotonic() - pressed[2] <= interval:
+                key, was_open = pressed[0], pressed[1]
+            if key is None:
+                return False
+            self._press = None
+            folded = was_open and self._current != key
+            if folded:
+                self.chosen.emit(key)  # its first click folded it: open again, as the second click did
+            try:
+                renamed = bool(self.on_rename(key))
+            except Exception:  # noqa: BLE001 - from an event of Qt: the double click stays the clicks it was
+                logger.exception("FilterMate: the rename of a section by a double click failed")
+                renamed = False
+            return renamed or folded
+
+        def mouseDoubleClickEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+            """The second press of a double click beside the chips: the first click moved them from under the
+            pointer."""
+            if event.button() == Qt.MouseButton.LeftButton and self._double_clicked(None):
+                event.accept()
+                return
+            super().mouseDoubleClickEvent(event)
+
         # --- drag and drop --------------------------------------------------------------
 
         def _on_chip_event(self, chip: Any, event: Any) -> bool:
@@ -505,8 +548,13 @@ def _rail_class():
             elif kind == QEvent.Type.DragLeave:
                 self._row_timer.stop()
                 self._row_hover = None
+            if (kind == QEvent.Type.MouseButtonDblClick and event.button() == Qt.MouseButton.LeftButton
+                    and self._double_clicked(str(chip.property("fm_section")))):
+                return True
             if kind == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
                 self._press = (chip, event.pos())
+                key = str(chip.property("fm_section"))
+                self._pressed = (key, key == self._current, time.monotonic())
             elif kind == QEvent.Type.MouseButtonRelease:
                 self._press = None
             elif kind == QEvent.Type.MouseMove and self._press is not None and self._press[0] is chip:
