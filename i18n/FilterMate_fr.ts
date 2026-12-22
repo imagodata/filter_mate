@@ -22694,6 +22694,31 @@ Il vient de {1}, est vérifié par sa somme SHA-256 et va dans votre profil QGIS
         <translation>Ajouter un widget sur {field}</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="303"/>
+        <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
+        <translation>Glissez-le vers un autre panneau, ou vers un endroit libre de la carte pour lui donner son propre panneau.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>1 other field</source>
+        <translation>1 autre champ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>{count} other fields</source>
+        <translation>{count} autres champs</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="466"/>
+        <source>The fields of {layer} no widget reads: drag one to a panel, or click its « + »</source>
+        <translation>Les champs de {layer} qu'aucun widget ne lit : glissez-en un vers un panneau, ou cliquez sur son « + »</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="482"/>
+        <source>Drag it to a panel to add a widget on it, or to a free place of the map to make a panel of its own.</source>
+        <translation>Glissez-le vers un panneau pour y ajouter un widget sur ce champ, ou vers un endroit libre de la carte pour lui donner son propre panneau.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="149"/>
         <source>{count} of {total}</source>
         <translation>{count} sur {total}</translation>

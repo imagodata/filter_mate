@@ -22784,6 +22784,31 @@ Den kommer fra {1}, kontrolleres mot SHA-256 og legges i QGIS-profilen din. Den 
         <translation>Legg til en widget for {field}</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="303"/>
+        <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
+        <translation>Dra det til et annet panel, eller til et ledig sted på kartet for å gi det et eget panel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>1 other field</source>
+        <translation>1 annet felt</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>{count} other fields</source>
+        <translation>{count} andre felt</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="466"/>
+        <source>The fields of {layer} no widget reads: drag one to a panel, or click its « + »</source>
+        <translation>Feltene i {layer} som ingen widget leser: dra ett til et panel, eller klikk på dets «+»</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="482"/>
+        <source>Drag it to a panel to add a widget on it, or to a free place of the map to make a panel of its own.</source>
+        <translation>Dra det til et panel for å legge til en widget på det, eller til et ledig sted på kartet for å gi det et eget panel.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="149"/>
         <source>{count} of {total}</source>
         <translation>{count} av {total}</translation>

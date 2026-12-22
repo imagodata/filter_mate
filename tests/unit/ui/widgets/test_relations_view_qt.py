@@ -1119,3 +1119,78 @@ def test_a_widget_pressed_and_moved_further_than_a_click_is_dragged_a_click_stay
     _pull(button)
     _flush()
     assert asked == [(("widget", "m1", "m1.w1"), button)] and not button.isDown()
+
+
+def _walk(start, count):
+    """The widgets Tab goes to from ``start``, ``count`` steps of the chain of Qt."""
+    out, widget = [], start
+    for _ in range(count):
+        widget = widget.nextInFocusChain()
+        if widget.focusPolicy() & QtCore.Qt.FocusPolicy.TabFocus and widget.isVisible():
+            out.append(widget)
+    return out
+
+
+def test_tab_goes_through_a_layer_unfolded_where_it_stands_on_the_map(editable):
+    drawn = editable.map
+    drawn.others = lambda layer, card: ("kind", "opened") if layer in ("P", "D") else ()
+    editable.refresh()
+
+    def chain():
+        out = []
+        for band in drawn.drawn.bands():
+            out += [drawn.band_labels[band.panel]] if band.panel in drawn.band_labels else []
+            out += [drawn.node_buttons[band.panel, node.row] for node in band.nodes]
+        for card in drawn.drawn.cards:
+            frame = drawn.cards[card.layer]
+            out += [frame.adds[field.name] for field in card.fields if field.name in frame.adds]
+            out += [frame.fold] if frame.fold is not None else []
+            out += [frame.adds[name] for name in frame.others if name in frame.adds]
+        out += [pill for pill in drawn.pills if isinstance(pill, QtWidgets.QPushButton)]
+        return [widget for widget in out if widget.focusPolicy() & QtCore.Qt.FocusPolicy.TabFocus]
+    drawn.cards[drawn.drawn.cards[0].layer].fold.click()  # the first layer: its card made again
+    _flush()
+    expected = chain()
+    walked = []
+    for widget in (item for item in _walk(expected[0].previousInFocusChain(), 2000) if item in expected):
+        if widget in walked:
+            break
+        walked.append(widget)
+    assert walked == expected
+
+
+def test_a_button_let_go_drags_nothing_when_the_pointer_moves_on(editable):
+    drawn = editable.map
+    asked = []
+    drawn.drag = lambda dragged, source: asked.append((dragged, source))
+    button = drawn.node_buttons["m1", "m1.w1"]
+    start = QtCore.QPoint(5, button.height() // 2)
+    for kind, place, buttons in ((QtCore.QEvent.Type.MouseButtonPress, start, QtCore.Qt.MouseButton.LeftButton),
+                                 (QtCore.QEvent.Type.MouseButtonRelease, start, QtCore.Qt.MouseButton.NoButton),
+                                 (QtCore.QEvent.Type.MouseMove, start + QtCore.QPoint(40, 0),
+                                  QtCore.Qt.MouseButton.LeftButton)):
+        QtWidgets.QApplication.instance().sendEvent(button, QtGui.QMouseEvent(
+            kind, QtCore.QPointF(place), QtCore.QPointF(button.mapToGlobal(place)), QtCore.Qt.MouseButton.LeftButton,
+            buttons, QtCore.Qt.KeyboardModifier.NoModifier))
+    _flush()
+    assert not asked and button._pressed_at is None
+
+
+def test_the_other_fields_of_a_layer_leave_out_its_key_and_what_no_widget_reads(editable, monkeypatch):
+    def field(name, kind, type_name):
+        return types.SimpleNamespace(name=lambda: name, type=lambda: kind, typeName=lambda: type_name)
+
+    class Fields(list):
+        def at(self, index):
+            return self[index]
+    fields = Fields([field("fid", 4, "Integer64"), field("label", 10, "String"), field("depth", 6, "Real"),
+                     field("tags", 11, "StringList"), field("doc", 8, "Map"), field("raw", 12, "Binary"),
+                     field("meta", 10, "jsonb"), field("shape", 10, "geography"), field("blob", 10, "BLOB"),
+                     field("items", types.SimpleNamespace(value=9), "List"), field("name", 10, "String")])
+    layer = types.SimpleNamespace(fields=lambda: fields, primaryKeyAttributes=lambda: [0, 99])
+    monkeypatch.setattr(editable, "_vector_layer", lambda key: layer if key == "Zones" else None)
+    card = types.SimpleNamespace(fields=[types.SimpleNamespace(name="label")])
+    assert editable._others_of("Zones", card) == ("depth", "name")  # not its key, nor what no widget reads
+    assert editable._others_of("Gone", card) == ()
+    layer.primaryKeyAttributes = lambda: []
+    assert editable._others_of("Zones", card) == ("fid", "depth", "name")

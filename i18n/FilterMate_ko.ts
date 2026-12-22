@@ -22784,6 +22784,31 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>{field}에 위젯 추가</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="303"/>
+        <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
+        <translation>다른 패널로 끌어 놓거나, 지도의 빈 곳으로 끌어 놓아 전용 패널을 만드세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>1 other field</source>
+        <translation>다른 필드 1개</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>{count} other fields</source>
+        <translation>다른 필드 {count}개</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="466"/>
+        <source>The fields of {layer} no widget reads: drag one to a panel, or click its « + »</source>
+        <translation>어떤 위젯도 읽지 않는 {layer}의 필드: 하나를 패널로 끌어 놓거나 해당 «+»를 클릭하세요</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="482"/>
+        <source>Drag it to a panel to add a widget on it, or to a free place of the map to make a panel of its own.</source>
+        <translation>패널로 끌어 놓아 위젯을 추가하거나, 지도의 빈 곳으로 끌어 놓아 전용 패널을 만드세요.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="149"/>
         <source>{count} of {total}</source>
         <translation>{total}개 중 {count}개</translation>

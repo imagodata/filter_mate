@@ -2645,23 +2645,80 @@ def test_the_plus_of_a_field_asks_for_a_panel_when_the_one_in_view_has_no_tab(dr
 # --- Relations, palier B: dragged (lot 6, 6g-2) ----------------------------------------------------------------------
 
 
-def test_a_widget_dropped_on_another_panel_of_the_map_moves_there_at_the_place_it_is_dropped(paged, monkeypatch):
+def _dnd(kind, widget, point, dragged):
+    """A drag event of what the map drags (``dragged``: its kind, panel or layer, id or field) at ``point``: entered,
+    moved, left or dropped; returned once sent."""
+    data = QtCore.QMimeData()
+    data.setData("application/x-filtermate-relations", QtCore.QByteArray("\n".join(dragged).encode("utf-8")))
+    action, left, none = (QtCore.Qt.DropAction.MoveAction, QtCore.Qt.MouseButton.LeftButton,
+                          QtCore.Qt.KeyboardModifier.NoModifier)
+    if kind == "leave":
+        event = QtGui.QDragLeaveEvent()
+    elif kind == "drop":
+        event = QtGui.QDropEvent(QtCore.QPointF(point), action, data, left, none)
+    else:
+        made = QtGui.QDragEnterEvent if kind == "enter" else QtGui.QDragMoveEvent
+        event = made(point, action, data, left, none)
+    QtWidgets.QApplication.instance().sendEvent(widget, event)
+    return event
+
+
+def _free_place(pure, plan, near=False):
+    """A point of the map where nothing stands: far from every panel and layer, or (``near``) just beside one."""
+    width, height = plan.size
+    for x in range(0, width, 4):
+        for y in range(0, height, 4):
+            if pure.at(plan, x, y) == ("", "") and pure.clear_of(plan, x, y, 12) != near:
+                return QtCore.QPoint(x, y)
+    raise AssertionError("no such place on the map")
+
+
+def test_a_widget_dropped_on_another_panel_of_the_map_goes_after_its_widgets(paged, monkeypatch):
     editor, board, window, state = paged.editor, paged.board, paged.window, paged.state
     monkeypatch.setattr(type(editor), "_numeric", staticmethod(lambda row: None))
     relations = _relations(paged)
     assert relations.map.acceptDrops()
+    x, _y, _wide, _tall = relations.map.plan.bands["m2"]
+    first = relations.map.plan.nodes["m2", "m2.w1"]
+    over_first = QtCore.QPoint(x + 10, first[1] + 2)
+    # In another panel no place among its widgets is shown: it goes after them, as « Move to ▸ » puts it
+    assert relations.map.target_at(over_first, ("widget", "m1", "m1.w1")) == ("panel", "m2", 0)
+    assert relations.map.target_at(over_first, ("widget", "m2", "m2.w2")) == ("panel", "m2", 0)  # in its own: there
     assert relations.can_drop(("widget", "m1", "m1.w1"), ("panel", "m2", 0))
     assert not relations.can_drop(("widget", "m1", "m1.w2"), ("panel", "m2", 0))  # Second filters its field already
     assert not relations.can_drop(("widget", "m1", "gone"), ("panel", "m2", 0))
+    # Second arranged in the session first: the layout holds a list of its own for it, which a widget made joins last
+    relations.drop(("widget", "m2", "m2.w1"), ("panel", "m2", 2))
+    _flush()
+    assert relations._band_rows("m2") == ["m2.w2", "m2.w1"]
     relations.drop(("widget", "m1", "m1.w1"), ("panel", "m2", 0))
     _flush()
-    assert _rows_of(state, "m1") == ["m1.w2"] and _rows_of(state, "m2") == ["m2.w3", "m2.w1", "m2.w2"]
+    assert _rows_of(state, "m1") == ["m1.w2"] and relations._band_rows("m2") == ["m2.w2", "m2.w1", "m2.w3"]
     assert editor.edits_window() and board.editing and window.tab() == "relations"
-    assert len(editor.history.undo_stack) == 1
-    assert [node.row for node in relations.map.drawn.bands()[1].nodes][0] == "m2.w3"  # first, where it was dropped
+    assert len(editor.history.undo_stack) == 2
     window.edit_actions["undo"].click()
     _flush()
     assert _rows_of(state, "m1") == ["m1.w1", "m1.w2"] and _rows_of(state, "m2") == ["m2.w1", "m2.w2"]
+    editor.finish()
+
+
+def test_a_widget_shown_in_another_panel_is_not_reordered_in_its_own(paged, monkeypatch):
+    editor = paged.editor
+    monkeypatch.setattr(type(editor), "_numeric", staticmethod(lambda row: None))
+    relations = _relations(paged)
+    _edit(paged)
+    assert editor.move_row("m1.w1", "module_m2", 0)  # First's widget shown in Second
+    _flush()
+    relations.refresh()
+    rows = relations._band_rows("m1")
+    assert "m1.w1" in rows and len(rows) == 2
+    elsewhere = 0 if rows.index("m1.w1") else 2
+    shown, steps = dict(editor.positions()), len(editor.history.undo_stack)
+    # Reordered in its own panel, it would be arranged in Second, which shows it, and its band would not move
+    assert not relations.can_drop(("widget", "m1", "m1.w1"), ("panel", "m1", elsewhere))
+    relations.drop(("widget", "m1", "m1.w1"), ("panel", "m1", elsewhere))
+    _flush()
+    assert editor.positions() == shown and len(editor.history.undo_stack) == steps
     editor.finish()
 
 
@@ -2676,6 +2733,10 @@ def test_a_widget_dropped_in_its_own_panel_takes_its_new_place_a_step_of_the_ses
     assert not relations.can_drop(("widget", "m2", "m2.w1"), ("panel", "m2", 0))  # where it is: nothing to do
     assert not relations.can_drop(("widget", "m2", "m2.w1"), ("panel", "m2", 1))
     assert relations.can_drop(("widget", "m2", "m2.w1"), ("panel", "m2", 2))
+    paged.dock._filtering_in_progress = True  # a filter running: the layout cannot change, nothing is taken
+    assert not relations.can_drop(("widget", "m2", "m2.w1"), ("panel", "m2", 2))
+    assert not relations.can_drop(("field", "Zones", "depth"), ("panel", "m2", 0))
+    paged.dock._filtering_in_progress = False
     relations.drop(("widget", "m2", "m2.w1"), ("panel", "m2", 2))
     _flush()
     assert order() == ["m2.w2", "m2.w1"] and editor.edits_window() and len(editor.history.undo_stack) == 1
@@ -2688,61 +2749,164 @@ def test_a_widget_dropped_in_its_own_panel_takes_its_new_place_a_step_of_the_ses
     editor.finish()
 
 
-def test_a_widget_dropped_on_a_free_place_of_the_map_makes_a_panel_of_its_own(paged, monkeypatch):
+def test_a_widget_of_the_dock_reordered_on_the_map_is_a_step_of_the_session_of_its_panel(paged, monkeypatch):
+    editor = paged.editor
+    monkeypatch.setattr(type(editor), "_numeric", staticmethod(lambda row: None))
+    relations = _relations(paged, with_dock=True)
+    rows = relations._band_rows("m3")
+    assert len(rows) == 2 and relations.can_drop(("widget", "m3", rows[0]), ("panel", "m3", 2))
+    relations.drop(("widget", "m3", rows[0]), ("panel", "m3", 2))
+    _flush()
+    assert relations._band_rows("m3") == rows[::-1]
+    assert editor.editing_host == "module_m3" and relations.words.text() == DOCK_SAID
+    relations._say("Third", "")
+    monkeypatch.setattr(editor, "move_row", lambda *args: False)  # the layout refuses it: nothing said of the dock
+    relations.drop(("widget", "m3", rows[0]), ("panel", "m3", 0))
+    _flush()
+    assert relations._band_rows("m3") == rows[::-1] and relations.words.text() != DOCK_SAID
+    editor.finish()
+
+
+def test_a_widget_of_the_dock_dropped_on_a_free_place_of_the_map_makes_a_panel_of_its_own(paged, monkeypatch):
     editor, ctrl, state = paged.editor, paged.ctrl, paged.state
     monkeypatch.setattr(type(editor), "_numeric", staticmethod(lambda row: None))
-    relations = _relations(paged)
-    before = [module["id"] for module in ctrl.modules()]
-    side = next(module["place"] for module in ctrl.modules() if module["id"] == "m1")
-    assert relations.can_drop(("widget", "m1", "m1.w1"), ("new", "", 0))
-    state.writable = False
+    relations = _relations(paged, with_dock=True)
+    # A widget of a panel of the window: its panel would be made in the dock, out of the session of the page, whose
+    # Undo and Discard would no longer reach it
     assert not relations.can_drop(("widget", "m1", "m1.w1"), ("new", "", 0))
+    rows = _rows_of(state, "m3")
+    key = ("m3", rows[0])
+    assert relations.can_drop(("widget", *key), ("new", "", 0))
+    state.writable = False
+    assert not relations.can_drop(("widget", *key), ("new", "", 0))
     state.writable = True
-    title = relations._title_of(("m1", "m1.w1"))
-    relations.drop(("widget", "m1", "m1.w1"), ("new", "", 0))
+    asked = []
+    create, move_row = ctrl.create, ctrl.move_row
+    monkeypatch.setattr(ctrl, "create", lambda *args, **more: asked.append(more) or create(*args, **more))
+    before = [module["id"] for module in ctrl.modules()]
+    monkeypatch.setattr(ctrl, "move_row", lambda *args: None)  # refused meanwhile: the panel made has nothing to show
+    relations.drop(("widget", *key), ("new", "", 0))
+    _flush()
+    assert [module["id"] for module in ctrl.modules()] == before and _rows_of(state, "m3") == rows
+    monkeypatch.setattr(ctrl, "move_row", move_row)
+    side = next(module["place"] for module in ctrl.modules() if module["id"] == "m3")
+    title = relations._title_of(key)
+    relations.drop(("widget", *key), ("new", "", 0))
     _flush()
     made = [module for module in ctrl.modules() if module["id"] not in before]
     assert len(made) == 1 and made[0]["title"] == title and made[0]["place"] == side  # on the side of its panel
-    assert len(made[0]["rows"]) == 1 and _rows_of(state, "m1") == ["m1.w2"]
+    assert asked[-1]["subject_icon"]  # the icon of what it shows, as a panel made from the map of the agent
+    assert len(made[0]["rows"]) == 1 and _rows_of(state, "m3") == rows[1:]
     assert relations.map.focus() is not None and relations.map.focus().panel == made[0]["id"]
 
 
-def test_a_field_dropped_on_a_panel_or_on_a_free_place_makes_the_widget_it_suits(drawn):
+def test_a_field_dropped_on_a_panel_or_on_a_free_place_makes_the_widget_it_suits(drawn, monkeypatch):
     editor, ctrl, state = drawn.editor, drawn.ctrl, drawn.state
     _labels_in_second(ctrl)
     relations = _relations(drawn)
-    assert relations.can_drop(("field", "Zones", "depth"), ("panel", "m2", 1))
+    assert relations.can_drop(("field", "Zones", "depth"), ("panel", "m2", 0))
     assert not relations.can_drop(("field", "Zones", "label"), ("panel", "m2", 0))  # Second filters it already
     assert not relations.can_drop(("field", "Zones", "gone"), ("panel", "m1", 0))
-    relations.drop(("field", "Zones", "depth"), ("panel", "m2", 1))
+    relations.drop(("field", "Zones", "depth"), ("panel", "m2", 0))
     _flush()
     made = model.find_row(ctrl.modules(), "m2.w3")[1]
     assert (made["kind"], made["field"]) == ("range", "depth") and len(editor.history.undo_stack) == 1
     editor.finish()
     _flush()
+    asked = []
+    create = ctrl.create
+    monkeypatch.setattr(ctrl, "create", lambda *args, **more: asked.append(more) or create(*args, **more))
     before = [module["id"] for module in ctrl.modules()]
     relations.drop(("field", "Zones", "label"), ("new", "", 0))
     _flush()
     new = [module for module in ctrl.modules() if module["id"] not in before]
     assert len(new) == 1 and new[0]["place"] == "top" and new[0]["title"].startswith("Zones")
     assert [(row["kind"], row["field"]) for row in new[0]["rows"]] == [("values", "label")]
+    assert asked[-1]["subject_icon"]
 
 
 def test_what_is_dragged_is_dropped_on_a_band_at_the_place_its_height_says_and_on_a_free_place_as_new(paged):
     relations = _relations(paged)
     plan = relations.map.plan
+    pure = importlib.import_module(PKG + ".core.modules.relations_map")
     x, y, wide, tall = plan.bands["m2"]
     first = plan.nodes["m2", "m2.w1"]
-    assert relations.map.target_at(QtCore.QPoint(x + 10, first[1] + 2)) == ("panel", "m2", 0)
-    assert relations.map.target_at(QtCore.QPoint(x + 10, y + tall - 3)) == ("panel", "m2", 2)
+    own = ("widget", "m2", "m2.w1")
+    assert relations.map.target_at(QtCore.QPoint(x + 10, first[1] + 2), own) == ("panel", "m2", 0)
+    assert relations.map.target_at(QtCore.QPoint(x + 10, y + tall - 3), own) == ("panel", "m2", 2)
     card = next(iter(plan.cards.values()))
-    assert relations.map.target_at(QtCore.QPoint(card[0] + 4, card[1] + 4)) is None
-    assert relations.map.target_at(QtCore.QPoint(2, 2)) == ("new", "", 0)
+    assert relations.map.target_at(QtCore.QPoint(card[0] + 4, card[1] + 4), own) is None
+    assert relations.map.target_at(_free_place(pure, plan), own) == ("new", "", 0)
+    # Just beside a panel or a layer, which it missed: no panel made for it
+    assert relations.map.target_at(_free_place(pure, plan, near=True), own) is None
     data = QtCore.QMimeData()
     data.setData("application/x-filtermate-relations", QtCore.QByteArray(b"widget\nm1\nm1.w1"))
     assert relations.map.dragged_of(data) == ("widget", "m1", "m1.w1")
     data.setData("application/x-filtermate-relations", QtCore.QByteArray(b"else\nm1"))
     assert relations.map.dragged_of(data) is None and relations.map.dragged_of(QtCore.QMimeData()) is None
+
+
+def test_a_drag_over_the_map_asks_each_place_once_and_is_dropped_where_it_is_shown(paged, monkeypatch):
+    editor, state = paged.editor, paged.state
+    monkeypatch.setattr(type(editor), "_numeric", staticmethod(lambda row: None))
+    relations = _relations(paged)
+    drawn = relations.map
+    x, _y, _wide, _tall = drawn.plan.bands["m2"]
+    first = drawn.plan.nodes["m2", "m2.w1"]
+    point = QtCore.QPoint(x + 10, first[1] + 2)
+    dragged = ("widget", "m1", "m1.w1")
+    asked = []
+    can_drop = drawn.can_drop
+    drawn.can_drop = lambda what, where: asked.append(where) or can_drop(what, where)
+    # Not dragged from this map (another map, another application): not taken
+    assert not _dnd("enter", drawn, point, dragged).isAccepted() and not asked
+    drawn.dragging = True  # as ``drag`` sets it while its drag goes on
+    assert _dnd("enter", drawn, point, dragged).isAccepted()
+    assert _dnd("move", drawn, point, dragged).isAccepted()
+    assert _dnd("move", drawn, point + QtCore.QPoint(3, 0), dragged).isAccepted()
+    assert asked == [("panel", "m2", 0)]  # asked once for that place
+    assert drawn._drop == (("panel", "m2", 0), True)
+    drawn.grab()  # drawn: the panel framed, no line among its widgets
+    _dnd("leave", drawn, point, dragged)
+    assert drawn._drop is None
+    _dnd("enter", drawn, point, dragged)
+    assert asked == [("panel", "m2", 0)] * 2  # asked again once back: the panels may have changed meanwhile
+    drawn.can_drop = lambda what, where: 1 / 0  # broken: a drag goes on, taken nowhere
+    drawn._verdicts = {}
+    assert not _dnd("move", drawn, point, dragged).isAccepted()
+    drawn.can_drop, drawn._verdicts = can_drop, {}
+    event = _dnd("drop", drawn, point, dragged)
+    assert event.isAccepted() and not drawn.dragging  # over: what it makes is drawn at once
+    _flush()
+    assert _rows_of(state, "m1") == ["m1.w2"] and relations._band_rows("m2")[-1] == "m2.w3"
+    editor.finish()
+
+
+def test_what_is_dragged_near_an_edge_of_the_map_in_view_scrolls_it(paged):
+    relations = _relations(paged)
+    drawn, area = relations.map, relations.area
+    area.setMaximumHeight(max(80, drawn.plan.size[1] // 2))  # the map taller than what is in view of it
+    _flush()
+    bar = area.verticalScrollBar()
+    assert bar.maximum() > 0 and bar.value() == 0
+    view = importlib.import_module(PKG + ".ui.layout.relations_view")
+    seen = area.viewport()
+    dragged = ("widget", "m1", "m1.w1")
+    drawn.dragging = True
+    middle = drawn.mapFrom(seen, QtCore.QPoint(seen.width() // 2, seen.height() // 2))
+    assert _dnd("enter", drawn, middle, dragged).isAccepted()  # its moves come to the map from now on
+    _dnd("move", drawn, drawn.mapFrom(seen, QtCore.QPoint(seen.width() // 2, seen.height() - 5)), dragged)
+    assert drawn._scrolling.isActive() and drawn._scroll_by == (0, view.SCROLL_STEP)
+    drawn._scroll_on()
+    assert bar.value() == view.SCROLL_STEP
+    _dnd("move", drawn, drawn.mapFrom(seen, QtCore.QPoint(seen.width() // 2, seen.height() // 2)), dragged)
+    assert not drawn._scrolling.isActive()
+    _dnd("move", drawn, drawn.mapFrom(seen, QtCore.QPoint(seen.width() // 2, 3)), dragged)
+    assert drawn._scroll_by == (0, -view.SCROLL_STEP) and drawn._scrolling.isActive()
+    _dnd("leave", drawn, QtCore.QPoint(0, 0), dragged)
+    assert not drawn._scrolling.isActive()
+    drawn.dragging = False
+    area.setMaximumHeight(16777215)
 
 
 def test_the_map_is_not_drawn_again_while_something_is_dragged_and_is_read_once_it_is_dropped(paged):
@@ -2755,4 +2919,6 @@ def test_the_map_is_not_drawn_again_while_something_is_dragged_and_is_read_once_
     assert not read and relations._behind
     relations.map.dragging = False
     relations.map.drag_ended.emit()
+    assert not read  # once what was dropped is made: queued after it
+    _flush()
     assert read == [1] and not relations._behind

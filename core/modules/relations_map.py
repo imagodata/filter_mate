@@ -578,6 +578,16 @@ def at(plan: Plan, x: int, y: int) -> Tuple[str, str]:
     return "", ""
 
 
+def clear_of(plan: Plan, x: int, y: int, margin: int) -> bool:
+    """Whether no panel and no layer stands within ``margin`` of the point (``x``, ``y``): a drop there makes a new
+    panel, and one just beside a panel or a layer, which missed it, makes none."""
+    for rects in (plan.bands, plan.cards):
+        for left, top, wide, tall in rects.values():
+            if left - margin <= x < left + wide + margin and top - margin <= y < top + tall + margin:
+                return False
+    return True
+
+
 def insertion(plan: Plan, drawn: Map, panel: str, y: int) -> int:
     """Where a widget dropped at the height ``y`` in the band of ``panel`` goes among its widgets: before the first
     one whose middle is under ``y``; after the last one else."""

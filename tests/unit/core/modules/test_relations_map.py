@@ -709,6 +709,24 @@ def test_what_stands_under_a_point_a_band_a_layer_or_nothing():
     assert relations_map.at(plan, x + wide + 1, y + 1) != ("band", "m2")
 
 
+def test_a_point_just_beside_a_band_or_a_layer_is_not_clear_of_them():
+    _drawn, plan = _plan()
+    x, y, wide, tall = plan.bands["m2"]
+    card = plan.cards["P"]
+    assert not relations_map.clear_of(plan, x + 5, y + 5, 12)  # on it
+    assert not relations_map.clear_of(plan, x + wide + 5, y + 5, 12)  # beside it, missed by a few pixels
+    assert not relations_map.clear_of(plan, card[0] - 5, card[1] + 5, 12)
+    assert relations_map.clear_of(plan, x + wide + 5, y + 5, 0) == (relations_map.at(plan, x + wide + 5, y + 5)
+                                                                   == ("", ""))
+    width, height = plan.size
+    far = [(px, py) for px in range(0, width, 8) for py in range(0, height + 40, 8)
+           if relations_map.at(plan, px, py) == ("", "") and relations_map.clear_of(plan, px, py, 12)]
+    assert far  # room enough between them for a new panel
+    for px, py in far:
+        assert all(not (left - 12 <= px < left + w + 12 and top - 12 <= py < top + t + 12)
+                   for left, top, w, t in (*plan.bands.values(), *plan.cards.values()))
+
+
 def test_a_widget_dropped_in_a_band_takes_the_place_its_middle_is_under():
     drawn, plan = _plan()
     first = plan.nodes["m2", "m2.w1"]

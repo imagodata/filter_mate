@@ -22784,6 +22784,31 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>በ{field} ላይ መቆጣጠሪያ ጨምር</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="303"/>
+        <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
+        <translation>ወደ ሌላ ፓነል ይጎትቱት፣ ወይም የራሱ ፓነል ለማድረግ ወደ ካርታው ባዶ ቦታ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>1 other field</source>
+        <translation>1 ሌላ መስክ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="460"/>
+        <source>{count} other fields</source>
+        <translation>{count} ሌሎች መስኮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="466"/>
+        <source>The fields of {layer} no widget reads: drag one to a panel, or click its « + »</source>
+        <translation>ምንም ንዑስ ፕሮግራም የማያነባቸው የ{layer} መስኮች፦ አንዱን ወደ ፓነል ይጎትቱ፣ ወይም የሱን «+» ይጫኑ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="482"/>
+        <source>Drag it to a panel to add a widget on it, or to a free place of the map to make a panel of its own.</source>
+        <translation>በላዩ ላይ ንዑስ ፕሮግራም ለማከል ወደ ፓነል ይጎትቱት፣ ወይም የራሱ ፓነል ለማድረግ ወደ ካርታው ባዶ ቦታ።</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="149"/>
         <source>{count} of {total}</source>
         <translation>ከ{total} {count}</translation>
