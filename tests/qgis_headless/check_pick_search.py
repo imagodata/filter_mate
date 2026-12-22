@@ -18,7 +18,8 @@ searches again; a filter that leaves few features brings the ordinary list back.
 
 With ``FM_PG`` (``host=fm_pg port=5432 dbname=postgres user=postgres password=fm``, the network and the container of
 ``check_pg_buffer_expression.py``, and ``--network fm_pg_net`` in place of ``--network none``) the layer is a
-PostgreSQL table read with ``estimatedmetadata``, as the project of wyre: its count is not known.
+PostgreSQL table read with ``estimatedmetadata``, as the project of wyre: its count is estimated (22/12/2026:
+17 PASS in LTR).
 """
 import faulthandler
 import json
@@ -149,8 +150,11 @@ def main():
     project = QgsProject.instance()
     layer = places()
     project.addMapLayer(layer)
-    check("the layer of " + ("PostgreSQL does not know its count" if PG else "the GeoPackage holds 25 000 points"),
-          layer.featureCount() != COUNT if PG else layer.featureCount() == COUNT, layer.featureCount())
+    if PG:
+        check("the layer of PostgreSQL is read with estimatedmetadata, its count estimated",
+              QgsDataSourceUri(layer.source()).useEstimatedMetadata(), (layer.source(), layer.featureCount()))
+    else:
+        check("the layer of the GeoPackage holds 25 000 points", layer.featureCount() == COUNT, layer.featureCount())
     qgis.utils.updateAvailablePlugins()
     require("complete plugin loads", qgis.utils.loadPlugin("filter_mate") and qgis.utils.startPlugin("filter_mate"))
     plugin = qgis.utils.plugins["filter_mate"]

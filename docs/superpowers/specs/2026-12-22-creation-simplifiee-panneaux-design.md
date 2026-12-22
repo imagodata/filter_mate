@@ -127,6 +127,12 @@ Au-delà de `ready_duos.MOST_PICKED` (20 000 entités), ou quand le fournisseur 
 - « Plusieurs » sur une grosse couche dit toujours qu'il y a trop d'entités à lister ; « Expression » marche. *Mon
   choix : la recherche ne vient qu'en « Une », comme dans EXPLORING où la liste cochée a aussi sa limite.*
 - Cette recherche est une PR à part, avant celles du menu (PR 0 ci-dessous).
+- **Fait (PR 0, 22/12).** Écarts trouvés au banc : le panneau lit jusqu'à 500 000 entités en mémoire, la liste
+  était donc remplie au-delà de 20 000 mais coupée à 20 000 : la recherche vient dès que la lecture donne plus de
+  20 000 entrées, et quand le compte est inconnu. Elle lit une copie de la couche sans ce que son panneau y a écrit
+  (sinon, après un choix, elle ne trouverait plus que l'entité choisie). ◀ ▶ sont ceux de la liste et vont au nom
+  suivant dans toute la couche : ceux de QGIS s'arrêtent aux 1 000 premières entités chargées puis effacent le choix.
+  L'entrée vide dit « Tout » en gris, pas « NULL ».
 
 ### Filtrer « couche » par ▸ champ
 
