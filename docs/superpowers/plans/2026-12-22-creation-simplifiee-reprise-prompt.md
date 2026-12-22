@@ -44,8 +44,10 @@ Fait et fusionné :
 - **PR 4** (« Autour », voir « PR 4 » plus bas) : un double-clic sur l'onglet d'un panneau perso (rangée, rails,
   rail d'un panneau QGIS) ouvre « Rename… » sous le pointeur ; « Icon ▸ » au clic droit d'un panneau perso hors de
   sa session (`ModulesController.fill_icon`, la grille de la barre partagée) ; « Duplicate panel » propose
-  « X (copy) » (`creation.copy_title`). Banc `check_around_tabs` ; `check_panel_workflow`, rouge sur `main` depuis la
-  PR 1 (« + » ouvre un menu) et la PR 3 (plus d'icône au dialogue), remis d'aplomb.
+  « X (copy) » (`creation.copy_title`). Banc `check_around_tabs` vert en LTR et QGIS 4.4 (23 PASS), rouge sur `main`
+  (6 FAIL). `check_panel_workflow`, arrêté sur `main` depuis la PR 1 (« + » ouvre un menu) et faux depuis la PR 3
+  (plus d'icône au dialogue), remis d'aplomb : 97 PASS en LTR ; en QGIS 4.4, 96 PASS et 1 FAIL, « the bar holds its
+  buttons in its width » (barre de 282 px, taille minimale 300 px), qui échoue aussi sur `main` en QGIS 4.4.
 - Le profil QGIS 4 de Simon a `main` jusqu'à #142 (sauvegarde `fm_backups/filter_mate_20261222-174844`, ligne dans
   `CURRENT.txt`). Ni la PR 3 ni la PR 4 n'y sont : à copier seulement sur demande de Simon.
 
