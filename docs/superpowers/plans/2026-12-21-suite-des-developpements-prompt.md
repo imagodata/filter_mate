@@ -1,7 +1,8 @@
 # Prompt : suite des développements des panneaux (après le 21/12/2026)
 
 Ce fichier est un prompt. Pour reprendre le travail, ouvrir une session Claude Code dans le dépôt et écrire :
-« Lis `docs/superpowers/plans/2026-12-21-suite-des-developpements-prompt.md` et fais le lot N. »
+« Lis `docs/superpowers/plans/2026-12-21-suite-des-developpements-prompt.md` et fais le lot N. » Pour le lot 6, qui
+est en cours : « … et reprends le lot 6 » (voir sa section : la PR suivante y est nommée).
 Un lot par session, sauf si Simon demande d'enchaîner (il l'a fait pour les lots 1 et 2) ; le mettre à jour à la
 fin de chaque lot (section « État »).
 
@@ -24,7 +25,7 @@ vérifies dans un vrai QGIS, tu le fusionnes, tu rends compte.
 3. Les notes de mémoire du projet (chargées à chaque session) : audit des panneaux du 21/12, journaux du 21/12,
    banc QGIS de la machine, dépôt privé, fusion au fur et à mesure, validation de l'archive.
 
-## État au 22/12/2026 (`main` du dépôt privé)
+## État au 22/12/2026 au soir (`main` du dépôt privé, après la #143)
 
 Fait et fusionné :
 
@@ -50,14 +51,23 @@ Fait et fusionné :
   vérifié et laissé est dans la section du lot 3.
 - Lot 5 de la proposition, le widget « Choisir », en deux PR : le widget comme la carte d'EXPLORING (Une ·
   Plusieurs · Expression, « Affiché par ») avec son format lu par une 5.1 (#132), puis l'entrée unique de l'éditeur
-  (#133). Aucune chaîne nouvelle ; ce qui a été choisi, vérifié et laissé est dans la section du lot 5.
+  (#133). Aucune chaîne nouvelle ; ce qui a été choisi, vérifié et laissé est dans la section du lot 5. Suivi : le
+  sélecteur « Une · Plusieurs · Expression » d'un panneau entier de nouveau (#142).
+- Lot 6 de la proposition, le tableau de bord en grille : 6a à 6e fusionnés, puis Relations palier A en deux PR
+  (#117, #125, #128, #131, #135, #138, #140, #143). Le 6f est en cours, le 6g est le suivant : voir la section du
+  lot 6.
+- Lot 4 du rapport (création simplifiée), mené dans une autre session : conception (#136, #137), PR 0, la recherche
+  dans une couche trop grosse pour être lue (#139), PR 1, le « + » qui ouvre un menu de ce qu'on peut faire de la
+  couche active (#141). La suite est dans `docs/superpowers/specs/2026-12-22-creation-simplifiee-panneaux-design.md`
+  et `docs/superpowers/plans/2026-12-22-choisir-grosse-couche.md`.
 
 Le 21/12 au soir, Simon a demandé de reprendre le développement, puis d'enchaîner sur le lot 2 dans la même
 session ; le lot 4 a suivi dans la nuit, puis le lot 3 le 22/12, en autonomie ; le lot 5 le 22/12, conception
 approuvée par Simon (option « `mode` + `several` ») et widget refait sur sa capture de la carte d'EXPLORING : les
-lots 1, 2, 4, 3 et 5 sont faits. **Le lot 6 se poursuit dans la session du tableau de bord.** Ensuite : les restes
-ci-dessous, le lot 4 du rapport (création simplifiée) à concevoir avec Simon. Des choix des lots 2, 4, 3 et 5
-attendent sa confirmation : ils sont listés dans leurs sections (« À confirmer »).
+lots 1, 2, 4, 3 et 5 sont faits. Le lot 6 a avancé le 22/12 de 6d à Relations A2, Simon demandant de fusionner au fur
+et à mesure ; le lot 4 du rapport avance dans une autre session. Ensuite : la fin du lot 6 (6f, 6g), puis les restes
+ci-dessous. Des choix des lots 2, 4, 3, 5 et 6 attendent la confirmation de Simon : ils sont listés dans leurs
+sections (« À confirmer »).
 
 ## Les lots, dans l'ordre décidé par Simon : 1, 2, 4, 3, 6, 5
 
@@ -219,21 +229,76 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
   l'ancien « Déplacer » de la puce. Sous QGIS 4.4, `check_panel_workflow` échoue à « the bar holds its buttons in
   its width » sur `main` d'avant le lot comme après.
 
-### Lot 6 — Tableau de bord en grille, mode « Modifier », tiroir
+### Lot 6 — Tableau de bord en grille, mode « Modifier », tiroir — en cours (6f, puis 6g)
 
-- **But.** La grille remplace les « zones » ; **les colonnes restent** (décision 3, contre la recommandation de n'en
-  garder qu'une). Tuiles par widget, groupes au nom des panneaux sans « Haut / Bas », déplacement entre groupes,
-  redimensionnement repris des zones, une seule barre d'actions. « Modifier » met toute la fenêtre en édition ; le
-  formulaire d'un widget s'ouvre dans un tiroir à droite. Ensuite seulement : édition depuis la vue Relations.
-- **Où.** La fenêtre des panneaux (`tests/unit/ui/widgets/test_panels_window_qt.py` en donne les entrées),
-  `ui/layout/relations_view.py`. Un plan écrit (`docs/superpowers/plans/`) avant le code : c'est le plus gros lot.
-- **À trancher ici** (reporté du lot 1 par Simon le 21/12) : la marge de boutons dans un bloc de la fenêtre des
-  panneaux. Elle en est absente aujourd'hui, et `check_panels_window.py` tient cette absence.
-- **Plan écrit et validé** par Simon le 21/12 au soir : `2026-12-21-lot-6-tableau-de-bord-en-grille.md`, sept PR
-  (6a à 6g). Tranché : les outils de carte vont dans l'en-tête du panneau, en tuile ; glisser une tuile ne change
-  pas son panneau ; Relations s'édite par paliers, le premier avec le tiroir. Se code dans la session du tableau de
-  bord (6a #117, 6b #125, 6c #128, 6d « Modifier » la page fusionnés ; le 6e, le tiroir, est le suivant). Le 6e attendait le lot 4, qui est fusionné : il lit le choix d'un filtre spatial par
-  `shared_choice.read` et remet un panneau à zéro par `shared_choice.neutral`.
+- **Le plan fait foi** : `docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md`, validé par Simon le
+  21/12. Chaque PR y a sa section « Précisions faites en codant … » : ce qui a été choisi, corrigé après revue, laissé
+  en suivi, et marqué **À confirmer par Simon**. La lire avant de toucher à la fenêtre des panneaux.
+- **Fait et fusionné.**
+  - 6a, les règles de la grille, en fonctions pures (`core/modules/window_grid.py`) (#117).
+  - 6b, la page en grille de 12 colonnes à la place des zones (`ui/layout/panels_board.py`, `Board`) (#125).
+  - 6c, la taille des tuiles par type de widget (#128).
+  - 6d, « Modifier la page » : poignées, bords, Alt+flèches, Réinitialiser, Terminé (#131).
+  - 6e-1, une seule session de mise en page pour toute la fenêtre (décision de Simon du 22/12 : « Une session ») :
+    `LayoutEditor.begin_window`, `WINDOW_SESSION`, les étapes de la page dans l'histoire de la session, « Changer en ▸ »,
+    « Déplacer vers ▸ », « Retirer le widget » au menu d'une tuile, Abandonner dans le bandeau (#135).
+  - 6e-2, le tiroir : le formulaire d'un widget à droite de la page (360 px, la page garde ses 12 colonnes), ouvert par
+    un clic ou Entrée sur une tuile, « Modifier le widget » ou le « + » d'un en-tête (#138).
+  - Relations A1 : le « ⋯ », le clic droit et le double clic d'un widget de la carte (Modifier, Déplacer vers ▸,
+    Retirer) ; widget de la fenêtre dans la session de la page avec le tiroir, widget du dock dans la session de son
+    panneau au dock (#140).
+  - Relations A2 : le menu d'un panneau de la carte (Renommer, S'ouvre avec ▸, Scinder, Ajouter un widget), le « + »
+    sur un champ lu (type par `rows.proposed_kind`, la règle du formulaire), « 12 of 48 » sur les couches. Le compte
+    d'une table PostgreSQL filtrée en estimatedmetadata est lu une fois par filtre et gardé 30 s ; une lecture tardive
+    garde son nombre pour ce filtre ; jamais l'estimation du planificateur (#130) (#143).
+- **En cours : 6f, les outils de carte dans l'en-tête** (branche `claude/window-head-tools`, worktree
+  `filter_mate-wt/head-tools`). Les boutons de la marge d'un panneau qui choisit (`ui/controllers/panel_actions.py`)
+  en rangée d'icônes dans son en-tête de la page ; le contrôle « on its page, no column of buttons in view » de
+  `check_panels_window.py` est remplacé. Si la branche n'est pas fusionnée quand tu reprends : la lire
+  (`git log private/main..private/claude/window-head-tools`, section « Précisions faites en codant le 6f » du plan),
+  la finir, la vérifier, la fusionner. Si elle n'existe pas sur `private`, le travail n'a pas été poussé : repartir du
+  plan.
+- **Ensuite : 6g, Relations palier B, au glisser** : un widget d'un panneau à l'autre, un champ vers un panneau. Il
+  demande une carte mise à jour sur signal, par différence, qui ne se reconstruit plus sous un glisser (aujourd'hui
+  elle se relit toutes les 1,5 s, `POLL_MS`, et se redessine quand son contenu change). Le palier C (fils cliquables,
+  recâblage, clés des liens) est hors lot.
+- **Suivis notés dans le plan, non faits** (à prendre avec le 6g ou en petites PR) :
+  - un widget d'un panneau du dock en duo avec un panneau de la fenêtre, modifié depuis Relations, ouvre la session du
+    duo, qui ramène au tableau de bord ; même chose pour Scinder un panneau de la fenêtre ;
+  - les menus de la carte ne vérifient pas l'ère du projet (un menu resté ouvert pendant un changement de projet agit
+    sur le panneau de même identifiant du nouveau projet) ;
+  - un type caché ouvre la session de la page sans rien dans le tiroir ; après un déplacement depuis Relations le
+    widget n'est plus mis en valeur ; sous Relations, la page cachée reçoit ses poignées ;
+  - le refus d'un renommage ou d'un duo se dit dans le panneau, pas sous la carte ; après un « + », un panneau READ
+    passe EXPLORE sans le dire ; le total d'une table PostgreSQL non filtrée en estimatedmetadata vient de
+    `reltuples` ;
+  - tiroir : les formulaires spatial et summary sont plus larges que lui (environ 450 px) ; changer de tuile perd une
+    saisie incomplète ; le « + » d'un en-tête se montre sur un panneau plein ;
+  - l'outil `set_widget` de l'agent, qui retire puis recrée aujourd'hui (`core/agent/tool_catalog.py`).
+- **À confirmer par Simon** (le détail et le pourquoi sont dans le plan) :
+  - « Modifier » est dans le ⋯ de la fenêtre et non un bouton ; la première modification fige toute la page ; la carte
+    cachée revient en haut à droite ; les changements de la page ne marquent pas le projet modifié ;
+  - pendant la session de la page : Filtrer directement coupé, actions du dock gelées, un projet en lecture seule
+    empêche l'édition ;
+  - le tiroir est à côté de la page, pas par-dessus ; un clic sur une tuile ouvre ses réglages ; Échap dans un champ
+    ne ferme pas le tiroir ;
+  - Relations : changer d'onglet termine la session ; deux « Déplacer vers » de sens différents (Relations change le
+    panneau du widget, la tuile ne change que l'endroit où il est montré) ; un widget du dock modifié depuis la carte
+    laisse sa session ouverte au dock jusqu'à son « Terminé » ;
+  - Relations A2 : le ⋯ d'un panneau toujours visible (celui d'un widget au survol) ; « S'ouvre avec » plutôt que
+    « Duo avec » ; le « + » toujours visible, qui crée le widget sans ouvrir son formulaire ; le compte gardé 30 s.
+- **Vérifier un changement du lot 6.**
+  - Banc : `check_panels_window.py` sous QGIS LTR, environ 12 minutes, 314 contrôles après la #143 (commande dans le
+    skill `qgis-headless-bench`). Sous `qgis/qgis:4.4.0-trixie`, ajouter `-e QTWEBENGINE_DISABLE_SANDBOX=1 -e
+    QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox` (sinon QGIS quitte sans écrire `checks.log`) ; ce banc y finit en
+    segfault (139) à un endroit variable, sur `main` aussi : la LTR fait foi.
+  - Tests unitaires, « l'ensemble large » : `tests/unit/ui/widgets/test_{panels_board,panels_window,
+    panel_duo_actions,duo_edit,module_tab,widget_edit_lock,panel_inline_edit,panel_workflow,panel_split,
+    relations_view}_qt.py`, `tests/unit/core/modules`, `tests/unit/ui/layout`, `tests/unit/ui/controllers`, sous PyQt5
+    et PyQt6 (`FILTERMATE_TEST_QT_BINDING=PyQt6`). Voir « Suite unitaire » pour les trois tests à désélectionner et
+    les quatre échecs connus. Environ 4 200 tests, 4 à 6 minutes.
+  - Une revue `opus-reviewer` par PR : elle a trouvé à chaque fois au moins un vrai défaut (perte de saisie, session
+    ouverte pour rien, coût PostgreSQL sur le fil principal).
 
 ### Lot 5 — Widget « Choisir » (Une · Plusieurs · Expression) — fait (#132, #133)
 
@@ -303,6 +368,19 @@ Petits lots indépendants, à prendre entre deux lots ou quand Simon le demande.
   `tests/unit/ui/widgets/test_choice_follower_qt.py`. Ces fichiers passent quand on les lance seuls (258 tests, sous
   PyQt5 comme sous PyQt6). Les tests qui les polluent restent à isoler ; piste notée par la session des icônes :
   trois tests de contrôleurs faussent `qgis.core` pour les suivants.
+- Dans l'ensemble large du lot 6 (voir sa section), lancé d'un seul bloc :
+  - trois tests ne finissent pas (cent panneaux), sur `main` aussi ; les désélectionner :
+    `test_panel_workflow_qt.py::test_the_bar_does_not_offer_a_copy_at_the_maximum_number_of_panels`,
+    `test_panel_workflow_qt.py::test_the_chip_greys_what_cannot_succeed_during_a_session_of_every_panel`,
+    `test_panel_split_qt.py::test_a_split_that_cannot_be_made_opens_no_session` ;
+  - quatre échouent par l'ordre, sur `main` aussi, et passent seuls :
+    `test_duo_edit_qt::test_the_menu_of_a_widget_passes_it_to_the_other_half`,
+    `test_duo_edit_qt::test_a_height_given_in_a_session_is_kept_in_the_project_read_again_and_undone`,
+    `test_panel_inline_edit_qt::test_widget_metadata_is_edited_from_its_header_and_is_undoable`,
+    `test_panel_inline_edit_qt::test_a_count_has_neither_a_name_to_hide_nor_an_icon_to_choose` ;
+  - quand plusieurs fichiers sont collectés, `qgis.core.QgsVectorLayer` est un Mock : un test qui passe par
+    `LayoutEditor._numeric` le neutralise (`monkeypatch.setattr(type(editor), "_numeric", staticmethod(lambda row:
+    None))`).
 
 **Bancs**
 
@@ -323,7 +401,9 @@ Petits lots indépendants, à prendre entre deux lots ou quand Simon le demande.
   -p no:cacheprovider`), lint (`python3 -m flake8 --extend-exclude=tests,scripts,website,docs --count`), bancs QGIS
   sans écran (skill `qgis-headless-bench`, images `qgis/qgis:ltr` et `latest`). Une seule QGIS lourde à la fois sur
   cette machine ; un banc en échec sous charge se rejoue seul, et se compare à un export de `main` avant d'accuser
-  le changement. Ne jamais lancer ni fermer le QGIS de Simon.
+  le changement. Ne jamais lancer ni fermer le QGIS de Simon. Quand une autre session Claude travaille sur la machine
+  (`ListAgents`), la prévenir avant chaque banc et après (`SendMessage` : « Machine libre ») ; ne pas lancer de banc
+  pendant le sien.
 - **Sur le poste WSL de Simon** (là où le lot 1 a été fait). Les notes de mémoire et les skills cités ici n'y sont
   pas tous. Pas de `pytest` nu (la mémoire sature) : `bash ~/dev/fm-audit-2026-12-18/finish/ut.sh <worktree> <5|6>
   <tests…>`. Bancs : `LG=en bash ~/dev/fm-audit-2026-12-18/finish/bench.sh <worktree> <nom> <ltr|4.4.0-trixie>
