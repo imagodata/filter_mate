@@ -2077,6 +2077,21 @@ def test_the_settings_saved_from_the_drawer_are_steps_of_the_session_the_tile_dr
     assert _setting(ctrl, "m1.w2") == "Depth" and drawer.form.title.text() == "Depth"
 
 
+def test_the_plus_of_a_head_is_not_on_a_panel_full_already(paged):
+    ctrl, board = paged.ctrl, paged.board
+    modules = ctrl.modules()
+    for number in range(3, model.MAX_ROWS + 1):  # Second: two widgets, then as many as a panel holds
+        modules = model.with_row(modules, "m2", kinds.get("stat").make(dict(
+            id=f"m2.w{number}", kind="stat", layer_id="Zones", layer_name="Zones", title=f"Count {number}",
+            field="")))
+    ctrl.save(modules)
+    _flush()
+    _edit(paged)
+    _flush()
+    assert board.head("module_m1").plus.isVisible() and board.head("module_m2").plus.isHidden()
+    paged.editor.finish()
+
+
 def test_the_plus_of_a_head_opens_a_new_widget_in_the_drawer_which_once_saved_has_its_tile(drawn):
     editor, ctrl, board, window, drawer = drawn.editor, drawn.ctrl, drawn.board, drawn.window, drawn.drawer
     _edit(drawn)
