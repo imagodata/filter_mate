@@ -17620,6 +17620,26 @@ Pastikan jadual PostgreSQL mempunyai PRIMARY KEY yang ditakrifkan.</translation>
         <translation>“{}” sudah ada</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/create_menu.py" line="189"/>
+        <source>Other fields…</source>
+        <translation>Medan lain…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="155"/>
+        <source>Figures of “{}”</source>
+        <translation>Angka “{}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="173"/>
+        <source>Filter by</source>
+        <translation>Tapis mengikut</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="173"/>
+        <source>Filter “{}” by</source>
+        <translation>Tapis “{}” mengikut</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/create_menu.py" line="82"/>
         <source>The panels do not read a layer of a web service: make a local copy of it first.</source>
         <translation>Panel tidak membaca lapisan perkhidmatan web: buat salinan tempatan dahulu.</translation>

@@ -17620,6 +17620,26 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Το «{}» υπάρχει ήδη</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/create_menu.py" line="189"/>
+        <source>Other fields…</source>
+        <translation>Άλλα πεδία…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="155"/>
+        <source>Figures of “{}”</source>
+        <translation>Αριθμοί για «{}»</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="173"/>
+        <source>Filter by</source>
+        <translation>Φιλτράρισμα κατά</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/create_menu.py" line="173"/>
+        <source>Filter “{}” by</source>
+        <translation>Φιλτράρισμα «{}» κατά</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/create_menu.py" line="82"/>
         <source>The panels do not read a layer of a web service: make a local copy of it first.</source>
         <translation>Τα πάνελ δεν διαβάζουν επίπεδο υπηρεσίας ιστού: δημιουργήστε πρώτα ένα τοπικό αντίγραφό του.</translation>
