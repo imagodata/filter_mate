@@ -2077,6 +2077,21 @@ def test_the_settings_saved_from_the_drawer_are_steps_of_the_session_the_tile_dr
     assert _setting(ctrl, "m1.w2") == "Depth" and drawer.form.title.text() == "Depth"
 
 
+def test_the_plus_of_a_head_is_not_on_a_panel_full_already(paged):
+    ctrl, board = paged.ctrl, paged.board
+    modules = ctrl.modules()
+    for number in range(3, model.MAX_ROWS + 1):  # Second: two widgets, then as many as a panel holds
+        modules = model.with_row(modules, "m2", kinds.get("stat").make(dict(
+            id=f"m2.w{number}", kind="stat", layer_id="Zones", layer_name="Zones", title=f"Count {number}",
+            field="")))
+    ctrl.save(modules)
+    _flush()
+    _edit(paged)
+    _flush()
+    assert board.head("module_m1").plus.isVisible() and board.head("module_m2").plus.isHidden()
+    paged.editor.finish()
+
+
 def test_the_plus_of_a_head_opens_a_new_widget_in_the_drawer_which_once_saved_has_its_tile(drawn):
     editor, ctrl, board, window, drawer = drawn.editor, drawn.ctrl, drawn.board, drawn.window, drawn.drawer
     _edit(drawn)
@@ -2325,6 +2340,8 @@ def test_move_to_and_remove_from_the_relations_are_steps_of_the_session_of_the_p
     assert len(editor.history.undo_stack) == 1 and window.edit_actions["undo"].isEnabled()
     nodes = relations.map.node_buttons
     assert ("m2", "m2.w3") in nodes and ("m1", "m1.w1") not in nodes  # drawn again at once
+    focus = relations.map.focus()
+    assert (focus.panel, focus.row) == ("m2", "m2.w3")  # still the one in view, under its new id
     assert board.tile("m2.w3") is not None  # the widget has its tile on the page, under its new panel
     window.edit_actions["undo"].click()
     _flush()
@@ -2448,6 +2465,40 @@ def test_the_menu_of_a_panel_on_the_relations_renames_it_and_offers_its_duo_and_
     assert model.mate(ctrl.modules(), "m1") == "m2"
     assert [tuple(band.panel if band else None for band in pair) for pair in relations.map.drawn.duos] in (
         [("m1", "m2")], [("m2", "m1")])
+
+
+def test_a_duo_refused_from_the_menu_of_a_panel_is_said_under_the_map(paged, monkeypatch):
+    ctrl = paged.ctrl
+    relations = _relations(paged)
+
+    def refused(module_id, _run):  # as ModulesController._ask_mate says a refusal: in the panel
+        ctrl.tab(module_id).set_status("Refused for the test", error=True)
+    monkeypatch.setattr(ctrl, "_ask_mate", refused)
+    _menu_entries(relations.panel_menu("m1"))["action_panel_mate_m2"].trigger()
+    _flush()
+    assert (relations.title.text(), relations.words.text()) == ("Zones", "Refused for the test")
+    relations.map.click(("m1", "m1.w1"))  # the next click says what the map shows again
+    assert relations.words.text() != "Refused for the test"
+
+
+def test_a_menu_of_the_relations_left_open_while_another_project_is_read_does_nothing(paged, monkeypatch):
+    editor, ctrl, state = paged.editor, paged.ctrl, paged.state
+    monkeypatch.setattr(type(editor), "_numeric", staticmethod(lambda row: None))
+    relations = _relations(paged)
+    widget = _menu_entries(relations.widget_menu("m2", "m2.w1"))
+    panel = _menu_entries(relations.panel_menu("m2"))
+    menus = list(ctrl._menus)
+    ctrl._generation += 1  # another project read meanwhile (ModulesController.reload): its panels bear the same ids
+    widget["action_relations_widget_remove"].trigger()
+    widget["action_relations_widget_edit"].trigger()
+    panel["action_relations_panel_rename"].trigger()
+    panel["action_relations_panel_add_widget"].trigger()
+    _flush()
+    assert _rows_of(state, "m2") == ["m2.w1", "m2.w2"] and ctrl._menus == menus and not editor.editing
+    _menu_entries(relations.widget_menu("m2", "m2.w1"))["action_relations_widget_remove"].trigger()  # made now
+    _flush()
+    assert _rows_of(state, "m2") == ["m2.w2"]
+    editor.finish()
 
 
 def test_split_is_offered_on_the_relations_for_a_panel_a_split_is_proposed_for(paged, monkeypatch):
