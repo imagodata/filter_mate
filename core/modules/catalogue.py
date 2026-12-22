@@ -7,7 +7,11 @@ that knows nothing of this reads it as before; only what the editor shows is mer
 
 - a range of numbers and a period are one entry, and the field says which: numbers, or days;
 - the results and the card of a feature are one, shown as a list or as a card;
-- a figure and the statistics of a field are one, a figure or its table.
+- a figure and the statistics of a field are one, a figure or its table;
+- a list to choose from and values to tick are one, « Choose », a list or values (lot 5,
+  docs/superpowers/specs/2026-12-22-widget-choisir-une-plusieurs-design.md): the list chooses one or several in the
+  widget itself; values to tick keep their counts, side by side when they are few, and the classes of a raster or a
+  cloud.
 
 Pure: no Qt, no QGIS. The words of the entries are those of the editor (``ui/dialogs/module_editor.py``).
 """
@@ -26,8 +30,7 @@ from .zone_values import ZONE_VALUES
 # (the entry, named after the kind it starts with; the kinds it stands for), in the order of the editor
 ENTRIES: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     (RANGE, (RANGE, PERIOD)),
-    (VALUES, (VALUES,)),
-    (PICK, (PICK,)),
+    (PICK, (PICK, VALUES)),
     (RESULTS, (RESULTS, RECORD)),
     (SPATIAL, (SPATIAL,)),
     (STAT, (STAT, SUMMARY)),
@@ -62,8 +65,8 @@ def by_field(entry: str) -> bool:
 
 
 def variants(entry: str) -> Tuple[str, ...]:
-    """The kinds the user chooses between once the entry is picked: a list or a card, a figure or its table. None for
-    an entry of one kind, or one whose field decides."""
+    """The kinds the user chooses between once the entry is picked: a list or a card, a figure or its table, a list or
+    values. None for an entry of one kind, or one whose field decides."""
     kinds = members(entry)
     return kinds if len(kinds) > 1 and not by_field(entry) else ()
 

@@ -166,7 +166,7 @@ def s_edit_widgets():
     lines = [draft.entry.itemData(n) for n in range(draft.entry.count())]
     figures, views = draft.variants['stat'], draft.variants['results']
     require('inline: Add widget lists one line for the kinds that are one widget',
-            lines == list(catalogue.entries()) and len(lines) == 11 and not draft.entry.isHidden()
+            lines == list(catalogue.entries()) and len(lines) == 10 and not draft.entry.isHidden()
             and draft.kind.isHidden(), lines)
     require('inline: a figure or its table is chosen under the line of the figures',
             draft.entry.currentData() == 'stat' and not figures.isHidden() and figures.current() == 'stat'
@@ -299,13 +299,14 @@ def s_catalogue():
     lines = [form.entry.itemData(n) for n in range(form.entry.count())]
     words = [form.entry.itemText(n) for n in range(form.entry.count())]
     require('catalogue: the form lists one line for the kinds that are one widget',
-            lines == list(catalogue.entries()) and len(lines) == 11 and form.kind.count() == 14
+            lines == list(catalogue.entries()) and len(lines) == 10 and form.kind.count() == 14
             and form.entry.isVisible() and not form.kind.isVisible(), lines)
-    require('catalogue: a range, the results and the figures are named once',
-            (words[0], words[3], words[5]) == (QCoreApplication.translate('RasterExploringPanel', 'Range'),
-                                               QCoreApplication.translate('Modules', 'Results'),
-                                               QCoreApplication.translate('Modules', 'Figures'))
-            and len(set(words)) == 11, words)
+    require('catalogue: a range, « Choose », the results and the figures are named once',
+            (words[0], words[1], words[2], words[4]) == (QCoreApplication.translate('RasterExploringPanel', 'Range'),
+                                                         QCoreApplication.translate('DockChrome', 'Choose'),
+                                                         QCoreApplication.translate('Modules', 'Results'),
+                                                         QCoreApplication.translate('Modules', 'Figures'))
+            and len(set(words)) == 10, words)
     form.layer.setCurrentIndex(form.layer.findData(works.id()))
     yield H['later'](.2)
     require('catalogue: the fields of a range are the numbers and the days, not the texts',

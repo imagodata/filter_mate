@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The editor of widgets lists ten widgets: « Choose » stands for a list to choose from and values to tick, with
+  « List · Values » under it, as « List · Card » under the results. The list chooses one or several in the widget; the
+  values keep their counts, side by side when they are few. On a raster or a point cloud « Choose » is its values
+  alone, and shows no « List · Values ». The project keeps both kinds as they were.
 - The panels window shows its panels on one page. « Zones » gave each block its own figures, its own filters and
   its own tiles, side by side: a window with three panels was three narrow columns, each scrolling by itself. « Grid »
   takes its place: every widget of the panels is a tile on one page of twelve columns, under the head of its panel

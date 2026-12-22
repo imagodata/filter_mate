@@ -345,7 +345,7 @@ def main():
 
     def lines():  # the list the form shows: a line for the kinds it merges (core/modules/catalogue.py)
         return [form.entry.itemData(n) for n in range(form.entry.count()) if form.entry.model().item(n).isEnabled()]
-    check("the list shown offers these three, and greys the others", lines() == ["range", "values", "cloud_cut"],
+    check("the list shown offers these three, and greys the others", lines() == ["range", "pick", "cloud_cut"],
           lines())
     combo = form.field.findChild(QComboBox)
     offered = [combo.itemText(n) for n in range(combo.count())]

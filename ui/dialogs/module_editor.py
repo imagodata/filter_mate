@@ -13,7 +13,7 @@ from ...core.agent.panel_options import MAX_BUFFER
 from ...core.domain.api_requests import PREDICATES
 from ...core.modules import catalogue, kinds, model
 from ...core.modules.duos import FILTERING
-from ...core.modules.choosers import PERIOD, RECORD, RESULTS
+from ...core.modules.choosers import PERIOD, PICK, RECORD, RESULTS
 from ...core.modules.spatial import CUSTOM, DEFAULT_SETTINGS, MAX_EXPRESSION, MAX_SEGMENTS, MULTIPLE, SINGLE
 from ...core.modules.clicked_object import CLICKED_OBJECT
 from ...core.modules.similar_objects import SIMILAR_OBJECTS
@@ -286,14 +286,17 @@ class WidgetEditor(_Editor):
         self._entry_shown = not fixed_source
         self.entry = QComboBox(self)
         self.entry.setObjectName("comboBox_module_widget_entry")
-        words = {"range": _word("RasterExploringPanel", "Range"), RESULTS: _tr("Results"), "stat": _tr("Figures")}
+        words = {"range": _word("RasterExploringPanel", "Range"), RESULTS: _tr("Results"), "stat": _tr("Figures"),
+                 PICK: _word("DockChrome", "Choose")}
         for name in catalogue.entries():
             index = self.kind.findData(name)
             if index >= 0:
                 self.entry.addItem(words.get(name) or self.kind.itemText(index), name)
         self.variants = {
             RESULTS: Segments(((RESULTS, _tr("List"), ""), (RECORD, _word("ReadyDuos", "Card"), "")), self),
-            "stat": Segments((("stat", _tr("A figure"), ""), (SUMMARY, _tr("Statistics"), "")), self)}
+            "stat": Segments((("stat", _tr("A figure"), ""), (SUMMARY, _tr("Statistics"), "")), self),
+            # « One · Several » is in the list itself: here a list, or values to tick with their counts (lot 5)
+            PICK: Segments(((PICK, _tr("List"), ""), ("values", _tr("Values"), "")), self)}
         for name, segments in self.variants.items():
             segments.setObjectName("frame_module_widget_variant_" + name)
             segments.chosen.connect(self._take)
@@ -569,6 +572,7 @@ class WidgetEditor(_Editor):
                 _select(self.kind, taken[-1] if taken is not None else "values")
             finally:
                 self._proposing = False
+        self._show_entry()  # « List · Values » under « Choose »: not for a raster or a cloud
 
     def _edited(self, *_args):
         if not self._loading:
@@ -738,8 +742,11 @@ class WidgetEditor(_Editor):
         self.entry.blockSignals(True)
         _select(self.entry, entry)
         self.entry.blockSignals(False)
+        layer = self._layers.get(self.layer.currentData()) if hasattr(self, "layer") else None
         for name, segments in self.variants.items():
-            shown = self._entry_shown and name == entry
+            # A raster or a point cloud takes values alone (its classes): no list to choose between
+            shown = self._entry_shown and name == entry and not (
+                name == PICK and layer is not None and coverage_rows.is_coverage(layer))
             self._visible(segments, shown)
             if shown:
                 segments.set_current(kind)
