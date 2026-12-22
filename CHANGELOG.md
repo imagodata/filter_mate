@@ -19,6 +19,10 @@ All notable changes to FilterMate will be documented in this file.
   several, and an expression, where 5.1 does not see them: 5.1 opens such a list on « All », and filters nothing by
   it, rather than by the first alone. In a card of several lists, each named at its left, the modes show on a list of
   several or an expression alone, to bring it back to one, and « Shown by » is in the form of the widget.
+- The editor of widgets lists ten widgets: « Choose » stands for a list to choose from and values to tick, with
+  « List · Values » under it, as « List · Card » under the results. The list chooses one or several in the widget; the
+  values keep their counts, side by side when they are few. On a raster or a point cloud « Choose » is its values
+  alone, and shows no « List · Values ». The project keeps both kinds as they were.
 - The panels window shows its panels on one page. « Zones » gave each block its own figures, its own filters and
   its own tiles, side by side: a window with three panels was three narrow columns, each scrolling by itself. « Grid »
   takes its place: every widget of the panels is a tile on one page of twelve columns, under the head of its panel

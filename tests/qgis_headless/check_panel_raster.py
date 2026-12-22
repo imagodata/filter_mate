@@ -495,7 +495,7 @@ def main():
         return [form.entry.itemData(n) for n in range(form.entry.count()) if form.entry.model().item(n).isEnabled()]
     shown = (lines(height), lines(cover), lines(photo))
     check("the list shown offers the same, and greys the others",
-          shown == (["range", "zone_values"], ["range", "values"], ["clicked_object", "objects_alike"]), shown)
+          shown == (["range", "zone_values"], ["range", "pick"], ["clicked_object", "objects_alike"]), shown)
     from filter_mate.adapters.modules import raster_rows
 
     def refused(layer, kind):
@@ -518,8 +518,8 @@ def main():
           enabled == ["range", "values", "pick", "period", "record", "results", "spatial", "stat", "summary",
                       "chart"], enabled)
     shown = [form.entry.itemData(n) for n in range(form.entry.count()) if form.entry.model().item(n).isEnabled()]
-    check("and the list shown offers its seven lines for them",
-          shown == ["range", "values", "pick", "results", "spatial", "stat", "chart"], shown)
+    check("and the list shown offers its six lines for them",
+          shown == ["range", "pick", "results", "spatial", "stat", "chart"], shown)
     form.close()
     form.deleteLater()
 
