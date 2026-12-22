@@ -9,9 +9,9 @@ edits the panel the keyboard is in and leaves the keyboard there; the bar of tha
 leads to every panel, with the history of the session kept; the creation dialog holds nothing back, and the
 panel it creates opens empty, in its session, with what to do in its middle and no words about rows; its
 first widget brings them; the bar of a custom panel holds its commands, and deleting the panel ends the
-session. The creation dialog asks a title, a model and an icon picked in a grid of pictures; the editor of a
-widget asks the layer, its field, then proposes the widget that suits the field; the icon of a panel changes
-from the bar of its session.
+session. The creation dialog (« Empty panel… » of the menu of « + », since 22/12/2026) asks a title and a model, no
+icon: the panel takes the one of its subject; the editor of a widget asks the layer, its field, then proposes the
+widget that suits the field; the icon of a panel changes from the bar of its session, in a grid of pictures.
 
 A panel made in the dock waits for Filter (2026-12-16); « Filter directly », one option for the whole dock out of a
 session (18/12/2026), makes it apply by itself: the bar of its session has no option of its own any more. While it
@@ -232,13 +232,25 @@ def main():
     check("Done ends the session", not editor.editing and not editor.toggle.isChecked())
     check("Filter is back after the session", dock.pushButton_action_filter.isEnabled())
 
+    def empty_panel_dialog():
+        """« + » opens its menu (22/12/2026); its « Empty panel… » is the dialog that creates a panel."""
+        QTest.mouseClick(create, Qt.MouseButton.LeftButton)
+        settle()
+        menu = modules.create_menu._menu
+        entry = next((item for item in menu.actions() if item.objectName() == "action_create_empty"), None) \
+            if menu is not None else None
+        if menu is not None:
+            menu.close()
+        if entry is not None:
+            entry.trigger()
+        settle()
+        return next((item for item in dock.findChildren(QDialog) if item.objectName() == "dialog_module_editor"
+                     and item.isVisible()), None)
+
     # --- the creation dialog holds nothing back
     held = dock.pushButton_action_filter.isEnabled()
-    QTest.mouseClick(create, Qt.MouseButton.LeftButton)
-    settle()
-    dialog = next((item for item in dock.findChildren(QDialog) if item.objectName() == "dialog_module_editor"
-                   and item.isVisible()), None)
-    require("the creation button opens its dialog", dialog is not None)
+    dialog = empty_panel_dialog()
+    require("« Empty panel… » of the menu of the creation button opens its dialog", dialog is not None)
     check("the dialog opens no session and holds nothing back", not editor.editing
           and dock.pushButton_action_filter.isEnabled() == held)
     dialog.close()
@@ -246,39 +258,23 @@ def main():
     check("closing the dialog creates nothing and opens no session", not editor.editing and not modules.modules())
 
     # --- a panel created opens empty, in its session, with what to do in its middle
-    QTest.mouseClick(create, Qt.MouseButton.LeftButton)
-    settle()
-    dialog = next(item for item in dock.findChildren(QDialog) if item.objectName() == "dialog_module_editor"
-                  and item.isVisible())
+    dialog = empty_panel_dialog()
+    require("the dialog again", dialog is not None)
     save = dialog.buttons.button(QDialogButtonBox.StandardButton.Save)
     rows = [dialog.form.itemAt(row, QFormLayout.ItemRole.FieldRole).widget() for row in range(dialog.form.rowCount())]
     asked = [widget for widget in rows if widget is not dialog.where]  # where the panel goes is said, not asked
-    check("the dialog asks a title, a model and an icon, nothing else",
-          asked == [dialog.title, dialog.source, dialog.icon] and all(widget.isVisible() for widget in asked)
+    check("the dialog asks a title and a model, nothing else: no icon", asked == [dialog.title, dialog.source]
+          and all(widget.isVisible() for widget in asked) and not dialog.icon.isVisible()
           and not dialog.fields_area.isVisible() and not save.isEnabled(), [name_of(widget) for widget in rows])
-    grid = dialog.icon
-    cells = [item for item in map(grid.item, range(grid.count())) if item.data(Qt.ItemDataRole.UserRole)]
-    titles = [item for item in map(grid.item, range(grid.count())) if not item.data(Qt.ItemDataRole.UserRole)]
-    check("the icons are pictures in a grid, one selected", len(cells) == 80 and grid.currentItem() in cells
-          and all(not item.icon().isNull() and item.toolTip() for item in cells)
-          and grid.visualItemRect(cells[1]).left() > grid.visualItemRect(cells[0]).left(),
-          (len(cells), grid.size()))
-    check("each theme of the icons has its title, over its icons", len(titles) == 10 and grid.item(0) is titles[0]
-          and all(item.text() for item in titles)
-          and grid.visualItemRect(titles[0]).bottom() <= grid.visualItemRect(cells[0]).top(),
-          [item.text() for item in titles])
-    check("the dialog fits what it asks", dialog.height() <= 380 and grid.width() >= 6 * 32,
-          (dialog.size(), grid.size()))
-    QTest.mouseClick(grid.viewport(), Qt.MouseButton.LeftButton, pos=grid.visualItemRect(grid.item(3)).center())
-    picked = grid.currentData()
-    check("a click picks an icon", picked == grid.item(3).data(Qt.ItemDataRole.UserRole), picked)
+    check("the dialog fits what it asks", dialog.height() <= 380, dialog.size())
     dialog.title.setText("Besoin")
     require("a title is enough to create a panel", save.isEnabled())
     save.click()
     settle(400)
     require("the panel exists and is the one edited", len(modules.modules()) == 1
             and editor.is_editing("module_m1") and sections.is_open("module_m1"), editor.editing_host)
-    check("it has the icon picked, and stands in the bottom rail", modules.modules()[0]["icon"] == picked
+    picked = modules.modules()[0]["icon"]  # the one of its subject: « Besoin » names none, the default
+    check("it has an icon, and stands in the bottom rail", bool(picked)
           and modules.modules()[0]["place"] == "bottom" and "module_m1" in sections.bottom_rail.sections(),
           modules.modules()[0]["icon"])
     tab = modules.tab("m1")
@@ -367,6 +363,13 @@ def main():
     icons_grid = pictures.findChild(QListWidget, "listWidget_module_icons") if pictures is not None else None
     require("the menu has the icons of the panel as pictures", icons_grid is not None and icons_grid.count() > 20
             and icons_grid.currentData() == picked)
+    cells = [item for item in map(icons_grid.item, range(icons_grid.count())) if item.data(Qt.ItemDataRole.UserRole)]
+    titles = [item for item in map(icons_grid.item, range(icons_grid.count()))
+              if not item.data(Qt.ItemDataRole.UserRole)]
+    check("the grid has the 80 icons, each a picture with its tip, under the titles of their 10 themes",
+          len(cells) == 80 and all(not item.icon().isNull() and item.toolTip() for item in cells)
+          and len(titles) == 10 and icons_grid.item(0) is titles[0] and all(item.text() for item in titles),
+          (len(cells), len(titles)))
     other = next(icons_grid.item(n).data(Qt.ItemDataRole.UserRole) for n in range(icons_grid.count())
                  if icons_grid.item(n).data(Qt.ItemDataRole.UserRole) not in (None, picked))
     icons_grid.chosen.emit(other)

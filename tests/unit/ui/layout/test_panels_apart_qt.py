@@ -1211,3 +1211,69 @@ def test_a_panel_given_another_icon_shows_it_on_its_tab_at_once(dock):
         dock.sections.change_section(B, icon="filter_multi.png")
         dock.sections.remove_section(new)
         registry.REGISTRY.remove(new)
+
+
+def _mouse(widget, kind, place=None):
+    held = QtCore.Qt.MouseButton.NoButton if kind == QtCore.QEvent.Type.MouseButtonRelease \
+        else QtCore.Qt.MouseButton.LeftButton
+    place = place if place is not None else widget.rect().center()
+    QtWidgets.QApplication.sendEvent(widget, QtGui.QMouseEvent(
+        kind, QtCore.QPointF(place), QtCore.QPointF(widget.mapToGlobal(place)), QtCore.Qt.MouseButton.LeftButton,
+        held, QtCore.Qt.KeyboardModifier.NoModifier))
+
+
+def _clicked_twice(first, second=None, place=None):
+    """A double click: the first press and release on ``first``; the second press, which Qt makes a double click, and
+    its release on ``second``, the widget under the pointer by then (``first`` unless the first click moved it)."""
+    second = second if second is not None else first
+    _mouse(first, QtCore.QEvent.Type.MouseButtonPress)
+    _mouse(first, QtCore.QEvent.Type.MouseButtonRelease)
+    QtWidgets.QApplication.processEvents()
+    _mouse(second, QtCore.QEvent.Type.MouseButtonDblClick, place)
+    _mouse(second, QtCore.QEvent.Type.MouseButtonRelease, place)
+    for _ in range(5):
+        QtWidgets.QApplication.processEvents()
+
+
+@pytest.fixture
+def renamed(dock):
+    asked = []
+    dock.modules.rename_from_tab = lambda key: asked.append(key) or key.startswith("module_")
+    yield asked
+    del dock.modules.rename_from_tab
+
+
+def test_a_double_click_on_the_open_tab_of_a_panel_renames_it_and_leaves_it_open(dock, renamed):
+    """Its first click folds an open half (review of PR 4, « Autour »): the double click renames the panel and leaves
+    it open, as the two clicks it was did (fold, then open)."""
+    dock.open(A, B)
+    assert dock.shown() == (A, B)
+    _clicked_twice(dock.view.row.chip(A))
+    assert renamed == [A] and dock.shown() == (A, B)
+    _clicked_twice(dock.view.lower_row.chip(B))
+    assert renamed == [A, B] and dock.shown() == (A, B)
+
+
+def test_a_double_click_on_the_open_chip_of_a_rail_leaves_it_open(dock, renamed):
+    dock.open(A, B)
+    _clicked_twice(dock.sections.bottom_rail.chip(B))
+    assert renamed == [B] and dock.shown() == (A, B)
+
+
+def test_a_double_click_renames_the_tab_pressed_first_when_the_first_click_moved_the_tabs(dock, renamed):
+    """The first click opens a tab, which takes its name, and the tabs beside it move: the second press may fall on
+    another tab, or between two (review of PR 4). It renames the one pressed first, and clicks no other."""
+    dock.open(A, B)
+    _clicked_twice(dock.view.row.chip(C), dock.view.row.chip(A))
+    assert renamed == [C] and dock.shown() == (C, B)
+    _clicked_twice(dock.view.row.chip(A), dock.view.row, QtCore.QPoint(dock.view.row.width() - 2, 2))
+    assert renamed == [C, A] and dock.shown() == (A, B)
+
+
+def test_a_double_click_on_a_section_that_is_no_panel_stays_two_clicks(dock, renamed):
+    dock.modules.rename_from_tab = lambda key: renamed.append(key) and False
+    dock.open(A, B)
+    _clicked_twice(dock.view.row.chip(A))
+    assert renamed == [A] and dock.shown() == (A, B)  # folded, then opened: two clicks
+    _clicked_twice(dock.view.row.chip(C))
+    assert renamed == [A, C] and dock.shown() == (None, B)  # opened, then folded

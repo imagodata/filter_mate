@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A double click on the tab of a custom panel (the row of tabs, the rails, the rail of a panel of QGIS that holds
+  several sections) opens « Rename… » under the pointer; the panel stays open, and the tab pressed first is the one
+  renamed even when that first click moved the tabs. The right click menu of a custom panel has « Icon ▸ » out of its
+  session too, after « Role ▸ » and « Placement ▸ »: the grid of icons of the bar of its session, which changes it at
+  once. « Duplicate panel » proposes « X (copy) », then « X (copy) 2 »: a long title is shortened, never « (copy) ».
 - The page of proposed panels is « Add panels », and its button says how many panels it makes (« Add 6 panels »,
   « Add the panel »). Once they are made, « 6 panels added · Undo » stands over the first one for a few seconds: Undo
   takes back the panels, the links it wrote to the project and the options of FILTERING it set, each only as Add left

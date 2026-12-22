@@ -1023,6 +1023,21 @@ def test_what_a_copy_proposed_goes_when_the_panel_is_no_longer_a_copy(layout_edi
     dialog.close()
 
 
+def test_a_copy_of_a_title_with_emoji_is_still_the_one_proposed(layout_editor):
+    """The field counts the length of a title in UTF-16, the title in characters: a proposal it shortened is still the
+    one the dialog proposed, replaced when the panel to copy changes, cleared when it is no longer a copy (review of
+    PR 4)."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    module_editor = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    ctrl.save(model.changed_module(ctrl.modules(), "m1", title="🌳🌳🌳🌳🌳🌳 Arbres"))
+    dialog = ctrl.edit_module("m1")
+    proposed = dialog.title.text()
+    assert proposed and proposed.startswith("🌳")
+    dialog.source.setCurrentIndex(dialog.source.findData(module_editor.ROWS))
+    assert dialog.title.text() == ""  # what the copy proposed goes with it
+    dialog.close()
+
+
 def test_a_copy_keeps_the_icon_name_of_its_panel_where_a_pair_shows_one_cell(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
     ctrl.save(model.changed_module(ctrl.modules(), "m1", icon="map_white.png"))

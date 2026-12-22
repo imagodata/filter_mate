@@ -30,7 +30,7 @@ from qgis.core import (
     Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsRectangle, QgsVectorFileWriter,
     QgsVectorLayer,
 )
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPointF, QSettings, Qt, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QSettings, Qt, QTimer
 from qgis.PyQt.QtGui import QMouseEvent
 from qgis.PyQt.QtWidgets import QApplication, QDialog, QLineEdit, QListWidget, QMenu, QPushButton
 from qgis.PyQt.QtTest import QTest
@@ -130,14 +130,20 @@ def zones():
     return written(memory, "Zones")
 
 
-def clicked_twice(widget):
-    """A double click as the mouse makes it: press, release, the second press (a double click), release."""
+def clicked_twice(widget, second=None, place=None):
+    """A double click as the mouse makes it: press, release, the second press (a double click), release; the second
+    press and its release on ``second`` at ``place`` (what is under the pointer once the first click moved the tabs)."""
     held, none = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
-    place = widget.rect().center()
-    for kind, buttons in ((QEvent.Type.MouseButtonPress, held), (QEvent.Type.MouseButtonRelease, none),
-                          (QEvent.Type.MouseButtonDblClick, held), (QEvent.Type.MouseButtonRelease, none)):
-        QApplication.sendEvent(widget, QMouseEvent(kind, QPointF(place), QPointF(widget.mapToGlobal(place)),
+    for target, kind, buttons in ((widget, QEvent.Type.MouseButtonPress, held),
+                                  (widget, QEvent.Type.MouseButtonRelease, none),
+                                  (second, QEvent.Type.MouseButtonDblClick, held),
+                                  (second, QEvent.Type.MouseButtonRelease, none)):
+        target = target if target is not None else widget
+        at = place if target is second and place is not None else target.rect().center()
+        QApplication.sendEvent(target, QMouseEvent(kind, QPointF(at), QPointF(target.mapToGlobal(at)),
                                                    Qt.MouseButton.LeftButton, buttons, Qt.KeyboardModifier.NoModifier))
+        if kind == QEvent.Type.MouseButtonRelease and target is widget:
+            settle(100)  # the first click opens its tab: the tabs move
     settle(400)
 
 
@@ -258,6 +264,18 @@ def main():
           and not editor.editing and not [item for item in modules._menus if item.isVisible()],
           (module_of(explored).get("title"), editor.editing_host))
     close_menus()
+    chip, where = tab_of(key)
+    rail = chip.parentWidget() if chip is not None else None
+    while rail is not None and not hasattr(rail, "on_rename"):
+        rail = rail.parentWidget()
+    if rail is not None:
+        clicked_twice(chip, rail, QPoint(rail.width() - 2, rail.height() // 2))
+        menu, field = rename_form()
+        check(f"the second press beside the tabs ({where}) still renames the tab pressed first", field is not None
+              and field.text() == "Lieux choisis" and sections.is_open(key), (field is not None, sections.is_open(key)))
+        close_menus()
+    else:
+        check("the tab of the panel is in a row or a rail", False, where)
     exploring_chip, exploring_where = tab_of("exploring")
     if exploring_chip is not None:
         clicked_twice(exploring_chip)

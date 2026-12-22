@@ -184,8 +184,9 @@ class ModuleEditor(_Editor):
             # The title of the copy is proposed, never written over one the user typed.
             if self.title.text() in ("", self._named):
                 # « X (copy) », a title of its own (« Autour », 22/12/2026)
-                self._named = copy_title(list(self._modules.values()), module["title"], _tr("{} (copy)"))
-                self.title.setText(self._named)
+                self.title.setText(copy_title(list(self._modules.values()), module["title"], _tr("{} (copy)")))
+                # As the field holds it: it counts its length in UTF-16, the title in characters (an emoji)
+                self._named = self.title.text()
             # Its icon as well: one picked by hand is not the default nor the one of the copy before.
             if self.icon.currentData() in (model.DEFAULT_ICON, self._pictured) and self.icon.select(module["icon"]):
                 self._pictured = self.icon.currentData()
