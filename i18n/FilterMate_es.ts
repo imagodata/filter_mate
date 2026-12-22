@@ -17225,6 +17225,56 @@ Asegúrese de que la tabla PostgreSQL tenga un PRIMARY KEY definido.</translatio
         <translation>Se abre con</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/role_menu.py" line="61"/>
+        <source>Role</source>
+        <translation>Rol</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="31"/>
+        <source>Explore</source>
+        <translation>Explorar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="31"/>
+        <source>Filter</source>
+        <translation>Filtrar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="31"/>
+        <source>Read</source>
+        <translation>Leer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="37"/>
+        <source>Explore: untick the layers of its spatial filter</source>
+        <translation>Explorar: desmarque las capas de su filtro espacial</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="38"/>
+        <source>Explore: FILTERING does not open under a panel in this dock</source>
+        <translation>Explorar: FILTERING no se abre bajo un panel en este dock</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="39"/>
+        <source>Filter: add a spatial filter and tick its layers</source>
+        <translation>Filtrar: añada un filtro espacial y marque sus capas</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="40"/>
+        <source>Filter: tick the layers of its spatial filter</source>
+        <translation>Filtrar: marque las capas de su filtro espacial</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="41"/>
+        <source>Read: it filters other layers</source>
+        <translation>Leer: filtra otras capas</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="42"/>
+        <source>Read: one of its widgets chooses features</source>
+        <translation>Leer: uno de sus widgets elige entidades</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1490"/>
         <source>Open with {}</source>
         <translation>Abrir con {}</translation>

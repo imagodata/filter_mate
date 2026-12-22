@@ -17225,6 +17225,56 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Открывается вместе с</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/role_menu.py" line="61"/>
+        <source>Role</source>
+        <translation>Роль</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="31"/>
+        <source>Explore</source>
+        <translation>Исследование</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="31"/>
+        <source>Filter</source>
+        <translation>Фильтрация</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="31"/>
+        <source>Read</source>
+        <translation>Чтение</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="37"/>
+        <source>Explore: untick the layers of its spatial filter</source>
+        <translation>Исследование: снимите отметки со слоёв его пространственного фильтра</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="38"/>
+        <source>Explore: FILTERING does not open under a panel in this dock</source>
+        <translation>Исследование: в этом доке FILTERING не открывается под панелью</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="39"/>
+        <source>Filter: add a spatial filter and tick its layers</source>
+        <translation>Фильтрация: добавьте пространственный фильтр и отметьте его слои</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="40"/>
+        <source>Filter: tick the layers of its spatial filter</source>
+        <translation>Фильтрация: отметьте слои его пространственного фильтра</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="41"/>
+        <source>Read: it filters other layers</source>
+        <translation>Чтение: он фильтрует другие слои</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/role_menu.py" line="42"/>
+        <source>Read: one of its widgets chooses features</source>
+        <translation>Чтение: один из его виджетов выбирает объекты</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1490"/>
         <source>Open with {}</source>
         <translation>Открыть вместе с {}</translation>

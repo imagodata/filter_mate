@@ -342,9 +342,9 @@ def main():
     # --- the menu of its chip places it and leads to its session; what changes the panel is in the bar
     chip_menu = dock._fm_panels.build_menu("module_m1", dock)
     names = [action.objectName() for action in chip_menu.actions() if action.objectName()]
-    check("in its session, the menu of the chip ends the session and moves the chip",
-          names[:2] == ["action_section_edit_done", "action_section_edit_discard"] and "action_section_move" in names,
-          names)
+    check("in its session, the menu of the chip ends the session; its role is in the bar (lot 3)",
+          names[:2] == ["action_section_edit_done", "action_section_edit_discard"]
+          and "action_section_move" not in names and "action_panel_roles" not in names, names)
     check("the menu of the chip deletes the panel, and no longer renames, copies or configures it",
           "action_section_delete" in names
           and not [name for name in names if name.rsplit("_", 1)[-1] in ("rename", "duplicate", "configure")]
@@ -358,7 +358,8 @@ def main():
     found = menu_actions(menu)
     wanted = {"action_panel_mate_none", "action_panel_mate_new",  # « Opens with »
               "action_layout_panel_add_widget", "action_layout_panel_rename", "action_layout_panel_duplicate",
-              "action_layout_panel_move", "action_layout_panel_layout_rows", "action_layout_panel_layout_groups",
+              "action_panel_roles", "action_panel_role_explore", "action_panel_role_filter",  # « Role ▸ »
+              "action_panel_role_read", "action_layout_panel_layout_rows", "action_layout_panel_layout_groups",
               "action_layout_panel_zoom", "action_layout_panel_delete", "action_layout_every_panel"}
     pictures = menu.findChild(QMenu, "menu_layout_panel_icon")
     icons_grid = pictures.findChild(QListWidget, "listWidget_module_icons") if pictures is not None else None

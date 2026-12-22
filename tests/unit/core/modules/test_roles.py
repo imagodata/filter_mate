@@ -129,3 +129,78 @@ def test_features_are_chosen_in_a_spatial_filter_whether_its_layers_are_ticked_o
 def test_a_panel_that_chooses_and_filters_keeps_the_margin_above_a_panel_that_chooses():
     upper, lower = halves((row("pick"), row("spatial", targets=TARGETS)), (row("range"),))
     assert roles.role(upper) == roles.FILTER and roles.margin(upper, lower) == "m1"
+
+
+# --- « Role ▸ »: what each entry does, or why it is greyed (lot 3) -------------------------------------------------------
+
+def offered(modules, module_id="m1", filtering=True):
+    return {name: (does, why) for name, does, why in roles.offers(modules, module_id, filtering)}
+
+
+def test_the_three_roles_are_offered_in_their_order():
+    assert [name for name, _does, _why in roles.offers([panel(row("pick"))], "m1")] == list(roles.ROLES)
+
+
+@pytest.mark.parametrize("place", ["top", "bottom"])
+def test_a_panel_that_chooses_alone_is_put_above_filtering_by_explore(place):
+    found = offered([panel(row("pick"), place=place)])
+    assert found[roles.EXPLORE] == (roles.ABOVE, "")
+    assert found[roles.FILTER] == (roles.STAY, roles.NO_SPATIAL)
+    assert found[roles.READ] == (roles.STAY, roles.CHOOSES)
+
+
+def test_a_panel_above_filtering_already_stays_where_it_is():
+    found = offered([panel(row("pick"), duo=duos.FILTERING)])
+    assert found[roles.EXPLORE] == (roles.STAY, "") and found[roles.READ] == (roles.STAY, roles.CHOOSES)
+
+
+@pytest.mark.parametrize("which", ["upper", "lower"])
+def test_the_half_that_explores_of_a_duo_stays_in_it(which):
+    upper, lower = panel(row("stat"), name="m1"), panel(row("pick"), place="bottom", duo="m1", name="m2")
+    if which == "upper":
+        upper, lower = panel(row("pick"), name="m1"), panel(row("stat"), place="bottom", duo="m1", name="m2")
+    explorer = "m1" if which == "upper" else "m2"
+    assert offered([upper, lower], explorer)[roles.EXPLORE] == (roles.STAY, "")
+
+
+def test_a_panel_that_only_reads_explores_above_filtering_and_leaves_its_duo():
+    """As « Open with FILTERING » did: the duo it was in parts (``model.with_duo``)."""
+    modules = [panel(row("stat"), name="m1"), panel(row("pick"), place="bottom", duo="m1", name="m2")]
+    found = offered(modules, "m1")
+    assert found[roles.EXPLORE] == (roles.ABOVE, "") and found[roles.READ] == (roles.STAY, "")
+
+
+def test_a_panel_that_reads_above_filtering_only_by_its_link_reads_again_alone():
+    found = offered([panel(row("stat"), duo=duos.FILTERING)])
+    assert found[roles.EXPLORE] == (roles.STAY, "") and found[roles.READ] == (roles.ALONE, "")
+    after = model.with_duo([panel(row("stat"), duo=duos.FILTERING)], "m1")
+    assert roles.role(after[0]) == roles.READ, "what ALONE writes makes it read"
+
+
+@pytest.mark.parametrize("kind", ["spatial", "cross"])
+def test_a_panel_that_filters_by_itself_is_checked_on_filter_and_greyed_elsewhere(kind):
+    for module in (panel(row(kind, targets=TARGETS)), panel(row("pick"), row(kind, targets=TARGETS), duo=duos.FILTERING)):
+        found = offered([module])
+        assert found[roles.FILTER] == (roles.STAY, "")
+        assert found[roles.EXPLORE] == (roles.STAY, roles.UNTICK)
+        assert found[roles.READ] == (roles.STAY, roles.FILTERS)
+
+
+def test_a_spatial_filter_with_no_layer_ticked_says_to_tick_them():
+    found = offered([panel(row("spatial", targets=[]), place="bottom")])
+    assert found[roles.FILTER] == (roles.STAY, roles.NO_TARGETS)
+    assert found[roles.READ] == (roles.STAY, roles.CHOOSES), "its list of features chooses"
+
+
+def test_where_filtering_cannot_stand_under_a_panel_explore_puts_nothing_above_it():
+    assert offered([panel(row("pick"))], filtering=False)[roles.EXPLORE] == (roles.STAY, "")
+    assert offered([panel(row("stat"))], filtering=False)[roles.EXPLORE] == (roles.STAY, roles.NO_ROW)
+
+
+def test_each_offer_leads_to_the_role_it_names():
+    """What ABOVE and ALONE write (``model.changed_module``, ``model.with_duo``) gives the panel the role chosen."""
+    for module in (panel(row("pick"), place="bottom"), panel(row("stat")), panel(row("stat"), place="bottom")):
+        if offered([module])[roles.EXPLORE][0] != roles.ABOVE:
+            continue
+        after = model.with_duo(model.changed_module([module], "m1", place="top"), "m1", duos.FILTERING)
+        assert roles.role(after[0]) == roles.EXPLORE and "m1" in roles.explorers(after)

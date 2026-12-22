@@ -38,13 +38,21 @@ def offered(ctrl, module_id):
                   if action.objectName()}
 
 
+def role_menu(ctrl, module_id):
+    """(the menu, « Role ▸ », its entries by role): the menu is kept, its submenu and actions go with it."""
+    menu = QtWidgets.QMenu()
+    sub = ctrl.fill_roles(menu, module_id)
+    return menu, sub, {action.objectName()[len("action_panel_role_"):]: action for action in sub.actions()}
+
+
 def test_a_panel_is_offered_the_panels_of_the_other_stack(three):
     ctrl, state, dock = three
     menu, found = offered(ctrl, "m1")
     assert list(found) == ["none", "m3", "new"] and found["none"].isChecked() and not found["m3"].isChecked()
     assert found["m3"].text() == "Above && on top" and "above" in found["new"].text()
     menu, found = offered(ctrl, "m3")
-    assert list(found) == ["none", "filtering", "m1", "m2", "new"] and "below" in found["new"].text()
+    # FILTERING is no partner there: « Role ▸ Explore » puts a panel above it (lot 3, decision 2 of 21/12/2026)
+    assert list(found) == ["none", "m1", "m2", "new"] and "below" in found["new"].text()
 
 
 def test_choosing_one_makes_the_duo_and_shows_it_now(three):
@@ -66,42 +74,71 @@ def test_choosing_one_makes_the_duo_and_shows_it_now(three):
 
 
 def test_a_panel_above_takes_the_place_of_exploring(three):
-    """Asked on 17/12/2026: a custom panel above, in a duo with FILTERING."""
+    """Asked on 17/12/2026: a custom panel above, in a duo with FILTERING; by « Role ▸ Explore » since lot 3."""
     ctrl, state, dock = three
-    menu, found = offered(ctrl, "m3")
-    found["filtering"].trigger()
+    menu, sub, found = role_menu(ctrl, "m3")
+    found["explore"].trigger()
     assert model.explorers(state.data) == ["m3"] and model.duos(state.data) == {}
     assert dock._fm_sections.set_duos.call_args.args == ({}, ["module_m3"])
     dock._fm_sections.pair.assert_called_once_with("module_m3")
     menu, found = offered(ctrl, "m3")
-    assert found["filtering"].isChecked() and not found["none"].isChecked()
+    assert not found["none"].isChecked() and not any(action.isChecked() for action in found.values())
     found["m1"].trigger()
     assert model.explorers(state.data) == [] and model.duos(state.data) == {"m3": "m1"}
 
 
 def test_one_entry_of_the_menu_puts_a_panel_above_filtering(three):
     """Asked on 20/12/2026: « faciliter duo avec filtering en bas ». One entry where « Opens with » took three
-    gestures, and five for a panel of the lower stack, which is moved above first."""
+    gestures, and five for a panel of the lower stack, which is moved above first: « Role ▸ Explore » since lot 3
+    of the proposal of 21/12/2026, in the place of « Open with FILTERING » and « Move to the top / bottom »."""
     ctrl, state, dock = three
     followed = []
     ctrl._follower.leads = lambda host, layer: followed.append((host, layer))
-    menu = QtWidgets.QMenu()
-    above = ctrl.fill_above_filtering(menu, "m3")
-    assert above.objectName() == "action_panel_above_filtering" and above.text() == "Open with FILTERING"
-    above.trigger()
+    menu, sub, found = role_menu(ctrl, "m3")
+    assert sub.title() == "Role" and sub.menuAction().objectName() == "action_panel_roles"
+    assert [action.text() for action in sub.actions()] == [
+        "Explore", "Filter: add a spatial filter and tick its layers", "Read: one of its widgets chooses features"]
+    assert found["explore"].isChecked() and found["explore"].isEnabled(), "it chooses: it explores, alone"
+    assert not found["filter"].isEnabled() and not found["read"].isEnabled()
+    assert found["filter"].toolTip() == found["filter"].text()
+    found["explore"].trigger()
     assert model.explorers(state.data) == ["m3"] and model.duos(state.data) == {}
     dock._fm_sections.pair.assert_called_once_with("module_m3")
     dock._fm_sections.halves_changed.assert_called()  # FILTERING takes its short form at once, not at the first choice
-    assert ctrl.fill_above_filtering(QtWidgets.QMenu(), "m3") is None, "done: the entry is gone"
-    below = ctrl.fill_above_filtering(menu, "m1")
-    assert below.text() == "Place above FILTERING"
-    below.trigger()
+    writes = state.writes
+    menu, sub, found = role_menu(ctrl, "m3")  # the menu is kept: its entries go with it
+    found["explore"].trigger()
+    assert state.writes == writes and dock._fm_sections.pair.call_count == 1, "there already: nothing written"
+    menu, sub, below = role_menu(ctrl, "m1")
+    below["explore"].trigger()
     places = {module["id"]: module["place"] for module in state.data}
     assert places["m1"] == "top" and sorted(model.explorers(state.data)) == ["m1", "m3"]
     # The layer its widgets read is the source of FILTERING before any choice: each of the two reads « L » only
     assert followed == [("module_m3", "L"), ("module_m1", "L")]
     ctrl._view.on = False  # a dock without its row of tabs: a panel linked to FILTERING filters by itself there
-    assert ctrl.fill_above_filtering(QtWidgets.QMenu(), "m2") is None
+    menu, sub, found = role_menu(ctrl, "m2")
+    found["explore"].trigger()
+    assert "m2" not in model.explorers(state.data), "it explores where it is: nothing to put above"
+
+
+def test_a_panel_that_only_reads_explores_above_filtering_and_reads_again_alone(three):
+    ctrl, state, dock = three
+    ctrl._follower.leads = lambda host, layer: None
+    for module in state.data:  # figures only: the panels read
+        module["rows"] = [row for row in module["rows"] if row["kind"] == "stat"]
+    menu, sub, found = role_menu(ctrl, "m3")
+    assert found["read"].isChecked() and found["explore"].isEnabled() and found["read"].isEnabled()
+    found["explore"].trigger()
+    assert model.explorers(state.data) == ["m3"]
+    menu, sub, found = role_menu(ctrl, "m3")
+    assert found["explore"].isChecked(), "the user put it above FILTERING: it explores"
+    found["read"].trigger()
+    assert model.explorers(state.data) == [] and model.duos(state.data) == {}
+    assert next(module for module in state.data if module["id"] == "m3")["place"] == "top", "where it was"
+    ctrl._view.on = False  # FILTERING cannot stand under it in this dock: said in the entry
+    menu, sub, found = role_menu(ctrl, "m3")
+    assert not found["explore"].isEnabled()
+    assert found["explore"].text() == "Explore: FILTERING does not open under a panel in this dock"
 
 
 def test_a_panel_of_below_is_put_above_filtering_in_one_step_or_not_at_all(three, monkeypatch):
@@ -121,9 +158,8 @@ def test_a_panel_of_below_is_put_above_filtering_in_one_step_or_not_at_all(three
             ctrl.above_filtering("m2")
     ctrl._feedback = object()  # a pass under way
     try:
-        menu = QtWidgets.QMenu()  # kept: its actions go with it
-        entry = ctrl.fill_above_filtering(menu, "m2")
-        assert entry is not None and not entry.isEnabled()
+        menu, sub, found = role_menu(ctrl, "m2")
+        assert not found["explore"].isEnabled() and found["explore"].isChecked()
         with pytest.raises(model.ModuleError):
             ctrl.above_filtering("m2")
     finally:
@@ -131,7 +167,9 @@ def test_a_panel_of_below_is_put_above_filtering_in_one_step_or_not_at_all(three
     places = {module["id"]: module["place"] for module in state.data}
     assert state.writes == writes + 1 and places["m2"] == "bottom" and model.explorers(state.data) == ["m1"]
     dock._fm_sections.shown["filtering"] = False  # FILTERING turned off: nothing to open with
-    assert ctrl.fill_above_filtering(QtWidgets.QMenu(), "m2") is None
+    menu, sub, found = role_menu(ctrl, "m2")
+    found["explore"].trigger()
+    assert state.writes == writes + 1 and model.explorers(state.data) == ["m1"]
 
 
 def _widget(ctrl, kinds, module_id, layer_id, row_id=""):

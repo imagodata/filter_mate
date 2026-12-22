@@ -100,3 +100,69 @@ def margin(upper: Dict[str, Any], lower: Dict[str, Any]) -> str:
         The id of the panel that holds the margin.
     """
     return lower["id"] if picks(lower) and not picks(upper) else upper["id"]
+
+
+# --- « Role ▸ » in the menu of a panel (lot 3 of the proposal of 21/12/2026) ---------------------------------------------
+#
+# Chosen, a role writes ``place`` and ``duo`` as the gestures it replaces did (« Open with FILTERING », « Opens with ▸
+# No other panel »), or nothing. FILTER is never written: it comes from the layers ticked in a spatial filter, so its
+# entry is checked or greyed with what to do in the panel.
+
+ABOVE, ALONE, STAY = "above", "alone", ""  # what choosing a role does: above FILTERING, alone, nothing
+# Why a role cannot be chosen, said in its greyed entry
+UNTICK, NO_ROW = "untick", "no_row"  # EXPLORE
+NO_SPATIAL, NO_TARGETS = "no_spatial", "no_targets"  # FILTER
+FILTERS, CHOOSES = "filters", "chooses"  # READ
+
+
+def _explore(modules: Sequence[Dict[str, Any]], module: Dict[str, Any], current: str, filtering: bool):
+    if current == FILTER:
+        return STAY, UNTICK  # FILTER wins over what it chooses (``role``): its layers ticked, it opens alone
+    if module["id"] in model.explorers(modules) or current == EXPLORE and model.mate(modules, module["id"]):
+        return STAY, ""  # in the place of EXPLORING, or the half that explores of a duo: it is there already
+    if not filtering:
+        return STAY, "" if current == EXPLORE else NO_ROW
+    return ABOVE, ""
+
+
+def _filter(module: Dict[str, Any], current: str):
+    if current == FILTER:
+        return STAY, ""
+    return STAY, NO_TARGETS if any(_spatial(row) for row in _rows(module)) else NO_SPATIAL
+
+
+def _read(module: Dict[str, Any], current: str):
+    if current == READ:
+        return STAY, ""
+    if current == FILTER:
+        return STAY, FILTERS
+    # A widget that chooses keeps it an explorer; else only the link above FILTERING did, which choosing READ undoes
+    return (STAY, CHOOSES) if chooses(module) else (ALONE, "")
+
+
+def offers(modules: Sequence[Dict[str, Any]], module_id: str, filtering: bool = True) -> List[tuple]:
+    """What « Role ▸ » offers for the panel ``module_id``: ``[(role, what choosing it does, why it cannot be
+    chosen)]`` for the three roles, in their order. The role of the panel (``role``) is the one checked.
+
+    - EXPLORE puts the panel above FILTERING, in the place of EXPLORING (``ABOVE``), moved to the upper stack when it was
+      in the lower one, out of the duo it was in; nothing when it is there already, or when it is the half that
+      explores of a duo. Greyed for a panel that filters by itself (``UNTICK``), and, where FILTERING cannot stand
+      under a panel (``filtering`` False: FILTERING turned off, or a dock without its row of tabs), for one that only
+      reads (``NO_ROW``).
+    - FILTER is checked for a panel that filters by itself, greyed otherwise: tick the layers of its spatial filter
+      (``NO_TARGETS``), or add one (``NO_SPATIAL``).
+    - READ takes the panel away from FILTERING (``ALONE``) when that link alone made it explore. Greyed when it
+      filters (``FILTERS``) or one of its widgets chooses (``CHOOSES``).
+
+    Args:
+        modules: The panels of the project.
+        module_id: The panel whose menu is shown.
+        filtering: Whether FILTERING can open under a panel in this dock.
+
+    Returns:
+        Three ``(role, does, why)``: ``does`` one of ``ABOVE``, ``ALONE``, ``STAY``; ``why`` "" when it can be chosen.
+    """
+    module = next(item for item in modules if item["id"] == module_id)
+    current = role(module)
+    return [(EXPLORE, *_explore(modules, module, current, filtering)), (FILTER, *_filter(module, current)),
+            (READ, *_read(module, current))]

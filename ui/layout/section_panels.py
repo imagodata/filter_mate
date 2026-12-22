@@ -397,11 +397,8 @@ def menu_entries(key: str, groups: Iterable[Sequence[str]],
         entries.append(("window_all", ""))
     if apart or inside:
         entries.append(("attach_all", ""))
-    if custom and key not in inside:
-        # Where the chip stands, as the other entries. What changes the panel itself (its name, its icon, its
-        # widgets, a copy, its deletion) is in one place: the bar of the session that edits it. Not in the panels
-        # window: it shows no stack, and a panel that changes its stack comes back to the dock first.
-        entries.append(("move", key))
+    # « Move to the top / bottom » is « Role ▸ » since lot 3 of the proposal of 21/12/2026 (ui/controllers/role_menu.py,
+    # added by ``SectionPanels.build_menu``); a chip dragged to the other rail still changes the stack of its panel.
     return entries
 
 
@@ -3063,7 +3060,11 @@ class SectionPanels:
         windowed = self.windowed() if callable(getattr(self, "windowed", None)) else ()
         entries = [(command, name) for command, name in menu_entries(key, self.groups(), self._present(), windowed)
                    if command not in ("detach", "group", "window") or key in self._home or self.can_detach(key)]
-        if not entries and not (editor is not None and (key in editor.hosts or key == "exploring")):
+        section = REGISTRY.get(key)
+        modules = getattr(self._dock, "_fm_modules", None)
+        # A custom panel always has « Role ▸ », which took the place of « Move to the top / bottom » (lot 3)
+        custom = section is not None and section.custom and modules is not None
+        if not entries and not custom and not (editor is not None and (key in editor.hosts or key == "exploring")):
             return None
         texts = {
             "detach": lambda name: _tr("Open {} in its own panel").format(TITLES[name]),
@@ -3081,17 +3082,15 @@ class SectionPanels:
             "attach_all": lambda _name: self.attach_all(),
             "window": lambda name: self.to_window(name), "window_all": lambda _name: self.all_to_window(),
         }
-        section = REGISTRY.get(key)
-        modules = getattr(self._dock, "_fm_modules", None)
         if section is not None and section.custom:
             from ..controllers.modules_controller import menu_label
-            commands = ["move"]
+            commands = []
             if modules is not None and not (editor is not None and editor.offers_panel_menu(key)):
                 # The bar of its session cannot offer them now: they stay here, as before that bar. A copy
                 # is edited in its own session, so not where none can be had.
                 copies = editor is None or editor.editing
                 commands += ["rename", "duplicate", "delete"] if copies else ["rename", "delete"]
-                entries += [(command, key) for command in commands[1:]]
+                entries += [(command, key) for command in commands]
             elif modules is not None:
                 # Deleting a panel is one right click away, as moving it (16/12/2026): only in the menu of the bar
                 # of its session, it was not found. Asked to confirm, as from that bar.
@@ -3108,8 +3107,8 @@ class SectionPanels:
         menu = QMenu(parent)
         if section is not None and section.custom and modules is not None \
                 and not (editor is not None and editor.is_editing(key)):
-            # First, what a panel of widgets is most often wanted for: above FILTERING, in the place of EXPLORING
-            if modules.fill_above_filtering(menu, key[len("module_"):]) is not None:
+            # First, what a panel of widgets is most often wanted for: its role, above FILTERING to explore
+            if modules.fill_roles(menu, key[len("module_"):]) is not None:
                 menu.addSeparator()
         if editor is not None and (key in editor.hosts or key == "exploring"):
             if editor.is_editing(key):
@@ -3145,7 +3144,7 @@ class SectionPanels:
         elif key == "filtering" and self._add_direct(menu, modules):
             menu.addSeparator()
         parts = {"detach": 0, "group": 0, "window": 0, "attach": 1, "detach_all": 2, "window_all": 2, "attach_all": 2,
-                 "move": 3, "rename": 3, "duplicate": 3, "delete": 3, "split": 3}
+                 "rename": 3, "duplicate": 3, "delete": 3, "split": 3}
         before = None
         for command, name in entries:
             if before is not None and parts[command] != before:

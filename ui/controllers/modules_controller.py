@@ -35,18 +35,11 @@ def _tr(text):
     return QCoreApplication.translate("Modules", text)
 
 
-def menu_label(command, place):
-    if command == "configure":
-        return _tr("Configure")
-    if command == "duplicate":
-        return _tr("Duplicate panel")
-    if command == "rename":
-        return _tr("Rename…")
-    if command == "delete":
-        return _tr("Delete this panel")
-    if command == "split":
-        return _tr("Split into panels…")
-    return _tr("Move to the top") if place == "bottom" else _tr("Move to the bottom")
+def menu_label(command, place=None):
+    """The text of a command of the menu of a panel. « Move to the top / bottom » is « Role ▸ » since lot 3 of the
+    proposal of 21/12/2026 (ui/controllers/role_menu.py); ``place`` is kept for the callers of before."""
+    return {"configure": _tr("Configure"), "duplicate": _tr("Duplicate panel"), "rename": _tr("Rename…"),
+            "delete": _tr("Delete this panel"), "split": _tr("Split into panels…")}[command]
 
 
 class _Refused(Exception):
@@ -1786,10 +1779,7 @@ class ModulesController(QObject):
         kept = alone and module_id in model.explorers(modules)
         entry("none", _tr("No other panel"), (lambda: None) if kept else (lambda: self.set_mate(module_id)),
               checked=alone)
-        # Not for a panel that filters by itself: FILTERING does not open under it (core/modules/roles.py)
-        if module["place"] == "top" and REGISTRY.get(duos.FILTERING) is not None and not roles.filters(module):
-            entry(duos.FILTERING, REGISTRY.get(duos.FILTERING).title,
-                  lambda: self.set_mate(module_id, duos.FILTERING), checked=explores)
+        # FILTERING is not a partner here: « Role ▸ Explore » puts a panel above it (lot 3, decision 2 of 21/12/2026)
         for other in modules:
             if other["place"] == module["place"]:
                 continue
@@ -1812,25 +1802,13 @@ class ModulesController(QObject):
         except (model.ModuleError, WidgetError) as exc:
             tab.set_status(str(exc), error=True)
 
-    def fill_above_filtering(self, menu, module_id):
-        """« Open with FILTERING », first in the menu of a panel of widgets: one entry for what « Opens with » does
-        in three gestures, and for a panel of the lower stack, which is moved above first (asked by the user on
-        20/12/2026: « filtering doit venir souvent avec des pannels optimisé spé widgets (mode exploring en haut),
-        donc faciliter duo avec filtering en bas »). None for the panel that opens with FILTERING already, and for one
-        that filters by itself, which opens alone whatever is written (core/modules/roles.py)."""
-        modules = self.modules()
-        module = next((item for item in modules if item["id"] == module_id), None)
-        section = REGISTRY.get(duos.FILTERING)
-        if (module is None or not self._has_filtering() or module_id in model.explorers(modules)
-                or roles.filters(module)):
-            return None
-        text = _tr("Open with {}") if module["place"] == "top" else _tr("Place above {}")
-        action = menu.addAction(text.format(section.title))
-        action.setObjectName("action_panel_above_filtering")
-        action.setEnabled(store.writable() and not self.working())
-        action.triggered.connect(
-            lambda _checked=False: self._ask_mate(module_id, lambda: self.above_filtering(module_id)))
-        return action
+    def fill_roles(self, menu, module_id):
+        """« Role ▸ Explore · Filter · Read », first in the menu of a panel of widgets (ui/controllers/role_menu.py).
+        It took the place of « Open with FILTERING », asked on 20/12/2026 (« filtering doit venir souvent avec des
+        pannels optimisé spé widgets (mode exploring en haut), donc faciliter duo avec filtering en bas »): « Explore »
+        does what it did, and « Move to the top / bottom » is gone (decision 2 of 21/12/2026). The submenu, or None."""
+        from .role_menu import fill
+        return fill(self, menu, module_id)
 
     def above_filtering(self, module_id):
         """``module_id`` stands above FILTERING from now on, and now: in the upper stack, where it is moved when it was
@@ -2836,13 +2814,6 @@ class ModulesController(QObject):
             return
         if command == "duplicate":
             self.edit_module(module_id)
-            return
-        if command == "move":
-            section = REGISTRY.get(model.section_key(module_id))
-            try:
-                self.move(module_id, "bottom" if section.stack == "top" else "top")
-            except model.ModuleError as exc:
-                tab.set_status(str(exc), error=True)
             return
         if command not in ("rename", "delete", "split"):
             return

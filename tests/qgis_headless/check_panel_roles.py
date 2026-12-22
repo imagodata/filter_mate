@@ -187,16 +187,18 @@ def main():
         settle(900)
 
     def offered(key):
-        """What the menu of the panel offers about FILTERING: (the entries of « Opens with », « Open with FILTERING »
-        there or not)."""
+        """What the menu of the panel offers about FILTERING: (the entries of « Opens with », ``{role: (checked,
+        enabled)}`` of « Role ▸ », which took the place of « Open with FILTERING » in lot 3)."""
         menu = panels.build_menu(key, dock)
         every = [action for action in menu.actions()]
         holder = next((action for action in every if action.objectName() == "action_section_mates"), None)
         mates = [action.objectName()[len("action_panel_mate_"):] for action in holder.menu().actions()
                  if action.objectName()] if holder is not None else None
-        above = any(action.objectName() == "action_panel_above_filtering" for action in every)
+        roles_entry = next((action for action in every if action.objectName() == "action_panel_roles"), None)
+        offers = {action.objectName()[len("action_panel_role_"):]: (action.isChecked(), action.isEnabled())
+                  for action in roles_entry.menu().actions()} if roles_entry is not None else {}
         menu.deleteLater()
-        return mates, above
+        return mates, offers
 
     def over():
         return idle() and not modules.working()
@@ -240,8 +242,9 @@ def main():
     tab = next((entry for entry in view.listed() if entry.key == a), None)
     check("the tab of the panel opens it alone", tab is not None and (tab.top, tab.bottom) == (a, ""), tab)
     mates, above = offered(a)
-    check("its menu no longer offers FILTERING", mates is not None and "filtering" not in mates and not above,
-          (mates, above))
+    check("its menu no longer offers FILTERING: « Role ▸ » says it filters, and greys « Explore »",
+          mates is not None and "filtering" not in mates and above.get("filter") == (True, True)
+          and above.get("explore") == (False, False), (mates, above))
     shot("02_layer_ticked_alone.png")
     QTest.mouseClick(filter_button, Qt.MouseButton.LeftButton)
     settle(300)
@@ -276,7 +279,8 @@ def main():
     check("and it takes the layer the panel reads as its source, whatever layer it was left on",
           left and source() == "places", (left, source()))
     mates, above = offered(a)
-    check("and its menu says it opens with FILTERING", mates is not None and "filtering" in mates, mates)
+    check("and its menu says it explores, above FILTERING", mates is not None and "filtering" not in mates
+          and above.get("explore") == (True, True), (mates, above))
     shot("03_unticked_filtering_back.png")
 
     # --- the table of the roles, on the panels of the recipe ---------------------------------------------------------

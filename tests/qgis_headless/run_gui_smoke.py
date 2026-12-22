@@ -9708,8 +9708,9 @@ def s_modules():
 
     menu = panels.build_menu(key, d)
     names = [a.objectName() for a in menu.actions() if a.objectName()]
-    check('modules: the menu of its chip separates, moves, deletes and edits it, nothing else',
-          'action_section_edit_layout' in names and 'action_section_move' in names and 'action_section_delete' in names
+    # « Role ▸ » took the place of « Move to the top / bottom » (lot 3 of the proposal of 21/12/2026)
+    check('modules: the menu of its chip separates, gives its role, deletes and edits it, nothing else',
+          'action_section_edit_layout' in names and 'action_panel_roles' in names and 'action_section_delete' in names
           and not [n for n in names if n.split('action_section_')[-1] in ('rename', 'duplicate', 'configure')]
           and not menu.findChild(type(menu.menuAction()), 'action_section_layout_rows'), str(names))
     menu.deleteLater()
@@ -9722,7 +9723,7 @@ def s_modules():
           and sections.bottom_rail.chip(key).text() == 'Work sites' and store.read_modules()[0]['title'] == 'Work sites')
     d._fm_layout_editor.finish()
     pump(100)
-    command(key, 'move')
+    sections._on_dropped_in(key, 0, 'top')  # its chip dragged to the upper rail: what moves a panel since lot 3
     sections.open_section(key)
     pump(100)
     check('modules: moved to the top', key in sections.top_rail.sections() and store.read_modules()[0]['place'] == 'top')

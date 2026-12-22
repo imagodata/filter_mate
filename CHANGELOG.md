@@ -4,6 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A panel has a role, chosen in its menu. « Role ▸ Explore · Filter · Read » is the first entry of the menu of a custom
+  panel, on its tab and in the bar of its session, checked on what its widgets make it: it explores when one of them
+  chooses features, it filters when its spatial filter has layers ticked, it reads otherwise. « Explore » puts it above
+  FILTERING, in the place of EXPLORING, from either stack, as « Open with FILTERING » did. « Read » takes it away from
+  FILTERING when that link alone made it explore. « Filter » is never written: it comes from the layers ticked in its
+  spatial filter. A role that cannot be chosen is greyed and says what to do in the panel (« Filter: add a spatial
+  filter and tick its layers »). « Move to the top / bottom » and « Open with FILTERING » are gone; « Opens with ▸ »
+  lists the panels it can open with, and FILTERING is no more one of them. A panel still changes its stack when its
+  tab or its chip is dragged to the other one. Nothing changes in the project.
 - A spatial filter beside the list of its layer starts from what the list chooses. In a panel that holds a list of
   the layer a spatial filter starts from (« Choose », or its values to tick), the features were chosen twice: in the
   list, then in the filter. The filter now reads the list. It says « Reads the choice of « Zone ». » where its own
