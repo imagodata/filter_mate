@@ -348,17 +348,18 @@ def lines(editor):
     return [editor.entry.itemData(n) for n in range(editor.entry.count())]
 
 
-def test_the_editor_lists_eleven_widgets_for_the_fourteen_kinds_of_the_project(monkeypatch):
+def test_the_editor_lists_ten_widgets_for_the_fourteen_kinds_of_the_project(monkeypatch):
     """A range and a period, the results and the card of a feature, a figure and the statistics of a field were
-    listed twice, under near names."""
+    listed twice, under near names; a list to choose from and values to tick are « Choose » (lot 5)."""
     editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
     editor = editor_module.WidgetEditor(project=fake_layers(monkeypatch, editor_module))
-    assert lines(editor) == ["range", "values", "pick", "results", "spatial", "stat", "chart", "zone_values",
+    assert lines(editor) == ["range", "pick", "results", "spatial", "stat", "chart", "zone_values",
                              "cloud_cut", "clicked_object", "objects_alike"]
     assert editor.kind.count() == 14 and editor.kind.isHidden()  # the kinds of the project, kept as they are
     words = [editor.entry.itemText(n) for n in range(editor.entry.count())]
-    assert (words[0], words[3], words[5]) == ("Range", "Results", "Figures")
-    assert not {"Numeric range", "Period", "Feature card", "Statistic", "Statistics"} & set(words)
+    assert (words[0], words[1], words[2], words[4]) == ("Range", "Choose", "Results", "Figures")
+    assert not {"Numeric range", "Period", "Feature card", "Statistic", "Statistics", "Values",
+                "Choice in a list"} & set(words)
     editor.deleteLater()
 
 
@@ -415,11 +416,11 @@ def test_a_field_of_days_proposes_a_period_shown_on_the_line_of_the_ranges(monke
     editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
     editor = editor_module.WidgetEditor(project=fake_layers(monkeypatch, editor_module, dated=True))
     editor.layer.setCurrentIndex(editor.layer.findData("Works"))
-    assert (editor.kind.currentData(), editor.entry.currentData()) == ("values", "values")  # a text first
+    assert (editor.kind.currentData(), editor.entry.currentData()) == ("values", "pick")  # a text first
     editor.field.setCurrentIndex(editor.field.findData("opened"))
     assert (editor.kind.currentData(), editor.entry.currentData()) == ("period", "range")
     editor.field.setCurrentIndex(editor.field.findData("label"))
-    assert (editor.kind.currentData(), editor.entry.currentData()) == ("values", "values")
+    assert (editor.kind.currentData(), editor.entry.currentData()) == ("values", "pick")
     editor.deleteLater()
 
 
@@ -430,12 +431,13 @@ def test_a_line_is_greyed_when_none_of_its_kinds_suits_the_layer(monkeypatch):
 
     def offered():
         return [editor.entry.itemData(n) for n in range(editor.entry.count()) if editor.entry.model().item(n).isEnabled()]
-    assert offered() == ["range", "values", "pick", "results", "spatial", "stat", "chart"]  # a layer of features
+    assert offered() == ["range", "pick", "results", "spatial", "stat", "chart"]  # a layer of features
     cloud = object()
     monkeypatch.setattr(editor_module.coverage_rows, "is_coverage", lambda layer: layer is cloud)
     monkeypatch.setattr(editor_module.coverage_rows, "kinds", lambda layer: ("cloud_cut", "values", "range"))
     editor._offer_kinds(cloud)
-    assert offered() == ["range", "values", "cloud_cut"]  # the line of the ranges for its range, with no period
+    assert offered() == ["range", "pick", "cloud_cut"]  # the line of the ranges for its range, with no period
+    assert editor.variants["pick"].isHidden()  # « Choose » is its values alone: no list to choose between
     editor.deleteLater()
 
 
@@ -471,8 +473,12 @@ def test_a_list_or_a_card_and_a_figure_or_its_table_are_chosen_under_one_line(mo
     assert (editor.kind.currentData(), editor.entry.currentData()) == ("summary", "stat")
     editor.entry.setCurrentIndex(editor.entry.findData("results"))
     assert editor.kind.currentData() == "record", "the view this line showed last"
-    editor.entry.setCurrentIndex(editor.entry.findData("values"))
-    assert editor.kind.currentData() == "values" and views.isHidden() and figures.isHidden()
+    editor.entry.setCurrentIndex(editor.entry.findData("pick"))
+    lists = editor.variants["pick"]
+    assert editor.kind.currentData() == "pick" and views.isHidden() and figures.isHidden() and not lists.isHidden()
+    assert lists.keys() == ["pick", "values"] and lists.current() == "pick"
+    lists.button("values").click()
+    assert (editor.kind.currentData(), editor.entry.currentData()) == ("values", "pick")
     editor.deleteLater()
 
 

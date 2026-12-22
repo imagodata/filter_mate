@@ -188,10 +188,12 @@ def side_by_side(values: Any) -> bool:
 
 
 def make_values(entry: Dict[str, Any], values: Optional[Iterable[Any]] = None, coding: str = "", look: str = "",
-                labels: Optional[Mapping[str, str]] = None, **_args) -> Dict[str, Any]:
+                labels: Optional[Mapping[str, str]] = None, chosen: Optional[Iterable[Any]] = None,
+                **_args) -> Dict[str, Any]:
     """Construct the type-specific fields without changing the supplied base row.
 
     Args:
+        chosen: The values ticked, those of a list that becomes this one (« Change to »); all of them by default.
         coding: What the values are codes of (``LAS``, ``PIXELS``), for the widget to show their names; "" for plain
             values.
         labels: The names of the classes of a raster (``PIXELS``), by their code written as a text.
@@ -205,7 +207,11 @@ def make_values(entry: Dict[str, Any], values: Optional[Iterable[Any]] = None, c
     if len(found) > MAX_VALUES:
         raise WidgetError(f"{field!r} takes more than {MAX_VALUES} values: use a range widget, or filter first.")
     ordered = sorted(found, key=lambda value: (value is None, type(value).__name__, value if value is not None else 0))
-    entry.update(values=ordered, chosen=list(ordered))
+    wanted = list(chosen or ())
+    ticked = [value for value in ordered if value in wanted]
+    # None of them among the values read (gone, or filtered out by another panel): all ticked, as a new list is; none
+    # ticked would keep no feature
+    entry.update(values=ordered, chosen=ticked or list(ordered))
     if coding:
         entry["coding"] = coding
     if labels:

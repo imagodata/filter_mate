@@ -30,8 +30,8 @@ Fait et fusionné :
 
 - Rapport d'audit (#78) et son lot 1, huit défauts graves (#81, #82, #85, #86).
 - Proposition (#79) et ses décisions (#89). **Ses lots 1, 2, 4 et 3 sont codés (#99 ; #104, #106, #109, #110 ;
-  #115, #116, #118, #120 ; #124) ; le lot 5 ne l'est pas ; le lot 6 se code dans une autre session (6a #117, 6b #125,
-  6c #128 et 6d fusionnées).**
+  #115, #116, #118, #120 ; #124), le lot 5 aussi (#132, #133) ; le lot 6 se code dans une autre session (6a #117, 6b
+  #125, 6c #128, 6d #131).**
 - Journaux : `propose_panels` (#80), traces des refus PostgreSQL (#83), couche PostgreSQL mal enregistrée et faux
   « OGR (fallback) » (#91, #92), couleur de sélection (#88), tâche des couches hors du fil principal (#94).
 - Clic sur une barre puis Filtrer sans effet quand deux relations joignent les deux mêmes couches (#95, test de
@@ -48,13 +48,16 @@ Fait et fusionné :
 - Lot 3 de la proposition, les menus « Rôle ▸ » et « Placement ▸ », en une PR (#124) après deux revues
   indépendantes. Aucun format changé ; seize chaînes nouvelles, dans les 34 catalogues ; ce qui a été choisi,
   vérifié et laissé est dans la section du lot 3.
+- Lot 5 de la proposition, le widget « Choisir », en deux PR : le widget comme la carte d'EXPLORING (Une ·
+  Plusieurs · Expression, « Affiché par ») avec son format lu par une 5.1 (#132), puis l'entrée unique de l'éditeur
+  (#133). Aucune chaîne nouvelle ; ce qui a été choisi, vérifié et laissé est dans la section du lot 5.
 
 Le 21/12 au soir, Simon a demandé de reprendre le développement, puis d'enchaîner sur le lot 2 dans la même
-session ; le lot 4 a suivi dans la nuit, puis le lot 3 le 22/12, en autonomie : les lots 1, 2, 4 et 3 sont faits.
-**Le lot 6 se poursuit dans la session du tableau de bord ; le lot suivant ici est le lot 5**, qui commence par une
-conception à faire approuver par Simon : pas de code avant son accord. Demande-lui le feu vert en ouvrant la
-session, sauf s'il te donne le lot dans son message. Des choix des lots 2, 4 et 3 attendent sa confirmation : ils
-sont listés dans leurs sections (« À confirmer »).
+session ; le lot 4 a suivi dans la nuit, puis le lot 3 le 22/12, en autonomie ; le lot 5 le 22/12, conception
+approuvée par Simon (option « `mode` + `several` ») et widget refait sur sa capture de la carte d'EXPLORING : les
+lots 1, 2, 4, 3 et 5 sont faits. **Le lot 6 se poursuit dans la session du tableau de bord.** Ensuite : les restes
+ci-dessous, le lot 4 du rapport (création simplifiée) à concevoir avec Simon. Des choix des lots 2, 4, 3 et 5
+attendent sa confirmation : ils sont listés dans leurs sections (« À confirmer »).
 
 ## Les lots, dans l'ordre décidé par Simon : 1, 2, 4, 3, 6, 5
 
@@ -232,11 +235,18 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
   bord (6a #117, 6b #125, 6c #128, 6d « Modifier » la page fusionnés ; le 6e, le tiroir, est le suivant). Le 6e attendait le lot 4, qui est fusionné : il lit le choix d'un filtre spatial par
   `shared_choice.read` et remet un panneau à zéro par `shared_choice.neutral`.
 
-### Lot 5 — Widget « Choisir » (Une · Plusieurs)
+### Lot 5 — Widget « Choisir » (Une · Plusieurs · Expression) — fait (#132, #133)
 
-- **Conception d'abord**, à faire approuver par Simon : format (`pick` gagne un `mode`), lecture par une version qui
-  ne le connaît pas, croisement avec les graphiques cliquables, sort de « Valeurs ». Axe C du rapport. Pas de code
-  avant son accord.
+- Conception : `docs/superpowers/specs/2026-12-22-widget-choisir-une-plusieurs-design.md`.
+- Vérifié : bancs `check_pick_several` (27/27 sur LTR et QGIS 4), `check_panel_raster`, `check_panel_inline_edit` ;
+  revue adversariale (14 points, ceux de filtre, de comptes et de confidentialité corrigés). Non lancés faute d'un
+  `.copc.laz` sur la machine : `check_panel_cloud`, `check_panel_cut` (seul le nombre d'entrées y change).
+- **À confirmer** par Simon : « Tout » décoche tout (rien de coché garde tout) ; les segments restent visibles sur
+  une liste en « Plusieurs » ou « Expression » dans une carte de listes nommées ; un NULL coché élargit un passage
+  valeurs → liste à « Plusieurs » ; « Liste · Valeurs » sous « Choisir » ; « Affiché par » ne prend qu'un champ, et
+  il est grisé sur une liste de valeurs (changé dans le formulaire).
+- Laissé : une expression ne mène ni les couches liées ni les listes sous elle dans une carte ; les effectifs dans
+  la liste à cases ; la conversion des `values` existants.
 
 ## Restes, hors de ces lots
 
