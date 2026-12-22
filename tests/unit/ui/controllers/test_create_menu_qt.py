@@ -49,7 +49,7 @@ def _profile():
     from importlib import import_module
     profile = import_module(PKG + ".core.modules.profile")
     return profile.LayerProfile("L", "Aménités", fields=(
-        profile.FieldProfile("id", kind=profile.INTEGER, distinct=40, null_share=0.0),
+        profile.FieldProfile("id", kind=profile.INTEGER, distinct=40, null_share=0.0, minimum=1.0, maximum=40.0),
         profile.FieldProfile("nom", kind=profile.TEXT, distinct=40, null_share=0.0),
         profile.FieldProfile("type", kind=profile.TEXT, distinct=2, values=("école", "parc"), null_share=0.0)))
 
@@ -67,6 +67,8 @@ def menu(monkeypatch):
     monkeypatch.setattr(module, "key_of", lambda candidate: "id")
     monkeypatch.setattr(module, "layer_of", lambda row: layer if row.get("layer_id") == "L" else None)
     monkeypatch.setattr(module, "layer_profile", lambda candidate: PROFILE)
+    monkeypatch.setattr(module, "field_facts", lambda candidate, name: next(
+        (item for item in PROFILE.fields if item.name == name), None) if PROFILE is not None else None)
     monkeypatch.setattr(module, "figure_widgets", lambda candidate, own: [
         dict(kind="stat", layer="L", aggregate="count", title="Aménités"),
         dict(kind="chart", layer="L", field="type", shape="bars", title="Type")])
@@ -234,6 +236,8 @@ def test_filter_by_adds_the_widget_of_the_field_to_the_exploration_panel(menu):
     _action(_sub(built), "action_create_filter_by_type").trigger()
     menu.panels.save_widget.assert_called_once_with("m2", dict(kind="values", layer="L", field="type"))
     menu.panels.create.assert_not_called()
+    # Review of 22/12/2026: added to a panel out of view, it is shown
+    menu.panels._dock._fm_sections.open_section.assert_called_with("module_m2", by_user=True)
     assert menu.menu.filter_by("id") == "m2"
     assert menu.panels.save_widget.call_args.args == ("m2", dict(kind="range", layer="L", field="id"))
 
@@ -260,7 +264,7 @@ def test_filter_by_a_field_not_read_chooses_one(menu):
     menu.modules[0]["rows"].append(dict(id="m2.w1", kind="pick", layer_id="L", field="type"))
     menu.menu.filter_by("nom")
     menu.panels.save_widget.assert_called_once_with(
-        "m2", dict(kind="pick", layer="L", field="nom", key="id", mode="single_selection"))
+        "m2", dict(kind="pick", layer="L", field="nom", mode="single_selection"))
 
 
 def test_figures_make_a_panel_below_with_the_count_and_a_chart(menu):
@@ -288,3 +292,11 @@ def test_nothing_is_filtered_by_nor_counted_while_a_filter_runs(menu, monkeypatc
     assert menu.menu.filter_by("type") is None and menu.menu.figures() is None
     menu.panels.create.assert_not_called()
     menu.panels.save_widget.assert_not_called()
+
+
+def test_already_there_says_the_field_by_its_alias(menu):
+    menu.modules = [{"id": "m2", "title": "Lieux", "place": "top", "rows": [
+        dict(id="m2.w1", kind="pick", layer_id="L", field="nom"), dict(id="m2.w2", kind="values", layer_id="L",
+                                                                      field="type")]}]
+    menu.menu.filter_by("type")
+    menu.panels.tell.assert_called_once_with("m2", "“Type d'aménité” is already there")

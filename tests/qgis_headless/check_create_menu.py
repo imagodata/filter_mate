@@ -307,10 +307,14 @@ def main():
     added = [row for row in rows_of(explored) if row.get("field") == "type"]
     check("filter by type adds its values to the exploration panel", len(added) == 1
           and added[0]["kind"] == "values" and added[0].get("layer_id") == places.id(), rows_of(explored))
+    sections.open_section(zkey, by_user=True)  # another panel in view: the one filtered by comes back
+    modules.section_opened(zkey)
+    settle(900)
     modules.create_menu.filter_by("id")
     wait()
     added = [row for row in rows_of(explored) if row.get("field") == "id"]
     check("filter by id adds a range", len(added) == 1 and added[0]["kind"] == "range", rows_of(explored))
+    check("and shows the panel it is added to", modules.tab(explored).isVisible(), modules.active_id())
     before_rows = len(rows_of(explored))
     modules.create_menu.filter_by("nom")
     settle(300)

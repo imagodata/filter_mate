@@ -77,6 +77,47 @@ def layer_profile(layer: Any) -> Any:
         return None
 
 
+def field_facts(layer: Any, name: str) -> Any:
+    """What ``field_widget`` needs of field ``name``, read in it alone (review of 22/12/2026: the profile of the whole
+    layer read every field, within a budget, for one): its kind, its values when few, its span when a number. None
+    when it is not read."""
+    from ...core.modules import profile
+    try:
+        from ...adapters.modules.chooser_rows import holds_days
+        fields = layer.fields()
+        index = fields.lookupField(name)
+        if index < 0:
+            return None
+        field = fields.at(index)
+        kind = int(getattr(field.type(), "value", field.type()))
+        if holds_days(field):  # a time alone is no day: a period refuses it
+            return profile.FieldProfile(name, kind=profile.DATE)
+        if field.isNumeric():
+            low, high = layer.minimumValue(index), layer.maximumValue(index)
+            return profile.FieldProfile(name, kind=profile.REAL, minimum=_number(low), maximum=_number(high))
+        if kind not in (1, 10):  # a boolean, a text: values to tick when few; anything else is chosen one by one
+            return profile.FieldProfile(name, kind=profile.OTHER)
+        read = list(layer.uniqueValues(index, profile.MAX_VALUES + 1))
+        values = tuple(value for value in read if not _blank(value))
+        capped = len(read) > profile.MAX_VALUES
+        return profile.FieldProfile(name, kind=profile.BOOLEAN if kind == 1 else profile.TEXT, distinct=len(values),
+                                    capped=capped, values=None if capped else values, null_share=0.0)
+    except Exception:  # noqa: BLE001 - a field not read is chosen one by one (``field_widget``)
+        logger.debug("The field %s to filter by was not read", name, exc_info=True)
+        return None
+
+
+def _blank(value: Any) -> bool:
+    return value is None or callable(getattr(value, "isNull", None)) and value.isNull() or not str(value).strip()
+
+
+def _number(value: Any) -> Optional[float]:
+    try:
+        return None if _blank(value) else float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def figure_widgets(layer: Any, own: Any) -> List[dict]:
     """The count of ``layer``, then the chart the page of proposed panels gives it (``ready_duos._chart``)."""
     count = dict(kind="stat", layer=layer.id(), aggregate="count", title=layer.name())
@@ -257,13 +298,14 @@ class CreateMenu:
             self._warn(exc)
             return None
 
-    def _show(self, module_id: str, said: str) -> str:
-        """Panel ``module_id`` opened, saying ``said``."""
+    def _show(self, module_id: str, said: str = "") -> str:
+        """Panel ``module_id`` opened, saying ``said`` when there is something to say."""
         panels = self._panels
         key = model.section_key(module_id)
         if panels._dock._fm_sections.open_section(key, by_user=True):
             panels.section_opened(key)
-        panels.tell(module_id, said)
+        if said:
+            panels.tell(module_id, said)
         return module_id
 
     def _explored(self, layer: Any) -> Optional[str]:
@@ -283,14 +325,21 @@ class CreateMenu:
         module = next((item for item in self._panels.modules() if item["id"] == found), {"rows": []})
         if any(row.get("kind") in FIELD_KINDS and row.get("field") == name and same(row)
                for row in module.get("rows") or []):
-            return self._show(found, _tr("“{}” is already there").format(name))
-        own = layer_profile(layer)
-        field = next((item for item in own.fields if item.name == name), None) if own is not None else None
+            return self._show(found, _tr("“{}” is already there").format(self._alias(layer, name)))
         try:
-            self._panels.save_widget(found, field_widget(layer.id(), field, name, key_of(layer)))
+            self._panels.save_widget(found, field_widget(layer.id(), field_facts(layer, name), name))
         except Exception as exc:  # noqa: BLE001 - said to the user
             self._warn(exc)
-        return found
+        return self._show(found)  # a panel out of view: the widget added where it is seen
+
+    @staticmethod
+    def _alias(layer: Any, name: str) -> str:
+        """Field ``name`` as the submenu says it."""
+        index = layer.fields().lookupField(name) if callable(getattr(layer.fields(), "lookupField", None)) else next(
+            (number for number, field in enumerate(layer.fields()) if field.name() == name), -1)
+        said = layer.attributeDisplayName(index) if index >= 0 and callable(
+            getattr(layer, "attributeDisplayName", None)) else ""
+        return said or name
 
     def other_fields(self) -> Optional[str]:
         """The form of a widget, on the exploration panel of the layer: for a field past the first ``MOST_FIELDS``."""

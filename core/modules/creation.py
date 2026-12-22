@@ -69,17 +69,20 @@ __all__: List[str] = ["shown_field", "exploration_panel", "unique_title", "explo
 MOST_FIELDS = 30  # the fields « Filter by » lists, then « Other fields… »
 
 
-def field_widget(layer_id: str, field: Optional[profile.FieldProfile], name: str, key: str) -> Dict[str, Any]:
-    """The widget « Filter by » adds for field ``name``: a period for days, a range for a number, values to tick for
-    few values read, else « Choose » by the key (``explore_widget``), which searches a layer too large to read."""
+def field_widget(layer_id: str, field: Optional[profile.FieldProfile], name: str) -> Dict[str, Any]:
+    """The widget « Filter by » adds for field ``name``: a period for days, a range for a number that spans
+    something, values to tick for few values read, else « Choose » with no key asked: it then chooses by the values of
+    the field when they are few, else by the key of the layer (``chooser_rows._key``), and searches a layer too large
+    to read."""
     kind = field.kind if field is not None else profile.OTHER
     if kind == profile.DATE:
         return dict(kind=PERIOD, layer=layer_id, field=name)
-    if kind in (profile.INTEGER, profile.REAL):
+    if kind in (profile.INTEGER, profile.REAL) and field.minimum is not None and field.maximum is not None \
+            and field.minimum < field.maximum:
         return dict(kind="range", layer=layer_id, field=name)
     if field is not None and profile._choosable(field):
         return dict(kind="values", layer=layer_id, field=name)
-    return explore_widget(layer_id, name, key)
+    return dict(kind=PICK, layer=layer_id, field=name, mode=SINGLE)
 
 
 def figures_panel(modules: Sequence[Dict[str, Any]], layer_id: str,

@@ -53,21 +53,34 @@ def test_the_widget_of_explore_is_a_list_of_one():
 def test_a_field_gets_the_widget_of_its_kind():
     from core.modules import profile
 
-    def field(kind, distinct=None, name="f"):
+    def field(kind, distinct=None, name="f", low=0.0, high=None):
         values = tuple(range(distinct)) if distinct is not None and distinct <= profile.MAX_VALUES else None
-        return profile.FieldProfile(name, kind=kind, distinct=distinct, values=values, null_share=0.0)
+        return profile.FieldProfile(name, kind=kind, distinct=distinct, values=values, null_share=0.0, minimum=low,
+                                    maximum=high if high is not None else distinct)
 
-    assert creation.field_widget("L", field(profile.DATE, name="jour"), "jour", "id") == dict(
+    assert creation.field_widget("L", field(profile.DATE, name="jour"), "jour") == dict(
         kind="period", layer="L", field="jour")
     for kind in (profile.INTEGER, profile.REAL):
-        assert creation.field_widget("L", field(kind, 300), "f", "id")["kind"] == "range"
-    assert creation.field_widget("L", field(profile.TEXT, 4, "type"), "type", "id") == dict(
+        assert creation.field_widget("L", field(kind, 300), "f")["kind"] == "range"
+    assert creation.field_widget("L", field(profile.TEXT, 4, "type"), "type") == dict(
         kind="values", layer="L", field="type")
-    assert creation.field_widget("L", field(profile.BOOLEAN, 2), "f", "id")["kind"] == "values"
-    pick = dict(kind="pick", layer="L", field="nom", key="id", mode="single_selection")
+    assert creation.field_widget("L", field(profile.BOOLEAN, 2), "f")["kind"] == "values"
+    # Too many to tick, or not read: « Choose » with no key asked, which then chooses by the values of the field
+    # when they are few, else by the key (``chooser_rows._key``): a category not read still filters by its values
+    pick = dict(kind="pick", layer="L", field="nom", mode="single_selection")
     for many in (field(profile.TEXT, 300, "nom"), field(profile.TEXT, None, "nom"), None):
-        assert creation.field_widget("L", many, "nom", "id") == pick  # too many to tick, or not read: chosen one
-    assert creation.field_widget("L", None, "nom", "")["key"] == "nom"
+        assert creation.field_widget("L", many, "nom") == pick
+
+
+def test_a_number_without_a_span_is_no_range():
+    """Review of 22/12/2026: a range refuses a field whose features all have the same number (a layer filtered down
+    to one feature), or none: values when they are few, else « Choose »."""
+    from core.modules import profile
+    one = profile.FieldProfile("id", kind=profile.INTEGER, distinct=1, values=(7,), null_share=0.0, minimum=7.0,
+                               maximum=7.0)
+    assert creation.field_widget("L", one, "id")["kind"] == "pick"
+    empty = profile.FieldProfile("id", kind=profile.REAL, distinct=0, values=(), null_share=1.0)
+    assert creation.field_widget("L", empty, "id")["kind"] == "pick"
 
 
 def test_the_figures_panel_of_a_layer():
