@@ -306,6 +306,29 @@ def test_a_hint_longer_than_the_line_is_cut_not_wrapped():
     line.close()
 
 
+def test_the_hint_starts_where_the_text_is_typed_in_a_language_read_from_the_right():
+    """QGIS in Arabic: the line is typed from its right edge. A QTextOption is read from the left unless told, and
+    the hint stood at the other end of the line (review of 2026-12-23)."""
+    def middle_of_the_hint(direction):
+        line = panel_module.AgentInput()
+        line.setLayoutDirection(direction)
+        line.setStyleSheet("QPlainTextEdit { background: #ffffff; color: #000000; border: none; }")
+        line.hint_color = QtGui.QColor("#ff0000")
+        line.setPlaceholderText("Ask")
+        line.resize(320, 34)
+        image = line.grab().toImage()
+        red = [x for x in range(image.width()) for y in range(image.height())
+               if image.pixelColor(x, y).red() > 200 and image.pixelColor(x, y).green() < 110]
+        line.close()
+        assert red
+        return sum(red) / len(red), image.width()
+
+    at, width = middle_of_the_hint(QtCore.Qt.LayoutDirection.LeftToRight)
+    assert at < width / 3
+    at, width = middle_of_the_hint(QtCore.Qt.LayoutDirection.RightToLeft)
+    assert at > 2 * width / 3
+
+
 @pytest.mark.parametrize('dark', [False, True])
 def test_modes_use_neutral_toolbar_colors(dark):
     panel = _ready_panel()

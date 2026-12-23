@@ -475,6 +475,7 @@ class AgentInput(QPlainTextEdit):
             # One line, cut with "…": the line is as tall as its text, a hint that wrapped would lose its end.
             where = QTextOption(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
             where.setWrapMode(QTextOption.WrapMode.NoWrap)
+            where.setTextDirection(self.layoutDirection())  # at the right in Arabic, where the text is typed
             painter.drawText(QRectF(room), self.fontMetrics().elidedText(
                 self._hint, Qt.TextElideMode.ElideRight, room.width()), where)
         finally:
