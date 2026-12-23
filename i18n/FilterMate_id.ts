@@ -24100,6 +24100,51 @@ Model berasal dari {1}, diperiksa dengan SHA-256, dan disimpan di profil QGIS An
         <translation>Posisi bagian</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="56"/>
+        <source>Where the sections and their buttons go (Filter, Export...)</source>
+        <translation>Posisi bagian dan tombolnya (Filter, Ekspor...)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>Classic</source>
+        <translation>Klasik</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>The default: one panel, where a click on a tab opens two sections; the buttons in one bar under them.</source>
+        <translation>Bawaan: satu panel, tempat klik pada tab membuka dua bagian; tombol berada dalam satu bilah di bawahnya.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>Hybrid</source>
+        <translation>Hibrida</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>The same panel; each section has its own buttons in its margin, as EXPLORING.</source>
+        <translation>Panel yang sama; setiap bagian punya tombolnya sendiri di tepinya, seperti EXPLORING.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="112"/>
+        <source>Separate panels</source>
+        <translation>Panel terpisah</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="113"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate.</source>
+        <translation>AGENT di panel sendiri, FILTERING, EXPORTING, dan CONFIGURATION bersama di panel lain, di samping peta atau mengambang, masing-masing dengan tombolnya sendiri; EXPLORING tetap di FilterMate.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Keep my layout</source>
+        <translation>Pertahankan tata letak saya</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Yours is none of these three: it stays as it is.</source>
+        <translation>Milik Anda bukan salah satu dari ketiganya: tetap seperti adanya.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="40"/>
         <source>Headers</source>
         <translation>Judul</translation>

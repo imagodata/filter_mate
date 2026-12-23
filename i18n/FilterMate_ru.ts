@@ -24100,6 +24100,51 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Где разместить разделы</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="56"/>
+        <source>Where the sections and their buttons go (Filter, Export...)</source>
+        <translation>Где расположены разделы и их кнопки (Фильтровать, Экспортировать...)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>Classic</source>
+        <translation>Классическое</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>The default: one panel, where a click on a tab opens two sections; the buttons in one bar under them.</source>
+        <translation>По умолчанию: одна панель, где щелчок на вкладке открывает два раздела; кнопки в одной строке под ними.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>Hybrid</source>
+        <translation>Гибридное</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>The same panel; each section has its own buttons in its margin, as EXPLORING.</source>
+        <translation>Та же панель; у каждого раздела свои кнопки на его поле, как у EXPLORING.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="112"/>
+        <source>Separate panels</source>
+        <translation>Отдельные панели</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="113"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate.</source>
+        <translation>AGENT в своей панели, FILTERING, EXPORTING и CONFIGURATION вместе в другой, рядом с картой или плавающими, каждый со своими кнопками; EXPLORING остаётся в FilterMate.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Keep my layout</source>
+        <translation>Оставить моё расположение</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Yours is none of these three: it stays as it is.</source>
+        <translation>Ваше расположение не совпадает ни с одним из этих трёх: оно остаётся как есть.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="40"/>
         <source>Headers</source>
         <translation>Заголовки</translation>

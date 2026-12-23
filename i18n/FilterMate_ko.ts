@@ -24100,6 +24100,51 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>섹션 배치</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="56"/>
+        <source>Where the sections and their buttons go (Filter, Export...)</source>
+        <translation>섹션과 해당 버튼의 위치 (필터, 내보내기...)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>Classic</source>
+        <translation>클래식</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>The default: one panel, where a click on a tab opens two sections; the buttons in one bar under them.</source>
+        <translation>기본 상태: 패널 하나이며, 탭을 클릭하면 두 섹션이 열립니다. 버튼은 그 아래 하나의 막대에 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>Hybrid</source>
+        <translation>하이브리드</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>The same panel; each section has its own buttons in its margin, as EXPLORING.</source>
+        <translation>같은 패널이며, EXPLORING처럼 각 섹션이 여백에 자체 버튼을 가집니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="112"/>
+        <source>Separate panels</source>
+        <translation>분리된 패널</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="113"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate.</source>
+        <translation>AGENT는 자체 패널에, FILTERING, EXPORTING, CONFIGURATION은 다른 패널 하나에 함께, 지도 옆에 두거나 플로팅으로 두며, 각각 자체 버튼을 가집니다. EXPLORING은 FilterMate에 남습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Keep my layout</source>
+        <translation>내 레이아웃 유지</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Yours is none of these three: it stays as it is.</source>
+        <translation>사용 중인 레이아웃은 이 셋 중 어느 것도 아닙니다. 그대로 유지됩니다.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="40"/>
         <source>Headers</source>
         <translation>헤더</translation>

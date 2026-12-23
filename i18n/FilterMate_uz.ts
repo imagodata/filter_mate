@@ -24100,6 +24100,51 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
         <translation>Bo'limlar qayerda turadi</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="56"/>
+        <source>Where the sections and their buttons go (Filter, Export...)</source>
+        <translation>Bo'limlar va ularning tugmalari qayerda turadi (Filtr, Eksport qilish...)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>Classic</source>
+        <translation>Klassik</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>The default: one panel, where a click on a tab opens two sections; the buttons in one bar under them.</source>
+        <translation>Odatiy holat: bitta panel, unda yorliqni bosish ikkita bo‘limni ochadi; tugmalar ularning ostidagi bitta qatorda.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>Hybrid</source>
+        <translation>Gibrid</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>The same panel; each section has its own buttons in its margin, as EXPLORING.</source>
+        <translation>Xuddi shu panel; har bir bo'lim o'z tugmalarini o'z chetida ko'rsatadi, EXPLORING kabi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="112"/>
+        <source>Separate panels</source>
+        <translation>Alohida panellar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="113"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate.</source>
+        <translation>AGENT o'zining alohida panelida, FILTERING, EXPORTING va CONFIGURATION esa boshqa bir panelda birga, xaritaning yonida yoki suzuvchi turadi, har biri o'z tugmalari bilan; EXPLORING FilterMate'da qoladi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Keep my layout</source>
+        <translation>Joylashuvimni saqlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Yours is none of these three: it stays as it is.</source>
+        <translation>Sizniki bu uchalasining hech biri emas: u o'z holicha qoladi.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="40"/>
         <source>Headers</source>
         <translation>Sarlavhalar</translation>

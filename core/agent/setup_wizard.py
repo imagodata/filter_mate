@@ -9,16 +9,18 @@ own, which is why the setup may turn the AGENT section off (settings_reference.p
 A step is a list of questions; a question has a key, one or several choices, and the choices ticked when it opens:
 the settings as they are, so answering without touching anything changes nothing.
 
-One answer is not a setting: where the sections go (all in the FilterMate panel, or in panels of QGIS,
-ui/layout/section_panels.py). QGIS keeps the place of its panels itself; ``layout_wanted`` says what to move, and
-the panel moves it when the settings are applied.
+The layout is asked by name (core/domain/layout_presets.py, decided on 23/12/2026): Classic, Hybrid, Separate
+panels, and « Keep my layout » when the settings make none of them. A layout is settings and where the sections go
+(all in the FilterMate panel, or in panels of QGIS, ui/layout/section_panels.py); the place is not a setting: QGIS
+keeps the place of its panels itself, ``layout_wanted`` says what to move, and the panel moves it when the settings
+are applied.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
-from ..domain import exploring_tools
+from ..domain import exploring_tools, layout_presets
 
 OPTIONS = "APP.OPTIONS."
 FILTERING_ON = OPTIONS + "FILTERING.enabled"
@@ -70,13 +72,11 @@ PROJECT_SWITCHES = {"remember": REMEMBER_ANSWERS}
 THEMES = ("auto", "light", "dark", "default")
 PROFILES = ("auto", "compact", "normal", "hidpi")
 LANGUAGES = ("auto", "en", "fr")
-ACTION_BARS = ("bottom", "top", "left", "right", "sections")  # sections: each section shows its own buttons
-# One row of tabs (the default), a rail of chips per stack, or the headers one above the other.
-HEADERS = ("rail", "rails", "stacked")
-HEIGHTS = ("fill", "fit")  # the rows of FILTERING / EXPORTING spread (the default), or one gap apart at the top
-SIZINGS = ("auto", "manual")  # the panels of the sections taken out of the dock sized by FilterMate, or left as set
+# The layouts offered by name; CUSTOM, « Keep my layout », only when the settings make none of them.
+CLASSIC, HYBRID, PANELS, CUSTOM = (layout_presets.CLASSIC, layout_presets.HYBRID, layout_presets.PANELS,
+                                   layout_presets.CUSTOM)
 # Where the sections are: in the FilterMate panel, in panels of QGIS, or some of them apart (as they are now).
-IN_DOCK, IN_PANELS, AS_NOW = "dock", "panels", "as_now"
+IN_DOCK, IN_PANELS, AS_NOW = layout_presets.IN_DOCK, layout_presets.IN_PANELS, layout_presets.AS_NOW
 LAYOUTS = (IN_DOCK, IN_PANELS)
 RASTER_FORMATS = ("COG", "GTiff")
 POINT_CLOUD_FORMATS = ("LAZ", "LAS", "COPC")
@@ -117,7 +117,8 @@ PATHS = tuple(sorted({*SECTION_SWITCHES.values(), *DATA_SWITCHES.values(), *AFTE
 @dataclass(frozen=True)
 class ProjectFacts:
     """What the open project holds, for what the setup ticks first and says beside a choice; and where the sections
-    of the panel are now (``IN_DOCK``, ``IN_PANELS``, ``AS_NOW`` when some are apart), "" when they cannot move."""
+    of the panel are now (``IN_DOCK``, ``IN_PANELS``, ``AS_NOW`` when some are apart), "" when they cannot move
+    (Separate panels is then not offered)."""
 
     rasters: int = 0
     point_clouds: int = 0
@@ -255,16 +256,8 @@ def step_questions(step: str, values: Mapping[str, Any], facts: ProjectFacts, an
         return [_one_of("theme", THEMES, values.get(THEME)), _one_of("profile", PROFILES, values.get(UI_PROFILE)),
                 _one_of("language", LANGUAGES, values.get(LANGUAGE))]
     if step == LAYOUT:
-        questions = [_one_of("panels", LAYOUTS, facts.layout)] if facts.layout else []
-        if isinstance(values.get(SECTION_HEADERS), str):  # a configuration from before the rails has no such setting
-            questions.append(_one_of("headers", HEADERS, values.get(SECTION_HEADERS)))
-        if isinstance(values.get(SECTION_HEIGHT), str):  # nor one from before the height of the rows
-            questions.append(_one_of("height", HEIGHTS, values.get(SECTION_HEIGHT)))
-        # The sizing of panels matters only where sections can leave the dock (the dock in one piece is never
-        # resized); a configuration from before the setting has none.
-        if facts.layout and isinstance(values.get(PANEL_SIZING), str):
-            questions.append(_one_of("sizing", SIZINGS, values.get(PANEL_SIZING)))
-        return questions + [_one_of("action_bar", ACTION_BARS, values.get(ACTION_BAR))]
+        now = layout_presets.preset_of(values, facts.layout)
+        return [Ask("layout", tuple(Choice(name, name == now) for name in layout_choices(values, facts)))]
     if step == EXPLORING:
         data = kept_data(values, answers)  # a kind of data turned off in FEATURES has no rail to ask about
         tools = [_tools(kind, values) for kind in TOOL_KINDS if kind not in TOOLS_DATA or TOOLS_DATA[kind] in data]
@@ -327,10 +320,11 @@ def changes(values: Mapping[str, Any], answers: Answers) -> List[Dict[str, Any]]
     one(LOOK, "theme", THEME)
     one(LOOK, "profile", UI_PROFILE)
     one(LOOK, "language", LANGUAGE)
-    one(LAYOUT, "headers", SECTION_HEADERS)
-    one(LAYOUT, "height", SECTION_HEIGHT)
-    one(LAYOUT, "sizing", PANEL_SIZING)
-    one(LAYOUT, "action_bar", ACTION_BAR)
+    # The settings of the layout chosen; its name is not written here: the panel names the layout the settings and
+    # the sections make once both are in place (« Keep my layout » changes nothing).
+    wanted.update({path: value for path, value in layout_presets.changes_for(_layout_chosen(answers) or "",
+                                                                                values).items()
+                   if path != layout_presets.PATH})
     for kind, path in TOOL_SETTINGS.items():
         chosen = answers.get(EXPLORING, tools_key(kind))
         if chosen is not None:  # an empty answer hides every button that can be
@@ -364,12 +358,28 @@ def _unchanged(values: Mapping[str, Any], path: str, value: Any) -> bool:
     return _same(values.get(path), value)
 
 
+def layout_choices(values: Mapping[str, Any], facts: ProjectFacts) -> List[str]:
+    """The layouts offered: Classic and Hybrid, Separate panels where sections can leave the dock, and « Keep my
+    layout » when the settings and the sections make none of them."""
+    names = [CLASSIC, HYBRID] + ([PANELS] if facts.layout else [])
+    if layout_presets.preset_of(values, facts.layout) == CUSTOM:
+        names.append(CUSTOM)
+    return names
+
+
+def _layout_chosen(answers: Answers) -> Optional[str]:
+    chosen = answers.get(LAYOUT, "layout")
+    return sorted(chosen)[0] if chosen else None
+
+
 def layout_wanted(facts: ProjectFacts, answers: Answers) -> Optional[str]:
-    """Where the sections go when the answer moves them: ``IN_DOCK`` or ``IN_PANELS``. None when they stay where
-    they are: the question was not asked, or the answer is how they are now."""
-    chosen = answers.get(LAYOUT, "panels")
-    wanted = sorted(chosen)[0] if chosen else None
-    return wanted if wanted in LAYOUTS and wanted != facts.layout else None
+    """Where the sections go when the layout chosen moves them: ``IN_DOCK`` or ``IN_PANELS``. None when they stay
+    where they are: the question was not asked, « Keep my layout » was, or the layout has them where they are."""
+    name = _layout_chosen(answers)
+    if name not in layout_presets.PLACES or not facts.layout:
+        return None
+    wanted = layout_presets.PLACES[name]
+    return wanted if wanted != facts.layout else None
 
 
 def _same(now: Any, value: Any) -> bool:

@@ -5,9 +5,10 @@ The steps and what each answer sets are plain Python (core/agent/setup_wizard.py
 of the thread, and what follows Apply. The setup applies its settings itself, outside any request and outside the
 history of the agent (a model never undoes them): a link puts them back. Nothing is sent to any provider.
 
-One answer is not a setting: where the sections go, all in the FilterMate panel or in panels of QGIS (AGENT in
-its own, FILTERING, EXPORTING and CONFIGURATION together: ui/layout/section_panels.py). It shows on the same
-card, moves with Apply, and comes back with the same link.
+The layout is asked by name (Classic, Hybrid, Separate panels: core/domain/layout_presets.py). Part of it is not
+a setting: where the sections go, all in the FilterMate panel or in panels of QGIS (AGENT in its own, FILTERING,
+EXPORTING and CONFIGURATION together: ui/layout/section_panels.py). It shows on the same card, moves with Apply,
+and comes back with the same link.
 """
 from __future__ import annotations
 
@@ -37,9 +38,7 @@ LANGUAGE_NAMES = {"en": "English", "fr": "Français", "de": "Deutsch", "es": "Es
 
 def _headers() -> Dict[str, str]:
     return {"sections": _tr("Sections"), "data": _tr("Data"), "size": _tr("Size"), "theme": _tr("Theme"),
-            "profile": _tr("Panel"), "language": _tr("Language"), "panels": _tr("Layout"),
-            "headers": _tr("Headers"), "height": _tr("Rows"), "sizing": _tr("Heights"),
-            "action_bar": _tr("Buttons"),
+            "profile": _tr("Panel"), "language": _tr("Language"), "layout": _tr("Layout"),
             "tools_vector": _tr("Vector tools"), "tools_raster": _tr("Raster tools"),
             "tools_point_cloud": _tr("Cloud tools"), "project": _tr("Project"),
             "after": _tr("Filtering"), "targets": _tr("Targets"), "groups": _tr("Groups"),
@@ -54,11 +53,7 @@ def _questions() -> Dict[str, str]:
         "theme": _tr("Colours of the panel"),
         "profile": _tr("Size of the panel"),
         "language": _tr("Language of the panel"),
-        "panels": _tr("Where the sections go"),
-        "headers": _tr("How the panel lists its sections"),
-        "height": _tr("How the rows of FILTERING and EXPORTING use the height"),
-        "sizing": _tr("How the panels of the sections taken out of the dock take their height"),
-        "action_bar": _tr("Where the action buttons go (Filter, Export...)"),
+        "layout": _tr("Where the sections and their buttons go (Filter, Export...)"),
         "tools_vector": _tr("Buttons of the EXPLORING rail for vector layers (right-click the rail to change them "
                             "later)"),
         "tools_raster": _tr("Buttons of the EXPLORING rail for rasters"),
@@ -73,9 +68,8 @@ def _questions() -> Dict[str, str]:
     }
 
 
-def _labels(facts: wizard.ProjectFacts, listed: str = "rail") -> Dict[str, Dict[str, tuple]]:
-    """Per question, per choice: (label, description). ``listed``: how the panel lists its sections (``HEADERS``),
-    which the words of the default layout follow."""
+def _labels(facts: wizard.ProjectFacts) -> Dict[str, Dict[str, tuple]]:
+    """Per question, per choice: (label, description)."""
 
     def in_project(count: int) -> str:
         return _tr("{} in this project").format(count) if count else ""
@@ -110,45 +104,20 @@ def _labels(facts: wizard.ProjectFacts, listed: str = "rail") -> Dict[str, Dict[
         "profile": {"auto": (_tr("Fit to the screen"), ""), "compact": (_tr("Compact (small screen)"), ""),
                     "normal": (_tr("Normal"), ""), "hidpi": (_tr("Large (4K, Retina)"), "")},
         "language": {"auto": (_tr("As QGIS"), "")},
-        "panels": {
-            wizard.IN_DOCK: (_tr("All in the FilterMate panel"),
-                             _tr("A click on a header opens its section.") if listed == "stacked"
-                             else _tr("The default: one panel, where a click in a rail opens a section.")
-                             if listed == "rails"
-                             else _tr("The default: one panel, where a click on a tab opens two sections.")),
-            wizard.IN_PANELS: (_tr("In panels of QGIS"),
-                               _tr("AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in "
-                                   "another one, beside the map or floating; EXPLORING stays in FilterMate. Drag the "
-                                   "chip of a section onto another panel to group them, right-click it to merge it "
-                                   "back.")),
-            wizard.AS_NOW: (_tr("As they are now"), _tr("Some sections are in their own panel.")),
-        },
-        "headers": {
-            "rail": (_tr("One row of tabs"), _tr("The default: a tab opens two panels that go together, one on "
-                                                 "each side of the handle.")),
-            "rails": (_tr("A rail of chips"), _tr("One row for the top of the panel and one for the bottom; a click "
-                                                  "on a chip opens its section.")),
-            "stacked": (_tr("Headers, one above the other"), _tr("The name of each section on its own line.")),
-        },
-        "height": {
-            "fill": (_tr("Spread over the height"), _tr("The rows share the whole height of the section.")),
-            # No line under this one: the only one translated said "The default: each row at its own height,
-            # the room left under them", and the default is fill again (19 November 2026).
-            "fit": (_tr("Packed at the top"), ""),
-        },
-        "sizing": {
-            "auto": (_tr("Fitted by FilterMate"),
-                     _tr("Sized again when a section leaves, comes back or moves: FILTERING and EXPORTING get the "
-                         "height their rows need, the room left goes to the other sections.")),
-            "manual": (_tr("As QGIS and you leave them"), _tr("The heights QGIS and you set stay.")),
+        "layout": {
+            wizard.CLASSIC: (_tr("Classic"), _tr("The default: one panel, where a click on a tab opens two "
+                                                 "sections; the buttons in one bar under them.")),
+            wizard.HYBRID: (_tr("Hybrid"), _tr("The same panel; each section has its own buttons in its margin, as "
+                                               "EXPLORING.")),
+            wizard.PANELS: (_tr("Separate panels"),
+                            _tr("AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another "
+                                "one, beside the map or floating, each with its own buttons; EXPLORING stays in "
+                                "FilterMate.")),
+            wizard.CUSTOM: (_tr("Keep my layout"), _tr("Yours is none of these three: it stays as it is.")),
         },
         "project": {"remember": (_tr("Remember \"Do not ask again for this project\""),
                                  _tr("Unticked, the question is asked at each opening, and the answers "
                                      "remembered are forgotten."))},
-        "action_bar": {"bottom": (_tr("Bottom"), ""), "top": (_tr("Top"), ""), "left": (_tr("Left"), ""),
-                       "right": (_tr("Right"), ""),
-                       "sections": (_tr("Under each section"), _tr("Each section shows its own buttons while it "
-                                                                   "is open."))},
         "after": {"zoom": (_tr("Zoom to what is kept"),
                            _tr("The map goes to the filtered features of the source layer, after a filter and when "
                                "a favorite is applied.")),
@@ -251,21 +220,8 @@ class SetupWizard:
 
     def _layout_now(self) -> str:
         """Where the sections are: all in the panel, all apart, or some of each; "" when none can move."""
-        panels = self._panels()
-        if panels is None:
-            return ""
-        try:
-            from ..layout.section_panels import DETACHABLE
-            # The panels window is no arrangement of the setup: what it holds stays there, apart from this question.
-            in_window = getattr(panels, "in_window", lambda _key: False)
-            apart = [key for key in panels.detached() if not in_window(key)]
-            movable = any(panels.can_detach(key) for key in DETACHABLE)
-        except Exception:
-            logger.debug("Setup: the panels of the sections were not read", exc_info=True)
-            return ""
-        if not apart:
-            return wizard.IN_DOCK if movable else ""
-        return wizard.AS_NOW if movable else wizard.IN_PANELS
+        from ..layout.layout_preset import place_of
+        return place_of(self._panels())
 
     def _close_card(self) -> None:
         for card in (self._card, self._apply_card):
@@ -282,9 +238,8 @@ class SetupWizard:
             self._propose()
             return
         asks = wizard.step_questions(step, self._values, self._facts, self._answers)
-        sections = getattr(getattr(self._chat, "_parent_widget", None), "_fm_sections", None)
         headers, texts = _headers(), _questions()
-        labels = _labels(self._facts, str(getattr(sections, "headers", "") or "rail"))
+        labels = _labels(self._facts)
         questions, keys_by_label = [], []
         for ask in asks:
             words = labels.get(ask.key, {})

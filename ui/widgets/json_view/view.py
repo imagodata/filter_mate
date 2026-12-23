@@ -11,6 +11,22 @@ from .datatypes import TypeRole
 class JsonView(QtWidgets.QTreeView):
     """Tree to display the JsonModel."""
     onLeaveEvent = QtCore.pyqtSignal()
+    # Hides rows of the model shown, ``row_hider(view)``: set by the panel (the settings of the layout, shown only
+    # with a custom one: ui/layout/layout_preset.py), run again with every model the view is given.
+    row_hider = None
+
+    def setModel(self, model):
+        super(JsonView, self).setModel(model)
+        self.hide_rows()
+
+    def hide_rows(self):
+        """The rows ``row_hider`` hides, hidden again (after a model, or after the setting they follow changed)."""
+        hider = self.row_hider
+        if callable(hider):
+            try:
+                hider(self)
+            except Exception:  # nosec B110 - the rows shown rather than a tree that fails
+                pass
 
     def __init__(self, model, plugin_dir=None, parent=None):
         super(JsonView, self).__init__(parent)
