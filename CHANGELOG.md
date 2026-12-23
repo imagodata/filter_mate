@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- FilterMate Cloud: a skill loaded a second time in a conversation gets its instructions again rather than « already
+  loaded », so a conversation resumed after the service forgot its first load still has them. The calls FilterMate
+  writes itself (skills loaded ahead, a skill asked by name) take ids far less likely to meet one another.
 - With « Filter directly », a widget that chooses moved to another panel (« Move to ▸ » on the Relations tab, dropped on
   a free place of the map, or given to the other half of a duo) no longer leaves its condition on the layers of the
   panel it left: that panel filters again without it, then the panel it went to filters with it. In a layout session,
