@@ -22284,6 +22284,16 @@ Vé de {1}, es comprova amb el seu SHA-256 i va al vostre perfil del QGIS. Despr
         <translation>Espereu que acabi el filtratge.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>La finestra de panells no es pot obrir aquí.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Aquest panell no s'ha pogut posar al tauler: es queda a l'acoblador.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>Els panells s&apos;estan reorganitzant.</translation>
     </message>
@@ -22379,6 +22389,11 @@ Vé de {1}, es comprova amb el seu SHA-256 i va al vostre perfil del QGIS. Despr
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Un sol plafó</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Tauler: a la pàgina de la finestra de panells</translation>
     </message>
     <message>
         <source>Build one by hand</source>

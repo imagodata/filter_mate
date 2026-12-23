@@ -22284,6 +22284,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>필터링이 끝날 때까지 기다리세요.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>패널 창을 여기서는 열 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>이 패널을 Dashboard에 놓지 못했습니다: 도크에 그대로 남습니다.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>패널을 재배열하고 있습니다.</translation>
     </message>
@@ -22379,6 +22389,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>단일 패널</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashboard: 패널 창의 페이지에</translation>
     </message>
     <message>
         <source>Build one by hand</source>

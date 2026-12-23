@@ -251,3 +251,6 @@ def test_the_count_of_panels_follows_the_form():
                        ({"kind": "spatial", "layer": "b", "targets": [], "settings": {}},))
     assert ready.panel_count((around, *near.duos), ready.ABOVE) == 3
     assert ready.panel_count((around,), "whatever") == 2 and ready.panel_count((), ready.DUO) == 0
+    # A8 of 23/12/2026: the dashboard makes the single panels, one for each duo, then puts them on the page of the window
+    assert ready.panel_count(family.duos, ready.DASHBOARD) == ready.panel_count(family.duos, ready.SINGLE) == 3
+    assert ready.DASHBOARD in ready.FORMS

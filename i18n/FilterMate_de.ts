@@ -22284,6 +22284,16 @@ Es stammt von {1}, wird anhand seiner SHA-256-Prüfsumme geprüft und kommt in I
         <translation>Warten Sie, bis die Filterung abgeschlossen ist.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>Das Bedienfeldfenster kann hier nicht geöffnet werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Dieses Bedienfeld konnte nicht auf das Dashboard gelegt werden: Es bleibt im Dock.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>Die Panels werden gerade neu angeordnet.</translation>
     </message>
@@ -22379,6 +22389,11 @@ Es stammt von {1}, wird anhand seiner SHA-256-Prüfsumme geprüft und kommt in I
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Einzelnes Bedienfeld</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashboard: auf der Seite des Bedienfeldfensters</translation>
     </message>
     <message>
         <source>Build one by hand</source>

@@ -22284,6 +22284,16 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <translation>Așteaptă finalizarea filtrării.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>Fereastra panourilor nu se poate deschide aici.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Acest panou nu a putut fi pus pe tabloul de bord: rămâne în doc.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>Panourile sunt în curs de reorganizare.</translation>
     </message>
@@ -22379,6 +22389,11 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Un singur panou</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Tablou de bord: pe pagina ferestrei panourilor</translation>
     </message>
     <message>
         <source>Build one by hand</source>

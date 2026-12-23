@@ -22284,6 +22284,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Περιμένετε να ολοκληρωθεί το φιλτράρισμα.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>Το παράθυρο πινάκων δεν μπορεί να ανοίξει εδώ.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Αυτό το πάνελ δεν μπόρεσε να μπει στον πίνακα ελέγχου: μένει στο dock.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>Τα πλαίσια αναδιατάσσονται.</translation>
     </message>
@@ -22379,6 +22389,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Ένα μόνο πάνελ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Πίνακας ελέγχου: στη σελίδα του παραθύρου πινάκων</translation>
     </message>
     <message>
         <source>Build one by hand</source>

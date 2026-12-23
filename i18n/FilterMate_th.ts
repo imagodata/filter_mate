@@ -22284,6 +22284,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>รอให้การกรองเสร็จก่อน</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>หน้าต่างแผงไม่สามารถเปิดที่นี่ได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>ไม่สามารถวางแผงนี้บน Dashboard ได้: แผงนี้ยังคงอยู่ในด็อก</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>กำลังจัดเรียงแผงใหม่</translation>
     </message>
@@ -22379,6 +22389,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>แผงเดียว</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashboard: ในหน้าของหน้าต่างแผง</translation>
     </message>
     <message>
         <source>Build one by hand</source>

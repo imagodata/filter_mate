@@ -822,6 +822,13 @@ class SectionPanels:
             return key
         return None
 
+    def can_open_window(self) -> bool:
+        """A panel made now can go to the panels window: there is a window, or a main window to put one on, and the
+        dock holds a section that stays when the new one leaves it (the dock is never left empty)."""
+        if self._closing or (self._panels_window is None and self._main_window() is None):
+            return False
+        return bool(self.in_dock())
+
     def can_take(self, key: str, panel: Any) -> bool:
         """``panel`` takes the section ``key``: one that can leave the dock, or one of another panel."""
         if key not in DETACHABLE or panel not in self._panels:

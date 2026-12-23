@@ -22284,6 +22284,16 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
         <translation>Filtrlash tugashini kuting.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>Panellar oynasi bu yerda ochilmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Bu panelni dashboardga qo'yib bo'lmadi: u dokda qoladi.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>Panellar qayta joylashtirilmoqda.</translation>
     </message>
@@ -22379,6 +22389,11 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Yagona panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashboard: panellar oynasining sahifasida</translation>
     </message>
     <message>
         <source>Build one by hand</source>

@@ -22284,6 +22284,16 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <translation>Odota suodatuksen päättymistä.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>Paneeli-ikkunaa ei voi avata tässä.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Tätä paneelia ei voitu laittaa dashboardille: se pysyy telakassa.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>Paneeleja järjestellään uudelleen.</translation>
     </message>
@@ -22379,6 +22389,11 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Yksi paneeli</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashboard: paneeli-ikkunan sivulla</translation>
     </message>
     <message>
         <source>Build one by hand</source>

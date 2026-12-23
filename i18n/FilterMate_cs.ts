@@ -22277,6 +22277,16 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <translation>Počkejte, až filtrování skončí.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>Okno panelů se zde nemůže otevřít.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Tento panel se nepodařilo umístit na dashboard: zůstává v doku.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>Panely se právě přeskupují.</translation>
     </message>
@@ -22372,6 +22382,11 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Jeden panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashboard: na stránce okna panelů</translation>
     </message>
     <message>
         <source>Build one by hand</source>

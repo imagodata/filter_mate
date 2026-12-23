@@ -13,6 +13,12 @@ All notable changes to FilterMate will be documented in this file.
   subscription nor trial, trial credit used up or trials paused, units of the period used up, model not in the plan,
   limit of the service for the month, account suspended); before, it read « check your session » or « a problem on its
   side, send it again ». The code of a refusal is recognized even when the service sends a sentence with it.
+- The page « + » (« Add panels ») has a fifth form, « Dashboard », drawn as « Placement ▸ Dashboard ». The panels it makes
+  are the same as « Single panel »'s, one for each duo with its widgets; Add puts them on the page of the panels window
+  and shows the window on its Dashboard tab with the first one open, not in edit mode. « Undo » on the line that follows
+  takes the creation back whole, panels in the window included. The form is greyed, with its reason in its tip, when
+  « Placement ▸ Dashboard » of a panel would be refused (a project from a newer format, a filter running, no window to
+  open); a panel the window could not take stays in the dock and says so. The card of the agent does not offer it.
 - The right click menu of the tab of a custom panel has « Rename… », out of a session too, before « Delete this panel »:
   the same small form as a double click on the tab, under the pointer, with no session opened for a title. Each of the
   two panels of a duo has its own in its submenu. On the Relations tab of the panels window, the tooltip of a widget of

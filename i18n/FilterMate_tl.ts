@@ -22284,6 +22284,16 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
         <translation>Hintaying matapos ang pag-filter.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>Hindi mabuksan dito ang window ng mga panel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Hindi mailagay ang panel na ito sa dashboard: nananatili ito sa dock.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>Inaayos muli ang mga panel.</translation>
     </message>
@@ -22379,6 +22389,11 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Iisang panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashboard: sa pahina ng window ng mga panel</translation>
     </message>
     <message>
         <source>Build one by hand</source>
