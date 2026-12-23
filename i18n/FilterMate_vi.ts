@@ -1643,6 +1643,56 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <translation>Tín dụng hoặc hạn mức của tài khoản này đã hết.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
+        <source>Choose a plan in the Cloud account tab of the agent settings.</source>
+        <translation>Hãy chọn một gói trong tab Cloud account của phần cài đặt tác tử.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
+        <source>FilterMate Cloud needs a subscription or a trial for the agent.</source>
+        <translation>FilterMate Cloud cần có gói đăng ký hoặc bản dùng thử cho tác tử.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="150"/>
+        <source>The trial credit of this account is used up.</source>
+        <translation>Tín dụng dùng thử của tài khoản này đã hết.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="152"/>
+        <source>The trials of FilterMate Cloud are paused until next month; your credit is kept.</source>
+        <translation>Bản dùng thử của FilterMate Cloud tạm dừng đến tháng sau; tín dụng của bạn vẫn được giữ.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="155"/>
+        <source>The units of this period of your subscription are used up.</source>
+        <translation>Số đơn vị của kỳ này trong gói đăng ký của bạn đã hết.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
+        <source>They come back with the next period of your subscription.</source>
+        <translation>Chúng sẽ trở lại ở kỳ tiếp theo của gói đăng ký của bạn.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The model chosen is not in your plan.</source>
+        <translation>Mô hình đã chọn không có trong gói của bạn.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
+        <source>FilterMate Cloud has reached its limit for this month.</source>
+        <translation>FilterMate Cloud đã đạt giới hạn của tháng này.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>Nothing is wrong on your side. The service comes back next month.</source>
+        <translation>Phía bạn không có vấn đề gì. Dịch vụ sẽ trở lại vào tháng sau.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="164"/>
+        <source>This FilterMate Cloud account is suspended.</source>
+        <translation>Tài khoản FilterMate Cloud này đã bị tạm ngưng.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="44"/>
         <source>The free quota could not be reached: {}</source>
         <translation>Không truy cập được hạn mức miễn phí: {}</translation>

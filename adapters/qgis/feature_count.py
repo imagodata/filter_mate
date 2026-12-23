@@ -367,6 +367,34 @@ def _estimated_postgres(layer: Any) -> bool:
             and bool(_ESTIMATED.search(layer.source() or '')))
 
 
+# The table of a PostgreSQL source, as QgsDataSourceUri writes it: ``table="schema"."name"``, ``table="name"`` (``\"``
+# inside), or unquoted. Its filter, `` sql=``, is written last and may hold any text: the first one is the table
+_TABLE = re.compile(r"""(?:^|\s)table=(?:"([^"\\]*(?:\\.[^"\\]*)*)"(\.")?|(\S*))""")
+
+
+def estimated_count(layer: Any) -> bool:
+    """Whether ``layer.featureCount()`` is an estimate of PostgreSQL, in the main thread: that of a table or a view
+    opened with ``estimatedmetadata=true``, ``reltuples`` without a filter, the « Plan Rows » of an ``EXPLAIN`` with
+    one or for a view. Not that of a layer of a SQL query, a ``count(*)`` (QgsPostgresProvider::featureCount): its
+    table, without a schema, is the query between parentheses (mIsQuery). What the panels say « ≈ » (decision of
+    Simon of 23/12/2026), never read again for it. ``estimatedmetadata`` is looked for before the table, where
+    QgsDataSourceUri writes it: neither the query nor the filter can say it."""
+    try:
+        if (provider_key_of(layer) or '').lower() != 'postgres' or facts_of(layer) is not None:
+            return False
+        source = layer.source() or ''
+        table = _TABLE.search(source)
+        if not _ESTIMATED.search(source[:table.start()] if table else source):
+            return False
+        if table is None or table.group(2):  # no table told, or one in a schema
+            return True
+        if table.group(1) is not None:
+            return not (table.group(1).startswith('(') and table.group(1).endswith(')'))
+        return not table.group(3).startswith('(')  # unquoted: its query stops at its first space
+    except (AttributeError, RuntimeError, TypeError):  # a layer deleted meanwhile
+        return False
+
+
 def _ids_only() -> Any:
     """A request of the ids alone: neither geometry nor attribute travels from the server."""
     from qgis.core import QgsFeatureRequest

@@ -45,6 +45,9 @@ for statement in (
     "CREATE INDEX ON fm_zone_pop USING gist (geom)",
     "ANALYZE fm_zone_mro",
     "ANALYZE fm_zone_pop",
+    # 5 zones far from the MRO after ANALYZE: reltuples says 195, count(*) 200 (too few for autovacuum)
+    "INSERT INTO fm_zone_pop SELECT 'q' || i, ST_MakeEnvelope(9000 + i * 20, 9000, 9010 + i * 20, 9010, 31370)"
+    " FROM generate_series(1, 5) i",
 ):
     connection.executeSql(statement)
 
@@ -83,6 +86,22 @@ whole = layer(True)
 whole.setSubsetString("")
 check("a layer without a subset keeps featureCount()", counts.exact_feature_count(whole) == whole.featureCount(),
       f"{counts.exact_feature_count(whole)} / {whole.featureCount()}")
+
+# What the panels say « ≈ » (23/12/2026): the count of a table with estimated metadata, never that of a SQL query,
+# which QGIS counts by count(*) whatever its metadata (QgsPostgresProvider::featureCount)
+rows = int(connection.executeSql("SELECT count(*) FROM fm_zone_pop")[0][0])
+check("the count of a table with estimated metadata is reltuples, not its rows",
+      whole.featureCount() == 195 and rows == 200, f"{whole.featureCount()} for {rows} rows")
+check("the count of a table with estimated metadata is an estimate, filtered or not",
+      counts.estimated_count(whole) and counts.estimated_count(estimated), whole.source())
+check("the count of a table without estimated metadata is none", not counts.estimated_count(exact), exact.source())
+query_uri = QgsDataSourceUri(dsn)
+query_uri.setDataSource("", "(SELECT * FROM fm_zone_pop)", "geom", "", "id")
+query_uri.setUseEstimatedMetadata(True)
+query = QgsVectorLayer(query_uri.uri(False), "Query", "postgres")
+check("a SQL query with estimated metadata is counted by count(*): no estimate",
+      query.isValid() and query.featureCount() == rows and counts._estimated_postgres(query)
+      and not counts.estimated_count(query), f"{query.isValid()} {query.featureCount()} {query.source()}")
 
 print(f"RESULT {sum(results)}/{len(results)}", flush=True)
 app.exitQgis()
