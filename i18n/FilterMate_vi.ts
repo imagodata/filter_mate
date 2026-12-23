@@ -22284,6 +22284,16 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
         <translation>Hãy chờ lọc xong.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>Cửa sổ bảng không thể mở ở đây.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Không thể đặt bảng này lên Dashboard: bảng vẫn ở trong dock.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>Các bảng đang được sắp xếp lại.</translation>
     </message>
@@ -22379,6 +22389,11 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Một bảng duy nhất</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashboard: trên trang của cửa sổ bảng</translation>
     </message>
     <message>
         <source>Build one by hand</source>

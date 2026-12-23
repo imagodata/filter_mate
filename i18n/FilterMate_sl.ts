@@ -22284,6 +22284,16 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
         <translation>Počakajte, da se filtriranje konča.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>Okno plošč se tu ne more odpreti.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Te plošče ni bilo mogoče postaviti na nadzorno ploščo: ostane v sidrišču.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>Plošče se prerazporejajo.</translation>
     </message>
@@ -22379,6 +22389,11 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Ena plošča</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Nadzorna plošča: na strani okna plošč</translation>
     </message>
     <message>
         <source>Build one by hand</source>

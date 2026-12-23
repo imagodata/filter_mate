@@ -22284,6 +22284,16 @@ Model berasal dari {1}, diperiksa dengan SHA-256, dan disimpan di profil QGIS An
         <translation>Tunggu hingga penyaringan selesai.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>Jendela panel tidak dapat dibuka di sini.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Panel ini tidak dapat ditaruh di dashboard: panel tetap berada di dok.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>Panel sedang ditata ulang.</translation>
     </message>
@@ -22379,6 +22389,11 @@ Model berasal dari {1}, diperiksa dengan SHA-256, dan disimpan di profil QGIS An
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Panel tunggal</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashboard: di halaman jendela panel</translation>
     </message>
     <message>
         <source>Build one by hand</source>

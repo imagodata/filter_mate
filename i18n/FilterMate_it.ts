@@ -22284,6 +22284,16 @@ Proviene da {1}, viene verificato con il suo SHA-256 e va nel tuo profilo QGIS. 
         <translation>Attendi la fine del filtraggio.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>La finestra dei pannelli non può aprirsi qui.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Non è stato possibile mettere questo pannello nella dashboard: resta nel dock.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>I pannelli vengono riorganizzati.</translation>
     </message>
@@ -22379,6 +22389,11 @@ Proviene da {1}, viene verificato con il suo SHA-256 e va nel tuo profilo QGIS. 
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Pannello singolo</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashboard: nella pagina della finestra dei pannelli</translation>
     </message>
     <message>
         <source>Build one by hand</source>
