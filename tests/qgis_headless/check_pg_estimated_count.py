@@ -103,6 +103,15 @@ check("a SQL query with estimated metadata is counted by count(*): no estimate",
       query.isValid() and query.featureCount() == rows and counts._estimated_postgres(query)
       and not counts.estimated_count(query), f"{query.isValid()} {query.featureCount()} {query.source()}")
 
+# « ≈ » wherever it is written (23/12/2026): exact_feature_count marks what PostgreSQL estimates, an Estimate, and
+# nothing else (the layers to filter of FILTERING, the list of the layers to export, the message after a filter)
+check("exact_feature_count marks the reltuples of a whole table as an Estimate, and nothing read or counted",
+      isinstance(counts.exact_feature_count(whole), counts.Estimate)
+      and not isinstance(counts.exact_feature_count(estimated), counts.Estimate)
+      and not isinstance(counts.exact_feature_count(exact), counts.Estimate)
+      and not isinstance(counts.exact_feature_count(query), counts.Estimate),
+      f"{type(counts.exact_feature_count(whole)).__name__} {type(counts.exact_feature_count(estimated)).__name__}")
+
 # Left by the reviews of #163 (23/12/2026): a filtered query is counted by count(*) too, exact; a table never analysed
 # says -1 from PostgreSQL 14, and QGIS does not keep it: the same layer asks pg_class again (the panels then wait
 # SHOWN_LIFE seconds before asking again, ui/controllers/panel_criteria.py ``_provider_count``)

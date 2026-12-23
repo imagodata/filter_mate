@@ -481,7 +481,12 @@ class TargetCounts(QObject):
             return "" if None in counts else _tr("{count} matching").format(count=number(sum(counts)))
         layers = [QgsProject.instance().mapLayer(layer_id) for layer_id in self._found]
         shown = list(self._native.shown.of([layer for layer in layers if layer is not None]).values())
-        return _tr("{count} kept").format(count=number(sum(shown))) if shown and None not in shown else ""
+        if not shown or None in shown:
+            return ""
+        from ...adapters.qgis.feature_count import Estimate
+        kept = sum(shown)  # what PostgreSQL estimates of one of them makes the sum an estimate
+        return _tr("{count} kept").format(count=number(Estimate(kept) if any(
+            isinstance(count, Estimate) for count in shown) else kept))
 
     def none(self) -> bool:
         """The choice waits for Filter and keeps nothing in the layers to filter: each of them counted, none matching.

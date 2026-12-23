@@ -9,6 +9,7 @@ reading the ids of its features, as QGIS reads them, within the same budget as a
 """
 import importlib.util
 import pathlib
+import types
 
 import pytest
 
@@ -74,6 +75,31 @@ def test_a_filtered_layer_with_estimated_metadata_is_counted(counts):
 def test_what_qgis_counts_itself_keeps_its_count(counts, layer):
     assert counts.exact_feature_count(layer) == layer._estimate
     assert layer.requests == []
+
+
+def test_what_postgresql_estimates_of_a_whole_table_is_marked_so(counts):
+    """« ≈ » wherever it is written (23/12/2026): the ``reltuples`` of a table without a filter is an ``Estimate``; what
+    a filter keeps, read, and the ``count(*)`` of a table without estimated metadata or of a query, are not."""
+    whole = counts.exact_feature_count(_Layer("", estimate=195))
+    assert whole == 195 and isinstance(whole, counts.Estimate) and counts.Estimate(195) + 5 == 200
+    assert type(counts.exact_feature_count(_Layer("", estimated=False, estimate=195))) is int
+    assert type(counts.exact_feature_count(_Layer(_SPATIAL))) is int
+    query = _Layer("", estimate=200)
+    query.source = lambda: "dbname='wyre' key='id' estimatedmetadata=true table=\"(SELECT * FROM wyre.zone_pop)\" (geom)"
+    assert type(counts.exact_feature_count(query)) is int
+
+
+@pytest.mark.parametrize("estimate, modified, provider, said", [
+    (0, False, None, None),  # reltuples 0: a table never analysed (PostgreSQL 13 and before)
+    (2, True, -1, None),  # 3 features added to reltuples -1 (PostgreSQL 14 and after): the layer says 2
+    (3, True, 0, None),  # 3 added to reltuples 0
+    (198, True, 195, 198),  # 3 added to 195: still an estimate
+], ids=["never analysed", "-1 edited", "0 edited", "edited"])
+def test_what_postgresql_cannot_estimate_is_no_number(counts, estimate, modified, provider, said):
+    layer = _Layer("", estimate=estimate, modified=modified)
+    layer.dataProvider = lambda: types.SimpleNamespace(featureCount=lambda: provider)
+    found = counts.exact_feature_count(layer)
+    assert found == said and (found is None or isinstance(found, counts.Estimate))
 
 
 def test_estimatedmetadata_is_read_whatever_its_case_and_quotes(counts):

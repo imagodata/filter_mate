@@ -85,6 +85,8 @@ def test_unknown_count_reads_as_a_question_mark():
     assert module._count_text(None) == "?"
     assert module._count_text(-1) == "?"
     assert module._count_text(12438) == "12,438"
+    estimate = type("Estimate", (int,), {"estimated": True})  # feature_count.Estimate: what PostgreSQL estimates
+    assert module._count_text(estimate(12438)) == "≈\u00a012,438"
 
 
 @pytest.mark.parametrize("provider, source, expected", [WFS + (-1,), OAPIF + (-1,), ("ogr", "/data/x.shp", 12)])
