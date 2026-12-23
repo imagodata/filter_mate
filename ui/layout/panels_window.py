@@ -1923,8 +1923,11 @@ class PanelsWindow(QWidget):
         relations over them or not): the margin of a duo with a half here stands where it shows, in the half of the
         dock while this one is out of view (``ModuleTab.margin_room``, PanelActions.holder); at once, not at the next
         turn of the status, which waits for an operation to end. Once, after the events that come together (a window
-        shown is also set back)."""
-        self._view_timer.start()
+        shown is also set back). Started once: a window set back from minimized is shown first, its margins placed
+        before the page is fitted again (``board.shown``); started again by the change of its state, they would be
+        placed after it."""
+        if not self._view_timer.isActive():
+            self._view_timer.start()
 
     def _seen_now(self) -> None:
         seen = getattr(getattr(self.dock, "_fm_modules", None), "view_changed", None)

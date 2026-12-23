@@ -430,7 +430,7 @@ def test_the_half_above_that_explores_on_the_page_gives_the_margin_to_the_half_i
         world.actions.place()
         assert upper.holds_margin() and not lower.holds_margin()
         lower.isVisible = lambda: True
-        lower.widgets = lambda: []  # nothing in it to act for: above as before
+        lower.has_widgets = lambda: False  # nothing in it to act for: above as before
         world.actions.place()
         assert upper.holds_margin() and not lower.holds_margin()
     finally:

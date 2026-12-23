@@ -428,6 +428,10 @@ class ModuleTab(QWidget):
             return bool(self.in_view())
         return self.isVisible() and not self._rows_elsewhere() and self.keys.isHidden()
 
+    def has_widgets(self):
+        """Whether it shows a widget: what the margin of buttons acts for (``_configure``)."""
+        return bool(self._rows)
+
     def hidden_by_window(self):
         """Whether the panels window holds this panel and does not show it now: the window hidden or minimized, the map
         of its relations over its page or its columns. Not a panel of the dock that lends it a row."""

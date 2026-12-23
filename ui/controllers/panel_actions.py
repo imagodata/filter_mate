@@ -230,7 +230,7 @@ class PanelActions(QObject):
                 if wanted == names[1] and upper.margin_room() and not lower.margin_room():
                     return names[0]
                 if (wanted == names[0] and upper.hidden_by_window() and not lower.hidden_by_window()
-                        and lower.margin_room() and lower.widgets()):
+                        and lower.margin_room() and lower.has_widgets()):
                     return names[1]  # the window does not show it: in the half of the dock, with widgets to act for
             return wanted
         return module_id if held.get(module_id, {}).get("place") == "top" else None
