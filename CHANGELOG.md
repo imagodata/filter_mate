@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The counts of a PostgreSQL layer opened with estimated metadata, in the band of the panels and on the map of the
+  relations: a filtered SQL query read too late says what it keeps on the map too, as in the band (its `count(*)` is
+  exact, not a guess of the planner); the `reltuples` noted of a table stays when a filter shows more than it
+  (statistics older than its rows) and after its edits, and « of ≈ N » is still said for the filters that show
+  fewer; a table PostgreSQL cannot estimate (`reltuples` -1 from PostgreSQL 14: never analysed, emptied by TRUNCATE,
+  or partitioned) is no longer asked again twice a second, but every 30 seconds, and says no number while edited.
 - With « Filter directly », a widget that chooses removed from its panel (in the dock or by the agent) and a split
   made by the agent take their conditions back from the layers, then write them where they went, as a move or a split
   in the dock: they stayed on the layers before. A panel deleted in a layout session of every panel and given back by

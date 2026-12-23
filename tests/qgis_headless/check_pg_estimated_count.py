@@ -103,6 +103,38 @@ check("a SQL query with estimated metadata is counted by count(*): no estimate",
       query.isValid() and query.featureCount() == rows and counts._estimated_postgres(query)
       and not counts.estimated_count(query), f"{query.isValid()} {query.featureCount()} {query.source()}")
 
+# Left by the reviews of #163 (23/12/2026): a filtered query is counted by count(*) too, exact; a table never analysed
+# says -1 from PostgreSQL 14, and QGIS does not keep it: the same layer asks pg_class again (the panels then wait
+# SHOWN_LIFE seconds before asking again, ui/controllers/panel_criteria.py ``_provider_count``)
+query.setSubsetString(SUBSET)
+check("a filtered SQL query with estimated metadata is counted by count(*): exact, no estimate",
+      query.featureCount() == truth and not counts.estimated_count(query), f"{query.featureCount()} for {truth}")
+for statement in (
+    "DROP TABLE IF EXISTS fm_zone_new",
+    "CREATE TABLE fm_zone_new (id text PRIMARY KEY, geom geometry(Polygon, 31370))",
+    # 20 rows, under the threshold of autovacuum: never analysed by it meanwhile
+    "INSERT INTO fm_zone_new SELECT 'n' || i, ST_MakeEnvelope(i * 20, 0, i * 20 + 10, 10, 31370)"
+    " FROM generate_series(1, 20) i",
+):
+    connection.executeSql(statement)
+version = int(connection.executeSql("SHOW server_version_num")[0][0])
+reltuples = float(connection.executeSql("SELECT reltuples FROM pg_class WHERE oid = 'fm_zone_new'::regclass")[0][0])
+fresh_uri = QgsDataSourceUri(dsn)
+fresh_uri.setDataSource("public", "fm_zone_new", "geom", "", "id")
+fresh_uri.setUseEstimatedMetadata(True)
+fresh = QgsVectorLayer(fresh_uri.uri(False), "New zones", "postgres")
+before = [fresh.featureCount() for _call in range(2)]
+connection.executeSql("ANALYZE fm_zone_new")
+after = fresh.featureCount()
+if version >= 140000:
+    check("a table never analysed says -1 from PostgreSQL 14, and QGIS asks again: 20 once analysed",
+          fresh.isValid() and reltuples == -1 and before == [-1, -1] and after == 20,
+          f"PostgreSQL {version}, reltuples {reltuples}, {before} then {after}")
+else:
+    print(f"INFO PostgreSQL {version}: reltuples {reltuples} for a table never analysed, {before} then {after}",
+          flush=True)
+connection.executeSql("DROP TABLE IF EXISTS fm_zone_new")
+
 print(f"RESULT {sum(results)}/{len(results)}", flush=True)
 app.exitQgis()
 sys.exit(0 if all(results) else 1)

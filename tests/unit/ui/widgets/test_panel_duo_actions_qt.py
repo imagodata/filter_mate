@@ -707,6 +707,78 @@ def test_a_layer_of_a_query_is_counted_by_postgresql_and_says_no_estimate(served
     assert told.counted([places])[0][2:4] == ("300", "")
 
 
+def test_a_layer_of_a_query_read_too_late_says_its_count_on_the_map(served, told, places, monkeypatch):
+    """What a filtered query keeps, read with no number (past its budget): its ``count(*)`` is exact, said on the map
+    of the relations as in the band, not left out as the guess of the planner is (review of #163)."""
+    monkeypatch.setattr(places, "source", lambda: (
+        "dbname='city' key='id' estimatedmetadata=true table=\"(SELECT * FROM places)\" (geom)"
+        + (f" sql={places.subset}" if places.subset else "")))
+    places.filter('"type" = 1', None)  # past its budget with no number
+    monkeypatch.setattr(places, "featureCount", lambda: 57 if places.subset else places.every)  # count(*)
+    for _turn in range(3):
+        assert told.counted([places])[0][2:4] == ("57", "")
+    assert told._showing(places) == 57 and served.readings == 1
+
+
+def test_the_reltuples_noted_of_a_table_stays_when_a_filter_shows_more(served, told, places):
+    """Statistics older than the rows of the table: a filter shows more than ``reltuples``. That filter says no whole,
+    the others still say the one noted (review of #163: « of ≈ 300 » was lost until the filter was removed)."""
+    assert told.counted([places])[0][2:4] == ("≈\u00a0300", "")
+    places.filter('"type" = 1', 310)
+    for _turn in range(2):
+        assert told.counted([places])[0][2:4] == ("310", "")
+    places.filter('"type" = 2', 57)
+    assert told.counted([places])[0][2:4] == ("57", "≈\u00a0300")
+    places.edited = True
+    assert told.counted([places])[0][2:4] == ("57", ""), "being edited: no whole"
+    places.edited = False  # saved: reltuples has not changed
+    places.filter('"type" = 3', 60)
+    assert told.counted([places])[0][2:4] == ("60", "≈\u00a0300"), "its edits do not lose what was noted"
+
+
+def test_the_whole_of_a_file_is_read_again_when_a_filter_shows_more(duo, told, places):
+    """The whole noted of a file that grew since: read again, not kept as the estimate of a table is."""
+    assert told.counted([places])[0][2:4] == ("300", "")
+    places.every = 330
+    places.filter('"type" = 1', 320)
+    assert told.counted([places])[0][2:4] == ("320", "330") and places.copies == 1
+
+
+@pytest.mark.parametrize("reltuples", [-1, 0])
+def test_a_table_postgresql_cannot_estimate_while_edited_notes_no_whole(served, told, places, monkeypatch, reltuples):
+    """``reltuples`` -1 (PostgreSQL 14 and after) or 0 (13 and before) and 3 features added: the layer says 2 or 3
+    (measured on QGIS 3.28 to 4.3), the provider -1 or 0. Not known: neither said nor noted, and after the save a
+    filter that keeps 1 is not « 1 of ≈ 2 »."""
+    monkeypatch.setattr(places, "dataProvider", lambda: types.SimpleNamespace(featureCount=lambda: reltuples))
+    places.every, places.edited = reltuples + 3, True
+    assert told.counted([places]) == [] and told._wholes == {}
+    places.every, places.edited = reltuples, False
+    places.filter('"type" = 1', 1)
+    assert told.counted([places])[0][2:4] == ("1", "")
+
+
+def test_a_table_postgresql_cannot_estimate_is_not_asked_again_at_each_turn(served, told, places, monkeypatch):
+    """``reltuples`` -1 (never analysed, PostgreSQL 14 and after): QGIS keeps no -1 and asks ``pg_class`` again at each
+    ``featureCount()``. Not asked again for ``SHOWN_LIFE`` seconds (review of #163), then said once analysed."""
+    criteria = importlib.import_module(PKG + ".ui.controllers.panel_criteria")
+    asked = []
+    places.every = -1
+    monkeypatch.setattr(places, "featureCount", lambda: asked.append(1) or places.every)
+    for _turn in range(5):
+        assert told.counted([places]) == []
+    assert len(asked) == 1
+    places.every = 300  # ANALYZE
+    served.now += criteria.SHOWN_LIFE + 1
+    assert told.counted([places])[0][2:4] == ("≈\u00a0300", "") and len(asked) == 3, \
+        "noted, then said: QGIS keeps a number"
+    places.provider, places.every = "ogr", -1  # a provider that does not know, never kept unknown here
+    monkeypatch.setattr(places, "source", lambda: "/no/file.gpkg|layername=places")
+    asked.clear()
+    for _turn in range(2):
+        told.counted([places])
+    assert len(asked) == 4
+
+
 def test_another_project_forgets_what_was_counted(duo, told, places):
     """The same layer id on a file that changed: « 57 of 300 » would be said of 100 places."""
     places.filter('"type" = 1', 57)

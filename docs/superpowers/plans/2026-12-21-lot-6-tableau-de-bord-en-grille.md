@@ -739,6 +739,19 @@ l'archive validée, fusionnées au fur et à mesure.
   retiré ici). **À confirmer par Simon** (pris par défaut en autopilot) : l'agent passe par `ask_moved`, ses passes
   partent donc pendant son tour ; le panneau quitté d'abord plutôt que l'ordre du Filtrer de la barre ; la passe d'un
   panneau supprimé puis rendu n'est gardée que dans une session de tous les panneaux.
+- **#178** (ce que les relectures de la #163 avaient laissé, première partie : les comptes de PostgreSQL du bandeau et de
+  la carte de Relations, `PanelCriteria`) : une requête SQL filtrée lue trop tard dit son nombre sur la carte comme
+  dans le bandeau (son `count(*)` est exact, pas la supposition du planificateur). Le `reltuples` noté d'une table en
+  estimatedmetadata reste quand un filtre montre plus (statistiques plus vieilles que ses lignes) et pendant ses
+  éditions : aucun total pour ce filtre, « of ≈ N » pour les autres (un fichier exact relit toujours son total). Une
+  table que PostgreSQL ne sait pas estimer (`reltuples` -1 depuis PostgreSQL 14 : jamais analysée, vidée par
+  TRUNCATE, partitionnée) n'est plus redemandée à chaque tour du bandeau (QGIS ne garde pas -1 ; `_provider_count` :
+  30 s sous le même filtre) ; en édition, ses ajouts comptés sur ce -1, ou sur le 0 de PostgreSQL 13, ne font aucun
+  nombre ni aucun total noté. Deux contrôles de plus au banc `check_pg_estimated_count` : 11/11 sous LTR et 3.22 (QGIS
+  rend -1 deux fois, puis 20 après un `ANALYZE` : il redemande). Aucune chaîne nouvelle. Une relecture Opus et un
+  contrôle court : corrigés ou laissés ci-dessous. **À confirmer par Simon** (pris par défaut en autopilot) : garder
+  le `reltuples` noté plutôt que le plus grand nombre vu (« 57 of ≈ 300 » après un filtre qui en a montré 310) ;
+  30 s sans redemander une table non estimée.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -761,10 +774,16 @@ Suites encore à faire :
   liées.
 - relevés par les relectures de la #163, laissés : d'autres affichages montrent encore une estimation sans « ≈ » (les
   cibles de FILTERING, `TargetCounts` ; l'agent et l'API publique ; Oracle et MSSQL en métadonnées estimées ; un
-  GeoPackage de plus de 100 000 lignes sans `gpkg_ogr_contents`) ; une couche de requête filtrée lue trop tard ne
-  montre rien sur la carte, alors que son `count(*)` est exact ; `_whole` oublie le total noté d'une table PostgreSQL
-  quand un compte dépasse des statistiques périmées (« of ≈ M » disparaît jusqu'au filtre retiré) ; sous PostgreSQL 14
-  et après, `reltuples` -1 n'est pas gardé par QGIS (une requête `pg_class` à chaque tour).
+  GeoPackage de plus de 100 000 lignes sans `gpkg_ogr_contents`). Faits par la #178 : la requête filtrée lue trop
+  tard, le total noté perdu, `reltuples` -1 redemandé à chaque tour.
+- relevés par les relectures de la #178, laissés : la carte lance maintenant elle aussi le `count(*)` sans budget
+  d'une requête filtrée lue trop tard, une fois par filtre (QGIS le garde), et `_estimated_postgres` lit les ids d'une
+  requête dont `featureCount()` est exact ; jusqu'à 30 s après un `ANALYZE`, un filtre posé entre-temps ne dit pas
+  « of ≈ N » ; le `reltuples` gardé est trop bas quand un filtre a montré plus, et des suppressions enregistrées
+  (300 vers 10) gardent « of ≈ 300 » jusqu'au retrait du filtre ; sur la carte, une vue sans filtre dit le « Plan
+  Rows » de son `EXPLAIN` (« ≈ N »), contre la docstring de `_shows` ; un GeoPackage filtré lu trop tard dit le
+  `featureCount()` de QGIS, qui peut ignorer le filtre (le total de la table dit comme ce que garde le filtre, sans
+  « ≈ ») ; `_no_estimate` n'est vidé qu'au changement de projet.
 - relevés par les relectures de la #171, laissés : le chemin refait de `set_widget` vide les tampons des onglets
   (`_flush_tabs`) après la photo du tour, si bien qu'Annuler le tour reprend aussi un choix de l'utilisateur encore en
   attente ; un « Objet cliqué » dont l'agent change le moteur garde l'objet tracé par l'ancien ; un panneau qui

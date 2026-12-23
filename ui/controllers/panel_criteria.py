@@ -106,6 +106,8 @@ class PanelCriteria:
         self._unread: Dict[Tuple[str, str], str] = {}  # the filter under which what it shows was not read in time
         # (layer, source): (the filter, when, what it showed): read in time, not read again for ``SHOWN_LIFE``
         self._shown_counts: Dict[Tuple[str, str], Tuple[str, float, int]] = {}
+        # (layer, source with its filter): when PostgreSQL could not estimate its features (``_provider_count``)
+        self._no_estimate: Dict[Tuple[str, str], float] = {}
         self._generation: Any = None
         self._proposals: Dict[str, Dict[str, Any]] = {}  # {panel: the spatial filter the band proposes it}
         self._near: Dict[str, Tuple[str, float]] = {}  # {layer: (its source, the distance proposed around it)}
@@ -305,6 +307,7 @@ class PanelCriteria:
             self._wholes.clear()
             self._unread.clear()
             self._shown_counts.clear()
+            self._no_estimate.clear()
 
     @staticmethod
     def _own_layers(modules: Sequence[Dict[str, Any]]) -> Set[str]:
@@ -514,13 +517,37 @@ class PanelCriteria:
                         self._unread[key] = held  # not read again at each turn
                     return count, False
                 self._unread[key] = held
-            if not guess and served:
-                return -1, False
-        count = layer.featureCount()
+            if not guess and served and feature_count.estimated_count(layer):
+                return -1, False  # a layer of a query counts itself by count(*): said on the map too
+        count = self._provider_count(layer)
         about = count >= 0 and feature_count.estimated_count(layer)
         if about and count == 0:  # reltuples 0: a table never analysed (PostgreSQL 13 and before), not an empty one
             return -1, False  # the planner never guesses 0 rows
         return count, about
+
+    def _provider_count(self, layer: Any) -> int:
+        """``layer.featureCount()``, -1 when it is not known. A table opened with estimated metadata that PostgreSQL
+        cannot estimate (``reltuples`` -1, PostgreSQL 14 and after: never analysed, emptied by TRUNCATE, or partitioned,
+        whose parent autovacuum never analyses; an ``EXPLAIN`` not read) says -1, which QGIS does not keep: it would
+        ask the server again at each turn of the band. It is not asked again for ``SHOWN_LIFE`` seconds under the same
+        filter. Being edited, the layer adds its edits to that -1 (« 2 » for 3 features added), or to the ``reltuples`` 0
+        of a table never analysed (PostgreSQL 13 and before): not known either."""
+        from ...adapters.qgis.feature_count import estimated_count
+        key = (layer.id(), layer.source() or "")
+        unknown = self._no_estimate.get(key)
+        if unknown is not None and _now() - unknown < SHOWN_LIFE:
+            return -1
+        count = layer.featureCount()
+        if isinstance(count, int) and estimated_count(layer):
+            provider = layer.dataProvider() if count >= 0 and layer.isModified() else None
+            told = provider.featureCount() if provider is not None else count
+            if isinstance(told, int) and told < 0:
+                self._no_estimate[key] = _now()
+                return -1
+            if provider is not None and told == 0:  # reltuples 0, never analysed (PostgreSQL 13 and before)
+                return -1  # QGIS keeps the 0, and counts the features added in once they are saved
+        self._no_estimate.pop(key, None)
+        return count
 
     def _of(self, layer: Any, how: str, count: int) -> Optional[Tuple[int, bool]]:
         """``(what count is taken from, whether that is an estimate of PostgreSQL)``: the features the layer shows for
@@ -559,12 +586,12 @@ class PanelCriteria:
         """The features of the layers that hold no filter, for the day they hold one: a table or a layer in memory
         is not counted again then."""
         from ...adapters.qgis.feature_count import estimated_count
-        from ...adapters.qgis.source_capability_probe import feature_count_or_none
+        from ...adapters.qgis.source_capability_probe import counts_cheaply
         for layer in layers:
             try:
                 if not hasattr(layer, "featureCount") or not hasattr(layer, "subsetString") or is_raster_layer(layer):
                     continue
-                count = feature_count_or_none(layer)
+                count = self._provider_count(layer) if counts_cheaply(layer) else None
                 if count == 0 and estimated_count(layer):  # not known: ``_shows``
                     continue
                 if isinstance(count, int) and not isinstance(count, bool) and count >= 0:
@@ -576,16 +603,22 @@ class PanelCriteria:
         """The features ``layer`` has without its filter ``held``: those counted while it had none, else those of its
         file read without it, once for the layer, and once more for a filter under which it shows more than was
         counted. None for a layer that holds no filter, for one being edited (its file does not hold the edits), and
-        for one that is no local file (``_copied``)."""
+        for one that is no local file (``_copied``). The ``reltuples`` noted of a table opened with estimated metadata
+        is kept when a filter shows more (statistics older than its rows): none for that filter, and still said for
+        those that show fewer, until it holds none again; its edits do not change it either, saved or not."""
+        from ...adapters.qgis.feature_count import estimated_count
         key = self._key(layer)
         if not held:
             return None
         if layer.isModified():
-            self._wholes.pop(key, None)
+            if not estimated_count(layer):
+                self._wholes.pop(key, None)
             return None
         known = self._wholes.get(key)
         if known is not None and (known[0] == held or known[1] is not None and known[1] >= shown):
             return known[1]
+        if known is not None and not known[0] and estimated_count(layer):
+            return None
         self._wholes[key] = (held, self._copied(layer))
         return self._wholes[key][1]
 
