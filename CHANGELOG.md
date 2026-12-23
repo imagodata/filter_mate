@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+## [5.1.5] - 2026-12-23
+
+- Security: the filter history binds every value it stores, and the connections FilterMate opens to load
+  Spatialite close the loading of SQLite extensions right after. A layer id written in a project file received
+  from someone else can no longer run as SQL there. A layer whose id holds a quote gets its history emptied again.
+
 ## [5.1.4] - 2026-11-30
 
 - Agent modes: one axis, **Answer**, **Propose**, **Act** and **Auto**, replacing the levels of autonomy. Act brings in data from ticked sources without asking; Auto also writes, removes and deletes alone and asks only for code, FilterMate settings and connectors. Protected layers and tools set to *Never* are refused in every mode. 5.1.3 profiles are migrated silently.

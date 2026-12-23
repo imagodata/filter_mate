@@ -7,7 +7,7 @@ name=FilterMate
 qgisMinimumVersion=3.22
 qgisMaximumVersion=4.99
 description=Filter several QGIS layers at once by location, buffer or expression, or ask an AI agent in one sentence. Vector, raster and LiDAR. Free, open source, no account.
-version=5.1.4
+version=5.1.5
 author=imagodata
 email=simon.ducournau+filter_mate@gmail.com
 
@@ -47,7 +47,9 @@ tags=filter,spatial filter,spatial query,select by location,multi-layer,subset,d
 # that key only names other QGIS plugins.
 python_dependencies=onnxruntime
 
-changelog=5.1.4: four agent modes, a map that stays coherent, web layers sized to the work area
+changelog=5.1.5: security fix, update recommended
+    - The filter history binds every value it stores, and the connections FilterMate opens to load Spatialite close the loading of SQLite extensions right after: a layer id written in a project received from someone else can no longer run as SQL there.
+    5.1.4: four agent modes, a map that stays coherent, web layers sized to the work area
     - Answer, Propose, Act and Auto replace the levels of autonomy. Act brings in data from ticked sources without asking; Auto also writes, removes and deletes alone and asks only for code, settings and connectors. 5.1.3 settings are migrated.
     - Permission cards say what this call does, answer from the keyboard, and offer Allow the rest of this request and Never ask again.
     - Added layers arrive placed and styled. Click the activity mark, or finish a request that changed the map: the agent proposes next steps that change nothing until clicked.
