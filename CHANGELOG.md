@@ -18,6 +18,11 @@ All notable changes to FilterMate will be documented in this file.
   place of its instructions, the descriptions of its tools and its skills (`scripts/served_stubs.py`); the build stops
   if a request would differ from the one of the repository or if a text is left in words. The REST API, the MCP server
   of `filtermate_api` and the eval cases of the skills stay out of it.
+- The plugin of FilterMate Cloud offers its service alone: no other provider (Anthropic, Mistral, OpenAI, Ollama), no
+  API key of the user, no MCP server of the plugin. Their code stays in the repository, out of its zip
+  (`OUT_OF_CLOUD` of `scripts/served_stubs.py`), and nothing it keeps imports them. What a fuller copy saved (another
+  provider and its key, the MCP server turned on) stays in the settings for it; the agent can no longer turn the MCP
+  server on there. The zip of every other build is unchanged.
 - The buttons of a panel in its head on the page of the panels window: in a head too narrow for them in a row, they
   go on as many lines under its name as they need, a row of the page each; before, those past its edge were cut off.
   Out of view (the window hidden or minimized, the Relations tab shown), the buttons of a duo with a half in the dock

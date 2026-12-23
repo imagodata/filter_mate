@@ -9,6 +9,7 @@ from the repository, on the copy ``scripts/prepare_plugin_zip.sh --cloud`` is ab
 
 In the copy:
 
+- what stays in the repository, out of the plugin of FilterMate Cloud, is removed (``OUT_OF_CLOUD``);
 - the instructions of the chat, of Haiku and of the look at the map, the descriptions of the tools and of their
   arguments (core/agent/**.py, core/agent/tool_catalog.json) and the instructions of the skills of
   FilterMate (skills/<name>/SKILL.md, after the header) become ``{{fm:<key>}}``, the keys of
@@ -19,6 +20,7 @@ Then the copy is checked, and nothing is zipped if one check fails:
 
 - a request it sends to FilterMate Cloud (chat, Haiku, look at the map; every tool, every skill loaded) is, byte for
   byte, the one this repository sends;
+- nothing of ``OUT_OF_CLOUD`` is left, and the copy offers FilterMate Cloud alone;
 - none of the texts is left in its words: a description the code still writes out, or a piece of a text anywhere in
   the copy (a file that repeats it);
 - ``--served``: the file of the texts the service holds names every reference (otherwise the service answers 422
@@ -33,6 +35,7 @@ import ast
 import importlib
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -50,6 +53,20 @@ ANYWHERE = 40
 PIECE = 48
 # The files of the copy read for those pieces (pictures, translations and fonts hold no text of the agent).
 READ = (".py", ".json", ".md", ".txt", ".ui", ".qml", ".html", ".js", ".yaml", ".yml", ".toml", ".cfg", ".csv")
+# Kept in the repository, out of the plugin of FilterMate Cloud (paths of the copy, ``Path.glob`` patterns). The plugin
+# imports none of them when core/agent/served_sizes.json is there (core/agent/served.py, ``CLOUD_ONLY``).
+OUT_OF_CLOUD = (
+    # The REST API and the MCP server that run outside QGIS (the MCP server also declares every tool in words).
+    "filtermate_api/server", "filtermate_api/mcp", "filtermate_api/run_api.py", "filtermate_api/__main__.py",
+    "filtermate_api/README.md",
+    # The eval cases of the skills (scripts/agent_eval.py).
+    "skills/*/evals.json",
+    # The providers other than FilterMate Cloud, with the personal keys and the lists of models they go with (decided
+    # on 18/12/2026: the agent works with an account of FilterMate Cloud).
+    "core/agent/providers/openai_chat.py", "core/agent/providers/ollama_chat.py", "core/agent/providers/model_list.py",
+    # The MCP server built into the plugin, for another application of this computer.
+    "core/agent/mcp_server.py", "adapters/agent/native_mcp.py", "ui/controllers/agent_mcp_bridge.py",
+)
 
 
 def _import_agent(root: Path):
@@ -169,6 +186,23 @@ def stub_skill(text: str, served, skills) -> Optional[str]:
     return stubbed
 
 
+def out_of_cloud(build: Path) -> List[Path]:
+    """What ``build`` holds of ``OUT_OF_CLOUD``."""
+    return sorted({path for pattern in OUT_OF_CLOUD for path in build.glob(pattern)})
+
+
+def leave_out(build: Path) -> List[str]:
+    """Remove ``OUT_OF_CLOUD`` from ``build``; what was removed."""
+    removed = []
+    for path in out_of_cloud(build):
+        if path.is_dir() and not path.is_symlink():
+            shutil.rmtree(path)
+        else:
+            path.unlink()
+        removed.append(str(path.relative_to(build)))
+    return removed
+
+
 def stub(build: Path) -> Dict[str, Any]:
     """Name the texts in ``build`` and write served_sizes.json; what was named."""
     package = _import_agent(ROOT)
@@ -252,7 +286,9 @@ def probe(root: Path) -> Dict[str, Any]:
     words = [text for text in (tool.description for tool in served.static_tools()) if not served.holds_reference(text)]
     for tool in served.static_tools():
         words += [text for text in served.descriptions(tool.input_schema) if not served.holds_reference(text)]
-    return {"stubbed": served.STUBBED, "bodies": bodies, "texts": served.local_texts() if not served.STUBBED else {},
+    from agent.providers import PRESETS
+    return {"stubbed": served.STUBBED, "cloud_only": served.CLOUD_ONLY, "presets": sorted(PRESETS), "bodies": bodies,
+            "texts": served.local_texts() if not served.STUBBED else {},
             "instructions": sorted(served._system_texts()), "skills": sorted(served._skill_texts()),
             "descriptions": sorted(set(words)), "sizes": served.sizes()}
 
@@ -294,6 +330,12 @@ def check(build: Path, served_file: Optional[Path]) -> List[str]:
     problems = []
     if source["stubbed"] or not copy["stubbed"]:
         problems.append("the repository must hold the texts and the copy served_sizes.json")
+    if not copy["cloud_only"] or copy["presets"] != ["filtermate_cloud"]:
+        problems.append(f"the copy offers other providers than FilterMate Cloud: {copy['presets']}")
+    left_out = out_of_cloud(build)
+    if left_out:
+        problems.append("the copy holds what stays in the repository: "
+                        + ", ".join(str(path.relative_to(build)) for path in left_out[:5]))
     for name, body in source["bodies"].items():
         if copy["bodies"].get(name) != body:
             problems.append(f"{name}: the copy does not send what the repository sends to FilterMate Cloud")
@@ -335,6 +377,8 @@ def main(argv=None) -> int:
     if build == ROOT or not (build / "metadata.txt").exists():
         print(f"{build} is not a copy of the plugin to zip.", file=sys.stderr)
         return 2
+    removed = leave_out(build)
+    print(f"  {len(removed)} paths left in the repository: {', '.join(removed)}")
     report = stub(build)
     named = sum(len(lines) for lines in report["python"].values())
     print(f"  {named} texts named in {len(report['python'])} Python files, {report['catalog']} in tool_catalog.json, "
