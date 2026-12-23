@@ -622,16 +622,19 @@ def served(places, monkeypatch):
     monkeypatch.setattr(feature_count, "exact_feature_count", read)
     monkeypatch.setattr(importlib.import_module(PKG + ".ui.controllers.panel_criteria"), "_now", lambda: clock.now)
     places.provider = "postgres"
+    monkeypatch.setattr(places, "source", lambda: (
+        "dbname='city' key='id' estimatedmetadata=true table=\"public\".\"places\" (geom)"
+        + (f" sql={places.subset}" if places.subset else "")))
     return clock
 
 
 def test_what_the_filter_of_a_table_keeps_is_read_once_then_kept_a_while(served, told, places):
     """Read on the server, not at each turn of the band or of the map (review of 22/12/2026): ``SHOWN_LIFE`` seconds
     for its filter, never while it is edited."""
-    assert told.counted([places])[0][2:4] == ("300", "") and served.readings == 0, "no filter: what QGIS says"
+    assert told.counted([places])[0][2:4] == ("≈\u00a0300", "") and served.readings == 0, "no filter: what QGIS says"
     places.filter('"type" = 1', 57)
     for _turn in range(5):
-        assert told.counted([places])[0][2:4] == ("57", "300")
+        assert told.counted([places])[0][2:4] == ("57", "≈\u00a0300")
     assert served.readings == 1
     places.shown = 58  # on the server meanwhile
     served.now += 29
@@ -663,6 +666,45 @@ def test_a_reading_past_its_budget_is_kept_for_its_filter_and_one_with_no_number
     served.step, places.shown = 0.01, 80
     places.filter('"type" = 3', 80)
     assert told.counted([places])[0][2] == "80" and served.readings == 3, "another filter is read"
+
+
+def test_what_postgresql_only_estimates_is_said_so(duo, served, told, places, monkeypatch):
+    """A table opened with estimated metadata counts itself by ``reltuples`` without a filter, by the guess of the
+    planner with one: neither is read again on the server (decision of Simon of 23/12/2026), both are said « ≈ », on
+    the map of the relations as in the band. What its filter keeps, read on the server, is exact."""
+    assert told.counted([places])[0][2:4] == ("≈\u00a0300", "") and served.readings == 0, "no filter: reltuples, not read"
+    places.chosen = 57
+    choose(duo, "m1", 3)
+    assert _said(told, KEYS) == "57 of ≈\u00a0300 places chosen", "what is chosen of what it has, an estimate"
+    places.filter('"type" = 1', 57)
+    _applied(duo, "L")
+    assert told.counted([places])[0][2:4] == ("57", "≈\u00a0300") and served.readings == 1, "the whole noted before"
+    assert _said(told, KEYS) == "57 of ≈\u00a0300 places kept"
+    monkeypatch.setattr(places, "featureCount", lambda: 1 if places.subset else places.every)  # the planner
+    places.filter('"type" = 2', 75)
+    places.shown = None  # read with no number
+    assert told.counted([places]) == [], "not its guess on the map"
+    assert _said(told, KEYS) == "≈\u00a01 of ≈\u00a0300 places kept", "the guess of the planner in the band, said so"
+    places.chosen = 1
+    assert told._counted([places], "selectedFeatureCount", least=1)[0][2:4] == ("1", "≈\u00a01"), \
+        "a selection of what the filter shows, the guess of the planner"
+
+
+def test_a_table_postgresql_never_analysed_says_no_number(served, told, places):
+    """``reltuples`` is 0 for a table never analysed (PostgreSQL 13 and before): not « ≈ 0 », the planner never guesses
+    0 rows. What its filter keeps, read on the server, is said all the same."""
+    places.every = 0
+    assert told.counted([places]) == [] and told._wholes == {}, "not known: no number, no whole noted"
+    places.filter('"type" = 1', 57)
+    assert told.counted([places])[0][2:4] == ("57", "")
+
+
+def test_a_layer_of_a_query_is_counted_by_postgresql_and_says_no_estimate(served, told, places, monkeypatch):
+    """A SQL query opened as a layer is counted by ``count(*)`` (QgsPostgresProvider::featureCount), estimated
+    metadata or not: its number is no estimate."""
+    monkeypatch.setattr(places, "source", lambda: (
+        "dbname='city' key='id' estimatedmetadata=true table=\"(SELECT * FROM places)\" (geom)"))
+    assert told.counted([places])[0][2:4] == ("300", "")
 
 
 def test_another_project_forgets_what_was_counted(duo, told, places):
