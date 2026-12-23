@@ -3936,9 +3936,12 @@ def s_setup_layout_check():
           and (WELCOME.get('layouts') or [])[:3] == ['Classic', 'Hybrid', 'Separate panels']  # Keep my layout: FM_ACTION_BAR
           and any(chips[:1] == ['Vector tools'] for chips in WELCOME['asked']) and _wizard_card() is None,
           f"{WELCOME['asked']} {WELCOME.get('layouts')}")
-    check('setup: the buttons and the sections on the card of the changes, nothing moved before Apply',
-          len(WELCOME['rows']) == 2 and any('in panels of QGIS' in row for row in WELCOME['rows'])
-          and WELCOME['apart_before_apply'] == (), f"rows={WELCOME['rows']} apart={WELCOME['apart_before_apply']}")
+    rows = WELCOME['rows']
+    others = [row for row in rows if 'SECTION_HEADERS' not in row]  # the bench starts on the two rails (FM_HEADERS):
+    check('setup: the buttons and the sections on the card of the changes, nothing moved before Apply',  # a layout has one
+          len(others) == 2 and any('in panels of QGIS' in row for row in others)
+          and all('→ "rail"' in row for row in rows if 'SECTION_HEADERS' in row)
+          and WELCOME['apart_before_apply'] == (), f"rows={rows} apart={WELCOME['apart_before_apply']}")
     check('setup: Apply takes every section out of FilterMate and puts the buttons under their section',
           WELCOME['card'] is not None and WELCOME['card'].done and panels.detached() == present_sections()
           and manager.get_position() == 'sections', f"apart={panels.detached()} position={manager.get_position()}")
