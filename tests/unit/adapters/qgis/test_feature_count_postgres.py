@@ -88,6 +88,41 @@ def test_estimatedmetadata_is_read_whatever_its_case_and_quotes(counts):
     assert not counts._estimated_postgres(_Layer(_SPATIAL, provider="ogr"))
 
 
+def test_the_count_of_a_table_with_estimated_metadata_is_an_estimate_but_that_of_a_query(counts):
+    """``reltuples`` without a filter, « Plan Rows » with one: what the panels say « ≈ » (23/12/2026). A layer of a SQL
+    query is counted by ``count(*)`` (QgsPostgresProvider::featureCount), estimated metadata or not."""
+    assert counts.estimated_count(_Layer("")) and counts.estimated_count(_Layer(_SPATIAL))
+    assert not counts.estimated_count(_Layer("", estimated=False))
+    assert not counts.estimated_count(_Layer("", provider="ogr"))
+    for table in ('"(SELECT * FROM wyre.zone_pop)"', "(SELECT * FROM wyre.zone_pop)"):
+        query = _Layer("")
+        query.source = lambda table=table: f"dbname='wyre' key='id' estimatedmetadata=true table={table} (geom)"
+        assert not counts.estimated_count(query), table
+    broken = _Layer("")
+    broken.source = lambda: (_ for _ in ()).throw(RuntimeError("deleted"))
+    assert not counts.estimated_count(broken)
+
+
+def test_the_table_of_the_source_and_what_is_before_it_tell_an_estimate(counts):
+    """The filter (`` sql=``, written last) and a query may hold any text: a table filtered on ``x.table=(1)`` is no
+    query, a text ``'estimatedmetadata=true'`` in a filter gives no estimated metadata, a query that says `` sql=`` is
+    a query. QGIS takes a query only without a schema, between parentheses: ``"(odd)"."zones"`` and ``"(x"`` are
+    tables."""
+    assert counts.estimated_count(_Layer('"id" IN (SELECT id FROM x WHERE x.table=(1))'))
+    assert not counts.estimated_count(_Layer("\"name\" = 'estimatedmetadata=true'", estimated=False))
+    odd = _Layer("")
+    odd.source = lambda: "dbname='wyre' key='id' estimatedmetadata=true table=\"(odd)\".\"zones\" (geom)"
+    assert counts.estimated_count(odd)
+    escaped = _Layer("")
+    escaped.source = lambda: ("dbname='wyre' key='id' estimatedmetadata=true "
+                              "table=\"(SELECT \\\"id\\\", geom FROM \\\"zones\\\")\" (geom)")
+    assert not counts.estimated_count(escaped), escaped.source()
+    for table, query in (("\"(SELECT * FROM logs WHERE msg LIKE '% sql=%')\"", True), ('"(x"', False)):
+        layer = _Layer("")
+        layer.source = lambda table=table: f"dbname='wyre' key='id' estimatedmetadata=true table={table} (geom)"
+        assert counts.estimated_count(layer) is not query, table
+
+
 class _Clock:
     def __init__(self, step):
         self.now, self.step = 0.0, step

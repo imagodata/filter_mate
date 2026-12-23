@@ -1643,6 +1643,56 @@ I suoi strumenti vedranno del tuo progetto solo ciò che l'agente invia loro, e 
         <translation>Il credito o la quota di questo account è esaurito.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
+        <source>Choose a plan in the Cloud account tab of the agent settings.</source>
+        <translation>Scegli un piano nella scheda Cloud account delle impostazioni dell'agente.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
+        <source>FilterMate Cloud needs a subscription or a trial for the agent.</source>
+        <translation>FilterMate Cloud richiede un abbonamento o una prova per l'agente.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="150"/>
+        <source>The trial credit of this account is used up.</source>
+        <translation>Il credito di prova di questo account è esaurito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="152"/>
+        <source>The trials of FilterMate Cloud are paused until next month; your credit is kept.</source>
+        <translation>Le prove di FilterMate Cloud sono sospese fino al mese prossimo; il tuo credito viene conservato.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="155"/>
+        <source>The units of this period of your subscription are used up.</source>
+        <translation>Le unità di questo periodo del tuo abbonamento sono esaurite.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
+        <source>They come back with the next period of your subscription.</source>
+        <translation>Tornano con il prossimo periodo del tuo abbonamento.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The model chosen is not in your plan.</source>
+        <translation>Il modello scelto non è nel tuo piano.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
+        <source>FilterMate Cloud has reached its limit for this month.</source>
+        <translation>FilterMate Cloud ha raggiunto il suo limite per questo mese.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>Nothing is wrong on your side. The service comes back next month.</source>
+        <translation>Da parte tua non c'è nessun problema. Il servizio torna il mese prossimo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="164"/>
+        <source>This FilterMate Cloud account is suspended.</source>
+        <translation>Questo account FilterMate Cloud è sospeso.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="44"/>
         <source>The free quota could not be reached: {}</source>
         <translation>Impossibile raggiungere la quota gratuita: {}</translation>
@@ -22234,6 +22284,16 @@ Proviene da {1}, viene verificato con il suo SHA-256 e va nel tuo profilo QGIS. 
         <translation>Attendi la fine del filtraggio.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>La finestra dei pannelli non può aprirsi qui.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Non è stato possibile mettere questo pannello nella dashboard: resta nel dock.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>I pannelli vengono riorganizzati.</translation>
     </message>
@@ -22329,6 +22389,11 @@ Proviene da {1}, viene verificato con il suo SHA-256 e va nel tuo profilo QGIS. 
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Pannello singolo</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashboard: nella pagina della finestra dei pannelli</translation>
     </message>
     <message>
         <source>Build one by hand</source>
@@ -22807,6 +22872,11 @@ Proviene da {1}, viene verificato con il suo SHA-256 e va nel tuo profilo QGIS. 
         <location filename="../ui/layout/relations_view.py" line="303"/>
         <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
         <translation>Trascinalo su un altro pannello, o in un punto libero della mappa per farne un pannello a sé.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>Trascinalo su un altro pannello.</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>

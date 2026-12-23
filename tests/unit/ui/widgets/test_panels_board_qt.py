@@ -2486,6 +2486,44 @@ def test_a_command_of_the_relations_on_a_widget_gone_opens_no_session(paged):
     assert _rows_of(paged.state, "m1") == ["m1.w1", "m1.w2"]
 
 
+def test_a_widget_of_the_dock_moved_from_the_relations_asks_the_passes_of_the_panels_that_apply_by_themselves(paged):
+    """Follow-up of lot 6 (23/12/2026): moved out of any session, the condition of the widget stayed on the layers of
+    the panel it left. The one it left takes it back, then the one it went to writes it (``ask_moved``)."""
+    ctrl, state = paged.ctrl, paged.state
+    relations = _relations(paged, with_dock=True)
+    fourth = ctrl.create("Fourth", allow_empty=True)  # in the dock too, empty
+    state.direct = True  # « Filter directly »: every panel applies by itself
+    apply_plan = importlib.import_module(PKG + ".core.modules.apply_plan")
+    for module in state.data:
+        if module["id"] == "m3":
+            module["rows"][1]["low"] = 3  # its range of n chooses
+        module["auto"] = True
+        module["applied_settings"] = apply_plan.settings(module)
+    ctrl._sync(ctrl.modules())
+    relations.refresh()
+    _flush()
+    ran = []
+    ctrl.run = lambda module_id, command, auto=False, lot=None: ran.append(module_id)
+    relations.move(("m3", "m3.w2"), fourth)
+    _flush()
+    moved = _rows_of(state, fourth)
+    assert _rows_of(state, "m3") == ["m3.w1"] and len(moved) == 1
+    assert list(ctrl._auto) == ["m3", fourth]
+    ctrl._auto_apply()
+    assert ran == ["m3", fourth] and not ctrl._auto
+    for module in state.data:  # what the two passes would have stamped
+        module["applied_settings"] = apply_plan.settings(module)
+    ctrl._sync(ctrl.modules())
+    relations.refresh()
+    _flush()
+    before = [module["id"] for module in ctrl.modules()]
+    relations.drop(("widget", fourth, moved[0]), ("new", "", 0))  # on a free place: a panel of its own
+    _flush()
+    made = [module["id"] for module in ctrl.modules() if module["id"] not in before]
+    assert len(made) == 1 and _rows_of(state, fourth) == [] and len(_rows_of(state, made[0])) == 1
+    assert list(ctrl._auto) == [fourth, made[0]]
+
+
 # --- a panel and a field from the map of the relations (lot 6, Relations palier A) -----------------------------------
 
 def test_the_menu_of_a_panel_on_the_relations_renames_it_and_offers_its_duo_and_a_widget(paged):
@@ -3081,6 +3119,32 @@ def test_a_widget_of_the_dock_dropped_on_a_free_place_of_the_map_makes_a_panel_o
     assert made[0]["icon"] != model.DEFAULT_ICON and asked[-1]["subject_icon"]
     assert len(made[0]["rows"]) == 1 and _rows_of(state, "m3") == rows[1:]
     assert relations.map.focus() is not None and relations.map.focus().panel == made[0]["id"]
+
+
+def test_the_tooltip_of_a_widget_promises_a_free_place_only_where_it_makes_a_panel(paged, monkeypatch):
+    """23/12/2026 (point 13): the drop of a widget of a panel of the window on a free place is refused (``can_drop``),
+    so its tooltip no longer says it; that of a widget of a panel of the dock does, and follows the same predicate."""
+    monkeypatch.setattr(type(paged.editor), "_numeric", staticmethod(lambda row: None))
+    relations = _relations(paged, with_dock=True)
+    key = ("m3", _rows_of(paged.state, "m3")[0])
+    assert relations.drops_free(*key) and not relations.drops_free("m1", "m1.w1")
+    assert relations.can_drop(("widget", *key), ("new", "", 0))
+    assert not relations.can_drop(("widget", "m1", "m1.w1"), ("new", "", 0))
+    both = "Drag it to another panel, or to a free place of the map to make a panel of its own."
+    inside = relations.map.node_buttons["m1", "m1.w1"].toolTip()
+    assert inside.endswith("\nDrag it to another panel.") and "free place" not in inside
+    outside = relations.map.node_buttons[key].toolTip()
+    assert outside.endswith("\n" + both)
+    # Drawn again as it was: the tooltips are kept; a panel that goes to the dock says it at the next drawing
+    relations.refresh()
+    _flush()
+    assert relations.map.node_buttons["m1", "m1.w1"].toolTip() == inside
+    assert relations.map.node_buttons[key].toolTip() == outside
+    monkeypatch.setattr(relations, "in_window", lambda panel, row: panel == "m3")
+    relations.refresh()
+    _flush()
+    assert "free place" in relations.map.node_buttons["m1", "m1.w1"].toolTip()
+    assert "free place" not in relations.map.node_buttons[key].toolTip()
 
 
 def test_a_field_dropped_on_a_panel_or_on_a_free_place_makes_the_widget_it_suits(drawn, monkeypatch):

@@ -340,3 +340,92 @@ def test_undo_waits_while_the_project_loads(undoing):
     undoing.panels._loading = True
     said = undoing.undo()
     assert isinstance(said, undoing.module.Later) and undoing.calls.saved == []
+
+
+# --- « Dashboard », the fifth form of « + » (A8 of 23/12/2026) -------------------------------------------------------
+
+@pytest.fixture
+def board():
+    """The panels window as a stand-in: what ``SectionPanels`` is asked, in the order it is asked."""
+    module = importlib.import_module(PKG + ".ui.controllers.ready_duos")
+    said, refuse, shown = [], set(), []
+
+    def to_window(key, **_kwargs):
+        said.append(("window", key))
+        return key not in refuse
+
+    sections = SimpleNamespace(
+        to_window=to_window, raise_panel=lambda key, by_user=False: said.append(("raise", key, by_user)),
+        open_section=lambda key, by_user=False: shown.append(key) or True, can_open_window=lambda: True)
+    states = {}
+    tabs = {name: SimpleNamespace(set_status=lambda text, error=False, name=name: states.update({name: (text, error)}))
+            for name in ("m2", "m3")}
+    panels = SimpleNamespace(_dock=SimpleNamespace(_fm_panels=sections, _fm_sections=sections), _view=None,
+                             tab=lambda module_id: tabs.get(module_id), section_opened=lambda key: None,
+                             working=lambda: False)
+    return SimpleNamespace(module=module, said=said, refuse=refuse, panels=panels, shown=shown, states=states,
+                           sections=sections)
+
+
+def test_the_dashboard_form_is_the_page_only_and_the_agent_does_not_offer_it(board):
+    controller = board.module
+    assert [key for key, _text in controller.forms()] == ["above", "duo", "apart", "single", "dashboard"]
+    assert [key for key, _text in controller.forms(above=False)] == ["duo", "apart", "single"]
+
+
+def test_the_panels_go_to_the_page_of_the_window_which_shows_the_first_one(board):
+    left = board.module.to_dashboard(board.panels, [dict(id="m2"), dict(id="m3")])
+    assert left == []
+    assert board.said == [("window", "module_m2"), ("window", "module_m3"), ("raise", "module_m2", True)]
+
+
+def test_a_panel_the_window_cannot_take_stays_in_the_dock_and_says_so(board):
+    board.refuse.add("module_m2")
+    assert board.module.to_dashboard(board.panels, [dict(id="m2"), dict(id="m3")]) == ["m2"]
+    assert board.said[-1] == ("raise", "module_m3", True), "the window shows the one it took"
+    board.said.clear()
+    board.refuse.add("module_m3")
+    assert board.module.to_dashboard(board.panels, [dict(id="m2"), dict(id="m3")]) == ["m2", "m3"]
+    assert not [item for item in board.said if item[0] == "raise"], "no window to show"
+
+
+def test_a_page_without_a_window_to_put_them_in_keeps_them_in_the_dock(board):
+    board.panels._dock = SimpleNamespace()
+    assert board.module.to_dashboard(board.panels, [dict(id="m2")]) == ["m2"]
+
+
+def test_the_form_is_greyed_with_the_reason_of_the_menu_and_the_page_picks_another(board, real_qt):  # noqa: F811
+    page_module = importlib.import_module(PKG + ".ui.widgets.ready_duos_page")
+    host = QtWidgets.QWidget()
+    page = page_module.ReadyDuosPage(host, QtWidgets.QWidget(host))
+    try:
+        page.set_forms(board.module.forms())
+        dashboard = next(radio for radio in page.forms if radio.property("fm_form") == "dashboard")
+        assert dashboard.isEnabled() and not dashboard.toolTip()
+        dashboard.setChecked(True)
+        page.set_unavailable({"dashboard": "Wait for filtering to finish."})
+        assert not dashboard.isEnabled() and dashboard.toolTip() == "Wait for filtering to finish."
+        assert not dashboard.isChecked() and page.form() != "dashboard", "a form greyed is not the one chosen"
+        assert all(radio.isEnabled() for radio in page.forms if radio is not dashboard
+                   and radio.property("fm_form") != "above")  # « above » waits for an offer FILTERING can stand for
+        page.set_unavailable({"dashboard": ""})
+        assert dashboard.isEnabled() and not dashboard.toolTip()
+    finally:
+        host.deleteLater()
+
+
+def test_the_reasons_the_dashboard_is_refused(board, monkeypatch):
+    store = importlib.import_module(PKG + ".adapters.modules.store")
+    controller = SimpleNamespace(_panels=board.panels)
+    refusal = lambda: board.module.ReadyDuos._dashboard_refusal(controller)  # noqa: E731
+    monkeypatch.setattr(store, "writable", lambda *args: True)
+    assert refusal() == ""
+    board.panels.working = lambda: True
+    assert refusal() == "Wait for filtering to finish."
+    board.panels.working = lambda: False
+    board.sections.can_open_window = lambda: False
+    assert refusal() == "The panels window cannot open here."
+    board.panels._dock = SimpleNamespace()
+    assert refusal() == "The panels window cannot open here."
+    monkeypatch.setattr(store, "writable", lambda *args: False)
+    assert refusal() == "This project uses a newer custom panel format."

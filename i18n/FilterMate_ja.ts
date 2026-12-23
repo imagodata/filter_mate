@@ -1643,6 +1643,56 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>このアカウントのクレジットまたは上限を使い切りました。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
+        <source>Choose a plan in the Cloud account tab of the agent settings.</source>
+        <translation>エージェント設定の Cloud account タブでプランを選んでください。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
+        <source>FilterMate Cloud needs a subscription or a trial for the agent.</source>
+        <translation>エージェントを使うには、FilterMate Cloud のサブスクリプションまたはトライアルが必要です。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="150"/>
+        <source>The trial credit of this account is used up.</source>
+        <translation>このアカウントのトライアルクレジットは使い切りました。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="152"/>
+        <source>The trials of FilterMate Cloud are paused until next month; your credit is kept.</source>
+        <translation>FilterMate Cloud のトライアルは来月まで一時停止しています。クレジットは保持されます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="155"/>
+        <source>The units of this period of your subscription are used up.</source>
+        <translation>ご契約のサブスクリプションの今期分のユニットを使い切りました。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
+        <source>They come back with the next period of your subscription.</source>
+        <translation>ユニットはサブスクリプションの次の期間に戻ります。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The model chosen is not in your plan.</source>
+        <translation>選択したモデルはご契約のプランに含まれていません。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
+        <source>FilterMate Cloud has reached its limit for this month.</source>
+        <translation>FilterMate Cloud は今月の上限に達しました。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>Nothing is wrong on your side. The service comes back next month.</source>
+        <translation>お客様側に問題はありません。サービスは来月に再開します。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="164"/>
+        <source>This FilterMate Cloud account is suspended.</source>
+        <translation>この FilterMate Cloud アカウントは停止されています。</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="44"/>
         <source>The free quota could not be reached: {}</source>
         <translation>無料枠に接続できませんでした: {}</translation>
@@ -22234,6 +22284,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>フィルター処理が終わるまでお待ちください。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>パネルウィンドウはここでは開けません。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>このパネルを Dashboard に置けませんでした：ドックに残ります。</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>パネルを再配置しています。</translation>
     </message>
@@ -22329,6 +22389,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>単独のパネル</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashboard：パネルウィンドウのページに配置</translation>
     </message>
     <message>
         <source>Build one by hand</source>
@@ -22807,6 +22872,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/layout/relations_view.py" line="303"/>
         <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
         <translation>別のパネルへドラッグするか、地図の空いている場所へドラッグして専用のパネルにします。</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>別のパネルへドラッグします。</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>

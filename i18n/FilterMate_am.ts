@@ -1643,6 +1643,56 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>የዚህ መለያ ክሬዲት ወይም ኮታ አልቋል።</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
+        <source>Choose a plan in the Cloud account tab of the agent settings.</source>
+        <translation>በወኪሉ ቅንብሮች ውስጥ ባለው Cloud account ትር ውስጥ ዕቅድ ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
+        <source>FilterMate Cloud needs a subscription or a trial for the agent.</source>
+        <translation>FilterMate Cloud ለወኪሉ የደንበኝነት ምዝገባ ወይም የሙከራ ጊዜ ያስፈልገዋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="150"/>
+        <source>The trial credit of this account is used up.</source>
+        <translation>የዚህ መለያ የሙከራ ክሬዲት አልቋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="152"/>
+        <source>The trials of FilterMate Cloud are paused until next month; your credit is kept.</source>
+        <translation>የFilterMate Cloud ሙከራዎች እስከሚቀጥለው ወር ድረስ ቆመዋል፤ ክሬዲትዎ ተጠብቋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="155"/>
+        <source>The units of this period of your subscription are used up.</source>
+        <translation>በደንበኝነት ምዝገባዎ በዚህ ጊዜ ውስጥ ያሉት ክፍሎች አልቀዋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
+        <source>They come back with the next period of your subscription.</source>
+        <translation>በሚቀጥለው የደንበኝነት ምዝገባዎ ጊዜ ይመለሳሉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The model chosen is not in your plan.</source>
+        <translation>የተመረጠው ሞዴል በዕቅድዎ ውስጥ የለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
+        <source>FilterMate Cloud has reached its limit for this month.</source>
+        <translation>FilterMate Cloud ለዚህ ወር ገደቡ ላይ ደርሷል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>Nothing is wrong on your side. The service comes back next month.</source>
+        <translation>በእርስዎ በኩል ምንም ችግር የለም። አገልግሎቱ በሚቀጥለው ወር ይመለሳል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="164"/>
+        <source>This FilterMate Cloud account is suspended.</source>
+        <translation>ይህ የFilterMate Cloud መለያ ታግዷል።</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="44"/>
         <source>The free quota could not be reached: {}</source>
         <translation>ነፃው ኮታ ሊደረስበት አልቻለም: {}</translation>
@@ -22234,6 +22284,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>ማጣራቱ እስኪጨርስ ይጠብቁ።</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>የፓነሎች መስኮት እዚህ መክፈት አይችልም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>ይህ ፓነል በዳሽቦርዱ ላይ ሊቀመጥ አልቻለም፦ በዶክ ውስጥ ይቆያል።</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>ፓነሎቹ እንደገና እየተደረደሩ ነው።</translation>
     </message>
@@ -22329,6 +22389,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>ነጠላ ፓነል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>ዳሽቦርድ፦ በፓነሎች መስኮት ገጽ ላይ</translation>
     </message>
     <message>
         <source>Build one by hand</source>
@@ -22807,6 +22872,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/layout/relations_view.py" line="303"/>
         <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
         <translation>ወደ ሌላ ፓነል ይጎትቱት፣ ወይም የራሱ ፓነል ለማድረግ ወደ ካርታው ባዶ ቦታ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>ወደ ሌላ ፓነል ይጎትቱት።</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>

@@ -6,18 +6,18 @@ pour ses suites : « … et reprends les suites du lot 6 » (voir sa section : l
 Un lot par session, sauf si Simon demande d'enchaîner (il l'a fait pour les lots 1 et 2) ; le mettre à jour à la
 fin de chaque lot (section « État »).
 
-**Prompt de reprise des suites du lot 6 (au 23/12/2026, après la #159 et « rester sur Relations »)**, à coller tel
+**Prompt de reprise des suites du lot 6 (au 23/12/2026, après la #163)**, à coller tel
 quel dans une session neuve :
 
 ```
 Lis docs/superpowers/plans/2026-12-21-suite-des-developpements-prompt.md et reprends les suites du lot 6.
 
-Le lot 6 est fait (6a à 6g, #117 à #151) et ses suites sont fusionnées de la #153 à la #159, puis « rester sur
-Relations ». Il reste les suites listées à la fin du plan du lot 6,
-docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md, section « Suites du lot 6 », sous « Suites
-encore à faire ». Une petite PR par suite, dans l'ordre de la liste, en commençant par « déplacer hors session depuis
-un panneau qui s'applique seul ne relance pas de passe ». Le total PostgreSQL est tranché (« ≈ », sans requête de
-plus). Si un autre choix produit n'est pas tranché par le plan, pose-moi la question avant de coder.
+Le lot 6 est fait (6a à 6g, #117 à #151) et ses suites sont fusionnées de la #153 à la #160, puis la #162 (un
+widget déplacé relance les passes) et la #163 (« ≈ » devant ce que PostgreSQL estime). Il reste les suites listées
+à la fin du plan du lot 6, docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md, section « Suites
+du lot 6 », sous « Suites encore à faire ». Une petite PR par suite, dans l'ordre de la liste, en commençant par
+l'outil set_widget de l'agent. Si un choix produit n'est pas tranché par le plan, pose-moi la question avant de
+coder.
 
 Ensuite, applique les règles de travail du prompt :
 - ton propre worktree, depuis private/main, sur le dépôt privé uniquement ;
@@ -51,14 +51,14 @@ vérifies dans un vrai QGIS, tu le fusionnes, tu rends compte.
 3. Les notes de mémoire du projet (chargées à chaque session) : audit des panneaux du 21/12, journaux du 21/12,
    banc QGIS de la machine, dépôt privé, fusion au fur et à mesure, validation de l'archive.
 
-## État au 23/12/2026 (`main` du dépôt privé, après la #157)
+## État au 23/12/2026 (`main` du dépôt privé, après la #163)
 
 Fait et fusionné :
 
 - Rapport d'audit (#78) et son lot 1, huit défauts graves (#81, #82, #85, #86).
 - Proposition (#79) et ses décisions (#89). **Ses lots 1, 2, 4 et 3 sont codés (#99 ; #104, #106, #109, #110 ;
   #115, #116, #118, #120 ; #124), le lot 5 aussi (#132, #133), le lot 6 aussi (6a #117 à 6g #151), ses premières
-  suites fusionnées (#153 à #157).**
+  suites fusionnées (#153 à #163).**
 - Journaux : `propose_panels` (#80), traces des refus PostgreSQL (#83), couche PostgreSQL mal enregistrée et faux
   « OGR (fallback) » (#91, #92), couleur de sélection (#88), tâche des couches hors du fil principal (#94).
 - Clic sur une barre puis Filtrer sans effet quand deux relations joignent les deux mêmes couches (#95, test de
@@ -82,8 +82,9 @@ Fait et fusionné :
 - Lot 6 de la proposition, le tableau de bord en grille : 6a à 6e fusionnés, puis Relations palier A en deux PR
   (#117, #125, #128, #131, #135, #138, #140, #143), puis le 6f (#146), puis le 6g, Relations palier B, au glisser,
   en deux PR : la carte mise à jour sur signal, par différence (#150), puis le glisser lui-même (#151). Suites en
-  petites PR : #153 à #159, puis « rester sur Relations » (voir la section du lot 6) ; les suivantes sont listées
-  dans le plan du lot 6.
+  petites PR : #153 à #160, puis la #162 (un widget déplacé relance les passes des panneaux qui s'appliquent seuls)
+  et la #163 (« ≈ » devant le nombre qu'une table PostgreSQL en estimatedmetadata ne fait qu'estimer) (voir la
+  section du lot 6) ; les suivantes sont listées dans le plan du lot 6.
 - Lot 4 du rapport (création simplifiée), mené dans une autre session : conception (#136, #137), PR 0, la recherche
   dans une couche trop grosse pour être lue (#139), PR 1, le « + » qui ouvre un menu de ce qu'on peut faire de la
   couche active (#141), PR 2 (#144), PR 3, la page des duos « Add panels » (#149), PR 4, « Autour » (#152). La
@@ -98,8 +99,11 @@ et à mesure ; le lot 4 du rapport avance dans une autre session, sa suite dans
 `2026-12-22-creation-simplifiee-reprise-prompt.md`. Le 22/12 au soir et dans la nuit, en autonomie : le 6g (#150,
 #151), après trois réponses de Simon (champs « autres » en repli, un lâcher dans le vide fait un panneau, réordonner
 dans son panneau), puis les suites #153 à #157. Ensuite : les suites restantes du lot 6, puis les restes ci-dessous.
-Des choix des lots 2, 4, 3, 5 et 6 attendent la confirmation de Simon : ils sont listés dans leurs sections
-(« À confirmer »).
+Simon a tranché le 23/12/2026 les choix « À confirmer » des lots 2 à 6 (relevé de la session « Qualité et sécurité
+du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, sauf « S'ouvre avec ▸ » qui devient
+« Duo avec ▸ » (au lot du glossaire), la forme « Tableau de bord » à ajouter à la page « + », « Renommer… » au clic
+droit d'un onglet hors session et l'info-bulle du lâcher dans le vide à corriger, pris par cette session-là. Ceux
+qui sont venus après ce relevé (#162 et suivantes) attendent encore (« À confirmer »).
 
 ## Les lots, dans l'ordre décidé par Simon : 1, 2, 4, 3, 6, 5
 
@@ -156,7 +160,7 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
   aucune marge en vue, comme avant le lot. Pendant la session d'édition du panneau du bas qui tient la marge, pas de
   marge (voulu : elle ne saute pas en haut le temps de la session). Au premier affichage du dock, la marge passe
   peut-être un instant par le haut selon l'ordre d'apparition des moitiés (non vérifié dans le vrai dock).
-- **À confirmer par Simon** (vu pendant le lot 4). La règle vaut aussi pour un raster et un nuage : dans un duo
+- **Gardé par Simon le 23/12/2026** (vu pendant le lot 4). La règle vaut aussi pour un raster et un nuage : dans un duo
   « Valeurs de la zone » sur « Plage », ou « Coupe » sur la liste des classes, la marge (pipette, objet, zone,
   coupe) se tient maintenant en bas, à côté de la plage ou de la liste, et non plus en haut. `check_panel_raster.py`
   et `check_panel_cut.py` lisaient encore la marge du haut (7 et 6 échecs depuis la #109) : remis à jour dans la
@@ -178,7 +182,7 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     (`values`) sur sa couche dans son panneau, il n'a plus de sélecteur, dit « Lit le choix de « … ». » et part
     de ce que la liste garde. Rien n'est écrit : `core/modules/shared_choice.py` donne la ligne telle qu'elle est
     lue (`read`, `as_read`), et tout lecteur du choix d'un filtre spatial doit passer par là.
-- **À confirmer par Simon** (choisi en autonomie).
+- **Gardés par Simon le 23/12/2026** (choisis en autonomie).
   - 14 → 11 et non 8 : « Choisir » (`pick` + `values`) est le lot 5 ; « Objet cliqué » et « Objets similaires »
     restent séparés.
   - « Liste · Fiche » ne se montre qu'à la seule vue d'un choix parmi les panneaux qui travaillent ensemble (à côté de
@@ -226,7 +230,8 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
   `ModulesController.out_of_dock`), aucune entrée de ces trois menus ne change la pile d'un panneau : grisée, elle
   dit « Remettre dans le dock ». Rien ne change de pile pendant un filtrage ou une question. Seize chaînes
   nouvelles, dans les 34 catalogues ; aucun format changé.
-- **À confirmer par Simon** (choisi en autonomie).
+- **Tranchés par Simon le 23/12/2026** (choisis en autonomie) : gardés, sauf la forme « Tableau de bord », à
+  ajouter (prise par la session « Qualité et sécurité du codebase »).
   - « Placement ▸ » et non « Disposition ▸ » : en français, « Disposition » traduit déjà « Layout ▸ » (Groupes ·
     Rangées) dans la barre d'une session.
   - Le rôle et le placement sont séparés : « Explorer » coché ne déplace rien. C'est un écart avec la lettre de la
@@ -265,7 +270,8 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
 
 - **Le plan fait foi** : `docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md`, validé par Simon le
   21/12. Chaque PR y a sa section « Précisions faites en codant … » : ce qui a été choisi, corrigé après revue, laissé
-  en suivi, et marqué **À confirmer par Simon**. La lire avant de toucher à la fenêtre des panneaux.
+  en suivi, et marqué **À confirmer par Simon** (tranchés le 23/12/2026 jusqu'à la #156, voir le plan). La lire
+  avant de toucher à la fenêtre des panneaux.
 - **Fait et fusionné.**
   - 6a, les règles de la grille, en fonctions pures (`core/modules/window_grid.py`) (#117).
   - 6b, la page en grille de 12 colonnes à la place des zones (`ui/layout/panels_board.py`, `Board`) (#125).
@@ -295,13 +301,18 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     bords. Le palier C (fils cliquables, recâblage, clés des liens) est hors lot.
   - Suites, une petite PR chacune : menus de la carte et ère du projet, refus dits sous la carte, « + » d'un en-tête
     plein (#153) ; une saisie incomplète gardée dans le tiroir (#154) ; relecture de la #153 (#155) ; le tiroir aussi
-    large que ses réglages, jusqu'à 520 px (#156) ; plus de poignées sur la page cachée sous Relations (#157).
-- **Suites encore à faire** : la liste, avec l'analyse de la première, est à la fin du plan du lot 6 (section
-  « Suites du lot 6 », sous « Suites encore à faire ») : un panneau « Lire » devenu « Explorer » après un « + »
-  sans le dire (la suivante) ; la session d'un duo dock / fenêtre qui ramène au tableau de bord ; un déplacement
-  hors session qui ne relance pas de passe ; `reltuples` ; `set_widget` de l'agent ; quatre points du 6f ; le
-  contrôle rouge de `check_panels_window` (rouge sur `main` d'avant le 6g aussi).
-- **À confirmer par Simon** (le détail et le pourquoi sont dans le plan) :
+    large que ses réglages, jusqu'à 520 px (#156) ; plus de poignées sur la page cachée sous Relations (#157) ; un
+    panneau « Lire » qui explore après un « + » le dit (#159) ; une session ouverte depuis la carte la laisse en vue
+    (#160) ; un widget déplacé relance les passes des panneaux qui s'appliquent seuls, dans l'ordre (#162) ; « ≈ »
+    devant le nombre qu'une table PostgreSQL en estimatedmetadata ne fait qu'estimer (#163).
+- **Suites encore à faire** : la liste est à la fin du plan du lot 6 (section « Suites du lot 6 », sous « Suites
+  encore à faire ») : `set_widget` de l'agent (la suivante) ; quatre points du 6f ; le contrôle rouge de
+  `check_panels_window` (rouge sur `main` d'avant le 6g aussi) ; ce que les relectures de la #162 ont laissé
+  (scission et retrait d'un widget par l'agent sans passe, ordre des passes et filtre spatial) ; ce que celles de la
+  #163 ont laissé (le « ≈ » ailleurs que sur Relations et le bandeau).
+- **Gardés par Simon le 23/12/2026** (le détail et le pourquoi sont dans le plan), sauf « S'ouvre avec », qui devient
+  « Duo avec ▸ » au lot du glossaire, et l'info-bulle du lâcher dans le vide, à corriger (les deux pris par la session
+  « Qualité et sécurité du codebase ») :
   - « Modifier » est dans le ⋯ de la fenêtre et non un bouton ; la première modification fige toute la page ; la carte
     cachée revient en haut à droite ; les changements de la page ne marquent pas le projet modifié ;
   - pendant la session de la page : Filtrer directement coupé, actions du dock gelées, un projet en lecture seule
@@ -323,8 +334,10 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     clé n'est écartée des « autres champs » que si c'est un nombre ;
   - suites : le tiroir reste sur une saisie incomplète (#154) ; un widget déplacé ne reste en vue que s'il l'était
     (#155) ; le tiroir s'élargit plutôt que les formulaires changent (#156).
+- **À confirmer par Simon** : les passes relâchées ensemble à la fin d'une session font un seul pas d'Annuler,
+  scission comprise, et une passe due applique le panneau entier (#162).
 - **Vérifier un changement du lot 6.**
-  - Banc : `check_panels_window.py` sous QGIS LTR, environ 12 minutes, 316 contrôles après la #151 (un rouge, déjà
+  - Banc : `check_panels_window.py` sous QGIS LTR, environ 12 minutes, 323 contrôles après la #162 (un rouge, déjà
     rouge avant le 6g) ; `check_relations_guess.py` pour Relations (40 contrôles après la #151) ; seul sur la machine (sous la charge d'autres tests, il dépasse son délai de 12
     minutes) (commande dans le
     skill `qgis-headless-bench`). Sous `qgis/qgis:4.4.0-trixie`, ajouter `-e QTWEBENGINE_DISABLE_SANDBOX=1 -e
@@ -344,7 +357,7 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
 - Vérifié : bancs `check_pick_several` (27/27 sur LTR et QGIS 4), `check_panel_raster`, `check_panel_inline_edit` ;
   revue adversariale (14 points, ceux de filtre, de comptes et de confidentialité corrigés). Non lancés faute d'un
   `.copc.laz` sur la machine : `check_panel_cloud`, `check_panel_cut` (seul le nombre d'entrées y change).
-- **À confirmer** par Simon : « Tout » décoche tout (rien de coché garde tout) ; les segments restent visibles sur
+- **Gardés** par Simon le 23/12/2026 : « Tout » décoche tout (rien de coché garde tout) ; les segments restent visibles sur
   une liste en « Plusieurs » ou « Expression » dans une carte de listes nommées ; un NULL coché élargit un passage
   valeurs → liste à « Plusieurs » ; « Liste · Valeurs » sous « Choisir » ; « Affiché par » ne prend qu'un champ, et
   il est grisé sur une liste de valeurs (changé dans le formulaire).

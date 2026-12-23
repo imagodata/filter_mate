@@ -81,7 +81,13 @@ class ModulesController(QObject):
         # The panels whose pass is asked, in the order they asked it; with the steps of the passes one gesture asks
         # of several panels ({panel: operation id}, ``DuoActions.asked``), None for a pass alone
         self._auto = {}
-        self._deferred = {}  # the passes a split asked in an editing session, by panel: the panels the split made
+        # The passes a split, a merge or a move asked in an editing session, by panel: the panels one of which must
+        # still be there for it to be asked (those the split made; the panel itself)
+        self._deferred = {}
+        # The panels whose pass a move or a split asked out of a session (``ask_moved``): a session opened before it
+        # starts makes it wait for its end, where the pass of a choice is dropped (``_auto_apply``)
+        self._owed = set()
+        self._owed_run = None  # the panel whose pass under way was owed: asked again, it stays owed (``_pass_done``)
         self._held = {}  # panel id -> {row id: row} changed while an operation ran: saved when it is over
         self._held_picks = {}  # panel id -> the charts clicked while an operation ran: they keep the choice they show
         self._slow = {}  # panel id -> (target names, settings) of a choice not applied by itself: Filter applies it
@@ -597,22 +603,36 @@ class ModulesController(QObject):
         self._resume_auto()
 
     def _resume_auto(self):
-        """The passes a split asked during an editing session start when their panel is no longer edited.
+        """The passes a split, a merge of twins or a move asked during an editing session start when their panel is no
+        longer edited, in the order they were asked: one waits behind a panel asked before it and still edited (a
+        move asks for the panel it left before the one it went to, ``ask_moved``). Those that start together are one
+        step of Undo.
 
         Only those: a value changed during a session is saved and never applied by itself, at its end either
-        (``_auto_apply``). A split taken back (Undo, Discard) asks nothing: its panels are gone.
+        (``_auto_apply``). A split taken back (Undo, Discard) asks nothing: its panels are gone; nor a panel that holds
+        what it applied again (a move or a merge taken back).
         """
         if self._closed or self._loading or not self._deferred:
             return
         present = {module["id"]: module for module in self.modules()}
+        released, behind = [], False
         for module_id, made in list(self._deferred.items()):
             module = present.get(module_id)
-            if module is not None and any(self._panel_editing(host) for host in {model.section_key(module_id)} | {
-                    self._widget_host(module_id, row["id"]) for row in module["rows"]}):
-                continue  # still edited: at the end of its session
+            if module is not None and (behind or any(self._panel_editing(host) for host in {
+                    model.section_key(module_id)} | {self._widget_host(module_id, row["id"]) for row in module["rows"]})):
+                behind = True
+                continue  # still edited, or after one that is: at the end of its session
             del self._deferred[module_id]
-            if module is not None and any(item in present for item in made):
-                self._auto.setdefault(module_id, None)
+            if (module is not None and any(item in present for item in made)
+                    and module.get("applied_settings") != settings(module)):
+                released.append(module_id)
+        lot = next((self._auto[name] for name in released if self._auto.get(name) is not None),
+                   {} if len(released) > 1 else None)
+        for name in released:
+            self._tries.pop(name, None)
+            self._auto.pop(name, None)  # in the order asked
+            self._auto[name] = lot
+            self._owed.add(name)
         if self._auto:
             self._auto_timer.start(0)
 
@@ -647,6 +667,7 @@ class ModulesController(QObject):
         self._stages.pop(module_id, None)
         self._auto.pop(module_id, None)
         self._deferred.pop(module_id, None)
+        self._owed.discard(module_id)
         self._held.pop(module_id, None)
         self._held_picks.pop(module_id, None)
         self._slow.pop(module_id, None)
@@ -670,6 +691,8 @@ class ModulesController(QObject):
         self._auto.clear()
         self._following.clear()
         self._deferred.clear()
+        self._owed.clear()
+        self._owed_run = None
         self._held.clear()
         self._held_picks.clear()
         self._slow.clear()
@@ -1498,15 +1521,25 @@ class ModulesController(QObject):
                 or operations.busy_reason()):
             self._auto_timer.start(AUTO_RETRY_MS)
             return
+        behind = False  # a pass a move or a split owes waits for a session: those it owes after it wait behind it
         for module_id in list(self._auto):
             if self._feedback is not None:
                 return  # a pass started: the next ones when it is over
+            if module_id not in self._auto:
+                continue  # dropped meanwhile: the follower of a pass refused at once (``_release``)
             lot = self._auto.pop(module_id)
+            owed = module_id in self._owed
+            self._owed.discard(module_id)
             module = next((item for item in self.modules() if item["id"] == module_id), None)
             if self._tabs.get(module_id) is None or module is None or not module.get("auto"):
                 continue
+            if module_id in self._deferred:
+                continue  # it waits for the end of a session behind a panel asked before it: its pass is then
             hosts = {model.section_key(module_id)} | {self._widget_host(module_id, row["id"]) for row in module["rows"]}
-            if any(self._panel_editing(host) for host in hosts):
+            if (owed and behind) or any(self._panel_editing(host) for host in hosts):
+                if owed:  # a session opened before the pass a move or a split asked: at its end (``_resume_auto``)
+                    self._deferred[module_id] = (*self._deferred.pop(module_id, ()), module_id)
+                    behind = True
                 continue
             following = module_id in self._following
             self._following.discard(module_id)
@@ -1523,6 +1556,7 @@ class ModulesController(QObject):
                     self._auto.pop(name, None)
                     self._auto[name] = lot
                     self._following.add(name)
+            self._owed_run = module_id if owed else None  # asked again when not ready, it stays owed
             self.run(module_id, "filter", auto=True, lot=lot)
 
     def _followers(self, module_id):
@@ -1553,9 +1587,55 @@ class ModulesController(QObject):
             return
         try:
             self._flush_tabs()
-            self.save(model.moved_row(self.modules(), row_id, target.module_id(), index))
+            before = self.modules()
+            self.save(model.moved_row(before, row_id, target.module_id(), index))
         except (model.ModuleError, WidgetError) as exc:
             target.set_status(str(exc), error=True)
+            return
+        self.ask_moved(before, source.module_id(), target.module_id())
+
+    def ask_moved(self, before, *names):
+        """A widget given from the panel ``names[0]`` to ``names[1]`` (« Move to ▸ », a drop on the map of the
+        relations, the other half of a duo); ``before``: the panels just before the move. Those of them that apply by
+        themselves and whose conditions the move changed take back what went away, then write it again where it went,
+        the one it left first, in one step of Undo, as after a split (``split``). Asked nothing, the condition of the
+        widget stayed on the layers of the panel it left, and no choice there took it back (follow-up of lot 6,
+        23/12/2026).
+
+        In a layout session that edits either of them no pass starts (``_auto_apply``): both wait for its end, in this
+        order (``_resume_auto``); one taken back by Undo or Discard asks nothing. Only what the move changed asks: a
+        value changed in the session stays unapplied, as it would without the move (review of lot 6)."""
+        if self._closed or self._loading:
+            return
+        was = {module["id"]: module for module in before}
+        present = {module["id"]: module for module in self.modules()}
+        asked = []
+        for name in names:
+            module = present.get(name)
+            if (module is None or not module.get("auto") or self._tabs.get(name) is None
+                    or "applied_settings" not in module):
+                continue  # a panel that waits for Filter
+            now = settings(module)
+            if (name in was and settings(was[name]) == now) or module["applied_settings"] == now:
+                continue  # a widget that chose nothing, or a panel that holds what it applied: nothing to write
+            asked.append(name)
+        if not asked:
+            return
+        hosts = {model.section_key(name) for name in asked} | {
+            self._widget_host(name, row["id"]) for name in asked for row in present[name]["rows"]}
+        if any(self._panel_editing(host) for host in hosts):
+            for name in asked:  # with what a split or a merge of the session asked first, at the end, in this order
+                self._deferred[name] = (*self._deferred.pop(name, ()), name)
+            return
+        # With the steps of a gesture still waiting, when there is one, as a choice that asks several passes
+        lot = next((self._auto[name] for name in asked if self._auto.get(name) is not None),
+                   {} if len(asked) > 1 else None)
+        for name in asked:
+            self._tries.pop(name, None)
+            self._auto.pop(name, None)  # asked again, in this order: a pass waiting for the other one goes after it
+            self._auto[name] = lot
+            self._owed.add(name)
+        self._auto_timer.start(APPLY_DELAY_MS)
 
     def split_proposal(self, module_id, modules=None):
         """The split proposed for a panel of many widgets (``core/modules/split.py``), in the order it shows them;
@@ -1633,10 +1713,11 @@ class ModulesController(QObject):
         for module in saved:
             if (module["id"] == module_id or module["id"] in created) and module.get("auto") \
                     and module.get("applied_settings") != settings(module):
-                if waits:
-                    self._deferred[module["id"]] = tuple(created)
+                if waits:  # with what a move of the session asked first, in its place (``ask_moved``)
+                    self._deferred[module["id"]] = (*self._deferred.get(module["id"], ()), *created)
                 else:
                     self._auto[module["id"]] = None
+                    self._owed.add(module["id"])
         if self._auto:
             self._auto_timer.start(APPLY_DELAY_MS)
         return created
@@ -2025,6 +2106,7 @@ class ModulesController(QObject):
             else:
                 self._slow.pop(name, None)  # Filter is clicked again as before: no word of its own
                 self._auto.pop(name, None)  # a pass that waited its turn: its choice waits for Filter now
+                self._owed.discard(name)
         if on and not quiet:
             held = {module["id"]: module for module in self.modules()}
             waiting = [name for name in names if self._tabs.get(name) is not None and self._duos._waits(held[name])]
@@ -2326,6 +2408,7 @@ class ModulesController(QObject):
                 control.flush()
         # What the controls held is in this operation: no pass of its own after it (an Undo is not undone by one).
         self._auto.pop(module_id, None)
+        self._owed.discard(module_id)
         if command == "filter" and not tab.is_valid():
             return None
         module = next(item for item in self.modules() if item["id"] == module_id)
@@ -2499,10 +2582,12 @@ class ModulesController(QObject):
                 pass
         if canceled:
             self._auto.clear()
+            self._owed.clear()
             self._following.clear()
         elif failed:
             for name in self._following:  # the pass it followed did nothing: neither does its own
                 self._auto.pop(name, None)
+                self._owed.discard(name)
             self._following.clear()
         for module_id in list(self._held_picks):  # charts clicked meanwhile that its own result did not take
             del self._held_picks[module_id]
@@ -2716,6 +2801,9 @@ class ModulesController(QObject):
         from ...adapters.modules.panel_pass import CANCELED, CHANGED, NOT_READY
         if self._pass is not run:
             return
+        owed = self._owed_run == module_id
+        if owed:
+            self._owed_run = None
         handed = False
         reason = (getattr(report, "reason", None) or (report.error,))[0] if report.error else ""
         again = auto and reason in (NOT_READY, runner.BUSY)
@@ -2740,7 +2828,11 @@ class ModulesController(QObject):
             tries = self._tries.pop(module_id, 0) + 1
             if again and tries < AUTO_TRIES and module_id not in self._auto:
                 self._tries[module_id] = tries
-                self._auto[module_id] = lot
+                # First again: it ran before those asked after it (the panel a move left before the one it went
+                # to); what a move or a split owes stays owed (review of lot 6)
+                self._auto = {module_id: lot, **self._auto}
+                if owed:
+                    self._owed.add(module_id)
                 self._auto_timer.start(AUTO_RETRY_MS)
         if handed:
             self._hand_stages(module_id, self._stages.get(module_id))

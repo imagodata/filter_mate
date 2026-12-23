@@ -240,7 +240,7 @@ branches se croisent : fusionner `private/main` avant chaque PR.
 - « Modifier la page » est la première entrée du « ⋯ » du bandeau, pas un bouton : un bouton de plus coupait les
   notes du bandeau (`test_a_note_without_room_is_cut…`). Pendant l'édition, le bandeau montre à la place des
   actions des panneaux et de son « ⋯ » les deux flèches d'Annuler et de Rétablir de la page, « Réinitialiser » et
-  « Terminé ». Échap, « Terminé », « Relations » et « Colonnes » finissent l'édition. **À confirmer par Simon.**
+  « Terminé ». Échap, « Terminé », « Relations » et « Colonnes » finissent l'édition. **Gardé par Simon le 23/12/2026.**
 - Le code est dans `ui/layout/panels_board.py` (pas de `panels_page.py`) : une poignée (`_Grip`) couvre chaque
   tuile, chaque en-tête et la carte ; ses bords (`_Edge`) à droite, en bas et au coin. Un en-tête et une tuile
   repliée n'ont que le bord droit. Glisser suit `grid.moved` avec un cadre où la tuile se pose, les autres faisant
@@ -256,7 +256,7 @@ branches se croisent : fusionner `private/main` avant chaque PR.
 - Le premier changement écrit toute la page affichée : les tuiles que l'utilisateur n'a pas touchées ne suivent plus
   leur contenu (une liste qui s'allonge défile). Les tuiles gardées et non montrées (un panneau rendu au dock, un
   widget dont le formulaire est ouvert) restent à leur place si elle est libre, sinon sous la page ; la carte
-  masquée sort de la page et revient en haut à droite. **À confirmer par Simon.**
+  masquée sort de la page et revient en haut à droite. **Gardé par Simon le 23/12/2026.**
 - Un widget passé dans un autre panneau garde sa tuile et ce que les zones gardaient de lui
   (`model.renamed_rows`, `SectionPanels.follow_rows`, `panels_window.followed`) ; ce qu'un widget supprimé avait
   laissé sous le nouvel identifiant est oublié avant. La page écrite avec le projet est élaguée aux widgets, aux
@@ -302,7 +302,7 @@ branches se croisent : fusionner `private/main` avant chaque PR.
 - Le tiroir (`panels_board.Drawer`, 360 px fixes, sans poignée) est **à côté** de la page, à droite de la fenêtre,
   pas superposé : la page garde le nombre de colonnes qu'elle aurait sans lui (`Board.place` compte sa largeur comme la
   sienne, `PanelsWindow.drawer_room`), ses tuiles plus étroites, aux mêmes cellules ; ses poignées restent. Une tuile
-  dont le texte passe à la ligne peut prendre une rangée de plus. **À confirmer par Simon.**
+  dont le texte passe à la ligne peut prendre une rangée de plus. **Gardé par Simon le 23/12/2026.**
 - L'ouvrent : « Modifier le widget » du ⋯ d'une tuile (`action_layout_row_edit`, en tête du menu), un clic sur sa
   poignée (relâché sans glisser), Entrée sur sa poignée ; le « + » de chaque en-tête pour un nouveau widget. Le ⋯ d'une
   tuile, le « + » et le ⋯ d'un en-tête restent au-dessus des poignées (`over_grip`) : cliquables pendant l'édition.
@@ -327,19 +327,19 @@ branches se croisent : fusionner `private/main` avant chaque PR.
   de bord.
 - **Changer d'onglet termine la session, dans les deux sens**, comme « Terminé » : ce qui est tapé et valide est gardé ;
   revenu sur le tableau de bord, la page n'est pas en édition. Écarté : garder la session et remettre la page en
-  édition au retour — plus doux, mais il faut décider du cas des colonnes, où la page ne s'édite pas. **À confirmer
-  par Simon.**
+  édition au retour — plus doux, mais il faut décider du cas des colonnes, où la page ne s'édite pas. **Gardé par Simon
+  le 23/12/2026.**
 - « Déplacer vers ▸ » de Relations change le panneau du widget (`ModulesController.move_row` : un nouvel identifiant, sa
   tuile le suit). Celui du menu d'une tuile (`page_row_actions`) ne change que l'endroit où il est montré, ce que
   Relations ne dessine pas : elle range chaque widget sous le panneau qui l'a. D'un panneau de la fenêtre, vers les
   autres panneaux de la fenêtre seulement, une étape de la session de la page (Annuler et Abandonner remettent les deux
   panneaux). D'un panneau du dock, vers tous les autres panneaux, hors session : une session qui édite l'un des deux se
   termine d'abord comme par « Terminé », sinon son Annuler remettrait le widget dans un panneau sans l'ôter de l'autre.
-  Un panneau qui ne peut pas le prendre (plein, ou qui filtre déjà ce champ) est grisé. **À confirmer par Simon.**
+  Un panneau qui ne peut pas le prendre (plein, ou qui filtre déjà ce champ) est grisé. **Gardé par Simon le 23/12/2026.**
 - « Modifier » et « Retirer » d'un widget d'un panneau du dock passent par la session de ce panneau dans le dock, comme
   son crayon (`ModulesController.edit_widget`, `widget_command("remove")`) : le formulaire dans sa rangée, le retrait
   annulable là ; la carte le dit sous elle (« Its panel is edited in the dock: Done, Undo and Discard are there. »).
-  Cette session reste ouverte dans le dock jusqu'à son « Terminé ». **À confirmer par Simon.**
+  Cette session reste ouverte dans le dock jusqu'à son « Terminé ». **Gardé par Simon le 23/12/2026.**
 - La carte se relit aussitôt après Déplacer, Retirer, et Annuler, Rétablir ou Abandonner du bandeau ; après un
   enregistrement du tiroir, au tour suivant de son minuteur (1,5 s).
 - Après la revue : « Déplacer vers ▸ » garde d'abord ce qui est tapé et valide ; une saisie incomplète, ou que le projet
@@ -363,13 +363,13 @@ branches se croisent : fusionner `private/main` avant chaque PR.
 - Le « ⋯ » d'un panneau (`RelationsMap.band_more`) est toujours visible, à droite de son nom dans sa bande : le nom a
   la place, et l'en-tête d'un panneau sur la page montre aussi le sien. Le clic droit sur le nom et la touche menu
   ouvrent le même menu ; le nom prend le clavier par Tab (en couleur d'accent) et le garde quand la carte se redessine
-  (un renommage). **À confirmer par Simon.**
+  (un renommage). **Gardé par Simon le 23/12/2026.**
 - Le menu (`RelationsPage.panel_menu`) reprend les libellés et les chemins existants : « Renommer… », « S’ouvre avec
   ▸ », « Scinder en panneaux… » (seulement si `split_proposal` en propose une), « Ajouter un widget ». « Duo avec ▸ » du
   plan est le sous-menu « Opens with » de la barre de session (`ModulesController.fill_mates`), tel quel : « Aucun autre
   panneau », les panneaux de l'autre pile, ceux de sa propre pile seulement quand les deux sont dans le dock (aucun
   panneau ne change de pile hors du dock), « Nouveau panneau en bas… » ; tout grisé quand le projet ne s'écrit pas ou
-  qu'une passe tourne. **À confirmer par Simon** (garder « S’ouvre avec » ou dire « Duo avec »). Rôle, Placement, Icône,
+  qu'une passe tourne. **Tranché par Simon le 23/12/2026** : « Duo avec ▸ » (Duo with ▸), au lot du glossaire. Rôle, Placement, Icône,
   Dupliquer et Supprimer restent à la puce et à l'en-tête : Relations édite le câblage, pas la présentation.
 - Renommer : la petite saisie du menu de la puce (`menu_command("rename")`), sous le pointeur, hors session, comme
   depuis la puce. Choisie parce que c'est l'édition de nom qui existe, non modale, avec ses règles (nom vide refusé,
@@ -388,7 +388,7 @@ branches se croisent : fusionner `private/main` avant chaque PR.
 - La carte dessine, sous chaque couche, les champs que lit un widget et les clés de ses liens (pas tous ses champs).
   Chacun de ces champs qui est un champ d'une couche vecteur du projet, sous son nom exact (pas une expression qu'un
   widget lit, pas la bande d'un raster), a un « + » à droite de sa ligne, toujours visible, atteint au clavier ; frappé
-  au clavier, le clavier passe au widget créé. **À confirmer par Simon.** Pas de « + » sur la clé d'un lien (une liste
+  au clavier, le clavier passe au widget créé. **Gardé par Simon le 23/12/2026.** Pas de « + » sur la clé d'un lien (une liste
   de ses identifiants, lue sur toute la table, ne dit rien), ni sur une couche d'un service web (WFS, ArcGIS… :
   `capability_for_layer(...).is_remote_service`), dont le widget lirait ses valeurs sur le serveur et que `create_row`
   refuse ; `project_profile.field_refusal` ne servait pas ici (il juge un champ d'une seule couche pour l'agent).
@@ -397,7 +397,7 @@ branches se croisent : fusionner `private/main` avant chaque PR.
 - Le type vient de la règle du formulaire, sortie de `ModuleEditor._propose_kind` dans `rows.proposed_kind` : une
   plage pour un nombre, une période pour des jours, une liste de valeurs sinon (la règle propre d'un nuage ou d'un
   raster). Le widget est créé aussitôt, sans formulaire (`ModulesController.save_widget`), une étape de session
-  qu'Annuler reprend, puis mis en valeur sur la carte. **À confirmer par Simon** (ouvrir plutôt son formulaire,
+  qu'Annuler reprend, puis mis en valeur sur la carte. **Gardé par Simon le 23/12/2026** (plutôt qu'ouvrir son formulaire,
   prérempli). Comme l'enregistrement du formulaire, la création lit le minimum et le maximum d'un nombre, ou au plus 51
   valeurs distinctes, sur le fil principal ; un refus du projet est dit sous la carte.
 - Le panneau : celui du widget en valeur, s'il le prend ; sinon un petit menu de tous les panneaux
@@ -423,12 +423,12 @@ branches se croisent : fusionner `private/main` avant chaque PR.
   autres appelants (comptes des cibles, agent, API) gardent un nombre exact arrivé tard. Une lecture qui n'a rien
   donné : la carte ne montre pas de chiffre pour une telle couche, le bandeau montre `featureCount()` comme avant, sans
   relire à chaque tour. Un GeoPackage
-  garde le cache de son fichier (`feature_count`), sans le cache de 30 s. **À confirmer par Simon** (la durée de 30 s).
+  garde le cache de son fichier (`feature_count`), sans le cache de 30 s. **Gardé par Simon le 23/12/2026** (la durée de 30 s).
 - Restes : le palier B (6g) ; le refus d'un renommage ou d'un duo se dit dans le panneau, pas sous la carte ; le
   « + » d'un champ d'un panneau du dock en duo avec un panneau de la fenêtre suit le suivi de A1 (la session du duo
   ramène au tableau de bord). Laissés en suivi à la revue du 22/12 : un menu resté ouvert pendant un changement de
   projet ; le rôle LIRE → EXPLORER d'un panneau après un « + » ; le total (`reltuples`) d'une table PostgreSQL non
-  filtrée ; la couche virtuelle. Les « + » d'une carte sont ceux de son dernier dessin : une couche qui perd un champ
+  filtrée (marqué « ≈ », #163) ; la couche virtuelle. Les « + » d'une carte sont ceux de son dernier dessin : une couche qui perd un champ
   garde son « + » tant que la carte n'a pas changé (le menu ne s'ouvre pas, la création est refusée).
 
 ### 6f — Les outils de carte dans l'en-tête
@@ -451,7 +451,7 @@ branches se croisent : fusionner `private/main` avant chaque PR.
   ne se voit pas sur la page ; un en-tête a la place tant que la page est en vue (`ModuleTab.margin_room` rend
   `in_view()` pour une marge assise) : un duo dont une moitié est au dock et l'autre sur la page garde la marge dans
   la moitié qui explore ; page cachée ou Relations montrées, elle va à la moitié du dock, au prochain
-  `PanelActions.place` (voir les suites). **À confirmer par Simon.**
+  `PanelActions.place` (voir les suites). **Gardé par Simon le 23/12/2026.**
 - Elle se place à droite du nom, avant le crayon. À côté du nom, ses boutons de 22 px ne grandissent pas
   l'en-tête : la ligne du nom est plus haute qu'eux. Quand elle laisserait au nom moins de 120 px (`NAME_ROOM`),
   elle passe sur une ligne à elle sous le nom, à `BELOW_GAP` (2 px) de lui : 22 + 2 = 24 px, une rangée de la page
@@ -460,7 +460,7 @@ branches se croisent : fusionner `private/main` avant chaque PR.
   `Board._measured`), la règle pure (`HEAD_SIZE`, 2 rangées au moins) ne change pas. Le « + »
   de l'édition compte toujours, montré ou non : la rangée ne change pas de ligne en entrant dans « Modifier ».
   À 1 600 px, un en-tête de six colonnes et plus (celui que la page range seule) la garde à côté du nom ; un en-tête
-  réduit à trois colonnes la met dessous. **À confirmer par Simon** (le côté, les 120 px). Laissé : un en-tête plus étroit que la
+  réduit à trois colonnes la met dessous. **Gardé par Simon le 23/12/2026** (le côté, les 120 px). Laissé : un en-tête plus étroit que la
   rangée entière (trois colonnes réduites à deux sur six, un nuage de points et ses dix boutons) la coupe à droite.
 - Pendant l'édition de la page, les boutons sont **grisés, pas cachés** : la session gèle les contrôles des tuiles
   (`LayoutEditor._freeze`), la marge de chaque panneau de la page est gelée avec eux, par le même garde (une opération
@@ -468,7 +468,7 @@ branches se croisent : fusionner `private/main` avant chaque PR.
   au nom et pu changer la hauteur de l'en-tête sous la main de qui le déplace ; active, elle aurait choisi sur la carte
   pour un panneau en session, ce que le dock refuse (`PanelActions._edited`). Elle reste sous la poignée de l'en-tête
   (pas dans `over_grip`). Un outil tenu quand l'édition commence est rangé au tour suivant du statut, son bouton grisé
-  (règle de `_say`, non éprouvée par un test). **À confirmer par Simon.**
+  (règle de `_say`, non éprouvée par un test). **Gardé par Simon le 23/12/2026.**
 - Les zones dessinées pour un panneau de la page se voient sur la carte (`PanelActions.refresh` compte les panneaux
   dont la marge est dans un en-tête de la page en vue) : avant, la page de ces panneaux ne se montrant pas, une zone
   tracée depuis la fenêtre disparaissait de la carte. Sous Relations ou la fenêtre cachée, elles ne se voient pas,
@@ -503,7 +503,7 @@ branches se croisent : fusionner `private/main` avant chaque PR.
   (ping-pong, injoignable aujourd'hui) ; un onglet détruit sans `take` ; un en-tête détruit par Qt sans `_drop_head`
   (la marge resterait son enfant) ; la page qui sort de la vue (Relations, fenêtre cachée) n'appelle pas
   `PanelActions.place`, la marge du duo ne passe à la moitié du dock qu'au changement suivant.
-- **À confirmer par Simon** : un outil tenu (Choisir sur la carte, une zone) quand l'édition commence est rangé ;
+- **Gardé par Simon le 23/12/2026** : un outil tenu (Choisir sur la carte, une zone) quand l'édition commence est rangé ;
   « Terminé » ne le rend pas, il faut le reprendre.
 
 ### 6g — Relations, palier B
@@ -600,12 +600,13 @@ plus).
   avec le message) ; le panneau fait prend l'icône de son widget ; un verdict de `can_drop` vaut 0,5 s ; la place
   montrée suit la carte qui défile sous un pointeur immobile ; un frère lâché après un widget prêté est refusé ; un
   double clic sur une ligne de champ ne glisse plus ; la clé n'est écartée que si c'est un nombre (un code INSEE reste).
-- **À confirmer par Simon** : un widget d'un panneau du dock lâché dans le vide crée son panneau hors session (deux
+- **Gardés par Simon le 23/12/2026** : un widget d'un panneau du dock lâché dans le vide crée son panneau hors session (deux
   enregistrements, pas d'Annuler, comme « + » de la barre) ; un champ lâché dans le vide fait un panneau en haut sans
   partenaire FILTERING ; l'info-bulle d'un widget de la fenêtre parle encore du lâcher dans le vide, qu'elle refuse
   (sans un mot : curseur interdit) ; l'écart entre deux panneaux empilés (12 px) ne fait pas de panneau ; le glisser
   refuse tout pendant un filtre, alors que « Déplacer vers ▸ » du menu reste actif ; les champs calculés (expressions)
-  restent dans le repli.
+  restent dans le repli. L'info-bulle est à corriger (demandé par Simon le 23/12/2026, prise par la session
+  « Qualité et sécurité du codebase »).
 
 ## Suites du lot 6, faites du 22 au 23/12/2026
 
@@ -618,18 +619,18 @@ l'archive validée, fusionnées au fur et à mesure.
   un panneau plein.
 - **#154** : changer de tuile avec une saisie incomplète dans le tiroir ne la perd plus. Le tiroir reste dessus, la
   tuile demandée attend, et un avertissement dit de compléter ou de fermer le tiroir (une chaîne nouvelle, dans les
-  34 catalogues). **À confirmer par Simon** : garder le tiroir plutôt que perdre la saisie (fermer le tiroir reste
+  34 catalogues). **Gardé par Simon le 23/12/2026** : garder le tiroir plutôt que perdre la saisie (fermer le tiroir reste
   le moyen de l'abandonner).
 - **#155** (relecture Opus de la #153, quatre défauts prouvés par sonde) : un refus de « S'ouvre avec ▸ » dit une
   deuxième fois est redit sous la carte (`ModuleTab.errors_said`) ; un nom refusé puis accepté n'en laisse plus le
   refus dans le panneau ; « S'ouvre avec ▸ » d'un menu d'un autre projet ne fait rien (`_ask_mate` et son époque) ;
   un refus de dernier moment de « Déplacer vers ▸ » est dit sous la carte ; `_say("", texte)` garde le texte.
-  **À confirmer par Simon** : le widget déplacé ne reste en vue que s'il l'était ; la carte entière, ou un autre
+  **Gardé par Simon le 23/12/2026** : le widget déplacé ne reste en vue que s'il l'était ; la carte entière, ou un autre
   widget en vue, reste comme elle était. Laissé : l'état du panneau est relevé à la construction du menu (une erreur
   sans rapport, apparue menu ouvert, serait dite sous la carte) ; rien ne refuse deux panneaux du même nom.
 - **#156** : le tiroir prend la largeur de ses réglages, de 360 à 520 px (`Drawer.fit`, `DRAWER_MAX_WIDTH`) ; ceux
-  d'un summary (465 px) et d'un filtre spatial (450 px) étaient coupés. La page garde ses colonnes. **À confirmer par
-  Simon** : élargir le tiroir plutôt que changer les formulaires (une colonne de statistiques, des cases repliées).
+  d'un summary (465 px) et d'un filtre spatial (450 px) étaient coupés. La page garde ses colonnes. **Gardé par Simon le
+  23/12/2026** : élargir le tiroir plutôt que changer les formulaires (une colonne de statistiques, des cases repliées).
 - **#157** : sous Relations, la page cachée ne reçoit plus de poignées.
 - **Non reproduit** : « un type caché ouvre la session de la page sans rien dans le tiroir ». Les types cachés ne
   sont pas dessinés sur la carte (`relations_map`, ligne 111) ; peut-être un type montré seulement au tableau de bord.
@@ -640,7 +641,7 @@ l'archive validée, fusionnées au fur et à mesure.
   dans la fenêtre, sous le nom de son panneau quand le widget n'est pas dessiné. Contrôle ajouté au banc
   `check_panels_window` (le « + » de `type` sur le compte) : rouge sur `main`, vert avec la PR. Laissé : « Déplacer
   vers ▸ » change aussi les rôles des deux panneaux sans le dire.
-- **PR suivante** (« rester sur Relations », décision de Simon du 23/12/2026) : un widget d'un panneau du dock en duo
+- **#160** (« rester sur Relations », décision de Simon du 23/12/2026) : un widget d'un panneau du dock en duo
   avec un panneau de la fenêtre, modifié depuis la carte (Modifier, Retirer, Ajouter un widget, « + », lâcher dans
   son panneau), ouvre la session du duo sans quitter Relations (`PanelsWindow.show_session`,
   `RelationsPage.keeps_map`) ; la carte dit « Its panel is edited with the other one of its duo: Done, Undo and
@@ -649,20 +650,60 @@ l'archive validée, fusionnées au fur et à mesure.
   détruite). Une session d'un panneau de la fenêtre seul (un widget du dock qui lui est prêté) ou ouverte ailleurs
   ramène toujours au tableau de bord. Pas de contrôle de banc pour ce cas (aucun duo dock / fenêtre dans le banc) :
   tests unitaires seulement.
-- Décision de Simon du 23/12/2026 pour une suite à venir : le total d'une table PostgreSQL non filtrée en
-  estimatedmetadata reste l'estimation (`reltuples`), marquée « ≈ », sans requête de plus sur la base.
+- **#162** : avec « Filtrer directement », un widget qui choisit donné à un autre panneau (« Déplacer vers ▸ » de la
+  carte, lâché dans le vide de la carte, donné à l'autre moitié d'un duo en session) laissait sa condition sur les
+  couches du panneau quitté. Comme après une scission, celui-ci la reprend, puis celui d'arrivée l'écrit
+  (`ModulesController.ask_moved`), en un pas d'Annuler, et seulement si le déplacement a changé ce qu'il écrit. En
+  session, les deux attendent sa fin, dans cet ordre, même quand un autre panneau est en session (un widget prêté) ou
+  qu'un choix est fait entre-temps dans le panneau d'arrivée ; annulé ou abandonné, rien n'est réécrit. Les passes
+  dues (`_owed`) attendent une session ouverte avant elles ; une passe refusée « pas prête » repart en tête. Corrigé
+  au passage : une `KeyError` quand une passe est refusée tout de suite (couche en édition) avec un suiveur déjà
+  demandé (sur `main` aussi) ; une scission ou une fusion de jumeaux en session n'efface plus ce qu'un déplacement
+  a demandé. Contrôle ajouté au banc `check_panels_window` (une liste de « stars » déplacée entre deux panneaux du
+  dock) : rouge sur `main`, vert avec la PR. Deux relectures Opus, seize constats prouvés par sonde, corrigés.
+  **À confirmer par Simon** : les passes relâchées ensemble à la fin d'une session (celles d'une scission comprises)
+  font un seul pas d'Annuler ; une passe due applique le panneau entier, valeurs changées dans sa session comprises.
+- **#163** (décision de Simon du 23/12/2026 : le total d'une table PostgreSQL non filtrée en estimatedmetadata reste
+  l'estimation, marquée « ≈ », sans requête de plus sur la base) : la carte de Relations (« 57 of ≈ 300 ») et le
+  bandeau des panneaux (« 57 of ≈ 300 places kept ») mettent « ≈ » et une espace insécable devant tout nombre qui vient
+  de l'estimation de PostgreSQL : `reltuples` sans filtre, et dans le bandeau seulement, la supposition du planificateur
+  pour un filtre qui n'a pas pu être lu à temps (« ≈ 1 of ≈ 300 »). Ce qu'un filtre garde, lu sur le serveur, reste
+  exact. `feature_count.estimated_count` lit la table de la source comme QGIS (une requête n'a pas de schéma et tient
+  entre parenthèses, comptée par `count(*)` : pas de « ≈ ») et `estimatedmetadata` avant elle seulement, jamais dans la
+  requête ni dans le filtre ; `PanelCriteria._shows` (derrière `_showing`) et `_of` disent si leur nombre est cette
+  estimation. Un `reltuples` à 0 (une table jamais analysée, PostgreSQL 13 et avant ; le planificateur ne dit jamais 0)
+  ne donne aucun chiffre plutôt que « ≈ 0 ». Aucune chaîne nouvelle : « ≈ » est un symbole, comme dans `area_words`.
+  Banc `check_pg_estimated_count` sur PostGIS : 9/9 sous QGIS LTR et 3.22 (`reltuples` 195 pour 200 lignes, une
+  requête comptée 200 sans « ≈ » ; 3.22 donne déjà la supposition du planificateur pour une table filtrée). Deux
+  relectures Opus (onze constats, puis trois sur les corrections), corrigés ou laissés ci-dessous.
+- Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
+  sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
+  le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
+  « encart », « tampon », « nuage de points » puis « nuage »), et l'info-bulle d'un widget de la fenêtre qui parle du
+  lâcher dans le vide, à corriger. À faire aussi : « Renommer… » au clic droit d'un onglet hors session, la forme
+  « Tableau de bord » sur la page « + ». Ces quatre-là sont pris par la session « Qualité et sécurité du codebase »,
+  hors des suites ci-dessous.
 
 Suites encore à faire :
 
-- déplacer hors session depuis un panneau qui s'applique seul ne relance pas de passe ;
-- le total d'une table PostgreSQL non filtrée en estimatedmetadata vient de `reltuples` : le marquer « ≈ » (décision
-  de Simon du 23/12/2026), sans requête de plus ;
 - l'outil `set_widget` de l'agent retire puis recrée (`core/agent/tool_catalog.py`) ;
 - 6f : le gel de la session ne suit pas un `set_busy` arrivé pendant elle ; rien n'appelle `PanelActions.place`
   quand la page sort de la vue ; un en-tête plus étroit que la rangée la coupe à droite ; la page du banc n'a aucun
   panneau du haut ;
-- le banc `check_panels_window` échoue à un contrôle sur 316 (« edited, the buttons of any margin in the heads
-  greyed… (4, []) ») sur `main` d'avant le 6g aussi (2b9864987) : à regarder.
+- le banc `check_panels_window` échoue à un contrôle sur 323 (« edited, the buttons of any margin in the heads
+  greyed… (4, []) ») sur `main` d'avant le 6g aussi (2b9864987) : à regarder ;
+- relevés par les relectures de la #162, laissés : l'outil `split_module` de l'agent
+  (`adapters/agent/modules_tools.py`) ne demande aucune passe, ni le retrait d'un widget qui choisit
+  (`widget_command("remove")`, l'outil `remove_widget`) : leur condition reste sur les couches ; l'ordre des deux
+  passes d'un déplacement ignore `apply_plan.pass_order` (un filtre spatial qui reprend ses cibles) ; deux
+  déplacements croisés dans une même session ; un panneau supprimé en session puis rendu par Annuler perd sa passe
+  due (vrai aussi pour une scission).
+- relevés par les relectures de la #163, laissés : d'autres affichages montrent encore une estimation sans « ≈ » (les
+  cibles de FILTERING, `TargetCounts` ; l'agent et l'API publique ; Oracle et MSSQL en métadonnées estimées ; un
+  GeoPackage de plus de 100 000 lignes sans `gpkg_ogr_contents`) ; une couche de requête filtrée lue trop tard ne
+  montre rien sur la carte, alors que son `count(*)` est exact ; `_whole` oublie le total noté d'une table PostgreSQL
+  quand un compte dépasse des statistiques périmées (« of ≈ M » disparaît jusqu'au filtre retiré) ; sous PostgreSQL 14
+  et après, `reltuples` -1 n'est pas gardé par QGIS (une requête `pg_class` à chaque tour).
 
 ## Hors de ce lot
 
