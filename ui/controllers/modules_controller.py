@@ -10,7 +10,7 @@ from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QM
 from ...adapters.modules import store
 from ...core.modules import (choosers, duo_links, duos, icon_choice, model, roles, row_shape, similar_objects,
                              split)
-from ...core.modules.apply_plan import follows, last_spatial, settings
+from ...core.modules.apply_plan import follows, last_spatial, pass_order, settings
 from ...core.modules.clicked_object import CLICKED_OBJECT, SHOWN as OBJECT_SHOWN
 from ...core.modules.similar_objects import CHOICES as ALIKE_CHOICES, SHOWN as ALIKE_SHOWN, SIMILAR_OBJECTS
 from ...core.modules.cloud_cut import CLOUD_CUT
@@ -612,7 +612,7 @@ class ModulesController(QObject):
         """The passes a split, a merge of twins or a move asked during an editing session start when their panel is no
         longer edited, in the order they were asked: one waits behind a panel asked before it and still edited (a
         move asks for the panel it left before the one it went to, ``ask_moved``). Those that start together are one
-        step of Undo.
+        step of Undo, in the order of Filter of the bar (``apply_plan.pass_order``).
 
         Only those: a value changed during a session is saved and never applied by itself, at its end either
         (``_auto_apply``). A split taken back (Undo, Discard) asks nothing: its panels are gone; nor a panel that holds
@@ -632,6 +632,8 @@ class ModulesController(QObject):
             if (module is not None and any(item in present for item in made)
                     and module.get("applied_settings") != settings(module)):
                 released.append(module_id)
+        # In the order of Filter of the bar, by what they hold now (``ask_moved``): else in the order asked
+        released = pass_order(released, {name: present[name]["rows"] for name in released})
         lot = next((self._auto[name] for name in released if self._auto.get(name) is not None),
                    {} if len(released) > 1 else None)
         for name in released:
@@ -1618,10 +1620,11 @@ class ModulesController(QObject):
         """A widget given from the panel ``names[0]`` to ``names[1]`` (« Move to ▸ », a drop on the map of the
         relations, the other half of a duo); ``before``: the panels just before the move. Those of them that apply by
         themselves and whose conditions the move changed take back what went away, then write it again where it went,
-        the one it left first, in one step of Undo, as after a split (``split``). Asked nothing, the condition of the
-        widget stayed on the layers of the panel it left, and no choice there took it back (follow-up of lot 6,
-        23/12/2026). Asked too for a widget removed (``names``: its panel alone) and for a split made by the agent
-        (the panel split, then those it made): their condition stayed on the layers as well.
+        the one it left first, in one step of Undo, as after a split (``split``); but a spatial filter that takes its
+        targets over first, one that reads what the other keeps after it (``apply_plan.pass_order``). Asked nothing,
+        the condition of the widget stayed on the layers of the panel it left, and no choice there took it back
+        (follow-up of lot 6, 23/12/2026). Asked too for a widget removed (``names``: its panel alone) and for a split
+        made by the agent (the panel split, then those it made): their condition stayed on the layers as well.
 
         In a layout session that edits either of them no pass starts (``_auto_apply``): both wait for its end, in this
         order (``_resume_auto``); one taken back by Undo or Discard asks nothing. Only what the move changed asks: a
@@ -1642,6 +1645,9 @@ class ModulesController(QObject):
             asked.append(name)
         if not asked:
             return
+        # A spatial filter that takes its targets over goes first, one that reads what another keeps after it, as Filter
+        # of the bar orders them (``apply_plan.pass_order``): last, it took off the conditions written before it
+        asked = pass_order(asked, {name: present[name]["rows"] for name in asked})
         hosts = {model.section_key(name) for name in asked} | {
             self._widget_host(name, row["id"]) for name in asked for row in present[name]["rows"]}
         if any(self._panel_editing(host) for host in hosts):

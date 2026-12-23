@@ -175,6 +175,40 @@ def test_a_pass_already_waiting_in_the_panel_it_went_to_goes_after_that_of_the_p
     assert [call[0] for call in applied.ran] == ["m1", other]
 
 
+def test_the_panel_it_went_to_passes_first_when_its_spatial_filter_takes_its_targets_over(applied, monkeypatch):
+    """A spatial filter takes its targets over: last, it took off the conditions the panel it left had just written
+    there. The order of Filter of the bar (``apply_plan.pass_order``), as for « Filter directly » (follow-up of
+    #162)."""
+    ctrl, other = applied.ctrl, applied.other
+    monkeypatch.setattr(apply_plan, "takes_over", lambda rows: any(row["kind"] == "range" for row in rows))
+    ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(other), "m1.w2", 0)
+    assert list(ctrl._auto) == [other, "m1"]
+    ctrl._auto_apply()
+    assert [call[0] for call in applied.ran] == [other, "m1"]
+
+
+def test_the_panel_it_left_passes_after_the_one_whose_layer_it_reads(applied, monkeypatch):
+    """Its spatial filter reads what the panel it went to keeps (``apply_plan.follows``): after its pass."""
+    ctrl, other = applied.ctrl, applied.other
+    monkeypatch.setattr(apply_plan, "follows", lambda rows, others: rows and rows[0]["kind"] == "stat"
+                        and any(row["kind"] == "range" for row in others))
+    ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(other), "m1.w2", 0)
+    assert list(ctrl._auto) == [other, "m1"]
+
+
+def test_the_passes_a_session_held_start_in_the_order_of_what_their_panels_hold_at_its_end(applied, monkeypatch):
+    """Asked in the session, they pass at its end in the order of Filter of the bar by what the panels hold then:
+    a spatial filter turned on meanwhile takes its targets over first."""
+    editor, ctrl = applied.editor, applied.ctrl
+    upper = _duo(applied)
+    assert editor.begin_panel("module_" + upper)
+    assert editor.move_row("m1.w2", "module_" + upper, 0)
+    assert list(ctrl._deferred) == ["m1", upper]  # nothing took its targets over when it moved
+    monkeypatch.setattr(apply_plan, "takes_over", lambda rows: any(row["kind"] == "range" for row in rows))
+    editor.finish()
+    assert not ctrl._deferred and list(ctrl._auto) == [upper, "m1"]
+
+
 def test_the_panel_it_went_to_waits_behind_the_one_it_left_when_another_session_shows_a_widget_of_it(applied):
     """A widget of m1 shown in Third, whose session is open: m1 waits for its end, and the panel it went to waits
     behind it rather than pass first (review of lot 6)."""
