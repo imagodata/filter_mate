@@ -23,7 +23,7 @@ SIZE = QSize(WIDTH, HEIGHT)
 RATIO = 2.0  # drawn twice as fine: sharp on a screen of high density, scaled down elsewhere
 # The forms of the page « + » (core/modules/ready_duos.py) as the placements they make
 FORMS: Dict[str, str] = {ready_duos.SINGLE: roles.ALONE, ready_duos.ABOVE: roles.ABOVE, ready_duos.DUO: roles.DUO,
-                         ready_duos.APART: APART}
+                         ready_duos.APART: APART, ready_duos.DASHBOARD: roles.WINDOW}
 KEYS = (roles.ALONE, roles.ABOVE, roles.DUO, APART, roles.WINDOW)
 
 

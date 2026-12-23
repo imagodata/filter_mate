@@ -303,7 +303,7 @@ C'est là que l'agent ajoute ou copie des données quand la demande ne nomme auc
     </message>
     <message>
         <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to the provider you chose with the requests of a project it concerns.</source>
-        <translation>Une note est gardée sur cet ordinateur, dans l'onglet Mémoire des paramètres de l'agent. Elle est envoyée au fournisseur choisi avec les demandes des projets qu'elle concerne.</translation>
+        <translation>Une note est gardée sur cet ordinateur, dans l'onglet Mémoire des réglages de l'agent. Elle est envoyée au fournisseur choisi avec les demandes des projets qu'elle concerne.</translation>
     </message>
     <message>
         <source>Do not keep</source>
@@ -379,7 +379,7 @@ C'est là que l'agent ajoute ou copie des données quand la demande ne nomme auc
     </message>
     <message>
         <source>This list is full: remove a note in the Memory tab of the settings of the agent first.</source>
-        <translation>Cette liste est pleine : retirez d'abord une note dans l'onglet Mémoire des paramètres de l'agent.</translation>
+        <translation>Cette liste est pleine : retirez d'abord une note dans l'onglet Mémoire des réglages de l'agent.</translation>
     </message>
     <message>
         <source>This project only</source>
@@ -538,7 +538,7 @@ L'exécuter ?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1260"/>
         <source>Reading the settings of FilterMate</source>
-        <translation>Lecture des paramètres de FilterMate</translation>
+        <translation>Lecture des réglages de FilterMate</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2420"/>
@@ -604,7 +604,7 @@ Do you agree?</source>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1261"/>
         <source>Reading the setting {}</source>
-        <translation>Lecture du paramètre {}</translation>
+        <translation>Lecture du réglage {}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2230"/>
@@ -614,7 +614,7 @@ Do you agree?</source>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1262"/>
         <source>Settings of FilterMate: {}</source>
-        <translation>Paramètres de FilterMate : {}</translation>
+        <translation>Réglages de FilterMate : {}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2231"/>
@@ -659,7 +659,7 @@ Do you agree?</source>
 Why: {}
 
 Do you agree?</source>
-        <translation>L'agent veut modifier ces paramètres de FilterMate (ils valent pour tous les projets ; annuler le tour les remet comme avant) :
+        <translation>L'agent veut modifier ces réglages de FilterMate (ils valent pour tous les projets ; annuler le tour les remet comme avant) :
 {}
 
 Pourquoi : {}
@@ -1642,7 +1642,7 @@ L'exécuter ?</translation>
     <message>
         <location filename="../../adapters/agent/turn_effects.py" line="56"/>
         <source>settings of FilterMate</source>
-        <translation>paramètres de FilterMate</translation>
+        <translation>réglages de FilterMate</translation>
     </message>
     <message>
         <location filename="../../adapters/agent/turn_effects.py" line="70"/>
@@ -1672,22 +1672,22 @@ L'exécuter ?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="451"/>
         <source>This setting is not shown in the configuration tree.</source>
-        <translation>Ce paramètre n'apparaît pas dans l'arbre de configuration.</translation>
+        <translation>Ce réglage n'apparaît pas dans l'arbre de configuration.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1505"/>
         <source>Profile of settings saved: {}</source>
-        <translation>Profil de paramètres enregistré : {}</translation>
+        <translation>Profil de réglages enregistré : {}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Profile of settings applied: {}</source>
-        <translation>Profil de paramètres appliqué : {}</translation>
+        <translation>Profil de réglages appliqué : {}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1719"/>
         <source>The agent wants to change these settings of FilterMate</source>
-        <translation>L'agent veut modifier ces paramètres de FilterMate</translation>
+        <translation>L'agent veut modifier ces réglages de FilterMate</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="797"/>
@@ -1744,7 +1744,7 @@ L'exécuter ?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1748"/>
         <source>These settings changed since the agent proposed them: ask it again.</source>
-        <translation>Ces paramètres ont changé depuis que l'agent les a proposés : redemandez-le-lui.</translation>
+        <translation>Ces réglages ont changé depuis que l'agent les a proposés : redemandez-le-lui.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="425"/>
@@ -1774,7 +1774,7 @@ L'exécuter ?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="465"/>
         <source>A few questions, then the settings shown before and after: nothing changes until you apply. Later: menu Vector &gt; FilterMate &gt; Set up FilterMate with the agent.</source>
-        <translation>Quelques questions, puis les paramètres montrés avant et après : rien ne change tant que vous n'appliquez pas. Plus tard : menu Vecteur &gt; FilterMate &gt; Configurer FilterMate avec l'agent.</translation>
+        <translation>Quelques questions, puis les réglages montrés avant et après : rien ne change tant que vous n'appliquez pas. Plus tard : menu Vecteur &gt; FilterMate &gt; Configurer FilterMate avec l'agent.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="467"/>
@@ -1864,7 +1864,7 @@ L'exécuter ?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="490"/>
         <source>Help me set FilterMate up for my computer and my data: look at what this project holds, ask me a few questions, then propose the settings.</source>
-        <translation>Aide-moi à configurer FilterMate pour mon poste et mes données : regarde ce que contient ce projet, pose-moi quelques questions, puis propose les paramètres.</translation>
+        <translation>Aide-moi à configurer FilterMate pour mon poste et mes données : regarde ce que contient ce projet, pose-moi quelques questions, puis propose les réglages.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
@@ -2062,6 +2062,56 @@ Acceptez-vous ?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="781"/>
         <source>The credit or quota of this account is used up.</source>
         <translation>Le crédit ou le quota de ce compte est épuisé.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
+        <source>Choose a plan in the Cloud account tab of the agent settings.</source>
+        <translation>Choisissez une offre dans l’onglet Compte Cloud des réglages de l’agent.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
+        <source>FilterMate Cloud needs a subscription or a trial for the agent.</source>
+        <translation>FilterMate Cloud demande un abonnement ou un essai pour l’agent.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="150"/>
+        <source>The trial credit of this account is used up.</source>
+        <translation>Le crédit d’essai de ce compte est épuisé.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="152"/>
+        <source>The trials of FilterMate Cloud are paused until next month; your credit is kept.</source>
+        <translation>Les essais de FilterMate Cloud sont suspendus jusqu’au mois prochain ; votre crédit est conservé.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="155"/>
+        <source>The units of this period of your subscription are used up.</source>
+        <translation>Les unités de cette période de votre abonnement sont épuisées.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
+        <source>They come back with the next period of your subscription.</source>
+        <translation>Elles reviennent à la prochaine période de votre abonnement.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The model chosen is not in your plan.</source>
+        <translation>Le modèle choisi n’est pas dans votre offre.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
+        <source>FilterMate Cloud has reached its limit for this month.</source>
+        <translation>FilterMate Cloud a atteint sa limite pour ce mois-ci.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>Nothing is wrong on your side. The service comes back next month.</source>
+        <translation>Rien ne cloche de votre côté. Le service reprend le mois prochain.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="164"/>
+        <source>This FilterMate Cloud account is suspended.</source>
+        <translation>Ce compte FilterMate Cloud est suspendu.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
@@ -3645,7 +3695,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Source added to this form. Save these settings to keep it.</source>
-        <translation>Source ajoutée au formulaire. Enregistrez ces paramètres pour la conserver.</translation>
+        <translation>Source ajoutée au formulaire. Enregistrez ces réglages pour la conserver.</translation>
     </message>
     <message>
         <source>Unverified suggestion. Review the address and type, then test or add it yourself.</source>
@@ -3705,7 +3755,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>follows the permissions saved in the settings</source>
-        <translation type="vanished">suit les autorisations enregistrées dans les paramètres</translation>
+        <translation type="vanished">suit les autorisations enregistrées dans les réglages</translation>
     </message>
     <message>
         <source>shows each change before applying it</source>
@@ -4317,7 +4367,7 @@ Do you agree to all of them? No runs none of them.</source>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3319"/>
         <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>Ce que vous avez autorisé depuis une carte avec « Ne plus demander » : l'agent le fait sans demander, dans toutes les conversations, dans le tchat seulement (les recettes et les autres applications demandent toujours). Décochez une ligne pour qu'on vous le redemande.</translation>
+        <translation>Ce que vous avez autorisé depuis un encart avec « Ne plus demander » : l'agent le fait sans demander, dans toutes les conversations, dans le tchat seulement (les recettes et les autres applications demandent toujours). Décochez une ligne pour qu'on vous le redemande.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>
@@ -6001,7 +6051,7 @@ Activer le serveur MCP ?</translation>
     </message>
     <message>
         <source>Microphone settings…</source>
-        <translation>Paramètres du microphone…</translation>
+        <translation>Réglages du microphone…</translation>
     </message>
     <message>
         <source>Cancel dictation</source>
@@ -9978,7 +10028,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/controllers/coverage_mode_controller.py" line="3205"/>
         <source>raster selection read every {0} pixels: over the pixel limit of the settings</source>
-        <translation>sélection raster lue tous les {0} pixels : au-delà de la limite de pixels des paramètres</translation>
+        <translation>sélection raster lue tous les {0} pixels : au-delà de la limite de pixels des réglages</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_mode_controller.py" line="3208"/>
@@ -10942,8 +10992,8 @@ Activer le serveur MCP ?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>S’ouvre avec « {title} »</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Duo avec « {title} »</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -11158,7 +11208,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/controllers/panel_actions.py" line="641"/>
         <source>Click an object: it is outlined in its card.</source>
-        <translation>Cliquez un objet : il est détouré dans sa carte.</translation>
+        <translation>Cliquez un objet : il est détouré dans son encadré.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/panel_actions.py" line="941"/>
@@ -11806,7 +11856,7 @@ Appliquez un filtre à une couche, puis cliquez sur l'indicateur ★ et choisiss
         <location filename="../ui/controllers/favorites_extension_bridge.py" line="179"/>
         <location filename="../ui/controllers/favorites_extension_bridge.py" line="219"/>
         <source>Resource Sharing extension is not active. Enable &apos;favorites_sharing&apos; in FilterMate settings.</source>
-        <translation>L'extension Resource Sharing n'est pas active. Activez 'favorites_sharing' dans les paramètres de FilterMate.</translation>
+        <translation>L'extension Resource Sharing n'est pas active. Activez 'favorites_sharing' dans les réglages de FilterMate.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_extension_bridge.py" line="146"/>
@@ -12666,7 +12716,7 @@ Cliquez sur l'indicateur ★ et sélectionnez « Ajouter le filtre actuel aux f
     <message>
         <location filename="../../filter_mate.py" line="425"/>
         <source>The agent asks a few questions and proposes the settings of FilterMate</source>
-        <translation>L'agent pose quelques questions et propose les paramètres de FilterMate</translation>
+        <translation>L'agent pose quelques questions et propose les réglages de FilterMate</translation>
     </message>
     <message>
         <location filename="../../filter_mate.py" line="1828"/>
@@ -12731,12 +12781,12 @@ Cliquez sur l'indicateur ★ et sélectionnez « Ajouter le filtre actuel aux f
     <message>
         <location filename="../filter_mate.py" line="562"/>
         <source>Corrupted configuration reset. Default settings have been restored.</source>
-        <translation>Configuration corrompue réinitialisée. Les paramètres par défaut ont été restaurés.</translation>
+        <translation>Configuration corrompue réinitialisée. Les réglages par défaut ont été restaurés.</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="565"/>
         <source>Obsolete configuration reset. Default settings have been restored.</source>
-        <translation>Configuration obsolète réinitialisée. Les paramètres par défaut ont été restaurés.</translation>
+        <translation>Configuration obsolète réinitialisée. Les réglages par défaut ont été restaurés.</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="586"/>
@@ -12746,7 +12796,7 @@ Cliquez sur l'indicateur ★ et sélectionnez « Ajouter le filtre actuel aux f
     <message>
         <location filename="../filter_mate.py" line="583"/>
         <source>Configuration updated: new settings available ({sections}). Access via Options menu.</source>
-        <translation>Configuration mise à jour : nouveaux paramètres disponibles ({sections}). Accès via le menu Options.</translation>
+        <translation>Configuration mise à jour : nouveaux réglages disponibles ({sections}). Accès via le menu Options.</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="577"/>
@@ -12761,7 +12811,7 @@ Cliquez sur l'indicateur ★ et sélectionnez « Ajouter le filtre actuel aux f
     <message>
         <location filename="../filter_mate.py" line="738"/>
         <source>Geometry validation setting</source>
-        <translation>Paramètre de validation des géométries</translation>
+        <translation>Réglage de validation des géométries</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="768"/>
@@ -12783,7 +12833,7 @@ Do you want to reset to default settings?
 • No: Keep current configuration (may cause issues)</source>
         <translation>Une configuration obsolète ({}) a été détectée.
 
-Voulez-vous réinitialiser aux paramètres par défaut ?
+Voulez-vous réinitialiser aux réglages par défaut ?
 
 • Oui : Réinitialiser (une sauvegarde sera créée)
 • Non : Conserver la configuration actuelle (peut causer des problèmes)</translation>
@@ -12798,7 +12848,7 @@ Do you want to reset to default settings?
 • No: Cancel (the plugin may not work correctly)</source>
         <translation>Le fichier de configuration est corrompu et ne peut pas être lu.
 
-Voulez-vous réinitialiser aux paramètres par défaut ?
+Voulez-vous réinitialiser aux réglages par défaut ?
 
 • Oui : Réinitialiser (une sauvegarde sera créée si possible)
 • Non : Annuler (le plugin peut ne pas fonctionner correctement)</translation>
@@ -12836,18 +12886,18 @@ Do you want to disable this setting now?
 
 • Yes: Disable filtering (recommended for FilterMate)
 • No: Keep current setting</source>
-        <translation>Le paramètre QGIS 'Filtrage des entités invalides' est actuellement défini sur '{mode}'.
+        <translation>Le réglage QGIS 'Filtrage des entités invalides' est actuellement défini sur '{mode}'.
 
-FilterMate recommande de désactiver ce paramètre (valeur 'Désactivé') pour les raisons suivantes :
+FilterMate recommande de désactiver ce réglage (valeur 'Désactivé') pour les raisons suivantes :
 
 • Les entités avec des géométries invalides pourraient être silencieusement exclues des exports et filtres
 • FilterMate gère la validation des géométries en interne avec des options de réparation automatique
 • Certaines données légitimes peuvent avoir des géométries considérées comme 'invalides' selon les règles OGC strictes
 
-Voulez-vous désactiver ce paramètre maintenant ?
+Voulez-vous désactiver ce réglage maintenant ?
 
 • Oui : Désactiver le filtrage (recommandé pour FilterMate)
-• Non : Conserver le paramètre actuel</translation>
+• Non : Conserver le réglage actuel</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1573"/>
@@ -12861,7 +12911,7 @@ QGIS must be restarted to apply the changes.</source>
         <translation>Êtes-vous sûr de vouloir réinitialiser la configuration par défaut ?
 
 Cela va :
-- Restaurer les paramètres par défaut
+- Restaurer les réglages par défaut
 - Supprimer la base de données des couches
 
 QGIS doit être redémarré pour appliquer les modifications.</translation>
@@ -13421,7 +13471,7 @@ What would you like to do?</translation>
     <message>
         <location filename="../ui/controllers/history_tips.py" line="65"/>
         <source>Redo the go-back to before: {}</source>
-        <translation>Refaire le retour avant : {}</translation>
+        <translation>Rétablir le retour avant : {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/history_tips.py" line="68"/>
@@ -13713,13 +13763,13 @@ Supprimer quand même ?</translation>
         <location filename="../filter_mate_dockwidget.py" line="6244"/>
         <location filename="../ui/controllers/property_controller.py" line="761"/>
         <source>Negative buffer (erosion): shrinks polygons inward</source>
-        <translation>Buffer négatif (érosion) : réduit les polygones vers l'intérieur</translation>
+        <translation>Tampon négatif (érosion) : réduit les polygones vers l'intérieur</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="6247"/>
         <location filename="../ui/controllers/property_controller.py" line="768"/>
         <source>Buffer value in meters (positive=expand, negative=shrink polygons)</source>
-        <translation>Valeur du buffer en mètres (positif=agrandir, négatif=réduire les polygones)</translation>
+        <translation>Valeur du tampon en mètres (positif=agrandir, négatif=réduire les polygones)</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="6749"/>
@@ -14163,7 +14213,7 @@ Supprimer quand même ?</translation>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="258"/>
         <source>Backend optimization settings saved</source>
-        <translation>Paramètres d'optimisation du backend enregistrés</translation>
+        <translation>Réglages d'optimisation du backend enregistrés</translation>
     </message>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="429"/>
@@ -14233,7 +14283,7 @@ Entités : {2:,}</translation>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="231"/>
         <source>Optimization settings saved</source>
-        <translation>Paramètres d'optimisation enregistrés</translation>
+        <translation>Réglages d'optimisation enregistrés</translation>
     </message>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="415"/>
@@ -14253,7 +14303,7 @@ Entités : {2:,}</translation>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="241"/>
         <source>The optimization settings could not be saved. Details in filtermate.log.</source>
-        <translation>Les paramètres d'optimisation n'ont pas pu être enregistrés. Détails dans filtermate.log.</translation>
+        <translation>Les réglages d'optimisation n'ont pas pu être enregistrés. Détails dans filtermate.log.</translation>
     </message>
     <message>
         <location filename="../ui/managers/configuration_manager.py" line="927"/>
@@ -14448,12 +14498,12 @@ Entités : {2:,}</translation>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="2518"/>
         <source>Buffer value in meters (positive=expand, negative=shrink polygons)</source>
-        <translation>Valeur du buffer en mètres (positif=agrandir, négatif=réduire les polygones)</translation>
+        <translation>Valeur du tampon en mètres (positif=agrandir, négatif=réduire les polygones)</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="2606"/>
         <source>Number of segments for buffer precision</source>
-        <translation>Nombre de segments pour la précision du buffer</translation>
+        <translation>Nombre de segments pour la précision du tampon</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3418"/>
@@ -15399,7 +15449,7 @@ Résolu depuis : {1}</translation>
     <message>
         <location filename="../../standalone/host/window.py" line="666"/>
         <source>Standalone application: the FilterMate dock on the QGIS libraries.</source>
-        <translation>Application autonome : le panneau FilterMate sur les bibliothèques de QGIS.</translation>
+        <translation>Application autonome : le dock FilterMate sur les bibliothèques de QGIS.</translation>
     </message>
     <message>
         <location filename="../../standalone/host/window.py" line="681"/>
@@ -17027,8 +17077,8 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>S’ouvre avec</translation>
+        <source>Duo with</source>
+        <translation>Duo avec</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>
@@ -17524,12 +17574,12 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="203"/>
         <source>Optimization Settings</source>
-        <translation>Paramètres d'optimisation</translation>
+        <translation>Réglages d'optimisation</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="230"/>
         <source>Configure Optimization Settings</source>
-        <translation>Configurer les paramètres d'optimisation</translation>
+        <translation>Configurer les réglages d'optimisation</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="260"/>
@@ -17544,7 +17594,7 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="268"/>
         <source>Auto-Centroid Settings</source>
-        <translation>Paramètres des centroïdes automatiques</translation>
+        <translation>Réglages des centroïdes automatiques</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="271"/>
@@ -17629,7 +17679,7 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="385"/>
         <source>Advanced settings affect performance and memory usage. Change only if you understand the implications.</source>
-        <translation>Les paramètres avancés affectent les performances et l'utilisation de la mémoire. Ne modifiez que si vous comprenez les implications.</translation>
+        <translation>Les réglages avancés affectent les performances et l'utilisation de la mémoire. Ne modifiez que si vous comprenez les implications.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="397"/>
@@ -18259,7 +18309,7 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
     <message>
         <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1267"/>
         <source>The height is computed by PDAL into a derived point cloud, in a background task</source>
-        <translation>La hauteur est calculée par PDAL dans un nuage dérivé, en tâche de fond</translation>
+        <translation>La hauteur est calculée par PDAL dans un nuage de points dérivé, en tâche de fond</translation>
     </message>
     <message>
         <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1208"/>
@@ -18777,7 +18827,7 @@ Le raster source peut être une sortie de modèle : il est lu sans être modifi�
     <message>
         <location filename="../processing/algorithms/layer_operations_algorithms.py" line="129"/>
         <source>Replays a favorite saved in FilterMate (by name or identifier): filters of the vector and point cloud layers, clips of the rasters and point clouds. Layers are found by signature, then identifier, then name. Without the dock (qgis_process), the favorites saved in the project are used.</source>
-        <translation>Rejoue un favori enregistré dans FilterMate (par son nom ou son identifiant) : filtres des couches vecteur et nuage, découpes des rasters et nuages. Les couches sont retrouvées par signature, identifiant puis nom. Sans le dock (qgis_process), les favoris sauvegardés dans le projet sont utilisés.</translation>
+        <translation>Rejoue un favori enregistré dans FilterMate (par son nom ou son identifiant) : filtres des couches vecteur et nuage de points, découpes des rasters et nuages. Les couches sont retrouvées par signature, identifiant puis nom. Sans le dock (qgis_process), les favoris sauvegardés dans le projet sont utilisés.</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/batch_filter_algorithm.py" line="59"/>
@@ -18833,7 +18883,7 @@ Le raster source peut être une sortie de modèle : il est lu sans être modifi�
     <message>
         <location filename="../processing/algorithms/layer_operations_algorithms.py" line="96"/>
         <source>Removes the filter from the chosen layers: subset cleared for vectors and point clouds, original source restored for clipped rasters and point clouds. Useful at the start of a model to start again from the complete data. Can be undone from FilterMate.</source>
-        <translation>Retire le filtre des couches choisies : sous-ensemble vidé pour les vecteurs et les nuages, source d'origine rétablie pour les rasters et nuages découpés. Utile en tête d'un modèle pour repartir des données complètes. Annulable depuis FilterMate.</translation>
+        <translation>Retire le filtre des couches choisies : sous-ensemble vidé pour les vecteurs et les nuages de points, source d'origine rétablie pour les rasters et nuages découpés. Utile en tête d'un modèle pour repartir des données complètes. Annulable depuis FilterMate.</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="53"/>
@@ -18917,7 +18967,7 @@ Le raster source peut être une sortie de modèle : il est lu sans être modifi�
     <message>
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="246"/>
         <source>Point footprint resolution (point cloud units)</source>
-        <translation>Résolution de l'empreinte des points (unités du nuage)</translation>
+        <translation>Résolution de l'empreinte des points (unités du nuage de points)</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="255"/>
@@ -18938,7 +18988,7 @@ Le raster source peut être une sortie de modèle : il est lu sans être modifi�
     <message>
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="274"/>
         <source>Filter layers of any type by the points of a point cloud</source>
-        <translation>Filtrer des couches de tout type par les points d'un nuage</translation>
+        <translation>Filtrer des couches de tout type par les points d'un nuage de points</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="277"/>
@@ -18949,7 +18999,7 @@ Examples: buildings intersecting class 6 points (coverage ≥ 10%); Disjoint = b
 Without criteria, the footprint covers the points displayed by the point cloud.
 
 </source>
-        <translation>Applique des critères au nuage source (classes ASPRS, plages Z et intensité, numéro de retour, expression), calcule l'empreinte des points retenus et filtre les couches cibles par cette zone.
+        <translation>Applique des critères au nuage de points source (classes ASPRS, plages Z et intensité, numéro de retour, expression), calcule l'empreinte des points retenus et filtre les couches cibles par cette zone.
 
 Exemples : bâtiments recoupant des points de classe 6 (couverture ≥ 10 %) ; Disjoint = bâtiments absents du nuage ; MNT limité à l'emprise des points eau (classe 9).
 
@@ -19132,14 +19182,14 @@ Le raster source peut être une sortie de modèle : il est lu sans être modifi�
     <message>
         <location filename="../processing/algorithms/layer_operations_algorithms.py" line="188"/>
         <source>Export filtered layers (vector, raster, point cloud)</source>
-        <translation>Exporter les couches filtrées (vecteur, raster, nuage)</translation>
+        <translation>Exporter les couches filtrées (vecteur, raster, nuage de points)</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/layer_operations_algorithms.py" line="191"/>
         <source>Writes each layer as it is filtered, one file per layer named after the layer: subset features for vectors, retained pixels (NoData elsewhere) as GeoTIFF or COG for rasters, retained points as LAZ, COPC, LAS, GPKG or CSV for point clouds.
 
 In a model, connect &quot;Processed layers&quot; of a FilterMate filter to &quot;Layers to export&quot;. COPC requires PDAL (shipped with QGIS); without PDAL, a LAZ is written instead.</source>
-        <translation>Écrit chaque couche telle qu'elle est filtrée, un fichier par couche nommé d'après la couche : entités du sous-ensemble pour les vecteurs, pixels retenus (NoData ailleurs) en GeoTIFF ou COG pour les rasters, points retenus en LAZ, COPC, LAS, GPKG ou CSV pour les nuages.
+        <translation>Écrit chaque couche telle qu'elle est filtrée, un fichier par couche nommé d'après la couche : entités du sous-ensemble pour les vecteurs, pixels retenus (NoData ailleurs) en GeoTIFF ou COG pour les rasters, points retenus en LAZ, COPC, LAS, GPKG ou CSV pour les nuages de points.
 
 Dans un modèle, branchez « Couches traitées » d'un filtre FilterMate sur « Couches à exporter ». COPC demande PDAL (livré avec QGIS) ; sans PDAL, un LAZ est écrit à la place.</translation>
     </message>
@@ -19255,7 +19305,7 @@ Seules les couches du projet sont filtrées. Le filtre est annulable depuis Filt
     <message>
         <location filename="../processing/algorithms/layer_operations_algorithms.py" line="45"/>
         <source>Combine with the existing filter of each point cloud</source>
-        <translation>Combinaison avec le filtre existant de chaque nuage</translation>
+        <translation>Combinaison avec le filtre existant de chaque nuage de points</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/layer_operations_algorithms.py" line="52"/>
@@ -19433,7 +19483,7 @@ Le raster est dessiné comme sur la carte, avec son style. SAM s'installe une fo
     <message>
         <location filename="../processing/algorithms/class_detection_algorithm.py" line="91"/>
         <source>onnxruntime is not installed: choose Clicked object in the PIPETTE group of a raster in the FilterMate dock, and accept the installation</source>
-        <translation>onnxruntime n’est pas installé : choisissez Objet cliqué dans le groupe PIPETTE d’un raster du panneau FilterMate, puis acceptez l’installation</translation>
+        <translation>onnxruntime n’est pas installé : choisissez Objet cliqué dans le groupe PIPETTE d’un raster du dock FilterMate, puis acceptez l’installation</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/class_detection_algorithm.py" line="95"/>
@@ -20050,7 +20100,7 @@ Le raster est dessiné comme sur la carte, en vraies couleurs. Le calcul se fait
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="194"/>
         <source>QFieldCloud Settings...</source>
-        <translation>Paramètres QFieldCloud...</translation>
+        <translation>Réglages QFieldCloud...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="226"/>
@@ -22144,6 +22194,16 @@ Il vient de {1}, est vérifié par sa somme SHA-256 et va dans votre profil QGIS
         <translation>Attendez la fin du filtrage.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>La fenêtre des panneaux ne peut pas s’ouvrir ici.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Ce panneau n’a pas pu aller sur le tableau de bord : il reste dans le dock.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>Les panneaux sont en cours de réorganisation.</translation>
     </message>
@@ -22239,6 +22299,11 @@ Il vient de {1}, est vérifié par sa somme SHA-256 et va dans votre profil QGIS
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Panneau simple</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Tableau de bord : sur la page de la fenêtre des panneaux</translation>
     </message>
     <message>
         <source>Build one by hand</source>
@@ -22717,6 +22782,11 @@ Il vient de {1}, est vérifié par sa somme SHA-256 et va dans votre profil QGIS
         <location filename="../ui/layout/relations_view.py" line="303"/>
         <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
         <translation>Glissez-le vers un autre panneau, ou vers un endroit libre de la carte pour lui donner son propre panneau.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>Glissez-le vers un autre panneau.</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
@@ -23967,7 +24037,7 @@ Il vient de {1}, est vérifié par sa somme SHA-256 et va dans votre profil QGIS
     <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="60"/>
         <source>How the panels of the sections taken out of the dock take their height</source>
-        <translation>Comment les panneaux des sections sorties du panneau FilterMate prennent leur hauteur</translation>
+        <translation>Comment les panneaux des sections sorties du dock prennent leur hauteur</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="107"/>
@@ -25584,7 +25654,7 @@ Le moteur provient de PyPI et le modèle multilingue base de Hugging Face (envir
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="1"/>
         <source>Whisper could not transcribe. Open Microphone settings to repair the installation.</source>
-        <translation>Whisper n’a pas pu transcrire l’audio. Ouvrez les paramètres du microphone pour réparer l’installation.</translation>
+        <translation>Whisper n’a pas pu transcrire l’audio. Ouvrez les réglages du microphone pour réparer l’installation.</translation>
     </message>
     <message>
         <source>Automatic, or a language code: fr, en…</source>
@@ -25620,7 +25690,7 @@ Le moteur provient de PyPI et le modèle multilingue base de Hugging Face (envir
     </message>
     <message>
         <source>Microphone access was denied. Enable it in system privacy settings.</source>
-        <translation>L’accès au microphone a été refusé. Autorisez-le dans les paramètres de confidentialité du système.</translation>
+        <translation>L’accès au microphone a été refusé. Autorisez-le dans les réglages de confidentialité du système.</translation>
     </message>
     <message>
         <source>Microphone configured. Click the microphone to dictate.</source>
@@ -25628,7 +25698,7 @@ Le moteur provient de PyPI et le modèle multilingue base de Hugging Face (envir
     </message>
     <message>
         <source>Microphone settings</source>
-        <translation>Paramètres du microphone</translation>
+        <translation>Réglages du microphone</translation>
     </message>
     <message>
         <source>Microphone: {}</source>
@@ -25640,7 +25710,7 @@ Le moteur provient de PyPI et le modèle multilingue base de Hugging Face (envir
     </message>
     <message>
         <source>No microphone is available. Check the device in Microphone settings.</source>
-        <translation>Aucun microphone disponible. Vérifiez le périphérique dans les paramètres du microphone.</translation>
+        <translation>Aucun microphone disponible. Vérifiez le périphérique dans les réglages du microphone.</translation>
     </message>
     <message>
         <source>No speech was recognized. Try recording again.</source>
@@ -25700,7 +25770,7 @@ Le moteur provient de PyPI et le modèle multilingue base de Hugging Face (envir
     </message>
     <message>
         <source>The microphone could not be started. Check permissions and audio input settings.</source>
-        <translation>Impossible de démarrer le microphone. Vérifiez les autorisations et les paramètres d’entrée audio.</translation>
+        <translation>Impossible de démarrer le microphone. Vérifiez les autorisations et les réglages d’entrée audio.</translation>
     </message>
     <message>
         <source>The microphone stopped unexpectedly. Check the selected input device.</source>
@@ -25736,7 +25806,7 @@ Le moteur provient de PyPI et le modèle multilingue base de Hugging Face (envir
     </message>
     <message>
         <source>The transcription service redirected the request. Check its address in Microphone settings.</source>
-        <translation>Le service de transcription a redirigé la requête. Vérifiez son adresse dans les paramètres du microphone.</translation>
+        <translation>Le service de transcription a redirigé la requête. Vérifiez son adresse dans les réglages du microphone.</translation>
     </message>
     <message>
         <source>The transcription service took too long to answer.</source>

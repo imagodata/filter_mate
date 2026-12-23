@@ -1643,6 +1643,56 @@ Verktøyene dens ser bare det av prosjektet ditt som agenten sender dem, og det 
         <translation>Kreditten eller kvoten på denne kontoen er brukt opp.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
+        <source>Choose a plan in the Cloud account tab of the agent settings.</source>
+        <translation>Velg et abonnement i fanen Cloud account i agentinnstillingene.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
+        <source>FilterMate Cloud needs a subscription or a trial for the agent.</source>
+        <translation>FilterMate Cloud krever et abonnement eller en prøveperiode for agenten.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="150"/>
+        <source>The trial credit of this account is used up.</source>
+        <translation>Prøvekreditten på denne kontoen er brukt opp.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="152"/>
+        <source>The trials of FilterMate Cloud are paused until next month; your credit is kept.</source>
+        <translation>Prøveperiodene i FilterMate Cloud er satt på pause til neste måned; kreditten din beholdes.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="155"/>
+        <source>The units of this period of your subscription are used up.</source>
+        <translation>Enhetene for denne perioden av abonnementet ditt er brukt opp.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
+        <source>They come back with the next period of your subscription.</source>
+        <translation>De kommer tilbake med neste periode av abonnementet ditt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The model chosen is not in your plan.</source>
+        <translation>Den valgte modellen er ikke med i abonnementet ditt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
+        <source>FilterMate Cloud has reached its limit for this month.</source>
+        <translation>FilterMate Cloud har nådd grensen for denne måneden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>Nothing is wrong on your side. The service comes back next month.</source>
+        <translation>Det er ikke noe galt på din side. Tjenesten kommer tilbake neste måned.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="164"/>
+        <source>This FilterMate Cloud account is suspended.</source>
+        <translation>Denne FilterMate Cloud-kontoen er suspendert.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="44"/>
         <source>The free quota could not be reached: {}</source>
         <translation>Gratiskvoten kunne ikke nås: {}</translation>
@@ -11141,8 +11191,8 @@ Slå på MCP-serveren?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>Åpnes sammen med «{title}»</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Duo med «{title}»</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17231,8 +17281,8 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY definert.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Åpnes sammen med</translation>
+        <source>Duo with</source>
+        <translation>Duo med</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>
@@ -22234,6 +22284,16 @@ Den kommer fra {1}, kontrolleres mot SHA-256 og legges i QGIS-profilen din. Den 
         <translation>Vent til filtreringen er ferdig.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>Panelvinduet kan ikke åpnes her.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Dette panelet kunne ikke legges på dashbordet: det blir i dokken.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>Panelene blir omorganisert.</translation>
     </message>
@@ -22329,6 +22389,11 @@ Den kommer fra {1}, kontrolleres mot SHA-256 og legges i QGIS-profilen din. Den 
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Enkelt panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashbord: på siden i panelvinduet</translation>
     </message>
     <message>
         <source>Build one by hand</source>
@@ -22807,6 +22872,11 @@ Den kommer fra {1}, kontrolleres mot SHA-256 og legges i QGIS-profilen din. Den 
         <location filename="../ui/layout/relations_view.py" line="303"/>
         <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
         <translation>Dra det til et annet panel, eller til et ledig sted på kartet for å gi det et eget panel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>Dra det til et annet panel.</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>

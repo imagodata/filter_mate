@@ -1643,6 +1643,56 @@ Alatnya hanya akan melihat daripada projek anda apa yang dihantar ejen kepadanya
         <translation>Kredit atau kuota akaun ini telah habis.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
+        <source>Choose a plan in the Cloud account tab of the agent settings.</source>
+        <translation>Pilih pelan dalam tab Cloud account pada tetapan ejen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
+        <source>FilterMate Cloud needs a subscription or a trial for the agent.</source>
+        <translation>FilterMate Cloud memerlukan langganan atau percubaan untuk ejen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="150"/>
+        <source>The trial credit of this account is used up.</source>
+        <translation>Kredit percubaan akaun ini telah habis.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="152"/>
+        <source>The trials of FilterMate Cloud are paused until next month; your credit is kept.</source>
+        <translation>Percubaan FilterMate Cloud dijeda sehingga bulan depan; kredit anda dikekalkan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="155"/>
+        <source>The units of this period of your subscription are used up.</source>
+        <translation>Unit bagi tempoh langganan anda ini telah habis.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
+        <source>They come back with the next period of your subscription.</source>
+        <translation>Unit akan kembali pada tempoh langganan anda yang seterusnya.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The model chosen is not in your plan.</source>
+        <translation>Model yang dipilih tiada dalam pelan anda.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
+        <source>FilterMate Cloud has reached its limit for this month.</source>
+        <translation>FilterMate Cloud telah mencapai had bulan ini.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>Nothing is wrong on your side. The service comes back next month.</source>
+        <translation>Tiada masalah di pihak anda. Perkhidmatan akan kembali bulan depan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="164"/>
+        <source>This FilterMate Cloud account is suspended.</source>
+        <translation>Akaun FilterMate Cloud ini digantung.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="44"/>
         <source>The free quota could not be reached: {}</source>
         <translation>Kuota percuma tidak dapat dicapai: {}</translation>
@@ -11141,8 +11191,8 @@ Hidupkan pelayan MCP?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>Dibuka bersama “{title}”</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Duo dengan “{title}”</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17231,8 +17281,8 @@ Pastikan jadual PostgreSQL mempunyai PRIMARY KEY yang ditakrifkan.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Dibuka bersama</translation>
+        <source>Duo with</source>
+        <translation>Duo dengan</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>
@@ -22234,6 +22284,16 @@ Ia datang daripada {1}, disemak dengan SHA-256 dan disimpan dalam profil QGIS an
         <translation>Tunggu sehingga penapisan selesai.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>Tetingkap panel tidak dapat dibuka di sini.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Panel ini tidak dapat diletakkan pada papan pemuka: ia kekal dalam dok.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>Panel sedang disusun semula.</translation>
     </message>
@@ -22329,6 +22389,11 @@ Ia datang daripada {1}, disemak dengan SHA-256 dan disimpan dalam profil QGIS an
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Panel tunggal</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Papan pemuka: pada halaman tetingkap panel</translation>
     </message>
     <message>
         <source>Build one by hand</source>
@@ -22807,6 +22872,11 @@ Ia datang daripada {1}, disemak dengan SHA-256 dan disimpan dalam profil QGIS an
         <location filename="../ui/layout/relations_view.py" line="303"/>
         <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
         <translation>Seret ke panel lain, atau ke tempat kosong pada peta untuk menjadikannya panel sendiri.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>Seret ke panel lain.</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>

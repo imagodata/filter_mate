@@ -7,11 +7,31 @@ All notable changes to FilterMate will be documented in this file.
 - The agent changes a widget of a custom panel in its place (set_widget), as its form does: a title alone renames it,
   anything else remakes it from what create_widget takes. Its place, size, card and, on the same field, what it chose
   stay; it was removed and made again before, at the end of its panel and with nothing chosen.
+- Words: the menu of a panel that names its other half is « Duo with ▸ » (« Duo avec ▸ »; it was « Opens with ▸ »),
+  and so is the note on the rail. In French, settings are « réglages » everywhere (42 strings said « paramètres »),
+  a card of the agent is an « encart », a buffer a « tampon », a point cloud « nuage de points » at its first mention,
+  the dock of FilterMate the « dock », redo « Rétablir ». The words of the interface are in knowledge/UI_WORDS.md.
 - A PostgreSQL table opened with estimated metadata says « ≈ » before the number its database only estimates: on the
   Relations tab (« 57 of ≈ 300 ») and in the band over the panels (« 57 of ≈ 300 places kept »), what it has without a
   filter, and in the band what a filter shows when it could not be read in time. Nothing more is asked of the
   database; what a filter keeps, read on the server, keeps its exact number. A SQL query opened as a layer is counted
   exactly by QGIS and says no « ≈ ».
+- FilterMate Cloud: a request refused for the account, the plan or the month says why and what to do (no
+  subscription nor trial, trial credit used up or trials paused, units of the period used up, model not in the plan,
+  limit of the service for the month, account suspended); before, it read « check your session » or « a problem on its
+  side, send it again ». The code of a refusal is recognized even when the service sends a sentence with it.
+- The page « + » (« Add panels ») has a fifth form, « Dashboard », drawn as « Placement ▸ Dashboard ». The panels it makes
+  are the same as « Single panel »'s, one for each duo with its widgets; Add puts them on the page of the panels window
+  and shows the window on its Dashboard tab with the first one open, not in edit mode. « Undo » on the line that follows
+  takes the creation back whole, panels in the window included. The form is greyed, with its reason in its tip, when
+  « Placement ▸ Dashboard » of a panel would be refused (a project from a newer format, a filter running, no window to
+  open); a panel the window could not take stays in the dock and says so. The card of the agent does not offer it.
+- The right click menu of the tab of a custom panel has « Rename… », out of a session too, before « Delete this panel »:
+  the same small form as a double click on the tab, under the pointer, with no session opened for a title. Each of the
+  two panels of a duo has its own in its submenu. On the Relations tab of the panels window, the tooltip of a widget of
+  a panel of the window says only « Drag it to another panel. »: dropped on a free place of the map, it makes no panel
+  (its panel would be made in the dock, out of the session of the page); that of a widget of a panel of the dock still
+  offers the free place.
 - With « Filter directly », a widget that chooses moved to another panel (« Move to ▸ » on the Relations tab, dropped on
   a free place of the map, or given to the other half of a duo) no longer leaves its condition on the layers of the
   panel it left: that panel filters again without it, then the panel it went to filters with it. In a layout session,
@@ -24,6 +44,12 @@ All notable changes to FilterMate will be documented in this file.
   value of the history is bound now, and the six places that open a connection to load Spatialite shut the loading
   of extensions again at once: no filter, favourite or id run on them can load a library, as with the connection
   QGIS itself gives. A layer whose id holds a quote also gets its history emptied, which failed without a word.
+- Housekeeping, nothing a user sees: 24 modules that nothing imported are removed (8,900 lines), with their names in
+  the `__init__.py` of their packages: the filter chain, the base executor and the hexagonal configuration of the
+  backends, three ports, the QGIS filter optimizer and its port, the source feature resolver, the spatial, layer and
+  multi-step tasks, the signal debouncer and migration helper, the flag and state managers, the WKT cache, the
+  complexity estimator, the style filter fixer, the configuration editor widget, the PostgreSQL information dialog,
+  the history widget and two demonstration files of the JSON view. `infrastructure/state`, left empty, goes with them.
 - The drawer of the settings of a widget, beside the page edited, is as wide as the settings need, up to 520 px: those
   of a summary (two columns of statistics) and of a spatial filter (its long boxes) were cut at 360 px. The page keeps
   its columns beside it, its tiles narrower.

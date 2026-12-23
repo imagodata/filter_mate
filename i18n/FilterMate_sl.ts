@@ -1643,6 +1643,56 @@ Njegova orodja bodo od vašega projekta videla le tisto, kar jim pošlje agent, 
         <translation>Kredit ali kvota tega računa je porabljena.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
+        <source>Choose a plan in the Cloud account tab of the agent settings.</source>
+        <translation>Izberite načrt v zavihku Cloud account v nastavitvah agenta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
+        <source>FilterMate Cloud needs a subscription or a trial for the agent.</source>
+        <translation>FilterMate Cloud za agenta potrebuje naročnino ali preizkus.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="150"/>
+        <source>The trial credit of this account is used up.</source>
+        <translation>Preizkusni kredit tega računa je porabljen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="152"/>
+        <source>The trials of FilterMate Cloud are paused until next month; your credit is kept.</source>
+        <translation>Preizkusi FilterMate Cloud so do naslednjega meseca ustavljeni; vaš kredit ostane ohranjen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="155"/>
+        <source>The units of this period of your subscription are used up.</source>
+        <translation>Enote za to obdobje vaše naročnine so porabljene.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
+        <source>They come back with the next period of your subscription.</source>
+        <translation>Vrnejo se z naslednjim obdobjem vaše naročnine.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The model chosen is not in your plan.</source>
+        <translation>Izbranega modela ni v vašem načrtu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
+        <source>FilterMate Cloud has reached its limit for this month.</source>
+        <translation>FilterMate Cloud je dosegel svojo omejitev za ta mesec.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>Nothing is wrong on your side. The service comes back next month.</source>
+        <translation>Na vaši strani je vse v redu. Storitev se vrne naslednji mesec.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="164"/>
+        <source>This FilterMate Cloud account is suspended.</source>
+        <translation>Ta račun FilterMate Cloud je začasno ustavljen.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="44"/>
         <source>The free quota could not be reached: {}</source>
         <translation>Brezplačne kvote ni bilo mogoče doseči: {}</translation>
@@ -11141,8 +11191,8 @@ Vklopiti strežnik MCP?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>Odpre se s ploščo »{title}«</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Dvojica s ploščo »{title}«</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17231,8 +17281,8 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Odpre se z</translation>
+        <source>Duo with</source>
+        <translation>Dvojica z</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>
@@ -22234,6 +22284,16 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
         <translation>Počakajte, da se filtriranje konča.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>Okno plošč se tu ne more odpreti.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Te plošče ni bilo mogoče postaviti na nadzorno ploščo: ostane v sidrišču.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>Plošče se prerazporejajo.</translation>
     </message>
@@ -22329,6 +22389,11 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Ena plošča</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Nadzorna plošča: na strani okna plošč</translation>
     </message>
     <message>
         <source>Build one by hand</source>
@@ -22807,6 +22872,11 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
         <location filename="../ui/layout/relations_view.py" line="303"/>
         <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
         <translation>Povlecite ga na drugo ploščo ali na prosto mesto zemljevida, da dobi svojo ploščo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>Povlecite ga na drugo ploščo.</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>

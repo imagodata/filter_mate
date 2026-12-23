@@ -432,7 +432,8 @@ def main():
     forms = {str(radio.property("fm_form")): radio for radio in page.forms}
     # « Above FILTERING » (20/12/2026) is for an offer around a layer: greyed for the family of the keys, chosen here
     check("the page asks what Add makes, the duo first for keys followed",
-          list(forms) == ["above", "duo", "apart", "single"] and not forms["above"].isEnabled()
+          list(forms) == ["above", "duo", "apart", "single", "dashboard"] and not forms["above"].isEnabled()
+          and forms["dashboard"].isEnabled()
           and forms["duo"].isChecked() and all(radio.isVisible() for radio in page.forms)
           and max(radio.geometry().bottom() for radio in page.forms) < page.add.geometry().top(),
           [(key, radio.text(), radio.isChecked()) for key, radio in forms.items()])
@@ -488,6 +489,55 @@ def main():
     shot("14_apart.png")
     view.set_apart(False)
     settle(400)
+
+    # --- « Dashboard » (A8 of 23/12/2026): the single panels, on the page of the panels window, shown there
+    from filter_mate.ui.layout.panels_window import DASHBOARD
+    panels_of = dock._fm_panels
+    page = again()
+    forms = {str(radio.property("fm_form")): radio for radio in page.forms}
+    check("« Dashboard » is the fifth form, drawn as « Placement ▸ Dashboard », and free here",
+          list(forms) == ["above", "duo", "apart", "single", "dashboard"] and forms["dashboard"].isEnabled()
+          and not forms["dashboard"].icon().isNull() and not forms["dashboard"].toolTip(),
+          [(key, radio.isEnabled()) for key, radio in forms.items()])
+    QTest.mouseClick(page.cards[0], Qt.MouseButton.LeftButton)
+    settle()
+    QTest.mouseClick(forms["dashboard"], Qt.MouseButton.LeftButton, pos=QPoint(8, forms["dashboard"].height() // 2))
+    settle()
+    check("the dashboard is chosen, and Add says one panel for each duo", page.form() == "dashboard"
+          and page.add.text() == f"Add {pairs} panels", (page.form(), page.add.text()))
+    QTest.mouseClick(page.add, Qt.MouseButton.LeftButton)
+    until(lambda: not page.isVisible(), 10)
+    settle(1800)
+    made = store.read_modules(project)
+    keys = ["module_" + module["id"] for module in made]
+    window = panels_of._panels_window
+    check("the same panels as « Single panel »: one for each duo, at the bottom, none linked",
+          len(made) == pairs and not model.duos(made) and all(module["place"] == "bottom" for module in made)
+          and all(len(module["rows"]) >= 2 for module in made), [(m["title"], m["place"]) for m in made])
+    check("each is on the page of the panels window, none left in the dock", window is not None
+          and all(panels_of.in_window(key) for key in keys) and list(panels_of.windowed()) == keys
+          and not [key for key in keys if key in panels_of.in_dock()], (keys, panels_of.windowed()))
+    # In view: the window shown on its Dashboard tab (not under the map of the relations), the first panel the one it
+    # has open, its controls on the page of the grid (the board lends them) or its own column visible
+    in_view = window is not None and window.isVisible() and window.tab() == DASHBOARD and window.pages.currentWidget() is (
+        window.stack) and window.current() == keys[0] and (window.shows_board() or window.page(keys[0]).isVisible())
+    check("the window is shown on its Dashboard tab, the first panel in view and open, not in edit mode",
+          in_view and not window.board.editing and not dock._fm_layout_editor.editing,
+          (window.isVisible(), window.tab(), window.current(), window.shows_board(), window.board.editing,
+           dock._fm_layout_editor.editing))
+    window.grab().save(str(SHOTS / "16_window.png"))
+    shot("16_dashboard.png")
+    line = shown_line(modules.tab(made[0]["id"]))
+    check("the line says the panels made, over the first one in the window", line is not None and line.text() == (
+        f"{len(made)} panels added" if len(made) > 1 else "Panel added"), line.text() if line is not None else None)
+    if line is not None:
+        QTest.mouseClick(line.button, Qt.MouseButton.LeftButton)
+        settle(1200)
+    check("Undo takes the creation back whole: no panel, none left in the window",
+          not store.read_modules(project) and not panels_of.windowed() and modules.tab(made[0]["id"]) is None
+          and not [key for key in keys if panels_of.in_window(key)],
+          ([module["title"] for module in store.read_modules(project)], panels_of.windowed()))
+    shot("16b_dashboard_undone.png")
 
     # --- « Empty panel… » of the menu of « + » (audit of 21/12/2026; « Build one by hand » of the page until 22/12) --
     # The panel opens, and its session at once: the handle placed for the panel as it opened, before the band of its

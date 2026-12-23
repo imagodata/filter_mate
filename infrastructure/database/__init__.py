@@ -44,13 +44,6 @@ from .postgresql_support import (  # noqa: F401
     POSTGRESQL_AVAILABLE,
 )
 
-from .style_filter_fixer import (  # noqa: F401
-    apply_type_casting_to_expression,
-    fix_rule_based_renderer_filters,
-    fix_layer_style_filters,
-    scan_layers_for_type_mismatches,
-    fix_expression_for_postgresql,
-)
 
 from .sql_utils import (  # noqa: F401
     sanitize_sql_identifier,
@@ -83,11 +76,6 @@ __all__ = [
     'PSYCOPG2_AVAILABLE',
     'POSTGRESQL_AVAILABLE',
     # Style Filter Fixer (v4.8.3)
-    'apply_type_casting_to_expression',
-    'fix_rule_based_renderer_filters',
-    'fix_layer_style_filters',
-    'scan_layers_for_type_mismatches',
-    'fix_expression_for_postgresql',
     # SQL Utils (v4.3.8 - centralized)
     'sanitize_sql_identifier',
     'safe_set_subset_string',

@@ -887,18 +887,21 @@ def test_the_chip_of_a_custom_panel_places_it_and_leads_to_its_session(layout_ed
     # Deleted from its chip too, not only from its bar; « Opens with » says the panel it makes a duo with, and
     # « Filter directly » whether a choice filters at once.
     placed = ["action_section_delete", "action_section_mates", "action_panel_direct"]
+    # « Rename… » first of its commands (23/12/2026), as a double click on its tab: not in its own session, whose
+    # bar has it
+    named = ["action_section_rename"] + placed
     # First, its role: « Role ▸ » took the place of the one entry that put it above FILTERING (20/12/2026) and of
     # « Move to the top / bottom » (lot 3 of the proposal of 21/12/2026); not while its own session is open
     # and where it opens, drawn; then its icon, out of its own session too (« Autour », 22/12/2026)
     above = ["action_panel_roles", "action_panel_placement", "action_panel_icon"]
-    assert _chip_menu(dock, "module_m1") == above + ["action_section_edit_layout"] + placed  # no row of tabs too
+    assert _chip_menu(dock, "module_m1") == above + ["action_section_edit_layout"] + named  # no row of tabs too
     ctrl._view = View()
-    assert _chip_menu(dock, "module_m1") == above + ["action_section_edit_layout"] + placed
+    assert _chip_menu(dock, "module_m1") == above + ["action_section_edit_layout"] + named
     assert editor.begin_panel("module_m1")
     assert _chip_menu(dock, "module_m1") == ["action_section_edit_done", "action_section_edit_discard"] + placed
     editor.finish()
     assert editor.begin_panel("filtering")  # the session of another panel: this one can still have its own
-    assert _chip_menu(dock, "module_m1") == above + ["action_section_edit_layout"] + placed
+    assert _chip_menu(dock, "module_m1") == above + ["action_section_edit_layout"] + named
 
 
 def test_the_chip_keeps_the_commands_of_its_panel_where_no_bar_can_offer_them(layout_editor, monkeypatch):
@@ -1078,6 +1081,45 @@ def test_the_icon_of_the_pair_already_shown_changes_nothing(layout_editor):
     assert grid.currentData() == "map_black.png"
     grid.chosen.emit("map_black.png")
     assert ctrl.modules()[0]["icon"] == "map_white.png" and not editor.changed()
+
+
+def test_the_chip_of_a_custom_panel_renames_it_with_the_form_of_the_double_click(layout_editor):
+    """23/12/2026 (A7): « Rename… » in the right click menu of the tab of a panel, out of its session, opens the very
+    form a double click opens (``rename_from_tab``): the title selected, an empty name refused, Undo as the form's."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    section_panels = importlib.import_module(PKG + ".ui.layout.section_panels")
+    holder = types.SimpleNamespace(_dock=dock, groups=lambda: [], _present=lambda: (), _home={},
+                                   can_detach=lambda _key: False, detach=None, detach_all=None, group=None,
+                                   attach=None, attach_all=None,
+                                   _panel_command_possible=section_panels.SectionPanels._panel_command_possible)
+    menu = section_panels.SectionPanels.build_menu(holder, "module_m1", dock)
+    entry = next(action for action in menu.actions() if action.objectName() == "action_section_rename")
+    assert entry.text() == "Rename…" and entry.isEnabled()
+    assert not ctrl._menus
+    entry.trigger()
+    assert not editor.editing  # no session for a title
+    form = ctrl._menus[-1]
+    field = form.findChild(QtWidgets.QLineEdit)
+    assert field.text() == "Zones" and field.selectedText() == "Zones"  # as the double click shows it
+    field.setText("Mes zones")
+    form.findChild(QtWidgets.QPushButton, "pushButton_module_confirm").click()
+    assert ctrl.modules()[0]["title"] == "Mes zones" and not editor.editing
+    # The two panels of a duo, each with its own menu (``_on_tab_menu``): each « Rename… » renames its own panel
+    ctrl.create("Autre", source_id="m1")
+    second = next(module["id"] for module in ctrl.modules() if module["id"] not in ("m1",))
+    menus = {key: section_panels.SectionPanels.build_menu(holder, key, dock)
+             for key in ("module_m1", "module_" + second)}
+    ctrl._menus[:] = []
+    next(action for action in menus["module_" + second].actions()
+         if action.objectName() == "action_section_rename").trigger()
+    form = ctrl._menus[-1]
+    assert form.findChild(QtWidgets.QLineEdit).text() == "Autre"
+    form.findChild(QtWidgets.QLineEdit).setText("Autre nom")
+    form.findChild(QtWidgets.QPushButton, "pushButton_module_confirm").click()
+    assert {module["id"]: module["title"] for module in ctrl.modules()} == {"m1": "Mes zones", second: "Autre nom"}
+    # Greyed where the double click refuses: no page of that panel here
+    holder_gone = section_panels.SectionPanels._panel_command_possible("rename", "module_gone", ctrl, editor)
+    assert not holder_gone and section_panels.SectionPanels._panel_command_possible("rename", "module_m1", ctrl, editor)
 
 
 def test_discard_of_the_chip_is_greyed_while_an_operation_runs(layout_editor):

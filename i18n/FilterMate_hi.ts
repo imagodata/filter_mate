@@ -1643,6 +1643,56 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>इस खाते का क्रेडिट या कोटा समाप्त हो गया है।</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
+        <source>Choose a plan in the Cloud account tab of the agent settings.</source>
+        <translation>एजेंट की सेटिंग के Cloud account टैब में कोई प्लान चुनें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
+        <source>FilterMate Cloud needs a subscription or a trial for the agent.</source>
+        <translation>एजेंट के लिए FilterMate Cloud को सदस्यता या ट्रायल की ज़रूरत है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="150"/>
+        <source>The trial credit of this account is used up.</source>
+        <translation>इस खाते का ट्रायल क्रेडिट समाप्त हो गया है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="152"/>
+        <source>The trials of FilterMate Cloud are paused until next month; your credit is kept.</source>
+        <translation>FilterMate Cloud के ट्रायल अगले महीने तक रुके हुए हैं; आपका क्रेडिट सुरक्षित है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="155"/>
+        <source>The units of this period of your subscription are used up.</source>
+        <translation>आपकी सदस्यता की इस अवधि की यूनिट समाप्त हो गई हैं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
+        <source>They come back with the next period of your subscription.</source>
+        <translation>वे आपकी सदस्यता की अगली अवधि के साथ लौट आती हैं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The model chosen is not in your plan.</source>
+        <translation>चुना गया मॉडल आपके प्लान में शामिल नहीं है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
+        <source>FilterMate Cloud has reached its limit for this month.</source>
+        <translation>FilterMate Cloud इस महीने की अपनी सीमा तक पहुँच गया है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>Nothing is wrong on your side. The service comes back next month.</source>
+        <translation>आपकी ओर से कोई समस्या नहीं है। सेवा अगले महीने लौट आएगी।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="164"/>
+        <source>This FilterMate Cloud account is suspended.</source>
+        <translation>यह FilterMate Cloud खाता निलंबित है।</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="44"/>
         <source>The free quota could not be reached: {}</source>
         <translation>निःशुल्क कोटे तक नहीं पहुँचा जा सका: {}</translation>
@@ -11141,8 +11191,8 @@ MCP सर्वर चालू करें?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>“{title}” के साथ खुलता है</translation>
+        <source>Duo with “{title}”</source>
+        <translation>“{title}” के साथ जोड़ी</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17231,8 +17281,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>इसके साथ खुलता है</translation>
+        <source>Duo with</source>
+        <translation>इसके साथ जोड़ी</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>
@@ -22234,6 +22284,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>फ़िल्टरिंग पूरी होने तक प्रतीक्षा करें।</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>पैनल विंडो यहाँ नहीं खुल सकती।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>यह पैनल Dashboard पर नहीं रखा जा सका: यह डॉक में ही रहता है।</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>पैनलों को नए सिरे से व्यवस्थित किया जा रहा है।</translation>
     </message>
@@ -22329,6 +22389,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>एकल पैनल</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashboard: पैनल विंडो के पेज पर</translation>
     </message>
     <message>
         <source>Build one by hand</source>
@@ -22807,6 +22872,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/layout/relations_view.py" line="303"/>
         <source>Drag it to another panel, or to a free place of the map to make a panel of its own.</source>
         <translation>इसे किसी दूसरे पैनल पर खींचें, या इसका अपना पैनल बनाने के लिए नक्शे की किसी खाली जगह पर।</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>इसे किसी दूसरे पैनल पर खींचें।</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>

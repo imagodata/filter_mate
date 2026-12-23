@@ -60,7 +60,7 @@ Extensions add their own keys under `EXTENSIONS.<id>` by returning them from `co
 
 ## Metadata
 
-The description, choices and limits of every setting live in `config.default.json`; `config.py` overlays them on the user's file at each start (`_sync_metadata`). The former `config_schema.json`, `ConfigMetadata` and `ConfigMetadataHandler` (which only read that file) were removed. `ConfigEditorWidget` and `SimpleConfigDialog` (`ui/dialogs/config_editor_widget.py`) build a form without metadata hints; the dock does not use them.
+The description, choices and limits of every setting live in `config.default.json`; `config.py` overlays them on the user's file at each start (`_sync_metadata`). The former `config_schema.json`, `ConfigMetadata` and `ConfigMetadataHandler` (which only read that file) were removed. `ConfigEditorWidget` and `SimpleConfigDialog` (`ui/dialogs/config_editor_widget.py`), which the dock did not use, were removed on 2026-12-23.
 
 ## Tests
 

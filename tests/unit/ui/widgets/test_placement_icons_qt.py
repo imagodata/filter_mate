@@ -37,6 +37,7 @@ def test_every_form_of_the_page_is_drawn_as_the_placement_it_makes(icons):
     roles = importlib.import_module(PKG + ".core.modules.roles")
     assert set(icons.FORMS) == set(ready.FORMS)
     assert icons.FORMS[ready.SINGLE] == roles.ALONE and icons.FORMS[ready.ABOVE] == roles.ABOVE
+    assert icons.FORMS[ready.DASHBOARD] == roles.WINDOW  # the picture of « Placement ▸ Dashboard »
     assert set(icons.FORMS.values()) - {icons.APART} <= set(roles.PLACEMENTS)
 
 
@@ -48,7 +49,7 @@ def test_the_forms_of_the_page_carry_their_thumbnails(icons):
     page = page_module.ReadyDuosPage(host, row)
     try:
         page.set_forms(controller.forms())
-        assert len(page.forms) == 4
+        assert len(page.forms) == 5
         for radio in page.forms:
             assert not radio.icon().isNull(), radio.property("fm_form")
             assert radio.iconSize() == icons.SIZE

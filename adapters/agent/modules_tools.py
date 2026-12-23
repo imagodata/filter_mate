@@ -7,7 +7,7 @@ from ...core.modules.similar_objects import LEAST, MOST, NEAR
 from ...core.modules import duos, icon_choice, icons, kinds, model, profile, roles, split, twins
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
-from ...core.modules.ready_duos import ABOVE, DUO, FORMS, SINGLE, explained, there
+from ...core.modules.ready_duos import ABOVE, DASHBOARD, DUO, FORMS, SINGLE, explained, there
 from ...core.modules import choosers
 from ...core.modules.spatial import MAX_EXPRESSION, MODES, SETTING_KEYS, fits as setting_fits, is_display_expression
 from ..modules import rows, runner, store, twins_store
@@ -393,8 +393,9 @@ class ModuleTools:
         """
         from ..modules import ready_duos
         modules = self._modules()
-        # « Above FILTERING » is of the page « + », which sets FILTERING for it: a duo here
-        form = form if form in FORMS and form != ABOVE else DUO
+        # « Above FILTERING » is of the page « + », which sets FILTERING for it, and « Dashboard » puts its panels in the
+        # panels window, as the page does: a duo here
+        form = form if form in FORMS and form not in (ABOVE, DASHBOARD) else DUO
         if any(not offer_layers(offer) <= set(layer_ids) for offer in offers):
             raise ToolFailure(PROPOSALS_STALE)
         chosen = []
