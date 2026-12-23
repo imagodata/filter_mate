@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- With « Filter directly », a widget that chooses moved to another panel (« Move to ▸ » on the Relations tab, dropped on
+  a free place of the map, or given to the other half of a duo) no longer leaves its condition on the layers of the
+  panel it left: that panel filters again without it, then the panel it went to filters with it. In a layout session,
+  both wait for its end; undone or discarded, nothing is written again.
 - The drawer of the settings of a widget, beside the page edited, is as wide as the settings need, up to 520 px: those
   of a summary (two columns of statistics) and of a spatial filter (its long boxes) were cut at 360 px. The page keeps
   its columns beside it, its tiles narrower.
