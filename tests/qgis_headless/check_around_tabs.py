@@ -295,8 +295,9 @@ def main():
     order = [name for name in names if name in ("action_panel_roles", "action_panel_placement", "action_panel_icon")]
     check("out of a session, its menu has « Role ▸ », « Placement ▸ », then « Icon ▸ »",
           order == ["action_panel_roles", "action_panel_placement", "action_panel_icon"], names)
-    check("and no « Rename… » of more: the double click gives it",
-          not [name for name in names if name.endswith("_rename")], names)
+    check("and « Rename… » too (23/12/2026), before « Delete this panel »: the double click is not the only way",
+          "action_section_rename" in names and "action_section_delete" in names
+          and names.index("action_section_rename") < names.index("action_section_delete"), names)
     entry = next((action for action in chip_menu.actions() if action.objectName() == "action_panel_icon"), None)
     grid = entry.menu().findChild(QListWidget, "listWidget_module_icons") if entry is not None else None
     held = module_of(explored).get("icon")
@@ -339,6 +340,35 @@ def main():
           dialog.title.text())
     dialog.close()
     settle(300)
+
+    # --- « Rename… » in the right click menu of its tab, out of a session: the form of the double click
+    if editor.editing:
+        editor.finish()
+        settle(600)
+    close_menus()
+    rename_menu = dock._fm_panels.build_menu(key, dock)
+    entry = next((action for action in rename_menu.actions() if action.objectName() == "action_section_rename"), None)
+    check("the menu of the tab has « Rename… », enabled", entry is not None and entry.text() == "Rename…"
+          and entry.isEnabled(), entry and (entry.text(), entry.isEnabled()))
+    if entry is not None:
+        entry.trigger()
+        settle(400)
+        menu, field = rename_form()
+        check("it opens the same small form as the double click, with the title selected", field is not None
+              and field.text() == "Lieux choisis" and field.selectedText() == "Lieux choisis" and menu.isVisible(),
+              (field.text() if field is not None else None))
+        check("and no session is opened for a title", not editor.editing, editor.editing_host)
+        if field is not None:
+            confirm = menu.findChild(QPushButton, "pushButton_module_confirm")
+            field.setText("")
+            check("an empty name cannot be confirmed", not confirm.isEnabled())
+            field.setText("Lieux retenus")
+            confirm.click()
+            wait()
+        check("the name typed is the title of the panel", module_of(explored).get("title") == "Lieux retenus"
+              and not editor.editing, (module_of(explored).get("title"), editor.editing_host))
+    close_menus()
+    rename_menu.deleteLater()
     check("no exception", not ERRORS, ERRORS[:2])
 
 

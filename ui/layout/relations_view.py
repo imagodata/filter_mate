@@ -275,7 +275,9 @@ class _Row(QPushButton):
     menu_asked = pyqtSignal(object)  # where, on the screen
     drag_asked = pyqtSignal()  # pressed and moved further than a click: dragged to a panel (``RelationsMap.drag``)
 
-    def __init__(self, node: Node, layer: str, parent: QWidget, editable: bool = False) -> None:
+    def __init__(self, node: Node, layer: str, parent: QWidget, editable: bool = False, free: bool = True) -> None:
+        """``free``: whether dropped on a free place of the map, it makes a panel of its own (``RelationsPage.
+        drops_free``): what its tooltip promises."""
         super().__init__(parent)
         word = kind_word(node.kind)
         self.setObjectName("pushButton_relations_widget_" + _name(node.row))
@@ -302,8 +304,8 @@ class _Row(QPushButton):
         self._pressed_at: Optional[QPoint] = None
         if not editable:
             return
-        self.setToolTip(said + "\n" + _tr("Drag it to another panel, or to a free place of the map to make a panel "
-                                          "of its own."))
+        self.setToolTip(said + "\n" + (_tr("Drag it to another panel, or to a free place of the map to make a panel "
+                                           "of its own.") if free else _tr("Drag it to another panel.")))
         self.more = QToolButton(self)
         self.more.setObjectName("toolButton_relations_widget_more")
         self.more.setText("⋯")
@@ -540,6 +542,9 @@ class RelationsMap(QWidget):
         self.others: Optional[Callable[[str, Any], Tuple[str, ...]]] = None
         # (what is dragged, where it would go) -> whether it is taken there: ``RelationsPage.can_drop``
         self.can_drop: Optional[Callable[[Dragged, Target], bool]] = None
+        # (panel, widget) -> whether that widget dropped on a free place makes a panel of its own, which its tooltip
+        # says: ``RelationsPage.drops_free``; None: it does
+        self.drops_free: Optional[Callable[[str, str], bool]] = None
         self.dragging = False  # a drag from the map is under way: it is not drawn again meanwhile (``RelationsPage``)
         self._drop: Optional[Tuple[Target, bool]] = None  # where what is dragged would go, and whether it is taken
         self._unfolded: Set[str] = set()  # the layers whose other fields are shown
@@ -572,7 +577,7 @@ class RelationsMap(QWidget):
         self.pills: List[QWidget] = []  # one for each link drawn: ``plan.bonds``; a button for one guessed
         # What each of them was made for (``show_map`` keeps those it would make the same)
         self._band_made: Dict[str, Tuple[str, str, bool]] = {}
-        self._node_made: Dict[Tuple[str, str], Tuple[Node, str, bool]] = {}
+        self._node_made: Dict[Tuple[str, str], Tuple[Node, str, bool, bool]] = {}
         self._card_made: Dict[str, Tuple[Any, Tuple[str, ...]]] = {}
         self._pill_made: List[Tuple[Tuple[Any, ...], int]] = []  # of each of ``pills``: (``_pill_key``, its width)
 
@@ -581,7 +586,8 @@ class RelationsMap(QWidget):
     def show_map(self, drawn: Map, names: Dict[str, str], figures: Dict[str, str]) -> None:
         """Draw ``drawn``; the widget clicked stays the one in view when it is still there."""
         if drawn == self.drawn and names == self.names and frozenset(self.added) == self._kept and all(
-                self._card_made.get(card.layer) == self._card_of(card) for card in drawn.cards):
+                self._card_made.get(card.layer) == self._card_of(card) for card in drawn.cards) and all(
+                    made[3] == self._frees(key) for key, made in self._node_made.items()):  # a panel went to the window
             if figures != self._figures:  # the features only: the map stays, with the keyboard where it is
                 self._figures = dict(figures)
                 for layer, card in self.cards.items():
@@ -654,10 +660,11 @@ class RelationsMap(QWidget):
             for node in band.nodes:
                 key = (node.panel, node.row)
                 layer = names.get(node.layer, node.layer)
-                if self._node_made.get(key) == (node, layer, self.editable) and key in self.node_buttons:
+                free = self._frees(key)
+                if self._node_made.get(key) == (node, layer, self.editable, free) and key in self.node_buttons:
                     buttons[key] = self.node_buttons.pop(key)
                     continue
-                button = _Row(node, layer, self, self.editable)
+                button = _Row(node, layer, self, self.editable, free)
                 button.clicked.connect(lambda _checked=False, key=key: self.click(key))
                 button.edit_asked.connect(lambda key=key: self.edit_asked.emit(key))
                 button.menu_asked.connect(lambda place, key=key: self.menu_asked.emit(key, place))
@@ -692,7 +699,8 @@ class RelationsMap(QWidget):
             self._dropped(child)
         self.band_labels, self.band_more, self.node_buttons, self.cards, self.pills = bands, mores, buttons, cards, pills
         self._band_made = {band.panel: (band.title, band.side, self.editable) for band in drawn.bands()}
-        self._node_made = {(node.panel, node.row): (node, names.get(node.layer, node.layer), self.editable)
+        self._node_made = {(node.panel, node.row): (node, names.get(node.layer, node.layer), self.editable,
+                                                    self._frees((node.panel, node.row)))
                            for band in drawn.bands() for node in band.nodes}
         self._card_made = card_made
         self._pill_made = pill_made
@@ -722,6 +730,16 @@ class RelationsMap(QWidget):
         link = bond.link
         return (link, bond.guessed, link in self.added, names.get(link.child, link.child),
                 names.get(link.parent, link.parent))
+
+    def _frees(self, key: Tuple[str, str]) -> bool:
+        """Whether the widget ``key`` dropped on a free place of the map makes a panel of its own (its tooltip says so);
+        read again at each drawing, as a panel goes to the window or back to the dock between two of them."""
+        if not self.editable or self.drops_free is None:
+            return True
+        try:
+            return bool(self.drops_free(*key))
+        except Exception:  # noqa: BLE001 - a tooltip: it promises nothing it cannot read
+            return False
 
     @staticmethod
     def _dropped(child: QWidget) -> None:
@@ -1488,6 +1506,7 @@ class RelationsPage(QWidget):
         # Palier B: a widget, a field, dragged to a panel or to a free place of the map; the other fields of a layer
         self.map.others = self._others_of
         self.map.can_drop = self.can_drop
+        self.map.drops_free = self.drops_free
         self.map.dropped.connect(self.drop, Qt.ConnectionType.QueuedConnection)  # once the drag is over
         # After what was dropped (``dropped``, queued too): what changed meanwhile is read once it is made
         self.map.drag_ended.connect(self._drag_over, Qt.ConnectionType.QueuedConnection)
@@ -2115,6 +2134,12 @@ class RelationsPage(QWidget):
         band = next((band for band in self.map.drawn.bands() if band.panel == panel), None)
         return [node.row for node in band.nodes] if band is not None else []
 
+    def drops_free(self, panel: str, row: str) -> bool:
+        """Whether the widget ``row`` of ``panel``, dropped on a free place of the map, can make a panel of its own: not
+        a widget of a panel of the window, whose panel would be made in the dock (``can_drop``, which its tooltip
+        follows). Said apart from ``_may_make``: a tooltip does not follow a filter that runs."""
+        return not self.in_window(panel, row)
+
     def can_drop(self, dragged: Dragged, target: Target) -> bool:
         """Whether ``dragged`` is taken at ``target``: a widget by another panel that can take it (« Move to ▸ »), by
         its own panel at another place, by a free place of the map as a panel of its own; a field by a panel that
@@ -2135,7 +2160,7 @@ class RelationsPage(QWidget):
             if not self._still(key):
                 return False
             if goal == "new":
-                return not self.in_window(*key) and self._may_make()
+                return self.drops_free(*key) and self._may_make()
             if panel == first:
                 from ...core.modules.model import section_key
                 rows = self._band_rows(panel)

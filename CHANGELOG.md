@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The right click menu of the tab of a custom panel has « Rename… », out of a session too, before « Delete this panel »:
+  the same small form as a double click on the tab, under the pointer, with no session opened for a title. Each of the
+  two panels of a duo has its own in its submenu. On the Relations tab of the panels window, the tooltip of a widget of
+  a panel of the window says only « Drag it to another panel. »: dropped on a free place of the map, it makes no panel
+  (its panel would be made in the dock, out of the session of the page); that of a widget of a panel of the dock still
+  offers the free place.
 - With « Filter directly », a widget that chooses moved to another panel (« Move to ▸ » on the Relations tab, dropped on
   a free place of the map, or given to the other half of a duo) no longer leaves its condition on the layers of the
   panel it left: that panel filters again without it, then the panel it went to filters with it. In a layout session,

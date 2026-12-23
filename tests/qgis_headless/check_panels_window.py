@@ -1949,6 +1949,17 @@ def relations_checks(scope):
         menu.deleteLater()
     check("each field read has its « + »: a widget on it", card is not None and sorted(card.adds) == sorted(
         card.fields), card and (sorted(card.adds), sorted(card.fields)))
+    # Point 13 (23/12/2026): the tooltip of a widget promises a free place of the map only where its drop makes a panel
+    tips = {key: button.toolTip() for key, button in drawn.node_buttons.items()}
+    inside = [key for key in tips if page.in_window(*key)]
+    check("a widget of a panel of the window says in its tooltip that it goes to another panel, no free place",
+          bool(inside) and all(tips[key].endswith("\nDrag it to another panel.") and "free place" not in tips[key]
+                               for key in inside), [(key, tips[key]) for key in inside][:2])
+    check("a widget of a panel of the dock still promises a free place, as its drop makes a panel", all(
+        "to a free place of the map to make a panel of its own." in tips[key] for key in tips if key not in inside),
+        [(key, tips[key]) for key in tips if key not in inside][:2])
+    check("what the tooltip promises is what the drop does", all(
+        page.drops_free(*key) == (key not in inside) for key in tips), inside)
     check("one layer: no link", not drawn.pills and not drawn.plan.bonds)
     check("the padding of the frames of the dock does not reach the map", page.geometry() == holder.pages.rect()
           and page.area.contentsRect() == page.area.rect() and card.contentsRect().adjusted(-1, -1, 1, 1) == card.rect()
