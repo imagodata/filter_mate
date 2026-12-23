@@ -96,7 +96,6 @@ def test_whisper_controller_inserts_the_result_into_the_existing_draft_without_s
     run_worker(engine, '--prepare').check_returncode()
     values = speech.SpeechSettings(service='whisper', accepted_target='whisper:base', language='fr')
     monkeypatch.setattr(controller, 'load_speech_settings', lambda: values)
-    monkeypatch.setattr(controller, 'speech_key', lambda _values: '')
     monkeypatch.setattr(adapter, 'installed', lambda: True)
     real_job = adapter.WhisperJob
     monkeypatch.setattr(adapter, 'WhisperJob', lambda callback, parent, **kwargs:

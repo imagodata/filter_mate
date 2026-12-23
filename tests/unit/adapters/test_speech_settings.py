@@ -1,4 +1,5 @@
-"""Destination-bound audio credentials and preferences; no API key or recording in QgsSettings."""
+"""Microphone preferences: no key of their own any more, the key of an earlier version forgotten, FilterMate Cloud
+reached with the session of the agent's account."""
 import importlib
 import json
 import sys
@@ -25,98 +26,87 @@ def settings(monkeypatch):
     data = {}
     monkeypatch.setattr(module, 'QgsSettings', lambda: SimpleNamespace(
         value=lambda key, default=None: data.get(key, default), setValue=data.__setitem__))
-    monkeypatch.setattr(module, 'store_key', MagicMock(return_value='speech-authcfg'))
-    monkeypatch.setattr(module, 'read_key', MagicMock(return_value='private-secret-key'))
-    monkeypatch.setattr(module, 'delete_own_key', MagicMock())
+    monkeypatch.setattr(module, 'delete_own_key', MagicMock(return_value=True))
+    monkeypatch.setattr(module, 'load_settings', lambda: SimpleNamespace(
+        preset='anthropic', target='https://api.anthropic.com', has_key=True, authcfg='chat-authcfg'))
     return module, data
 
 
-@pytest.mark.parametrize('service', ['openai', 'mistral'])
-def test_transcription_credentials_never_enter_the_settings_file(settings, service):
+@pytest.mark.parametrize('service', ['system', 'whisper', 'cloud', 'local'])
+def test_a_choice_is_saved_and_read_back_without_any_key(settings, service):
     module, data = settings
-    values = module.SpeechSettings(service=service)
-    values = replace(values, accepted_target=values.target)
-    saved = module.save_speech_settings(values, 'private-secret-key')
-    assert saved.authcfg == 'speech-authcfg'
-    assert 'private-secret-key' not in json.dumps(data)
-    assert module.load_speech_settings() == saved
-    assert module.speech_key(saved) == 'private-secret-key'
-
-
-@pytest.mark.parametrize('service', ['openai', 'mistral'])
-def test_a_stored_key_never_follows_an_address_change(settings, service):
-    module, _data = settings
-    values = module.SpeechSettings(service=service, authcfg='old-key', key_target='https://original.example/v1')
-    with pytest.raises(ValueError, match='another service'):
-        module.speech_key(values)
-    module.read_key.assert_not_called()
-
-
-@pytest.mark.parametrize('service', ['openai', 'mistral'])
-def test_reusing_the_chat_key_requires_the_same_provider_and_exact_destination(settings, monkeypatch, service):
-    module, _data = settings
-    values = module.SpeechSettings(service=service, use_provider_key=True)
-    current = SimpleNamespace(preset=service, target=values.target, has_key=True, authcfg='chat-authcfg')
-    monkeypatch.setattr(module, 'load_settings', lambda: current)
+    values = module.SpeechSettings(service=service, language='fr')
     saved = module.save_speech_settings(replace(values, accepted_target=values.target))
-    assert saved.authcfg == '' and saved.use_provider_key
-    module.read_key.assert_called_once_with('chat-authcfg')
-    module.store_key.assert_not_called()
-    module.read_key.reset_mock()
-    with pytest.raises(ValueError, match='no stored key'):
-        module.speech_key(replace(saved, base_url='https://another.example/v1'))
-    module.read_key.assert_not_called()
-    current.preset = 'mistral' if service == 'openai' else 'openai'
-    with pytest.raises(ValueError, match='no stored key'):
-        module.speech_key(saved)
-    module.read_key.assert_not_called()
+    assert module.load_speech_settings() == saved and saved.configured
+    assert set(json.loads(data[module.KEY])) == {'service', 'base_url', 'model', 'language', 'device',
+                                                 'accepted_target'}
 
 
-def test_invalid_replacement_does_not_delete_the_previous_credential(settings):
-    module, _data = settings
-    values = module.SpeechSettings(service='openai')
-    module.save_speech_settings(replace(values, accepted_target=values.target), 'private-secret-key')
-    with pytest.raises(ValueError, match='needs an API key'):
-        module.save_speech_settings(values, forget_key=True)
+@pytest.mark.parametrize('service', ['openai', 'mistral'])
+def test_a_personal_key_service_of_an_earlier_version_is_no_choice_and_its_key_is_deleted(settings, service):
+    module, data = settings
+    data[module.KEY] = json.dumps({'service': service, 'accepted_target': 'https://api.example/v1',
+                                   'authcfg': 'speech-authcfg', 'key_target': 'https://api.example/v1',
+                                   'use_provider_key': False})
+    values = module.load_speech_settings()
+    assert values == module.SpeechSettings() and not values.configured
+    module.delete_own_key.assert_called_once_with('speech-authcfg')
+    assert json.loads(data[module.KEY]) == {}  # forgotten once: the next start has nothing to delete
+    module.load_speech_settings()
+    module.delete_own_key.assert_called_once()
+
+
+def test_the_key_of_the_chat_is_never_deleted_by_the_dictation(settings):
+    module, data = settings
+    data[module.KEY] = json.dumps({'service': 'openai', 'authcfg': 'chat-authcfg', 'use_provider_key': True})
+    assert not module.load_speech_settings().configured
     module.delete_own_key.assert_not_called()
 
 
-def test_corrupt_preferences_and_remote_local_services_do_not_become_configured(settings):
+def test_a_locked_key_store_is_tried_again_at_the_next_reading(settings, monkeypatch):
     module, data = settings
-    for raw in ('not json', '[]', '{"service":"local","base_url":"http://remote.example/v1"}'):
+    monkeypatch.setattr(module, 'delete_own_key', MagicMock(side_effect=module.KeyStoreError('locked')))
+    data[module.KEY] = json.dumps({'service': 'mistral', 'authcfg': 'speech-authcfg'})
+    assert not module.load_speech_settings().configured
+    assert json.loads(data[module.KEY])['authcfg'] == 'speech-authcfg'  # kept, to delete it once the store opens
+
+
+def test_a_kept_choice_of_an_earlier_version_loses_its_key_fields_only(settings):
+    module, data = settings
+    data[module.KEY] = json.dumps({'service': 'whisper', 'accepted_target': 'whisper:base', 'language': 'fr',
+                                   'authcfg': '', 'key_target': '', 'use_provider_key': False})
+    values = module.load_speech_settings()
+    assert values.service == 'whisper' and values.configured and values.language == 'fr'
+    assert 'authcfg' not in json.loads(data[module.KEY])
+    module.delete_own_key.assert_not_called()
+
+
+def test_unreadable_preferences_are_no_choice(settings):
+    module, data = settings
+    for raw in ('not json', '[]', json.dumps({'service': 'local', 'base_url': 'https://remote.example/v1'})):
         data[module.KEY] = raw
         assert not module.load_speech_settings().configured
 
 
-def test_switching_to_the_chat_key_deletes_the_own_key(settings, monkeypatch):
-    """Audit of 2026-11-30 (L15): the own key stayed in the authentication database of QGIS, referenced by nothing."""
+def test_the_cloud_is_reached_only_with_the_session_of_the_agent(settings, monkeypatch):
     module, _data = settings
-    values = replace(module.SpeechSettings(service='openai'), accepted_target=module.SpeechSettings().target)
-    module.save_speech_settings(values, 'private-secret-key')
-    current = SimpleNamespace(preset='openai', target=values.target, has_key=True, authcfg='chat-authcfg')
-    monkeypatch.setattr(module, 'load_settings', lambda: current)
-    saved = module.save_speech_settings(replace(values, use_provider_key=True))
-    assert saved.authcfg == ''
-    module.delete_own_key.assert_called_once_with('speech-authcfg')
+    with pytest.raises(ValueError, match='Sign in to FilterMate Cloud'):
+        module.cloud_account()
+    assert not module.cloud_signed_in()
+    signed = SimpleNamespace(preset='filtermate_cloud', target='https://api.filtermate.cloud', has_key=True,
+                             authcfg='cloud-authcfg')
+    monkeypatch.setattr(module, 'load_settings', lambda: signed)
+    account = types.ModuleType('fm_speech_settings_test.adapters.agent.cloud_account')
+    account.access_token_source = lambda values: (lambda: 'token-of-' + values.authcfg)
+    monkeypatch.setitem(sys.modules, 'fm_speech_settings_test.adapters.agent.cloud_account', account)
+    origin, token = module.cloud_account()
+    assert origin == 'https://api.filtermate.cloud' and token() == 'token-of-cloud-authcfg'
+    assert module.cloud_signed_in()
+    monkeypatch.setattr(module, 'load_settings', lambda: replace_ns(signed, has_key=False))
+    with pytest.raises(ValueError, match='Sign in'):
+        module.cloud_account()
+    assert not module.cloud_signed_in()
 
 
-def test_a_key_kept_is_never_deleted(settings):
-    module, _data = settings
-    values = replace(module.SpeechSettings(service='openai'), accepted_target=module.SpeechSettings().target)
-    module.save_speech_settings(values, 'private-secret-key')
-    module.save_speech_settings(replace(values, language='fr'))  # the same address: the key stays
-    module.save_speech_settings(values, 'another-key')  # replaced in place (store_key keeps its id)
-    module.delete_own_key.assert_not_called()
-
-
-@pytest.mark.parametrize('service', ['system', 'whisper'])
-def test_switching_from_cloud_to_local_dictation_keeps_no_cloud_credential(settings, service):
-    module, data = settings
-    cloud = module.SpeechSettings(service='openai')
-    module.save_speech_settings(replace(cloud, accepted_target=cloud.target), 'private-secret-key')
-    values = module.SpeechSettings(service=service)
-    saved = module.save_speech_settings(replace(values, accepted_target=values.target))
-    assert saved.configured and not saved.authcfg and not module.speech_key(saved)
-    assert module.load_speech_settings() == saved
-    assert 'private-secret-key' not in json.dumps(data)
-    module.delete_own_key.assert_called_once_with('speech-authcfg')
+def replace_ns(namespace, **changes):
+    return SimpleNamespace(**{**vars(namespace), **changes})

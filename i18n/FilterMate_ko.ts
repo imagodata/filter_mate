@@ -25906,6 +25906,46 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
         <translation>System dictation (no installation)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_speech.py" line="49"/>
+        <source>FilterMate Cloud (counted in your units)</source>
+        <translation>FilterMate Cloud (사용자의 유닛으로 계산됨)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="70"/>
+        <source>Send recorded audio to FilterMate Cloud for transcription</source>
+        <translation>녹음된 오디오를 텍스트 변환을 위해 FilterMate Cloud로 보내기</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="333"/>
+        <source>FilterMate Cloud receives the recording, has it transcribed and counts it in the units of your account, as it counts the requests of the agent.</source>
+        <translation>FilterMate Cloud는 녹음을 받아 텍스트로 변환하고, 에이전트의 요청을 계산하듯이 계정의 유닛으로 계산합니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="336"/>
+        <source>Sign in to FilterMate Cloud in the agent settings first.</source>
+        <translation>먼저 에이전트 설정에서 FilterMate Cloud에 로그인하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="251"/>
+        <source>Choose whether to send recorded audio to FilterMate Cloud for transcription.</source>
+        <translation>녹음된 오디오를 텍스트 변환을 위해 FilterMate Cloud로 보낼지 선택하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="75"/>
+        <source>Sign in to FilterMate Cloud in the agent settings to have your dictation transcribed.</source>
+        <translation>받아쓰기를 텍스트로 변환하려면 에이전트 설정에서 FilterMate Cloud에 로그인하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="212"/>
+        <source>FilterMate Cloud does not transcribe dictation yet. Use the dictation of your system or Whisper on this computer (Microphone settings).</source>
+        <translation>FilterMate Cloud는 아직 받아쓰기를 텍스트로 변환하지 않습니다. 시스템의 받아쓰기 또는 이 컴퓨터의 Whisper를 사용하세요 (마이크 설정).</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/speech.py" line="108"/>
+        <source>This dictation mode does not use a transcription model.</source>
+        <translation>이 받아쓰기 모드는 텍스트 변환 모델을 사용하지 않습니다.</translation>
+    </message>
+    <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
         <translation>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</translation>
     </message>

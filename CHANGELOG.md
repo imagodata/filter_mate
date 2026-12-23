@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Dictation takes the first way there is: the dictation of the system (Windows, macOS) at the first click, else
+  Whisper on this computer, else FilterMate Cloud, which has the recording transcribed and counts it in the units of
+  the account, with the session the agent signed in with and an explicit yes to send it. Transcription with a personal
+  OpenAI or Mistral key is gone: a setting that named one is read as no choice, and its key is deleted from the QGIS
+  authentication database. The local OpenAI-compatible server stays as an advanced choice. 8 new strings in the 34
+  catalogues.
 - The agent changes a widget of a custom panel in its place (set_widget), as its form does: a title alone renames it,
   anything else remakes it from what create_widget takes. Its place, size, card and, on the same field, what it chose
   stay; it was removed and made again before, at the end of its panel and with nothing chosen.

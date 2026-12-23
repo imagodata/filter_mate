@@ -11,7 +11,8 @@ from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox
                                  QLabel, QLayout, QLineEdit, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
                                  QScrollArea, QVBoxLayout, QWidget)
 
-from ...core.agent.speech import SERVICES, SpeechSettings, system_dictation_hint, transcription_request, validate_settings
+from ...core.agent.speech import (CLOUD, LOCAL, SERVICES, SYSTEM, WHISPER, SpeechSettings, cloud_transcription_request,
+                                  system_dictation_hint, transcription_request, validate_settings)
 
 
 def _tr(text):
@@ -19,13 +20,17 @@ def _tr(text):
 
 
 class SpeechSettingsDialog(QDialog):
-    def __init__(self, values, provider, parent=None, saver=None, capture_factory=None, request_factory=None):
+    def __init__(self, values, parent=None, saver=None, capture_factory=None, request_factory=None, signed_in=None):
         super().__init__(parent)
         self.setWindowTitle(_tr('Microphone settings'))
         self.setMinimumWidth(420)
-        self._original, self._provider, self._saver = values, provider, saver
+        self._original, self._saver = values, saver
+        # Whether FilterMate Cloud can transcribe now (the agent signed in to it): said in the note of its choice.
+        if signed_in is None:
+            from ...adapters.agent.speech_settings import cloud_signed_in
+            signed_in = cloud_signed_in
+        self._signed_in = signed_in
         self.chosen = None
-        self.forget_key = False
         self._install_job = None
         self._capture_factory, self._request_factory = capture_factory, request_factory
         self._test_capture = self._test_request = None
@@ -38,9 +43,11 @@ class SpeechSettingsDialog(QDialog):
         self.service = QComboBox(self)
         self.service.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.service.setMinimumContentsLength(22)
-        for key, label in (('system', 'System dictation (no installation)'),
-                           ('whisper', 'Whisper on this computer (offline after installation)'),
-                           ('local', 'Existing local server (advanced)'), ('openai', 'OpenAI'), ('mistral', 'Mistral')):
+        # In the order of the first way there is (core/agent/speech.py): the system, this computer, FilterMate Cloud.
+        for key, label in ((SYSTEM, 'System dictation (no installation)'),
+                           (WHISPER, 'Whisper on this computer (offline after installation)'),
+                           (CLOUD, 'FilterMate Cloud (counted in your units)'),
+                           (LOCAL, 'Existing local server (advanced)')):
             self.service.addItem(_tr(label), key)
         self.service.setCurrentIndex(max(0, self.service.findData(values.service)))
         self.address = QLineEdit(values.target, self)
@@ -60,15 +67,7 @@ class SpeechSettingsDialog(QDialog):
         if values.device and self.device.findData(values.device) < 0:
             self.device.addItem(_tr('Previously selected microphone (unavailable)'), values.device)
         self.device.setCurrentIndex(max(0, self.device.findData(values.device)))
-        self.key = QLineEdit(self)
-        self.key.setEchoMode(QLineEdit.EchoMode.Password)
-        self.key.setPlaceholderText(_tr('Stored key') if values.authcfg else '')
-        self.reuse_key = QCheckBox(_tr("Use the chat provider's key for this same address"), self)
-        self.reuse_key.setChecked(values.use_provider_key)
-        self.remove_key = QPushButton(_tr('Remove stored transcription key'), self)
-        self.remove_key.setEnabled(bool(values.authcfg))
-        self.remove_key.clicked.connect(self._forget)
-        self.consent = QCheckBox(_tr('Send recorded audio to this service for transcription'), self)
+        self.consent = QCheckBox(_tr('Send recorded audio to FilterMate Cloud for transcription'), self)
         self.note = QLabel(self)
         self.note.setWordWrap(True)
         self.note.setTextFormat(Qt.TextFormat.PlainText)
@@ -103,7 +102,7 @@ class SpeechSettingsDialog(QDialog):
         self._form = form
         for label, widget in (('Transcription service', self.service), ('Service address', self.address),
                               ('Transcription model', self.model), ('Language', self.language),
-                              ('Microphone', self.device), ('API key', self.key)):
+                              ('Microphone', self.device)):
             form.addRow(_tr(label), widget)
             widget.setMinimumHeight(widget.sizeHint().height())
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel, self)
@@ -119,8 +118,6 @@ class SpeechSettingsDialog(QDialog):
         intro.setWordWrap(True)
         layout.addWidget(intro)
         layout.addLayout(form)
-        layout.addWidget(self.reuse_key)
-        layout.addWidget(self.remove_key)
         layout.addWidget(self.note)
         layout.addWidget(self.install_whisper)
         layout.addWidget(self.install_status)
@@ -143,12 +140,9 @@ class SpeechSettingsDialog(QDialog):
         self._buttons = buttons
         self.service.currentIndexChanged.connect(self._service_changed)
         self.address.textChanged.connect(self._destination_changed)
-        self.reuse_key.toggled.connect(lambda checked: self.key.setEnabled(not checked))
         self._destination_changed()
-        self.key.setEnabled(not self.reuse_key.isChecked())
-        for widget in (self.address, self.model, self.language, self.key):
+        for widget in (self.address, self.model, self.language):
             widget.textChanged.connect(self._test_settings_changed)
-        self.reuse_key.toggled.connect(self._test_settings_changed)
         self.consent.toggled.connect(self._test_settings_changed)
 
     def _test_settings_changed(self, *_):
@@ -183,7 +177,7 @@ class SpeechSettingsDialog(QDialog):
         self.test_status.setText(_tr(error))
 
     def _toggle_test(self):
-        if self.service.currentData() == 'system' or self._install_job is not None:
+        if self.service.currentData() == SYSTEM or self._install_job is not None:
             return
         if self._test_capture is not None:
             self._stop_test()
@@ -251,12 +245,11 @@ class SpeechSettingsDialog(QDialog):
             return
         generation = self._test_generation
         try:
-            from ...adapters.agent.speech_settings import speech_key
             values = self.values()
             validate_settings(values)
             if not values.configured:
-                raise ValueError('Choose whether to send recorded audio to this transcription service.')
-            if values.service == 'whisper':
+                raise ValueError('Choose whether to send recorded audio to FilterMate Cloud for transcription.')
+            if values.service == WHISPER:
                 from ...adapters.agent.speech_whisper import WhisperJob, installed
                 if not installed():
                     raise ValueError('Install Whisper before testing transcription.')
@@ -266,11 +259,16 @@ class SpeechSettingsDialog(QDialog):
                 self.test_microphone.setText(_tr('Cancel transcription'))
                 self.test_status.setText(_tr('Transcribing…'))
                 return
-            # Test the unsaved form without writing settings or credentials.
-            if not self.forget_key and values.target == self._original.key_target:
-                values = replace(values, authcfg=self._original.authcfg, key_target=self._original.key_target)
-            key = speech_key(values) if values.use_provider_key else self.key.text().strip() or speech_key(values)
-            request = transcription_request(values, self._test_wav, key)
+            # Test the unsaved form without writing settings.
+            describe = None
+            if values.service == CLOUD:
+                from ...adapters.agent.speech_settings import cloud_account
+                from ..controllers.agent_speech import cloud_refusal
+                origin, token = cloud_account()
+                request = cloud_transcription_request(origin, self._test_wav, token(), values.language)
+                describe = cloud_refusal
+            else:
+                request = transcription_request(values, self._test_wav)
             factory = self._request_factory
             if factory is None:
                 from ...adapters.agent.speech_transport import SpeechRequest
@@ -280,8 +278,9 @@ class SpeechSettingsDialog(QDialog):
             self.test_result.hide()
             self.test_microphone.setText(_tr('Cancel transcription'))
             self.test_status.setText(_tr('Transcribing…'))
-            self._test_request = factory(request,
-                lambda text, error: self._test_done(generation, text, error), self)
+            done = lambda text, error: self._test_done(generation, text, error)  # noqa: E731
+            self._test_request = (factory(request, done, self, describe=describe) if describe is not None
+                                  else factory(request, done, self))
         except (ValueError, RuntimeError, ImportError) as exc:
             # Keep the recording so the user can correct the settings and retry.
             self._reset_test(discard=False)
@@ -297,18 +296,9 @@ class SpeechSettingsDialog(QDialog):
             self.test_result.setPlainText(text)
             self.test_result.show()
 
-    def _forget(self):
-        self._test_settings_changed()
-        self.forget_key = True
-        self.key.clear()
-        self.key.setPlaceholderText('')
-        self.remove_key.setEnabled(False)
-
     def _service_changed(self, *_):
-        self._reset_test(discard=self.service.currentData() == 'system')
+        self._reset_test(discard=self.service.currentData() == SYSTEM)
         base, model = SERVICES[self.service.currentData()]
-        self.key.clear()
-        self.reuse_key.setChecked(False)
         self.address.setText(base)
         self.model.setText(model)
         self._destination_changed()
@@ -316,33 +306,23 @@ class SpeechSettingsDialog(QDialog):
     def _destination_changed(self, *_):
         service = self.service.currentData()
         target = self.address.text().strip().rstrip('/')
-        cloud = service in ('openai', 'mistral')
-        managed = service in ('system', 'whisper')
-        for widget in (self.address, self.model, self.key):
+        cloud = service == CLOUD
+        managed = service != LOCAL
+        for widget in (self.address, self.model):
             widget.setVisible(not managed)
             self._form.labelForField(widget).setVisible(not managed)
         for widget in (self.device, self.language):
-            widget.setVisible(service != 'system')
-            self._form.labelForField(widget).setVisible(service != 'system')
+            widget.setVisible(service != SYSTEM)
+            self._form.labelForField(widget).setVisible(service != SYSTEM)
         for widget in (self.test_microphone, self.test_transcription, self.test_level, self.test_status):
-            widget.setVisible(service != 'system')
-        self.reuse_key.setVisible(cloud)
-        self.remove_key.setVisible(cloud)
-        self.install_whisper.setVisible(service == 'whisper')
-        self.install_status.setVisible(service == 'whisper')
+            widget.setVisible(service != SYSTEM)
+        self.install_whisper.setVisible(service == WHISPER)
+        self.install_status.setVisible(service == WHISPER)
         self.consent.setVisible(cloud)
         self.consent.setChecked(self._original.accepted_target == target)
-        matching = (self._provider.preset == service and self._provider.target == target and self._provider.has_key)
-        self.reuse_key.setEnabled(matching)
-        if not matching:
-            self.reuse_key.setChecked(False)
-        # The stored key belongs to its address: offered there only. A key typed is the user's: saved with the address
-        # it ends with, never wiped by a keystroke in the address (audit of 2026-11-30, W12: paste it, add /v1, gone).
-        stored = bool(self._original.authcfg) and not self.forget_key and target == self._original.key_target
-        self.key.setPlaceholderText(_tr('Stored key') if stored else '')
-        if service == 'system':
+        if service == SYSTEM:
             note = _tr(system_dictation_hint(sys.platform))
-        elif service == 'whisper':
+        elif service == WHISPER:
             note = _tr('Whisper recognizes speech on this computer, without an API key or a server. '
                                  'Installation downloads the engine and a multilingual model (about 150 MB for the '
                                  'model, plus engine packages). No recorded audio is sent to a service.')
@@ -350,8 +330,10 @@ class SpeechSettingsDialog(QDialog):
             note = (_tr('Audio stays in memory and is discarded after transcription. The text is inserted '
                              'in the draft; you review it and press Send yourself.') + '\n' +
             (_tr('Start your local OpenAI-compatible transcription server first. No audio leaves this computer.')
-             if not cloud else _tr('The selected service receives the recorded audio and may charge for transcription. '
-                                    'Keys are stored in the QGIS authentication database.')))
+             if not cloud else _tr('FilterMate Cloud receives the recording, has it transcribed and counts it in the '
+                                   'units of your account, as it counts the requests of the agent.')))
+            if cloud and not self._signed_in():
+                note += '\n' + _tr('Sign in to FilterMate Cloud in the agent settings first.')
         self.note.setText(note)
         self._fit_to_contents()
 
@@ -368,10 +350,12 @@ class SpeechSettingsDialog(QDialog):
         self.resize(width, min(height, maximum))
 
     def values(self):
-        values = SpeechSettings(service=self.service.currentData(), base_url=self.address.text().strip(),
-            model=self.model.text().strip(), language=self.language.text().strip().lower(),
-            device=self.device.currentData() or '', use_provider_key=self.reuse_key.isChecked())
-        return replace(values, accepted_target=values.target if values.service in ('local', 'system', 'whisper')
+        service = self.service.currentData()
+        local = service == LOCAL  # the address and the model are the local server's only
+        values = SpeechSettings(service=service, base_url=self.address.text().strip() if local else '',
+            model=self.model.text().strip() if local else '', language=self.language.text().strip().lower(),
+            device=self.device.currentData() or '')
+        return replace(values, accepted_target=values.target if values.service != CLOUD
                        or self.consent.isChecked() else '')
 
     def _install_whisper(self):
@@ -414,22 +398,21 @@ class SpeechSettingsDialog(QDialog):
         try:
             values = self.values()
             validate_settings(values)
-            if values.service == 'whisper':
+            if values.service == WHISPER:
                 from ...adapters.agent.speech_whisper import installed
                 if not installed():
                     raise ValueError('Install Whisper before selecting this dictation mode.')
             if not values.configured:
-                raise ValueError('Choose whether to send recorded audio to this transcription service.')
+                raise ValueError('Choose whether to send recorded audio to FilterMate Cloud for transcription.')
             if self._saver is None:
                 from ...adapters.agent.speech_settings import save_speech_settings
                 saver = save_speech_settings
             else:
                 saver = self._saver
-            self.chosen = saver(values, self.key.text().strip(), forget_key=self.forget_key)
+            self.chosen = saver(values)
         except (ValueError, RuntimeError) as exc:
             self.error.setText(_tr(str(exc)))
             return
-        self.key.clear()
         super().accept()
 
     def done(self, result):
@@ -438,5 +421,4 @@ class SpeechSettingsDialog(QDialog):
             self._install_job = None
         self._reset_test()
         self.test_result.clear()
-        self.key.clear()
         super().done(result)

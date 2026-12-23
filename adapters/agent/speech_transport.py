@@ -11,9 +11,13 @@ from ...core.agent.speech import MAX_RESPONSE_BYTES, transcription_text
 
 
 class SpeechRequest(QObject):
-    def __init__(self, request, callback, parent=None, timeout_ms=120000):
+    """``describe(error)``: the words of a refusal (a ``ProviderError``), when the caller knows the service better
+    than "HTTP 402: …" (FilterMate Cloud and its refusals for the account, the plan or the month)."""
+
+    def __init__(self, request, callback, parent=None, timeout_ms=120000, describe=None):
         super().__init__(parent)
         self._callback, self._body, self._over = callback, bytearray(), False
+        self._describe = describe
         authorization = request.headers.get('Authorization', '')
         self._key = authorization[len('Bearer '):] if authorization.startswith('Bearer ') else authorization
         query = QNetworkRequest(QUrl(request.url))
@@ -60,7 +64,11 @@ class SpeechRequest(QObject):
         if isinstance(status, int) and 300 <= status < 400:
             self._finish('', 'The transcription service redirected the request. Check its address in Microphone settings.')
         elif isinstance(status, int) and status >= 400:
-            self._finish('', f'HTTP {status}: ' + error_from_response(status, bytes(self._body)).message)
+            headers = {bytes(name).decode('latin-1'): bytes(value).decode('latin-1')
+                       for name, value in self._reply.rawHeaderPairs()}
+            error = error_from_response(status, bytes(self._body), headers)
+            self._finish('', self._describe(error) if self._describe is not None
+                         else f'HTTP {status}: ' + error.message)
         elif self._reply.error() != QNetworkReply.NetworkError.NoError:
             self._finish('', 'The transcription service could not be reached. Check its address and connection.')
         else:
@@ -79,6 +87,7 @@ class SpeechRequest(QObject):
         if self._key:
             error = error.replace(self._key, '…')
         self._key = ''
+        self._describe = None
         self._timer.stop()
         self._body.clear()
         self._reply.abort()
