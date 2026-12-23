@@ -135,3 +135,7 @@ _bmad-output/
 .github/copilot-instructions.md
 reports/
 research_notes/
+
+# Written in the copy that is zipped for FilterMate Cloud (scripts/served_stubs.py), never here: a copy that holds it
+# sends its requests to FilterMate Cloud only (core/agent/served.py).
+core/agent/served_sizes.json
