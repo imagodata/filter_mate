@@ -35,7 +35,7 @@ import os
 import os.path
 from math import isfinite
 from .filter_mate_app import FilterMateApp
-from .config.config import reload_config, get_config_json_path
+from .config.config import reload_config, get_config_json_path, get_profile_config_json_path
 from .infrastructure.logging import get_logger
 from .infrastructure import feedback_forms
 
@@ -298,7 +298,7 @@ class FilterMate:
             parent=self.iface.mainWindow(),
             status_tip=self.tr(u'Open FilterMate panel'))
 
-        # The setup, asked with cards in the AGENT panel (no model): also offered there once per version
+        # The setup, asked with cards in the AGENT panel (no model): its welcome has the link as well
         self._setup_action = self.add_action(
             icon_path,
             text=self.tr(u'Set up FilterMate'),
@@ -2087,7 +2087,9 @@ class FilterMate:
             if settings.contains('FilterMate/whats_new_seen') or settings.contains(
                     'FilterMate/discord_welcome_dismissed'):
                 return False
-            return not os.path.exists(get_config_json_path())
+            # The file of the profile as well: it may name another folder for the configuration (a profile of QGIS 4
+            # that shares the one of QGIS 3), whose own file is not written yet or was removed.
+            return not any(os.path.exists(path) for path in (get_config_json_path(), get_profile_config_json_path()))
         except Exception:
             logger.debug("FilterMate: a first install could not be told", exc_info=True)
             return False
@@ -2106,7 +2108,7 @@ class FilterMate:
 
     def _first_opening(self) -> bool:
         """True once: the panel opens for the first time since a first install. No dialog stands before it (what is
-        new was kept as seen, the Discord invitation waits for the next opening)."""
+        new was kept as seen, the Discord invitation waits for the first opening of a later session of QGIS)."""
         settings = QSettings()
         if not settings.value(self.FIRST_OPENING_KEY, False, type=bool):
             return False
@@ -2223,8 +2225,8 @@ class FilterMate:
                     self.app.run()
                     if self.app.dockwidget:
                         self.app.dockwidget.closingPlugin.connect(self.onClosePlugin)
-                        # One dialog per opening, none at the very first one: what is new is for an update, and
-                        # the Discord invitation waits for the next opening.
+                        # One dialog at the first opening of a session of QGIS, none at the very first one: what
+                        # is new is for an update, and the Discord invitation waits for a later session.
                         if not self._first_opening() and not self._show_whats_new():
                             self._show_discord_welcome()
                         self._init_extensions_dockwidget_ui()

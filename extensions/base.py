@@ -252,9 +252,9 @@ class BaseExtension(ABC):
         optional ``description``, ``choices``, ``min``, ``max`` etc. —
         same wrapped format as the rest of FilterMate's config.
 
-        The ``enabled`` and ``dismiss_missing_deps_warning`` keys are
-        injected automatically (see ``full_config_schema``) — do not
-        re-declare them here unless you need to override the defaults.
+        The ``enabled`` key is injected automatically (see
+        ``full_config_schema``) — do not re-declare it here unless you
+        need to override the default.
 
         Returns:
             dict: ``{key: option_dict}`` — empty by default.

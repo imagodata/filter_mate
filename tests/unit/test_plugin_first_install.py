@@ -59,6 +59,7 @@ def profile(tmp_path):
                                   pending=_constant(cls, "FIRST_OPENING_KEY"))
     namespace = {"logger": MagicMock(), "QSettings": _Settings, "os": os,
                  "get_config_json_path": lambda: state.path(),
+                 "get_profile_config_json_path": lambda: str(config),
                  "FilterMateApp": lambda _plugin_dir: types.SimpleNamespace(run=lambda: None, dockwidget=MagicMock())}
     exec(compile(ast.Module(body=methods, type_ignores=[]), str(_PLUGIN), "exec"), namespace)
 
@@ -144,6 +145,19 @@ def test_a_profile_that_recorded_a_dialog_is_no_first_install(profile, key):
     _Settings.values[key] = 1
     plugin = profile.plugin()
     assert _Settings.values == {key: 1}
+    plugin.run()
+    plugin._show_whats_new.assert_called_once_with()
+
+
+@pytest.mark.unit
+def test_a_profile_whose_configuration_is_kept_elsewhere_is_no_first_install(profile, tmp_path):
+    """The file of the profile names another folder (a profile of QGIS 4 that shares the one of QGIS 3), whose own
+    file is not there: the profile had FilterMate all the same (review of 2026-12-23)."""
+    profile.config.parent.mkdir(parents=True)
+    profile.config.write_text('{"APP": {"OPTIONS": {"APP_SQLITE_PATH": {"value": "elsewhere"}}}}', encoding="utf-8")
+    profile.path = lambda: str(tmp_path / "elsewhere" / "config.json")
+    plugin = profile.plugin()
+    assert _Settings.values == {}
     plugin.run()
     plugin._show_whats_new.assert_called_once_with()
 

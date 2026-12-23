@@ -78,8 +78,10 @@ class TestForcedLanguage:
 
         plugin = _Plugin()
         _bind(plugin, namespace, ["tr"])
+        plugin._note_first_install = MagicMock()  # what the constructor tells first (test_plugin_first_install.py)
         namespace["__init__"](plugin, None)
 
+        plugin._note_first_install.assert_called_once_with()
         assert [os.path.basename(path) for path in loaded] == ["FilterMate_de.qm"]
         assert plugin._current_locale == "de"
 

@@ -876,11 +876,11 @@ class ConfigurationManager(QObject):
                     except RuntimeError:  # the field went away with the dock
                         pass
 
+                line_edit.editingFinished.connect(lambda c=combo: c.setEditText(c.currentText()))
                 say_hint()
                 model = combo.model()
                 for changed in (model.rowsInserted, model.rowsRemoved, model.modelReset):
                     changed.connect(say_hint)
-                line_edit.editingFinished.connect(lambda c=combo: c.setEditText(c.currentText()))
             logger.info("comboBox_filtering_current_layer: layer search enabled (editable + completer)")
         except Exception as e:
             logger.warning(f"Layer search not enabled on the current-layer combo box: {e}")

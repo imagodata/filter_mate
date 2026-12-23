@@ -5,7 +5,7 @@ All notable changes to FilterMate will be documented in this file.
 ## [Unreleased]
 
 - The first launch, in a profile of QGIS that never had FilterMate: no dialog stands before the panel (« What's new »
-  is for an update and is kept as seen; the Discord invitation waits for the next opening), and no card « Set up
+  is for an update and is kept as seen; the Discord invitation waits for the next session of QGIS), and no card « Set up
   FilterMate? » stands in front of the welcome of AGENT, which has the link of the setup (the menus start it too; the
   card was offered once for each version installed). An optional extension that waits for a dependency (QFieldCloud,
   Favorites Sharing) says nothing in the message bar while QGIS starts: its row of CONFIGURATION says « Off: … is
