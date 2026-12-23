@@ -87,6 +87,7 @@ class ModulesController(QObject):
         # The panels whose pass a move or a split asked out of a session (``ask_moved``): a session opened before it
         # starts makes it wait for its end, where the pass of a choice is dropped (``_auto_apply``)
         self._owed = set()
+        self._owed_run = None  # the panel whose pass under way was owed: asked again, it stays owed (``_pass_done``)
         self._held = {}  # panel id -> {row id: row} changed while an operation ran: saved when it is over
         self._held_picks = {}  # panel id -> the charts clicked while an operation ran: they keep the choice they show
         self._slow = {}  # panel id -> (target names, settings) of a choice not applied by itself: Filter applies it
@@ -691,6 +692,7 @@ class ModulesController(QObject):
         self._following.clear()
         self._deferred.clear()
         self._owed.clear()
+        self._owed_run = None
         self._held.clear()
         self._held_picks.clear()
         self._slow.clear()
@@ -1519,19 +1521,25 @@ class ModulesController(QObject):
                 or operations.busy_reason()):
             self._auto_timer.start(AUTO_RETRY_MS)
             return
+        behind = False  # a pass a move or a split owes waits for a session: those it owes after it wait behind it
         for module_id in list(self._auto):
             if self._feedback is not None:
                 return  # a pass started: the next ones when it is over
+            if module_id not in self._auto:
+                continue  # dropped meanwhile: the follower of a pass refused at once (``_release``)
             lot = self._auto.pop(module_id)
             owed = module_id in self._owed
             self._owed.discard(module_id)
             module = next((item for item in self.modules() if item["id"] == module_id), None)
             if self._tabs.get(module_id) is None or module is None or not module.get("auto"):
                 continue
+            if module_id in self._deferred:
+                continue  # it waits for the end of a session behind a panel asked before it: its pass is then
             hosts = {model.section_key(module_id)} | {self._widget_host(module_id, row["id"]) for row in module["rows"]}
-            if any(self._panel_editing(host) for host in hosts):
+            if (owed and behind) or any(self._panel_editing(host) for host in hosts):
                 if owed:  # a session opened before the pass a move or a split asked: at its end (``_resume_auto``)
                     self._deferred[module_id] = (*self._deferred.pop(module_id, ()), module_id)
+                    behind = True
                 continue
             following = module_id in self._following
             self._following.discard(module_id)
@@ -1548,6 +1556,7 @@ class ModulesController(QObject):
                     self._auto.pop(name, None)
                     self._auto[name] = lot
                     self._following.add(name)
+            self._owed_run = module_id if owed else None  # asked again when not ready, it stays owed
             self.run(module_id, "filter", auto=True, lot=lot)
 
     def _followers(self, module_id):
@@ -2578,6 +2587,7 @@ class ModulesController(QObject):
         elif failed:
             for name in self._following:  # the pass it followed did nothing: neither does its own
                 self._auto.pop(name, None)
+                self._owed.discard(name)
             self._following.clear()
         for module_id in list(self._held_picks):  # charts clicked meanwhile that its own result did not take
             del self._held_picks[module_id]
@@ -2791,6 +2801,9 @@ class ModulesController(QObject):
         from ...adapters.modules.panel_pass import CANCELED, CHANGED, NOT_READY
         if self._pass is not run:
             return
+        owed = self._owed_run == module_id
+        if owed:
+            self._owed_run = None
         handed = False
         reason = (getattr(report, "reason", None) or (report.error,))[0] if report.error else ""
         again = auto and reason in (NOT_READY, runner.BUSY)
@@ -2815,7 +2828,11 @@ class ModulesController(QObject):
             tries = self._tries.pop(module_id, 0) + 1
             if again and tries < AUTO_TRIES and module_id not in self._auto:
                 self._tries[module_id] = tries
-                self._auto[module_id] = lot
+                # First again: it ran before those asked after it (the panel a move left before the one it went
+                # to); what a move or a split owes stays owed (review of lot 6)
+                self._auto = {module_id: lot, **self._auto}
+                if owed:
+                    self._owed.add(module_id)
                 self._auto_timer.start(AUTO_RETRY_MS)
         if handed:
             self._hand_stages(module_id, self._stages.get(module_id))

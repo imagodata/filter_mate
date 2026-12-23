@@ -167,16 +167,39 @@ def test_the_panel_it_went_to_waits_behind_the_one_it_left_when_another_session_
 
 
 def test_a_session_opened_before_the_passes_of_a_move_makes_them_wait_for_its_end(applied):
-    """Dropped, the panel it left kept the condition of the widget gone (review of lot 6)."""
+    """Dropped, the panel it left kept the condition of the widget gone; the panel it went to waits behind it rather
+    than pass first (two reviews of lot 6)."""
     editor, ctrl, other = applied.editor, applied.ctrl, applied.other
     ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(other), "m1.w2", 0)
     assert list(ctrl._auto) == ["m1", other]
     assert editor.begin_panel("module_m1")  # within the pause of the pass, or while FILTERING holds it back
     ctrl._auto_apply()
-    assert [call[0] for call in applied.ran] == [other] and list(ctrl._deferred) == ["m1"]
+    assert not applied.ran and list(ctrl._deferred) == ["m1", other]
     editor.finish()
     ctrl._auto_apply()
-    assert [call[0] for call in applied.ran] == [other, "m1"]
+    assert [call[0] for call in applied.ran] == ["m1", other]
+
+
+def _value(ctrl, module_id, index, **changes):
+    return dict(next(module for module in ctrl.modules() if module["id"] == module_id)["rows"][index], **changes)
+
+
+def test_a_choice_in_the_panel_it_went_to_waits_behind_the_panel_it_left(applied):
+    """The passes of the move wait for the session of Third, which shows a widget of m1: a choice in the panel it
+    went to, which is not edited, does not make it pass first (second review of lot 6)."""
+    editor, ctrl, state, other = applied.editor, applied.ctrl, applied.state, applied.other
+    third = ctrl.create("Third", allow_empty=True)
+    _apply_all(ctrl, state)
+    assert editor.begin() and editor.move_row("m1.w1", "module_" + third, 0) and editor.finish()  # the count lent
+    assert editor.begin_panel("module_" + third)
+    ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(other), "m1.w2", 0)
+    assert list(ctrl._deferred) == ["m1", other]
+    ctrl._row_changed(ctrl._generation, ctrl.tab(other), _value(ctrl, other, 0, low=5))
+    ctrl._auto_apply()
+    assert not applied.ran and list(ctrl._deferred) == ["m1", other]
+    editor.finish()
+    ctrl._auto_apply()
+    assert [call[0] for call in applied.ran] == ["m1", other]
 
 
 def test_a_pass_of_a_choice_is_still_dropped_by_a_session_opened_before_it(applied):
@@ -209,3 +232,104 @@ def test_a_split_after_a_move_in_the_session_keeps_the_pass_the_move_asked(appli
     editor.finish()
     ctrl._auto_apply()
     assert [call[0] for call in applied.ran] == ["m1", upper]
+
+
+def test_a_pass_of_the_panel_left_asked_again_stays_first_and_owed(applied):
+    """Not ready (a layer FilterMate has not read yet): asked again, before the panel it went to, and still owed
+    (second review of lot 6)."""
+    editor, ctrl, other = applied.editor, applied.ctrl, applied.other
+    panel_pass = importlib.import_module(PKG + ".adapters.modules.panel_pass")
+    marker, started = object(), []
+
+    def starting(module_id, command, auto=False, lot=None):
+        started.append(module_id)
+        ctrl._pass, ctrl._feedback = marker, types.SimpleNamespace(cancel=lambda: None)
+    ctrl.run = starting
+    ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(other), "m1.w2", 0)
+    ctrl._auto_apply()
+    assert started == ["m1"]
+    report = types.SimpleNamespace(error="not read", reason=(panel_pass.NOT_READY, "L"), skipped={}, stages=None,
+                                   replaced=None)
+    ctrl._pass_done(marker, ctrl._generation, "m1", ctrl.tab("m1"), report, auto=True)
+    assert list(ctrl._auto) == ["m1", other] and ctrl._owed == {"m1", other}
+    assert editor.begin_panel("module_m1")  # a session opened before it is asked again: at its end
+    ctrl._auto_apply()
+    assert started == ["m1"] and list(ctrl._deferred) == ["m1", other]
+    editor.finish()
+
+
+def test_the_follower_of_a_failed_pass_owes_nothing_more(applied, monkeypatch):
+    """Its pass dropped with the one it followed, it is no longer owed: a value changed later in its session stays
+    unapplied at its end (second review of lot 6)."""
+    editor, ctrl = applied.editor, applied.ctrl
+    upper = _duo(applied)
+    monkeypatch.setattr(ctrl, "_followers", lambda module_id: [upper] if module_id == "m1" else [])
+    calls = []
+
+    def failing(module_id, command, auto=False, lot=None):
+        calls.append(module_id)
+        ctrl._feedback = types.SimpleNamespace(cancel=lambda: None)  # under way
+    ctrl.run = failing
+    ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(upper), "m1.w2", 0)  # out of any session
+    assert list(ctrl._auto) == ["m1", upper] and ctrl._owed == {"m1", upper}
+    ctrl._auto_apply()
+    assert calls == ["m1"] and ctrl._following == {upper}
+    ctrl._release(failed=True)
+    assert upper not in ctrl._auto and upper not in ctrl._owed
+    ctrl.run = lambda module_id, command, auto=False, lot=None: applied.ran.append((module_id, command, auto))
+    assert editor.begin_panel("module_" + upper)
+    ctrl._row_changed(ctrl._generation, ctrl.tab(upper), _value(ctrl, upper, 0, low=7))
+    ctrl._auto_apply()
+    editor.finish()
+    ctrl._auto_apply()
+    assert not applied.ran
+
+
+def test_the_passes_a_split_asks_in_a_session_are_one_step_of_undo(applied):
+    """Released together at the end of the session, as those of a move (``_resume_auto``)."""
+    editor, ctrl, state = applied.editor, applied.ctrl, applied.state
+    for module in state.data:
+        if module["id"] == "m1":
+            module["rows"].append(dict(module["rows"][0], id="m1.w3", title="stat 2"))
+    _apply_all(ctrl, state)
+    lots = []
+    ctrl.run = lambda module_id, command, auto=False, lot=None: lots.append((module_id, lot))
+    created = ctrl.split("m1", parts=[{"title": "Apart", "widgets": ["m1.w2"]}])
+    editor.finish()
+    ctrl._auto_apply()
+    assert [name for name, _lot in lots] == ["m1", created[0]]
+    assert lots[0][1] is not None and lots[0][1] is lots[1][1]
+
+
+@pytest.fixture
+def real_passes(applied, monkeypatch):
+    """``applied`` with the real ``run`` and the fake PanelPass of test_module_tab_qt."""
+    from .test_module_tab_qt import _Feedback, _Pass, controller_module
+    panel_pass = importlib.import_module(PKG + ".adapters.modules.panel_pass")
+    monkeypatch.setattr(panel_pass, "PanelPass", _Pass)
+    monkeypatch.setattr(controller_module, "QgsFeedback", _Feedback)
+    _Pass.made.clear()
+    del applied.ctrl.run
+    dock = applied.ctrl._dock
+    dock._filtering_in_progress = dock._plugin_busy = False
+    return applied, _Pass
+
+
+def test_a_pass_refused_at_once_drops_its_follower_without_an_error(real_passes, monkeypatch):
+    """A layer in editing: PanelPass.start reports at once, the follower already asked is dropped while the passes
+    are being started; it was read again from their list and raised a KeyError (second review of lot 6)."""
+    applied, fake = real_passes
+    ctrl = applied.ctrl
+    panel_pass = importlib.import_module(PKG + ".adapters.modules.panel_pass")
+    upper = _duo(applied)
+    monkeypatch.setattr(ctrl, "_followers", lambda module_id: [upper] if module_id == "m1" else [])
+
+    def refused(self):
+        self.on_done(types.SimpleNamespace(error="editing", reason=(panel_pass.EDITING, "L"), skipped={},
+                                           stages=None, replaced=None, applied={}, settings=None))
+        return True
+    monkeypatch.setattr(fake, "start", refused)
+    ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(upper), "m1.w2", 0)  # out of any session
+    assert list(ctrl._auto) == ["m1", upper]
+    ctrl._auto_apply()
+    assert not ctrl._auto and not ctrl._owed

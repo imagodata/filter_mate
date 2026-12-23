@@ -2051,7 +2051,7 @@ def moved_checks(scope, layer):
     modules, holder, tick, done, stored, row_id, control = (
         scope[name] for name in ("modules", "holder", "tick", "done", "stored", "row_id", "control"))
     page = holder.relations
-    was, before = modules.direct(), layer.subsetString()
+    was, before = modules.direct()[1], layer.subsetString()  # (its panels, whether it is on)
     modules.set_direct(True)  # every panel applies by itself
     giver = modules.create("Giver", widget=dict(kind="stat", layer=layer.id(), aggregate="count", title="All"))
     # Not « old » nor « type »: the other panels keep one value of each on the layer by now
