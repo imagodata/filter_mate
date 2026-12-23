@@ -116,16 +116,21 @@ def spatialite_connect(db_path: str, timeout: float = SQLITE_TIMEOUT):
 
         # Try to load Spatialite extension (multiple paths for compatibility)
         try:
-            conn.load_extension('mod_spatialite')
-        except (OSError, sqlite3.OperationalError):
             try:
-                conn.load_extension('mod_spatialite.dll')  # Windows
+                conn.load_extension('mod_spatialite')
             except (OSError, sqlite3.OperationalError):
                 try:
-                    conn.load_extension('libspatialite')  # Linux/Mac
-                except (OSError, sqlite3.OperationalError) as e:
-                    logger.error(f"Could not load Spatialite extension: {e}")
-                    raise
+                    conn.load_extension('mod_spatialite.dll')  # Windows
+                except (OSError, sqlite3.OperationalError):
+                    try:
+                        conn.load_extension('libspatialite')  # Linux/Mac
+                    except (OSError, sqlite3.OperationalError) as e:
+                        logger.error(f"Could not load Spatialite extension: {e}")
+                        raise
+        finally:
+            # Shut again at once (2026-12-23): left open, any SQL run on this connection (the id of a layer, a
+            # favourite, a filter of the project) could load a library with load_extension().
+            conn.enable_load_extension(False)
 
         return conn
 

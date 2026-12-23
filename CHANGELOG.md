@@ -13,6 +13,14 @@ All notable changes to FilterMate will be documented in this file.
   a free place of the map, or given to the other half of a duo) no longer leaves its condition on the layers of the
   panel it left: that panel filters again without it, then the panel it went to filters with it. In a layout session,
   both wait for its end; undone or discarded, nothing is written again.
+- Security. A project received from someone else can give a layer any id: QGIS keeps the id its file says. The
+  filter history wrote that id between two quotes in the queries that empty it (and in the fallbacks of Filter and
+  Unfilter), on a connection that had left the loading of extensions open. When the history of a layer was emptied,
+  the id ran as SQL on the database of FilterMate and could load a library named there, whatever the kind of layer
+  and with nothing filtered before; no button empties it that way today, so it waited for the day one would. Every
+  value of the history is bound now, and the six places that open a connection to load Spatialite shut the loading
+  of extensions again at once: no filter, favourite or id run on them can load a library, as with the connection
+  QGIS itself gives. A layer whose id holds a quote also gets its history emptied, which failed without a word.
 - The drawer of the settings of a widget, beside the page edited, is as wide as the settings need, up to 520 px: those
   of a summary (two columns of statistics) and of a spatial filter (its long boxes) were cut at 360 px. The page keeps
   its columns beside it, its tiles narrower.
