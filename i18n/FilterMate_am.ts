@@ -22789,6 +22789,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>ፓነሉ በዶክ ውስጥ እየተስተካከለ ነው፤ ተጠናቋል፣ ቀልብስ እና አስወግድ እዚያ ይገኛሉ።</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="1558"/>
+        <source>Its panel is edited with the other one of its duo: Done, Undo and Discard are on the dashboard.</source>
+        <translation>ፓነሉ ከጥንዱ ሌላኛው ፓነል ጋር እየተስተካከለ ነው፤ ተጠናቋል፣ ቀልብስ እና አስወግድ በዳሽቦርዱ ላይ ይገኛሉ።</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="2021"/>
         <source>This panel explores now: its new widget chooses features.</source>
         <translation>ይህ ፓነል አሁን ያስሳል፦ አዲሱ መግብሩ ነገሮችን ይመርጣል።</translation>

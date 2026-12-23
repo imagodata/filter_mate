@@ -607,7 +607,7 @@ plus).
   refuse tout pendant un filtre, alors que « Déplacer vers ▸ » du menu reste actif ; les champs calculés (expressions)
   restent dans le repli.
 
-## Suites du lot 6, faites les 22 et 23/12/2026
+## Suites du lot 6, faites du 22 au 23/12/2026
 
 Une petite PR par suite, chacune avec l'ensemble large sous PyQt5 et PyQt6 (seuls les quatre échecs connus) et
 l'archive validée, fusionnées au fur et à mesure.
@@ -634,16 +634,29 @@ l'archive validée, fusionnées au fur et à mesure.
 - **Non reproduit** : « un type caché ouvre la session de la page sans rien dans le tiroir ». Les types cachés ne
   sont pas dessinés sur la carte (`relations_map`, ligne 111) ; peut-être un type montré seulement au tableau de bord.
 
+- **#159** : après un « + » de Relations (ou un champ lâché sur un panneau), un panneau qui ne faisait que lire et qui
+  explore désormais le dit sous la carte (« This panel explores now: its new widget chooses features. », une chaîne
+  nouvelle dans les 34 catalogues) : après les mots de la session du dock, après ce que la carte dit du widget fait
+  dans la fenêtre, sous le nom de son panneau quand le widget n'est pas dessiné. Contrôle ajouté au banc
+  `check_panels_window` (le « + » de `type` sur le compte) : rouge sur `main`, vert avec la PR. Laissé : « Déplacer
+  vers ▸ » change aussi les rôles des deux panneaux sans le dire.
+- **PR suivante** (« rester sur Relations », décision de Simon du 23/12/2026) : un widget d'un panneau du dock en duo
+  avec un panneau de la fenêtre, modifié depuis la carte (Modifier, Retirer, Ajouter un widget, « + », lâcher dans
+  son panneau), ouvre la session du duo sans quitter Relations (`PanelsWindow.show_session`,
+  `RelationsPage.keeps_map`) ; la carte dit « Its panel is edited with the other one of its duo: Done, Undo and
+  Discard are on the dashboard. » (une chaîne nouvelle). « Scinder » un panneau de la fenêtre depuis la carte garde
+  aussi la carte, de la question à sa réponse (`RelationsPage.splitting`, relâché aussi quand la question est
+  détruite). Une session d'un panneau de la fenêtre seul (un widget du dock qui lui est prêté) ou ouverte ailleurs
+  ramène toujours au tableau de bord. Pas de contrôle de banc pour ce cas (aucun duo dock / fenêtre dans le banc) :
+  tests unitaires seulement.
+- Décision de Simon du 23/12/2026 pour une suite à venir : le total d'une table PostgreSQL non filtrée en
+  estimatedmetadata reste l'estimation (`reltuples`), marquée « ≈ », sans requête de plus sur la base.
+
 Suites encore à faire :
 
-- après un « + » de Relations, un panneau « Lire » devient « Explorer » sans le dire. Analyse : `add_on_field`
-  (`ui/layout/relations_view.py`) appelle `controller.save_widget` ; le rôle vient de `roles.role(module)`
-  (`core/modules/roles.py`). Comparer le rôle avant et après, et le dire sous la carte (une chaîne nouvelle, dans les
-  34 catalogues ; `role_menu` a déjà « Read: one of its widgets chooses features » et les noms des rôles) ;
-- un widget d'un panneau du dock en duo avec un panneau de la fenêtre, modifié depuis Relations, ouvre la session du
-  duo, qui ramène au tableau de bord ; de même Scinder un panneau de la fenêtre ;
 - déplacer hors session depuis un panneau qui s'applique seul ne relance pas de passe ;
-- le total d'une table PostgreSQL non filtrée en estimatedmetadata vient de `reltuples` ;
+- le total d'une table PostgreSQL non filtrée en estimatedmetadata vient de `reltuples` : le marquer « ≈ » (décision
+  de Simon du 23/12/2026), sans requête de plus ;
 - l'outil `set_widget` de l'agent retire puis recrée (`core/agent/tool_catalog.py`) ;
 - 6f : le gel de la session ne suit pas un `set_busy` arrivé pendant elle ; rien n'appelle `PanelActions.place`
   quand la page sort de la vue ; un en-tête plus étroit que la rangée la coupe à droite ; la page du banc n'a aucun

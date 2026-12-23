@@ -22789,6 +22789,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>แผงของวิดเจ็ตนี้กำลังแก้ไขในด็อก: เสร็จสิ้น เลิกทำ และละทิ้ง อยู่ที่นั่น</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="1558"/>
+        <source>Its panel is edited with the other one of its duo: Done, Undo and Discard are on the dashboard.</source>
+        <translation>แผงของวิดเจ็ตนี้กำลังแก้ไขพร้อมกับอีกแผงในดูโอ: เสร็จสิ้น เลิกทำ และละทิ้ง อยู่ใน Dashboard</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="2021"/>
         <source>This panel explores now: its new widget chooses features.</source>
         <translation>แผงนี้สำรวจแล้ว: วิดเจ็ตใหม่ของแผงนี้เลือกฟีเจอร์</translation>

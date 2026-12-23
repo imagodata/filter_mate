@@ -22789,6 +22789,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Його панель редагується в доку: «Готово», «Скасувати» та «Відкинути» розташовані там.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="1558"/>
+        <source>Its panel is edited with the other one of its duo: Done, Undo and Discard are on the dashboard.</source>
+        <translation>Його панель редагується разом з іншою панеллю його дуету: «Готово», «Скасувати» та «Відкинути» розташовані на Dashboard.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="2021"/>
         <source>This panel explores now: its new widget chooses features.</source>
         <translation>Тепер ця панель досліджує: її новий віджет вибирає об’єкти.</translation>

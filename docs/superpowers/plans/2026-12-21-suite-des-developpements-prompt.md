@@ -6,19 +6,18 @@ pour ses suites : « … et reprends les suites du lot 6 » (voir sa section : l
 Un lot par session, sauf si Simon demande d'enchaîner (il l'a fait pour les lots 1 et 2) ; le mettre à jour à la
 fin de chaque lot (section « État »).
 
-**Prompt de reprise des suites du lot 6 (au 23/12/2026, après la #157)**, à coller tel quel dans une session
-neuve :
+**Prompt de reprise des suites du lot 6 (au 23/12/2026, après la #159 et « rester sur Relations »)**, à coller tel
+quel dans une session neuve :
 
 ```
 Lis docs/superpowers/plans/2026-12-21-suite-des-developpements-prompt.md et reprends les suites du lot 6.
 
-Le lot 6 est fait (6a à 6g, #117 à #151) et ses premières suites sont fusionnées (#153 à #157). Il reste les
-suites listées à la fin du plan du lot 6, docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md,
-section « Suites du lot 6 », sous « Suites encore à faire ». Une petite PR par suite :
-1. Commence par « après un « + » de Relations, un panneau Lire devient Explorer sans le dire » : l'analyse est
-   dans la suite elle-même. Il faut une chaîne nouvelle, dans les 34 catalogues.
-2. Puis les autres, dans l'ordre de la liste. Si un choix produit n'est pas tranché par le plan, pose-moi la
-   question avant de coder.
+Le lot 6 est fait (6a à 6g, #117 à #151) et ses suites sont fusionnées de la #153 à la #159, puis « rester sur
+Relations ». Il reste les suites listées à la fin du plan du lot 6,
+docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md, section « Suites du lot 6 », sous « Suites
+encore à faire ». Une petite PR par suite, dans l'ordre de la liste, en commençant par « déplacer hors session depuis
+un panneau qui s'applique seul ne relance pas de passe ». Le total PostgreSQL est tranché (« ≈ », sans requête de
+plus). Si un autre choix produit n'est pas tranché par le plan, pose-moi la question avant de coder.
 
 Ensuite, applique les règles de travail du prompt :
 - ton propre worktree, depuis private/main, sur le dépôt privé uniquement ;
@@ -83,7 +82,8 @@ Fait et fusionné :
 - Lot 6 de la proposition, le tableau de bord en grille : 6a à 6e fusionnés, puis Relations palier A en deux PR
   (#117, #125, #128, #131, #135, #138, #140, #143), puis le 6f (#146), puis le 6g, Relations palier B, au glisser,
   en deux PR : la carte mise à jour sur signal, par différence (#150), puis le glisser lui-même (#151). Suites en
-  petites PR : #153 à #157 (voir la section du lot 6) ; les suivantes sont listées dans le plan du lot 6.
+  petites PR : #153 à #159, puis « rester sur Relations » (voir la section du lot 6) ; les suivantes sont listées
+  dans le plan du lot 6.
 - Lot 4 du rapport (création simplifiée), mené dans une autre session : conception (#136, #137), PR 0, la recherche
   dans une couche trop grosse pour être lue (#139), PR 1, le « + » qui ouvre un menu de ce qu'on peut faire de la
   couche active (#141), PR 2 (#144), PR 3, la page des duos « Add panels » (#149), PR 4, « Autour » (#152). La
@@ -453,6 +453,10 @@ Petits lots indépendants, à prendre entre deux lots ou quand Simon le demande.
   `bench_py_at.sh <dépôt> <commit> <nom> <check_…>` ceux écrits pour `python3`. `ENVS="-e FM_ONLY=reads"` passe une
   variable au banc. Tous prennent le verrou commun eux-mêmes. Pas d'image QGIS 4.5 : `4.4.0-trixie` à la place,
   `latest` y est une 4.3 ; `release-3_28` y est.
+- **Sur le poste P1160019** (23/12/2026) : ni `~/dev/fm-audit-2026-12-18` ni `~/dev/fm-lots-2026-12-21`. Tests par le
+  venv `~/.cache/filter_mate/test-venv` (`QT_QPA_PLATFORM=offscreen … -m pytest`, `FILTERMATE_TEST_QT_BINDING=PyQt6`
+  pour Qt6), bancs par `docker run` direct (commande en tête de `check_panels_window.py`, `-m 3g`) sur une copie
+  gelée (`git archive`). Docker Desktop peut être arrêté : le démarrer (note de mémoire du banc).
 - **Fusionner au fur et à mesure.** Dès qu'un lot ou une PR est vérifié : `bash scripts/prepare_plugin_zip.sh` puis
   `python3 scripts/publish_qgis.py dist/filter_mate_v*.zip --validate-only` (plus de cinq minutes, en arrière-plan),
   pousser, ouvrir la PR, fusionner dans une commande à part (`gh pr merge N -R … --merge`), sans redemander. Les

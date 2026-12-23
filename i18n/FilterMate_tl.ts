@@ -22789,6 +22789,11 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
         <translation>Ine-edit ang panel nito sa dock: naroon ang Tapos na, I-undo at Itapon.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="1558"/>
+        <source>Its panel is edited with the other one of its duo: Done, Undo and Discard are on the dashboard.</source>
+        <translation>Ine-edit ang panel nito kasama ng isa pang panel ng duo nito: nasa Dashboard ang Tapos na, I-undo at Itapon.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="2021"/>
         <source>This panel explores now: its new widget chooses features.</source>
         <translation>Gumagalugad na ang panel na ito: pumipili ng mga feature ang bago nitong widget.</translation>

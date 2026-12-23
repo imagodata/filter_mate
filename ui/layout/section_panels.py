@@ -2856,7 +2856,7 @@ class SectionPanels:
         window = self._panels_window
         try:
             if window is not None and self._home.get(key) is window:
-                window.show_tab("dashboard")
+                window.show_session()
         except RuntimeError:
             pass
 

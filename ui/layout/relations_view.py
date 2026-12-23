@@ -20,6 +20,7 @@ and the layers of the project.
 """
 from __future__ import annotations
 
+import functools
 import logging
 import time
 from typing import Any, Callable, Dict, FrozenSet, List, Optional, Set, Tuple
@@ -1153,6 +1154,19 @@ class RelationsMap(QWidget):
         painter.drawLine(QPointF(x + PAD + 2, line), QPointF(x + wide - PAD - 2, line))
 
 
+def _from_map(command: Callable[..., Any]) -> Callable[..., Any]:
+    """A command of the map that may open the session of a panel of the dock: a session of its duo with a panel of the
+    panels window leaves the map in view (``PanelsWindow.show_session``; decided by Simon on 23/12/2026)."""
+    @functools.wraps(command)
+    def run(self: "RelationsPage", *args: Any, **kwargs: Any) -> Any:
+        self.keeps_map += 1
+        try:
+            return command(self, *args, **kwargs)
+        finally:
+            self.keeps_map -= 1
+    return run
+
+
 class RelationsPage(QWidget):
     """The tab: the map, which scrolls, over the words that say how to read it."""
 
@@ -1165,6 +1179,8 @@ class RelationsPage(QWidget):
         self._styled: Optional[Dict[str, str]] = None  # the colours its style sheet was written with
         self._window: Optional[QWidget] = None  # whose closing ends what ``map.added`` can take back: ``eventFilter``
         self._era: Optional[int] = None  # of the project the links of ``map.added`` were written to: ``_forgotten``
+        self.keeps_map = 0  # a command of the map is under way (``_from_map``)
+        self.splitting = 0  # a split asked from the map, from its question to its answer (``split``)
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)
@@ -1533,10 +1549,17 @@ class RelationsPage(QWidget):
 
     def _say_in_dock(self, title: str, more: str = "") -> None:
         """A widget of a panel of the dock edited from the map: its session is in the dock, and so are its steps;
-        ``more`` after them."""
-        if title and self.isVisible():  # a panel in a duo with one of the window: its session took the dashboard
+        ``more`` after them. A panel in a duo with one of the panels window: the session of the duo, whose bar is on
+        the dashboard (``LayoutEditor._primary``), the map left in view."""
+        if not title or not self.isVisible():
+            return
+        editor = getattr(getattr(self.panels, "dock", None), "_fm_layout_editor", None)
+        members = getattr(self.panels, "members", ())
+        if editor is not None and any(key in members for key in editor.edited_duo()):
+            words = _tr("Its panel is edited with the other one of its duo: Done, Undo and Discard are on the dashboard.")
+        else:
             words = _tr("Its panel is edited in the dock: Done, Undo and Discard are there.")
-            self._say(title, words + " " + more if more else words)
+        self._say(title, words + " " + more if more else words)
 
     def _refused(self, key: Tuple[str, str], error: Exception) -> None:
         """A command on the widget ``key`` that the panels refused (the widget went meanwhile): the map read again, and
@@ -1613,6 +1636,7 @@ class RelationsPage(QWidget):
         bubble(menu, CURSOR)
         menu.popup(place)
 
+    @_from_map
     def edit(self, key: Tuple[str, str]) -> None:
         """« Edit widget » of ``key`` (its panel, its id), the widget in view on the map: in the drawer at the right of
         the map for a widget of the panels window, in the session of its page; in its row of the dock for another one,
@@ -1705,6 +1729,7 @@ class RelationsPage(QWidget):
             inline.say_unsaved()  # those of another widget, as any move says them
         return True
 
+    @_from_map
     def remove(self, key: Tuple[str, str]) -> None:
         """« Remove widget »: for a widget of the panels window, a step of the session of its page; for one of the dock,
         a step of the session of its panel there (opened as by its pencil), which the words under the map say: its
@@ -1779,23 +1804,32 @@ class RelationsPage(QWidget):
         bubble(menu, CURSOR)
         menu.popup(place)
 
-    def _asked(self, panel: str, command: str, then: Optional[Callable[[], None]] = None) -> None:
+    def _asked(self, panel: str, command: str, then: Optional[Callable[[], None]] = None,
+               gone: Optional[Callable[[], None]] = None) -> bool:
         """``command`` of the menu of the panel ``panel`` (« rename », « split »), as its chip runs it
         (ModulesController.menu_command): its question under the pointer, the name to type or the split to confirm;
-        the map read again once it is answered, or put away, then ``then``."""
+        the map read again once it is answered, or put away, then ``then``; ``gone`` when the question is destroyed
+        (closed or not). False when no question was asked (neither is called)."""
         controller, tab, _editor = self._reached(panel)
         if tab is None:
-            return
+            return False
         before, said = list(controller._menus), self._status_of(panel)
         controller.menu_command(panel, command)
 
         def answered() -> None:
-            self._answered(panel, said)
-            if then is not None:
-                then()
+            try:
+                self._answered(panel, said)
+            finally:
+                if then is not None:
+                    then()
+        asked = False
         for menu in controller._menus:
             if menu not in before:  # closed after what it asked is done: the map read again at the next turn of events
                 menu.aboutToHide.connect(lambda: QTimer.singleShot(0, answered))
+                if gone is not None:
+                    menu.destroyed.connect(lambda *_args: gone())
+                asked = True
+        return asked
 
     def _status_of(self, panel: str) -> Tuple[str, bool, int]:
         """What the panel ``panel`` says under its rows, whether it is an error, and how many errors it has said
@@ -1833,13 +1867,31 @@ class RelationsPage(QWidget):
     def split(self, panel: str) -> None:
         """« Split into panels… »: the split proposed for the panel ``panel``, asked first, as from the menu of its
         chip; made in a session of every panel of the dock (ModulesController.split), which is shown once the split is
-        made when it is hidden: its bar, Undo and Discard are there. Refused or put away, the dock stays as it is."""
+        made when it is hidden: its bar, Undo and Discard are there. Refused or put away, the dock stays as it is. For a
+        panel of the panels window, the map stays in view as the split is made (``PanelsWindow.show_session``), from the
+        question to its answer or its end (``splitting``)."""
+        held = [True]
+        self.splitting += 1
+
+        def let_go() -> None:
+            if held:
+                held.clear()
+                self.splitting -= 1
+
         def shown() -> None:
+            let_go()
             _controller, _tab, editor = self._reached(panel)
             if editor is not None and editor.editing and editor.editing_host is None:  # the session of every panel
                 self._dock_shown()
-        self._asked(panel, "split", shown)
+        try:
+            asked = self._asked(panel, "split", shown, let_go)
+        except Exception:
+            let_go()
+            raise
+        if not asked:
+            let_go()
 
+    @_from_map
     def add_widget(self, panel: str) -> None:
         """« Add widget » of the panel ``panel``: the form of a new widget in the drawer at the right of the map for a
         panel of the panels window, in the session of its page, as the « + » of the head of a panel; in a new row of the
@@ -1976,6 +2028,7 @@ class RelationsPage(QWidget):
         bubble(menu, CURSOR)
         menu.popup(place)
 
+    @_from_map
     def add_on_field(self, layer: str, field: str, panel: str) -> None:
         """A widget on the field ``field`` of the layer ``layer`` in the panel ``panel``, of the kind its field suits (a
         range for a number, a period for days, a list of values otherwise: ``rows.proposed_kind``, as the form of a
@@ -2125,6 +2178,7 @@ class RelationsPage(QWidget):
         else:
             self.add_on_field(first, second, panel)
 
+    @_from_map
     def reorder(self, key: Tuple[str, str], index: int) -> None:
         """The widget ``key`` dropped in its own panel, at the place ``index`` among its widgets on the map: a step of
         the session of the page for a panel of the window, of the session of its panel in the dock for another one
