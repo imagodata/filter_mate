@@ -11191,8 +11191,8 @@ MCP सर्वर चालू करें?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>“{title}” के साथ खुलता है</translation>
+        <source>Duo with “{title}”</source>
+        <translation>“{title}” के साथ जोड़ी</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17281,8 +17281,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>इसके साथ खुलता है</translation>
+        <source>Duo with</source>
+        <translation>इसके साथ जोड़ी</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>

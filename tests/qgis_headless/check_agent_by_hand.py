@@ -141,7 +141,7 @@ def main():
     modules, sections = dock._fm_modules, dock._fm_sections
     view = sections.view
     # QGIS started with --lang fr shows the plugin in French; with --lang en the texts are those of the code
-    translated = QCoreApplication.translate("Modules", "Opens with") != "Opens with"
+    translated = QCoreApplication.translate("Modules", "Duo with") != "Duo with"
     print("a catalogue of another language is loaded:", translated, flush=True)
 
     def shot(name, widget=None):

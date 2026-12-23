@@ -206,7 +206,7 @@ def main():
     QTest.qWait(2500)
     view = dock._fm_sections.view
     window = qgis.utils.iface.mainWindow()
-    translated = QCoreApplication.translate("Modules", "Opens with") != "Opens with"
+    translated = QCoreApplication.translate("Modules", "Duo with") != "Duo with"
     print("a catalogue of another language is loaded:", translated, flush=True)
 
     def shot(name, widget=None):

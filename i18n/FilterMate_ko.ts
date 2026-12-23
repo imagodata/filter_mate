@@ -11191,8 +11191,8 @@ MCP 서버를 켜시겠습니까?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>“{title}”과(와) 함께 열림</translation>
+        <source>Duo with “{title}”</source>
+        <translation>“{title}”과(와) 듀오</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17281,8 +17281,8 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>함께 열리는 패널</translation>
+        <source>Duo with</source>
+        <translation>듀오 상대</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>

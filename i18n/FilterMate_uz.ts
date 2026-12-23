@@ -11191,8 +11191,8 @@ MCP serveri yoqilsinmi?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>“{title}” bilan birga ochiladi</translation>
+        <source>Duo with “{title}”</source>
+        <translation>“{title}” bilan juftlik</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17281,8 +17281,8 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Birga ochiladi</translation>
+        <source>Duo with</source>
+        <translation>Juftlik sherigi</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>

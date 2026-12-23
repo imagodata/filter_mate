@@ -2532,7 +2532,7 @@ def test_the_menu_of_a_panel_on_the_relations_renames_it_and_offers_its_duo_and_
     assert sorted(relations.map.band_more) == ["m1", "m2"] and relations.panel_menu("m9") is None
     found = _menu_entries(relations.panel_menu("m1"))
     assert found["action_relations_panel_rename"].text() == "Rename…"
-    assert found["menu_relations_panel_mates"].text() == "Opens with"
+    assert found["menu_relations_panel_mates"].text() == "Duo with"
     assert found["action_relations_panel_add_widget"].text() == "Add widget"
     assert "action_relations_panel_split" not in found  # two widgets: no split is proposed
     # The panels it can open with, as the bar of its session offers them (``fill_mates``): alone now

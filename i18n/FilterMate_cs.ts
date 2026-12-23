@@ -11191,8 +11191,8 @@ Zapnout server MCP?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>Otevírá se s panelem „{title}“</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Dvojice s panelem „{title}“</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17274,8 +17274,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Otevírá se s</translation>
+        <source>Duo with</source>
+        <translation>Dvojice s</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>

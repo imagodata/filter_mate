@@ -11191,8 +11191,8 @@ Turn the MCP server on?</source>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>ከ«{title}» ጋር ይከፈታል</translation>
+        <source>Duo with “{title}”</source>
+        <translation>ዱኦ ከ«{title}» ጋር</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17281,8 +17281,8 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>አብሮ የሚከፈተው</translation>
+        <source>Duo with</source>
+        <translation>ዱኦ ከ… ጋር</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>

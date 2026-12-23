@@ -11196,8 +11196,8 @@ Turn the MCP server on?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>Opens with “{title}”</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Duo with “{title}”</translation>
     </message>
     <message>
         <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1067"/>
@@ -17276,8 +17276,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Opens with</translation>
+        <source>Duo with</source>
+        <translation>Duo with</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>

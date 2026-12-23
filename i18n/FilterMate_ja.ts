@@ -11191,8 +11191,8 @@ MCP サーバーをオンにしますか?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>「{title}」と一緒に開きます</translation>
+        <source>Duo with “{title}”</source>
+        <translation>「{title}」とデュオ</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17281,8 +17281,8 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>一緒に開くパネル</translation>
+        <source>Duo with</source>
+        <translation>デュオの相手</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>

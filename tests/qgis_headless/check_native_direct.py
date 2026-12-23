@@ -189,7 +189,7 @@ def main():
     bar = {name: getattr(dock, button) for name, button in
            dict(filter="pushButton_action_filter", undo="pushButton_action_undo_filter",
                 redo="pushButton_action_redo_filter", unfilter="pushButton_action_unfilter").items()}
-    translated = QCoreApplication.translate("Modules", "Opens with") != "Opens with"
+    translated = QCoreApplication.translate("Modules", "Duo with") != "Duo with"
     print("a catalogue of another language is loaded:", translated, flush=True)
     launched = []  # each task the dock is asked, as its button asks it
 

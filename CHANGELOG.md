@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Words: the menu of a panel that names its other half is « Duo with ▸ » (« Duo avec ▸ »; it was « Opens with ▸ »),
+  and so is the note on the rail. In French, settings are « réglages » everywhere (42 strings said « paramètres »),
+  a card of the agent is an « encart », a buffer a « tampon », a point cloud « nuage de points » at its first mention,
+  the dock of FilterMate the « dock », redo « Rétablir ». The words of the interface are in knowledge/UI_WORDS.md.
 - A PostgreSQL table opened with estimated metadata says « ≈ » before the number its database only estimates: on the
   Relations tab (« 57 of ≈ 300 ») and in the band over the panels (« 57 of ≈ 300 places kept »), what it has without a
   filter, and in the band what a filter shows when it could not be read in time. Nothing more is asked of the

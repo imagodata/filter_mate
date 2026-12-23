@@ -11191,8 +11191,8 @@ Otetaanko MCP-palvelin käyttöön?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>Avautuu yhdessä paneelin ”{title}” kanssa</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Duo paneelin ”{title}” kanssa</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17281,8 +17281,8 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Avautuu yhdessä</translation>
+        <source>Duo with</source>
+        <translation>Duo paneelin kanssa</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>

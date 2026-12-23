@@ -11191,8 +11191,8 @@ Bật máy chủ MCP?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>Mở cùng với “{title}”</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Cặp với “{title}”</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17281,8 +17281,8 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Mở cùng với</translation>
+        <source>Duo with</source>
+        <translation>Cặp với</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>

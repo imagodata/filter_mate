@@ -11191,8 +11191,8 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>A(z) „{title}” panellel együtt nyílik meg</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Duó a(z) „{title}” panellel</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17281,8 +17281,8 @@ Győződjön meg róla, hogy a PostgreSQL tábla rendelkezik definiált PRIMARY 
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Ezzel együtt nyílik meg</translation>
+        <source>Duo with</source>
+        <translation>Duó ezzel</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>

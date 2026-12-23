@@ -11191,8 +11191,8 @@ MCP sunucusu açılsın mı?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>“{title}” ile birlikte açılır</translation>
+        <source>Duo with “{title}”</source>
+        <translation>“{title}” ile duo</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17281,8 +17281,8 @@ PostgreSQL tablosunun tanımlı bir PRIMARY KEY içerdiğinden emin olun.</trans
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Birlikte açılır</translation>
+        <source>Duo with</source>
+        <translation>Duo eşi</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>

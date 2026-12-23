@@ -1756,7 +1756,7 @@ class LayoutEditor(QObject):
             if modules.split_proposal(module_id) is not None:  # a panel of many widgets
                 entry(menu, "split", menu_label("split", section.stack),
                       lambda: modules.menu_command(module_id, "split"))
-            mates = menu.addMenu(QCoreApplication.translate("Modules", "Opens with"))
+            mates = menu.addMenu(QCoreApplication.translate("Modules", "Duo with"))
             mates.setObjectName("menu_layout_panel_mates" + suffix)
             modules.fill_mates(mates, module_id)
             presentation = menu.addMenu(QCoreApplication.translate("SetupWizard", "Layout"))
