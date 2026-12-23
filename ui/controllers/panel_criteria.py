@@ -86,6 +86,16 @@ def _now() -> float:
     return time.monotonic()
 
 
+ABOUT = "≈\u00a0"  # before an estimate of PostgreSQL: never cut from its number
+
+
+def _number(count: int, about: bool = False) -> str:
+    """``count`` as a panel writes it, « ≈ 1 200 » for an estimate of PostgreSQL (``PanelCriteria._shows``), as the
+    area of a raster an estimate gives (ui/widgets/raster_controls.py ``area_words``)."""
+    from ..widgets.row_controls import number_text
+    return f"{ABOUT if about else ''}{number_text(count)}"
+
+
 class PanelCriteria:
     """Reads the panels of a ``ModulesController`` as they show: their rows, with the bars their charts show."""
 
@@ -443,8 +453,7 @@ class PanelCriteria:
         return self._panels._driver.rasters().kept(layer, held) if held else ""
 
     def _counted(self, layers: Any, how: str, least: int = 0, guess: bool = True) -> List[Counted]:
-        """``guess``: what ``_showing`` says of a layer not read in time."""
-        from ..widgets.row_controls import number_text
+        """``guess``: what ``_shows`` says of a layer not read in time."""
         said: Dict[str, Counted] = {}
         for layer in layers:
             try:
@@ -453,31 +462,38 @@ class PanelCriteria:
                     if area:
                         said[layer.id()] = Counted(layer.id(), layer.name(), area)
                     continue
-                count = -1
+                count, about = -1, False
                 if layer is not None and layer.isValid() and hasattr(layer, how):  # not a cloud: it has no features
-                    count = self._showing(layer, guess) if how == "featureCount" else getattr(layer, how)()
+                    count, about = self._shows(layer, guess) if how == "featureCount" else (getattr(layer, how)(), False)
                 if count >= least:  # a provider that does not know says -1
                     total = self._of(layer, how, count)
-                    said[layer.id()] = Counted(layer.id(), layer.name(), number_text(count),
-                                               "" if total is None else number_text(total))
+                    said[layer.id()] = Counted(layer.id(), layer.name(), _number(count, about),
+                                               "" if total is None else _number(*total))
             except (AttributeError, RuntimeError, TypeError):
                 logger.debug("A layer of a panel was not counted", exc_info=True)
         return list(said.values())
 
     def _showing(self, layer: Any, guess: bool = True) -> int:
-        """The features ``layer`` shows, -1 when it is not known. Twice a second: never by a request to a service. The
-        own count of a filtered GeoPackage may ignore its filter, that of a filtered PostgreSQL layer with estimated
-        metadata is the guess of the planner (adapters/qgis/feature_count.py): it is read there, within
-        ``SHOWN_BUDGET``. A reading that takes longer is not asked again for that filter: the number it ended with is
-        kept for it (not the guess of the planner, #130); one that gave none says the count of the provider instead,
-        or with ``guess`` False, nothing for a PostgreSQL layer whose count is the guess of the planner (the map of the
-        relations, ``counted``). What such a layer shows is
+        """The features ``layer`` shows, -1 when it is not known (``_shows``)."""
+        return self._shows(layer, guess)[0]
+
+    def _shows(self, layer: Any, guess: bool = True) -> Tuple[int, bool]:
+        """``(the features layer shows, -1 when it is not known; whether that is an estimate of PostgreSQL)``: the
+        count of a table opened with estimated metadata, ``reltuples`` without a filter, the guess of the planner for
+        a filter not read (``feature_count.estimated_count``), said « ≈ » (decision of Simon of 23/12/2026).
+
+        Twice a second: never by a request to a service. The own count of a filtered GeoPackage may ignore its filter,
+        that of a filtered PostgreSQL layer with estimated metadata is the guess of the planner
+        (adapters/qgis/feature_count.py): it is read there, within ``SHOWN_BUDGET``. A reading that takes longer is not
+        asked again for that filter: the number it ended with is kept for it (not the guess of the planner, #130); one
+        that gave none says the count of the provider instead, or with ``guess`` False, nothing for a PostgreSQL layer
+        whose count is the guess of the planner (the map of the relations, ``counted``). What such a layer shows is
         read on the server, at each turn without this: it is kept ``SHOWN_LIFE`` seconds for its filter, but while it
         is edited (its edits change what it shows); a GeoPackage has the cache of its file."""
         from ...adapters.qgis import feature_count
         from ...adapters.qgis.source_capability_probe import counts_cheaply
         if not counts_cheaply(layer):
-            return -1
+            return -1, False
         held, key = self._held(layer), self._key(layer)
         if held:
             served = feature_count._estimated_postgres(layer)
@@ -486,7 +502,7 @@ class PanelCriteria:
                 self._shown_counts.pop(key, None)
             known = self._shown_counts.get(key)
             if known is not None and known[0] == held and _now() - known[1] < SHOWN_LIFE:
-                return known[2]
+                return known[2], False
             if self._unread.get(key) != held:
                 start = _now()
                 count = feature_count.exact_feature_count(layer, SHOWN_BUDGET)
@@ -496,21 +512,32 @@ class PanelCriteria:
                         self._shown_counts[key] = (held, math.inf if late else start, count)
                     if late:
                         self._unread[key] = held  # not read again at each turn
-                    return count
+                    return count, False
                 self._unread[key] = held
             if not guess and served:
-                return -1
-        return layer.featureCount()
+                return -1, False
+        count = layer.featureCount()
+        about = count >= 0 and feature_count.estimated_count(layer)
+        if about and count == 0:  # reltuples 0: a table never analysed (PostgreSQL 13 and before), not an empty one
+            return -1, False  # the planner never guesses 0 rows
+        return count, about
 
-    def _of(self, layer: Any, how: str, count: int) -> Optional[int]:
-        """What ``count`` is taken from: the features the layer shows for a selection, those it has without its filter
-        for what it shows. None when it is not known, or less than the count (read before an edit)."""
+    def _of(self, layer: Any, how: str, count: int) -> Optional[Tuple[int, bool]]:
+        """``(what count is taken from, whether that is an estimate of PostgreSQL)``: the features the layer shows for
+        a selection (``_shows``), those it has without its filter for what it shows, noted while it had none: for a
+        table opened with estimated metadata, its ``reltuples`` then (« of ≈ 48 », 23/12/2026). None when it is not
+        known, or less than the count (read before an edit)."""
+        from ...adapters.qgis.feature_count import estimated_count
         try:
-            total = self._showing(layer) if how == "selectedFeatureCount" else self._whole(layer, self._held(layer), count)
+            if how == "selectedFeatureCount":
+                total, about = self._shows(layer)
+            else:
+                total = self._whole(layer, self._held(layer), count)
+                about = total is not None and estimated_count(layer)
         except (AttributeError, RuntimeError, TypeError):
             logger.debug("The whole of a layer of a panel was not counted", exc_info=True)
             return None
-        return total if isinstance(total, int) and not isinstance(total, bool) and total >= count else None
+        return (total, about) if isinstance(total, int) and not isinstance(total, bool) and total >= count else None
 
     @staticmethod
     def _held(layer: Any) -> str:
@@ -531,12 +558,15 @@ class PanelCriteria:
     def _note_wholes(self, layers: Any) -> None:
         """The features of the layers that hold no filter, for the day they hold one: a table or a layer in memory
         is not counted again then."""
+        from ...adapters.qgis.feature_count import estimated_count
         from ...adapters.qgis.source_capability_probe import feature_count_or_none
         for layer in layers:
             try:
                 if not hasattr(layer, "featureCount") or not hasattr(layer, "subsetString") or is_raster_layer(layer):
                     continue
                 count = feature_count_or_none(layer)
+                if count == 0 and estimated_count(layer):  # not known: ``_shows``
+                    continue
                 if isinstance(count, int) and not isinstance(count, bool) and count >= 0:
                     self._wholes[self._key(layer)] = ("", count)
             except (AttributeError, RuntimeError, TypeError):
