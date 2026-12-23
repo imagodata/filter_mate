@@ -10,6 +10,7 @@ the EXPLORING tab to a panel moves none of them (asked on 21/12/2026). Drawn lik
 and in view however far the panel is scrolled: the margin is a child of the page, put beside what the page shows;
 ``room`` keeps its place in the layout. On the page of the panels window, the same margin stands in a row in the head
 of its panel, its buttons as small as the others there (``seat``, ui/layout/panels_board.py): lent, never a copy.
+Under the name of a head narrower than that row, its buttons go on as many lines as they need (``wrap``), none cut.
 """
 from __future__ import annotations
 
@@ -46,6 +47,8 @@ class ActionMargin(QWidget):
         self.setAccessibleName(_tr("Actions on the map"))
         self._page, self._viewport, self._dark = page, None, None
         self._head: Optional[QWidget] = None  # the head it stands in on the page of the panels window (``seat``)
+        self._busy = False
+        self._wrap: Optional[int] = None  # seated under the name of its head: the width of its lines; None, one line
         self._names: Optional[Tuple[str, ...]] = None
         self.room = QWidget(page)
         self.room.setFixedWidth(BUTTON)
@@ -103,14 +106,58 @@ class ActionMargin(QWidget):
         self.place()
 
     def _fit(self) -> None:
-        """As high as its buttons in its column, its room with it; as wide as them in a row."""
+        """As high as its buttons in its column, its room with it; as wide as them in a row, on the lines ``wrap``
+        allows."""
         count = len(self._names or ()) + 1  # More too
-        if self._head is not None:
-            self.setFixedSize(count * IN_ROW + (count - 1) * GAP, IN_ROW)
+        layout = self.layout()
+        per = self._per_line(count)
+        lines = -(-count // per)
+        # In a column or on one line: by its layout, as ever. On more lines: each button where its line puts it, the
+        # layout of a row wrapping none. Enabled before the size is set: a layout disabled drops the resize, and
+        # enabled again it would not lay the buttons out until the next one (More left under the line it was on).
+        layout.setEnabled(lines == 1)
+        if self._head is None:
+            height = count * BUTTON + (count - 1) * GAP
+            self.setFixedSize(BUTTON, height)
+            self.room.setMinimumHeight(height)
+        else:
+            self.setFixedSize(per * IN_ROW + (per - 1) * GAP, lines * IN_ROW + (lines - 1) * GAP)
+            if self._per_line(count) != per:
+                return  # its head, told of the resize, gave it another width (``wrap``): laid out there already
+        if lines == 1:
+            layout.invalidate()
+            layout.activate()
             return
-        height = count * BUTTON + (count - 1) * GAP
-        self.setFixedSize(BUTTON, height)
-        self.room.setMinimumHeight(height)
+        names = self._names or ()
+        shown = [button for name, button in self.buttons.items() if name in names or name == MORE]
+        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft  # mirrored, as the layout would
+        for index, button in enumerate(shown):
+            x = (index % per) * (IN_ROW + GAP)
+            button.move(self.width() - x - IN_ROW if rtl else x, (index // per) * (IN_ROW + GAP))
+
+    def _per_line(self, count: int) -> int:
+        if self._head is None or self._wrap is None:
+            return count
+        return max(1, min(count, (self._wrap + GAP) // (IN_ROW + GAP)))
+
+    def line_width(self) -> int:
+        """How wide its buttons are on one line, in the head of its panel: what its name has to leave them there."""
+        count = len(self._names or ()) + 1
+        return count * IN_ROW + (count - 1) * GAP
+
+    def wrap(self, wide: Optional[int]) -> None:
+        """Seated under the name of its head, its buttons on as many lines of ``wide`` pixels as they need (one
+        button a line at the least); None: on one line (beside the name, whose room the head keeps). Each line is a
+        row of the page with the gap under it (22 + 2 px): the head measures the height it takes
+        (``_PanelHead.need``)."""
+        wide = None if wide is None else max(0, int(wide))
+        if wide == self._wrap:
+            return
+        count = len(self._names or ()) + 1
+        before = self._per_line(count)
+        self._wrap = wide
+        if self._per_line(count) != before:
+            self._fit()
 
     def seated(self) -> bool:
         """Whether it stands in the head of its panel on the page of the panels window (``seat``)."""
@@ -124,6 +171,7 @@ class ActionMargin(QWidget):
             return False
         shown = not self.isHidden()
         self._head = head
+        self._wrap = None  # its new head says its width (``wrap``)
         self.setParent(head if head is not None else self._page)
         row = head is not None
         self.layout().setDirection(QBoxLayout.Direction.LeftToRight if row else QBoxLayout.Direction.TopToBottom)
@@ -139,6 +187,16 @@ class ActionMargin(QWidget):
         self.room.setVisible(shown and not row)
         self.place()
         return True
+
+    def set_busy(self, busy: bool) -> None:
+        """Greyed while an operation of its panel runs (ModuleTab.set_busy)."""
+        self._busy = bool(busy)
+        self.setEnabled(not busy)
+
+    def busy(self) -> bool:
+        """Whether an operation of its panel runs: a session that froze the margin meanwhile did not see it greyed
+        again (it already was), and leaves it greyed when it lets it go (LayoutEditor._release)."""
+        return self._busy
 
     def say(self, name: str, text: str, enabled: bool = True, held: bool = False) -> None:
         """What a button does now, and whether it is pressed."""

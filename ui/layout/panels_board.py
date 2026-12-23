@@ -238,6 +238,7 @@ class _PanelHead(QFrame):
         self.band: Optional[QWidget] = None  # the band lent by a block of the window
         self.lender: Any = None  # that block
         self.margin: Optional[QWidget] = None  # the margin of buttons lent by its panel (``hold_margin``)
+        self._fitting = False  # its margin sized by ``_fit_margin``: not a change to place it again for
         column = QVBoxLayout(self)
         column.setContentsMargins(10, 3, 4, 4)
         column.setSpacing(4)
@@ -332,13 +333,22 @@ class _PanelHead(QFrame):
         """The buttons of its margin beside its name when they leave it ``NAME_ROOM`` at the width it has (or
         ``wide``), else on the line under it."""
         margin = self.margin
-        if margin is None or not _alive(margin):
+        wide = self.width() if wide is None else wide
+        if margin is None or not _alive(margin) or wide <= 0:  # no width yet: placed once it has one
             return
-        line = self.inline if self._fits(self.width() if wide is None else wide) else self.below
+        line = self.inline if self._fits(wide) else self.below
         if line.indexOf(margin) < 0:
             (self.below if line is self.inline else self.inline).removeWidget(margin)
             line.addWidget(margin, 0, Qt.AlignmentFlag.AlignVCenter if line is self.inline
                            else Qt.AlignmentFlag.AlignLeft)
+        margins = self.layout().contentsMargins()
+        # Under the name, never wider than the head: as many lines as its buttons need there, none cut on the right.
+        # At the width asked (``need``), not at the one its resize would read again.
+        self._fitting = True
+        try:
+            margin.wrap(wide - margins.left() - margins.right() if line is self.below else None)
+        finally:
+            self._fitting = False
 
     def _fits(self, wide: int) -> bool:
         """Whether the buttons of its margin leave its name ``NAME_ROOM`` on its line, ``wide`` wide. Its "+" counts,
@@ -352,14 +362,14 @@ class _PanelHead(QFrame):
             used += item.sizeHint().width() + row.spacing()
         inline = self.inline.contentsMargins()
         room = wide - margins.left() - margins.right() - used - inline.left() - inline.right() - row.spacing()
-        return room - self.margin.width() >= NAME_ROOM
+        return room - self.margin.line_width() >= NAME_ROOM
 
     def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().resizeEvent(event)
         self._fit_margin()
 
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
-        if watched is self.margin and event.type() == QEvent.Type.Resize:
+        if watched is self.margin and event.type() == QEvent.Type.Resize and not self._fitting:
             self._fit_margin()
         return False
 

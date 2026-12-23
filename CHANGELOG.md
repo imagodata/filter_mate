@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The buttons of a panel in its head on the page of the panels window: in a head too narrow for them in a row, they
+  go on as many lines under its name as they need, a row of the page each; before, those past its edge were cut off.
+  Out of view (the window hidden or minimized, the Relations tab shown), the buttons of a duo with a half in the dock
+  go to that half at once, whichever half explores, and come back to the head with the page. An operation that starts
+  while the page is edited keeps them greyed after « Done » until it ends.
 - The agent changes a widget of a custom panel in its place (set_widget), as its form does: a title alone renames it,
   anything else remakes it from what create_widget takes. Its place, size, card and, on the same field, what it chose
   stay; it was removed and made again before, at the end of its panel and with nothing chosen.
