@@ -885,9 +885,9 @@ class PanelsWindow(QWidget):
         self.legend.setVisible(on)
         if on or self.board.active:
             self.pages.setCurrentWidget(self.relations if on else self.stack)
+            self._seen()  # first: the margins back in the heads before the page is fitted again
             if not on:
                 self.board.shown()  # its figures and charts are in view again: those that waited are read
-            self._seen()
             return
         # Its columns in view again. A panel that shows says so (ModulesController.section_opened, which read it as
         # the one the dock acts on until 21/12/2026: the bar of the dock serves no panel of this window now): not for
@@ -1896,10 +1896,10 @@ class PanelsWindow(QWidget):
 
     def showEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().showEvent(event)
+        self._seen()  # first: the margins back in the heads before the page is fitted again
         if self.board.active and self.tab() == DASHBOARD:
             self.board.shown()  # its figures and charts are in view: those that waited are read
         self.say_bands()
-        self._seen()
 
     def changeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().changeEvent(event)
@@ -1932,7 +1932,7 @@ class PanelsWindow(QWidget):
             return
         try:
             seen()
-        except RuntimeError:  # a panel goes with the plugin: placed at its next change
+        except Exception:  # noqa: BLE001 - a slot run later: a panel may go with the plugin, placed at its next change
             logger.debug("The margins were not placed again", exc_info=True)
 
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name

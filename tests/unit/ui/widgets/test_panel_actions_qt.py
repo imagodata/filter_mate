@@ -412,14 +412,25 @@ def test_the_half_above_that_explores_on_the_page_gives_the_margin_to_the_half_i
         upper.actions.seat(head)
         world.actions.refresh()
         assert not upper.actions.isHidden() and lower.actions.isHidden() and upper.margin_room()
-        upper.in_view = lambda: False
+        world.actions.act("m1", "pick", True)
+        upper.in_view, upper.hidden_by_window = (lambda: False), (lambda: True)  # ModuleTab.hidden_by_window
         world.actions.place()  # as the window says it (PanelsWindow._seen)
+        _APP.processEvents()  # shown, its buttons are said (``ActionMargin.shown``)
         assert upper.actions.isHidden() and not lower.actions.isHidden()
-        upper.in_view = lambda: True
+        assert world.actions._tool[0] == "m2" and lower.actions.buttons["pick"].isChecked()  # the tool with it
+        click_map(world)
+        world.driver.user_selected.emit("L")
+        assert [row["chosen"] for row in kept(world, "m1")] == [[2, 4]] and kept(world, "m2") == []  # for the duo
+        upper.in_view, upper.hidden_by_window = (lambda: True), (lambda: False)
         world.actions.place()
-        assert not upper.actions.isHidden() and lower.actions.isHidden()
+        assert not upper.actions.isHidden() and lower.actions.isHidden() and world.actions._tool[0] == "m1"
+        world.actions.act("m1", "pick", False)
+        upper.in_view, upper.hidden_by_window = (lambda: False), (lambda: True)
         lower.isVisible = lambda: False  # the half in the dock folded too: no room anywhere, above as before
-        upper.in_view = lambda: False
+        world.actions.place()
+        assert upper.holds_margin() and not lower.holds_margin()
+        lower.isVisible = lambda: True
+        lower.widgets = lambda: []  # nothing in it to act for: above as before
         world.actions.place()
         assert upper.holds_margin() and not lower.holds_margin()
     finally:

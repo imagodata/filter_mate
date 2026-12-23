@@ -122,6 +122,8 @@ class ActionMargin(QWidget):
             self.room.setMinimumHeight(height)
         else:
             self.setFixedSize(per * IN_ROW + (per - 1) * GAP, lines * IN_ROW + (lines - 1) * GAP)
+            if self._per_line(count) != per:
+                return  # its head, told of the resize, gave it another width (``wrap``): laid out there already
         if lines == 1:
             layout.invalidate()
             layout.activate()

@@ -212,9 +212,9 @@ class PanelActions(QObject):
         The lower half folded, its rows shown elsewhere with no head to hold the margin, or with a column of buttons
         of its own (a spatial filter turned off), the margin stays in view: above, as before the roles (reviews of
         21/12/2026). On the page of the panels window, the head of each panel has room for it (``margin_room``) while
-        the page is in view: out of it (the window hidden or minimized, the map of the relations over the page), the
-        margin of a duo with a half on it goes to the half in the dock, whichever half explores
-        (PanelsWindow._seen).
+        the page is in view. A half the panels window holds and does not show (the window hidden or minimized, the map
+        of its relations over it) gives the margin of the duo to the half in the dock, whichever half explores
+        (``ModuleTab.hidden_by_window``, PanelsWindow._seen).
 
         Args:
             mates: What ``DuoActions.mates(modules)`` said, for a caller that asks for every panel.
@@ -229,9 +229,9 @@ class PanelActions(QObject):
             if upper is not None and lower is not None:
                 if wanted == names[1] and upper.margin_room() and not lower.margin_room():
                     return names[0]
-                if (wanted == names[0] and upper.actions.seated() and not upper.margin_room()
-                        and lower.margin_room()):
-                    return names[1]  # its head is out of view: in the half of the dock, which shows
+                if (wanted == names[0] and upper.hidden_by_window() and not lower.hidden_by_window()
+                        and lower.margin_room() and lower.widgets()):
+                    return names[1]  # the window does not show it: in the half of the dock, with widgets to act for
             return wanted
         return module_id if held.get(module_id, {}).get("place") == "top" else None
 

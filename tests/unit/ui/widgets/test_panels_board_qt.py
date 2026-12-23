@@ -516,6 +516,42 @@ def test_under_the_map_of_the_relations_no_panel_is_in_view_and_what_waited_is_r
     assert board.in_view(tab) is None  # in columns: as in the dock, by what shows of the panel
 
 
+def test_a_panel_of_the_window_is_hidden_by_it_under_the_relations_hidden_or_minimized_on_its_page_or_in_columns(
+        boarded):
+    """``ModuleTab.hidden_by_window``: what gives the margin of its duo to the half in the dock
+    (PanelActions.holder)."""
+    window, tab = boarded.window, boarded.tabs["m2"]
+    for layout in ("grid", "columns"):
+        window.set_layout(layout)
+        _flush()
+        assert not tab.hidden_by_window(), layout
+        window.show_tab("relations")
+        _flush()
+        assert tab.hidden_by_window(), layout
+        window.show_tab("dashboard")
+        _flush()
+        assert not tab.hidden_by_window(), layout
+        window.showMinimized()
+        _flush()
+        assert tab.hidden_by_window() or not window.isMinimized(), layout  # a platform with no minimized window
+        window.showNormal()
+        window.hide()
+        _flush()
+        assert tab.hidden_by_window(), layout
+        window.show()
+        _flush()
+        assert not tab.hidden_by_window(), layout
+    outside = tab_module.ModuleTab(_module("m9", "Other", [_row("m9", 1, "stat", "Count", field="")]),
+                                   types.SimpleNamespace(set_button_icon=Mock()))
+    try:
+        outside.placer = boarded.board  # a panel of the dock that lends it a row: not held by it
+        window.hide()
+        _flush()
+        assert not outside.hidden_by_window()
+    finally:
+        outside.deleteLater()
+
+
 def test_back_from_the_map_the_columns_show_in_silence_and_read_what_waited(boarded):
     boarded.window.set_layout("columns")
     _flush()
@@ -747,7 +783,7 @@ def test_a_head_narrower_than_the_row_of_its_buttons_takes_them_on_more_lines_no
 def test_buttons_changed_on_more_lines_are_laid_out_again_on_one(boarded):
     """Review: a layout disabled while the buttons were on more lines dropped the request of a change of them; enabled
     again on one line, it laid nothing out until the next resize, More left under the line, out of the margin."""
-    window, board, tabs = boarded.window, boarded.board, boarded.tabs
+    window, tabs = boarded.window, boarded.tabs
     _duo(boarded)
     tabs["m1"].set_margin(True)
     _flush()
@@ -776,6 +812,27 @@ def test_buttons_changed_on_more_lines_are_laid_out_again_on_one(boarded):
     _flush()
     _head_wide(boarded, "module_m1", 6)
     assert one_line() and margin.buttons["more"].isVisible()
+
+
+def test_buttons_changed_after_a_measure_at_another_width_stay_within_the_margin(boarded):
+    """Second review: measured at another width (``need`` of a head not placed yet), the margin is on more lines; a
+    change of its buttons resizes it, its head places it again within that resize, and the change went on with the
+    lines of before: buttons out of the margin, for good."""
+    tabs = boarded.tabs
+    _duo(boarded)
+    tabs["m1"].set_margin(True)
+    _flush()
+    head, margin = boarded.board.head("module_m1"), tabs["m1"].actions
+    assert head.inline.indexOf(margin) >= 0 and margin.isVisible()
+    head._fit_margin(100)  # the width of a head never placed
+    margin.set_tools(_margin_module().FEATURES[:-1])  # one button less
+
+    def outside():
+        return [name for name, button in margin.buttons.items()
+                if button.isVisible() and not margin.rect().contains(button.geometry())]
+    assert outside() == []
+    _flush()
+    assert outside() == [] and margin.height() == 22 and head.inline.indexOf(margin) >= 0
 
 
 def _sheet():

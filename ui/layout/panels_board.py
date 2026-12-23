@@ -333,9 +333,9 @@ class _PanelHead(QFrame):
         """The buttons of its margin beside its name when they leave it ``NAME_ROOM`` at the width it has (or
         ``wide``), else on the line under it."""
         margin = self.margin
-        if margin is None or not _alive(margin):
-            return
         wide = self.width() if wide is None else wide
+        if margin is None or not _alive(margin) or wide <= 0:  # no width yet: placed once it has one
+            return
         line = self.inline if self._fits(wide) else self.below
         if line.indexOf(margin) < 0:
             (self.below if line is self.inline else self.inline).removeWidget(margin)
