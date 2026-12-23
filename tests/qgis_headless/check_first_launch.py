@@ -7,8 +7,8 @@ What it holds (audit of the interface, 23/12/2026, lot « first launch »):
 
 - QGIS starts without a notice of FilterMate in its message bar: an optional extension that waits for a dependency
   (QFieldCloud, Favorites Sharing) says so on its row of CONFIGURATION, in the tree only, never in config.json;
-- the first opening shows no dialog: « What's new » is for an update (kept as seen), the Discord invitation waits
-  for the next opening;
+- the first opening shows no dialog: « What's new » is for an update (kept as seen as soon as QGIS starts: the start
+  of the plugin already writes its configuration), the Discord invitation waits for the next opening;
 - on an empty project the layer chooser says to add a layer, and the relation and the distance of FILTERING do not
   stand alone under its cards while the band that takes them is not there; with a layer the chooser says how to
   find one and the band has them;
@@ -170,6 +170,11 @@ def main():
     require("complete plugin loads", qgis.utils.loadPlugin("filter_mate") and qgis.utils.startPlugin("filter_mate"))
     plugin = qgis.utils.plugins["filter_mate"]
     settle(1500)
+    # The start of the plugin writes its configuration: a first install is told before, by its constructor.
+    check("the first install is noted when QGIS starts, the first opening kept as due",
+          profile_config.exists() and settings.value(plugin.FIRST_OPENING_KEY, False, type=bool) is True
+          and int(settings.value("FilterMate/whats_new_seen", 0) or 0) == plugin.WHATS_NEW_VERSION,
+          (profile_config.exists(), settings.value(plugin.FIRST_OPENING_KEY), settings.value("FilterMate/whats_new_seen")))
 
     # --- QGIS started: the extensions said nothing --------------------------------------------------------------------
     registry = sys.modules["filter_mate.extensions"].get_extension_registry()
@@ -187,9 +192,11 @@ def main():
     check("the first opening shows no dialog", MODALS == [], MODALS)
     check("what is new is kept as seen, for the next update",
           int(settings.value("FilterMate/whats_new_seen", 0) or 0) == plugin.WHATS_NEW_VERSION
-          and not settings.contains("FilterMate/discord_welcome_dismissed"),
-          (settings.value("FilterMate/whats_new_seen"), settings.contains("FilterMate/discord_welcome_dismissed")))
-    check("the configuration of the profile is written by this opening", profile_config.exists())
+          and not settings.contains("FilterMate/discord_welcome_dismissed")
+          and not settings.contains(plugin.FIRST_OPENING_KEY),
+          (settings.value("FilterMate/whats_new_seen"), settings.contains("FilterMate/discord_welcome_dismissed"),
+           settings.contains(plugin.FIRST_OPENING_KEY)))
+    check("the configuration of the profile is there", profile_config.exists())
     check("still no notice of FilterMate once the panel is open", notices() == [], notices())
 
     def shot(name, widget=None):
@@ -249,10 +256,15 @@ def main():
     settle(100)
     check("its hint is drawn in the line (QGIS 3 never drew it)", drawn > blank + 30 and
           close_to(panel.input, tokens["fm_text_muted"]) == drawn, (drawn, blank))
-    centre = panel.input.grab().toImage().pixelColor(panel.input.width() - 12, panel.input.height() // 2)
+    image, grounds = panel.input.grab().toImage(), {}
+    for x in range(image.width()):
+        for y in range(image.height()):
+            name = image.pixelColor(x, y).name()
+            grounds[name] = grounds.get(name, 0) + 1
+    ground = max(grounds, key=grounds.get)  # what most of the line is painted with
     check("the disabled line looks off: the ground of a header, not of a field",
-          centre.name() == QColor(tokens["fm_header"]).name() != QColor(tokens["fm_field"]).name(),
-          (centre.name(), tokens["fm_header"], tokens["fm_field"]))
+          ground == QColor(tokens["fm_header"]).name() != QColor(tokens["fm_field"]).name(),
+          (ground, tokens["fm_header"], tokens["fm_field"]))
     shot("02_agent_first_sight.png")
     shot("02b_agent_line.png", panel.input)
 

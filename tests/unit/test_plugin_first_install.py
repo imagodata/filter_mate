@@ -7,10 +7,12 @@ ast: the module cannot be imported outside QGIS).
 changes to a product they had never opened, and the AGENT section then showed a card « Set up FilterMate? » in front
 of its welcome. What is new is for an update; the Discord invitation waits for the next opening, as before; the
 setup starts from the link of the welcome, from the menu, or from the button of the dialog of what is new.
+
+A first install is told by the constructor: the start of the plugin (initGui) already writes config.json, well before
+the panel is opened, and QGIS may be closed in between.
 """
 import ast
 import os
-import sys
 import types
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -18,8 +20,7 @@ from unittest.mock import MagicMock
 import pytest
 
 _PLUGIN = Path(__file__).resolve().parents[2] / "filter_mate.py"
-_NAMES = ["_first_install", "_skip_whats_new", "run"]
-_PKG = "fm_first_install_test"
+_NAMES = ["_first_install", "_note_first_install", "_first_opening", "run"]
 
 
 class _Settings:
@@ -36,81 +37,101 @@ class _Settings:
     def setValue(self, key, value):  # noqa: N802 - Qt name
         _Settings.values[key] = value
 
+    def remove(self, key):
+        _Settings.values.pop(key, None)
+
+
+def _constant(cls, name):
+    return next(n.value.value for n in cls.body if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == name)
+
 
 @pytest.fixture
-def plugin(tmp_path, monkeypatch):
-    """The plugin before its first run(), in a profile whose config.json is ``plugin.config`` (absent)."""
+def profile(tmp_path):
+    """A profile of QGIS: ``profile.config`` is its config.json (absent), ``profile.plugin()`` what QGIS makes at
+    each of its starts (the constructor notes a first install, then the start of the plugin writes the file)."""
     tree = ast.parse(_PLUGIN.read_text(encoding="utf-8"))
     cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "FilterMate")
     methods = [n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name in _NAMES]
     assert sorted(n.name for n in methods) == sorted(_NAMES)
-    version = next(n.value.value for n in cls.body if isinstance(n, ast.Assign)
-                   and getattr(n.targets[0], "id", "") == "WHATS_NEW_VERSION")
     config = tmp_path / "FilterMate" / "config.json"
-    for name in (_PKG, _PKG + ".config"):
-        monkeypatch.setitem(sys.modules, name, types.ModuleType(name))
-    monkeypatch.setitem(sys.modules, _PKG + ".config.config",
-                        types.SimpleNamespace(get_config_json_path=lambda: str(config)))
     _Settings.values = {}
-
-    def app_class(_plugin_dir):
-        """FilterMateApp: its run() writes the configuration, as init_env_vars() does."""
-        def run():
-            config.parent.mkdir(parents=True, exist_ok=True)
-            config.write_text("{}", encoding="utf-8")
-        return types.SimpleNamespace(run=run, dockwidget=MagicMock())
-
-    namespace = {"logger": MagicMock(), "QSettings": _Settings, "os": os, "FilterMateApp": app_class,
-                 "__package__": _PKG, "__name__": _PKG + ".filter_mate"}
+    state = types.SimpleNamespace(config=config, path=lambda: str(config), version=_constant(cls, "WHATS_NEW_VERSION"),
+                                  pending=_constant(cls, "FIRST_OPENING_KEY"))
+    namespace = {"logger": MagicMock(), "QSettings": _Settings, "os": os,
+                 "get_config_json_path": lambda: state.path(),
+                 "FilterMateApp": lambda _plugin_dir: types.SimpleNamespace(run=lambda: None, dockwidget=MagicMock())}
     exec(compile(ast.Module(body=methods, type_ignores=[]), str(_PLUGIN), "exec"), namespace)
-    plugin = types.SimpleNamespace(
-        iface=MagicMock(), pluginIsActive=False, app=None, plugin_dir=str(tmp_path), tr=lambda message: message,
-        WHATS_NEW_VERSION=version, config=config, onClosePlugin=MagicMock(),
-        _show_whats_new=MagicMock(return_value=True), _show_discord_welcome=MagicMock(),
-        _init_extensions_dockwidget_ui=MagicMock(), setup_with_agent=MagicMock())
-    for name in _NAMES:
-        setattr(plugin, name, types.MethodType(namespace[name], plugin))
-    return plugin
+
+    def plugin():
+        made = types.SimpleNamespace(
+            iface=MagicMock(), pluginIsActive=False, app=None, plugin_dir=str(tmp_path), tr=lambda message: message,
+            WHATS_NEW_VERSION=state.version, FIRST_OPENING_KEY=state.pending, onClosePlugin=MagicMock(),
+            _show_whats_new=MagicMock(return_value=False), _show_discord_welcome=MagicMock(),
+            _init_extensions_dockwidget_ui=MagicMock(), setup_with_agent=MagicMock())
+        for name in _NAMES:
+            setattr(made, name, types.MethodType(namespace[name], made))
+        made._note_first_install()  # the constructor
+        config.parent.mkdir(parents=True, exist_ok=True)  # initGui: the configuration of the profile is written
+        config.write_text("{}", encoding="utf-8")
+        return made
+
+    state.plugin = plugin
+    return state
 
 
 @pytest.mark.unit
-def test_a_first_install_opens_on_the_panel_without_a_dialog(plugin):
+def test_a_first_install_opens_on_the_panel_without_a_dialog(profile):
+    plugin = profile.plugin()
+    # What changed up to this version is kept as seen at once: the dialog comes with the next update only.
+    assert _Settings.values == {"FilterMate/whats_new_seen": profile.version, profile.pending: True}
     plugin.run()
     plugin._show_whats_new.assert_not_called()
     plugin._show_discord_welcome.assert_not_called()
     plugin.setup_with_agent.assert_not_called()  # the welcome of AGENT has its link: nothing starts by itself
     plugin.app.dockwidget.install_agent_panel.assert_called_once_with(plugin)
     plugin.iface.messageBar().pushCritical.assert_not_called()
-    # What changed up to this version is kept as seen: the dialog comes with the next update only.
-    assert _Settings.values == {"FilterMate/whats_new_seen": plugin.WHATS_NEW_VERSION}
+    assert _Settings.values == {"FilterMate/whats_new_seen": profile.version}
 
 
 @pytest.mark.unit
-def test_the_discord_invitation_waits_for_the_next_opening(plugin):
+def test_qgis_closed_before_the_panel_was_ever_opened(profile):
+    """The start of the plugin writes its configuration: at the next start of QGIS the profile no longer looks
+    new, and the first opening is still the first."""
+    profile.plugin()
+    plugin = profile.plugin()  # QGIS started again
+    assert _Settings.values[profile.pending] is True
     plugin.run()
-    plugin.app, plugin.pluginIsActive = None, False  # QGIS started again
-    plugin._show_whats_new.return_value = False  # seen, as the real one answers once the version is recorded
+    plugin._show_whats_new.assert_not_called()
+    plugin._show_discord_welcome.assert_not_called()
+
+
+@pytest.mark.unit
+def test_the_discord_invitation_waits_for_the_next_opening(profile):
+    profile.plugin().run()
+    plugin = profile.plugin()  # QGIS started again
     plugin.run()
-    plugin._show_whats_new.assert_called_once_with()
+    plugin._show_whats_new.assert_called_once_with()  # seen: it answers False, as the real one
     plugin._show_discord_welcome.assert_called_once_with()
 
 
 @pytest.mark.unit
-def test_an_update_still_says_what_is_new(plugin):
+def test_an_update_still_says_what_is_new(profile):
     """A profile that had FilterMate: its configuration is there, whatever the dialogs it has seen."""
-    plugin.config.parent.mkdir(parents=True)
-    plugin.config.write_text("{}", encoding="utf-8")
-    assert plugin._first_install() is False
+    profile.config.parent.mkdir(parents=True)
+    profile.config.write_text("{}", encoding="utf-8")
+    plugin = profile.plugin()
+    assert _Settings.values == {}  # the real dialog records what it showed, not the constructor
+    plugin._show_whats_new.return_value = True
     plugin.run()
     plugin._show_whats_new.assert_called_once_with()
     plugin._show_discord_welcome.assert_not_called()  # one dialog per opening
-    assert "FilterMate/whats_new_seen" not in _Settings.values  # the real dialog records it, not run()
 
 
 @pytest.mark.unit
-def test_the_setup_asked_in_the_dialog_of_what_is_new_starts(plugin):
-    plugin.config.parent.mkdir(parents=True)
-    plugin.config.write_text("{}", encoding="utf-8")
+def test_the_setup_asked_in_the_dialog_of_what_is_new_starts(profile):
+    profile.config.parent.mkdir(parents=True)
+    profile.config.write_text("{}", encoding="utf-8")
+    plugin = profile.plugin()
     plugin._show_whats_new.side_effect = lambda: setattr(plugin, "_setup_asked", True) or True
     plugin.run()
     plugin.setup_with_agent.assert_called_once_with()
@@ -118,13 +139,22 @@ def test_the_setup_asked_in_the_dialog_of_what_is_new_starts(plugin):
 
 @pytest.mark.unit
 @pytest.mark.parametrize("key", ["FilterMate/whats_new_seen", "FilterMate/discord_welcome_dismissed"])
-def test_a_profile_that_recorded_a_dialog_is_no_first_install(plugin, key):
+def test_a_profile_that_recorded_a_dialog_is_no_first_install(profile, key):
     """Its configuration was deleted or moved: the dialogs are shown as they always were."""
     _Settings.values[key] = 1
-    assert plugin._first_install() is False
+    plugin = profile.plugin()
+    assert _Settings.values == {key: 1}
+    plugin.run()
+    plugin._show_whats_new.assert_called_once_with()
 
 
 @pytest.mark.unit
-def test_a_profile_that_cannot_be_read_is_no_first_install(plugin, monkeypatch):
-    monkeypatch.setitem(sys.modules, _PKG + ".config.config", types.SimpleNamespace())  # no get_config_json_path
-    assert plugin._first_install() is False
+def test_a_profile_that_cannot_be_read_is_no_first_install(profile):
+    def unreadable():
+        raise OSError("no profile folder")
+
+    profile.path = unreadable
+    plugin = profile.plugin()
+    assert _Settings.values == {}
+    plugin.run()
+    plugin._show_whats_new.assert_called_once_with()

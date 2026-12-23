@@ -132,6 +132,8 @@ class FilterMate:
         self.current_index = 0
         # initialize plugin directory
         self.plugin_dir = os.path.dirname(__file__)
+        # A profile that never had FilterMate: told here, before anything writes its configuration (initGui does)
+        self._note_first_install()
 
         # initialize locale
         # Try to load config to check for forced language setting
@@ -2074,12 +2076,13 @@ class FilterMate:
 
     WHATS_NEW_VERSION = 6
 
+    FIRST_OPENING_KEY = 'FilterMate/first_opening_pending'
+
     def _first_install(self) -> bool:
         """Whether this profile of QGIS never had FilterMate: no configuration file yet, and neither of the two
-        dialogs shown once ever recorded. To ask before the app is made: it writes config.json. False when it
-        cannot be told (the dialogs are then shown as they always were)."""
+        dialogs shown once ever recorded. To ask in the constructor: the start of the plugin writes config.json.
+        False when it cannot be told (the dialogs are then shown as they always were)."""
         try:
-            from .config.config import get_config_json_path
             settings = QSettings()
             if settings.contains('FilterMate/whats_new_seen') or settings.contains(
                     'FilterMate/discord_welcome_dismissed'):
@@ -2089,11 +2092,27 @@ class FilterMate:
             logger.debug("FilterMate: a first install could not be told", exc_info=True)
             return False
 
-    def _skip_whats_new(self) -> None:
+    def _note_first_install(self) -> None:
         """A first install: nothing is new for someone who arrives (2026-12-23). What changed up to this version
-        is kept as seen, so the dialog comes with the next update only, and no dialog stands before the panel."""
+        is kept as seen, so the dialog of what is new comes with the next update only; and the first opening of
+        the panel is kept as due, whenever it comes (QGIS may be closed before the panel is ever opened)."""
+        try:
+            if self._first_install():
+                settings = QSettings()
+                settings.setValue('FilterMate/whats_new_seen', self.WHATS_NEW_VERSION)
+                settings.setValue(self.FIRST_OPENING_KEY, True)
+        except Exception:
+            logger.debug("FilterMate: a first install could not be noted", exc_info=True)
+
+    def _first_opening(self) -> bool:
+        """True once: the panel opens for the first time since a first install. No dialog stands before it (what is
+        new was kept as seen, the Discord invitation waits for the next opening)."""
+        settings = QSettings()
+        if not settings.value(self.FIRST_OPENING_KEY, False, type=bool):
+            return False
+        settings.remove(self.FIRST_OPENING_KEY)
         self._setup_asked = False
-        QSettings().setValue('FilterMate/whats_new_seen', self.WHATS_NEW_VERSION)
+        return True
 
     def _show_whats_new(self) -> bool:
         """Present once what changed in how FilterMate is set up and laid out (the setup with no model, the
@@ -2198,7 +2217,6 @@ class FilterMate:
                 #    first run of plugin
                 #    removed on close (see self.onClosePlugin method)
                 if not self.app:
-                    newcomer = self._first_install()  # before the app: it writes the configuration
                     # Create app WITHOUT calling run() automatically
                     self.app = FilterMateApp(self.plugin_dir)
                     # NOW call run() after QGIS is stable and user clicked the button
@@ -2207,9 +2225,7 @@ class FilterMate:
                         self.app.dockwidget.closingPlugin.connect(self.onClosePlugin)
                         # One dialog per opening, none at the very first one: what is new is for an update, and
                         # the Discord invitation waits for the next opening.
-                        if newcomer:
-                            self._skip_whats_new()
-                        elif not self._show_whats_new():
+                        if not self._first_opening() and not self._show_whats_new():
                             self._show_discord_welcome()
                         self._init_extensions_dockwidget_ui()
                         self.app.dockwidget.install_agent_panel(self)
