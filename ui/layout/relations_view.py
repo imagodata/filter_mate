@@ -2257,6 +2257,7 @@ class RelationsPage(QWidget):
                     logger.warning("The panel %s made from the map of the relations stayed empty", made, exc_info=True)
             self._refused(key, error)
             return
+        controller.ask_moved(panel, made)  # the panel it left takes back what went, the new one writes it
         self.refresh()
         self._show_first(made)
 

@@ -1556,6 +1556,36 @@ class ModulesController(QObject):
             self.save(model.moved_row(self.modules(), row_id, target.module_id(), index))
         except (model.ModuleError, WidgetError) as exc:
             target.set_status(str(exc), error=True)
+            return
+        self.ask_moved(source.module_id(), target.module_id())
+
+    def ask_moved(self, *names):
+        """A widget given from the panel ``names[0]`` to ``names[1]`` (« Move to ▸ », a drop on the map of the
+        relations, the other half of a duo): those of them that apply by themselves take back what went away, then
+        write it again where it went, the one it left first, as after a split (``split``). In a layout session no pass
+        starts (``_auto_apply``): theirs wait for its end (``_resume_auto``); a move taken back by Undo or Discard
+        leaves a panel that holds what it applied, which its pass passes over. Asked nothing, the condition of the
+        widget stayed on the layers of the panel it left, and no choice there took it back (follow-up of lot 6,
+        23/12/2026)."""
+        if self._closed or self._loading:
+            return
+        present = {module["id"]: module for module in self.modules()}
+        queued = False
+        for name in names:
+            module = present.get(name)
+            if (module is None or not module.get("auto") or self._tabs.get(name) is None
+                    or "applied_settings" not in module or module["applied_settings"] == settings(module)):
+                continue  # nothing it writes changed: a widget that chose nothing, or a panel that waits for Filter
+            hosts = {model.section_key(name)} | {self._widget_host(name, row["id"]) for row in module["rows"]}
+            if any(self._panel_editing(host) for host in hosts):
+                # With the panels a split of the session made, when it asked first: any of them asks it
+                self._deferred[name] = (*self._deferred.get(name, ()), name)
+                continue
+            self._tries.pop(name, None)
+            self._auto.setdefault(name, None)
+            queued = True
+        if queued:
+            self._auto_timer.start(APPLY_DELAY_MS)
 
     def split_proposal(self, module_id, modules=None):
         """The split proposed for a panel of many widgets (``core/modules/split.py``), in the order it shows them;
