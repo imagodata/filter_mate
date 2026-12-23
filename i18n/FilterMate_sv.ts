@@ -1643,6 +1643,56 @@ Dess verktyg ser bara den del av ditt projekt som agenten skickar till dem, och 
         <translation>Kontots kredit eller kvot är slut.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
+        <source>Choose a plan in the Cloud account tab of the agent settings.</source>
+        <translation>Välj ett abonnemang på fliken Cloud account i agentens inställningar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
+        <source>FilterMate Cloud needs a subscription or a trial for the agent.</source>
+        <translation>FilterMate Cloud kräver ett abonnemang eller en provperiod för agenten.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="150"/>
+        <source>The trial credit of this account is used up.</source>
+        <translation>Provkrediten för det här kontot är slut.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="152"/>
+        <source>The trials of FilterMate Cloud are paused until next month; your credit is kept.</source>
+        <translation>Provperioderna i FilterMate Cloud är pausade till nästa månad; din kredit finns kvar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="155"/>
+        <source>The units of this period of your subscription are used up.</source>
+        <translation>Enheterna för den här perioden av ditt abonnemang är slut.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
+        <source>They come back with the next period of your subscription.</source>
+        <translation>De kommer tillbaka med nästa period av ditt abonnemang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The model chosen is not in your plan.</source>
+        <translation>Den valda modellen ingår inte i ditt abonnemang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
+        <source>FilterMate Cloud has reached its limit for this month.</source>
+        <translation>FilterMate Cloud har nått sin gräns för den här månaden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>Nothing is wrong on your side. The service comes back next month.</source>
+        <translation>Det är inget fel på din sida. Tjänsten kommer tillbaka nästa månad.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="164"/>
+        <source>This FilterMate Cloud account is suspended.</source>
+        <translation>Det här FilterMate Cloud-kontot är avstängt.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="44"/>
         <source>The free quota could not be reached: {}</source>
         <translation>Gratiskvoten kunde inte nås: {}</translation>

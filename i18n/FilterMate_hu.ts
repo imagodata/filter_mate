@@ -1643,6 +1643,56 @@ Az eszközei a projektjéből csak azt látják, amit az ügynök küld nekik, �
         <translation>A fiók kreditje vagy kerete elfogyott.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
+        <source>Choose a plan in the Cloud account tab of the agent settings.</source>
+        <translation>Válasszon csomagot az ügynök beállításainak Cloud account lapján.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
+        <source>FilterMate Cloud needs a subscription or a trial for the agent.</source>
+        <translation>A FilterMate Cloud az ügynökhöz előfizetést vagy próbaidőszakot igényel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="150"/>
+        <source>The trial credit of this account is used up.</source>
+        <translation>Ennek a fióknak a próbakreditje elfogyott.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="152"/>
+        <source>The trials of FilterMate Cloud are paused until next month; your credit is kept.</source>
+        <translation>A FilterMate Cloud próbaidőszakai a következő hónapig szünetelnek; a kreditje megmarad.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="155"/>
+        <source>The units of this period of your subscription are used up.</source>
+        <translation>Az előfizetése jelenlegi időszakának egységei elfogytak.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
+        <source>They come back with the next period of your subscription.</source>
+        <translation>A következő előfizetési időszakkal térnek vissza.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The model chosen is not in your plan.</source>
+        <translation>A kiválasztott modell nincs benne a csomagjában.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
+        <source>FilterMate Cloud has reached its limit for this month.</source>
+        <translation>A FilterMate Cloud elérte a havi korlátját.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>Nothing is wrong on your side. The service comes back next month.</source>
+        <translation>Az Ön oldalán minden rendben van. A szolgáltatás a következő hónapban újra elérhető.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="164"/>
+        <source>This FilterMate Cloud account is suspended.</source>
+        <translation>Ez a FilterMate Cloud fiók fel van függesztve.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="44"/>
         <source>The free quota could not be reached: {}</source>
         <translation>Az ingyenes keretet nem sikerült elérni: {}</translation>

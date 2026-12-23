@@ -167,6 +167,17 @@ def _error_text(body: bytes) -> str:
     return text[:_MAX_ERROR_CHARS]
 
 
+def _error_code(body: bytes) -> str:
+    """The code of a refusal (``{"error": {"code": "quota_exhausted"}}``), "" when the body gives none."""
+    try:
+        data = json.loads(body.decode("utf-8", "replace"))
+    except (ValueError, RecursionError):
+        return ""
+    error = data.get("error") if isinstance(data, dict) else None
+    code = error.get("code") if isinstance(error, dict) else None
+    return code[:_MAX_ERROR_CHARS] if isinstance(code, str) else ""
+
+
 # What a server says of a model that is not there, and nothing else: Ollama ``model "x" not found, try pulling it
 # first``, OpenAI ``The model `x` does not exist``, a gateway ``models/x is not found``. Not an error met while loading
 # a model that is there (``unknown model architecture``, ``model: unexpected EOF``, ``invalid API key for this model``).
@@ -217,4 +228,4 @@ def error_from_response(status: int, body: bytes = b"", headers: Optional[Mappin
         reason = REASON_TOOL_SUPPORT
     elif status == 404:
         reason = REASON_MODEL if names_missing_model(message, answered_404=True) else REASON_NOT_FOUND
-    return ProviderError(kind, message, status=status, retry_after=retry_after, reason=reason)
+    return ProviderError(kind, message, status=status, retry_after=retry_after, reason=reason, code=_error_code(body))

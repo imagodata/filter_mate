@@ -9,6 +9,10 @@ All notable changes to FilterMate will be documented in this file.
   filter, and in the band what a filter shows when it could not be read in time. Nothing more is asked of the
   database; what a filter keeps, read on the server, keeps its exact number. A SQL query opened as a layer is counted
   exactly by QGIS and says no « ≈ ».
+- FilterMate Cloud: a request refused for the account, the plan or the month says why and what to do (no
+  subscription nor trial, trial credit used up or trials paused, units of the period used up, model not in the plan,
+  limit of the service for the month, account suspended); before, it read « check your session » or « a problem on its
+  side, send it again ». The code of a refusal is recognized even when the service sends a sentence with it.
 - With « Filter directly », a widget that chooses moved to another panel (« Move to ▸ » on the Relations tab, dropped on
   a free place of the map, or given to the other half of a duo) no longer leaves its condition on the layers of the
   panel it left: that panel filters again without it, then the panel it went to filters with it. In a layout session,

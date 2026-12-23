@@ -140,6 +140,9 @@ class ProviderError:
     # One of the ``REASON_*`` above, "" when the kind says enough; ``waited``: seconds a request waited in vain.
     reason: str = ""
     waited: Optional[float] = None
+    # The code a service gave with its refusal (``{"error": {"code": ...}}``), "" when it gave none: what the panel
+    # recognizes even when a sentence came with it.
+    code: str = ""
 
 
 class RequestNotSent(Exception):

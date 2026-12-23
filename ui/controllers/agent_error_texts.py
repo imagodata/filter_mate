@@ -80,11 +80,15 @@ def error_words(error: ProviderError, ollama: bool = False, model: str = "", add
         return ErrorWords(error.message, '', SETTINGS)
     if cloud and reason == REASON_IDENTITY and error.message:  # may pass: the identity service did not answer
         return ErrorWords(error.message, '', RETRY)
-    if cloud and ((error.message or "").strip() in CLOUD_MISMATCH or reason == REASON_NOT_FOUND):
+    code = (error.code or error.message or "").strip()
+    if cloud and (code in CLOUD_MISMATCH or reason == REASON_NOT_FOUND):
         # The service composes the requests with its texts (core/agent/served.py): it and this copy differ.
         return ErrorWords(_tr("FilterMate Cloud and this version of FilterMate do not match."),
                           _tr("Update FilterMate in the plugin manager of QGIS, then send the request again."),
                           SETTINGS)
+    refused = _refusal_words(code) if cloud else None
+    if refused is not None:
+        return refused
     if cloud and kind == ERROR_AUTH:
         return ErrorWords(_tr('Check your FilterMate session, subscription and selected model in the agent settings.'), '', SETTINGS)
     if kind == ERROR_AUTH:
@@ -134,6 +138,31 @@ def error_words(error: ProviderError, ollama: bool = False, model: str = "", add
                               _tr("Send the request again; if it keeps happening, choose another model or provider "
                                   "in the settings."), RETRY, True)
     return ErrorWords(_tr("The provider reported a problem: {}").format(error.message), "", RETRY)
+
+
+def _refusal_words(code: str):
+    """What FilterMate Cloud refuses a request for, in words (the table « Refus de l'agent » of its README): the
+    account, the plan or the month, which sending the request again does not change. None for another code."""
+    plan = _tr("Choose a plan in the Cloud account tab of the agent settings.")
+    if code == "subscription_required":
+        return ErrorWords(_tr("FilterMate Cloud needs a subscription or a trial for the agent."), plan, SETTINGS)
+    if code == "trial_exhausted":
+        return ErrorWords(_tr("The trial credit of this account is used up."), plan, SETTINGS)
+    if code == "trial_paused":
+        return ErrorWords(_tr("The trials of FilterMate Cloud are paused until next month; your credit is kept."),
+                          plan, SETTINGS)
+    if code == "quota_exhausted":
+        return ErrorWords(_tr("The units of this period of your subscription are used up."),
+                          _tr("They come back with the next period of your subscription."), SETTINGS)
+    if code == "model_not_in_plan":
+        return ErrorWords(_tr("The model chosen is not in your plan."), _tr("Choose another model in the settings."),
+                          SETTINGS)
+    if code == "service_budget_exhausted":
+        return ErrorWords(_tr("FilterMate Cloud has reached its limit for this month."),
+                          _tr("Nothing is wrong on your side. The service comes back next month."), RETRY)
+    if code == "account_suspended":
+        return ErrorWords(_tr("This FilterMate Cloud account is suspended."), "", SETTINGS)
+    return None
 
 
 def _network_words(error: ProviderError, ollama: bool, address: str) -> ErrorWords:
