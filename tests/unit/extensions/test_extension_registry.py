@@ -565,7 +565,7 @@ class TestConfigAPI:
         schema = ext.full_config_schema()
         # Common keys injected automatically
         assert "enabled" in schema
-        assert "dismiss_missing_deps_warning" in schema
+        assert "dismiss_missing_deps_warning" not in schema  # silenced a notice that is gone (2026-12-23)
         # Extension-specific keys preserved
         assert schema["endpoint"]["value"] == "https://default.example/api"
         assert schema["timeout"]["min"] == 1
@@ -576,7 +576,6 @@ class TestConfigAPI:
         assert ext.get_config("endpoint") == "https://default.example/api"
         assert ext.get_config("timeout") == 30
         assert ext.is_enabled() is True
-        assert ext.is_warning_dismissed() is False
 
     def test_set_config_persists_and_wraps(self, in_memory_config):
         cfg_data, cfg_path = in_memory_config
@@ -599,12 +598,23 @@ class TestConfigAPI:
         # Round-trip through get_config
         assert ext.get_config("endpoint") == "https://custom.example/api"
 
-    def test_set_enabled_and_dismiss_warning(self, in_memory_config):
+    def test_set_enabled(self, in_memory_config):
         ext = SchemaExtension()
         assert ext.set_enabled(False) is True
         assert ext.is_enabled() is False
-        assert ext.dismiss_warning() is True
-        assert ext.is_warning_dismissed() is True
+
+    def test_seed_takes_a_retired_key_out_of_an_older_config(self, in_memory_config):
+        """``dismiss_missing_deps_warning`` silenced a notice that is gone: a config written by an older release
+        loses the key at the next seed, so CONFIGURATION shows no switch that does nothing."""
+        cfg_data, _ = in_memory_config
+        ext = SchemaExtension()
+        ext.seed_default_config()
+        cfg_data["EXTENSIONS"]["schema_ext"]["dismiss_missing_deps_warning"] = {"value": True, "choices": [True, False]}
+
+        assert ext.seed_default_config() is True
+        assert "dismiss_missing_deps_warning" not in cfg_data["EXTENSIONS"]["schema_ext"]
+        assert cfg_data["EXTENSIONS"]["schema_ext"]["endpoint"]["value"] == "https://default.example/api"
+        assert ext.seed_default_config() is False  # once
 
     def test_seed_default_config_inserts_missing_keys(self, in_memory_config):
         cfg_data, _ = in_memory_config
@@ -614,8 +624,7 @@ class TestConfigAPI:
         assert dirty is True
 
         seeded = cfg_data["EXTENSIONS"]["schema_ext"]
-        for key in ("enabled", "dismiss_missing_deps_warning",
-                    "endpoint", "timeout", "enabled_flag"):
+        for key in ("enabled", "endpoint", "timeout", "enabled_flag"):
             assert key in seeded
             assert "value" in seeded[key]
 
@@ -759,8 +768,9 @@ class TestConfigAPI:
 
 
 class TestMissingDependenciesNotice:
-    """An optional extension without its dependencies must never block QGIS start with a modal dialog
-    (found by the dock smoke test: every new user without resource_sharing got one, in French)."""
+    """An optional extension without its dependencies says nothing while QGIS starts: no dialog (found by the dock
+    smoke test: every new user without resource_sharing got one, in French), and since 2026-12-23 no sticky
+    notice in the message bar either. The reason waits on its row of CONFIGURATION (``waiting``)."""
 
     @pytest.fixture(autouse=True)
     def identity_translation(self):
@@ -769,44 +779,47 @@ class TestMissingDependenciesNotice:
         with patch.object(qtcore, "QCoreApplication", MagicMock(translate=lambda context, text: text)):
             yield
 
-    def _ext(self, dismissed=False):
-        ext = UnavailableExtension()
-        state = {'dismissed': dismissed}
-        ext.is_warning_dismissed = lambda: state['dismissed']
-        ext.dismiss_warning = lambda: state.update(dismissed=True) or True
-        return ext, state
-
-    def test_notice_goes_to_the_message_bar_once(self, registry):
-        ext, state = self._ext()
+    def test_start_is_silent(self, registry):
+        registry.register(UnavailableExtension())
         iface = MagicMock()
         with patch("qgis.PyQt.QtWidgets.QMessageBox") as message_box:
-            registry._show_missing_deps_message(ext, iface)
+            results = registry.initialize_all(iface)
+        assert results == {"unavailable": False}
         message_box.assert_not_called()
-        iface.messageBar.return_value.pushMessage.assert_called_once()
-        title, text, _level, duration = iface.messageBar.return_value.pushMessage.call_args.args
-        assert "Unavailable Extension" in text and "nonexistent_package" in text
-        assert duration == 0  # pushed while QGIS starts: stays until closed
-        assert state['dismissed'] is True  # not repeated at every start
-
-    def test_dismissed_notice_is_silent(self, registry):
-        ext, _ = self._ext(dismissed=True)
-        iface = MagicMock()
-        registry._show_missing_deps_message(ext, iface)
         iface.messageBar.assert_not_called()
 
-    def test_plugin_hint_names_the_plugin(self, registry):
-        ext, _ = self._ext()
-        ext.missing_deps_hint = lambda: {"method": "qgis_plugin", "install_command": "Resource Sharing"}
-        iface = MagicMock()
-        registry._show_missing_deps_message(ext, iface)
-        assert "Resource Sharing" in iface.messageBar.return_value.pushMessage.call_args.args[1]
+    def test_the_sentence_names_the_extension_and_what_is_missing(self, registry):
+        text = registry.missing_deps_text(UnavailableExtension())
+        assert "Unavailable Extension" in text and "nonexistent_package" in text
+        assert "pip install nonexistent_package" in text and "restart QGIS" in text
 
-    def test_failed_notice_is_not_dismissed(self, registry):
-        ext, state = self._ext()
-        iface = MagicMock()
-        iface.messageBar.return_value.pushMessage.side_effect = RuntimeError("no message bar yet")
-        registry._show_missing_deps_message(ext, iface)
-        assert state['dismissed'] is False  # shown at the next start instead
+    def test_plugin_hint_names_the_plugin(self, registry):
+        ext = UnavailableExtension()
+        ext.missing_deps_hint = lambda: {"method": "qgis_plugin", "install_command": "Resource Sharing"}
+        assert "install the QGIS plugin Resource Sharing" in registry.missing_deps_text(ext)
+
+    def test_waiting_lists_the_extension_left_on_without_its_dependency(self, registry):
+        registry.register(UnavailableExtension())
+        registry.register(DummyExtension())
+        registry.initialize_all(MagicMock())
+        waiting = registry.waiting()
+        assert list(waiting) == ["unavailable"]
+        short, sentence = waiting["unavailable"]
+        assert short == "Off: nonexistent_package is missing"
+        assert sentence == registry.missing_deps_text(registry.extensions["unavailable"])
+
+    def test_an_extension_turned_off_does_not_wait(self, registry):
+        ext = UnavailableExtension()
+        ext.is_enabled = lambda: False
+        registry.register(ext)
+        registry.initialize_all(MagicMock())
+        assert registry.waiting() == {}
+
+    def test_a_state_that_cannot_be_read_is_one_note_less(self, registry):
+        ext = UnavailableExtension()
+        registry.register(ext)
+        ext.is_enabled = MagicMock(side_effect=RuntimeError("config gone"))
+        assert registry.waiting() == {}
 
 
 class TestPluginFolderName:

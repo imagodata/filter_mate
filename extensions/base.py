@@ -29,19 +29,19 @@ logger = logging.getLogger('FilterMate.Extensions')
 
 # Base config keys every extension gets for free (merged with extension schema).
 # Keeping them here means the config UI can show them consistently without each
-# extension re-declaring enabled/dismiss_missing_deps_warning.
+# extension re-declaring them.
 _COMMON_CONFIG_SCHEMA: Dict[str, Dict[str, Any]] = {
     "enabled": {
         "value": True,
         "choices": [True, False],
         "description": "Enable/disable this extension. When disabled, it is not initialized at plugin startup.",
     },
-    "dismiss_missing_deps_warning": {
-        "value": False,
-        "choices": [True, False],
-        "description": "Do not show the missing-dependencies warning dialog for this extension.",
-    },
 }
+
+# Keys older releases seeded and nothing reads any more: ``seed_default_config`` takes them out of config.json.
+# ``dismiss_missing_deps_warning`` silenced a notice of the message bar that is gone (2026-12-23): an extension that
+# waits for a dependency says so on its row of CONFIGURATION (``ExtensionRegistry.waiting``).
+_RETIRED_CONFIG_KEYS = ("dismiss_missing_deps_warning",)
 
 
 class ExtensionState(Enum):
@@ -444,14 +444,6 @@ class BaseExtension(ABC):
         """Persist enabled/disabled state for this extension."""
         return self.set_config("enabled", bool(enabled))
 
-    def is_warning_dismissed(self) -> bool:
-        """Return True when the missing-deps warning was dismissed."""
-        return bool(self.get_config("dismiss_missing_deps_warning", default=False))
-
-    def dismiss_warning(self) -> bool:
-        """Persist the 'don't show again' flag for the missing-deps warning."""
-        return self.set_config("dismiss_missing_deps_warning", True)
-
     def seed_default_config(self) -> bool:
         """
         Insert any missing schema keys into config.json (idempotent).
@@ -476,7 +468,12 @@ class BaseExtension(ABC):
             _sync_metadata = None
 
         dirty = False
-        for key, schema_entry in self.full_config_schema().items():
+        schema = self.full_config_schema()
+        for key in _RETIRED_CONFIG_KEYS:
+            if key in cfg and key not in schema:
+                del cfg[key]
+                dirty = True
+        for key, schema_entry in schema.items():
             if key not in cfg:
                 cfg[key] = dict(schema_entry)
                 dirty = True
