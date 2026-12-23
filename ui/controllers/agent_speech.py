@@ -39,7 +39,6 @@ class AgentSpeechController(QObject):
     def settings(self):
         self.cancel()
         from ..widgets.agent_speech import SpeechSettingsDialog
-        from ...adapters.agent.settings import load_settings
         values = load_speech_settings()
         if not values.configured:
             values = replace(values, service=self._default_service(), base_url='', model='')

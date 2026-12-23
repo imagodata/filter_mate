@@ -1661,8 +1661,9 @@ class ModulesController(QObject):
         the one it left first, in one step of Undo, as after a split (``split``): the other one would start from the
         condition it still holds there, the same text, which its pass then took off (two reviews of #162, by passes;
         not the order of Filter of the bar, ``apply_plan.pass_order``). Asked nothing, the condition of the widget
-        stayed on the layers of the panel it left, and no choice there took it back (follow-up of lot 6, 23/12/2026). Asked too for a widget removed (``names``: its panel alone) and for a split made by the agent (the
-        panel split, then those it made): their condition stayed on the layers as well.
+        stayed on the layers of the panel it left, and no choice there took it back (follow-up of lot 6, 23/12/2026).
+        Asked too for a widget removed (``names``: its panel alone) and for a split made by the agent (the panel split,
+        then those it made): their condition stayed on the layers as well.
 
         In a layout session that edits either of them no pass starts (``_auto_apply``): both wait for its end, in this
         order (``_resume_auto``); one taken back by Undo or Discard asks nothing. Only what the move changed asks: a
