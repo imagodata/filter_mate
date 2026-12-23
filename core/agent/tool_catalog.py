@@ -53,8 +53,9 @@ ARGUMENT_ALIASES = {"apply_filter": {"layer": "layer_name"}, "preview_filter": {
 # A value an argument had under another name, still taken and no longer said: a spatial filter of a panel was made as
 # "cross" (the spatial list of 5.1.5) until 21/12/2026, and a model that read it in a thread of before says it again.
 # Handed under the name of today with the aliases (``documented_arguments``), before anything judges the call: what is
-# judged is what runs. No recipe replays create_widget (recipes.NOT_KEPT), so the executor reads no former value.
-FORMER_VALUES = {"create_widget": {"kind": {"cross": "spatial"}}}
+# judged is what runs. No recipe replays create_widget nor set_widget (recipes.NOT_KEPT), so the executor reads no
+# former value.
+FORMER_VALUES = {"create_widget": {"kind": {"cross": "spatial"}}, "set_widget": {"kind": {"cross": "spatial"}}}
 
 
 @dataclass(frozen=True)
@@ -270,7 +271,7 @@ _SET_WIDGET_PROPERTIES = {
     "widget_id": {"type": "string", "minLength": 1, "maxLength": 20, "description": "m1.w1"},
     **{key: {word: said for word, said in value.items() if word != "default"}
        for key, value in _WIDGET_PROPERTIES.items() if key not in ("module", "position", "title")},
-    "title": {"type": "string", "minLength": 1, "maxLength": 60, "description": "User's words; alone, renames"}}
+    "title": {"type": "string", "maxLength": 60, "description": "User's words; alone, renames"}}
 
 
 # Tools of the chat alone: the history of the agent lives in QGIS, not behind the REST API.

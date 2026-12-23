@@ -5561,7 +5561,6 @@
    },
    "title": {
     "maxLength": 60,
-    "minLength": 1,
     "type": "string"
    },
    "widget_id": {

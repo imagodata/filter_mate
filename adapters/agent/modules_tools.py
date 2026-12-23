@@ -51,6 +51,7 @@ WIDGET_PANELS_FULL = ("There are already {count} panels and no custom panel is o
 WIDGET_PANEL_FULL = ("The custom panel {title} ({id}) holds {count} widgets already: name another panel with module, "
                      "or remove a widget first.")
 UNSCOPED_WIDGET = "A widget id names its custom panel (m1.w1): see the custom tabs of the project."
+HIDDEN_ROW = "{id} is the choice drawn on the map of its panel, not a widget: set_widget does not change it."
 SET_NOTHING = "Give what changes: title alone renames the widget; kind and layer with the settings remake it."
 SET_WHOLE = ("set_widget renames with title alone. To change anything else, give the widget whole as create_widget takes "
              "it, kind and layer included (missing: {missing}); its place, size and, on the same field, what is chosen "
@@ -415,42 +416,73 @@ class ModuleTools:
         return [module for module in candidates if module["id"] not in before], uppers
 
     def _set_widget(self, modules, module_id, arguments):
-        """``(the panels, whether they are saved)`` once the widget ``arguments["widget_id"]`` of ``module_id`` is
-        changed in its place. A title alone renames it, as its form does; anything else remakes it from the whole of
-        what create_widget takes, through the form's own saving (``ModulesController.save_widget``): its id, place,
-        size, fold and icon stay, and what it chose when it reads the same layer and field."""
-        given = {key: value for key, value in arguments.items() if key != "widget_id"}
-        title = given.get("title")
-        if not given or set(given) == {"title"} and not (isinstance(title, str) and title.strip()):
+        """``(the panels, whether they are saved, whether the widget is remade)`` once the widget
+        ``arguments["widget_id"]`` of ``module_id`` is changed in its place. A title alone renames it, as its form
+        does; anything else remakes it from the whole of what create_widget takes, through the form's own saving
+        (``ModulesController.save_widget``): its id, place, size, fold and icon stay, and what it chose when it reads
+        the same layer and field. An argument given empty ("", [], {}) is taken as not given."""
+        widget_id = arguments["widget_id"]
+        given = {key: value for key, value in arguments.items()
+                 if key != "widget_id" and value is not None and value != "" and value != [] and value != {}}
+        if isinstance(given.get("title"), str):
+            given["title"] = given["title"].strip()
+            if not given["title"]:
+                del given["title"]
+        if not given:
             raise ToolFailure(SET_NOTHING)
-        old = model.find_row(modules, arguments["widget_id"])[1]
+        old = model.find_row(modules, widget_id)[1]
+        if kinds.hidden(old.get("kind")):
+            raise ToolFailure(HIDDEN_ROW.format(id=widget_id))
         if set(given) == {"title"}:
-            return model.with_row(modules, module_id, dict(old, title=title.strip())), False
+            return model.with_row(modules, module_id, dict(old, title=given["title"])), False, False
         missing = [key for key in ("kind", "layer") if key not in given]
         if missing:
             raise ToolFailure(SET_WHOLE.format(missing=", ".join(missing)))
         controller = getattr(self.dock, "_fm_modules", None)
-        if controller is None:
-            raise ToolFailure("The custom tabs of the dock are unavailable.")
-        description = {**widget_options(given["kind"], given.get("options") or {}),
-                       **{key: value for key, value in given.items() if key not in ("options", "worth")}}
+        if controller is None or True in (getattr(controller, "_closed", False), getattr(controller, "_loading", False)):
+            raise ToolFailure("The custom tabs of the dock are unavailable.")  # its save would do nothing
+        options = widget_options(given["kind"], given.get("options") or {})
+        description = {**options, **{key: value for key, value in given.items() if key not in ("options", "worth")}}
         description.setdefault("aggregate", "count")  # as create_widget, whose schema gives it
-        # What create_widget cannot say stays as the form keeps it: the card it stands in, its title shown or not.
-        description.update({key: old[key] for key in ("card", "show_title") if key in old})
-        if "title" not in given and self._reads_the_same(old, given):
-            description["title"] = old.get("title", "")  # a name given to it, still true of what it reads
-        controller.save_widget(module_id, description, arguments["widget_id"], worth=True)
+        # What create_widget does not say stays as the form keeps it: the card it stands in (options.card moves it),
+        # its title shown or not (shown when it was stored without it, as the form reads it).
+        if "card" not in description and old.get("card"):
+            description["card"] = old["card"]
+        description["show_title"] = bool(old.get("show_title", True))
+        same_field, same_reading = self._reading(old, given)
+        if "title" not in given and same_reading:
+            description["title"] = old.get("title", "")  # a name given to it, still true of what it shows
+        # What the agent said wins over what the widget kept (its targets aside: the form keeps their place)
+        said = (set(options) | set(given)) - {"options", "worth", "targets", "centroid_targets"}
+        try:
+            # The field the widget reads already was chosen (by the user, often): not asked again whether it is worth one
+            controller.save_widget(module_id, description, widget_id, worth=not same_field, said=said)
+        except RuntimeError:
+            raise ToolFailure("The custom tabs of the dock are unavailable.") from None
         modules = store.read_modules()
-        model.find_row(modules, arguments["widget_id"])  # saved: a refusal of the project is said
-        return modules, True
+        model.find_row(modules, widget_id)  # saved: a refusal of the project is said
+        return modules, True, True
 
     @staticmethod
-    def _reads_the_same(old, given):
-        """Whether the widget remade from ``given`` reads the layer and the field ``old`` reads: its title stays."""
+    def _reading(old, given):
+        """``(same field, same reading)``: whether the widget remade from ``given`` reads the layer and the field ``old``
+        reads, the field as its layer spells it (an alias, another case); and whether it shows them as ``old`` does,
+        of the same kind and aggregate: its title stays then."""
         reference = given.get("layer")
-        layer = store.layer_of(dict(kind=given.get("kind"), layer_id=reference, layer_name=reference))
-        return (layer is not None and layer.id() == old.get("layer_id")
-                and str(given.get("field") or "").lower() == str(old.get("field") or "").lower())
+        field = str(given.get("field") or "")
+        try:
+            layer = store.layer_of(dict(kind=given.get("kind"), layer_id=reference, layer_name=reference))
+            if layer is None or layer.id() != old.get("layer_id"):
+                return False, False
+            fields = layer.fields() if callable(getattr(layer, "fields", None)) else None
+            index = fields.lookupField(field) if field and fields is not None else -1
+            if isinstance(index, int) and index >= 0:
+                field = fields.at(index).name()
+        except (AttributeError, RuntimeError, TypeError):
+            return False, False
+        same = field == str(old.get("field") or "")
+        return same, same and given.get("kind") == old.get("kind") and (
+            (given.get("aggregate") or "count") == (old.get("aggregate") or "count"))
 
     def _open_panel(self, modules):
         """The id of the custom panel open in the dock, None when none is: a section of FilterMate is never one. A
@@ -613,15 +645,16 @@ class ModuleTools:
             elif name == "set_widget":
                 module_id = model.find_row(modules, arguments["widget_id"])[0]["id"]
                 opened = module_id in roles.explorers(modules)
-                modules, saved = self._set_widget(modules, module_id, arguments)
+                modules, saved, remade = self._set_widget(modules, module_id, arguments)
                 made = arguments["widget_id"]
                 row = model.find_row(modules, made)[1]
-                if row["kind"] == "spatial" and not row.get("targets"):
-                    note = NO_TARGETS
-                elif opened and module_id not in roles.explorers(modules):
-                    note = OWN_FILTER  # it filters other layers by itself now: the panel opens on its own
-                from ..modules.project_profile import widget_note
-                flaw = widget_note(row)
+                if remade:  # renamed, it said all it had to: nothing more is read of its layer
+                    if row["kind"] == "spatial" and not row.get("targets"):
+                        note = NO_TARGETS
+                    elif opened and module_id not in roles.explorers(modules):
+                        note = OWN_FILTER  # it filters other layers by itself now: the panel opens on its own
+                    from ..modules.project_profile import widget_note
+                    flaw = widget_note(row)
             elif name == "split_module":
                 found = self._split(modules, module_id, arguments.get("parts"))
                 modules, created = split.made(modules, module_id, found, self.words)

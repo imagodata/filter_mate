@@ -74,6 +74,23 @@ def test_the_words_of_one_action_offer_its_tool(text, tool):
     assert tool in decide(text).tools
 
 
+@pytest.mark.parametrize("text", ["Change mon widget de population en histogramme.",
+                                  "Change le titre du widget m1.w2 en Habitants.",
+                                  "Renomme le widget m1.w2 en Habitants.",
+                                  "Turn this widget into a pie chart.",
+                                  "Mets à jour le widget des types pour n'en garder que trois."])
+def test_a_widget_changed_offers_set_widget(text):
+    """23/12/2026: a widget is changed in its place, not removed then made again."""
+    assert "set_widget" in decide(text).tools
+
+
+def test_a_request_to_create_in_a_panel_does_not_carry_set_widget_and_keeps_its_style():
+    """Review of set_widget: offered with every widget of a panel, its weight pushed the style out of this request."""
+    offer = decide("Crée un panneau pour les communes, ajoute un curseur de population dans le panneau et colore les "
+                   "communes par population.")
+    assert "set_widget" not in offer.tools and "set_layer_style" in offer.tools
+
+
 def test_plotting_a_curve_does_not_offer_processing_history():
     offer = decide("Trace une courbe des altitudes des communes.")
     assert "show_chart" in offer.tools and "processing_history" not in offer.tools

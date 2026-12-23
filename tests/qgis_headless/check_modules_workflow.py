@@ -250,13 +250,17 @@ def test_agent_builds(project):
     check("agent: set_widget remakes a widget of another kind in its place",
           remade["widget"]["id"] == "m1.w2" and row["kind"] == "chart" and row["field"] == "kind"
           and [item["id"] for item in store.read_modules()[0]["rows"]] == order, row)
-    summed = tools.run("set_widget", dict(widget_id="m1.w4", kind="stat", layer="Assets", field="size",
-                                          aggregate="mean"))["widget"]
+    summed = tools.run("set_widget", dict(widget_id="m1.w4", kind="stat", layer="Assets", field="SIZE",
+                                          aggregate="sum", scope="extent"))["widget"]
     row = next(row for row in store.read_modules()[0]["rows"] if row["id"] == "m1.w4")
-    check("agent: a widget remade on the same field keeps the title it was given",
-          row["aggregate"] == "mean" and row["title"] == "Total size" and summed["id"] == "m1.w4", row)
+    check("agent: a widget remade to show the same field the same way keeps the title it was given",
+          row.get("scope") == "extent" and row["title"] == "Total size" and summed["id"] == "m1.w4", row)
+    tools.run("set_widget", dict(widget_id="m1.w4", kind="stat", layer="Assets", field="size", aggregate="mean"))
+    row = next(row for row in store.read_modules()[0]["rows"] if row["id"] == "m1.w4")
+    check("agent: a widget remade to show its field another way leaves the title that no longer says it",
+          row["aggregate"] == "mean" and row["title"] != "Total size", row)
     for arguments, said in ((dict(field="id"), "missing: kind, layer"),
-                            (dict(kind="range", layer="Assets", field="id"), "")):  # an identifier: worth no widget
+                            (dict(kind="range", layer="Assets", field="id"), "no range on it")):  # an identifier
         before = store.read_modules()
         try:
             tools.run("set_widget", dict(arguments, widget_id="m1.w4"))
