@@ -681,15 +681,17 @@ l'archive validée, fusionnées au fur et à mesure.
   `title` seul le renomme (rien n'est relu ni redit) ; le reste le refait depuis tout ce que prend `create_widget`
   (`kind` et `layer` requis, un refus dit ce qui manque), par l'enregistrement du formulaire
   (`ModulesController.save_widget(..., worth, said)`) : l'id, la place, la taille, le pli, l'icône, la carte (sauf
-  `options.card`), le titre affiché ou non et, sur le même champ, ce qu'il a choisi restent ; ce que l'agent donne
+  `options.card`), le titre affiché ou non, son allure (« List » ou côte à côte) tant que le type reste et, sur le
+  même champ, ce qu'il a choisi restent ; ce que l'agent donne
   gagne sur ce que le widget gardait (`said` : le mode et l'expression d'une liste ensemble, une ressemblance, la
   place d'une coupe) ; le titre reste tant que le widget montre la même chose (le champ tel que la couche l'écrit, le
   type, l'agrégat, les expressions) ; un champ déjà lu n'est pas redemandé (`worth`), un autre, ou un widget sans
   champ, est refusé comme par `create_widget`. Le choix dessiné sur la carte n'est pas un widget à changer ; un dock
   qui n'enregistrerait pas fait échouer l'appel. Câblé comme les autres outils des panneaux : catalogue (propriétés
   partagées avec `create_widget`, aucune valeur par défaut, sinon un titre seul ne renommerait plus), famille, index
-  (borne relevée à 5 750), recettes, annulation du tour, préoffre (`widget_change`, `widget_change_in_panel` ; plus
-  dans `panel_widget`, où son poids chassait le style d'une demande de création), libellé « Widget: {} » réutilisé
+  (borne relevée à 5 750), recettes, annulation du tour, préoffre (une règle `widget_change` qui lit les mots entre
+  le verbe et « widget », ni « et », ni « crée », ni « into a widget » ; plus dans `panel_widget`, où son poids chassait
+  le style d'une demande de création), libellé « Widget: {} » réutilisé
   (aucune chaîne nouvelle), skill modules (resserré sous les 9 000 caractères : à 9 187 il était écarté), AGENT_MODE,
   simulation du banc d'évaluation, banc `check_modules_workflow` (6 contrôles). Corrigé au passage, pour le
   formulaire aussi : une liste « Expression » modifiée gardait son mode sans son expression (elle ne filtrait plus
@@ -731,7 +733,9 @@ Suites encore à faire :
   où le schéma le laisse passer (`kind: ""`, `layer: ""`, `targets: []` restent refusés) ; une carte nommée qui
   existe ailleurs ne rapproche pas le widget (comme le formulaire) ; la simulation du banc d'évaluation remplit
   toujours `display`, ne refuse pas une ligne cachée, ne modélise ni `said` ni le mode, et aucun cas d'évaluation
-  n'appelle `set_widget` ; marges serrées : `set_widget` pèse 1 997 caractères sur 2 000 (ses propriétés sont celles
+  n'appelle `set_widget` ; un graphique ou une liste changés dans un panneau sans le mot « widget » trouvent
+  `set_widget` dans l'index (use_tools), un tour de plus ; une demande qui change un widget et colore une couche peut
+  perdre le style (`create_widget` et `set_widget` offerts ensemble) ; marges serrées : `set_widget` pèse 1 997 caractères sur 2 000 (ses propriétés sont celles
   de `create_widget` : un mot de plus dans l'un pèse dans l'autre), le skill modules 8 978 sur 9 000, l'index des
   outils 5 721 sur 5 750.
 

@@ -705,6 +705,19 @@ def test_the_card_the_agent_names_moves_the_widget(dock, rows, monkeypatch, opti
     assert calls[0][1]["card"] == card and "card" in calls[0][4]
 
 
+@pytest.mark.parametrize("kind, options, look", [("range", {}, "segments"), ("range", {"look": "compare"}, "compare"),
+                                                 ("values", {}, None)])
+def test_the_look_chosen_stays_while_the_kind_does(dock, rows, monkeypatch, kind, options, look):  # noqa: F811
+    """Third review: « List » of a few short values was drawn side by side again, as a widget made anew."""
+    run(dock, "create_widget", module="m1", **RANGE)
+    _named(dock, look="segments")
+    _layer(monkeypatch)
+    calls = _remade(dock)
+    monkeypatch.setattr(modules_tools, "widget_options", lambda kind, given: dict(given))
+    run(dock, "set_widget", widget_id="m1.w1", **dict(RANGE, kind=kind, options=options))
+    assert calls[0][1].get("look") == look
+
+
 def test_a_widget_stored_without_show_title_keeps_its_name_shown(dock, rows, monkeypatch):  # noqa: F811
     run(dock, "create_widget", module="m1", **RANGE)
     modules = dock.saved["modules"]

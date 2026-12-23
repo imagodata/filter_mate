@@ -449,6 +449,9 @@ class ModuleTools:
         if "card" not in description and old.get("card"):
             description["card"] = old["card"]
         description["show_title"] = bool(old.get("show_title", True))
+        if "look" not in description and old.get("kind") == given["kind"]:
+            # The look chosen stays: « List » of a few short values, which a widget made anew draws side by side
+            description["look"] = old.get("look") or ""
         same_field, same_reading = self._reading(old, given)
         if "title" not in given and same_reading:
             description["title"] = old.get("title", "")  # a name given to it, still true of what it shows
@@ -492,7 +495,7 @@ class ModuleTools:
         options = given.get("options") or {}
         shown = (given.get("kind") == old.get("kind")
                  and (given.get("aggregate") or "count") == (old.get("aggregate") or "count")
-                 and all(str(given.get(name) or "") == str(old.get(name) or "")
+                 and all(str(given.get(name) or "").strip() == str(old.get(name) or "").strip()
                          for name in ("data_expression", "label_expression"))
                  and (options.get("among") or None) == (old.get("among") or None)
                  and "per" not in options and not old.get("per"))
