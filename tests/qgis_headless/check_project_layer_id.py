@@ -10,15 +10,16 @@ in its SQL, on a connection that had left the loading of extensions open: an id 
          --profiles-path /tmp/profiles --code /src/tests/qgis_headless/check_project_layer_id.py'
 
 With ``FM_PG`` (a libpq connection string, as ``check_native_entry.py``) the two layers are PostGIS tables; without
-it, GeoPackage files. The store matters: FilterMate writes a row of its filter history only when the source of the
-filter is a PostgreSQL layer, and an id in a query is only read against the rows of its project. Seen on
-2026-12-23, before the fix: Filter and Unfilter read and write that history with bound values already; Reset did
-not (its DELETE wrote the id in the SQL), so with a PostgreSQL source filtered once, Reset ran what the id carried.
+it, GeoPackage files. FilterMate writes a row of its filter history only when the source of the filter is a
+PostgreSQL layer, but the store does not matter to the fault: the history has an index on (fk_project, layer_id),
+so SQLite works out the id of a query before it looks for a row, on an empty table too. Seen on 2026-12-23, before
+the fix: Filter and Unfilter read and write that history with bound values already; Reset did not (its DELETE
+wrote the id in the SQL), so Reset ran what the id carried, GeoPackage and PostGIS alike.
 
 1. Two layers are saved in a project (.qgs). In the file, their ids are replaced by ids that close the quote and
    call ``load_extension``; the project is read again: the ids QGIS gives are noted.
 2. FilterMate opens on that project. FILTERING, through the dock: the west square chosen, the target ticked,
-   Intersect, Filter.
+   Intersect. Reset at once, nothing filtered yet: nothing asked. Then Filter.
 3. The filter is applied. Nothing asked SQLite for a library. PostGIS: the history keeps the step under the id as
    it is. The witness is harmless: the library named is the C maths library, already in the process, which is no
    extension of SQLite. Asked for it, SQLite answers « undefined symbol: sqlite3_m_init » (opened, then refused);
@@ -139,8 +140,10 @@ def names(vector):
 
 
 def asked():
-    """The answers of SQLite to a text that asked it for a library, each one once."""
-    return sorted({line[:240] for line in STATE['said'] if any(mark in line for mark in ASKED)})
+    """The answers of SQLite to a text that asked it for a library since the last time this was read, each one once:
+    a step that asked is the only one to fail for it."""
+    new, STATE['asked up to'] = STATE['said'][STATE.get('asked up to', 0):], len(STATE['said'])
+    return sorted({line[:240] for line in new if any(mark in line for mark in ASKED)})
 
 
 def history_rows():
@@ -347,6 +350,25 @@ def s_select():
     return settled(2.0, ready)
 
 
+def s_reset_first():
+    """One click on Reset in the project just opened: no filter, no row in the history."""
+    try:
+        enabled = dock().widgets['ACTION']['RESET']['WIDGET'].isEnabled()
+    except (KeyError, AttributeError, TypeError) as error:
+        enabled = f'not read ({error!r})'
+    print(f"NOTE   {STORE}, nothing filtered yet: the Reset button is enabled: {enabled}", flush=True)
+    note_history('before the first Reset')
+    QTimer.singleShot(1500, _answer_modal)
+    dock().launchTaskEvent(False, 'reset')
+    return settled(3.5)
+
+
+def s_verify_reset_first():
+    answers = asked()
+    check('Reset in the project just opened, nothing filtered yet, asked SQLite for nothing', not answers,
+          answers[:4])
+
+
 def s_filter():
     check('FILTERING is ready: the west square, the target ticked, Intersect',
           STATE.get('waiting') and STATE['waiting'].get('source features') == 1
@@ -454,8 +476,10 @@ def s_finish():
     os._exit(1 if failed else 0)  # the exit code of QGIS is the result
 
 
-STEPS = [s_setup, s_open_plugin, s_known, s_pick, s_select, s_filter, s_verify, s_filter_again, s_verify_again,
-         s_unfilter, s_verify_unfilter, s_filter_third, s_reset, s_verify_reset, s_finish]
+# s_pick and s_select come twice: the first Reset may put the choices of FILTERING back as they were.
+STEPS = [s_setup, s_open_plugin, s_known, s_pick, s_select, s_reset_first, s_verify_reset_first, s_pick, s_select,
+         s_filter, s_verify, s_filter_again, s_verify_again, s_unfilter, s_verify_unfilter, s_filter_third, s_reset,
+         s_verify_reset, s_finish]
 
 
 def run_step(index=0):

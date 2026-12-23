@@ -5,7 +5,8 @@ The id of a layer is whatever its project file says: QGIS reads it from the .qgs
 The six queries of the repository wrote it between two quotes. An id with a quote broke the history of the
 layer (no entry kept, Unfilter went nowhere); an id written for it ran as SQL on the database of FilterMate.
 
-The real module, loaded by its path, on a real sqlite file.
+The real module, loaded by its path, on a real sqlite file with the table and the index of ``database_manager``.
+That index is why no row was needed: SQLite works out the key it will look up before it looks, on an empty table too.
 """
 import importlib.util
 import pathlib
@@ -44,6 +45,7 @@ def conn(tmp_path, calls):
         fk_project VARYING CHARACTER(255) NOT NULL, layer_id VARYING CHARACTER(255) NOT NULL,
         layer_source_id VARYING CHARACTER(255) NOT NULL, seq_order INTEGER NOT NULL,
         subset_string TEXT NOT NULL)""")
+    connection.execute("CREATE INDEX idx_subset_history_by_project ON fm_subset_history(fk_project, layer_id)")
     connection.executemany(
         "INSERT INTO fm_subset_history VALUES (?, datetime(), ?, ?, ?, ?, ?)",
         [("a1", "p", "cables", "zones", 1, '"id" > 1'), ("a2", "p", "cables", "zones", 2, '"id" > 2'),
@@ -98,6 +100,17 @@ def test_no_query_runs_what_an_id_carries(module, conn, calls):
     row = conn.execute("SELECT layer_id, layer_source_id FROM fm_subset_history WHERE id = ?", (entry_id,)).fetchone()
     assert row == (CALLING_ID, CALLING_ID)  # kept as the text it is
     assert repo.delete_for_layer("p", CALLING_ID) == 1
+
+
+def test_reset_on_an_empty_history_runs_nothing_either(module, conn, calls):
+    # The project just received, nothing filtered: no row at all. With the index, the id was worked out all the same.
+    conn.execute("DELETE FROM fm_subset_history")
+    conn.commit()
+    repo = module.HistoryRepository(conn)
+    assert repo.delete_for_layer("p", CALLING_ID) == 0
+    assert repo.get_entry_count("p", CALLING_ID) == 0
+    assert repo.get_last_entry("p", CALLING_ID) is None
+    assert calls == []  # the DELETE of Reset called fm_probe, on a table with no row
 
 
 def test_a_filter_text_is_stored_as_given_not_run(module, conn, calls):
