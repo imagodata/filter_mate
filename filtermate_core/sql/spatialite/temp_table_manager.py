@@ -49,6 +49,7 @@ except ImportError:
                 break
             except Exception:  # nosec B112 - extension load best-effort, try next candidate name/path
                 continue
+        conn.enable_load_extension(False)  # shut again at once: no SQL of a layer may load a library
         return conn
 
 
