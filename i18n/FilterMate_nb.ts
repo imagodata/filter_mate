@@ -13155,6 +13155,11 @@ Start QGIS på nytt for å bruke endringene.</translation>
         <translation>  Foelg oss paa Discord</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with a FilterMate Cloud account. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;En bjelke lister seksjonene i FilterMate, en seksjon kan være et panel i QGIS, og oppsettet trenger ingen KI-modell.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Sett opp FilterMate&lt;/b&gt; stiller noen få valg: seksjonene du bruker, dataene dine, utseendet, hvor seksjonene og knappene deres står. Den viser hver innstilling før og etter, og sender ingenting noe sted.&lt;/li&gt;&lt;li&gt;&lt;b&gt;En bjelke med seksjoner&lt;/b&gt; i hver stabel i panelet: klikk på en chip for å åpne seksjonen, dra den for å sette seksjonene i en annen rekkefølge.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Seksjoner som paneler&lt;/b&gt;, når du ber om det (som standard blir alle i FilterMate-panelet): høyreklikk på chipen til AGENT, FILTERING, EXPORTING eller CONFIGURATION for å åpne den i sitt eget panel i QGIS. Høyreklikk på tittelen til et panel for å gruppere det med et annet, som faner, eller for å flette det tilbake i FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Knapper under hver seksjon&lt;/b&gt;, og FILTERING eller EXPORTING slått av når du ikke bruker dem.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filtrerer, setter stil og henter inn data ut fra en setning, med en FilterMate Cloud-konto. &lt;b&gt;Slik fungerer FilterMate&lt;/b&gt;, i menyen, forklarer hver seksjon på nytt.&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
         <location filename="../filter_mate.py" line="1730"/>
         <source>Don&apos;t show this again</source>
         <translation>Ikke vis dette igjen</translation>
@@ -25489,6 +25494,11 @@ Mappe: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="41"/>
         <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a model you connect: your own API key, or Ollama on this computer. Each request can be undone.</source>
         <translation>AGENT gjør det samme ut fra en setning, og mer (stiler, etiketter, data som skal hentes inn), med en modell du kobler til: din egen API-nøkkel, eller Ollama på denne datamaskinen. Hver forespørsel kan angres.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="48"/>
+        <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a FilterMate Cloud account. Each request can be undone.</source>
+        <translation>AGENT gjør det samme ut fra en setning, og mer (stiler, etiketter, data som skal hentes inn), med en FilterMate Cloud-konto. Hver forespørsel kan angres.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="43"/>

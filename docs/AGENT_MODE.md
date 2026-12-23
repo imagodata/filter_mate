@@ -1,19 +1,23 @@
 # Agent mode: foundations
 
 Status: the steps below are in the code, first published in 5.1.0 (experimental). The chat is on by default
-(`APP.OPTIONS.AGENT.enabled`, read when the panel opens; a configuration written while it was off is turned on once), with
-the user's own key or a local Ollama model. For developers of FilterMate; the user guide has a chapter for users
-(https://www.filtermate.cloud/guide.html#agent).
+(`APP.OPTIONS.AGENT.enabled`, read when the panel opens; a configuration written while it was off is turned on once).
+The published plugin, the zip of FilterMate Cloud (`scripts/prepare_plugin_zip.sh --cloud`), works with a FilterMate
+Cloud account alone (`core/agent/served.py`, `CLOUD_ONLY`). The repository also holds a fuller copy: the user's own
+key for other providers, a local Ollama model, the MCP server of the plugin; `OUT_OF_CLOUD` of
+`scripts/served_stubs.py` leaves them out of that zip, and the sections below on them describe the repository. For
+developers of FilterMate; the user guide has a chapter for users (https://www.filtermate.cloud/guide.html#agent).
 
 ## Goal
 
-An optional paid FilterMate Cloud connection is implemented locally, with browser PKCE sign-in,
+A paid FilterMate Cloud connection, the only one of the published plugin, is implemented locally, with browser PKCE sign-in,
 QGIS authentication storage, server-enforced quotas and Stripe subscriptions. Sales start closed;
 see the [FilterMate Cloud page](https://www.filtermate.cloud/cloud.html) and
-[data handling](AI_AND_DATA.md#optional-filtermate-cloud). The server is deployed separately from the QGIS plugin.
+[data handling](AI_AND_DATA.md#what-filtermate-cloud-keeps). The server is deployed separately from the QGIS plugin.
 
 An AGENT section, first in the upper stack of the dock, before EXPLORING: the user writes "buildings above 1200 m in the selected commune" and the agent filters.
-Any provider with the user's own key, or a local Ollama model, and external MCP clients on the same tools.
+In the published plugin, through a FilterMate Cloud account; in the repository, also any provider with the user's own
+key, a local Ollama model, and external MCP clients on the same tools.
 
 | Step | Content | State |
 |---|---|---|
@@ -63,6 +67,9 @@ scripts/agent_eval.py                  evaluation bench (agent_eval_policy.py: t
 ```
 
 ## Providers
+
+The published plugin offers FilterMate Cloud alone (`providers.PRESETS = offered(served.CLOUD_ONLY)`); its other
+presets, their keys, the Test button and the model lists stay in the repository (see the status above).
 
 An optional [Haiku optimization profile](HAIKU_OPTIMIZATION.md) specializes the instructions for FilterMate,
 shortens the tool index and history, compacts tool-result JSON and defaults to low effort with a 4,096-token output
@@ -1921,6 +1928,10 @@ already filtered or a road selected. Without that, a model that checks its work 
 The first live run gave 31/39 on a project that kept no state: every failure came from the bench.
 
 ## Other applications (MCP server of the plugin)
+
+**In the repository only.** The published plugin is the zip of FilterMate Cloud (`scripts/prepare_plugin_zip.sh --cloud`): it leaves out what `OUT_OF_CLOUD` of `scripts/served_stubs.py` lists: the MCP server of the plugin is not in it (`core/agent/mcp_server.py`, `adapters/agent/native_mcp.py`,
+`ui/controllers/agent_mcp_bridge.py`), its Integrations tab holds the microphone alone and the agent cannot turn the
+server on.
 
 Settings, tab **Integrations** (the MCP server; the microphone is there too). Off by default; turning it on asks first
 (other applications of the computer drive QGIS with the tools of FilterMate, within the limits of Act; refused, it

@@ -46,7 +46,7 @@ def _texts(off: str) -> Dict[str, str]:
         "exporting": _tr("EXPORTING writes the layers as they are filtered: GeoPackage, Shapefile, KML, GeoTIFF, "
                          "LAZ..."),
         "agent": _tr("AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a "
-                     "model you connect: your own API key, or Ollama on this computer. Each request can be undone."),
+                     "FilterMate Cloud account. Each request can be undone."),
         "configuration": _tr("CONFIGURATION lists every setting. Set up FilterMate asks the main ones with a few "
                              "choices, and shows each setting before and after."),
         "off": _tr("Turned off in your settings: {}. Set up FilterMate brings a section back.").format(off),
