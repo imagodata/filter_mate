@@ -89,8 +89,9 @@ def exact_feature_count(layer: Any, budget: Optional[float] = None) -> Optional[
 
     ``layer.featureCount()`` for every layer but an OGR GeoPackage one with a subset; that one is read by GDAL
     within ``budget`` seconds (``COUNT_BUDGET`` by default), or found in the cache of the counts made on the file as
-    it is. A PostgreSQL layer with estimated metadata and a subset is read too (``_estimated_postgres``). Calling
-    thread; the caller decides whether a web service may be asked (``source_capability_probe.counts_cheaply``).
+    it is. A PostgreSQL layer with estimated metadata and a subset is read too (``_estimated_postgres``); without a
+    subset its count is what PostgreSQL estimates, an ``Estimate`` (``_estimate``). Calling thread; the caller decides
+    whether a web service may be asked (``source_capability_probe.counts_cheaply``).
     """
     try:
         if _estimated_postgres(layer) and (layer.subsetString() or '').strip():
@@ -101,6 +102,8 @@ def exact_feature_count(layer: Any, budget: Optional[float] = None) -> Optional[
             count = _known(layer.featureCount())
             if geopackage and count is not None and count >= APPROX_FROM:
                 return _whole_table(layer, count)
+            if count is not None and estimated_count(layer):
+                return _estimate(layer, count)
             return count
         if layer.isModified():  # the file does not hold the edits yet
             return None
@@ -159,21 +162,19 @@ def _whole_table(layer: Any, count: int) -> Optional[int]:
     if key is not None and key in _CACHE:
         _CACHE.move_to_end(key)
         found = _CACHE[key]
-        return None if found is _FAILED else found
+        return count if found is _HAS_CONTENTS else None if found is _FAILED else found
     started = _clock()
     try:
         counted = _count_rows(path, table, index, TABLE_BUDGET)
     finally:
         _table_seconds += _clock() - started
-    if counted is _HAS_CONTENTS:
-        return count
     if counted is _NOT_TRIED:
         return None
-    if key is not None:
+    if key is not None:  # its row of counts too: the panels ask twice a second, not opening the file each time
         _CACHE[key] = _FAILED if counted is None else counted
         while len(_CACHE) > CACHE_SIZE:
             _CACHE.popitem(last=False)
-    return counted
+    return count if counted is _HAS_CONTENTS else counted
 
 
 _HAS_CONTENTS = object()  # the row of counts of GDAL for this table is there: what QGIS reads from it is right
@@ -209,8 +210,8 @@ def _count_rows(path: str, table: str, index: int, budget: float) -> Any:
             finally:
                 timer.cancel()
                 timer.join()  # before the connection is closed: an interrupt of a closed one raises
-    except sqlite3.Error:  # interrupted past the budget, locked, no such table, not a database
-        return None
+    except (sqlite3.Error, OSError, ValueError):  # interrupted past the budget, locked, no such table, not a
+        return None  # database; a path the OS refuses (pathname2url on Windows)
     return row[0] if row and isinstance(row[0], int) else None
 
 
@@ -351,6 +352,29 @@ def _cache_key(path: str, table: str, index: int, subset: str) -> Optional[tuple
 def _known(count: Any) -> Optional[int]:
     """``count`` when it is a number of features; None for -1 (unknown) and -2 (not counted yet)."""
     return count if isinstance(count, int) and not isinstance(count, bool) and count >= 0 else None
+
+
+class Estimate(int):
+    """A number of features PostgreSQL estimates (``estimated_count``), said « ≈ » wherever it is written (decision of
+    Simon of 23/12/2026). An int: a sum or a difference of it is a plain one, said exact unless marked again.
+    ``estimated`` tells it where this module is not imported (``target_matches.left``, loaded alone by its tests)."""
+
+    __slots__ = ()
+    estimated = True
+
+
+def _estimate(layer: Any, count: int) -> Optional[int]:
+    """``count``, the ``featureCount()`` of a layer whose count PostgreSQL estimates, as an ``Estimate``; None when it
+    estimates nothing: ``reltuples`` 0 of a table never analysed (PostgreSQL 13 and before; the planner never guesses
+    0 rows), or the edits of the layer added to the -1 or the 0 of its provider (« 2 » for 3 features added to -1)."""
+    if count == 0:
+        return None
+    if layer.isModified():
+        provider = layer.dataProvider()
+        told = provider.featureCount() if provider is not None else count
+        if not isinstance(told, int) or told <= 0:
+            return None
+    return Estimate(count)
 
 
 _ESTIMATED = re.compile(r"""\bestimatedmetadata\s*=\s*['"]?(true|1)\b""", re.IGNORECASE)

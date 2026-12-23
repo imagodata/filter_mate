@@ -73,8 +73,11 @@ def _feature_count_or_none(layer) -> Optional[int]:
 
 
 def _count_text(feature_count: Optional[int]) -> str:
-    """``12,438``, ``?`` when the count is not known."""
-    return "?" if feature_count is None or feature_count < 0 else "{:,}".format(feature_count)
+    """``12,438``, ``≈ 12,438`` for what PostgreSQL estimates (``feature_count.Estimate``: a layer opened with
+    estimated metadata, unfiltered), ``?`` when the count is not known."""
+    if feature_count is None or feature_count < 0:
+        return "?"
+    return "{}{:,}".format("≈\u00a0" if getattr(feature_count, "estimated", False) else "", feature_count)
 
 
 class FilterResultHandler:
