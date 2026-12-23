@@ -1308,6 +1308,7 @@ def test_a_widget_given_next_to_a_spatial_dash_ends_right_with_the_panel_it_left
     s_tab, t_tab = _passes(env, project, "ST", s_tab, t_tab, *after, engine=engine)
     held = zones.subset
     assert '"near"' in held and ('"pop"' in held) == (scenario == "field")
+    assert sources.subset == '"code" IN (3)' and ('"pop"' in other.subset) == (scenario == "spatial")
     tabs = dict(S=s_tab, T=t_tab)
     for name in "TS":
         released = env.runner.unfilter(tabs[name], project)

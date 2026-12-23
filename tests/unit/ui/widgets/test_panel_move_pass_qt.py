@@ -101,6 +101,44 @@ def test_a_widget_removed_in_a_session_asks_the_pass_at_its_end_and_nothing_once
     assert applied.ran == [("m1", "filter", True)]
 
 
+def _two_ranges(applied):
+    """m1 with a second range of n (m1.w3, chosen from 4): a widget that chooses stays in it after m1.w2 goes."""
+    ctrl, state = applied.ctrl, applied.state
+    for module in state.data:
+        if module["id"] == "m1":
+            module["rows"].append(dict(module["rows"][1], id="m1.w3", title="n again", low=4))
+    _apply_all(ctrl, state)
+
+
+@pytest.mark.parametrize("session", [True, False])
+def test_the_panel_a_widget_left_and_then_lost_another_one_still_passes_first(applied, session):
+    """Put at the end each time it was asked, the panel left then losing another widget passed after the one the
+    first went to, which then lost it (third review of the follow-ups of #162). In a session of every panel, and out
+    of any before the pause of the pass ends (an agent that removes after a split)."""
+    editor, ctrl, other = applied.editor, applied.ctrl, applied.other
+    _two_ranges(applied)
+    if session:
+        assert editor.begin()
+    ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(other), "m1.w2", 0)
+    ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w3")
+    assert list(ctrl._deferred if session else ctrl._auto) == ["m1", other]
+    if session:
+        editor.finish()
+    assert list(ctrl._auto) == ["m1", other]
+    ctrl._auto_apply()
+    assert [call[0] for call in applied.ran] == ["m1", other]
+
+
+def test_a_split_then_a_widget_removed_from_the_panel_split_keeps_it_first(applied):
+    editor, ctrl, state = applied.editor, applied.ctrl, applied.state
+    _two_ranges(applied)
+    created = ctrl.split("m1", parts=[{"title": "Apart", "widgets": ["m1.w2"]}])
+    ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w3")
+    assert list(ctrl._deferred) == ["m1", created[0]]
+    editor.finish()
+    assert list(ctrl._auto) == ["m1", created[0]]
+
+
 def _duo(applied):
     """« Above », empty, in a duo with m1 below it; both apply by themselves and hold what they applied."""
     ctrl, state = applied.ctrl, applied.state
@@ -179,8 +217,10 @@ def test_the_panel_it_left_passes_first_even_when_the_other_one_takes_its_target
     """Not the order of Filter of the bar (``apply_plan.pass_order``, a spatial filter that takes its targets over
     first): the panel it went to would start from the condition the one it left still held there, the same text,
     which the pass of that one then took off (two reviews of #162, by real passes, ``test_panel_pass``)."""
+    from .test_module_tab_qt import controller_module
     ctrl, other = applied.ctrl, applied.other
-    monkeypatch.setattr(apply_plan, "takes_over", lambda rows: any(row["kind"] == "range" for row in rows))
+    for module in (apply_plan, controller_module):  # the order of Filter, and the order of « Filter directly »
+        monkeypatch.setattr(module, "takes_over", lambda rows: any(row["kind"] == "range" for row in rows))
     ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(other), "m1.w2", 0)
     assert list(ctrl._auto) == ["m1", other]
     ctrl._auto_apply()

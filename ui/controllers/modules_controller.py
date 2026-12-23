@@ -52,6 +52,22 @@ def _edits_widget(editor):
     return editor.objectName() == "dialog_module_widget_editor"
 
 
+def _queue(queue, names, value):
+    """``names`` in ``queue`` (an ordered dict of passes), each with ``value(name)``, the first one before the others:
+    it keeps its place when it waits already, and one of the others goes to the end only when it waits before it.
+
+    The panel a widget left, or that lost one, takes it back before the one it went to writes it: put at the end each
+    time, the panel left by a move and then losing another widget in the same session passed after the one it went to,
+    which then lost the widget given (third review of the follow-ups of #162)."""
+    first = names[0]
+    queue[first] = value(first)
+    for name in names[1:]:
+        given = value(name)  # from what it holds before it moves
+        if name not in queue or list(queue).index(name) < list(queue).index(first):
+            queue.pop(name, None)
+        queue[name] = given
+
+
 class ModulesController(QObject):
     def __init__(self, dock, driver):
         super().__init__(dock)
@@ -1670,17 +1686,16 @@ class ModulesController(QObject):
         hosts = {model.section_key(name) for name in asked} | {
             self._widget_host(name, row["id"]) for name in asked for row in present[name]["rows"]}
         if any(self._panel_editing(host) for host in hosts):
-            for name in asked:  # with what a split or a merge of the session asked first, at the end, in this order
-                self._deferred[name] = (*self._deferred.pop(name, ()), name)
+            # With what a split, a merge or a move of the session asked first, at its end, in this order
+            _queue(self._deferred, asked, lambda name: (*self._deferred.get(name, ()), name))
             return
         # With the steps of a gesture still waiting, when there is one, as a choice that asks several passes
         lot = next((self._auto[name] for name in asked if self._auto.get(name) is not None),
                    {} if len(asked) > 1 else None)
         for name in asked:
             self._tries.pop(name, None)
-            self._auto.pop(name, None)  # asked again, in this order: a pass waiting for the other one goes after it
-            self._auto[name] = lot
             self._owed.add(name)
+        _queue(self._auto, asked, lambda _name: lot)
         self._auto_timer.start(APPLY_DELAY_MS)
 
     def _found_again(self, module_id, module):
