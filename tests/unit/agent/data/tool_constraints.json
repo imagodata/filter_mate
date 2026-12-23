@@ -5435,6 +5435,145 @@
   ],
   "type": "object"
  },
+ "set_widget": {
+  "additionalProperties": false,
+  "properties": {
+   "aggregate": {
+    "enum": [
+     "count",
+     "sum",
+     "mean",
+     "min",
+     "max",
+     "share",
+     "per"
+    ],
+    "type": "string"
+   },
+   "buffer": {
+    "maximum": 1000000,
+    "minimum": 0,
+    "type": "number"
+   },
+   "centroid_targets": {
+    "items": {
+     "maxLength": 1000,
+     "minLength": 1,
+     "type": "string"
+    },
+    "maxItems": 50,
+    "type": "array"
+   },
+   "data_expression": {
+    "maxLength": 1000,
+    "type": "string"
+   },
+   "display": {
+    "maxLength": 1000,
+    "type": "string"
+   },
+   "field": {
+    "maxLength": 200,
+    "type": "string"
+   },
+   "kind": {
+    "enum": [
+     "range",
+     "values",
+     "stat",
+     "chart",
+     "summary",
+     "spatial",
+     "pick",
+     "period",
+     "record",
+     "results",
+     "zone_values",
+     "cloud_cut",
+     "clicked_object",
+     "objects_alike"
+    ],
+    "type": "string"
+   },
+   "label_expression": {
+    "maxLength": 1000,
+    "type": "string"
+   },
+   "layer": {
+    "maxLength": 1000,
+    "minLength": 1,
+    "type": "string"
+   },
+   "options": {
+    "type": "object"
+   },
+   "predicates": {
+    "items": {
+     "enum": [
+      "Intersect",
+      "Contain",
+      "Disjoint",
+      "Equal",
+      "Touch",
+      "Overlap",
+      "Are within",
+      "Cross",
+      "BBOX"
+     ],
+     "type": "string"
+    },
+    "maxItems": 9,
+    "minItems": 1,
+    "type": "array"
+   },
+   "scope": {
+    "enum": [
+     "selection",
+     "extent",
+     "layer"
+    ],
+    "type": "string"
+   },
+   "shape": {
+    "enum": [
+     "bars",
+     "columns",
+     "histogram",
+     "pie"
+    ],
+    "type": "string"
+   },
+   "statistics": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "targets": {
+    "items": {
+     "maxLength": 1000,
+     "minLength": 1,
+     "type": "string"
+    },
+    "maxItems": 50,
+    "minItems": 1,
+    "type": "array"
+   },
+   "title": {
+    "maxLength": 60,
+    "type": "string"
+   },
+   "widget_id": {
+    "maxLength": 20,
+    "minLength": 1,
+    "type": "string"
+   }
+  },
+  "required": [
+   "widget_id"
+  ],
+  "type": "object"
+ },
  "show_chart": {
   "additionalProperties": false,
   "properties": {

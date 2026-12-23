@@ -13,8 +13,9 @@ MAX_SUMMARY = 60
 # the layouts, projections, cartograms, forms, styles and official styles of the agent brought it near 5,000; on
 # 2026-11-26 the five visible-automation tools (open_layout, preview_atlas, flash_features, set_active_layer and
 # show_message) bring it near 5,300; on 2026-12-01 show_code brings it to 5,532. On 2026-12-13 propose_panels, beside the
-# Processing tools of the same week, brings it to 5,651; on 2026-12-14 split_module to 5,689.
-MAX_INDEX = 5700
+# Processing tools of the same week, brings it to 5,651; on 2026-12-14 split_module to 5,689; on 2026-12-23 set_widget
+# to 5,721.
+MAX_INDEX = 5750
 INDEX_TITLE = "\n\nOne tool more: use_tools. Before saying a thing cannot be done, look here:"
 
 SUMMARIES = {
@@ -137,6 +138,7 @@ SUMMARIES = {
     "propose_panels": "Panels for this project, as a card",
     "split_module": "Split tab into panels",
     "remove_widget": "Remove a widget",
+    "set_widget": "Edit widget",
     "show_chart": "A Python chart in the chat",
     "export_chart": "A chart as PNG, JPG, SVG or PDF",
     "show_infographic": "Infographic of up to four charts",

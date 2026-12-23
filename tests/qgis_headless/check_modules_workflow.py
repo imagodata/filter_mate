@@ -232,6 +232,43 @@ def test_agent_builds(project):
         check("agent: an unknown panel is answered the panels there are", "m1 (Assets by zone)" in str(exc))
     else:
         check("agent: an unknown panel is answered the panels there are", False)
+    # set_widget (23/12/2026): a widget changed in its place, through the saving of its form (the real one, on a
+    # stand-in of the controller that holds what it reads)
+    from filter_mate.ui.controllers.modules_controller import ModulesController
+    host = types.SimpleNamespace(_flush_tabs=lambda: None, modules=store.read_modules, save=store.write_modules,
+                                 _inline=types.SimpleNamespace(form=lambda row_id: None), _project=project,
+                                 _margin=types.SimpleNamespace(near_soon=lambda *given, **said: None))
+    for name in ("_stands_for", "_prepared_widget", "save_widget"):
+        setattr(host, name, getattr(ModulesController, name).__get__(host))
+    dock._fm_modules.save_widget = host.save_widget
+    order = [row["id"] for row in store.read_modules()[0]["rows"]]
+    renamed = tools.run("set_widget", dict(widget_id="m1.w3", title="Kinds"))
+    check("agent: set_widget renames a widget in its place",
+          renamed["widget"]["title"] == "Kinds" and [row["id"] for row in renamed["module"]["rows"]] == order)
+    remade = tools.run("set_widget", dict(widget_id="m1.w2", kind="chart", layer="Assets", field="kind"))
+    row = next(row for row in store.read_modules()[0]["rows"] if row["id"] == "m1.w2")
+    check("agent: set_widget remakes a widget of another kind in its place",
+          remade["widget"]["id"] == "m1.w2" and row["kind"] == "chart" and row["field"] == "kind"
+          and [item["id"] for item in store.read_modules()[0]["rows"]] == order, row)
+    summed = tools.run("set_widget", dict(widget_id="m1.w4", kind="stat", layer="Assets", field="SIZE",
+                                          aggregate="sum", scope="extent"))["widget"]
+    row = next(row for row in store.read_modules()[0]["rows"] if row["id"] == "m1.w4")
+    check("agent: a widget remade to show the same field the same way keeps the title it was given",
+          row.get("scope") == "extent" and row["title"] == "Total size" and summed["id"] == "m1.w4", row)
+    tools.run("set_widget", dict(widget_id="m1.w4", kind="stat", layer="Assets", field="size", aggregate="mean"))
+    row = next(row for row in store.read_modules()[0]["rows"] if row["id"] == "m1.w4")
+    check("agent: a widget remade to show its field another way leaves the title that no longer says it",
+          row["aggregate"] == "mean" and row["title"] != "Total size", row)
+    for arguments, said in ((dict(field="id"), "missing: kind, layer"),
+                            (dict(kind="range", layer="Assets", field="id"), "no range on it")):  # an identifier
+        before = store.read_modules()
+        try:
+            tools.run("set_widget", dict(arguments, widget_id="m1.w4"))
+        except ToolFailure as exc:
+            check(f"agent: set_widget refuses {arguments} and changes nothing",
+                  said in str(exc) and store.read_modules() == before, str(exc))
+        else:
+            check(f"agent: set_widget refuses {arguments} and changes nothing", False)
     # That the panel it built filters once a zone is chosen, and gives the layers back, takes FILTERING's native
     # engine: check_panel_spatial_filter.py (s_agent_panel).
     removed = tools.run("remove_widget", dict(widget_id="m1.w2"))

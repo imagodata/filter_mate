@@ -146,6 +146,48 @@ def test_a_view_edited_in_the_form_keeps_what_its_other_view_had(host, monkeypat
     assert (saved["kind"], saved["fields"], saved["other_view"]) == (kind, ["a", "b"], old["other_view"])
 
 
+@pytest.mark.parametrize("said, mode", [((), "multiple_selection"), (("mode", "expression"), "custom_selection")])
+def test_what_the_agent_says_wins_over_what_the_widget_kept(host, monkeypatch, said, mode):
+    """set_widget (23/12/2026): « One · Several » is clicked on the widget, and the form keeps it; a mode the agent
+    gives is the one asked. Kept, a pick by an expression lost its expression (review of the set_widget)."""
+    ctrl = host[0]
+    factory = importlib.import_module(PKG + ".adapters.modules.rows")
+    old = kinds.get("pick").make(base("pick"), key="id", mode="multiple_selection")
+    old.update(chosen=[1, 2])
+    tab = model.with_row([model.make_module([], "Zones")], "m1", old)
+    monkeypatch.setattr(ctrl, "modules", lambda: copy.deepcopy(tab))
+    fresh = kinds.get("pick").make(dict(base("pick"), id="m1.w99"), key="id", mode="custom_selection",
+                                   expression='"n" > 3')
+    monkeypatch.setattr(factory, "create_row", lambda *args, **kwargs: copy.deepcopy(fresh))
+    saved = ctrl._prepared_widget("m1", {"kind": "pick"}, "m1.w1", said=said)[1]
+    assert saved["mode"] == mode and saved["id"] == "m1.w1"
+    assert saved.get("expression") == '"n" > 3'  # the factory's, as the agent gave it
+
+
+@pytest.mark.parametrize("was", [dict(mode="multiple_selection"), dict(mode="custom_selection", expression='"n" > 3')])
+def test_one_the_agent_asks_of_a_list_is_one_and_takes_its_expression_away(host, monkeypatch, was):
+    """Second review of set_widget: a list of « One » has no mode written, so the mode the widget kept came back."""
+    ctrl = host[0]
+    factory = importlib.import_module(PKG + ".adapters.modules.rows")
+    old = kinds.get("pick").make(base("pick"), key="id", **was)
+    tab = model.with_row([model.make_module([], "Zones")], "m1", old)
+    monkeypatch.setattr(ctrl, "modules", lambda: copy.deepcopy(tab))
+    fresh = kinds.get("pick").make(dict(base("pick"), id="m1.w99"), key="id")
+    assert "mode" not in fresh and "expression" not in fresh
+    monkeypatch.setattr(factory, "create_row", lambda *args, **kwargs: copy.deepcopy(fresh))
+    saved = ctrl._prepared_widget("m1", {"kind": "pick"}, "m1.w1", said=("mode", "expression"))[1]
+    assert "mode" not in saved and "expression" not in saved
+    saved = ctrl._prepared_widget("m1", {"kind": "pick"}, "m1.w1")[1]  # its form, which says neither
+    assert {name: saved.get(name) for name in was} == was  # a list by an expression keeps it with its mode
+
+
+def test_values_read_again_keep_the_look_of_the_row_read(host, monkeypatch):
+    """Second review of set_widget: the values read again lost « segments » at each saving of their form."""
+    old = kinds.get("values").make(base("values"), values=["a", "b"], look="segments")
+    fresh = kinds.get("values").make(dict(base("values"), id="m1.w99"), values=["a", "b", "c"], look="segments")
+    assert save_refreshed(host, monkeypatch, old, fresh).get("look") == "segments"
+
+
 def test_saving_a_spatial_filter_keeps_the_place_of_its_targets_and_those_whose_layer_is_away(host, monkeypatch):
     """Review of 20/12/2026: the form lists the layers of the project by name. Saved from it, the targets whose
     layer is away were dropped, the others reordered, and one found by its name was listed unticked."""

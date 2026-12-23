@@ -25,8 +25,9 @@ def test_index_lists_the_tools_in_order():
 
 
 def test_index_of_every_tool_stays_small():
-    # 5,100 until 2026-11-26, 5,500 until 2026-12-01 (show_code), 5,600 until 2026-12-13 (propose_panels)
-    assert len(index_block(chat_tools())) <= MAX_INDEX == 5700
+    # 5,100 until 2026-11-26, 5,500 until 2026-12-01 (show_code), 5,600 until 2026-12-13 (propose_panels), 5,700
+    # until 2026-12-23 (set_widget)
+    assert len(index_block(chat_tools())) <= MAX_INDEX == 5750
 
 
 def test_no_index_without_tool():
