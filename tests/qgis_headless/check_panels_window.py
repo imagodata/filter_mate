@@ -2048,20 +2048,24 @@ def moved_checks(scope, layer):
     panels of the dock that apply by themselves. The one it left takes its condition back, the one it went to writes
     it; before, the condition stayed with the panel it left, and nothing there took it back. Both panels go after;
     a step that cannot be had is said and the bench goes on."""
-    modules, holder, tick, done, stored, row_id = (
-        scope[name] for name in ("modules", "holder", "tick", "done", "stored", "row_id"))
+    modules, holder, tick, done, stored, row_id, control = (
+        scope[name] for name in ("modules", "holder", "tick", "done", "stored", "row_id", "control"))
     page = holder.relations
     was, before = modules.direct(), layer.subsetString()
     modules.set_direct(True)  # every panel applies by itself
     giver = modules.create("Giver", widget=dict(kind="stat", layer=layer.id(), aggregate="count", title="All"))
-    modules.save_widget(giver, dict(kind="values", layer=layer.id(), field="old", title="Old"))
+    # Not « old » nor « type »: the other panels keep one value of each on the layer by now
+    modules.save_widget(giver, dict(kind="values", layer=layer.id(), field="stars", title="Stars"))
     taker = modules.create("Taker", widget=dict(kind="stat", layer=layer.id(), aggregate="count", title="Some"))
     settle(1500)
 
-    def holds(module_id):  # the condition on « old » in what the panel applied
-        return '"old"' in str((stored(module_id) or {}).get("applied"))
+    def holds(module_id):
+        """A condition on « stars » among those the panel applied (not in what the other panels left, its base)."""
+        applied = (stored(module_id) or {}).get("applied") or {}
+        return any('"stars"' in condition for held in applied.values() for condition in held.get("conditions", ()))
     try:
-        tick(giver, "Old", (1, "1"), False)  # the old places put aside: the panel filters by itself
+        off = tuple(control(giver, "Stars").widget["values"][:2])
+        tick(giver, "Stars", off, False)  # two of the places put aside: the panel filters by itself
         if not check("the panel that gives filters by itself", until(lambda: done() and holds(giver), 30),
                      (layer.subsetString()[:300], stored(giver).get("applied"))):
             return
@@ -2069,17 +2073,17 @@ def moved_checks(scope, layer):
         settle(800)
         page.refresh()
         settle(500)
-        key = (giver, row_id(giver, "Old"))
+        key = (giver, row_id(giver, "Stars"))
         if not check("the widget that gives is on the map", key in page.map.node_buttons,
                      sorted(page.map.node_buttons)):
             return
         page.move(key, taker)  # « Move to ▸ » from the map, out of any session: both panels are in the dock
         settle(300)
         check("moved out of any session, the panel it left takes its condition back and the other writes it",
-              until(lambda: done() and not holds(giver) and holds(taker), 30) and '"old"' in layer.subsetString(),
+              until(lambda: done() and not holds(giver) and holds(taker), 30) and '"stars"' in layer.subsetString(),
               (stored(giver).get("applied"), stored(taker).get("applied"), layer.subsetString()[:300]))
-        if any(row["title"] == "Old" for row in stored(taker)["rows"]):
-            tick(taker, "Old", (1, "1"), True)  # everything kept again
+        if any(row["title"] == "Stars" for row in stored(taker)["rows"]):
+            tick(taker, "Stars", off, True)  # everything kept again
             until(lambda: done() and not holds(taker), 30)
     finally:
         for module_id in (giver, taker):

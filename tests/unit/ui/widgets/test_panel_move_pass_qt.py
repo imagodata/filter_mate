@@ -74,37 +74,138 @@ def test_a_move_refused_asks_no_pass(applied):
     assert _rows_of(state, "m1") == ["stat", "range"] and not ctrl._auto
 
 
-def test_a_widget_given_to_the_other_half_of_a_duo_asks_the_passes_at_the_end_of_the_session(applied):
-    """In a layout session no pass starts (``_auto_apply``): those of the move wait for its end, as a split's."""
-    editor, ctrl, state = applied.editor, applied.ctrl, applied.state
+def _duo(applied):
+    """« Above », empty, in a duo with m1 below it; both apply by themselves and hold what they applied."""
+    ctrl, state = applied.ctrl, applied.state
     upper = ctrl.create("Above", place="top", allow_empty=True)
     ctrl.set_mate(upper, "m1")
     _apply_all(ctrl, state)
+    return upper
+
+
+def test_a_widget_given_to_the_other_half_of_a_duo_asks_the_passes_at_the_end_of_the_session(applied):
+    """In a layout session no pass starts (``_auto_apply``): those of the move wait for its end, as a split's, and
+    make one step of Undo."""
+    editor, ctrl, state = applied.editor, applied.ctrl, applied.state
+    upper = _duo(applied)
+    lots = []
+    ctrl.run = lambda module_id, command, auto=False, lot=None: lots.append((module_id, lot))
     assert editor.begin_panel("module_" + upper)
     assert editor.move_row("m1.w2", "module_" + upper, 0)
     assert _rows_of(state, "m1") == ["stat"] and _rows_of(state, upper) == ["range"]
-    assert not ctrl._auto and set(ctrl._deferred) == {"m1", upper}
+    assert not ctrl._auto and list(ctrl._deferred) == ["m1", upper]
     ctrl._auto_apply()  # the pause of a pass ends while the session lasts
-    assert not applied.ran
+    assert not lots
     editor.finish()
     assert not ctrl._deferred and list(ctrl._auto) == ["m1", upper]
     ctrl._auto_apply()
-    assert [call[0] for call in applied.ran] == ["m1", upper]
+    assert [name for name, _lot in lots] == ["m1", upper]
+    assert lots[0][1] is not None and lots[0][1] is lots[1][1]  # one gesture: one step for Undo
 
 
 def test_a_move_of_a_session_taken_back_writes_nothing_at_its_end(applied, monkeypatch):
-    """Discarded, the panels hold what they applied again, and their layers too: no pass writes it again
-    (``_auto_apply`` passes over a panel changed and changed back)."""
+    """Discarded, the panels hold what they applied again: no pass, not even for a panel that holds nothing on its
+    layers (review of lot 6: its pass ran all the same, as ``state_of`` says « none » for it)."""
     editor, ctrl, state = applied.editor, applied.ctrl, applied.state
     runner = importlib.import_module(PKG + ".adapters.modules.runner")
-    monkeypatch.setattr(runner, "state_of", lambda module, project=None: "applied")  # the layers hold it still
-    upper = ctrl.create("Above", place="top", allow_empty=True)
-    ctrl.set_mate(upper, "m1")
-    _apply_all(ctrl, state)
+    monkeypatch.setattr(runner, "state_of", lambda module, project=None: "applied" if module.get("applied") else "none")
+    upper = _duo(applied)
     assert editor.begin_panel("module_" + upper)
     assert editor.move_row("m1.w2", "module_" + upper, 0)
     assert set(ctrl._deferred) == {"m1", upper}
     editor.abandon()
-    assert _rows_of(state, "m1") == ["stat", "range"] and not ctrl._deferred
+    assert _rows_of(state, "m1") == ["stat", "range"] and not ctrl._deferred and not ctrl._auto
     ctrl._auto_apply()
     assert not applied.ran
+
+
+def test_a_widget_that_chooses_nothing_given_in_a_session_applies_no_value_changed_there(applied):
+    """A value changed in a session is never applied by itself, at its end either: moving a count, which changes
+    nothing the panels write, does not apply it (review of lot 6)."""
+    editor, ctrl = applied.editor, applied.ctrl
+    upper = _duo(applied)
+    assert editor.begin_panel("module_" + upper)
+    row = dict(next(module for module in ctrl.modules() if module["id"] == "m1")["rows"][1], low=6)
+    ctrl._row_changed(ctrl._generation, ctrl.tab("m1"), row)
+    ctrl._auto_apply()  # its pass, asked at once, does not start in the session
+    assert not applied.ran and not ctrl._auto
+    assert editor.move_row("m1.w1", "module_" + upper, 0)  # the count
+    assert not ctrl._deferred
+    editor.finish()
+    ctrl._auto_apply()
+    assert not applied.ran
+
+
+def test_a_pass_already_waiting_in_the_panel_it_went_to_goes_after_that_of_the_panel_it_left(applied):
+    """The one it left first, or the other panel keeps, as the base of its filter, the condition it writes itself:
+    its « Unfilter » would leave it on the layer (review of lot 6)."""
+    ctrl, other = applied.ctrl, applied.other
+    waiting = {}
+    ctrl._auto[other] = waiting  # its pass waits (FILTERING busy, a pass retried...), with the steps of its gesture
+    ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(other), "m1.w2", 0)
+    assert list(ctrl._auto) == ["m1", other] and ctrl._auto["m1"] is waiting and ctrl._auto[other] is waiting
+    ctrl._auto_apply()
+    assert [call[0] for call in applied.ran] == ["m1", other]
+
+
+def test_the_panel_it_went_to_waits_behind_the_one_it_left_when_another_session_shows_a_widget_of_it(applied):
+    """A widget of m1 shown in Third, whose session is open: m1 waits for its end, and the panel it went to waits
+    behind it rather than pass first (review of lot 6)."""
+    editor, ctrl, state, other = applied.editor, applied.ctrl, applied.state, applied.other
+    third = ctrl.create("Third", allow_empty=True)
+    _apply_all(ctrl, state)
+    assert editor.begin() and editor.move_row("m1.w1", "module_" + third, 0) and editor.finish()  # the count lent
+    assert ctrl._widget_host("m1", "m1.w1") == "module_" + third
+    assert editor.begin_panel("module_" + third)
+    ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(other), "m1.w2", 0)
+    assert not ctrl._auto and list(ctrl._deferred) == ["m1", other]
+    ctrl._resume_auto()  # a choice saved meanwhile: the panel it went to is not edited, it waits all the same
+    assert not ctrl._auto
+    editor.finish()
+    ctrl._auto_apply()
+    assert [call[0] for call in applied.ran] == ["m1", other]
+
+
+def test_a_session_opened_before_the_passes_of_a_move_makes_them_wait_for_its_end(applied):
+    """Dropped, the panel it left kept the condition of the widget gone (review of lot 6)."""
+    editor, ctrl, other = applied.editor, applied.ctrl, applied.other
+    ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(other), "m1.w2", 0)
+    assert list(ctrl._auto) == ["m1", other]
+    assert editor.begin_panel("module_m1")  # within the pause of the pass, or while FILTERING holds it back
+    ctrl._auto_apply()
+    assert [call[0] for call in applied.ran] == [other] and list(ctrl._deferred) == ["m1"]
+    editor.finish()
+    ctrl._auto_apply()
+    assert [call[0] for call in applied.ran] == [other, "m1"]
+
+
+def test_a_pass_of_a_choice_is_still_dropped_by_a_session_opened_before_it(applied):
+    """Only what a move or a split asked waits: a value changed then edited stays as the session leaves it."""
+    editor, ctrl = applied.editor, applied.ctrl
+    row = dict(next(module for module in ctrl.modules() if module["id"] == "m1")["rows"][1], low=6)
+    ctrl._row_changed(ctrl._generation, ctrl.tab("m1"), row)
+    assert "m1" in ctrl._auto
+    assert editor.begin_panel("module_m1")
+    ctrl._auto_apply()
+    editor.finish()
+    ctrl._auto_apply()
+    assert not applied.ran and not ctrl._deferred
+
+
+def test_a_split_after_a_move_in_the_session_keeps_the_pass_the_move_asked(applied):
+    """The split asked for m1 too: its entry no longer takes the place of that of the move, which stands when the
+    split is undone (review of lot 6)."""
+    editor, ctrl, state = applied.editor, applied.ctrl, applied.state
+    for module in state.data:
+        if module["id"] == "m1":
+            module["rows"].append(dict(module["rows"][0], id="m1.w3", title="stat 2"))
+    upper = _duo(applied)
+    assert editor.begin_panel("module_" + upper)
+    assert editor.move_row("m1.w2", "module_" + upper, 0)
+    created = ctrl.split("m1", parts=[{"title": "Apart", "widgets": ["m1.w3"]}])
+    editor.undo()  # the split taken back, the move kept
+    assert _rows_of(state, "m1") == ["stat", "stat"] and _rows_of(state, upper) == ["range"]
+    assert not any(module["id"] in created for module in ctrl.modules())
+    editor.finish()
+    ctrl._auto_apply()
+    assert [call[0] for call in applied.ran] == ["m1", upper]

@@ -2248,7 +2248,8 @@ class RelationsPage(QWidget):
                 return
             # As ModulesController.move_row, but what is refused is said here: the panel it would say it in goes
             controller._flush_tabs()
-            controller.save(model.moved_row(controller.modules(), row, made, 0))
+            before = controller.modules()
+            controller.save(model.moved_row(before, row, made, 0))
         except ValueError as error:  # a ModuleError, a WidgetError: the panel made has nothing to show, it goes
             if made and any(item["id"] == made for item in controller.modules()):
                 try:
@@ -2257,7 +2258,7 @@ class RelationsPage(QWidget):
                     logger.warning("The panel %s made from the map of the relations stayed empty", made, exc_info=True)
             self._refused(key, error)
             return
-        controller.ask_moved(panel, made)  # the panel it left takes back what went, the new one writes it
+        controller.ask_moved(before, panel, made)  # the panel it left takes back what went, the new one writes it
         self.refresh()
         self._show_first(made)
 

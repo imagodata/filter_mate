@@ -2646,7 +2646,7 @@ class LayoutEditor(QObject):
         if new_id not in self.rows:
             return False  # the project loads or closes: nothing was saved
         # The panels that apply by themselves write again what moved, at the end of the session (``ask_moved``)
-        modules.ask_moved(source_id, target_id)
+        modules.ask_moved(current, source_id, target_id)
         self._selected = new_id
         self._update_inspector()
         self.dock._fm_sections.open_section(destination)
