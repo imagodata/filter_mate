@@ -22699,6 +22699,11 @@ Il vient de {1}, est vérifié par sa somme SHA-256 et va dans votre profil QGIS
         <translation>Son panneau est modifié dans le dock : Terminé, Annuler et Abandonner s'y trouvent.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="1558"/>
+        <source>Its panel is edited with the other one of its duo: Done, Undo and Discard are on the dashboard.</source>
+        <translation>Son panneau est modifié avec l'autre panneau de son duo : Terminé, Annuler et Abandonner se trouvent dans le tableau de bord.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="2021"/>
         <source>This panel explores now: its new widget chooses features.</source>
         <translation>Ce panneau explore désormais : son nouveau widget choisit des entités.</translation>

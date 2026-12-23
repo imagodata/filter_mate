@@ -2723,6 +2723,73 @@ def test_the_plus_of_a_field_on_a_panel_of_the_dock_says_its_session_there_and_i
     editor.finish()
 
 
+DUO_SAID = "Its panel is edited with the other one of its duo: Done, Undo and Discard are on the dashboard."
+
+
+def _shows_dashboard(page):
+    """``show_dashboard`` of the panels of the dock, as SectionPanels has it: the window on its dashboard when it holds
+    the panel (a session of a duo with a half in the window shows the bar there)."""
+    window = page.window
+    page.dock._fm_panels.show_dashboard = lambda key: window.show_session() if key in window.members else None
+
+
+def test_a_widget_of_a_panel_of_the_dock_in_a_duo_with_one_of_the_window_is_edited_without_leaving_the_map(
+        drawn, monkeypatch):
+    editor, ctrl, window = drawn.editor, drawn.ctrl, drawn.window
+    # The margin of the duo says its layers at each turn of the status (PanelActions.shown): not drawn on the map
+    monkeypatch.setattr(type(drawn.dock.current_layer), "isSpatial", lambda self: False, raising=False)
+    relations = _relations(drawn, with_dock=True)
+    place = next(item["place"] for item in ctrl.modules() if item["id"] == "m1")
+    modules = model.changed_module(ctrl.modules(), "m3", place="bottom" if place == "top" else "top")
+    upper, lower = ("m1", "m3") if place == "top" else ("m3", "m1")
+    ctrl.save(model.with_duo(modules, upper, lower))  # First, in the window, opens with Third, in the dock
+    _flush()
+    _shows_dashboard(drawn)
+    relations.refresh()
+    relations.edit(("m3", "m3.w2"))
+    _flush()
+    assert editor.editing and editor.edited_duo(), "the session of the duo"
+    assert window.tab() == "relations" and relations.isVisible(), "the map stays in view"
+    assert relations.words.text() == DUO_SAID
+    window.show_tab("dashboard")  # where its bar is
+    _flush()
+    assert editor.editing and editor.edited_duo() and window.isAncestorOf(editor.toolbar) and editor.toolbar.isVisible()
+    editor.finish()
+    window.show_tab("relations")  # the « + » of a field on Third: the same session, the map in view
+    _flush()
+    _labels_in_second(ctrl)
+    relations.refresh()
+    relations.map.click(("m3", "m3.w1"))
+    relations.map.cards["Zones"].adds["label"].click()
+    _flush()
+    assert editor.editing and editor.edited_duo() and window.tab() == "relations"
+    assert model.find_row(ctrl.modules(), "m3.w3")[1]["field"] == "label"
+    assert (relations.title.text(), relations.words.text()) == ("Third", DUO_SAID)
+    editor.finish()
+
+
+def test_a_widget_of_the_dock_lent_to_a_panel_of_the_window_is_edited_on_the_dashboard_where_its_form_is(
+        drawn, monkeypatch):
+    editor, ctrl, window = drawn.editor, drawn.ctrl, drawn.window
+    monkeypatch.setattr(type(drawn.dock.current_layer), "isSpatial", lambda self: False, raising=False)
+    relations = _relations(drawn, with_dock=True)
+    assert editor.begin_panel("module_m3") and editor.widen()  # Third lends its range to First, of the window
+    editor.move_row("m3.w2", "module_m1", 0)
+    editor.finish()
+    _flush()
+    assert editor.host_of("m3.w2") == "module_m1"
+    _shows_dashboard(drawn)
+    window.show_tab("relations")
+    relations.refresh()
+    _flush()
+    relations.edit(("m3", "m3.w2"))
+    _flush()
+    assert editor.editing and editor.editing_host == "module_m1" and not editor.edited_duo()
+    assert window.tab() == "dashboard", "a session of a panel of the window alone: its rows and its bar in view"
+    assert relations.keeps_map == 0
+    editor.finish()
+
+
 def test_the_menu_of_a_panel_greys_opens_with_when_none_of_its_panels_can_be_chosen(paged):
     state = paged.state
     relations = _relations(paged)
@@ -2756,6 +2823,44 @@ def test_split_from_the_relations_shows_the_dock_once_the_split_is_made_only(pag
     ctrl._menus[-1].close()
     _flush()
     assert shown == [True]
+    editor.finish()
+
+
+def test_split_of_a_panel_of_the_window_from_the_relations_leaves_the_map_in_view(paged, monkeypatch):
+    editor, ctrl, window = paged.editor, paged.ctrl, paged.window
+    relations = _relations(paged)
+    _shows_dashboard(paged)
+    monkeypatch.setattr(relations, "_dock_shown", lambda: None)
+
+    def asked(module_id, command):  # the question of its chip; confirmed, what ModulesController.split opens
+        question = QtWidgets.QMenu()
+        confirm = question.addAction("Split")
+
+        def split():
+            question.close()
+            assert editor.begin_panel("module_" + module_id) and editor.widen()
+        confirm.triggered.connect(split)
+        ctrl._menus.append(question)
+        question.popup(QtCore.QPoint(10, 10))
+    monkeypatch.setattr(ctrl, "menu_command", asked)
+    relations.split("m1")
+    _flush()
+    ctrl._menus[-1].actions()[0].trigger()
+    _flush()
+    assert editor.editing and window.tab() == "relations" and relations.isVisible()
+    assert relations.splitting == 0, "let go once answered"
+    editor.finish()
+    monkeypatch.setattr(ctrl, "menu_command", lambda module_id, command: None)  # nothing asked: nothing held
+    relations.split("m1")
+    assert relations.splitting == 0
+    monkeypatch.setattr(ctrl, "menu_command", asked)
+    relations.split("m1")
+    _flush()
+    assert relations.splitting == 1
+    ctrl._menus[-1].deleteLater()  # destroyed while asked, never closed (another project read)
+    _flush()
+    assert relations.splitting == 0
+    assert editor.begin_panel("module_m1") and window.tab() == "dashboard", "a session from elsewhere: its rows in view"
     editor.finish()
 
 

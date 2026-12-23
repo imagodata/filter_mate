@@ -22789,6 +22789,11 @@ Den kommer fra {1}, kontrolleres mot SHA-256 og legges i QGIS-profilen din. Den 
         <translation>Panelet redigeres i dokken: Ferdig, Angre og Forkast finnes der.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="1558"/>
+        <source>Its panel is edited with the other one of its duo: Done, Undo and Discard are on the dashboard.</source>
+        <translation>Panelet redigeres sammen med det andre i duoen: Ferdig, Angre og Forkast finnes på dashbordet.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="2021"/>
         <source>This panel explores now: its new widget chooses features.</source>
         <translation>Dette panelet utforsker nå: den nye widgeten velger objekter.</translation>

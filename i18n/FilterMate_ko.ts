@@ -22789,6 +22789,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>이 패널은 도크에서 편집 중입니다. 완료, 실행 취소, 취소는 그곳에 있습니다.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="1558"/>
+        <source>Its panel is edited with the other one of its duo: Done, Undo and Discard are on the dashboard.</source>
+        <translation>이 패널은 듀오의 다른 패널과 함께 편집 중입니다. 완료, 실행 취소, 취소는 Dashboard에 있습니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="2021"/>
         <source>This panel explores now: its new widget chooses features.</source>
         <translation>이 패널은 이제 탐색합니다: 새 위젯이 피처를 선택합니다.</translation>

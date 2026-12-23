@@ -901,6 +901,23 @@ class PanelsWindow(QWidget):
             except Exception:  # noqa: BLE001 - a figure read later is no reason to fail the tab
                 logger.debug("Panel %s was not told it shows again", key, exc_info=True)
 
+    def show_session(self) -> None:
+        """A session of one of its panels began: the dashboard, where its rows and the bar of the session are. Not when
+        the map of the relations opened it (decided by Simon on 23/12/2026): the session of a duo of a panel of the dock
+        with one of this window (``RelationsPage.keeps_map``), which the map says, or a split asked from the map
+        (``RelationsPage.splitting``). A session of a panel of this window alone (a widget of the dock lent to it) shows
+        its rows here: the dashboard."""
+        if self.tab() == RELATIONS and (getattr(self.relations, "splitting", 0) or (
+                getattr(self.relations, "keeps_map", 0) and self._duo_apart())):
+            return
+        self.show_tab(DASHBOARD)
+
+    def _duo_apart(self) -> bool:
+        """Whether the session open is that of a duo with one half in this window and the other one out of it."""
+        editor = getattr(self.dock, "_fm_layout_editor", None)
+        duo = editor.edited_duo() if editor is not None else ()
+        return any(key in self.members for key in duo) and any(key not in self.members for key in duo)
+
     # --- columns or the page ------------------------------------------------------------
 
     def set_layout(self, layout: Any, by_user: bool = False) -> None:

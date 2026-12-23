@@ -22789,6 +22789,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Ο πίνακάς του επεξεργάζεται στο dock: Τέλος, Αναίρεση και Απόρριψη βρίσκονται εκεί.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="1558"/>
+        <source>Its panel is edited with the other one of its duo: Done, Undo and Discard are on the dashboard.</source>
+        <translation>Ο πίνακάς του επεξεργάζεται μαζί με τον άλλο του ντουέτου του: Τέλος, Αναίρεση και Απόρριψη βρίσκονται στον πίνακα ελέγχου.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="2021"/>
         <source>This panel explores now: its new widget chooses features.</source>
         <translation>Αυτός ο πίνακας εξερευνά πλέον: το νέο γραφικό του στοιχείο επιλέγει οντότητες.</translation>

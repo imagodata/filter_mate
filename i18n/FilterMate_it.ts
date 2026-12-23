@@ -22789,6 +22789,11 @@ Proviene da {1}, viene verificato con il suo SHA-256 e va nel tuo profilo QGIS. 
         <translation>Il suo pannello è modificato nel dock: Fatto, Annulla e Scarta sono lì.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="1558"/>
+        <source>Its panel is edited with the other one of its duo: Done, Undo and Discard are on the dashboard.</source>
+        <translation>Il suo pannello è modificato insieme all'altro del suo duo: Fatto, Annulla e Scarta sono nella Dashboard.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="2021"/>
         <source>This panel explores now: its new widget chooses features.</source>
         <translation>Questo pannello ora esplora: il suo nuovo widget sceglie elementi.</translation>

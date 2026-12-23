@@ -22782,6 +22782,11 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <translation>Jeho panel se upravuje v doku: Hotovo, Zpět a Zahodit jsou tam.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="1558"/>
+        <source>Its panel is edited with the other one of its duo: Done, Undo and Discard are on the dashboard.</source>
+        <translation>Jeho panel se upravuje spolu s druhým panelem jeho dua: Hotovo, Zpět a Zahodit jsou na Dashboardu.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="2021"/>
         <source>This panel explores now: its new widget chooses features.</source>
         <translation>Tento panel nyní zkoumá: jeho nový widget vybírá prvky.</translation>
