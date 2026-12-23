@@ -4,6 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A PostgreSQL table opened with estimated metadata says « ≈ » before the number its database only estimates: on the
+  Relations tab (« 57 of ≈ 300 ») and in the band over the panels (« 57 of ≈ 300 places kept »), what it has without a
+  filter, and in the band what a filter shows when it could not be read in time. Nothing more is asked of the
+  database; what a filter keeps, read on the server, keeps its exact number. A SQL query opened as a layer is counted
+  exactly by QGIS and says no « ≈ ».
+- FilterMate Cloud: a request refused for the account, the plan or the month says why and what to do (no
+  subscription nor trial, trial credit used up or trials paused, units of the period used up, model not in the plan,
+  limit of the service for the month, account suspended); before, it read « check your session » or « a problem on its
+  side, send it again ». The code of a refusal is recognized even when the service sends a sentence with it.
 - FilterMate Cloud: a skill loaded a second time in a conversation gets its instructions again rather than « already
   loaded », so a conversation resumed after the service forgot its first load still has them. The calls FilterMate
   writes itself (skills loaded ahead, a skill asked by name) take ids far less likely to meet one another.

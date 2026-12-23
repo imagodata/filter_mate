@@ -1643,6 +1643,56 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>የዚህ መለያ ክሬዲት ወይም ኮታ አልቋል።</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
+        <source>Choose a plan in the Cloud account tab of the agent settings.</source>
+        <translation>በወኪሉ ቅንብሮች ውስጥ ባለው Cloud account ትር ውስጥ ዕቅድ ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
+        <source>FilterMate Cloud needs a subscription or a trial for the agent.</source>
+        <translation>FilterMate Cloud ለወኪሉ የደንበኝነት ምዝገባ ወይም የሙከራ ጊዜ ያስፈልገዋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="150"/>
+        <source>The trial credit of this account is used up.</source>
+        <translation>የዚህ መለያ የሙከራ ክሬዲት አልቋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="152"/>
+        <source>The trials of FilterMate Cloud are paused until next month; your credit is kept.</source>
+        <translation>የFilterMate Cloud ሙከራዎች እስከሚቀጥለው ወር ድረስ ቆመዋል፤ ክሬዲትዎ ተጠብቋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="155"/>
+        <source>The units of this period of your subscription are used up.</source>
+        <translation>በደንበኝነት ምዝገባዎ በዚህ ጊዜ ውስጥ ያሉት ክፍሎች አልቀዋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
+        <source>They come back with the next period of your subscription.</source>
+        <translation>በሚቀጥለው የደንበኝነት ምዝገባዎ ጊዜ ይመለሳሉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The model chosen is not in your plan.</source>
+        <translation>የተመረጠው ሞዴል በዕቅድዎ ውስጥ የለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
+        <source>FilterMate Cloud has reached its limit for this month.</source>
+        <translation>FilterMate Cloud ለዚህ ወር ገደቡ ላይ ደርሷል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>Nothing is wrong on your side. The service comes back next month.</source>
+        <translation>በእርስዎ በኩል ምንም ችግር የለም። አገልግሎቱ በሚቀጥለው ወር ይመለሳል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="164"/>
+        <source>This FilterMate Cloud account is suspended.</source>
+        <translation>ይህ የFilterMate Cloud መለያ ታግዷል።</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="44"/>
         <source>The free quota could not be reached: {}</source>
         <translation>ነፃው ኮታ ሊደረስበት አልቻለም: {}</translation>
