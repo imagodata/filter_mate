@@ -17,6 +17,9 @@ languages take the word their catalogue already uses for the English one.
 | point cloud | **nuage de points**, then **nuage** | « Nuage de points » at the first mention in a string, « nuage » after it. A short label may say « nuage » when the strings around it said « nuage de points ». |
 | skill | **skill** | Kept in English: the word of the trade. |
 | redo | **rétablir** | As undo is « annuler ». |
+| layout | **disposition** | How the dock shows its sections and their buttons, chosen by name (APP.DOCKWIDGET.LAYOUT_PRESET). |
+| Classic, Hybrid, Separate panels | **Classique**, **Hybride**, **Panneaux séparés** | The three layouts: one bar of buttons under the sections; each section with its buttons in its margin; the sections in panels of QGIS. |
+| custom (layout) | **Garder ma disposition** in the setup | Any other layout; in the configuration tree the value stays `custom`. |
 
 ## Already regular
 

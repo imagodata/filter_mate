@@ -24100,6 +24100,51 @@ Vem de {1}, é verificado pela sua soma SHA-256 e vai para o seu perfil do QGIS.
         <translation>Onde ficam as secções</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="56"/>
+        <source>Where the sections and their buttons go (Filter, Export...)</source>
+        <translation>Onde ficam as secções e os respetivos botões (Filtrar, Exportar...)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>Classic</source>
+        <translation>Clássico</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>The default: one panel, where a click on a tab opens two sections; the buttons in one bar under them.</source>
+        <translation>Por predefinição: um só painel, onde um clique num separador abre duas secções; os botões numa só barra por baixo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>Hybrid</source>
+        <translation>Híbrido</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>The same panel; each section has its own buttons in its margin, as EXPLORING.</source>
+        <translation>O mesmo painel; cada secção tem os seus próprios botões na sua margem, como EXPLORING.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="112"/>
+        <source>Separate panels</source>
+        <translation>Painéis separados</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="113"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate.</source>
+        <translation>AGENT no seu próprio painel, FILTERING, EXPORTING e CONFIGURATION juntos noutro, ao lado do mapa ou flutuantes, cada um com os seus próprios botões; EXPLORING fica no FilterMate.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Keep my layout</source>
+        <translation>Manter a minha disposição</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Yours is none of these three: it stays as it is.</source>
+        <translation>A sua não é nenhuma das três: fica como está.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="40"/>
         <source>Headers</source>
         <translation>Cabeçalhos</translation>

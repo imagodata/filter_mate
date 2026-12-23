@@ -24100,6 +24100,51 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Πού μπαίνουν οι ενότητες</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="56"/>
+        <source>Where the sections and their buttons go (Filter, Export...)</source>
+        <translation>Πού μπαίνουν οι ενότητες και τα κουμπιά τους (Φίλτρο, Εξαγωγή...)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>Classic</source>
+        <translation>Κλασική</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>The default: one panel, where a click on a tab opens two sections; the buttons in one bar under them.</source>
+        <translation>Η προεπιλογή: ένας πίνακας, όπου ένα κλικ σε μια καρτέλα ανοίγει δύο ενότητες· τα κουμπιά σε μία μπάρα από κάτω.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>Hybrid</source>
+        <translation>Υβριδική</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>The same panel; each section has its own buttons in its margin, as EXPLORING.</source>
+        <translation>Ο ίδιος πίνακας· κάθε ενότητα έχει τα δικά της κουμπιά στο περιθώριό της, όπως το EXPLORING.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="112"/>
+        <source>Separate panels</source>
+        <translation>Ξεχωριστοί πίνακες</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="113"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate.</source>
+        <translation>Το AGENT στον δικό του πίνακα, τα FILTERING, EXPORTING και CONFIGURATION μαζί σε έναν άλλο, δίπλα στον χάρτη ή αιωρούμενα, το καθένα με τα δικά του κουμπιά· το EXPLORING μένει στο FilterMate.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Keep my layout</source>
+        <translation>Διατήρηση της διάταξής μου</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Yours is none of these three: it stays as it is.</source>
+        <translation>Η δική σας δεν είναι καμία από τις τρεις: μένει όπως είναι.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="40"/>
         <source>Headers</source>
         <translation>Κεφαλίδες</translation>

@@ -24100,6 +24100,51 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>अनुभाग कहाँ रहें</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="56"/>
+        <source>Where the sections and their buttons go (Filter, Export...)</source>
+        <translation>अनुभाग और उनके बटन कहाँ रहें (फ़िल्टर, निर्यात करें...)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>Classic</source>
+        <translation>क्लासिक</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>The default: one panel, where a click on a tab opens two sections; the buttons in one bar under them.</source>
+        <translation>डिफ़ॉल्ट: एक पैनल, जहाँ किसी टैब पर क्लिक करने से दो अनुभाग खुलते हैं; बटन उनके नीचे एक ही बार में रहते हैं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>Hybrid</source>
+        <translation>हाइब्रिड</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>The same panel; each section has its own buttons in its margin, as EXPLORING.</source>
+        <translation>वही पैनल; हर अनुभाग के अपने बटन उसके हाशिये में रहते हैं, जैसे EXPLORING में।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="112"/>
+        <source>Separate panels</source>
+        <translation>अलग-अलग पैनल</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="113"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate.</source>
+        <translation>AGENT अपने अलग पैनल में, FILTERING, EXPORTING और CONFIGURATION एक साथ दूसरे पैनल में, नक्शे के बगल में या तैरते हुए, हर एक के अपने बटन के साथ; EXPLORING FilterMate में ही रहता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Keep my layout</source>
+        <translation>मेरा लेआउट रखें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Yours is none of these three: it stays as it is.</source>
+        <translation>आपका लेआउट इन तीनों में से कोई नहीं है: वह जैसा है वैसा ही रहेगा।</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="40"/>
         <source>Headers</source>
         <translation>शीर्षक</translation>

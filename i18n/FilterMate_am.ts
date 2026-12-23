@@ -24100,6 +24100,51 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>ክፍሎቹ የሚቀመጡበት</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="56"/>
+        <source>Where the sections and their buttons go (Filter, Export...)</source>
+        <translation>ክፍሎቹ እና አዝራሮቻቸው የሚቀመጡበት (አጣራ፣ ላክ...)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>Classic</source>
+        <translation>ክላሲክ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>The default: one panel, where a click on a tab opens two sections; the buttons in one bar under them.</source>
+        <translation>ነባሪው፦ አንድ ፓነል፣ በትር ላይ ጠቅ ማድረግ ሁለት ክፍሎችን የሚከፍትበት፤ አዝራሮቹ ከክፍሎቹ በታች በአንድ አሞሌ ውስጥ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>Hybrid</source>
+        <translation>ድቅል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>The same panel; each section has its own buttons in its margin, as EXPLORING.</source>
+        <translation>ተመሳሳዩ ፓነል፤ እያንዳንዱ ክፍል እንደ EXPLORING የራሱን አዝራሮች በጠርዙ ላይ ያሳያል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="112"/>
+        <source>Separate panels</source>
+        <translation>የተለያዩ ፓነሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="113"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate.</source>
+        <translation>AGENT በራሱ ፓነል ውስጥ፣ FILTERING፣ EXPORTING እና CONFIGURATION በሌላ ፓነል ውስጥ አንድ ላይ፣ ከካርታው አጠገብ ወይም ተንሳፋፊ፣ እያንዳንዳቸው የራሳቸው አዝራሮች ያላቸው፤ EXPLORING በFilterMate ውስጥ ይቀራል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Keep my layout</source>
+        <translation>አቀማመጤን አቆይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Yours is none of these three: it stays as it is.</source>
+        <translation>የእርስዎ ከእነዚህ ሦስቱ ውስጥ አንዳቸውም አይደለም፦ እንዳለ ይቀራል።</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="40"/>
         <source>Headers</source>
         <translation>ርዕሶች</translation>
