@@ -25906,6 +25906,46 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
         <translation>System dictation (no installation)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_speech.py" line="49"/>
+        <source>FilterMate Cloud (counted in your units)</source>
+        <translation>FilterMate Cloud (आपकी यूनिट में गिना जाता है)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="70"/>
+        <source>Send recorded audio to FilterMate Cloud for transcription</source>
+        <translation>रिकॉर्ड किया गया ऑडियो ट्रांसक्रिप्शन के लिए FilterMate Cloud को भेजें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="333"/>
+        <source>FilterMate Cloud receives the recording, has it transcribed and counts it in the units of your account, as it counts the requests of the agent.</source>
+        <translation>FilterMate Cloud रिकॉर्डिंग प्राप्त करता है, उसे ट्रांसक्राइब करवाता है और आपके खाते की यूनिट में गिनता है, जैसे वह एजेंट के अनुरोधों को गिनता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="336"/>
+        <source>Sign in to FilterMate Cloud in the agent settings first.</source>
+        <translation>पहले एजेंट की सेटिंग में FilterMate Cloud में साइन इन करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="251"/>
+        <source>Choose whether to send recorded audio to FilterMate Cloud for transcription.</source>
+        <translation>चुनें कि रिकॉर्ड किया गया ऑडियो ट्रांसक्रिप्शन के लिए FilterMate Cloud को भेजना है या नहीं।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="75"/>
+        <source>Sign in to FilterMate Cloud in the agent settings to have your dictation transcribed.</source>
+        <translation>अपनी डिक्टेशन को ट्रांसक्राइब कराने के लिए एजेंट की सेटिंग में FilterMate Cloud में साइन इन करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="212"/>
+        <source>FilterMate Cloud does not transcribe dictation yet. Use the dictation of your system or Whisper on this computer (Microphone settings).</source>
+        <translation>FilterMate Cloud अभी डिक्टेशन को ट्रांसक्राइब नहीं करता। अपने सिस्टम की डिक्टेशन या इस कंप्यूटर पर Whisper का उपयोग करें (माइक्रोफ़ोन सेटिंग)।</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/speech.py" line="108"/>
+        <source>This dictation mode does not use a transcription model.</source>
+        <translation>यह डिक्टेशन मोड ट्रांसक्रिप्शन मॉडल का उपयोग नहीं करता।</translation>
+    </message>
+    <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
         <translation>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</translation>
     </message>

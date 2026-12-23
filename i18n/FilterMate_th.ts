@@ -25906,6 +25906,46 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
         <translation>System dictation (no installation)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_speech.py" line="49"/>
+        <source>FilterMate Cloud (counted in your units)</source>
+        <translation>FilterMate Cloud (นับรวมในหน่วยของคุณ)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="70"/>
+        <source>Send recorded audio to FilterMate Cloud for transcription</source>
+        <translation>ส่งเสียงที่บันทึกไปยัง FilterMate Cloud เพื่อถอดเสียงเป็นข้อความ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="333"/>
+        <source>FilterMate Cloud receives the recording, has it transcribed and counts it in the units of your account, as it counts the requests of the agent.</source>
+        <translation>FilterMate Cloud รับการบันทึกเสียง ถอดเสียงเป็นข้อความ และนับรวมในหน่วยของบัญชีของคุณ เช่นเดียวกับที่นับคำขอของเอเจนต์.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="336"/>
+        <source>Sign in to FilterMate Cloud in the agent settings first.</source>
+        <translation>โปรดลงชื่อเข้าใช้ FilterMate Cloud ในการตั้งค่าของเอเจนต์ก่อน.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="251"/>
+        <source>Choose whether to send recorded audio to FilterMate Cloud for transcription.</source>
+        <translation>เลือกว่าจะส่งเสียงที่บันทึกไปยัง FilterMate Cloud เพื่อถอดเสียงเป็นข้อความหรือไม่.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="75"/>
+        <source>Sign in to FilterMate Cloud in the agent settings to have your dictation transcribed.</source>
+        <translation>ลงชื่อเข้าใช้ FilterMate Cloud ในการตั้งค่าของเอเจนต์ เพื่อให้ถอดเสียงการพิมพ์ด้วยเสียงของคุณ.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="212"/>
+        <source>FilterMate Cloud does not transcribe dictation yet. Use the dictation of your system or Whisper on this computer (Microphone settings).</source>
+        <translation>FilterMate Cloud ยังไม่รองรับการถอดเสียงการพิมพ์ด้วยเสียง โปรดใช้การพิมพ์ด้วยเสียงของระบบหรือ Whisper บนคอมพิวเตอร์เครื่องนี้ (การตั้งค่าไมโครโฟน).</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/speech.py" line="108"/>
+        <source>This dictation mode does not use a transcription model.</source>
+        <translation>โหมดการพิมพ์ด้วยเสียงนี้ไม่ใช้โมเดลถอดเสียง.</translation>
+    </message>
+    <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
         <translation>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</translation>
     </message>

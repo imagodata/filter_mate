@@ -1,5 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Bounded in-memory dictation: PCM conversion and the OpenAI-compatible transcription wire format."""
+"""Bounded in-memory dictation: PCM conversion and the transcription wire formats.
+
+Three ways to dictate, offered in this order (decided by Simon on 23/12/2026): the dictation of the system where there
+is one (Windows, macOS), Whisper installed on this computer, and FilterMate Cloud, which has the recording transcribed
+and counts it in the units of the account. An OpenAI-compatible server already running on this computer stays as an
+advanced choice; nothing of it leaves the computer. Transcription with a personal key (OpenAI, Mistral) is gone: a
+setting that named one is read as no choice at all.
+"""
 from __future__ import annotations
 
 import io
@@ -11,7 +18,7 @@ import struct
 import uuid
 import wave
 from dataclasses import dataclass
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from .providers.base import HttpRequest, check_base_url
 
@@ -20,13 +27,33 @@ MAX_SECONDS = 120
 MAX_SAMPLES = SAMPLE_RATE * MAX_SECONDS
 MAX_WAV_BYTES = MAX_SAMPLES * 2 + 44
 MAX_RESPONSE_BYTES = 256 * 1024
+SYSTEM, WHISPER, CLOUD, LOCAL = 'system', 'whisper', 'cloud', 'local'
 SERVICES = {
-    'system': ('system', ''),
-    'whisper': ('whisper:base', 'base'),
-    'local': ('http://127.0.0.1:8000/v1', 'whisper-1'),
-    'openai': ('https://api.openai.com/v1', 'gpt-transcribe'),
-    'mistral': ('https://api.mistral.ai/v1', 'voxtral-mini-transcribe-3'),
+    SYSTEM: ('system', ''),
+    WHISPER: ('whisper:base', 'base'),
+    CLOUD: ('cloud', ''),  # the address is the one of the account (the agent settings), the model the service's
+    LOCAL: ('http://127.0.0.1:8000/v1', 'whisper-1'),
 }
+# Services of earlier versions, with a personal key: a setting that names one is no choice (its key is forgotten).
+REMOVED = frozenset(('openai', 'mistral'))
+# Where FilterMate Cloud takes a recording: the WAV itself, the language in the query.
+CLOUD_ROUTE = '/v1/audio/transcriptions'
+SYSTEM_PLATFORMS = ('win32', 'darwin')
+
+
+def has_system_dictation(platform):
+    """Whether the system offers a dictation of its own (Windows voice typing, the Dictation of macOS)."""
+    return platform in SYSTEM_PLATFORMS
+
+
+def default_service(platform, whisper_ready=False, cloud_ready=False):
+    """The way to dictate before any choice: the system's where there is one, else Whisper when it is installed,
+    else FilterMate Cloud when the account is signed in; Whisper, to install, when nothing is there yet."""
+    if has_system_dictation(platform):
+        return SYSTEM
+    if whisper_ready:
+        return WHISPER
+    return CLOUD if cloud_ready else WHISPER
 
 
 def system_dictation_hint(platform):
@@ -43,94 +70,103 @@ def system_dictation_hint(platform):
 
 @dataclass(frozen=True)
 class SpeechSettings:
-    service: str = 'local'
+    service: str = SYSTEM
     base_url: str = ''
     model: str = ''
     language: str = ''
     device: str = ''
-    authcfg: str = ''
-    key_target: str = ''
     accepted_target: str = ''
-    use_provider_key: bool = False
 
     @property
     def target(self):
-        return (self.base_url.strip() or SERVICES.get(self.service, SERVICES['local'])[0]).rstrip('/')
+        return (self.base_url.strip() or SERVICES.get(self.service, SERVICES[SYSTEM])[0]).rstrip('/')
 
     @property
     def chosen_model(self):
-        return self.model.strip() or SERVICES.get(self.service, SERVICES['local'])[1]
+        return self.model.strip() or SERVICES.get(self.service, SERVICES[SYSTEM])[1]
 
     @property
     def configured(self):
         return self.accepted_target == self.target
 
 
-def validate_settings(settings: SpeechSettings):
-    if settings.service not in SERVICES:
-        raise ValueError('Choose a transcription service.')
-    if settings.service in ('system', 'whisper'):
-        if settings.base_url and settings.base_url != SERVICES[settings.service][0]:
-            raise ValueError('This dictation mode does not use a service address.')
-        if settings.service == 'whisper' and settings.chosen_model != 'base':
-            raise ValueError('The built-in Whisper engine uses the multilingual base model.')
-        if settings.language and not re.fullmatch(r'[a-z]{2,3}', settings.language):
-            raise ValueError('Language is an ISO code such as fr or en, or empty for automatic detection.')
-        if settings.authcfg or settings.use_provider_key:
-            raise ValueError('This dictation mode does not use an API key.')
-        return
-    target = settings.target
-    check_base_url(target, settings.service != 'local')
-    parts = urlsplit(target)
-    if parts.username or parts.password or parts.query or parts.fragment:
-        raise ValueError('Use a service address without credentials, query or fragment.')
-    if settings.service == 'local':
-        host = (parts.hostname or '').lower()
-        try:
-            local = host == 'localhost' or ipaddress.ip_address(host).is_loopback
-        except ValueError:
-            local = host == 'localhost'
-        if not local:
-            raise ValueError('The local transcription service must run on this computer (localhost).')
-    if not settings.chosen_model or len(settings.chosen_model) > 200 or any(c in settings.chosen_model for c in '\r\n'):
-        raise ValueError('Choose a transcription model (at most 200 characters).')
-    if settings.language and settings.service == 'mistral' and not re.fullmatch(r'[a-z]{2}', settings.language):
-        raise ValueError('Mistral requires a two-letter language code such as fr or en, or empty for automatic detection.')
-    language_pattern = (r'(?:[a-z]{2,3}|zh-(?:cn|tw|hk))'
-                        if settings.service == 'openai' and settings.chosen_model == 'gpt-transcribe'
-                        else r'[a-z]{2,3}')
-    if settings.language and not re.fullmatch(language_pattern, settings.language):
+def _check_language(language):
+    if language and not re.fullmatch(r'[a-z]{2,3}', language):
         raise ValueError('Language is an ISO code such as fr or en, or empty for automatic detection.')
 
 
-def transcription_request(settings: SpeechSettings, wav: bytes, key: str = '') -> HttpRequest:
+def validate_settings(settings: SpeechSettings):
+    if settings.service not in SERVICES:
+        raise ValueError('Choose a transcription service.')
+    _check_language(settings.language)
+    if settings.service != LOCAL:
+        if settings.base_url and settings.base_url != SERVICES[settings.service][0]:
+            raise ValueError('This dictation mode does not use a service address.')
+        if settings.service == WHISPER and settings.chosen_model != 'base':
+            raise ValueError('The built-in Whisper engine uses the multilingual base model.')
+        if settings.service in (SYSTEM, CLOUD) and settings.model:
+            raise ValueError('This dictation mode does not use a transcription model.')
+        return
+    target = settings.target
+    check_base_url(target, False)
+    parts = urlsplit(target)
+    if parts.username or parts.password or parts.query or parts.fragment:
+        raise ValueError('Use a service address without credentials, query or fragment.')
+    host = (parts.hostname or '').lower()
+    try:
+        local = host == 'localhost' or ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        local = host == 'localhost'
+    if not local:
+        raise ValueError('The local transcription service must run on this computer (localhost).')
+    if not settings.chosen_model or len(settings.chosen_model) > 200 or any(c in settings.chosen_model for c in '\r\n'):
+        raise ValueError('Choose a transcription model (at most 200 characters).')
+
+
+def _check_wav(wav):
+    if not 44 < len(wav) <= MAX_WAV_BYTES or not wav.startswith(b'RIFF') or wav[8:12] != b'WAVE':
+        raise ValueError('The recorded audio is empty or exceeds the dictation limit.')
+
+
+def transcription_request(settings: SpeechSettings, wav: bytes) -> HttpRequest:
+    """The POST of an OpenAI-compatible server on this computer: the audio, the model and the language."""
     validate_settings(settings)
-    if settings.service in ('system', 'whisper'):
+    if settings.service != LOCAL:
         raise ValueError('This dictation mode does not send audio to a transcription service.')
     if not settings.configured:
         raise ValueError('Configure the microphone service before recording.')
-    if settings.service != 'local' and not key:
-        raise ValueError('This transcription service needs an API key.')
-    if not 44 < len(wav) <= MAX_WAV_BYTES or not wav.startswith(b'RIFF') or wav[8:12] != b'WAVE':
-        raise ValueError('The recorded audio is empty or exceeds the dictation limit.')
-    if '\r' in key or '\n' in key:
-        raise ValueError('The API key contains an invalid character.')
-    check_base_url(settings.target, key)
+    _check_wav(wav)
     boundary = 'filtermate-' + uuid.uuid4().hex
     parts = []
     fields = {'model': settings.chosen_model}
     if settings.language:
-        # The current OpenAI model takes a list of language hints; legacy/compatible servers use language.
-        fields['languages[]' if settings.service == 'openai' and settings.chosen_model == 'gpt-transcribe'
-               else 'language'] = settings.language
+        fields['language'] = settings.language
     for name, value in fields.items():
         parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode())
     parts.extend([f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="dictation.wav"\r\n'
                   'Content-Type: audio/wav\r\n\r\n'.encode(), wav, f'\r\n--{boundary}--\r\n'.encode()])
     headers = {'Content-Type': f'multipart/form-data; boundary={boundary}', 'Accept': 'application/json'}
-    if key:
-        headers['Authorization'] = 'Bearer ' + key
     return HttpRequest(settings.target + '/audio/transcriptions', headers, b''.join(parts))
+
+
+def cloud_transcription_request(origin: str, wav: bytes, token: str, language: str = '',
+                                request_id: str = '') -> HttpRequest:
+    """The POST to FilterMate Cloud: the WAV as it is, the language in the query, the session of the account. The
+    service picks its model and counts the recording in the units of the account; ``request_id`` keeps a transport
+    retry from being counted twice."""
+    _check_language(language)
+    _check_wav(wav)
+    if not token or any(c in token for c in '\r\n'):
+        raise ValueError('Sign in to FilterMate Cloud in the agent settings to have your dictation transcribed.')
+    origin = (origin or '').strip().rstrip('/')
+    check_base_url(origin, token)
+    parts = urlsplit(origin)
+    if parts.username or parts.password or parts.query or parts.fragment:
+        raise ValueError('Use a service address without credentials, query or fragment.')
+    url = origin + CLOUD_ROUTE + ('?language=' + quote(language) if language else '')
+    headers = {'Content-Type': 'audio/wav', 'Accept': 'application/json', 'Authorization': 'Bearer ' + token,
+               'X-Request-ID': request_id or str(uuid.uuid4())}
+    return HttpRequest(url, headers, wav)
 
 
 def transcription_text(body: bytes) -> str:

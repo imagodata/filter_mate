@@ -6,7 +6,8 @@ from dataclasses import replace
 
 import pytest
 
-from core.agent.speech import PcmBuffer, SpeechSettings, transcription_request, transcription_text, validate_settings
+from core.agent.speech import (PcmBuffer, SpeechSettings, cloud_transcription_request, default_service, transcription_request,
+                               transcription_text, validate_settings)
 
 pytestmark = pytest.mark.unit
 
@@ -25,8 +26,6 @@ def test_system_and_managed_whisper_never_build_a_network_transcription_request(
     assert values.configured
     with pytest.raises(ValueError, match='does not send audio'):
         transcription_request(values, recorded())
-    with pytest.raises(ValueError, match='API key'):
-        validate_settings(replace(values, authcfg='cloud-secret'))
 
 
 def test_the_managed_whisper_model_and_destination_cannot_be_changed_into_download_urls():
@@ -96,7 +95,7 @@ def test_live_level_drops_with_silence_without_losing_the_recording_peak():
 
 
 def test_local_multipart_contains_only_audio_model_and_language():
-    request = transcription_request(local(language='fr'), recorded())
+    request = transcription_request(local(service='local', language='fr'), recorded())
     assert request.url == 'http://127.0.0.1:8000/v1/audio/transcriptions'
     assert 'Authorization' not in request.headers
     assert b'name="file"; filename="dictation.wav"' in request.body and b'RIFF' in request.body
@@ -105,64 +104,80 @@ def test_local_multipart_contains_only_audio_model_and_language():
     assert 'RIFF' not in repr(request)
 
 
-def test_cloud_key_stays_out_of_repr_and_requires_exact_configuration():
-    values = SpeechSettings(service='openai')
-    with pytest.raises(ValueError, match='Configure'):
-        transcription_request(values, recorded(), 'secret')
-    values = replace(values, accepted_target=values.target)
-    with pytest.raises(ValueError, match='API key'):
-        transcription_request(values, recorded())
-    request = transcription_request(values, recorded(), 'private-key')
-    assert request.headers['Authorization'] == 'Bearer private-key'
-    assert 'private-key' not in repr(request)
-    assert b'gpt-transcribe' in request.body
-    with pytest.raises(ValueError, match='Configure'):
-        transcription_request(replace(values, base_url='https://another.example/v1'), recorded(), 'private-key')
+def test_cloud_sends_the_wav_itself_with_the_session_and_never_a_model():
+    request = cloud_transcription_request('https://api.filtermate.cloud', recorded(), 'session-token', 'fr', 'rid-1')
+    assert request.url == 'https://api.filtermate.cloud/v1/audio/transcriptions?language=fr'
+    assert request.body.startswith(b'RIFF') and request.headers['Content-Type'] == 'audio/wav'
+    assert request.headers['Authorization'] == 'Bearer session-token' and request.headers['X-Request-ID'] == 'rid-1'
+    assert 'session-token' not in repr(request) and b'model' not in request.body
+    automatic = cloud_transcription_request('https://api.filtermate.cloud/', recorded(), 'session-token')
+    assert automatic.url == 'https://api.filtermate.cloud/v1/audio/transcriptions'
+    assert automatic.headers['X-Request-ID']  # a fresh one: a transport retry of it is not counted twice
 
 
-@pytest.mark.parametrize('service, model, language_field', [
-    ('openai', 'gpt-transcribe', 'languages[]'),
-    ('openai', 'whisper-1', 'language'),
-    ('mistral', 'voxtral-mini-transcribe-3', 'language'),
-    ('local', 'custom-whisper', 'language'),
+@pytest.mark.parametrize('origin, token, language, message', [
+    ('https://api.filtermate.cloud', '', '', 'Sign in'),
+    ('https://api.filtermate.cloud', 'bad\r\ntoken', '', 'Sign in'),
+    ('http://cloud.example', 'session-token', '', 'https'),
+    ('https://user:pass@cloud.example', 'session-token', '', 'credentials'),
+    ('https://api.filtermate.cloud', 'session-token', 'fr-FR', 'ISO code'),
 ])
-def test_transcription_wire_format_matches_each_provider(service, model, language_field):
-    settings = local(service=service, model=model, language='fr')
-    key = '' if service == 'local' else 'provider-secret'
-    request = transcription_request(settings, recorded(), key)
+def test_cloud_refuses_what_would_leak_the_session_or_a_bad_language(origin, token, language, message):
+    with pytest.raises(ValueError, match=message):
+        cloud_transcription_request(origin, recorded(), token, language)
+
+
+def test_cloud_refuses_an_empty_or_oversized_recording():
+    for wav in (b'', b'RIFF' + b'\0' * 40, b'NOPE' + b'\0' * 100):
+        with pytest.raises(ValueError, match='empty or exceeds'):
+            cloud_transcription_request('https://api.filtermate.cloud', wav, 'session-token')
+
+
+def test_cloud_and_system_need_no_address_nor_model():
+    for service in ('cloud', 'system'):
+        validate_settings(SpeechSettings(service=service, language='fr'))
+        with pytest.raises(ValueError, match='service address'):
+            validate_settings(SpeechSettings(service=service, base_url='https://example.org'))
+        with pytest.raises(ValueError, match='transcription model'):
+            validate_settings(SpeechSettings(service=service, model='whisper-1'))
+    values = SpeechSettings(service='cloud')
+    assert values.target == 'cloud' and not values.configured
+    with pytest.raises(ValueError, match='does not send audio'):
+        transcription_request(replace(values, accepted_target='cloud'), recorded())
+
+
+@pytest.mark.parametrize('platform, whisper, cloud, expected', [
+    ('win32', False, False, 'system'), ('darwin', True, True, 'system'),
+    ('linux', True, True, 'whisper'), ('linux', False, True, 'cloud'), ('linux', False, False, 'whisper'),
+])
+def test_the_first_way_there_is_the_system_then_whisper_then_the_cloud(platform, whisper, cloud, expected):
+    assert default_service(platform, whisper, cloud) == expected
+
+
+@pytest.mark.parametrize('service', ['openai', 'mistral', 'unknown'])
+def test_a_personal_key_service_is_no_choice_any_more(service):
+    with pytest.raises(ValueError, match='Choose a transcription service'):
+        validate_settings(SpeechSettings(service=service))
+
+
+def test_local_wire_format_has_the_model_and_the_language_only():
+    settings = local(service='local', model='custom-whisper', language='fr')
+    request = transcription_request(settings, recorded())
     assert request.url == settings.target + '/audio/transcriptions'
-    assert f'name="model"\r\n\r\n{model}\r\n'.encode() in request.body
-    assert f'name="{language_field}"\r\n\r\nfr\r\n'.encode() in request.body
-    other_field = 'language' if language_field == 'languages[]' else 'languages[]'
-    assert f'name="{other_field}"'.encode() not in request.body
-    if key:
-        assert request.headers['Authorization'] == 'Bearer ' + key
-    else:
-        assert 'Authorization' not in request.headers
-
-
-@pytest.mark.parametrize('service', ['openai', 'mistral', 'local'])
-def test_automatic_language_is_omitted_for_every_provider(service):
-    request = transcription_request(local(service=service), recorded(), 'provider-secret')
-    assert b'name="language"' not in request.body and b'name="languages[]"' not in request.body
-
-
-def test_provider_language_requirements_are_validated_before_upload():
-    validate_settings(local(service='openai', language='zh-tw'))
-    validate_settings(local(service='openai', language='eng'))
-    validate_settings(local(service='mistral', language='fr'))
-    for language in ('eng', 'zh-tw'):
-        with pytest.raises(ValueError, match='Mistral requires a two-letter'):
-            transcription_request(local(service='mistral', language=language), recorded(), 'provider-secret')
-    with pytest.raises(ValueError, match='Language is an ISO code'):
-        validate_settings(local(service='openai', model='whisper-1', language='zh-tw'))
+    assert b'name="model"\r\n\r\ncustom-whisper\r\n' in request.body
+    assert b'name="language"\r\n\r\nfr\r\n' in request.body and b'languages[]' not in request.body
+    assert 'Authorization' not in request.headers
+    request = transcription_request(local(service='local'), recorded())
+    assert b'name="language"' not in request.body
 
 
 @pytest.mark.parametrize('values', [
-    SpeechSettings(base_url='http://remote.example/v1'), SpeechSettings(base_url='file:///tmp/audio'),
-    SpeechSettings(base_url='http://user:pass@localhost/v1'), SpeechSettings(base_url='http://localhost/v1?token=x'),
-    SpeechSettings(service='openai', base_url='http://remote.example/v1'), SpeechSettings(language='fr-FR'),
-    SpeechSettings(model='bad\r\nname'), SpeechSettings(service='unknown')])
+    SpeechSettings(service='local', base_url='http://remote.example/v1'),
+    SpeechSettings(service='local', base_url='file:///tmp/audio'),
+    SpeechSettings(service='local', base_url='http://user:pass@localhost/v1'),
+    SpeechSettings(service='local', base_url='http://localhost/v1?token=x'),
+    SpeechSettings(service='local', base_url='https://remote.example/v1'), SpeechSettings(language='fr-FR'),
+    SpeechSettings(service='local', model='bad\r\nname'), SpeechSettings(service='unknown')])
 def test_invalid_targets_and_fields_are_refused(values):
     with pytest.raises(ValueError):
         validate_settings(values)
