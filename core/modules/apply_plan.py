@@ -6,7 +6,7 @@ from typing import Optional, Sequence, Tuple, Union
 from . import kinds
 from .cross import fingerprint
 from .shared_choice import as_read, read
-from .spatial import SPATIAL, acts, takes_over
+from .spatial import SPATIAL, acts, replacing, takes_over
 
 
 @dataclass(frozen=True)
@@ -173,6 +173,29 @@ def follows(rows, others) -> bool:
                and not filtered & {target.get("layer_id") for target in row.get("targets") or ()
                                    if isinstance(target, dict)}
                for row in as_read(rows))
+
+
+def replaces_on(rows, others) -> bool:
+    """Whether a spatial filter of ``rows`` that is on and acts replaces (« — ») the filter of a layer the widgets of
+    ``others`` filter: a target, or its source when it filters it (``spatial.replacing``). Its pass, run after theirs,
+    takes their conditions off there: when a gesture asks both, theirs goes again after it
+    (``ModulesController.ask_moved``). An operator adds to what they hold: nothing to write again.
+
+    Args:
+        rows: The rows of a panel.
+        others: The rows of a panel whose pass went before.
+    """
+    filtered = _filtered(others)
+    for row in as_read(rows):
+        if row.get("kind") != SPATIAL or not row.get("on", True) or not acts(row):
+            continue
+        source_replaced, targets_replaced = replacing(row)
+        targets = {target.get("layer_id") for target in row.get("targets") or () if isinstance(target, dict)}
+        if targets_replaced and targets & filtered:
+            return True
+        if source_replaced and row.get("filter_source", True) and row.get("layer_id") in filtered:
+            return True
+    return False
 
 
 def pass_order(names: Sequence[str], rows) -> list:

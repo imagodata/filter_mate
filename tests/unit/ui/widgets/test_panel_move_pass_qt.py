@@ -175,38 +175,106 @@ def test_a_pass_already_waiting_in_the_panel_it_went_to_goes_after_that_of_the_p
     assert [call[0] for call in applied.ran] == ["m1", other]
 
 
-def test_the_panel_it_went_to_passes_first_when_its_spatial_filter_takes_its_targets_over(applied, monkeypatch):
-    """A spatial filter takes its targets over: last, it took off the conditions the panel it left had just written
-    there. The order of Filter of the bar (``apply_plan.pass_order``), as for « Filter directly » (follow-up of
-    #162)."""
+def _controller_module():
+    from .test_module_tab_qt import controller_module
+    return controller_module
+
+
+def _lots(ctrl):
+    lots = []
+    ctrl.run = lambda module_id, command, auto=False, lot=None: lots.append((module_id, lot))
+    return lots
+
+
+def _range_over_stat(rows, others):
+    """The panel of the range replaces, or holds what the panel of the count reads (a stand-in for a spatial filter,
+    which the panels of these tests cannot draw)."""
+    return any(row["kind"] == "range" for row in rows) and any(row["kind"] == "stat" for row in others)
+
+
+def test_the_panel_it_left_passes_again_after_the_one_whose_spatial_filter_replaces_its_layers(applied, monkeypatch):
+    """Still the one it left first: the other one would start from the condition it still held there, the same text,
+    which its pass then took off. But the « — » of the other replaced what it keeps: it passes again after it, in the
+    same step of Undo (two reviews of #162)."""
     ctrl, other = applied.ctrl, applied.other
-    monkeypatch.setattr(apply_plan, "takes_over", lambda rows: any(row["kind"] == "range" for row in rows))
+    monkeypatch.setattr(_controller_module(), "replaces_on", _range_over_stat)
+    lots = _lots(ctrl)
     ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(other), "m1.w2", 0)
-    assert list(ctrl._auto) == [other, "m1"]
+    assert list(ctrl._auto) == ["m1", other] and ctrl._again == {other: ["m1"]}
     ctrl._auto_apply()
-    assert [call[0] for call in applied.ran] == [other, "m1"]
+    ctrl._auto_apply()
+    assert [name for name, _lot in lots] == ["m1", other, "m1"] and not ctrl._again
+    assert lots[0][1] is not None and all(lot is lots[0][1] for _name, lot in lots)  # one step of Undo
 
 
-def test_the_panel_it_left_passes_after_the_one_whose_layer_it_reads(applied, monkeypatch):
-    """Its spatial filter reads what the panel it went to keeps (``apply_plan.follows``): after its pass."""
+def test_the_panel_it_left_passes_again_after_the_one_whose_layer_it_reads(applied, monkeypatch):
+    """Its spatial filter reads what the panel it went to keeps (``apply_plan.follows``): again after its pass."""
     ctrl, other = applied.ctrl, applied.other
-    monkeypatch.setattr(apply_plan, "follows", lambda rows, others: rows and rows[0]["kind"] == "stat"
-                        and any(row["kind"] == "range" for row in others))
+    monkeypatch.setattr(_controller_module(), "follows", lambda rows, others: _range_over_stat(others, rows))
+    lots = _lots(ctrl)
     ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(other), "m1.w2", 0)
-    assert list(ctrl._auto) == [other, "m1"]
+    ctrl._auto_apply()
+    ctrl._auto_apply()
+    assert [name for name, _lot in lots] == ["m1", other, "m1"]
 
 
-def test_the_passes_a_session_held_start_in_the_order_of_what_their_panels_hold_at_its_end(applied, monkeypatch):
-    """Asked in the session, they pass at its end in the order of Filter of the bar by what the panels hold then:
-    a spatial filter turned on meanwhile takes its targets over first."""
+def test_nothing_passes_again_when_the_other_neither_replaces_nor_is_read(applied):
+    ctrl, other = applied.ctrl, applied.other
+    lots = _lots(ctrl)
+    ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(other), "m1.w2", 0)
+    ctrl._auto_apply()
+    ctrl._auto_apply()
+    assert [name for name, _lot in lots] == ["m1", other] and not ctrl._again
+
+
+def test_a_failed_pass_of_the_one_it_went_to_drops_the_second_pass_of_the_one_it_left(applied, monkeypatch):
+    """Its « — » wrote nothing: what the first pass of the one it left wrote stands, it has taken its condition back."""
+    ctrl, other = applied.ctrl, applied.other
+    monkeypatch.setattr(_controller_module(), "replaces_on", _range_over_stat)
+    calls = []
+
+    def failing(module_id, command, auto=False, lot=None):
+        calls.append(module_id)
+        ctrl._feedback = types.SimpleNamespace(cancel=lambda: None)  # under way
+    ctrl.run = failing
+    ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(other), "m1.w2", 0)
+    ctrl._auto_apply()
+    ctrl._release()  # the one it left passed
+    ctrl._auto_apply()
+    assert calls == ["m1", other] and list(ctrl._auto) == ["m1"]
+    ctrl._release(failed=True)
+    assert "m1" not in ctrl._auto and not ctrl._again
+
+
+def test_the_panel_split_passes_again_after_one_it_made_whose_spatial_filter_replaces_it(applied, monkeypatch):
+    """A split in the dock (in the session it opens), as a move: the panel split first, then those it made, then the
+    panel split again when the « — » of one of them replaces what it keeps."""
+    editor, ctrl, state = applied.editor, applied.ctrl, applied.state
+    for module in state.data:
+        if module["id"] == "m1":
+            module["rows"].append(dict(module["rows"][0], id="m1.w3", title="stat 2"))
+    _apply_all(ctrl, state)
+    monkeypatch.setattr(_controller_module(), "replaces_on", _range_over_stat)
+    lots = _lots(ctrl)
+    created = ctrl.split("m1", parts=[{"title": "Apart", "widgets": ["m1.w2"]}])
+    editor.finish()
+    assert list(ctrl._auto) == ["m1", created[0]] and ctrl._again == {created[0]: ["m1"]}
+    ctrl._auto_apply()
+    ctrl._auto_apply()
+    assert [name for name, _lot in lots] == ["m1", created[0], "m1"]
+
+
+def test_the_passes_a_session_held_pass_again_by_what_their_panels_hold_at_its_end(applied, monkeypatch):
+    """Released together at the end of the session, the one it left first, again after the other one when that one
+    replaces its layers then."""
     editor, ctrl = applied.editor, applied.ctrl
     upper = _duo(applied)
     assert editor.begin_panel("module_" + upper)
     assert editor.move_row("m1.w2", "module_" + upper, 0)
-    assert list(ctrl._deferred) == ["m1", upper]  # nothing took its targets over when it moved
-    monkeypatch.setattr(apply_plan, "takes_over", lambda rows: any(row["kind"] == "range" for row in rows))
+    assert list(ctrl._deferred) == ["m1", upper] and not ctrl._again
+    monkeypatch.setattr(_controller_module(), "replaces_on", _range_over_stat)
     editor.finish()
-    assert not ctrl._deferred and list(ctrl._auto) == [upper, "m1"]
+    assert not ctrl._deferred and list(ctrl._auto) == ["m1", upper] and ctrl._again == {upper: ["m1"]}
 
 
 def test_the_panel_it_went_to_waits_behind_the_one_it_left_when_another_session_shows_a_widget_of_it(applied):
@@ -328,16 +396,41 @@ def test_a_panel_deleted_in_a_session_and_still_gone_at_its_end_asks_nothing(app
 
 
 def test_another_panel_given_the_id_of_one_deleted_in_the_session_does_not_take_its_pass(applied):
-    """The ids of panels are reused: a panel made in the session with that id is not the one deleted."""
-    editor, ctrl, state, other = _moved_then_deleted(applied)
-    made = model.make_module(ctrl.modules(), "New")
-    assert made["id"] == other
-    row = dict(next(module for module in ctrl.modules() if module["id"] == "m1")["rows"][0], id=other + ".w1")
-    ctrl.save(model.with_module(ctrl.modules(), dict(made, rows=[row], auto=True,
-                                                     applied_settings=apply_plan.settings(made))))
-    assert ctrl.tab(other) is not None and other not in ctrl._deferred and not ctrl._gone
+    """The ids of panels are used again: a panel made in the session with that id is not the one deleted."""
+    editor, ctrl, _state, other = _moved_then_deleted(applied)
+    assert ctrl.create("New", allow_empty=True) == other
+    assert other not in ctrl._deferred and [made for _was, made in ctrl._gone[other]] == [(other,)]  # kept aside
     editor.finish()
-    assert list(ctrl._auto) == ["m1"]
+    assert list(ctrl._auto) == ["m1"] and not ctrl._gone
+
+
+def test_the_panel_deleted_given_back_after_another_one_took_its_id_keeps_its_pass(applied):
+    """Deleted, a panel made with its id, both taken back by Undo: the one given back finds the pass of the widget it
+    got (third review of #162: it was dropped when the other one took the id)."""
+    editor, ctrl, state, other = _moved_then_deleted(applied)
+    assert ctrl.create("New", allow_empty=True) == other
+    editor.undo()  # the panel made goes
+    assert other not in {module["id"] for module in state.data} and other in ctrl._gone
+    editor.undo()  # the panel deleted comes back, with the widget it got
+    assert _rows_of(state, other) == ["range"] and not ctrl._gone
+    editor.finish()
+    assert list(ctrl._auto) == ["m1", other]
+
+
+def test_a_panel_deleted_in_a_session_of_another_panel_holds_none_behind_it(applied):
+    """The Undo of a session of some panels gives back none deleted (``LayoutEditor._restore_snapshot``): its pass
+    goes with it, and the panel asked after it does not wait for the end of the session (third review of #162)."""
+    editor, ctrl, state, other = applied.editor, applied.ctrl, applied.state, applied.other
+    third = ctrl.create("Third", allow_empty=True)
+    _apply_all(ctrl, state)
+    assert editor.begin() and editor.move_row("m1.w1", "module_" + third, 0) and editor.finish()  # the count lent
+    assert editor.begin_panel("module_" + third)
+    ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(other), "m1.w2", 0)
+    assert list(ctrl._deferred) == ["m1", other]
+    ctrl.delete("m1")
+    assert editor.editing and "m1" not in ctrl._deferred and not ctrl._gone
+    ctrl._resume_auto()  # a widget moved in the session, say
+    assert list(ctrl._auto) == [other] and not ctrl._deferred
 
 
 def test_a_panel_a_split_made_deleted_in_the_session_and_given_back_by_undo_keeps_its_pass(applied):
