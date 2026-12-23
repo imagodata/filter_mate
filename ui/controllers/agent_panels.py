@@ -22,7 +22,7 @@ from ...core.agent.postures import RESPOND
 from ...core.agent.tool_catalog import CREATE_MODULE
 from ...core.agent.tool_executor import ToolFailure
 from ...core.modules import model, ready_duos
-from .agent_mcp_bridge import NO_UNDO_POINT
+from ...core.agent.mcp_shared import NO_UNDO_POINT
 from .ready_duos import forms as duo_forms, show_made, words as duo_words
 
 logger = logging.getLogger("FilterMate.agent")

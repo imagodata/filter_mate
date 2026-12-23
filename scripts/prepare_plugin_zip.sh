@@ -10,8 +10,9 @@
 #
 # --cloud: the plugin of FilterMate Cloud (decided on 21/12/2026). The texts of the agent (instructions, descriptions
 #   of the tools, skills) are written as references the service puts back (scripts/served_stubs.py, which checks the
-#   copy and stops the build when a request would differ or a text is left in words); the REST API and the MCP server
-#   of filtermate_api, and the eval cases of the skills, stay in the repository. --served: the agent_texts.json of the
+#   copy and stops the build when a request would differ or a text is left in words); the REST API and the MCP
+#   servers, the providers other than FilterMate Cloud and the eval cases of the skills stay in the repository
+#   (OUT_OF_CLOUD of the same script). --served: the agent_texts.json of the
 #   service (filtermate-cloud), which must name every text of this version: export it first
 #   (scripts/export_agent_texts.py --merge), deploy it before this zip is published.
 #
@@ -53,19 +54,10 @@ fi
 DIST_DIR="$PLUGIN_DIR/dist"
 BUILD_DIR="$DIST_DIR/build_tmp"
 ZIP_NAME="${PLUGIN_NAME}_v${VERSION}.zip"
-CLOUD_EXCLUDES=()
 if [ "$CLOUD" -eq 1 ]; then
     ZIP_NAME="${PLUGIN_NAME}_v${VERSION}-cloud.zip"
-    # Kept in the repository, out of the plugin of FilterMate Cloud: the REST API and the MCP server that run outside
-    # QGIS (filtermate_api/server, filtermate_api/mcp: the MCP server also declares every tool in words), and the eval
-    # cases of the skills (scripts/agent_eval.py).
-    CLOUD_EXCLUDES=(
-        --exclude='/filtermate_api/server' --exclude='/filtermate_api/server/**'
-        --exclude='/filtermate_api/mcp' --exclude='/filtermate_api/mcp/**'
-        --exclude='/filtermate_api/run_api.py' --exclude='/filtermate_api/__main__.py'
-        --exclude='/filtermate_api/README.md'
-        --exclude='/skills/*/evals.json'
-    )
+    # What stays in the repository, out of the plugin of FilterMate Cloud (the REST API and the MCP servers, the other
+    # providers, the eval cases of the skills): scripts/served_stubs.py removes it from the copy (OUT_OF_CLOUD).
 fi
 ZIP_PATH="$DIST_DIR/$ZIP_NAME"
 
@@ -190,7 +182,6 @@ rsync -a --quiet ${FILES_FROM[@]+"${FILES_FROM[@]}"} \
     --exclude='/standalone/**' \
     --exclude='/pyproject.toml' \
     --exclude='BACKLOG*.md' \
-    ${CLOUD_EXCLUDES[@]+"${CLOUD_EXCLUDES[@]}"} \
     "$PLUGIN_DIR/" "$BUILD_DIR/$PLUGIN_NAME/"
 
 # --- Step 3: Strip trailing whitespace ---

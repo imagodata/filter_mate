@@ -13,7 +13,7 @@ from ...adapters.public_api.processing_catalogue import catalogue
 from ...adapters.public_api.processing_proposals import (SERVICE_AREA, available_layout_name, console_command,
                                                          layer_fingerprint, prepare, prepare_chain, recipe_steps,
                                                          reviewed, revise, revise_chain, service_area)
-from ...core.agent.mcp_server import one_line
+from ...core.agent.mcp_shared import one_line
 from ...core.agent.open_data import RASTER_GRID_NOTES, RASTER_RESOLUTION_NOTE, extent_note
 from ...core.agent.postures import RESPOND
 from ...core.agent.processing_policy import (

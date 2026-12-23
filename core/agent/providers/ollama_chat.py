@@ -24,7 +24,9 @@ from ..messages import (
 )
 from ..tool_catalog import ToolSpec
 from ..tool_schema import for_model
-from .base import HttpRequest, ProviderConfig, check_base_url, encode_json, names_missing_model, refuses_tool_calls
+from .base import (
+    HttpRequest, ProviderConfig, check_base_url, encode_json, names_missing_model, native_base, refuses_tool_calls,
+)
 
 # Context sizes asked of Ollama, the smallest that holds the request and an answer: 16k for the filtering tools of a
 # local model (core/agent/tool_catalog.FILTERING_TOOLS) and a short conversation, 32k with every tool, then 64k;
@@ -49,12 +51,6 @@ def context_for(body_chars: int) -> int:
 
 
 wire_schema = for_model  # the name tests and docs used before lot 2 of the token diet
-
-
-def native_base(url: str) -> str:
-    """The address of the server, without the ``/v1`` of its OpenAI-compatible endpoint that settings may hold."""
-    base = url.rstrip("/")
-    return base[:-3] if base.endswith("/v1") else base
 
 
 def _wire_messages(system: str, messages: Sequence[Message]) -> List[Dict[str, Any]]:

@@ -82,6 +82,13 @@ def check_base_url(url: str, secret: Any) -> None:
 _CREDENTIALS = re.compile(r"^(?:([A-Za-z][A-Za-z0-9+.-]*:)?//)?[^?#]*@")
 
 
+def native_base(url: str) -> str:
+    """The address of a server, without the ``/v1`` of its OpenAI-compatible endpoint that settings may hold (an Ollama
+    server is one server through either API). Here, not in ollama_chat.py: the settings read it in every copy."""
+    base = url.rstrip("/")
+    return base[:-3] if base.endswith("/v1") else base
+
+
 def without_credentials(url: str) -> str:
     """``url`` as shown to the user (a tooltip, a message): a ``user:password@`` typed in the address is left out."""
     return _CREDENTIALS.sub(lambda match: (match.group(1) or "") + "//" if "//" in match.group(0) else "", url,
