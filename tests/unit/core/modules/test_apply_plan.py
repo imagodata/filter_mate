@@ -224,17 +224,3 @@ def test_a_spatial_filter_that_filters_its_source_too_still_goes_first():
                                field=""), mode="multiple_selection", key="fid", targets=[dict(layer_id="roads")])
     chosen = dict(chosen, chosen=[7])  # filter_source left as make_spatial makes it: true
     assert not follows([chosen], [chart]) and pass_order(["m1", "m2"], {"m1": [chart], "m2": [chosen]}) == ["m2", "m1"]
-
-
-def test_a_spatial_filter_replaces_the_layers_of_a_panel_it_targets_with_dash_only():
-    """A gesture that asks both passes (a widget given to another panel): the one whose « — » replaces a layer the
-    other filters takes its conditions off there, which then passes again (follow-up of #162)."""
-    from core.modules.apply_plan import replaces_on
-    chart = kinds.get("chart").make(dict(id="m1.w1", kind="chart", layer_id="amenities", field="amenity"))
-    roads = kinds.get("range").make(dict(id="m1.w3", kind="range", layer_id="roads", field="n"), minimum=0, maximum=10)
-    below = [_around()]  # « — » by default on both sides, targets tourism and roads, its source left alone
-    assert replaces_on(below, [roads]) and not replaces_on(below, [chart])  # amenities: its source, not filtered
-    assert replaces_on([_around(filter_source=True)], [chart])  # its source filtered with « — » too
-    assert not replaces_on([_around(settings=dict(other_layers_combine_operator="AND"))], [roads])  # it adds to it
-    assert not replaces_on([_around(on=False)], [roads]) and not replaces_on([_around(expression="fid")], [roads])
-    assert not replaces_on([roads], [roads]) and not replaces_on(below, [])

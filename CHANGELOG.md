@@ -6,10 +6,8 @@ All notable changes to FilterMate will be documented in this file.
 
 - With « Filter directly », a widget that chooses removed from its panel (in the dock or by the agent) and a split
   made by the agent take their conditions back from the layers, then write them where they went, as a move or a split
-  in the dock: they stayed on the layers before. After a move or a split, the panel a widget left passes again after
-  the other one when the spatial filter « — » of that one replaces a layer it filters, or when it reads what that one
-  keeps, in the same step of Undo; before, what it keeps there was taken off. A panel deleted in a layout session of
-  every panel and given back by its Undo keeps the pass a move or a split asked of it for the end of the session.
+  in the dock: they stayed on the layers before. A panel deleted in a layout session of every panel and given back by
+  its Undo keeps the pass a move or a split asked of it for the end of the session.
 - The buttons of a panel in its head on the page of the panels window: in a head too narrow for them in a row, they
   go on as many lines under its name as they need, a row of the page each; before, those past its edge were cut off.
   Out of view (the window hidden or minimized, the Relations tab shown), the buttons of a duo with a half in the dock
