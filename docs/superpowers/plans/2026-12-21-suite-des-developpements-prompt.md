@@ -1,24 +1,24 @@
 # Prompt : suite des développements des panneaux (après le 21/12/2026)
 
 Ce fichier est un prompt. Pour reprendre le travail, ouvrir une session Claude Code dans le dépôt et écrire :
-« Lis `docs/superpowers/plans/2026-12-21-suite-des-developpements-prompt.md` et fais le lot N. » Pour le lot 6, qui
-est en cours : « … et reprends le lot 6 » (voir sa section : la PR suivante y est nommée).
+« Lis `docs/superpowers/plans/2026-12-21-suite-des-developpements-prompt.md` et fais le lot N. » Le lot 6 est fait ;
+pour ses suites : « … et reprends les suites du lot 6 » (voir sa section : la suite suivante y est nommée).
 Un lot par session, sauf si Simon demande d'enchaîner (il l'a fait pour les lots 1 et 2) ; le mettre à jour à la
 fin de chaque lot (section « État »).
 
-**Prompt de reprise du lot 6 (au 22/12/2026, après la #147)**, à coller tel quel dans une session neuve :
+**Prompt de reprise des suites du lot 6 (au 23/12/2026, après la #157)**, à coller tel quel dans une session
+neuve :
 
 ```
-Lis docs/superpowers/plans/2026-12-21-suite-des-developpements-prompt.md et reprends le lot 6.
+Lis docs/superpowers/plans/2026-12-21-suite-des-developpements-prompt.md et reprends les suites du lot 6.
 
-Il ne reste que le 6g, Relations palier B, au glisser : un widget glissé d'un panneau à l'autre, et un champ glissé
-vers un panneau. Avant de coder :
-1. Lis le plan du lot 6, docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md, en particulier
-   « Relations : ce qui s'y édite » et les sections « Précisions faites en codant » des Relations A1, A2 et du 6f.
-2. Écris le plan détaillé du 6g dans ce même fichier. Le point dur : aujourd'hui la carte se relit toutes les 1,5 s
-   (POLL_MS) et se reconstruit quand son contenu change. Elle doit passer à une mise à jour sur signal, par
-   différence, qui ne se reconstruit plus pendant un glisser.
-3. Si un choix produit n'est pas tranché par le plan, pose-moi la question avant de coder.
+Le lot 6 est fait (6a à 6g, #117 à #151) et ses premières suites sont fusionnées (#153 à #157). Il reste les
+suites listées à la fin du plan du lot 6, docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md,
+section « Suites du lot 6 », sous « Suites encore à faire ». Une petite PR par suite :
+1. Commence par « après un « + » de Relations, un panneau Lire devient Explorer sans le dire » : l'analyse est
+   dans la suite elle-même. Il faut une chaîne nouvelle, dans les 34 catalogues.
+2. Puis les autres, dans l'ordre de la liste. Si un choix produit n'est pas tranché par le plan, pose-moi la
+   question avant de coder.
 
 Ensuite, applique les règles de travail du prompt :
 - ton propre worktree, depuis private/main, sur le dépôt privé uniquement ;
@@ -29,8 +29,8 @@ Ensuite, applique les règles de travail du prompt :
   banc (ListAgents puis SendMessage) ;
 - archive validée, puis fusion au fur et à mesure sans redemander.
 
-Après le 6g, fais en petites PR les suivis listés dans la section du lot 6. Mets à jour la section « État » du
-prompt et les notes de mémoire, puis rends-moi compte en français, avec les points « À confirmer » à part.
+À la fin, mets à jour la section « État » du prompt, la section des suites du plan du lot 6 et les notes de
+mémoire, puis rends-moi compte en français, avec les points « À confirmer » à part.
 ```
 
 ---
@@ -52,14 +52,14 @@ vérifies dans un vrai QGIS, tu le fusionnes, tu rends compte.
 3. Les notes de mémoire du projet (chargées à chaque session) : audit des panneaux du 21/12, journaux du 21/12,
    banc QGIS de la machine, dépôt privé, fusion au fur et à mesure, validation de l'archive.
 
-## État au 22/12/2026 au soir (`main` du dépôt privé, après la #146)
+## État au 23/12/2026 (`main` du dépôt privé, après la #157)
 
 Fait et fusionné :
 
 - Rapport d'audit (#78) et son lot 1, huit défauts graves (#81, #82, #85, #86).
 - Proposition (#79) et ses décisions (#89). **Ses lots 1, 2, 4 et 3 sont codés (#99 ; #104, #106, #109, #110 ;
-  #115, #116, #118, #120 ; #124), le lot 5 aussi (#132, #133) ; le lot 6 se code dans une autre session (6a #117, 6b
-  #125, 6c #128, 6d #131).**
+  #115, #116, #118, #120 ; #124), le lot 5 aussi (#132, #133), le lot 6 aussi (6a #117 à 6g #151), ses premières
+  suites fusionnées (#153 à #157).**
 - Journaux : `propose_panels` (#80), traces des refus PostgreSQL (#83), couche PostgreSQL mal enregistrée et faux
   « OGR (fallback) » (#91, #92), couleur de sélection (#88), tâche des couches hors du fil principal (#94).
 - Clic sur une barre puis Filtrer sans effet quand deux relations joignent les deux mêmes couches (#95, test de
@@ -81,11 +81,13 @@ Fait et fusionné :
   (#133). Aucune chaîne nouvelle ; ce qui a été choisi, vérifié et laissé est dans la section du lot 5. Suivi : le
   sélecteur « Une · Plusieurs · Expression » d'un panneau entier de nouveau (#142).
 - Lot 6 de la proposition, le tableau de bord en grille : 6a à 6e fusionnés, puis Relations palier A en deux PR
-  (#117, #125, #128, #131, #135, #138, #140, #143), puis le 6f (#146). Le 6g est le suivant : voir la section du
-  lot 6.
+  (#117, #125, #128, #131, #135, #138, #140, #143), puis le 6f (#146), puis le 6g, Relations palier B, au glisser,
+  en deux PR : la carte mise à jour sur signal, par différence (#150), puis le glisser lui-même (#151). Suites en
+  petites PR : #153 à #157 (voir la section du lot 6) ; les suivantes sont listées dans le plan du lot 6.
 - Lot 4 du rapport (création simplifiée), mené dans une autre session : conception (#136, #137), PR 0, la recherche
   dans une couche trop grosse pour être lue (#139), PR 1, le « + » qui ouvre un menu de ce qu'on peut faire de la
-  couche active (#141), PR 2 (#144). La suite est dans `docs/superpowers/specs/2026-12-22-creation-simplifiee-panneaux-design.md`
+  couche active (#141), PR 2 (#144), PR 3, la page des duos « Add panels » (#149), PR 4, « Autour » (#152). La
+  suite est dans `docs/superpowers/specs/2026-12-22-creation-simplifiee-panneaux-design.md`
   et `docs/superpowers/plans/2026-12-22-choisir-grosse-couche.md`.
 
 Le 21/12 au soir, Simon a demandé de reprendre le développement, puis d'enchaîner sur le lot 2 dans la même
@@ -93,7 +95,9 @@ session ; le lot 4 a suivi dans la nuit, puis le lot 3 le 22/12, en autonomie ; 
 approuvée par Simon (option « `mode` + `several` ») et widget refait sur sa capture de la carte d'EXPLORING : les
 lots 1, 2, 4, 3 et 5 sont faits. Le lot 6 a avancé le 22/12 de 6d à Relations A2, Simon demandant de fusionner au fur
 et à mesure ; le lot 4 du rapport avance dans une autre session, sa suite dans
-`2026-12-22-creation-simplifiee-reprise-prompt.md`. Ensuite : la fin du lot 6 (6f, 6g), puis les restes ci-dessous.
+`2026-12-22-creation-simplifiee-reprise-prompt.md`. Le 22/12 au soir et dans la nuit, en autonomie : le 6g (#150,
+#151), après trois réponses de Simon (champs « autres » en repli, un lâcher dans le vide fait un panneau, réordonner
+dans son panneau), puis les suites #153 à #157. Ensuite : les suites restantes du lot 6, puis les restes ci-dessous.
 Des choix des lots 2, 4, 3, 5 et 6 attendent la confirmation de Simon : ils sont listés dans leurs sections
 (« À confirmer »).
 
@@ -257,7 +261,7 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
   l'ancien « Déplacer » de la puce. Sous QGIS 4.4, `check_panel_workflow` échoue à « the bar holds its buttons in
   its width » sur `main` d'avant le lot comme après.
 
-### Lot 6 — Tableau de bord en grille, mode « Modifier », tiroir — en cours (reste le 6g)
+### Lot 6 — Tableau de bord en grille, mode « Modifier », tiroir — fait (6a à 6g) ; suites en cours
 
 - **Le plan fait foi** : `docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md`, validé par Simon le
   21/12. Chaque PR y a sa section « Précisions faites en codant … » : ce qui a été choisi, corrigé après revue, laissé
@@ -283,27 +287,20 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     en rangée d'icônes de 22 px à droite du nom (sous lui quand le nom garderait moins de 120 px), selon la règle de
     la marge du dock (`PanelActions.holder`) ; rendue au dock en colonnes, hors de la fenêtre et au déchargement ;
     grisée pendant l'édition de la page (#146).
-- **À faire : 6g, Relations palier B, au glisser** (la dernière PR du lot ; écrire d'abord son plan détaillé) : un widget d'un panneau à l'autre, un champ vers un panneau. Il
-  demande une carte mise à jour sur signal, par différence, qui ne se reconstruit plus sous un glisser (aujourd'hui
-  elle se relit toutes les 1,5 s, `POLL_MS`, et se redessine quand son contenu change). Le palier C (fils cliquables,
-  recâblage, clés des liens) est hors lot.
-- **Suivis notés dans le plan, non faits** (à prendre avec le 6g ou en petites PR) :
-  - un widget d'un panneau du dock en duo avec un panneau de la fenêtre, modifié depuis Relations, ouvre la session du
-    duo, qui ramène au tableau de bord ; même chose pour Scinder un panneau de la fenêtre ;
-  - les menus de la carte ne vérifient pas l'ère du projet (un menu resté ouvert pendant un changement de projet agit
-    sur le panneau de même identifiant du nouveau projet) ;
-  - un type caché ouvre la session de la page sans rien dans le tiroir ; après un déplacement depuis Relations le
-    widget n'est plus mis en valeur ; sous Relations, la page cachée reçoit ses poignées ;
-  - le refus d'un renommage ou d'un duo se dit dans le panneau, pas sous la carte ; après un « + », un panneau READ
-    passe EXPLORE sans le dire ; le total d'une table PostgreSQL non filtrée en estimatedmetadata vient de
-    `reltuples` ;
-  - tiroir : les formulaires spatial et summary sont plus larges que lui (environ 450 px) ; changer de tuile perd une
-    saisie incomplète ; le « + » d'un en-tête se montre sur un panneau plein ;
-  - l'outil `set_widget` de l'agent, qui retire puis recrée aujourd'hui (`core/agent/tool_catalog.py`) ;
-  - 6f : le gel de la session ne suit pas un `set_busy` arrivé pendant elle ; rien n'appelle `PanelActions.place`
-    quand la page sort de la vue (la marge ne revient au dock qu'au `place()` suivant) ; un en-tête plus étroit que
-    la rangée la coupe à droite (un nuage de points et ses dix boutons) ; dans le banc, la page relue des contrôles
-    d'édition n'a aucun panneau du haut, le gel de la marge n'y est donc éprouvé que par les tests unitaires.
+  - 6g, Relations palier B, au glisser. D'abord la carte mise à jour sur signal, par différence, qui ne se
+    reconstruit plus sous un glisser (#150). Puis le glisser (#151) : un widget glissé vers un autre panneau va
+    après ses widgets ; dans son panneau, il prend la place que montre la ligne ; un widget du dock lâché dans le
+    vide fait son panneau ; un champ glissé sur un panneau y fait le widget de son « + », lâché dans le vide un
+    panneau ; les champs que nul widget ne lit sont sous un repli « 12 other fields » ; la carte défile près de ses
+    bords. Le palier C (fils cliquables, recâblage, clés des liens) est hors lot.
+  - Suites, une petite PR chacune : menus de la carte et ère du projet, refus dits sous la carte, « + » d'un en-tête
+    plein (#153) ; une saisie incomplète gardée dans le tiroir (#154) ; relecture de la #153 (#155) ; le tiroir aussi
+    large que ses réglages, jusqu'à 520 px (#156) ; plus de poignées sur la page cachée sous Relations (#157).
+- **Suites encore à faire** : la liste, avec l'analyse de la première, est à la fin du plan du lot 6 (section
+  « Suites du lot 6 », sous « Suites encore à faire ») : un panneau « Lire » devenu « Explorer » après un « + »
+  sans le dire (la suivante) ; la session d'un duo dock / fenêtre qui ramène au tableau de bord ; un déplacement
+  hors session qui ne relance pas de passe ; `reltuples` ; `set_widget` de l'agent ; quatre points du 6f ; le
+  contrôle rouge de `check_panels_window` (rouge sur `main` d'avant le 6g aussi).
 - **À confirmer par Simon** (le détail et le pourquoi sont dans le plan) :
   - « Modifier » est dans le ⋯ de la fenêtre et non un bouton ; la première modification fige toute la page ; la carte
     cachée revient en haut à droite ; les changements de la page ne marquent pas le projet modifié ;
@@ -318,9 +315,17 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     au-dessous de 120 px ; grisée pendant l'édition de la page ; un outil tenu au début de l'édition est rangé et
     « Terminé » ne le rend pas ;
   - Relations A2 : le ⋯ d'un panneau toujours visible (celui d'un widget au survol) ; « S'ouvre avec » plutôt que
-    « Duo avec » ; le « + » toujours visible, qui crée le widget sans ouvrir son formulaire ; le compte gardé 30 s.
+    « Duo avec » ; le « + » toujours visible, qui crée le widget sans ouvrir son formulaire ; le compte gardé 30 s ;
+  - 6g : un widget du dock lâché dans le vide crée son panneau hors session (pas d'Annuler) ; un champ lâché dans le
+    vide fait un panneau en haut sans partenaire FILTERING ; l'info-bulle d'un widget de la fenêtre parle encore du
+    lâcher dans le vide, qu'elle refuse ; l'écart entre deux panneaux empilés ne fait pas de panneau ; le glisser
+    refuse tout pendant un filtre, « Déplacer vers ▸ » restant actif ; les champs calculés restent dans le repli ; la
+    clé n'est écartée des « autres champs » que si c'est un nombre ;
+  - suites : le tiroir reste sur une saisie incomplète (#154) ; un widget déplacé ne reste en vue que s'il l'était
+    (#155) ; le tiroir s'élargit plutôt que les formulaires changent (#156).
 - **Vérifier un changement du lot 6.**
-  - Banc : `check_panels_window.py` sous QGIS LTR, environ 12 minutes, 314 contrôles après la #146 ; seul sur la machine (sous la charge d'autres tests, il dépasse son délai de 12
+  - Banc : `check_panels_window.py` sous QGIS LTR, environ 12 minutes, 316 contrôles après la #151 (un rouge, déjà
+    rouge avant le 6g) ; `check_relations_guess.py` pour Relations (40 contrôles après la #151) ; seul sur la machine (sous la charge d'autres tests, il dépasse son délai de 12
     minutes) (commande dans le
     skill `qgis-headless-bench`). Sous `qgis/qgis:4.4.0-trixie`, ajouter `-e QTWEBENGINE_DISABLE_SANDBOX=1 -e
     QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox` (sinon QGIS quitte sans écrire `checks.log`) ; ce banc y finit en

@@ -607,6 +607,50 @@ plus).
   refuse tout pendant un filtre, alors que « Déplacer vers ▸ » du menu reste actif ; les champs calculés (expressions)
   restent dans le repli.
 
+## Suites du lot 6, faites les 22 et 23/12/2026
+
+Une petite PR par suite, chacune avec l'ensemble large sous PyQt5 et PyQt6 (seuls les quatre échecs connus) et
+l'archive validée, fusionnées au fur et à mesure.
+
+- **#153** : un menu de la carte resté ouvert pendant qu'un autre projet est lu ne fait rien (`_in_era`, sur toutes
+  les entrées des menus d'un widget, d'un panneau et d'un champ) ; le refus de Renommer, Scinder ou « S'ouvre avec ▸ »
+  est dit sous la carte (`_answered`) ; le widget déplacé reste en vue ; le « + » d'un en-tête ne se montre plus sur
+  un panneau plein.
+- **#154** : changer de tuile avec une saisie incomplète dans le tiroir ne la perd plus. Le tiroir reste dessus, la
+  tuile demandée attend, et un avertissement dit de compléter ou de fermer le tiroir (une chaîne nouvelle, dans les
+  34 catalogues). **À confirmer par Simon** : garder le tiroir plutôt que perdre la saisie (fermer le tiroir reste
+  le moyen de l'abandonner).
+- **#155** (relecture Opus de la #153, quatre défauts prouvés par sonde) : un refus de « S'ouvre avec ▸ » dit une
+  deuxième fois est redit sous la carte (`ModuleTab.errors_said`) ; un nom refusé puis accepté n'en laisse plus le
+  refus dans le panneau ; « S'ouvre avec ▸ » d'un menu d'un autre projet ne fait rien (`_ask_mate` et son époque) ;
+  un refus de dernier moment de « Déplacer vers ▸ » est dit sous la carte ; `_say("", texte)` garde le texte.
+  **À confirmer par Simon** : le widget déplacé ne reste en vue que s'il l'était ; la carte entière, ou un autre
+  widget en vue, reste comme elle était. Laissé : l'état du panneau est relevé à la construction du menu (une erreur
+  sans rapport, apparue menu ouvert, serait dite sous la carte) ; rien ne refuse deux panneaux du même nom.
+- **#156** : le tiroir prend la largeur de ses réglages, de 360 à 520 px (`Drawer.fit`, `DRAWER_MAX_WIDTH`) ; ceux
+  d'un summary (465 px) et d'un filtre spatial (450 px) étaient coupés. La page garde ses colonnes. **À confirmer par
+  Simon** : élargir le tiroir plutôt que changer les formulaires (une colonne de statistiques, des cases repliées).
+- **#157** : sous Relations, la page cachée ne reçoit plus de poignées.
+- **Non reproduit** : « un type caché ouvre la session de la page sans rien dans le tiroir ». Les types cachés ne
+  sont pas dessinés sur la carte (`relations_map`, ligne 111) ; peut-être un type montré seulement au tableau de bord.
+
+Suites encore à faire :
+
+- après un « + » de Relations, un panneau « Lire » devient « Explorer » sans le dire. Analyse : `add_on_field`
+  (`ui/layout/relations_view.py`) appelle `controller.save_widget` ; le rôle vient de `roles.role(module)`
+  (`core/modules/roles.py`). Comparer le rôle avant et après, et le dire sous la carte (une chaîne nouvelle, dans les
+  34 catalogues ; `role_menu` a déjà « Read: one of its widgets chooses features » et les noms des rôles) ;
+- un widget d'un panneau du dock en duo avec un panneau de la fenêtre, modifié depuis Relations, ouvre la session du
+  duo, qui ramène au tableau de bord ; de même Scinder un panneau de la fenêtre ;
+- déplacer hors session depuis un panneau qui s'applique seul ne relance pas de passe ;
+- le total d'une table PostgreSQL non filtrée en estimatedmetadata vient de `reltuples` ;
+- l'outil `set_widget` de l'agent retire puis recrée (`core/agent/tool_catalog.py`) ;
+- 6f : le gel de la session ne suit pas un `set_busy` arrivé pendant elle ; rien n'appelle `PanelActions.place`
+  quand la page sort de la vue ; un en-tête plus étroit que la rangée la coupe à droite ; la page du banc n'a aucun
+  panneau du haut ;
+- le banc `check_panels_window` échoue à un contrôle sur 316 (« edited, the buttons of any margin in the heads
+  greyed… (4, []) ») sur `main` d'avant le 6g aussi (2b9864987) : à regarder.
+
 ## Hors de ce lot
 
 - Le palier C de Relations ; la modification des relations du projet.
