@@ -52,6 +52,22 @@ def _edits_widget(editor):
     return editor.objectName() == "dialog_module_widget_editor"
 
 
+def _queue(queue, names, value):
+    """``names`` in ``queue`` (an ordered dict of passes), each with ``value(name)``, the first one before the others:
+    it keeps its place when it waits already, and one of the others goes to the end only when it waits before it.
+
+    The panel a widget left, or that lost one, takes it back before the one it went to writes it: put at the end each
+    time, the panel left by a move and then losing another widget in the same session passed after the one it went to,
+    which then lost the widget given (third review of the follow-ups of #162)."""
+    first = names[0]
+    queue[first] = value(first)
+    for name in names[1:]:
+        given = value(name)  # from what it holds before it moves
+        if name not in queue or list(queue).index(name) < list(queue).index(first):
+            queue.pop(name, None)
+        queue[name] = given
+
+
 class ModulesController(QObject):
     def __init__(self, dock, driver):
         super().__init__(dock)
@@ -84,6 +100,9 @@ class ModulesController(QObject):
         # The passes a split, a merge or a move asked in an editing session, by panel: the panels one of which must
         # still be there for it to be asked (those the split made; the panel itself)
         self._deferred = {}
+        # panel id -> [(the panel as it was, its entry)] of those deleted in a session of every panel while their pass
+        # waited there: its Undo gives one back with its pass; another panel given its id takes none (``_found_again``)
+        self._gone = {}
         # The panels whose pass a move or a split asked out of a session (``ask_moved``): a session opened before it
         # starts makes it wait for its end, where the pass of a choice is dropped (``_auto_apply``)
         self._owed = set()
@@ -618,12 +637,21 @@ class ModulesController(QObject):
         (``_auto_apply``). A split taken back (Undo, Discard) asks nothing: its panels are gone; nor a panel that holds
         what it applied again (a move or a merge taken back).
         """
-        if self._closed or self._loading or not self._deferred:
+        if self._closed or self._loading:
+            return
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        session = editor is not None and editor.editing
+        if not session:
+            self._gone.clear()  # no Undo gives back a panel deleted in a session over
+        if not self._deferred:
             return
         present = {module["id"]: module for module in self.modules()}
         released, behind = [], False
         for module_id, made in list(self._deferred.items()):
             module = present.get(module_id)
+            if module is None and module_id in self._gone and session:
+                behind = True
+                continue  # deleted in the session, which its Undo may give back: those after it wait for its end
             if module is not None and (behind or any(self._panel_editing(host) for host in {
                     model.section_key(module_id)} | {self._widget_host(module_id, row["id"]) for row in module["rows"]})):
                 behind = True
@@ -669,10 +697,19 @@ class ModulesController(QObject):
             self._needs_select = True
             if not self._loading:
                 self._action_timer.start()
+        if module_id in self._deferred:
+            editor = getattr(self._dock, "_fm_layout_editor", None)
+            if editor is not None and editor.editing and editor.editing_host is None:
+                # Deleted in a session of every panel while its pass waits there (its own session would have ended
+                # first): the Undo of the session may give it back, its pass with it; meanwhile its entry keeps its
+                # place, and one still gone at its end asks nothing (``_resume_auto``)
+                self._gone.setdefault(module_id, []).append((self._rendered.get(module_id), self._deferred[module_id]))
+            else:
+                del self._deferred[module_id]  # the Undo of a session of some panels gives back none deleted
         self._rendered.pop(module_id, None)
         self._stages.pop(module_id, None)
         self._auto.pop(module_id, None)
-        self._deferred.pop(module_id, None)
+        self._following.discard(module_id)
         self._owed.discard(module_id)
         self._held.pop(module_id, None)
         self._held_picks.pop(module_id, None)
@@ -697,6 +734,7 @@ class ModulesController(QObject):
         self._auto.clear()
         self._following.clear()
         self._deferred.clear()
+        self._gone.clear()
         self._owed.clear()
         self._owed_run = None
         self._held.clear()
@@ -810,6 +848,8 @@ class ModulesController(QObject):
             module_id, key = module["id"], model.section_key(module["id"])
             tab = self._tabs.get(module_id)
             if tab is None:
+                if module_id in self._gone:
+                    self._found_again(module_id, module)
                 tab = ModuleTab(module, self._dock._icon_manager, self._dock)
                 tab.bind_actions({key: getattr(self._dock, name) for key, name in MODULE_ACTIONS.items()
                                   if getattr(self._dock, name, None) is not None})
@@ -1326,6 +1366,7 @@ class ModulesController(QObject):
             if command == "remove":
                 gone = model.find_row(modules, row_id)[1]
                 self.save(model.without_row(modules, row_id))
+                self.ask_moved(modules, tab.module_id())  # a panel that applies by itself takes its condition back
                 if gone.get("kind") == SIMILAR_OBJECTS and gone.get("near"):
                     self._margin.near_soon(tab.module_id(), cleared=True)  # what « Keep nearby » chose goes with it
             elif command in ("up", "down"):
@@ -1617,9 +1658,12 @@ class ModulesController(QObject):
         """A widget given from the panel ``names[0]`` to ``names[1]`` (« Move to ▸ », a drop on the map of the
         relations, the other half of a duo); ``before``: the panels just before the move. Those of them that apply by
         themselves and whose conditions the move changed take back what went away, then write it again where it went,
-        the one it left first, in one step of Undo, as after a split (``split``). Asked nothing, the condition of the
-        widget stayed on the layers of the panel it left, and no choice there took it back (follow-up of lot 6,
-        23/12/2026).
+        the one it left first, in one step of Undo, as after a split (``split``): the other one would start from the
+        condition it still holds there, the same text, which its pass then took off (two reviews of #162, by passes;
+        not the order of Filter of the bar, ``apply_plan.pass_order``). Asked nothing, the condition of the widget
+        stayed on the layers of the panel it left, and no choice there took it back (follow-up of lot 6, 23/12/2026).
+        Asked too for a widget removed (``names``: its panel alone) and for a split made by the agent (the panel split,
+        then those it made): their condition stayed on the layers as well.
 
         In a layout session that edits either of them no pass starts (``_auto_apply``): both wait for its end, in this
         order (``_resume_auto``); one taken back by Undo or Discard asks nothing. Only what the move changed asks: a
@@ -1643,18 +1687,30 @@ class ModulesController(QObject):
         hosts = {model.section_key(name) for name in asked} | {
             self._widget_host(name, row["id"]) for name in asked for row in present[name]["rows"]}
         if any(self._panel_editing(host) for host in hosts):
-            for name in asked:  # with what a split or a merge of the session asked first, at the end, in this order
-                self._deferred[name] = (*self._deferred.pop(name, ()), name)
+            # With what a split, a merge or a move of the session asked first, at its end, in this order
+            _queue(self._deferred, asked, lambda name: (*self._deferred.get(name, ()), name))
             return
         # With the steps of a gesture still waiting, when there is one, as a choice that asks several passes
         lot = next((self._auto[name] for name in asked if self._auto.get(name) is not None),
                    {} if len(asked) > 1 else None)
         for name in asked:
             self._tries.pop(name, None)
-            self._auto.pop(name, None)  # asked again, in this order: a pass waiting for the other one goes after it
-            self._auto[name] = lot
             self._owed.add(name)
+        _queue(self._auto, asked, lambda _name: lot)
         self._auto_timer.start(APPLY_DELAY_MS)
+
+    def _found_again(self, module_id, module):
+        """A panel with the id of one deleted in the session of every panel while its pass waited there (``_remove``):
+        the same one given back by Undo finds its pass again, in its place while it is still there; another one made
+        with that id (ids are used again) takes none, which stays aside for the one deleted."""
+        kept = self._gone[module_id]
+        index = next((index for index, (was, _made) in enumerate(kept) if was == module), None)
+        if index is None:
+            self._deferred.pop(module_id, None)
+            return
+        self._deferred[module_id] = kept.pop(index)[1]
+        if not kept:
+            del self._gone[module_id]
 
     def split_proposal(self, module_id, modules=None):
         """The split proposed for a panel of many widgets (``core/modules/split.py``), in the order it shows them;

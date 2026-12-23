@@ -282,6 +282,14 @@ class ModuleTools:
         except model.ModuleError as exc:
             raise ToolFailure(str(exc)) from None
 
+    def _ask_passes(self, before, *names):
+        """The panels ``names`` that apply by themselves take back what the call took away from them, then write it
+        where it went (a split: the panel split first), as after the same change in the dock
+        (ModulesController.ask_moved). Asked nothing, the condition of a widget removed stayed on the layers."""
+        ask = getattr(getattr(self.dock, "_fm_modules", None), "ask_moved", None)
+        if callable(ask):
+            ask(before, *names)
+
     def _set_direct(self, on):
         """« Filter directly » of the dock, asked as ``auto`` of a panel: one option for every panel and EXPLORING."""
         controller = getattr(self.dock, "_fm_modules", None)
@@ -564,7 +572,7 @@ class ModuleTools:
             arguments = dict(arguments, icon=icons.file_name(arguments["icon"]))
         elif picked:
             arguments = dict(arguments, icon=icon_choice.title_icon(arguments.get("title"), model.DEFAULT_ICON))
-        modules = self._modules()
+        modules = before = self._modules()
         module_id = arguments.get("module_id", arguments.get("module", ""))
         new_panel, place = False, ""
         if name == "create_widget" and not module_id:
@@ -691,6 +699,8 @@ class ModuleTools:
                 saved, modules = saved and picked == modules, picked
             if not saved:
                 self._save(modules)
+            if name in ("remove_widget", "split_module"):
+                self._ask_passes(before, module_id, *(created or ()))
         except (WidgetError, model.ModuleError, ValueError) as exc:
             raise ToolFailure(str(exc)) from None
         descriptions = summary(modules, share_values, self._direct())

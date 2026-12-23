@@ -721,6 +721,24 @@ l'archive validée, fusionnées au fur et à mesure.
   les règles de la grille ; la marge qui passe au dock quand la moitié du haut est cachée par la fenêtre, comme celle
   du bas le faisait déjà ; la session de la page éprouvée sur la page des duos plutôt qu'un panneau du haut ajouté à
   la page de la grille du banc (il en aurait changé la plupart des contrôles).
+- **#176** (ce que les relectures de la #162 avaient laissé) : avec « Filtrer directement », un widget qui choisit
+  retiré de son panneau (au dock, ou par l'outil `remove_widget` de l'agent) et une scission faite par l'agent
+  (`split_module`) passent par `ask_moved`, comme un déplacement : le panneau qui perd le widget reprend sa condition
+  aux couches, ceux qui le reçoivent l'écrivent, en un pas d'Annuler ; avant, elle restait sur les couches. L'ordre
+  reste « le panneau quitté d'abord », prouvé par des passes réelles (`test_panel_pass.py`, dans les deux ordres, et
+  à côté d'un « — » spatial) : l'ordre du Filtrer de la barre (`apply_plan.pass_order`, celui d'arrivée d'abord)
+  perdait la condition déplacée, car il écrit le texte que le panneau quitté tient encore, et la reprise de celui-ci
+  l'enlève ; une seconde passe (quitté, arrivée, quitté) a été essayée puis retirée après la deuxième relecture
+  (quatorze constats : seconde passe perdue au nouvel essai, deux pas d'Annuler, gestes croisés ou empilés). Un
+  panneau qui attend déjà garde sa place dans la file (`_queue`) : le panneau quitté ne repasse plus en fin. Deux
+  déplacements croisés dans une même session finissent avec chaque condition sur son panneau (prouvé, sans code). Un
+  panneau supprimé dans une session de tous les panneaux puis rendu par son Annuler garde la passe qu'il attendait
+  (`_gone`, une pile par id, reconnue au panneau tel qu'il était) ; dans la session d'un seul panneau, ou la session
+  finie, l'entrée est jetée. `_remove` oublie aussi le panneau dans `_following`. Aucune chaîne nouvelle, aucune
+  description d'outil changée. Trois relectures Opus ; une validation de l'archive (E501, et un F401 de la #174
+  retiré ici). **À confirmer par Simon** (pris par défaut en autopilot) : l'agent passe par `ask_moved`, ses passes
+  partent donc pendant son tour ; le panneau quitté d'abord plutôt que l'ordre du Filtrer de la barre ; la passe d'un
+  panneau supprimé puis rendu n'est gardée que dans une session de tous les panneaux.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -731,12 +749,16 @@ l'archive validée, fusionnées au fur et à mesure.
 
 Suites encore à faire :
 
-- relevés par les relectures de la #162, laissés : l'outil `split_module` de l'agent
-  (`adapters/agent/modules_tools.py`) ne demande aucune passe, ni le retrait d'un widget qui choisit
-  (`widget_command("remove")`, l'outil `remove_widget`) : leur condition reste sur les couches ; l'ordre des deux
-  passes d'un déplacement ignore `apply_plan.pass_order` (un filtre spatial qui reprend ses cibles) ; deux
-  déplacements croisés dans une même session ; un panneau supprimé en session puis rendu par Annuler perd sa passe
-  due (vrai aussi pour une scission).
+- relevés par les relectures de la #176, laissés : une condition que le panneau quitté garde sur une couche que le
+  « — » de celui d'arrivée remplace est perdue jusqu'à sa prochaine passe (de même pour des gestes croisés avec un
+  « — ») ; un geste annulé en session puis une valeur changée relâche la passe (sonde A1 du lot 6) ; une scission en
+  session dont un panneau créé est supprimé et reste absent ne demande pas la passe du panneau scindé ;
+  `_found_again` compare au panneau tel qu'il était rendu à la suppression (modifié, supprimé puis Abandonner : passe
+  perdue ; un id repris remet l'entrée en fin de file) ; les passes de l'agent partent pendant son tour (l'outil
+  suivant est refusé « Wait for the filtering operation… », l'Annuler du tour voit « changé depuis ») ; `set_widget`
+  et le formulaire ne demandent pas de passe ; le garde `"applied_settings" not in module` d'`ask_moved` ne sert
+  plus ; `remove_widget` tire le panneau du préfixe de l'id ; faux négatifs de `follows` / `_filtered` sur les couches
+  liées.
 - relevés par les relectures de la #163, laissés : d'autres affichages montrent encore une estimation sans « ≈ » (les
   cibles de FILTERING, `TargetCounts` ; l'agent et l'API publique ; Oracle et MSSQL en métadonnées estimées ; un
   GeoPackage de plus de 100 000 lignes sans `gpkg_ogr_contents`) ; une couche de requête filtrée lue trop tard ne

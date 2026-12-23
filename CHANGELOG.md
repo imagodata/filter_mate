@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- With « Filter directly », a widget that chooses removed from its panel (in the dock or by the agent) and a split
+  made by the agent take their conditions back from the layers, then write them where they went, as a move or a split
+  in the dock: they stayed on the layers before. A panel deleted in a layout session of every panel and given back by
+  its Undo keeps the pass a move or a split asked of it for the end of the session.
 - Build: `scripts/prepare_plugin_zip.sh --cloud` makes the zip of FilterMate Cloud, whose agent holds references in
   place of its instructions, the descriptions of its tools and its skills (`scripts/served_stubs.py`); the build stops
   if a request would differ from the one of the repository or if a text is left in words. The REST API, the MCP server
