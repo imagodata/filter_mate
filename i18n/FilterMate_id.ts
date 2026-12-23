@@ -22859,6 +22859,11 @@ Model berasal dari {1}, diperiksa dengan SHA-256, dan disimpan di profil QGIS An
         <translation>Seret ke panel lain, atau ke tempat kosong di peta untuk membuat panelnya sendiri.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>Seret ke panel lain.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>1 bidang lain</translation>

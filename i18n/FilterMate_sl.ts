@@ -22859,6 +22859,11 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
         <translation>Povlecite ga na drugo ploščo ali na prosto mesto zemljevida, da dobi svojo ploščo.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>Povlecite ga na drugo ploščo.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>1 drugo polje</translation>

@@ -22859,6 +22859,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>別のパネルへドラッグするか、地図の空いている場所へドラッグして専用のパネルにします。</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>別のパネルへドラッグします。</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>ほか 1 個のフィールド</translation>

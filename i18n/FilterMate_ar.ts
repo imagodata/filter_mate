@@ -22859,6 +22859,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>اسحبه إلى لوحة أخرى، أو إلى مكان فارغ في الخريطة لإنشاء لوحة خاصة به.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>اسحبه إلى لوحة أخرى.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>حقل آخر واحد</translation>

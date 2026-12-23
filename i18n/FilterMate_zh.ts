@@ -22859,6 +22859,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>将其拖到另一个面板，或拖到地图的空白处，为它单独建立一个面板。</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>将其拖到另一个面板。</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>另有 1 个字段</translation>

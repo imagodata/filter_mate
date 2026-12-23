@@ -22859,6 +22859,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>इसे किसी दूसरे पैनल पर खींचें, या इसका अपना पैनल बनाने के लिए नक्शे की किसी खाली जगह पर।</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>इसे किसी दूसरे पैनल पर खींचें।</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>1 अन्य फ़ील्ड</translation>

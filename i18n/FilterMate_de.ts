@@ -22859,6 +22859,11 @@ Es stammt von {1}, wird anhand seiner SHA-256-Prüfsumme geprüft und kommt in I
         <translation>Ziehen Sie es in ein anderes Panel oder auf eine freie Stelle der Karte, um ihm ein eigenes Panel zu geben.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>Ziehen Sie es in ein anderes Panel.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>1 weiteres Feld</translation>

@@ -22859,6 +22859,11 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
         <translation>Uni boshqa panelga yoki o‘z paneli bo‘lishi uchun xaritaning bo‘sh joyiga torting.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>Uni boshqa panelga torting.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>Yana 1 maydon</translation>

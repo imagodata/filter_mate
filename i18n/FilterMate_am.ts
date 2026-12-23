@@ -22859,6 +22859,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>ወደ ሌላ ፓነል ይጎትቱት፣ ወይም የራሱ ፓነል ለማድረግ ወደ ካርታው ባዶ ቦታ።</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>ወደ ሌላ ፓነል ይጎትቱት።</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>1 ሌላ መስክ</translation>
