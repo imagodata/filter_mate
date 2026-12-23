@@ -5110,6 +5110,11 @@ Attivare il server MCP?</translation>
         <translation>Chiedi all'agente…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>Collegati a FilterMate Cloud per iniziare</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>Descrivi cosa pianificare…</translation>
@@ -11734,6 +11739,11 @@ Attivare il server MCP?</translation>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>L'estensione {0} è disattivata perché manca {1}: {2}, poi riavviate QGIS.</translation>
     </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>Disattivata: manca {0}</translation>
+    </message>
 </context>
 <context>
     <name>FavoritesController</name>
@@ -14376,6 +14386,11 @@ Eliminare comunque?</translation>
         <location filename="../ui/managers/configuration_manager.py" line="870"/>
         <source>Type to find a layer</source>
         <translation>Digita per trovare un layer</translation>
+    </message>
+    <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>Aggiungi un layer al progetto per iniziare</translation>
     </message>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>

@@ -5110,6 +5110,11 @@ MCP サーバーをオンにしますか?</translation>
         <translation>エージェントに質問…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>開始するには FilterMate Cloud に接続してください</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>計画する内容を入力…</translation>
@@ -11734,6 +11739,11 @@ MCP サーバーをオンにしますか?</translation>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>{1} がないため拡張機能 {0} はオフです: {2}。その後 QGIS を再起動してください。</translation>
     </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>オフ: {0} がありません</translation>
+    </message>
 </context>
 <context>
     <name>FavoritesController</name>
@@ -14376,6 +14386,11 @@ Drop anyway?</source>
         <location filename="../ui/managers/configuration_manager.py" line="870"/>
         <source>Type to find a layer</source>
         <translation>入力してレイヤーを検索</translation>
+    </message>
+    <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>開始するにはプロジェクトにレイヤーを追加してください</translation>
     </message>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>

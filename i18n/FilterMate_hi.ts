@@ -5110,6 +5110,11 @@ MCP सर्वर चालू करें?</translation>
         <translation>एजेंट से पूछें…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>शुरू करने के लिए FilterMate Cloud से जुड़ें</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>बताएँ कि क्या योजना बनानी है…</translation>
@@ -11734,6 +11739,11 @@ MCP सर्वर चालू करें?</translation>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>{0} एक्सटेंशन बंद है क्योंकि {1} उपलब्ध नहीं है: {2}, फिर QGIS पुनः आरंभ करें।</translation>
     </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>बंद: {0} उपलब्ध नहीं है</translation>
+    </message>
 </context>
 <context>
     <name>FavoritesController</name>
@@ -14376,6 +14386,11 @@ Drop anyway?</source>
         <location filename="../ui/managers/configuration_manager.py" line="870"/>
         <source>Type to find a layer</source>
         <translation>परत खोजने के लिए टाइप करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>शुरू करने के लिए प्रोजेक्ट में एक परत जोड़ें</translation>
     </message>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>

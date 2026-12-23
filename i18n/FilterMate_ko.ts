@@ -5110,6 +5110,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>에이전트에게 물어보세요…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>시작하려면 FilterMate Cloud에 연결하세요</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>계획할 내용을 설명하세요…</translation>
@@ -11734,6 +11739,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>{1}이(가) 없어 {0} 확장 기능이 꺼져 있습니다: {2} 후 QGIS를 다시 시작하십시오.</translation>
     </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>꺼짐: {0}이(가) 없습니다</translation>
+    </message>
 </context>
 <context>
     <name>FavoritesController</name>
@@ -14376,6 +14386,11 @@ Drop anyway?</source>
         <location filename="../ui/managers/configuration_manager.py" line="870"/>
         <source>Type to find a layer</source>
         <translation>레이어를 찾으려면 입력</translation>
+    </message>
+    <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>시작하려면 프로젝트에 레이어를 추가하세요</translation>
     </message>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>
