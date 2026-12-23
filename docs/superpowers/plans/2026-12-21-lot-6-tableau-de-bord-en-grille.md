@@ -277,7 +277,7 @@ branches se croisent : fusionner `private/main` avant chaque PR.
 - **Où.** `ui/controllers/module_editors.py`, `ui/widgets/module_tab.py`, `ui/controllers/layout_editor.py`,
   `core/modules/panels_window.py` (`use_zones` ne dépend plus de la session), `ui/layout/relations_view.py`,
   `ui/layout/panels_page.py`. Après la fusion du lot 4 (`ui/dialogs/module_editor.py`).
-- **Suivi.** Un outil `set_widget` pour l'agent, qui retire puis recrée aujourd'hui (`core/agent/tool_catalog.py`).
+- **Suivi.** Un outil `set_widget` pour l'agent, qui retirait puis recréait : fait (#171, voir « Suites du lot 6 »).
 
 **Précisions faites en codant le 6e-1** (décision de Simon le 22/12 : « Une session »).
 
@@ -676,6 +676,27 @@ l'archive validée, fusionnées au fur et à mesure.
   Banc `check_pg_estimated_count` sur PostGIS : 9/9 sous QGIS LTR et 3.22 (`reltuples` 195 pour 200 lignes, une
   requête comptée 200 sans « ≈ » ; 3.22 donne déjà la supposition du planificateur pour une table filtrée). Deux
   relectures Opus (onze constats, puis trois sur les corrections), corrigés ou laissés ci-dessous.
+- **#171** (l'outil `set_widget` de l'agent, la suite du 6e) : l'agent change un widget d'un panneau à sa place,
+  comme son formulaire, au lieu de le retirer puis de le refaire en bas de son panneau, sans rien de choisi. Un
+  `title` seul le renomme (rien n'est relu ni redit) ; le reste le refait depuis tout ce que prend `create_widget`
+  (`kind` et `layer` requis, un refus dit ce qui manque), par l'enregistrement du formulaire
+  (`ModulesController.save_widget(..., worth, said)`) : l'id, la place, la taille, le pli, l'icône, la carte (sauf
+  `options.card`), le titre affiché ou non et, sur le même champ, ce qu'il a choisi restent ; ce que l'agent donne
+  gagne sur ce que le widget gardait (`said` : le mode et l'expression d'une liste ensemble, une ressemblance, la
+  place d'une coupe) ; le titre reste tant que le widget montre la même chose (le champ tel que la couche l'écrit, le
+  type, l'agrégat, les expressions) ; un champ déjà lu n'est pas redemandé (`worth`), un autre, ou un widget sans
+  champ, est refusé comme par `create_widget`. Le choix dessiné sur la carte n'est pas un widget à changer ; un dock
+  qui n'enregistrerait pas fait échouer l'appel. Câblé comme les autres outils des panneaux : catalogue (propriétés
+  partagées avec `create_widget`, aucune valeur par défaut, sinon un titre seul ne renommerait plus), famille, index
+  (borne relevée à 5 750), recettes, annulation du tour, préoffre (`widget_change`, `widget_change_in_panel` ; plus
+  dans `panel_widget`, où son poids chassait le style d'une demande de création), libellé « Widget: {} » réutilisé
+  (aucune chaîne nouvelle), skill modules (resserré sous les 9 000 caractères : à 9 187 il était écarté), AGENT_MODE,
+  simulation du banc d'évaluation, banc `check_modules_workflow` (6 contrôles). Corrigé au passage, pour le
+  formulaire aussi : une liste « Expression » modifiée gardait son mode sans son expression (elle ne filtrait plus
+  rien) ; des valeurs relues perdaient « segments ». Trois relectures Opus, leurs constats corrigés ou laissés
+  ci-dessous. **À confirmer par Simon** (pris par défaut en autopilot) : un outil à part plutôt qu'un `create_widget`
+  étendu (1 999 caractères sur 2 000) ; « titre seul = renommer, sinon le widget entier » plutôt qu'un changement
+  partiel ; le titre gardé seulement quand le widget montre la même chose.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -686,7 +707,6 @@ l'archive validée, fusionnées au fur et à mesure.
 
 Suites encore à faire :
 
-- l'outil `set_widget` de l'agent retire puis recrée (`core/agent/tool_catalog.py`) ;
 - 6f : le gel de la session ne suit pas un `set_busy` arrivé pendant elle ; rien n'appelle `PanelActions.place`
   quand la page sort de la vue ; un en-tête plus étroit que la rangée la coupe à droite ; la page du banc n'a aucun
   panneau du haut ;
@@ -704,6 +724,16 @@ Suites encore à faire :
   montre rien sur la carte, alors que son `count(*)` est exact ; `_whole` oublie le total noté d'une table PostgreSQL
   quand un compte dépasse des statistiques périmées (« of ≈ M » disparaît jusqu'au filtre retiré) ; sous PostgreSQL 14
   et après, `reltuples` -1 n'est pas gardé par QGIS (une requête `pg_class` à chaque tour).
+- relevés par les relectures de la #171, laissés : le chemin refait de `set_widget` vide les tampons des onglets
+  (`_flush_tabs`) après la photo du tour, si bien qu'Annuler le tour reprend aussi un choix de l'utilisateur encore en
+  attente ; un « Objet cliqué » dont l'agent change le moteur garde l'objet tracé par l'ancien ; un panneau qui
+  redevient explorateur (son filtre spatial sans cibles) n'est pas dit ; un argument vide n'est « non donné » que là
+  où le schéma le laisse passer (`kind: ""`, `layer: ""`, `targets: []` restent refusés) ; une carte nommée qui
+  existe ailleurs ne rapproche pas le widget (comme le formulaire) ; la simulation du banc d'évaluation remplit
+  toujours `display`, ne refuse pas une ligne cachée, ne modélise ni `said` ni le mode, et aucun cas d'évaluation
+  n'appelle `set_widget` ; marges serrées : `set_widget` pèse 1 997 caractères sur 2 000 (ses propriétés sont celles
+  de `create_widget` : un mot de plus dans l'un pèse dans l'autre), le skill modules 8 978 sur 9 000, l'index des
+  outils 5 721 sur 5 750.
 
 ## Hors de ce lot
 
