@@ -2358,6 +2358,7 @@ def test_a_double_click_edits_from_the_relations_and_leaving_the_map_ends_the_se
     _flush()
     form = ctrl._inline.form("m1.w1")
     assert form is not None and drawer.form is form and board.editing and relations.map.focus().row == "m1.w1"
+    assert not board._grips  # the page is not in view: no grip over its tiles
     form.title.setText("Typed")  # not kept yet: its pause is not over
     window.show_tab("dashboard")  # as « Done »: what was typed is kept, the page is not edited
     _flush()

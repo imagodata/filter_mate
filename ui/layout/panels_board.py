@@ -1639,9 +1639,14 @@ class Board(Banner):
         return wide, high
 
     def _grip_all(self) -> None:
-        """A grip over every tile the page shows while it is edited at twelve columns; none otherwise."""
+        """A grip over every tile the page shows while it is edited at twelve columns; none otherwise, nor under the map
+        of the relations, a widget edited from there: the page is not in view, and leaving the map ends the session."""
         want: Dict[str, QWidget] = {}
-        if self.editing and self.active and self.shown_columns >= grid.COLUMNS:
+        try:
+            under_map = self.window.tab() == "relations"
+        except RuntimeError:  # the window goes with the plugin
+            under_map = True
+        if self.editing and self.active and not under_map and self.shown_columns >= grid.COLUMNS:
             for name in self.shown_cells:
                 widget = self._widget_of(name)
                 if widget is not None and _alive(widget):
