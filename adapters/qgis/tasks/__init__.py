@@ -36,9 +36,6 @@ from .filter_task import (  # noqa: F401
     ClearFilterTask,
 )
 
-
-
-
 from .progress_handler import (  # noqa: F401
     ProgressHandler,
     ProgressAggregator,
