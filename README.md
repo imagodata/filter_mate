@@ -138,8 +138,9 @@ the original source back, and project files are always saved with the original s
   the current project. Past actions are never replayed when opening a conversation.
 - 🧩 **Processing models and providers.** The agent searches installed providers and registered models, describes
   their parameters and steps, and runs compatible treatments on project layers.
-- 🎙️ **Microphone dictation.** Transcribe through a local compatible service, OpenAI or Mistral. Choose the device,
-  service and language in **⋯ → Settings… → Integrations → Set up the microphone…**. Test the microphone level and a short transcription there
+- 🎙️ **Microphone dictation.** The dictation of your system (Windows, macOS), Whisper installed on this computer, or
+  FilterMate Cloud (counted in your units). Choose the device, the way and the language in
+  **⋯ → Settings… → Integrations → Set up the microphone…**. Test the microphone level and a short transcription there
   before saving. Click again to transcribe, or press Esc to discard or cancel.
   Audio stays in memory; recognized text is inserted in the editable draft. You press Send yourself.
 - 🎯 **Pipettes on the map**: similar pixels, the clicked object or every similar object on a raster, a value condition
@@ -204,7 +205,7 @@ administrator rights (`filtermate setup`). A Docker image serves it in a browser
 | 🧩 SAM (optional) | `onnxruntime`, installed into your QGIS profile after one confirmation, and the model (62 MB), downloaded on request. |
 | 🤖 AGENT | An API key of a provider (kept in the QGIS authentication database), or a local Ollama model. No provider SDK is required. |
 | 🧩 Agent Processing providers (optional) | The provider and its dependencies must be installed and active in QGIS. Agent runs that require files need QGIS 3.32+ to keep working files in the chosen project-data folder. |
-| 🎙️ Microphone dictation (optional) | Qt Multimedia for the Qt version used by QGIS, plus a running local OpenAI-compatible transcription server or an OpenAI/Mistral API key. The speech service is configured separately from the chat model. |
+| 🎙️ Microphone dictation (optional) | The dictation of the system (Windows, macOS), or Qt Multimedia for the Qt version used by QGIS plus Whisper installed from the microphone settings, a FilterMate Cloud account, or a local OpenAI-compatible transcription server. |
 
 ## 🤖 Automation in two lines
 

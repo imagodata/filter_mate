@@ -1,0 +1,131 @@
+"""The microphone of the draft, on real Qt widgets: the first way there is before any choice (the system, Whisper,
+FilterMate Cloud), and the recording sent to FilterMate Cloud with the session of the account, its refusals said in
+the words of the agent's."""
+import importlib
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+import pytest
+
+from .test_speech_whisper_qt import WAV, Panel, controller, speech, until
+
+pytestmark = pytest.mark.unit
+settings_module = importlib.import_module(speech.__package__.replace('.ui.widgets', '.adapters.agent') + '.speech_settings')
+base = importlib.import_module(speech.__package__.replace('.ui.widgets', '.core.agent.providers') + '.base')
+
+
+class Capture:
+    def __init__(self, started, _error, _limit, _parent):
+        self.started, self.cancelled = started, False
+
+    def start(self, _device):
+        self.started()
+
+    def stop(self):
+        return WAV
+
+    def cancel(self):
+        self.cancelled = True
+
+    def deleteLater(self):
+        pass
+
+
+def _voice(monkeypatch, values, *, default='system', signed_in=False, factory=None):
+    monkeypatch.setattr(controller, 'load_speech_settings', lambda: values)
+    monkeypatch.setattr(controller, 'cloud_signed_in', lambda: signed_in)
+    monkeypatch.setattr(controller.AgentSpeechController, '_default_service', staticmethod(lambda: default))
+    panel = Panel()
+    capture = MagicMock(side_effect=Capture)
+    voice = controller.AgentSpeechController(SimpleNamespace(panel=panel), capture_factory=capture,
+                                             request_factory=factory)
+    return voice, panel, capture
+
+
+def test_before_any_choice_the_dictation_of_the_system_comes_first_without_a_dialog(monkeypatch):
+    voice, panel, capture = _voice(monkeypatch, speech.SpeechSettings(), default='system')
+    opened = MagicMock()
+    monkeypatch.setattr(voice, 'settings', opened)
+    voice.toggle()
+    opened.assert_not_called()
+    capture.assert_not_called()
+    assert panel.set_status.called and panel._speech_state == 'idle'
+    voice.close()
+    panel.close()
+
+
+@pytest.mark.parametrize('default', ['whisper', 'cloud'])
+def test_before_any_choice_a_way_that_needs_a_yes_opens_the_settings(monkeypatch, default):
+    voice, panel, capture = _voice(monkeypatch, speech.SpeechSettings(), default=default)
+    opened = MagicMock()
+    monkeypatch.setattr(voice, 'settings', opened)
+    voice.toggle()
+    opened.assert_called_once()
+    capture.assert_not_called()
+    voice.close()
+    panel.close()
+
+
+def test_the_cloud_without_a_session_says_so_before_recording(monkeypatch):
+    values = speech.SpeechSettings(service='cloud', accepted_target='cloud')
+    voice, panel, capture = _voice(monkeypatch, values, signed_in=False)
+    voice.toggle()
+    capture.assert_not_called()
+    said = panel.set_status.call_args
+    assert 'Sign in to FilterMate Cloud' in said.args[0] and said.kwargs.get('error')
+    voice.close()
+    panel.close()
+
+
+def test_the_cloud_receives_the_recording_with_a_fresh_token_and_the_text_goes_to_the_draft(monkeypatch):
+    sent = []
+
+    def factory(request, callback, _parent, describe=None):
+        sent.append((request, describe))
+        return SimpleNamespace(abort=lambda: None, callback=callback)
+
+    values = speech.SpeechSettings(service='cloud', accepted_target='cloud', language='fr')
+    voice, panel, _capture = _voice(monkeypatch, values, signed_in=True, factory=factory)
+    tokens = iter(('first-token', 'second-token'))
+    monkeypatch.setattr(settings_module, 'cloud_account',
+                        lambda: ('https://api.filtermate.cloud', lambda: next(tokens)))
+    voice.toggle()
+    assert panel._speech_state == 'recording'
+    voice.toggle()
+    request, describe = sent[0]
+    assert request.url == 'https://api.filtermate.cloud/v1/audio/transcriptions?language=fr'
+    assert request.headers['Authorization'] == 'Bearer first-token' and request.body == WAV
+    assert describe is controller.cloud_refusal
+    voice._request.callback('Filtrer les communes', '')
+    assert panel.input.toPlainText() == 'Filtrer les communes' and panel._speech_state == 'idle'
+    panel.send_requested.assert_not_called()
+    voice.close()
+    panel.close()
+
+
+def test_a_session_that_ended_keeps_the_recording_from_leaving(monkeypatch):
+    factory = MagicMock()
+    values = speech.SpeechSettings(service='cloud', accepted_target='cloud')
+    voice, panel, _capture = _voice(monkeypatch, values, signed_in=True, factory=factory)
+
+    def ended():
+        raise ValueError('Your Cloud session expired. Sign in again.')
+    monkeypatch.setattr(settings_module, 'cloud_account', lambda: ('https://api.filtermate.cloud', ended))
+    voice.toggle()
+    voice.toggle()
+    factory.assert_not_called()
+    assert 'session expired' in panel.set_status.call_args.args[0] and panel._speech_state == 'idle'
+    voice.close()
+    panel.close()
+
+
+def test_a_cloud_without_the_route_offers_the_two_other_ways():
+    for error in (base.error_from_response(404, b'{"detail":"Not Found"}'),
+                  base.error_from_response(503, b'{"error":{"code":"speech_not_configured"}}')):
+        said = controller.cloud_refusal(error)
+        assert 'does not transcribe dictation yet' in said and 'Whisper' in said
+
+
+def test_a_refusal_for_the_account_is_said_in_the_words_of_the_agent():
+    said = controller.cloud_refusal(base.error_from_response(402, b'{"error":{"code":"quota_exhausted"}}'))
+    assert said and 'HTTP' not in said and 'quota_exhausted' not in said

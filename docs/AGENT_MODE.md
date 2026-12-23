@@ -1714,8 +1714,12 @@ software on GitHub, and tools in the QGIS plugin repository and QGIS Hub.
 
 Microphone dictation:
 
-- the first microphone click opens a guided choice: **System dictation**, **Whisper on this computer**, an existing
-  local server, or a cloud service. Choosing or saving a mode never starts recording;
+- before any choice, the microphone takes the first way there is (decided on 23/12/2026): **System dictation** on
+  Windows and macOS, else **Whisper on this computer** when it is installed, else **FilterMate Cloud** when the agent
+  is signed in to it. System dictation needs no yes and starts at the first click; Whisper (to install) and
+  FilterMate Cloud (to send the recording) open the guided choice first. Choosing or saving a mode never starts
+  recording. Transcription with a personal key (OpenAI, Mistral) is gone: a setting of an earlier version that named
+  one is read as no choice, and the key it had stored is deleted from the QGIS authentication database;
 - **System dictation** focuses the editable draft and explains the operating system's shortcut: Windows + H on
   Windows, the configured Dictation shortcut or microphone key on macOS, the installed desktop tool on Linux.
   FilterMate does not capture audio or simulate global keystrokes in this mode. System dictation follows the OS's
@@ -1734,27 +1738,25 @@ Microphone dictation:
   Cancel dictation discards the recording or aborts the pending request. A new conversation and plugin shutdown
   cancel it too. The text is inserted at the caret in the existing draft, with input undo preserved. Enter and
   Send cannot submit while dictation is active; the user reviews the text and sends it afterwards;
-- **Settings > Integrations > Set up the microphone…** chooses the input device, transcription service, address, model and
-  language (empty: automatic). **Existing local server** requires an OpenAI-compatible server on localhost
-  (default `http://127.0.0.1:8000/v1`, model `whisper-1`);
+- **FilterMate Cloud** sends the WAV to `POST /v1/audio/transcriptions` of the service the agent signed in to, with
+  a fresh access token of that session and the language in the query. The service picks its transcription model and
+  counts the recording in the units of the account; its refusals (account, plan, month) are said as the agent says
+  them. A service without the route, or without a speech provider, offers the two other ways. Sending audio there
+  needs an explicit yes in the microphone settings;
+- **Settings > Integrations > Set up the microphone…** chooses the input device, the way to dictate and the language
+  (empty: automatic). **Existing local server** (advanced) requires an OpenAI-compatible server on localhost
+  (default `http://127.0.0.1:8000/v1`, model `whisper-1`), with its address and model;
 - in that dialog, **Test microphone** records up to ten seconds and shows the input level without contacting a
-  transcription service. Stop recording, then use **Test transcription** to check the unsaved address, model,
-  language and credentials; the recognized text appears only in the dialog. Cloud tests require consent to the
-  selected destination. Tests do not save settings or send a chat message. The sample stays in RAM for retries
-  and is discarded when another recording starts, the test is cancelled, or the dialog closes;
-- the same microphone and transcription tests work with **Local server**, **OpenAI** and **Mistral**.
-  OpenAI defaults to `gpt-transcribe`; Mistral defaults to `voxtral-mini-transcribe-3`. Models remain editable,
-  including previously saved choices. Mistral uses two-letter language codes; OpenAI's `gpt-transcribe` also
-  accepts three-letter codes and `zh-cn`, `zh-tw`, `zh-hk`. Changing provider clears an entered key and aborts
-  a pending test. Cloud tests can use an entered key, the key stored for that address, or the chat key when
-  explicitly selected for the same provider and address;
-- OpenAI and Mistral are available independently of the chat provider, including when the chat uses Claude or
-  Ollama. Their API key stays in the QGIS authentication database. Reusing the chat key is explicit and requires
-  the same provider and exact address. Selecting a cloud service explicitly enables sending audio to that address;
+  transcription service. Stop recording, then use **Test transcription** to check the unsaved way, address, model
+  and language; the recognized text appears only in the dialog. A FilterMate Cloud test needs the yes to send the
+  recording, and is counted like a dictation. Tests do not save settings or send a chat message. The sample stays
+  in RAM for retries and is discarded when another recording starts, the test is cancelled, or the dialog closes;
 - audio stays in RAM: Qt Multimedia captures PCM, normalized to mono 16-bit/16 kHz WAV, up to 120 seconds. Nothing
   is written in the profile or a temporary audio file, and no audio enters the transcript or request history.
-  Requests carry only audio, model and optional language; no layer data or conversation is included;
-- local requests bypass proxies, and uploads never follow redirects. Cloud requests use QGIS' TLS/proxy settings.
+  Requests carry only audio, model (the local server) and optional language; no layer data or conversation is
+  included;
+- local requests bypass proxies, and uploads never follow redirects. FilterMate Cloud requests use QGIS' TLS/proxy
+  settings.
   Cancellation, a total timeout, bounded responses, missing devices and permissions all return to the editable draft;
 - capture supports Qt5 and Qt6, with lazy Multimedia imports and the Qt6 microphone permission API when available.
   A QGIS build without Multimedia can still use the text chat. Runtime integration checks use deterministic PCM
