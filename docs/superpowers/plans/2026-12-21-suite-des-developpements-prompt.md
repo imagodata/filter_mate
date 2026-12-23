@@ -6,7 +6,7 @@ pour ses suites : « … et reprends les suites du lot 6 » (voir sa section : l
 Un lot par session, sauf si Simon demande d'enchaîner (il l'a fait pour les lots 1 et 2) ; le mettre à jour à la
 fin de chaque lot (section « État »).
 
-**Prompt de reprise des suites du lot 6 (au 23/12/2026, après la #178)**, à coller tel
+**Prompt de reprise des suites du lot 6 (au 23/12/2026, après la #180)**, à coller tel
 quel dans une session neuve :
 
 ```
@@ -15,7 +15,8 @@ Lis docs/superpowers/plans/2026-12-21-suite-des-developpements-prompt.md et repr
 Le lot 6 est fait (6a à 6g, #117 à #151) et ses suites sont fusionnées de la #153 à la #160, puis la #162 (un
 widget déplacé relance les passes), la #163 (« ≈ » devant ce que PostgreSQL estime), la #171 (l'outil set_widget
 de l'agent), la #173 (les suites du 6f), la #176 (un widget retiré et une scission de l'agent relancent les
-passes) et la #178 (les comptes de PostgreSQL du bandeau et de la carte). Il reste les suites listées à la fin du plan du lot 6,
+passes), la #178 (les comptes de PostgreSQL du bandeau et de la carte) et la #180 (« ≈ » dans les cibles et
+EXPORTING). Il reste les suites listées à la fin du plan du lot 6,
 docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md, section « Suites du lot 6 », sous « Suites
 encore à faire ». Une petite PR par suite, dans l'ordre de la liste, en commençant par ce que les relectures de la
 #163 ont laissé. Si un choix produit n'est pas tranché par le plan, pose-moi la question avant de
@@ -53,14 +54,14 @@ vérifies dans un vrai QGIS, tu le fusionnes, tu rends compte.
 3. Les notes de mémoire du projet (chargées à chaque session) : audit des panneaux du 21/12, journaux du 21/12,
    banc QGIS de la machine, dépôt privé, fusion au fur et à mesure, validation de l'archive.
 
-## État au 23/12/2026 (`main` du dépôt privé, après la #178)
+## État au 23/12/2026 (`main` du dépôt privé, après la #180)
 
 Fait et fusionné :
 
 - Rapport d'audit (#78) et son lot 1, huit défauts graves (#81, #82, #85, #86).
 - Proposition (#79) et ses décisions (#89). **Ses lots 1, 2, 4 et 3 sont codés (#99 ; #104, #106, #109, #110 ;
   #115, #116, #118, #120 ; #124), le lot 5 aussi (#132, #133), le lot 6 aussi (6a #117 à 6g #151), ses premières
-  suites fusionnées (#153 à #178).**
+  suites fusionnées (#153 à #180).**
 - Journaux : `propose_panels` (#80), traces des refus PostgreSQL (#83), couche PostgreSQL mal enregistrée et faux
   « OGR (fallback) » (#91, #92), couleur de sélection (#88), tâche des couches hors du fil principal (#94).
 - Clic sur une barre puis Filtrer sans effet quand deux relations joignent les deux mêmes couches (#95, test de
@@ -87,7 +88,7 @@ Fait et fusionné :
   petites PR : #153 à #160, puis la #162 (un widget déplacé relance les passes des panneaux qui s'appliquent seuls)
   et la #163 (« ≈ » devant le nombre qu'une table PostgreSQL en estimatedmetadata ne fait qu'estimer), la #171, la #173 et la
   #176 (un widget retiré et une scission de l'agent relancent les passes), la #178 (les comptes de PostgreSQL du
-  bandeau et de la carte) (voir la section du lot 6) ; les suivantes sont listées dans le plan du lot 6.
+  bandeau et de la carte), la #180 (« ≈ » dans les cibles de FILTERING et EXPORTING) (voir la section du lot 6) ; les suivantes sont listées dans le plan du lot 6.
 - Lot 4 du rapport (création simplifiée), mené dans une autre session : conception (#136, #137), PR 0, la recherche
   dans une couche trop grosse pour être lue (#139), PR 1, le « + » qui ouvre un menu de ce qu'on peut faire de la
   couche active (#141), PR 2 (#144), PR 3, la page des duos « Add panels » (#149), PR 4, « Autour » (#152). La
@@ -314,11 +315,11 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     rouge du banc réglé (#173) ; un widget retiré et une scission de l'agent relancent les passes, le panneau
     quitté d'abord, et un panneau supprimé en session puis rendu par Annuler garde la sienne (#176) ; une requête
     filtrée lue trop tard dit son nombre sur la carte, le `reltuples` noté reste, une table non estimée n'est plus
-    redemandée à chaque tour (#178).
+    redemandée à chaque tour (#178) ; « ≈ » devant ce que PostgreSQL estime dans les cibles de FILTERING, EXPORTING
+    et le message après Défiltrer, un GeoPackage sans `gpkg_ogr_contents` compté dans les panneaux (#180).
 - **Suites encore à faire** : la liste est à la fin du plan du lot 6 (section « Suites du lot 6 », sous « Suites
-  encore à faire ») : ce que les relectures de la #163 ont laissé (la suivante : le « ≈ » ailleurs que sur Relations et
-  le bandeau, en commençant par les cibles de FILTERING) ; ce que celles de la #171, de la #173, de la #176 et de la
-  #178 ont laissé.
+  encore à faire ») : ce que les relectures de la #163 ont laissé (la suivante : le « ≈ » dans l'agent et l'API publique,
+  puis Oracle et MSSQL) ; ce que celles de la #171, de la #173, de la #176, de la #178 et de la #180 ont laissé.
 - **Gardés par Simon le 23/12/2026** (le détail et le pourquoi sont dans le plan), sauf « S'ouvre avec », qui devient
   « Duo avec ▸ » au lot du glossaire, et l'info-bulle du lâcher dans le vide, à corriger (les deux pris par la session
   « Qualité et sécurité du codebase ») :
@@ -347,7 +348,8 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
   scission comprise, et une passe due applique le panneau entier (#162) ; l'agent passe par `ask_moved` et ses
   passes partent pendant son tour, le panneau quitté passe d'abord plutôt que dans l'ordre du Filtrer de la barre, et
   un panneau supprimé puis rendu ne garde sa passe que dans une session de tous les panneaux (#176) ; le
-  `reltuples` noté gardé plutôt que le plus grand nombre vu, et 30 s sans redemander une table non estimée (#178).
+  `reltuples` noté gardé plutôt que le plus grand nombre vu, et 30 s sans redemander une table non estimée (#178) ; un entier marqué (`Estimate`), un GeoPackage compté
+  ou sans nombre, un `reltuples` 0 sans nombre partout (#180).
 - **Vérifier un changement du lot 6.**
   - Banc : `check_panels_window.py` sous QGIS LTR, environ 12 minutes, 329 contrôles après la #176, tous verts (le
     rouge d'avant le 6g réglé par la #173) ; `check_relations_guess.py` pour Relations (40 contrôles après la #151) ; seul sur la machine (sous la charge d'autres tests, il dépasse son délai de 12
