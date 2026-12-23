@@ -1200,8 +1200,9 @@ class ModulesController(QObject):
             self.tab(module_id).set_editing(True)
         return self._inline.open(module_id, row_id if row is not None else "", kind)
 
-    def _prepared_widget(self, module_id, description, row_id=""):
-        """Validate settings through the same row factory, keeping a widget's runtime choices when possible."""
+    def _prepared_widget(self, module_id, description, row_id="", worth=False):
+        """Validate settings through the same row factory, keeping a widget's runtime choices when possible.
+        ``worth``: a field worth no widget is refused, as the agent asks (``rows.create_row``)."""
         from ...adapters.modules.rows import create_row
         from ...core.modules.domains import refreshed_domain
         self._flush_tabs()
@@ -1216,7 +1217,7 @@ class ModulesController(QObject):
                 return modules, dict(old, title=description.get("title", ""),
                                      show_title=bool(description.get("show_title", False)))
         candidates = model.without_row(modules, row_id) if old else modules
-        row = create_row(candidates, module_id, project=self._project, **description)
+        row = create_row(candidates, module_id, project=self._project, worth=worth, **description)
         if old is not None:
             # The icon somebody chose stays; the one of its kind goes with the kind (a range made a chart kept
             # the funnel, taken from then on for a choice: its button no longer showed the shape of the chart).
@@ -1276,8 +1277,10 @@ class ModulesController(QObject):
             return None
         return layer.id()
 
-    def save_widget(self, module_id, description, row_id=""):
-        modules, row = self._prepared_widget(module_id, description, row_id)
+    def save_widget(self, module_id, description, row_id="", worth=False):
+        """The widget ``description`` saved in the panel ``module_id``, in the place of ``row_id`` when given (its
+        form, the agent's set_widget): its id, place, size and what it chose stay as ``_prepared_widget`` keeps them."""
+        modules, row = self._prepared_widget(module_id, description, row_id, worth)
         old = next((item for module in modules for item in module["rows"] if row_id and item["id"] == row_id), None)
         self.save(model.with_row(modules, module_id, row))
         was = old is not None and old.get("kind") == SIMILAR_OBJECTS and bool(old.get("near"))

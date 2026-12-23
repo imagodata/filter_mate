@@ -137,6 +137,7 @@ SUMMARIES = {
     "propose_panels": "Panels for this project, as a card",
     "split_module": "Split tab into panels",
     "remove_widget": "Remove a widget",
+    "set_widget": "Change a widget",
     "show_chart": "A Python chart in the chat",
     "export_chart": "A chart as PNG, JPG, SVG or PDF",
     "show_infographic": "Infographic of up to four charts",

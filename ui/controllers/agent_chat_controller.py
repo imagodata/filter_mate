@@ -2446,7 +2446,7 @@ class AgentChatController(QObject):
                                                                                 share_values=values.send_values)
         handlers[REMOVE_WIDGET] = lambda arguments: self._remove_widget_tool(arguments,
                                                                               share_values=values.send_values)
-        for name in ("create_module", "set_module", "remove_module", "split_module"):
+        for name in ("create_module", "set_module", "remove_module", "split_module", "set_widget"):
             handlers[name] = lambda arguments, tool=name: self._module_tool(tool, arguments, values.send_values)
         handlers[SHOW_CHART] = lambda arguments: self._charts.show_chart(arguments, share_values=values.send_values)
         handlers[RUN_CHART_CODE] = lambda arguments: self._charts.run_chart_code(arguments,
@@ -4894,6 +4894,8 @@ class AgentChatController(QObject):
             CREATE_WIDGET: lambda: _tr("Widget: {}").format(args.get("title") or args.get("field") or layer
                                                             or args.get("layer", "")),
             REMOVE_WIDGET: lambda: _tr("Widget {} removed").format(args.get("widget_id", "")),
+            "set_widget": lambda: _tr("Widget: {}").format(args.get("title") or args.get("field")
+                                                           or args.get("widget_id", "")),
             "create_module": lambda: QCoreApplication.translate("Modules", "Custom panels") + ": " + args.get("title", ""),
             "set_module": lambda: QCoreApplication.translate("Modules", "Custom panels") + ": "
             + (args.get("title") or args.get("module_id", "")),

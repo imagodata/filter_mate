@@ -154,6 +154,31 @@ class SimulatedPanels:
                 raise ToolFailure("A widget id names its custom panel (m1.w1): see the custom tabs of the project.")
             module_id = row_id.split(".")[0]
             self.modules = model.without_row(self.modules, row_id)
+        elif name == "set_widget":
+            # As adapters/agent/modules_tools.py changes a widget in its place: a title alone renames it; else it is
+            # remade from all create_widget takes, its id and its card kept
+            row_id = args["widget_id"]
+            if "." not in row_id:
+                raise ToolFailure("A widget id names its custom panel (m1.w1): see the custom tabs of the project.")
+            panel, old = model.find_row(self.modules, row_id)
+            module_id, made = panel["id"], row_id
+            given = {key: value for key, value in args.items() if key != "widget_id"}
+            title = str(given.get("title") or "").strip()
+            if not given or set(given) == {"title"} and not title:
+                raise ToolFailure("Give what changes: title alone renames the widget; kind and layer with the "
+                                  "settings remake it.")
+            if set(given) == {"title"}:
+                row = dict(old, title=title)
+            else:
+                missing = [key for key in ("kind", "layer") if key not in given]
+                if missing:
+                    raise ToolFailure(f"set_widget renames with title alone. To change anything else, give the widget "
+                                      f"whole as create_widget takes it, kind and layer included (missing: "
+                                      f"{', '.join(missing)}).")
+                others = dict(panel, rows=[row for row in panel["rows"] if row["id"] != row_id])
+                row = dict(self._row(given, others), id=row_id)
+                row.update({key: old[key] for key in ("card", "show_title") if key in old})
+            self.modules = model.with_row(self.modules, module_id, row)
         elif name == "split_module":
             # As adapters/agent/modules_tools.py splits a panel, in English (the dock translates the titles).
             panel = self._panel(args["module_id"])

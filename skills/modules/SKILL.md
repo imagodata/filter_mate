@@ -3,10 +3,10 @@ name: modules
 title: Create custom panels and their widgets
 description: Panels, sliders, values, numbers, charts
 metadata:
-  version: 14
+  version: 15
   plugin_min: 5.1.5
   audience: chat
-  tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, split_module, set_layer_options, apply_filter, describe_layer, field_values, layer_statistics
+  tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, set_widget, split_module, set_layer_options, apply_filter, describe_layer, field_values, layer_statistics
   risk: change
   trust: builtin
 ---
@@ -105,8 +105,8 @@ At most 12 widgets per panel; one widget that filters a field of a layer per pan
 asked for more. Counts, charts, lists and cards need a vector layer: a raster and a point cloud take the widgets
 named for them only. Numeric fields for range and for a stat other than count.
 related, per and the cascade need a link: a relation of the project, or a field with the same values in both layers.
-set_module renames a panel, moves it (place), changes its icon, its layout or auto. remove_widget takes the scoped id of a
-widget (m1.w1). remove_module also takes back the filters the panel still holds. A panel of more widgets than a
+set_module changes a panel, set_widget a widget, in place: never remove one and make it again to change it. Widget ids
+are scoped (m1.w1). remove_module also takes back the filters the panel still holds. A panel of more widgets than a
 dock shows (about six) becomes several with split_module, when the user asks. What you create or change is undone
 with the turn.
 

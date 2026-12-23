@@ -553,7 +553,7 @@ handlers accept, and their kind):
 
 ## Widgets
 
-`create_widget` and `remove_widget` make and remove the widgets of the custom panels (2026-12-13: the agent hosts
+`create_widget`, `set_widget` and `remove_widget` make, change and remove the widgets of the custom panels (2026-12-13: the agent hosts
 none; the strip of widgets under the conversation, its dashboard, is gone). A widget is a description, never code
 (`core/agent/widgets.py`, `core/modules/kinds.py`, plain Python), drawn by the panel that holds it
 (`ui/widgets/module_tab.py`):
@@ -572,6 +572,12 @@ none; the strip of widgets under the conversation, its dashboard, is gone). A wi
   edited refuses the call.
 - `remove_widget` takes a scoped id (`m1.w1`); an id without its panel is refused. The filter a widget applied stays on
   its layer until its panel filters again (or Unfilter).
+- `set_widget` (2026-12-23) changes a widget in its place, as its form does: a `title` alone renames it; anything else
+  remakes it from all `create_widget` takes, `kind` and `layer` included (a refusal names what is missing), through the
+  saving of its form (`ModulesController.save_widget`, a field worth no widget refused as for `create_widget`). Its id,
+  place, size, fold, icon, card and title shown or not stay, its title too while it reads the same layer and field,
+  and, on the same field, what it chose. No `module` nor `position`: `set_module` and the layout session move panels
+  and widgets.
 - The model chooses the kind, the layer, the field, the aggregate and the title, nothing else: the panel builds the
   filter of a widget from the field and values it holds, and applies it through its Filter (by itself for a panel that
   applies automatically), as a step of the history of FilterMate.

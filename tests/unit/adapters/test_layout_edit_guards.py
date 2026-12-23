@@ -66,6 +66,7 @@ def dock(monkeypatch):
     ("set_module", {"module_id": "m1", "title": "Renamed"}),
     ("remove_module", {"module_id": "m1"}),
     ("remove_widget", {"widget_id": "m1.w1"}),
+    ("set_widget", {"widget_id": "m1.w1", "title": "Renamed"}),
 ])
 def test_module_tools_are_refused_during_a_layout_session(dock, name, arguments):
     dock._fm_layout_editor.editing = True

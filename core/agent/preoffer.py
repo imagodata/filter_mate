@@ -230,7 +230,7 @@ RULES: Tuple[Rule, ...] = (
     # 2026-12-08: "panneau" alone offered nothing; since 2026-12-13 every widget is a row of a custom panel
     _r("panel_make", r"\b(?:cree\w*|creer|fai\w*|construi\w*|fabriqu\w*|prepar\w*|genere\w*|make|create|build|set up)\b.{0,30}\b" + _PANEL,
        "create_module create_widget", skill="modules", needs="vector"),
-    _r("panel_widget", _IN_PANEL, "create_widget remove_widget", skill="modules", needs="vector"),
+    _r("panel_widget", _IN_PANEL, "create_widget remove_widget set_widget", skill="modules", needs="vector"),
     # 2026-12-13: the panels a project could use, proposed on a card from its profile (propose_panels)
     _r("panels_proposed", r"\b(?:(?<!\ba )propos\w*|sugger\w*|suggest\w*|recommand\w*|recommend\w*|offer\w*|quels?|which|what)\b"
        r".{0,40}\b(?:panneaux?|panels?|duos?)\b|\bset up (?:my|this|the) project\b|\bprepar\w* (?:mon|ce|le) projet\b",
@@ -256,6 +256,9 @@ RULES: Tuple[Rule, ...] = (
        r"qu'elle suive mes filtres|follow my filters)", "create_widget", skill="modules", needs="vector",
        not_words=_IN_PANEL),
     _r("widget_remove", r"\b(?:retire|supprime|remove|delete)\w* (?:le |the )?widget", "remove_widget"),
+    # 23/12/2026: a widget changed in its place (set_widget), as its form changes it
+    _r("widget_change", r"\b(?:chang|modifi|renomm|renam|transform|edit)\w* (?:le |la |ce |cette |the |this |that )?widget",
+       "set_widget", skill="modules", needs="vector"),
     # --- bringing data in
     _r("add_file", r"(?:https?://|\.(?:gpkg|shp|geojson|tiff?|csv|kml|gml|zip|parquet|fgb)\b|\b(?:mon|ma|my) (?:fichier|file)\b|"
        r"\b(?:fichier|file) (?:local|de mon)\b|/home/|[a-z]:\\)", "add_layer", not_words=r"\b(?:wfs|getcapabilities)\b"),
