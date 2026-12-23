@@ -186,6 +186,11 @@ class SetupWizard:
     def running(self) -> bool:
         return self._card is not None
 
+    @property
+    def asking(self) -> bool:
+        """A card of the setup waits for its answer: a step, or the change to apply."""
+        return self._card is not None or self._apply_card is not None
+
     def forget(self) -> None:
         """The thread was emptied: its cards went with it."""
         self._card = self._apply_card = None

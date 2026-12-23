@@ -1427,9 +1427,11 @@ class AgentChatController(QObject):
         network. Nothing is ticked without the click; the offer is not made again, whatever the answer. True when made."""
         from qgis.core import QgsSettings
         values = load_settings()
-        # Never beside a card of the setup that waits for its answer: one thing asked at a time.
+        # Never beside a card of the setup that waits for its answer (a step, or the change to apply), nor while the
+        # setup opens the section to put its first card there: one thing asked at a time.
         if (not values.ready or values.enabled_sources or self._transcript or self.chat_busy()
-                or self._wizard.running or getattr(self, "_starter_card", None) is not None):
+                or self._wizard.asking or getattr(self, "_setup_starting", False)
+                or getattr(self, "_starter_card", None) is not None):
             return False
         if str(QgsSettings().value(self.STARTER_OFFERED_KEY, "") or "") == "1":
             return False
@@ -1466,7 +1468,7 @@ class AgentChatController(QObject):
         if card is None or card.done:
             return
         card.finish(accepted)
-        if not self._transcript:
+        if not self._transcript and not self._wizard.asking:  # a card of the setup under it stays in the thread
             self.panel.clear_thread()
         if said:
             self._say(said)
@@ -1474,7 +1476,14 @@ class AgentChatController(QObject):
     def start_setup(self) -> bool:
         """Set FilterMate up: the AGENT section opened, and the cards of the setup in its thread (setup_wizard.py),
         with or without a model: no request is sent. True when it started."""
-        self._open_agent()  # first: what is said below must be in view
+        self._setup_starting = True  # the section opening offers nothing of its own: the cards of the setup come
+        try:
+            self._open_agent()  # first: what is said below must be in view
+            return self._start_setup()
+        finally:
+            self._setup_starting = False
+
+    def _start_setup(self) -> bool:
         if self.chat_busy():
             self._say(_tr("Wait for the end of the request, then start the setup again."), error=True)
             return False

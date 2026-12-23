@@ -1423,7 +1423,7 @@ def test_the_question_for_several_actions_shows_their_arguments(ctrl_module, doc
     assert '"kind" = 1' in asked[0] and "format gpkg" in asked[0] and "{" not in asked[0]
 
 
-# --- 10: the setup with the agent, offered once per version -----------------------------------------------------
+# --- 10: the setup with the agent, from the welcome and the menus (no card offers it) ---------------------------
 
 
 class FakeSettings:
@@ -1464,7 +1464,7 @@ def offer(ctrl_module, controller, dock, monkeypatch):
     # The setup asks with cards, no request (ui/controllers/setup_wizard.py): its start counts as what was sent.
     controller._wizard = types.SimpleNamespace(start=lambda: state.sent.append("setup"), forget=lambda: None,
                                                offer_back_again=lambda: state.sent.append("back link"),
-                                               running=False)
+                                               running=False, asking=False)
     return state
 
 
@@ -1506,15 +1506,49 @@ def test_the_sources_to_start_with_are_offered_once_the_section_is_in_view(contr
 
 
 def test_the_sources_are_not_offered_beside_a_card_of_the_setup(controller, offer):
-    """One thing asked at a time: a card of the setup waits for its answer in the thread."""
+    """One thing asked at a time: a card of the setup waits for its answer in the thread (a step, or the change to
+    apply: ``SetupWizard.asking``)."""
     offer.agent_open = True
-    controller._wizard.running = True
+    controller._wizard.asking = True
     controller._on_panel_shown()
     assert offer.cards == [] and offer.key not in FakeSettings.values
 
-    controller._wizard.running = False
+    controller._wizard.asking = False
     controller._on_panel_shown()
     assert len(offer.cards) == 1
+
+
+def test_the_setup_started_in_a_folded_section_is_not_met_by_the_sources(controller, offer, dock):
+    """Started from the menu of QGIS: opening the section shows the panel, which offered the sources just before
+    the first card of the setup came under them (review of 2026-12-23)."""
+    def open_top(key):
+        offer.agent_open = True
+        controller._on_panel_shown()  # what the panel emits as its section opens
+
+    dock._fm_sections.open_top = open_top
+    assert controller.start_setup() is True
+    assert offer.cards == [] and offer.key not in FakeSettings.values and offer.sent == ["setup"]
+
+    controller._on_panel_shown()  # later, the setup over: the offer is still due
+    assert len(offer.cards) == 1
+
+
+def test_the_sources_declined_leave_a_card_of_the_setup_in_the_thread(controller, offer):
+    """« Not now » emptied the thread to bring the welcome back: a card of the setup started meanwhile went with
+    it, and the setup still counted on it."""
+    offer.agent_open = True
+    controller.panel.clear_thread = MagicMock()
+    controller._on_panel_shown()
+    controller._wizard.asking = True  # the setup, started from the menu while the offer waits
+    offer.cards[0].cancel_requested.emit()
+    assert offer.cards[0].done and not controller.panel.clear_thread.called
+
+    controller._wizard.asking = False
+    FakeSettings.values = {}
+    controller._starter_card = None
+    controller._on_panel_shown()
+    offer.cards[1].cancel_requested.emit()
+    assert controller.panel.clear_thread.called  # nothing else in the thread: the welcome comes back
 
 
 def test_in_view_is_asked_of_a_dock_that_knows_it(controller, offer, dock):
