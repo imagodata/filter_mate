@@ -5,7 +5,7 @@ Same harness as check_panel_tabs.py (a disposable --profiles-path, FM_LAYOUT_GUI
 
 What it holds (the mockup « Option : filtrer directement, sans barre » and the audit of 2026-12-18):
 
-- the menu of either panel of a duo has « Filter directly » under « Opens with », unticked in a new project: one option
+- the menu of either panel of a duo has « Filter directly » under « Duo with », unticked in a new project: one option
   for the whole dock (Simon, 18/12/2026), EXPLORING and FILTERING with it (tests/qgis_headless/check_native_direct.py);
 - ticked while a choice waits in each panel, both are filtered at once and one Undo takes both back; from then on a
   choice in either panel filters by itself, without a click on Filter;
@@ -148,7 +148,7 @@ def main():
     from filter_mate.core.modules import model
     view = sections.view
     # QGIS started with --lang fr shows the plugin in French; with --lang en the texts are those of the code
-    translated = QCoreApplication.translate("Modules", "Opens with") != "Opens with"
+    translated = QCoreApplication.translate("Modules", "Duo with") != "Duo with"
     print("a catalogue of another language is loaded:", translated, flush=True)
 
     def shot(name, widget=None):
@@ -219,7 +219,7 @@ def main():
     names = [action.objectName() for action in menu.actions()]
     check("the menu of a panel of the duo has « Filter directly », unticked",
           direct is not None and direct.isCheckable() and not direct.isChecked() and direct.isEnabled(), names)
-    check("it follows « Opens with »", direct is not None
+    check("it follows « Duo with »", direct is not None
           and names.index("action_panel_direct") == names.index("action_section_mates") + 1, names)
     whole = QCoreApplication.translate("Modules", "Each choice filters at once, without the Filter button: in the "
                                                   "panels, and in EXPLORING while FILTERING is beside it.")

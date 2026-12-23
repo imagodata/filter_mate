@@ -3299,7 +3299,7 @@ class SectionPanels:
             action.triggered.connect(lambda _checked=False, run=runs[command], name=name: run(name))
             before = parts[command]
         if section is not None and section.custom and modules is not None:
-            mates = menu.addMenu(QCoreApplication.translate("Modules", "Opens with"))
+            mates = menu.addMenu(QCoreApplication.translate("Modules", "Duo with"))
             mates.menuAction().setObjectName("action_section_mates")
             modules.fill_mates(mates, key[len("module_"):])
             # The options of a duo, as the mockup lists them: what it opens with, then whether a choice filters at once

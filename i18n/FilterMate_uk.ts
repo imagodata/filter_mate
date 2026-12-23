@@ -11191,8 +11191,8 @@ Turn the MCP server on?</source>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>Відкривається разом із «{title}»</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Пара з «{title}»</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17281,8 +17281,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Відкривається разом із</translation>
+        <source>Duo with</source>
+        <translation>Пара з</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>

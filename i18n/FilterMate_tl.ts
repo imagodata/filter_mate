@@ -11191,8 +11191,8 @@ I-on ang MCP server?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>Bumubukas kasama ng “{title}”</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Duo kasama ng “{title}”</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17281,8 +17281,8 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Bumubukas kasama ng</translation>
+        <source>Duo with</source>
+        <translation>Duo kasama ng</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>

@@ -11191,8 +11191,8 @@ De MCP-server inschakelen?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>Opent samen met ‘{title}’</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Duo met ‘{title}’</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17281,8 +17281,8 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Opent samen met</translation>
+        <source>Duo with</source>
+        <translation>Duo met</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>

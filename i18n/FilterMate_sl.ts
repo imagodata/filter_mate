@@ -11191,8 +11191,8 @@ Vklopiti strežnik MCP?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>Odpre se s ploščo »{title}«</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Dvojica s ploščo »{title}«</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17281,8 +17281,8 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Odpre se z</translation>
+        <source>Duo with</source>
+        <translation>Dvojica z</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>

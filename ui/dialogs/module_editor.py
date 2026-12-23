@@ -160,7 +160,7 @@ class ModuleEditor(_Editor):
             beside = QLabel(self._mate["title"], self)
             beside.setObjectName("label_module_mate")
             beside.setTextFormat(Qt.TextFormat.PlainText)
-            self.form.addRow(_tr("Opens with"), beside)
+            self.form.addRow(_tr("Duo with"), beside)
         self.widget_editor = WidgetEditor(parent=self, embedded=True, project=project, exploring=exploring)
         self.fields_area = QScrollArea(self)
         self.fields_area.setFrameShape(QFrame.Shape.NoFrame)

@@ -11191,8 +11191,8 @@ Hidupkan pelayan MCP?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>Dibuka bersama “{title}”</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Duo dengan “{title}”</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17281,8 +17281,8 @@ Pastikan jadual PostgreSQL mempunyai PRIMARY KEY yang ditakrifkan.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Dibuka bersama</translation>
+        <source>Duo with</source>
+        <translation>Duo dengan</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>

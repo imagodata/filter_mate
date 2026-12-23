@@ -11191,8 +11191,8 @@ Slå på MCP-serveren?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>Åpnes sammen med «{title}»</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Duo med «{title}»</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17281,8 +17281,8 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY definert.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Åpnes sammen med</translation>
+        <source>Duo with</source>
+        <translation>Duo med</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>

@@ -11191,8 +11191,8 @@ Activați serverul MCP?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>Se deschide cu „{title}”</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Duo cu „{title}”</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17281,8 +17281,8 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Se deschide cu</translation>
+        <source>Duo with</source>
+        <translation>Duo cu</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>

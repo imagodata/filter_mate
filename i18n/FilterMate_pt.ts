@@ -11191,8 +11191,8 @@ Ativar o servidor MCP?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>Abre com «{title}»</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Duo com «{title}»</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17281,8 +17281,8 @@ Certifique-se de que a tabela PostgreSQL tem um PRIMARY KEY definido.</translati
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Abre com</translation>
+        <source>Duo with</source>
+        <translation>Duo com</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>

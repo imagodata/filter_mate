@@ -12,7 +12,7 @@ It draws and says. It changes a guessed link whose key the user clicks: once its
 becomes a relation of the project, which a second click takes back while the window is open, in that project. And, in
 the panels window, the widgets and the panels (palier A of lot 6): the "⋯" of a widget, a right click on it, offer
 « Edit widget », « Move to ▸ » and « Remove widget », a double click edits it (``RelationsPage.edit``, ``move``,
-``remove``); the "⋯" of a panel, a right click on its name, offer « Rename… », « Opens with ▸ », « Split into
+``remove``); the "⋯" of a panel, a right click on its name, offer « Rename… », « Duo with ▸ », « Split into
 panels… » and « Add widget » (``panel_menu``); the « + » of a field makes a widget on it (``add_on_field``), by the
 commands of the panels and in their layout sessions. A layer says what its filter keeps of its features, « 12 of 48 »
 (``figures_of``). ``core/modules/relations_map.py`` says what there is to draw and where; ``source`` gives the panels
@@ -1784,7 +1784,7 @@ class RelationsPage(QWidget):
         return next((band.title for band in self.map.drawn.bands() if band.panel == panel), "")
 
     def panel_menu(self, panel: str) -> Optional[QMenu]:
-        """The menu of the panel ``panel``, on its name on the map: « Rename… », « Opens with ▸ » the panels it can open
+        """The menu of the panel ``panel``, on its name on the map: « Rename… », « Duo with ▸ » the panels it can open
         with (``ModulesController.fill_mates``: greyed while it cannot), « Split into panels… » when a split is proposed
         for it, « Add widget » (``rename``, ``split``, ``add_widget``); the words of the menu of its chip and of the bar
         of its session. None when the map edits nothing."""
@@ -1797,7 +1797,7 @@ class RelationsPage(QWidget):
         rename = menu.addAction(menu_label("rename"))
         rename.setObjectName("action_relations_panel_rename")
         rename.triggered.connect(self._in_era(lambda: self.rename(panel)))
-        mates = menu.addMenu(QCoreApplication.translate("Modules", "Opens with"))
+        mates = menu.addMenu(QCoreApplication.translate("Modules", "Duo with"))
         mates.setObjectName("menu_relations_panel_mates")
         controller.fill_mates(mates, panel)
         # Once its entry has done what it does: the map drawn again, with the duo it made or undid; a refusal, said in

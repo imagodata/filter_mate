@@ -11191,8 +11191,8 @@ MCP-Server einschalten?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>Öffnet sich mit „{title}“</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Duo mit „{title}“</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -17281,8 +17281,8 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Öffnet sich mit</translation>
+        <source>Duo with</source>
+        <translation>Duo mit</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>
