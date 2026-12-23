@@ -22789,6 +22789,11 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
         <translation>Bảng của nó đang được chỉnh sửa trong dock: Xong, Hoàn tác và Hủy bỏ ở đó.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="2021"/>
+        <source>This panel explores now: its new widget chooses features.</source>
+        <translation>Bảng này giờ khám phá: widget mới của nó chọn đối tượng.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="368"/>
         <source>Add a widget on {field}</source>
         <translation>Thêm một tiện ích trên {field}</translation>

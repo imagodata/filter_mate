@@ -22789,6 +22789,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>แผงของวิดเจ็ตนี้กำลังแก้ไขในด็อก: เสร็จสิ้น เลิกทำ และละทิ้ง อยู่ที่นั่น</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="2021"/>
+        <source>This panel explores now: its new widget chooses features.</source>
+        <translation>แผงนี้สำรวจแล้ว: วิดเจ็ตใหม่ของแผงนี้เลือกฟีเจอร์</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="368"/>
         <source>Add a widget on {field}</source>
         <translation>เพิ่มวิดเจ็ตบน {field}</translation>

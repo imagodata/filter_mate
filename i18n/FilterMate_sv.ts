@@ -22789,6 +22789,11 @@ Den kommer från {1}, kontrolleras mot sin SHA-256 och hamnar i din QGIS-profil.
         <translation>Dess panel redigeras i dockan: Klar, Ångra och Förkasta finns där.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="2021"/>
+        <source>This panel explores now: its new widget chooses features.</source>
+        <translation>Den här panelen utforskar nu: dess nya widget väljer objekt.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="368"/>
         <source>Add a widget on {field}</source>
         <translation>Lägg till en widget för {field}</translation>

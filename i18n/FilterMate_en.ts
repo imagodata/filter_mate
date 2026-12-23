@@ -22794,6 +22794,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Its panel is edited in the dock: Done, Undo and Discard are there.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="2021"/>
+        <source>This panel explores now: its new widget chooses features.</source>
+        <translation>This panel explores now: its new widget chooses features.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="368"/>
         <source>Add a widget on {field}</source>
         <translation>Add a widget on {field}</translation>

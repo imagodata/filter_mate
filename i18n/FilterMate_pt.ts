@@ -22789,6 +22789,11 @@ Vem de {1}, é verificado pela sua soma SHA-256 e vai para o seu perfil do QGIS.
         <translation>O seu painel é editado na doca: Concluído, Anular e Descartar estão lá.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="2021"/>
+        <source>This panel explores now: its new widget chooses features.</source>
+        <translation>Este painel passa a explorar: o seu novo widget escolhe feições.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="368"/>
         <source>Add a widget on {field}</source>
         <translation>Adicionar um widget sobre {field}</translation>

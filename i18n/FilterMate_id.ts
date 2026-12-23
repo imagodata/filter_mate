@@ -22789,6 +22789,11 @@ Model berasal dari {1}, diperiksa dengan SHA-256, dan disimpan di profil QGIS An
         <translation>Panelnya sedang diedit di dock: Selesai, Urungkan, dan Buang ada di sana.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="2021"/>
+        <source>This panel explores now: its new widget chooses features.</source>
+        <translation>Panel ini sekarang menjelajah: widget barunya memilih fitur.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="368"/>
         <source>Add a widget on {field}</source>
         <translation>Tambahkan widget pada {field}</translation>

@@ -22789,6 +22789,11 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
         <translation>A panelje a dokkban szerkeszthető: a Kész, a Visszavonás és az Elvetés ott található.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="2021"/>
+        <source>This panel explores now: its new widget chooses features.</source>
+        <translation>Ez a panel mostantól felfedez: az új widgetje objektumokat választ ki.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="368"/>
         <source>Add a widget on {field}</source>
         <translation>Vezérlő hozzáadása ehhez: {field}</translation>

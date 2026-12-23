@@ -1531,10 +1531,12 @@ class RelationsPage(QWidget):
         node = self.map.drawn.node(*key)
         return (node.title or kind_word(node.kind)) if node is not None else ""
 
-    def _say_in_dock(self, title: str) -> None:
-        """A widget of a panel of the dock edited from the map: its session is in the dock, and so are its steps."""
+    def _say_in_dock(self, title: str, more: str = "") -> None:
+        """A widget of a panel of the dock edited from the map: its session is in the dock, and so are its steps;
+        ``more`` after them."""
         if title and self.isVisible():  # a panel in a duo with one of the window: its session took the dashboard
-            self._say(title, _tr("Its panel is edited in the dock: Done, Undo and Discard are there."))
+            words = _tr("Its panel is edited in the dock: Done, Undo and Discard are there.")
+            self._say(title, words + " " + more if more else words)
 
     def _refused(self, key: Tuple[str, str], error: Exception) -> None:
         """A command on the widget ``key`` that the panels refused (the widget went meanwhile): the map read again, and
@@ -1992,6 +1994,8 @@ class RelationsPage(QWidget):
         inside = self.in_window(panel, "")
         # Struck with the keyboard: the keyboard goes on to the widget made
         keyed = any(plus.hasFocus() for card in self.map.cards.values() for plus in card.adds.values())
+        from ...core.modules import roles
+        before = roles.role(module)
         try:
             if inside:
                 if not self._page_session():
@@ -2011,8 +2015,19 @@ class RelationsPage(QWidget):
             self.map.click((panel, row["id"]))  # the widget made, in view
             if keyed:
                 self.map.node_buttons[panel, row["id"]].setFocus(Qt.FocusReason.OtherFocusReason)
+        # A panel that only read explores once a widget chooses in it, as « Role ▸ » shows it (in a duo, the margin of
+        # buttons goes to it: ``roles.margin``), which the map says. A field gives a range, values or a period: no other
+        # role comes of it
+        after = next((roles.role(item) for item in controller.modules() if item["id"] == panel), before)
+        changed = _tr("This panel explores now: its new widget chooses features.") \
+            if before == roles.READ and after == roles.EXPLORE else ""
         if not inside:
-            self._say_in_dock(self._panel_title(panel))
+            self._say_in_dock(self._panel_title(panel), changed)
+        elif changed and self.map.drawn.node(panel, row["id"]) is not None:  # after what the map says of the widget
+            title, own = told(self.map.drawn, self.map.focus(), self.map.names)
+            self._say(title, own + " " + changed if own else changed)
+        elif changed:  # not drawn: under the name of its panel, not under the widget in view before
+            self._say(self._panel_title(panel) or module.get("title") or panel, changed)
 
     # --- dragged (lot 6, Relations, palier B) ---------------------------------------------------------------------
 
