@@ -116,6 +116,13 @@ _LAYOUT = r"\b(?:mises? en page|layouts?|composeur|composer|atlas|planches?)\b"
 _PANEL = (r"(?:panneau|panel)\b(?! (?:agent|filtering|exploring|exporting|configuration|des? couches|couches|layers|"
           r"navigateur|browser|de droite|de gauche|du bas|du haut))")
 _IN_PANEL = r"\b(?:(?:dans|sur|in|into|to|on|of|du|de) (?:le |mon |ce |the |my |this )?|au )" + _PANEL
+# A widget changed (set_widget, 23/12/2026): « change mon widget », « change le titre du widget », « turn this widget
+# into a pie chart ». The words between the verb and « widget » say neither another clause (« et », « and »), nor a
+# widget made (« into a widget », « crée », « new »), nor one shown (« turn on »): read in the words themselves, a
+# request that also says them elsewhere keeps its other tools (third review of set_widget).
+_WIDGET_CHANGE = (r"\b(?:chang|modifi|renomm|renam|transform|edit|updat|remplac|replac|turn|met\w* a jour)\w*"
+                  r"(?: (?!(?:et|and|puis|then|pour|to|into|en|on|off|new|nouve\w*|cree\w*|creat\w*|ajout\w*|add\w*"
+                  r"|fai\w*|make|build)\b)[\w.']+){0,5}? widgets?\b")
 # What a request that only asks to look, compare or advise says: a skill is not joined to it (what a skill brings is
 # for doing the task), except the skills that advise.
 # A question, not an order: only tools that read are offered for it ("Quelle couleur ont les routes ?").
@@ -256,6 +263,10 @@ RULES: Tuple[Rule, ...] = (
        r"qu'elle suive mes filtres|follow my filters)", "create_widget", skill="modules", needs="vector",
        not_words=_IN_PANEL),
     _r("widget_remove", r"\b(?:retire|supprime|remove|delete)\w* (?:le |the )?widget", "remove_widget"),
+    # 23/12/2026: a widget changed in its place (set_widget), as its form changes it
+    # (a rule of its own, not in panel_widget: a tool of its weight there pushed out the style of a request to create;
+    # a chart or a list changed in a panel without the word « widget » finds it in the index, through use_tools)
+    _r("widget_change", _WIDGET_CHANGE, "set_widget", skill="modules", needs="vector"),
     # --- bringing data in
     _r("add_file", r"(?:https?://|\.(?:gpkg|shp|geojson|tiff?|csv|kml|gml|zip|parquet|fgb)\b|\b(?:mon|ma|my) (?:fichier|file)\b|"
        r"\b(?:fichier|file) (?:local|de mon)\b|/home/|[a-z]:\\)", "add_layer", not_words=r"\b(?:wfs|getcapabilities)\b"),

@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The agent changes a widget of a custom panel in its place (set_widget), as its form does: a title alone renames it,
+  anything else remakes it from what create_widget takes. Its place, size, card and, on the same field, what it chose
+  stay; it was removed and made again before, at the end of its panel and with nothing chosen.
 - Layouts by name: Classic (every section in the dock, one bar of buttons under them, the default), Hybrid (the same
   dock, each section with its own buttons in its margin, as EXPLORING) and Separate panels (every section that can
   leave the dock in a panel of QGIS, each with its own buttons). The setup asks one question instead of five, and the

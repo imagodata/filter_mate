@@ -6,17 +6,17 @@ pour ses suites : « … et reprends les suites du lot 6 » (voir sa section : l
 Un lot par session, sauf si Simon demande d'enchaîner (il l'a fait pour les lots 1 et 2) ; le mettre à jour à la
 fin de chaque lot (section « État »).
 
-**Prompt de reprise des suites du lot 6 (au 23/12/2026, après la #163)**, à coller tel
+**Prompt de reprise des suites du lot 6 (au 23/12/2026, après la #171)**, à coller tel
 quel dans une session neuve :
 
 ```
 Lis docs/superpowers/plans/2026-12-21-suite-des-developpements-prompt.md et reprends les suites du lot 6.
 
 Le lot 6 est fait (6a à 6g, #117 à #151) et ses suites sont fusionnées de la #153 à la #160, puis la #162 (un
-widget déplacé relance les passes) et la #163 (« ≈ » devant ce que PostgreSQL estime). Il reste les suites listées
-à la fin du plan du lot 6, docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md, section « Suites
-du lot 6 », sous « Suites encore à faire ». Une petite PR par suite, dans l'ordre de la liste, en commençant par
-l'outil set_widget de l'agent. Si un choix produit n'est pas tranché par le plan, pose-moi la question avant de
+widget déplacé relance les passes), la #163 (« ≈ » devant ce que PostgreSQL estime) et la #171 (l'outil set_widget
+de l'agent). Il reste les suites listées à la fin du plan du lot 6,
+docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md, section « Suites du lot 6 », sous « Suites
+encore à faire ». Une petite PR par suite, dans l'ordre de la liste, en commençant par les quatre points du 6f. Si un choix produit n'est pas tranché par le plan, pose-moi la question avant de
 coder.
 
 Ensuite, applique les règles de travail du prompt :
@@ -51,7 +51,7 @@ vérifies dans un vrai QGIS, tu le fusionnes, tu rends compte.
 3. Les notes de mémoire du projet (chargées à chaque session) : audit des panneaux du 21/12, journaux du 21/12,
    banc QGIS de la machine, dépôt privé, fusion au fur et à mesure, validation de l'archive.
 
-## État au 23/12/2026 (`main` du dépôt privé, après la #163)
+## État au 23/12/2026 (`main` du dépôt privé, après la #171)
 
 Fait et fusionné :
 
@@ -304,12 +304,13 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     large que ses réglages, jusqu'à 520 px (#156) ; plus de poignées sur la page cachée sous Relations (#157) ; un
     panneau « Lire » qui explore après un « + » le dit (#159) ; une session ouverte depuis la carte la laisse en vue
     (#160) ; un widget déplacé relance les passes des panneaux qui s'appliquent seuls, dans l'ordre (#162) ; « ≈ »
-    devant le nombre qu'une table PostgreSQL en estimatedmetadata ne fait qu'estimer (#163).
+    devant le nombre qu'une table PostgreSQL en estimatedmetadata ne fait qu'estimer (#163) ; l'outil `set_widget`
+    de l'agent, qui change un widget à sa place au lieu de le retirer puis le refaire (#171).
 - **Suites encore à faire** : la liste est à la fin du plan du lot 6 (section « Suites du lot 6 », sous « Suites
-  encore à faire ») : `set_widget` de l'agent (la suivante) ; quatre points du 6f ; le contrôle rouge de
+  encore à faire ») : quatre points du 6f (la suivante) ; le contrôle rouge de
   `check_panels_window` (rouge sur `main` d'avant le 6g aussi) ; ce que les relectures de la #162 ont laissé
   (scission et retrait d'un widget par l'agent sans passe, ordre des passes et filtre spatial) ; ce que celles de la
-  #163 ont laissé (le « ≈ » ailleurs que sur Relations et le bandeau).
+  #163 ont laissé (le « ≈ » ailleurs que sur Relations et le bandeau) ; ce que celles de la #171 ont laissé.
 - **Gardés par Simon le 23/12/2026** (le détail et le pourquoi sont dans le plan), sauf « S'ouvre avec », qui devient
   « Duo avec ▸ » au lot du glossaire, et l'info-bulle du lâcher dans le vide, à corriger (les deux pris par la session
   « Qualité et sécurité du codebase ») :

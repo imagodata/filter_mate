@@ -74,6 +74,55 @@ def test_the_words_of_one_action_offer_its_tool(text, tool):
     assert tool in decide(text).tools
 
 
+@pytest.mark.parametrize("text", ["Change mon widget de population en histogramme.",
+                                  "Change le titre du widget m1.w2 en Habitants.",
+                                  "Change le titre du dernier widget en Habitants.",
+                                  "Change the title of the population widget to Inhabitants.",
+                                  "Renomme le widget m1.w2 en Habitants.",
+                                  "Turn this widget into a pie chart.",
+                                  "Mets à jour le widget des types pour n'en garder que trois.",
+                                  "Change ce widget en widget de liste.",
+                                  "Turn widget m1.w2 into a new widget of kind list.",
+                                  "Ajoute un curseur de population et change le titre du widget de types."])
+def test_a_widget_changed_offers_set_widget(text):
+    """23/12/2026: a widget is changed in its place, not removed then made again."""
+    assert "set_widget" in decide(text).tools
+
+
+@pytest.mark.parametrize("text", ["Turn population into a widget in a new panel.",
+                                  "Transforme la population en widget dans un nouveau panneau.",
+                                  "Turn on the widget of population.",
+                                  "Crée un widget de population."])
+def test_a_widget_made_or_shown_does_not_offer_set_widget(text):
+    assert "set_widget" not in decide(text).tools
+
+
+@pytest.mark.parametrize("text, kept", [
+    ("Mets à jour la couche et crée un widget de population.", "create_widget"),
+    ("Modifie le panneau et ajoute un widget de population.", "create_widget"),
+    ("Update the panel and add a widget for population.", "create_widget"),
+    ("Ajoute un curseur de population et change le titre du widget de types.", "create_widget"),
+    ("Renomme la couche communes et ajoute un widget de population.", "rename_layer"),
+    ("Change la valeur du champ statut en Actif pour les entités choisies dans le widget.", "update_features"),
+])
+def test_a_request_that_says_widget_keeps_its_other_tools(text, kept):
+    """Third review of set_widget: words of a change read on the whole request took the tools of the rest away."""
+    assert kept in decide(text).tools
+
+
+@pytest.mark.parametrize("text", ["Mets à jour la couche et crée un widget de population.",
+                                  "Modifie mon dashboard pour ajouter un widget."])
+def test_a_widget_made_after_another_change_is_no_widget_changed(text):
+    assert "set_widget" not in decide(text).tools
+
+
+def test_a_request_to_create_in_a_panel_does_not_carry_set_widget_and_keeps_its_style():
+    """Review of set_widget: offered with every widget of a panel, its weight pushed the style out of this request."""
+    offer = decide("Crée un panneau pour les communes, ajoute un curseur de population dans le panneau et colore les "
+                   "communes par population.")
+    assert "set_widget" not in offer.tools and "set_layer_style" in offer.tools
+
+
 def test_plotting_a_curve_does_not_offer_processing_history():
     offer = decide("Trace une courbe des altitudes des communes.")
     assert "show_chart" in offer.tools and "processing_history" not in offer.tools

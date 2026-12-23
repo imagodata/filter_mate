@@ -5,6 +5,7 @@ A model that builds a panel calls create_module, then create_widget several time
 schema did not list, on the title of a panel given for its id, and had to guess the id of the widget it had just
 made. The real tools, loaded as in test_layout_edit_guards; the rows of a layer are stand-ins.
 """
+import importlib
 from unittest.mock import MagicMock
 
 import pytest
@@ -12,7 +13,7 @@ import pytest
 from core.agent.json_schema import validate
 from core.agent.tool_catalog import chat_tools
 
-from .test_layout_edit_guards import ToolFailure, dock, model, modules_tools  # noqa: F401 - dock is a fixture
+from .test_layout_edit_guards import ToolFailure, dock, model, modules_tools, turn_effects  # noqa: F401 - dock is a fixture
 
 pytestmark = pytest.mark.unit
 
@@ -553,10 +554,257 @@ def test_the_panel_open_full_the_refusal_names_it_and_says_what_to_do(dock, rows
         run(dock, "create_widget", **RANGE)
 
 
-def test_a_bare_widget_id_is_refused_with_the_scoped_form(dock, rows):  # noqa: F811
+@pytest.mark.parametrize("name, arguments", [("remove_widget", {}), ("set_widget", {"title": "Population"})])
+def test_a_bare_widget_id_is_refused_with_the_scoped_form(dock, rows, name, arguments):  # noqa: F811
     with pytest.raises(ToolFailure, match=r"m1\.w1"):
-        run(dock, "remove_widget", widget_id="w1")
+        run(dock, name, widget_id="w1", **arguments)
     dock._fm_modules.save.assert_not_called()
+
+
+# --- a widget changed in its place (set_widget, 23/12/2026) -------------------------------------------------------
+
+def _remade(dock, layer_id="L"):  # noqa: F811 - the fixture
+    """``save_widget`` of the controller, as the form saves: the row remade from the description, in its place."""
+    calls = []
+    others = {"layer_id": layer_id, "minimum": 0, "maximum": 100}
+
+    def save_widget(module_id, description, row_id="", worth=False, said=()):
+        calls.append((module_id, dict(description), row_id, worth, set(said)))
+        field = description.get("field", "")
+        old = model.find_row(dock.saved["modules"], row_id)[1]
+        row = dict(old, field=field, title=description.get("title") or field,
+                   **{key: description[key] for key in ("card", "show_title") if key in description}, **others)
+        _stored(dock, row)
+        return row
+    dock._fm_modules.save_widget.side_effect = save_widget
+    return calls
+
+
+def _layer(monkeypatch, field="pop", layer_id="L"):
+    """The layer ``layer_of`` finds: its field ``field`` found by its name in any case, as lookupField finds it."""
+    layer = MagicMock()
+    layer.id.return_value = layer_id
+    layer.fields.return_value.lookupField.side_effect = lambda name: 0 if name.lower() == field else -1
+    layer.fields.return_value.at.return_value.name.return_value = field
+    monkeypatch.setattr(modules_tools.store, "layer_of", lambda target, project=None: layer)
+    return layer
+
+
+def _stored(dock, row):  # noqa: F811 - the fixture
+    """``row`` in the place of the one of its id, as a project holds it (unchecked: a row of no field, say)."""
+    dock.saved["modules"] = [dict(tab, rows=[dict(row) if item["id"] == row["id"] else item for item in tab["rows"]])
+                             for tab in dock.saved["modules"]]
+
+
+def _named(dock, row_id="m1.w1", **changes):  # noqa: F811 - the fixture
+    _stored(dock, dict(model.find_row(dock.saved["modules"], row_id)[1], **changes))
+
+
+def test_set_widget_says_what_it_takes_and_fills_in_nothing():
+    schema = chat_tool("set_widget").input_schema
+    assert schema["required"] == ["widget_id"]
+    assert {"module", "position"}.isdisjoint(schema["properties"])  # its place is the one it has
+    assert set(chat_tool("create_widget").input_schema["properties"]) - {"module", "position"} | {"widget_id"} \
+        == set(schema["properties"])  # what create_widget takes, else
+    # A default would be filled in by the executor, and a title alone would no longer rename
+    assert not [name for name, value in schema["properties"].items() if "default" in value]
+    assert "default" in chat_tool("create_widget").input_schema["properties"]["aggregate"]  # untouched
+    assert not validate({"widget_id": "m1.w1", "title": "Population"}, schema)
+    assert "set_widget" in turn_effects.MODULE_TOOLS  # the panels are read before its first call in a turn
+    from core.agent.tool_catalog import FORMER_VALUES
+    assert FORMER_VALUES["set_widget"] == FORMER_VALUES["create_widget"]  # "cross", as a thread of before says it
+
+
+@pytest.mark.parametrize("extra", [{}, {"field": "", "options": {}, "statistics": []}])
+def test_a_widget_is_renamed_in_its_place_by_its_title_alone(dock, rows, monkeypatch, extra):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    run(dock, "create_widget", module="m1", kind="range", layer="communes", field="area")
+    project_profile = importlib.import_module(modules_tools.__name__.rsplit(".", 2)[0] + ".modules.project_profile")
+    read = MagicMock(return_value="a flaw")
+    monkeypatch.setattr(project_profile, "widget_note", read)
+    answer = run(dock, "set_widget", widget_id="m1.w1", title="  Population ", **extra)
+    assert answer["widget"]["id"] == "m1.w1" and answer["widget"]["title"] == "Population"
+    assert [row["id"] for row in dock.saved["modules"][0]["rows"]] == ["m1.w1", "m1.w2"]  # in its place
+    assert dock.saved["modules"][0]["rows"][0]["title"] == "Population"
+    dock._fm_modules.save_widget.assert_not_called()  # nothing reread from its layer
+    read.assert_not_called()  # nor said of it again
+    assert "flaw" not in answer and "note" not in answer
+
+
+@pytest.mark.parametrize("arguments", [{}, {"title": " "}, {"title": "", "field": ""}])
+def test_set_widget_without_anything_to_change_is_refused(dock, rows, arguments):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    before = [dict(tab) for tab in dock.saved["modules"]]
+    with pytest.raises(ToolFailure, match="Give what changes"):
+        run(dock, "set_widget", widget_id="m1.w1", **arguments)
+    assert dock.saved["modules"] == before
+
+
+@pytest.mark.parametrize("arguments, missing", [({"field": "area"}, "kind, layer"),
+                                                ({"kind": "range", "field": "area"}, "layer"),
+                                                ({"layer": "communes", "title": "Area"}, "kind")])
+def test_a_widget_changed_beyond_its_title_is_given_whole(dock, rows, arguments, missing):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    with pytest.raises(ToolFailure, match=rf"as create_widget takes it, kind and layer included \(missing: {missing}\)"):
+        run(dock, "set_widget", widget_id="m1.w1", **arguments)
+    dock._fm_modules.save_widget.assert_not_called()
+
+
+def test_an_unknown_widget_is_refused(dock, rows):  # noqa: F811
+    with pytest.raises(ToolFailure, match=r"No row 'm1\.w9'"):
+        run(dock, "set_widget", widget_id="m1.w9", title="Population")
+
+
+def test_the_choice_drawn_on_the_map_is_no_widget_to_change(dock):  # noqa: F811
+    hidden = next(name for name in ("map_choice", "map_zone") if modules_tools.kinds.hidden(name))
+    dock.saved["modules"] = [dict(dock.saved["modules"][0], rows=[{"id": "m1.w1", "kind": hidden, "title": ""}])]
+    with pytest.raises(ToolFailure, match="the choice drawn on the map"):
+        run(dock, "set_widget", widget_id="m1.w1", title="Zone")
+    assert dock.saved["modules"][0]["rows"][0]["title"] == ""
+
+
+@pytest.mark.parametrize("field, same", [("pop", True), ("POP", True), ("area", False)])
+def test_a_widget_remade_goes_through_its_form_and_keeps_what_create_widget_cannot_say(
+        dock, rows, monkeypatch, field, same):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    run(dock, "create_widget", module="m1", kind="range", layer="communes", field="area")
+    _named(dock, title="Inhabitants", card="Figures", show_title=True)
+    _layer(monkeypatch)
+    calls = _remade(dock)
+    answer = run(dock, "set_widget", widget_id="m1.w1", kind="range", layer="communes", field=field)
+    (module_id, description, row_id, worth, said), = calls
+    assert (module_id, row_id) == ("m1", "m1.w1")
+    # The field it read already was chosen: a field worth no widget is refused, as create_widget, only when it changes
+    assert worth is not same
+    assert said == {"kind", "layer", "field"}  # what the agent gave wins over what the widget kept
+    assert description["kind"] == "range" and description["layer"] == "communes" and description["field"] == field
+    assert description["aggregate"] == "count"  # as create_widget, whose schema gives it
+    assert description["card"] == "Figures" and description["show_title"] is True  # as the form keeps them
+    assert ("title" in description) is same and description.get("title", "Inhabitants") == "Inhabitants"
+    assert answer["widget"]["id"] == "m1.w1"
+    assert [row["id"] for row in dock.saved["modules"][0]["rows"]] == ["m1.w1", "m1.w2"]
+
+
+@pytest.mark.parametrize("changes", [{"kind": "values"}, {"aggregate": "mean"}])
+def test_a_title_that_no_longer_says_what_the_widget_shows_is_not_kept(dock, rows, monkeypatch, changes):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    _named(dock, title="Inhabitants")
+    _layer(monkeypatch)
+    calls = _remade(dock)
+    run(dock, "set_widget", widget_id="m1.w1", **dict(dict(RANGE, kind="range"), **changes))
+    assert "title" not in calls[0][1] and calls[0][3] is False  # its own title; the same field, not asked again
+
+
+@pytest.mark.parametrize("options, card", [({"card": "Key figures"}, "Key figures"), ({"card": ""}, "")])
+def test_the_card_the_agent_names_moves_the_widget(dock, rows, monkeypatch, options, card):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    _named(dock, card="Figures")
+    _layer(monkeypatch)
+    calls = _remade(dock)
+    run(dock, "set_widget", widget_id="m1.w1", options=options, **RANGE)
+    assert calls[0][1]["card"] == card and "card" in calls[0][4]
+
+
+@pytest.mark.parametrize("kind, options, look", [("range", {}, "segments"), ("range", {"look": "compare"}, "compare"),
+                                                 ("values", {}, None)])
+def test_the_look_chosen_stays_while_the_kind_does(dock, rows, monkeypatch, kind, options, look):  # noqa: F811
+    """Third review: « List » of a few short values was drawn side by side again, as a widget made anew."""
+    run(dock, "create_widget", module="m1", **RANGE)
+    _named(dock, look="segments")
+    _layer(monkeypatch)
+    calls = _remade(dock)
+    monkeypatch.setattr(modules_tools, "widget_options", lambda kind, given: dict(given))
+    run(dock, "set_widget", widget_id="m1.w1", **dict(RANGE, kind=kind, options=options))
+    assert calls[0][1].get("look") == look
+
+
+def test_a_widget_stored_without_show_title_keeps_its_name_shown(dock, rows, monkeypatch):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    modules = dock.saved["modules"]
+    row = {key: value for key, value in model.find_row(modules, "m1.w1")[1].items() if key != "show_title"}
+    dock.saved["modules"] = [dict(modules[0], rows=[row])]  # as stored before 08/12/2026
+    _layer(monkeypatch)
+    calls = _remade(dock)
+    run(dock, "set_widget", widget_id="m1.w1", **RANGE)
+    assert calls[0][1]["show_title"] is True  # as its form reads it
+
+
+def test_a_widget_of_no_field_is_refused_what_create_widget_refuses(dock, rows, monkeypatch):  # noqa: F811
+    """Second review: two empty fields were « the same field », and a spatial filter was taken as worth one."""
+    run(dock, "create_widget", module="m1", **RANGE)
+    _named(dock, field="", title="Zones")
+    _layer(monkeypatch)
+    calls = _remade(dock)
+    run(dock, "set_widget", widget_id="m1.w1", kind="range", layer="communes")
+    assert calls[0][3] is True and calls[0][1]["title"] == "Zones"  # shown the same way: its title stays
+
+
+@pytest.mark.parametrize("expression, kept", [("$area / 1e6", True), ("$length", False)])
+def test_the_title_of_a_widget_of_an_expression_stays_while_it_shows_the_same(
+        dock, rows, monkeypatch, expression, kept):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    _named(dock, field="", data_expression="$area / 1e6", title="Area (km2)")
+    _layer(monkeypatch)
+    calls = _remade(dock)
+    run(dock, "set_widget", widget_id="m1.w1", kind="range", layer="communes", data_expression=expression)
+    assert ("title" in calls[0][1]) is kept
+
+
+def test_a_field_of_a_point_cloud_is_the_same_in_another_case(dock, rows, monkeypatch):  # noqa: F811
+    """A cloud has no fields to look a name up: its attribute is the same in any case (cloud_rows.spelled)."""
+    run(dock, "create_widget", module="m1", **RANGE)
+    _named(dock, field="Classification", title="Ground")
+    cloud = MagicMock(spec=["id"])
+    cloud.id.return_value = "L"
+    monkeypatch.setattr(modules_tools.store, "layer_of", lambda target, project=None: cloud)
+    calls = _remade(dock)
+    run(dock, "set_widget", widget_id="m1.w1", kind="range", layer="communes", field="classification")
+    assert calls[0][3] is False and calls[0][1]["title"] == "Ground"
+
+
+def test_the_mode_of_a_list_goes_with_its_expression(dock, rows, monkeypatch):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    monkeypatch.setattr(modules_tools.store, "layer_of", lambda target, project=None: None)
+    calls = _remade(dock)
+    run(dock, "set_widget", widget_id="m1.w1", kind="pick", layer="communes", field="pop",
+        options={"mode": "single_selection"})
+    assert {"mode", "expression"} <= calls[0][4]  # « One » takes the expression of the list away
+
+
+def test_another_error_of_the_dock_is_not_taken_for_a_dock_gone(dock, rows, monkeypatch):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    monkeypatch.setattr(modules_tools.store, "layer_of", lambda target, project=None: None)
+    dock._fm_modules.save_widget.side_effect = RecursionError("maximum recursion depth exceeded")
+    with pytest.raises(RecursionError):
+        run(dock, "set_widget", widget_id="m1.w1", **RANGE)
+
+
+def test_a_title_given_with_the_widget_is_the_one_it_takes(dock, rows, monkeypatch):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    monkeypatch.setattr(modules_tools.store, "layer_of", lambda target, project=None: None)  # another layer
+    calls = _remade(dock)
+    answer = run(dock, "set_widget", widget_id="m1.w1", kind="range", layer="communes", field="pop", title=" People ")
+    assert calls[0][1]["title"] == "People" and answer["widget"]["title"] == "People"
+
+
+def test_a_widget_refused_by_the_form_is_a_failure_of_the_tool(dock, rows, monkeypatch):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    monkeypatch.setattr(modules_tools.store, "layer_of", lambda target, project=None: None)
+    dock._fm_modules.save_widget.side_effect = modules_tools.WidgetError("No field 'nope' in 'communes'")
+    with pytest.raises(ToolFailure, match="No field 'nope'"):
+        run(dock, "set_widget", widget_id="m1.w1", kind="range", layer="communes", field="nope")
+
+
+@pytest.mark.parametrize("state", ["_closed", "_loading", "gone"])
+def test_a_dock_that_would_not_save_the_widget_is_a_failure_of_the_tool(dock, rows, monkeypatch, state):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    monkeypatch.setattr(modules_tools.store, "layer_of", lambda target, project=None: None)
+    if state == "gone":  # the objects of Qt deleted under it
+        dock._fm_modules.save_widget.side_effect = RuntimeError("wrapped C/C++ object has been deleted")
+    else:  # its save would do nothing, and say nothing
+        setattr(dock._fm_modules, state, True)
+    with pytest.raises(ToolFailure, match="unavailable"):
+        run(dock, "set_widget", widget_id="m1.w1", **RANGE)
 
 
 def TAB_OF(number):

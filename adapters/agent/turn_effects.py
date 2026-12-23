@@ -86,7 +86,8 @@ logger = logging.getLogger("FilterMate.agent")
 MAX_SELECTION = MAX_SELECTION_IDS
 Place = Tuple[Tuple[str, ...], int]
 # The tools that change the custom panels of the project: they are kept before the first of them in a turn.
-MODULE_TOOLS = ("create_module", "set_module", "remove_module", "create_widget", "remove_widget", "split_module")
+MODULE_TOOLS = ("create_module", "set_module", "remove_module", "create_widget", "remove_widget", "set_widget",
+                "split_module")
 # The tools that change how a layer is drawn: its style is kept before their first call in a turn.
 STYLE_TOOLS = ("set_layer_style", "set_labels", "design_style", "apply_style_preset")
 NOTE_TOOLS = ("add_project_note", "remove_project_note")
