@@ -692,7 +692,7 @@ class ModuleTab(QWidget):
         self.split_button.setEnabled(not busy)
         self.starters.setEnabled(not busy)
         self.keys.setEnabled(not busy)
-        self.actions.setEnabled(not busy)
+        self.actions.set_busy(busy)
         self.values.setEnabled(not busy)
         self._tell_placer()  # the controls shown elsewhere are not children of ``values``: they follow it there
 

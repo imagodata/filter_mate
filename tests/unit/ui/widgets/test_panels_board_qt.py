@@ -710,6 +710,74 @@ def test_a_head_too_narrow_for_the_buttons_beside_its_name_takes_them_on_a_line_
     assert margin.isHidden() and board._cells[name][3] == least
 
 
+def test_a_head_narrower_than_the_row_of_its_buttons_takes_them_on_more_lines_none_cut(boarded):
+    """Three columns shown as two of six, a panel with every button (a point cloud has ten): under its name, its
+    buttons on as many lines as its width needs, each a row of the page; back on one line once the head is wide."""
+    window, board, tabs = boarded.window, boarded.board, boarded.tabs
+    _duo(boarded)
+    tabs["m1"].set_margin(True)
+    _flush()
+    head, margin, name = board.head("module_m1"), tabs["m1"].actions, grid.head_of("module_m1")
+    margin.set_tools(margin.buttons)
+    _flush()
+    window.resize(800, 700)
+    _flush()
+    _head_wide(boarded, "module_m1", 3)
+    one_line = margin.line_width()
+    assert board.shown_columns == grid.HALF and board.shown_cells[name][2] == 2
+    assert head.below.indexOf(margin) >= 0 and head.width() - 14 < one_line  # its contents margins: 10 and 4
+    shown = [button for button in margin.buttons.values() if button.isVisible()]
+    assert len(shown) == 11 and margin.height() == 2 * 22 + 2 and margin.width() < one_line
+    assert all(margin.rect().contains(button.geometry()) for button in shown)
+    assert len({(button.x(), button.y()) for button in shown}) == 11 and {button.y() for button in shown} == {0, 24}
+    assert [button.x() for button in shown if button.y() == 0] == [24 * index for index in range(
+        (margin.width() + 2) // 24)]
+    assert shown[-1] is margin.buttons["more"]  # at the end, as on one line
+    assert head.rect().contains(margin.geometry())
+    assert board._cells[name][3] == board._measured()["module_m1"]
+    _assert_placed(boarded)
+    window.resize(1300, 700)
+    _flush()
+    _head_wide(boarded, "module_m1", 6)
+    assert margin.size() == QtCore.QSize(one_line, 22)
+    assert [button.x() for button in shown] == [24 * index for index in range(11)] and {
+        button.y() for button in shown} == {0}
+
+
+def test_buttons_changed_on_more_lines_are_laid_out_again_on_one(boarded):
+    """Review: a layout disabled while the buttons were on more lines dropped the request of a change of them; enabled
+    again on one line, it laid nothing out until the next resize, More left under the line, out of the margin."""
+    window, board, tabs = boarded.window, boarded.board, boarded.tabs
+    _duo(boarded)
+    tabs["m1"].set_margin(True)
+    _flush()
+    margin = tabs["m1"].actions
+    every = [name for name in margin.buttons if name != "more"]
+    margin.set_tools(every)
+    window.resize(800, 700)
+    _flush()
+    _head_wide(boarded, "module_m1", 3)
+    assert margin.height() == 2 * 22 + 2
+    margin.set_tools(every[:-1])  # one less, still on two lines (a layer of the panel changed)
+    _flush()
+    assert margin.height() == 2 * 22 + 2
+    margin.set_tools(every[:3])  # on one line now
+
+    def one_line():
+        shown = [button for button in margin.buttons.values() if button.isVisible()]
+        return margin.height() == 22 and [(button.x(), button.y()) for button in shown] == [
+            (24 * index, 0) for index in range(len(shown))]
+    assert one_line()  # at once, not after the next resize
+    _flush()
+    assert one_line()
+    margin.set_tools(every[:-1])
+    _flush()
+    window.resize(1300, 700)
+    _flush()
+    _head_wide(boarded, "module_m1", 6)
+    assert one_line() and margin.buttons["more"].isVisible()
+
+
 def _sheet():
     """The style sheets of the dock, as the plugin gives them to the window: the height of a head is measured on them."""
     loader = importlib.import_module(PKG + ".ui.styles.style_loader")
@@ -1858,6 +1926,54 @@ def test_while_the_page_is_edited_the_buttons_of_a_head_are_greyed_as_its_tiles_
     window.edit_button.click()  # « Done »
     _flush()
     assert margin.isVisible() and margin.isEnabled()
+
+
+def test_an_operation_that_starts_while_the_page_is_edited_keeps_the_buttons_of_its_head_greyed_after_done(
+        paged, monkeypatch):
+    """Busy while the session froze them: Done leaves them greyed until the operation is over, as set_busy would."""
+    board, window, ctrl = paged.board, paged.window, paged.ctrl
+    monkeypatch.setattr(ctrl._margin, "holder", lambda module_id, *_args: module_id if module_id == "m1" else None)
+    monkeypatch.setattr(controller_module.store, "layer_of", lambda row, project=None: types.SimpleNamespace(
+        id=lambda: "L", isSpatial=lambda: False))
+    ctrl._margin.place()
+    _flush()
+    margin = ctrl.tab("m1").actions
+    assert board.head("module_m1").margin is margin and margin.isEnabled()
+    _edit(paged)
+    ctrl.tab("m1").set_busy(True)
+    window.edit_button.click()  # « Done »
+    _flush()
+    assert margin.isVisible() and not margin.isEnabled()
+    ctrl.tab("m1").set_busy(False)
+    assert margin.isEnabled()
+
+
+def test_the_margin_of_a_head_is_placed_again_as_soon_as_the_page_leaves_the_view_or_comes_back(paged, monkeypatch):
+    """Under the relations, the window hidden or minimized, its head is no room for the margin (``margin_room``): the
+    panels are told at once (PanelActions.place), as they are when the page shows again; not at their next change."""
+    board, window, ctrl = paged.board, paged.window, paged.ctrl
+    tab = ctrl.tab("m1")
+    # The margin stands in m1 while its head shows it (a duo would give it to its half in the dock then)
+    monkeypatch.setattr(ctrl._margin, "holder", lambda module_id, *_args: module_id if (
+        module_id == "m1" and tab.margin_room()) else None)
+    monkeypatch.setattr(controller_module.store, "layer_of", lambda row, project=None: types.SimpleNamespace(
+        id=lambda: "L", isSpatial=lambda: False))
+    ctrl._margin.place()
+    _flush()
+    margin = tab.actions
+    assert board.head("module_m1").margin is margin and tab.holds_margin() and margin.isVisible()
+    window.show_tab("relations")
+    _flush()
+    assert not tab.holds_margin() and margin.isHidden()
+    window.show_tab("dashboard")
+    _flush()
+    assert tab.holds_margin() and margin.isVisible()
+    window.hide()
+    _flush()
+    assert not tab.holds_margin()
+    window.show()
+    _flush()
+    assert tab.holds_margin() and margin.isVisible()
 
 
 def test_a_tile_moved_is_a_step_of_the_session_and_discard_puts_back_the_page_and_the_widgets(paged, monkeypatch):

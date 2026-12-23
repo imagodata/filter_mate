@@ -619,6 +619,10 @@ class PanelsWindow(QWidget):
         self._say_timer.setSingleShot(True)
         self._say_timer.setInterval(0)
         self._say_timer.timeout.connect(self._say_bands_now)
+        self._view_timer = QTimer(self)  # the page came into view or left it: the margins placed again once (``_seen``)
+        self._view_timer.setSingleShot(True)
+        self._view_timer.setInterval(0)
+        self._view_timer.timeout.connect(self._seen_now)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
@@ -883,6 +887,7 @@ class PanelsWindow(QWidget):
             self.pages.setCurrentWidget(self.relations if on else self.stack)
             if not on:
                 self.board.shown()  # its figures and charts are in view again: those that waited are read
+            self._seen()
             return
         # Its columns in view again. A panel that shows says so (ModulesController.section_opened, which read it as
         # the one the dock acts on until 21/12/2026: the bar of the dock serves no panel of this window now): not for
@@ -900,6 +905,7 @@ class PanelsWindow(QWidget):
                 driver.host_shown(key)
             except Exception:  # noqa: BLE001 - a figure read later is no reason to fail the tab
                 logger.debug("Panel %s was not told it shows again", key, exc_info=True)
+        self._seen()
 
     def show_session(self) -> None:
         """A session of one of its panels began: the dashboard, where its rows and the bar of the session are. Not when
@@ -1893,6 +1899,7 @@ class PanelsWindow(QWidget):
         if self.board.active and self.tab() == DASHBOARD:
             self.board.shown()  # its figures and charts are in view: those that waited are read
         self.say_bands()
+        self._seen()
 
     def changeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().changeEvent(event)
@@ -1900,6 +1907,7 @@ class PanelsWindow(QWidget):
             self._say_full_screen()
             if not self.isMinimized():
                 self.say_bands()  # nothing was read for them while it was minimized
+            self._seen()
         elif event.type() == QEvent.Type.ActivationChange and not self.isActiveWindow():
             self.end_block_move(False)  # its button let go elsewhere (Alt+Tab, a dialog): where it was
             self.board.end_gesture(False)
@@ -1908,6 +1916,24 @@ class PanelsWindow(QWidget):
         super().hideEvent(event)
         self.end_block_move(False)
         self.board.end_gesture(False)
+        self._seen()
+
+    def _seen(self) -> None:
+        """Its panels came into view or left it (the window shown, hidden, minimized or set back, the map of the
+        relations over them or not): the margin of a duo with a half here stands where it shows, in the half of the
+        dock while this one is out of view (``ModuleTab.margin_room``, PanelActions.holder); at once, not at the next
+        turn of the status, which waits for an operation to end. Once, after the events that come together (a window
+        shown is also set back)."""
+        self._view_timer.start()
+
+    def _seen_now(self) -> None:
+        seen = getattr(getattr(self.dock, "_fm_modules", None), "view_changed", None)
+        if seen is None:  # none while the plugin starts, or ends
+            return
+        try:
+            seen()
+        except RuntimeError:  # a panel goes with the plugin: placed at its next change
+            logger.debug("The margins were not placed again", exc_info=True)
 
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
         if watched is getattr(self, "bar", None):

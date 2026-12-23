@@ -401,6 +401,32 @@ def test_on_the_page_of_the_panels_window_the_margin_of_the_half_that_explores_i
         head.deleteLater()
 
 
+def test_the_half_above_that_explores_on_the_page_gives_the_margin_to_the_half_in_the_dock_out_of_view(world):
+    """The page under the relations, the window hidden or minimized: the head of the half above has no room for the
+    margin, the half in the dock shows it; back in view, the head holds it again (whichever half explores)."""
+    upper, lower = world.ctrl.tab("m1"), world.ctrl.tab("m2")  # both choose: the margin above
+    lower.isVisible = lambda: True  # the lower one in view in the dock, the upper one on the page
+    upper._rows_elsewhere = lambda: True
+    head = QtWidgets.QWidget()
+    try:
+        upper.actions.seat(head)
+        world.actions.refresh()
+        assert not upper.actions.isHidden() and lower.actions.isHidden() and upper.margin_room()
+        upper.in_view = lambda: False
+        world.actions.place()  # as the window says it (PanelsWindow._seen)
+        assert upper.actions.isHidden() and not lower.actions.isHidden()
+        upper.in_view = lambda: True
+        world.actions.place()
+        assert not upper.actions.isHidden() and lower.actions.isHidden()
+        lower.isVisible = lambda: False  # the half in the dock folded too: no room anywhere, above as before
+        upper.in_view = lambda: False
+        world.actions.place()
+        assert upper.holds_margin() and not lower.holds_margin()
+    finally:
+        upper.actions.seat(None)
+        head.deleteLater()
+
+
 def test_the_buttons_chosen_for_the_margin_follow_it_to_the_other_half(world):
     """Review of 21/12/2026: chosen above in a project of before, they were read in the panel that holds the margin
     now, which had none: a button the user had hidden came back."""

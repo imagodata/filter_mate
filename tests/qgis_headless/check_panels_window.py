@@ -1391,6 +1391,16 @@ def blocks_checks(scope):
             if edge > viewport.width() + 1 or lent.control.width() < lent.control.minimumSizeHint().width():
                 out.append((lent.row_id, lent.control.width(), lent.control.minimumSizeHint().width(), edge,
                             viewport.width()))
+        # The buttons of a margin in a head: on more lines under its name when it is narrow, never past its edges,
+        # each within the margin
+        for key, head in board._heads.items():
+            margin = head.margin
+            if margin is not None and margin.seated() and margin.isVisible():
+                corner = margin.mapTo(head, QPoint(margin.width(), margin.height()))
+                outside = [name for name, button in margin.buttons.items()
+                           if button.isVisible() and not margin.rect().contains(button.geometry())]
+                if corner.x() > head.width() or corner.y() > head.height() or outside:
+                    out.append((key, "margin", corner.x(), corner.y(), head.width(), head.height(), outside))
         return out
 
     def duo(title, above, below):
@@ -1488,6 +1498,32 @@ def blocks_checks(scope):
     zoom = margins[pairs[0][0]][0].buttons["zoom"]
     check("the buttons of a head say what they do, as in the dock", zoom.isEnabled() and bool(zoom.toolTip())
           and zoom.accessibleName() == zoom.toolTip(), (zoom.isEnabled(), zoom.toolTip()))
+    # « Edit the page » (6f): the buttons of each head greyed as the controls of the tiles, in view, the head as high;
+    # « Done » gives them back. Here, where panels above hold them: the page of ``edit_checks`` has none
+    rows = {upper: board.shown_cells.get(head_of(upper)) for upper in margins}
+    holder.more_button.click()
+    menu = holder.more_button.findChild(QMenu, "menu_panels_window_more")
+    edit = next((action for action in (menu.actions() if menu else []) if action.objectName()
+                 == "action_panels_window_edit"), None)
+    if check("the banner offers to edit the page of the duos", edit is not None and edit.isEnabled()):
+        edit.trigger()
+        menu.close()
+        settle(800)
+        check("edited, the buttons of the margin of each duo greyed in the head of its panel above, in view, the head "
+              "as high", board.editing and all(
+                  heads[upper].margin is above and above.isVisible() and not above.isEnabled()
+                  and board.shown_cells.get(head_of(upper)) == rows[upper]
+                  for upper, (above, _below) in margins.items()),
+              {upper: (above.isVisible(), above.isEnabled(), board.shown_cells.get(head_of(upper)), rows[upper])
+               for upper, (above, _below) in margins.items()})
+        holder.edit_button.click()  # « Done »
+        settle(600)
+        check("Done: the buttons of the heads usable again, where they were", not board.editing and all(
+            heads[upper].margin is above and above.isVisible() and above.isEnabled()
+            and heads[upper].inline.indexOf(above) >= 0 for upper, (above, _below) in margins.items()),
+            {upper: (above.isVisible(), above.isEnabled()) for upper, (above, _below) in margins.items()})
+    elif menu is not None:
+        menu.close()
     check("1600 px: every widget of the page whole in its tile", not cut(), cut())
     shot("30_blocks_1600.png")
 
@@ -2423,10 +2459,11 @@ def edit_checks(scope):
           and not editor.toolbar.isVisible()
           and all(editor.is_editing(key) for key in holder.members),
           (editor.editing, editor.edits_window(), board.active, editor.toolbar.isVisible()))
-    # The panels of this page are alone and below (no « place » top): none holds a margin, as in the dock. Each margin
-    # lent to a head, if any, is greyed and in view; the duos above (``blocks_checks``) show one, and the freeze is
-    # proved there by the unit tests with the real editor
-    held = [head.margin for head in board._heads.values() if head.margin is not None and head.margin.seated()]
+    # The panels of this page are alone and below (no « place » top): none holds a margin, as in the dock; each head
+    # keeps the one of its panel, hidden. Each margin a panel holds, if any, is greyed and in view; the duos of
+    # ``blocks_checks`` hold one each, and the freeze is checked there too
+    held = [head.margin for key, head in board._heads.items() if head.margin is not None and head.margin.seated()
+            and getattr(dock._fm_modules.tab(key[len("module_"):]), "holds_margin", lambda: False)()]
     margins = [margin for margin in held if margin.isVisible()]
     check("edited, the buttons of any margin in the heads greyed as the controls of the tiles, still in view (6f)",
           len(margins) == len(held) and not any(margin.isEnabled() for margin in margins),
