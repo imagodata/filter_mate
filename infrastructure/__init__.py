@@ -17,13 +17,6 @@ from .signal_utils import (  # noqa: F401
 )
 
 # State management
-from .state_manager import (  # noqa: F401
-    LayerStateManager,
-    ProjectStateManager,
-    get_layer_state_manager,
-    get_project_state_manager,
-    reset_state_managers,
-)
 
 # Resilience patterns (v4.0.4 - restored from before_migration)
 from .resilience import (  # noqa: F401
@@ -48,11 +41,6 @@ __all__ = [
     'block_signals',
     'block_signals_group',
     # State management
-    'LayerStateManager',
-    'ProjectStateManager',
-    'get_layer_state_manager',
-    'get_project_state_manager',
-    'reset_state_managers',
     # Resilience patterns
     'CircuitBreaker',
     'CircuitBreakerRegistry',

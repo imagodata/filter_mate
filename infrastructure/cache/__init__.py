@@ -26,7 +26,6 @@ from .geometry_cache import SourceGeometryCache  # noqa: F401
 from .exploring_cache import ExploringFeaturesCache  # noqa: F401
 
 # WKT Cache (migrated from before_migration v4.1.0)
-from .wkt_cache import WKTCache, WKTCacheEntry, get_wkt_cache  # noqa: F401
 
 __all__ = [
     'QueryExpressionCache',
@@ -38,7 +37,4 @@ __all__ = [
     'SourceGeometryCache',
     'ExploringFeaturesCache',
     # WKT Cache (v4.1.0)
-    'WKTCache',
-    'WKTCacheEntry',
-    'get_wkt_cache',
 ]

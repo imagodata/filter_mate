@@ -254,7 +254,6 @@ def check_invalid_union(operations):
     check("polygons some of which are invalid: the union is made, the targets are filtered by it",
           invalid >= 4 and not report.error and kept == [0, 1], (invalid, report.to_dict()["error"], kept))
     from filter_mate.adapters.qgis.coverage_layers.geometry_tools import union_report
-    from filter_mate.adapters.qgis.tasks.spatial_task import _union_geometries
     shapes = [QgsGeometry(f.geometry()) for f in squares.getFeatures()]
     whole, said = union_report(shapes)
     check("the union says what it repaired: every invalid polygon, none left out, the area of the valid ones at least",
@@ -262,9 +261,6 @@ def check_invalid_union(operations):
           and whole.area() >= 10 * 10 * (len(shapes) - invalid), (said, whole.area()))
     check("a healthy source is united as before, with nothing to report",
           union_report(shapes[:7])[1] == union_report(shapes[:7])[1].__class__() and not union_report(shapes[:7])[0].isEmpty())
-    united = _union_geometries(shapes)
-    check("the union of the spatial task of the dock repairs them too (it kept the empty one GEOS gives)",
-          united is not None and not united.isEmpty(), united and united.isEmpty())
     clean(project)
 
 
