@@ -1233,3 +1233,51 @@ def test_a_memory_layer_reads_the_expression_of_qgis_as_it_is(env, translated):
     zones = Source("Z", provider="memory")
     done = _run(env, _panel(env, _expression(env, "regexp_match(\"name\", 'a') = true")), Project(zones))
     assert zones.subset == "regexp_match(\"name\", 'a') = true" and translated["asked"] == []
+
+
+# --- a widget given to another panel (follow-up of #162) --------------------------------------------------------
+
+def _two(env, project, s_rows, t_rows):
+    """S (m1) and T (m2) on L, each filtered with its rows, S first."""
+    s_tab, _report = _again(env, dict(_panel(env), id="m1"), project, *s_rows)
+    t_tab, _report = _again(env, dict(_panel(env), id="m2"), project, *t_rows)
+    return s_tab, t_tab
+
+
+def _passes(env, project, order, s_tab, t_tab, s_rows, t_rows):
+    """The passes a move asks, in ``order`` (« S » and « T »), each with the rows its panel holds after it."""
+    tabs, rows = dict(S=s_tab, T=t_tab), dict(S=s_rows, T=t_rows)
+    for name in order:
+        tabs[name], _report = _again(env, tabs[name], project, *rows[name])
+    project.entries["FilterMate", "modules"] = env.model.dumps([tabs["S"], tabs["T"]])
+    return tabs["S"], tabs["T"]
+
+
+@pytest.mark.parametrize("order", ["ST", "TS"])
+def test_a_widget_given_leaves_its_condition_once_and_the_unfilter_of_either_panel_takes_back_its_own(env, order):
+    """Whichever passes first (``apply_plan.pass_order`` may put the panel it went to first): the layer holds the
+    condition once, and Unfilter of the panel it went to takes it back, even when it started from the condition the
+    panel it left still held there (a review of #162 read the base alone)."""
+    zones = Layer("L")
+    project = Project(zones)
+    s_tab, t_tab = _two(env, project, [_range(env, 3, 5)], [])
+    moved = zones.subset
+    assert moved
+    s_tab, t_tab = _passes(env, project, order, s_tab, t_tab, [], [_range(env, 3, 5)])
+    assert zones.subset == moved
+    assert not env.runner.unfilter(t_tab, project).error and zones.subset == ""
+
+
+@pytest.mark.parametrize("order", ["ST", "TS"])
+def test_two_widgets_crossed_in_one_session_end_with_each_condition_on_its_panel(env, order):
+    """S gives its range to T and T its list to S in one session: whichever passes first, the layer holds both
+    conditions once, and the Unfilter of either panel leaves the condition of the other."""
+    zones = Layer("L")
+    project = Project(zones)
+    pop, kind = _range(env, 3, 5), _values(env, ["a"])
+    s_tab, t_tab = _two(env, project, [pop], [kind])
+    s_tab, t_tab = _passes(env, project, order, s_tab, t_tab, [kind], [pop])
+    held = zones.subset
+    assert held.count('"pop"') == 2 and held.count('"t"') == 1  # a range is two conditions
+    assert not env.runner.unfilter(t_tab, project).error and zones.subset == '"t" IN (\'a\')'
+    assert not env.runner.unfilter(s_tab, project).error and zones.subset == ""
