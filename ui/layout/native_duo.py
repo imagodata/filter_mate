@@ -796,8 +796,19 @@ class NativeDuo(QObject):
             logger.debug("The distance proposed was not set", exc_info=True)
 
     def lent_rows(self) -> tuple:
-        """The rows of FILTERING whose field is in a band: the one of EXPLORING or the one of the panels."""
-        return BAND_ROWS if self.filtering is not None and self.filtering.holder() is not None else ()
+        """The rows of FILTERING whose field is in a band: the one of EXPLORING or the one of the panels. Those the
+        band of EXPLORING waits for as well (``_band_to_come``)."""
+        if self.filtering is None:
+            return ()
+        return BAND_ROWS if self.filtering.holder() is not None or self._band_to_come() else ()
+
+    def _band_to_come(self) -> bool:
+        """The relation and the distance go to the band of EXPLORING, and it is not built yet: it comes with the
+        first layer. Until then their two rows stood alone under the cards of FILTERING, greyed, in a project
+        without a layer (2026-12-23): they stay out of sight, as once the band has their fields."""
+        extras = self.extras()
+        return bool(self.cards and self.joined and extras is not None and extras._strip is None
+                    and not any(self._moved(name) for name in BAND_ROWS))
 
     def _place_strip(self, extras: Any) -> None:
         """The band over the splitter, under EXPLORING or what stands in its place; else at the foot of EXPLORING."""
