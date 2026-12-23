@@ -460,8 +460,9 @@ branches se croisent : fusionner `private/main` avant chaque PR.
   `Board._measured`), la règle pure (`HEAD_SIZE`, 2 rangées au moins) ne change pas. Le « + »
   de l'édition compte toujours, montré ou non : la rangée ne change pas de ligne en entrant dans « Modifier ».
   À 1 600 px, un en-tête de six colonnes et plus (celui que la page range seule) la garde à côté du nom ; un en-tête
-  réduit à trois colonnes la met dessous. **Gardé par Simon le 23/12/2026** (le côté, les 120 px). Laissé : un en-tête plus étroit que la
-  rangée entière (trois colonnes réduites à deux sur six, un nuage de points et ses dix boutons) la coupe à droite.
+  réduit à trois colonnes la met dessous. **Gardé par Simon le 23/12/2026** (le côté, les 120 px). Un en-tête plus
+  étroit que la rangée entière (trois colonnes réduites à deux sur six, un nuage de points et ses dix boutons) la met
+  sur autant de lignes qu'il faut sous le nom, une rangée de la page chacune (#173).
 - Pendant l'édition de la page, les boutons sont **grisés, pas cachés** : la session gèle les contrôles des tuiles
   (`LayoutEditor._freeze`), la marge de chaque panneau de la page est gelée avec eux, par le même garde (une opération
   qui finit ne la rallume pas) ; « Terminé » et toute fin de session la rendent. Cachée, elle aurait rendu sa place
@@ -499,10 +500,10 @@ branches se croisent : fusionner `private/main` avant chaque PR.
   méthode `QWidget.actions` d'une page qui n'en a pas. `Board._lend_margin` ne touche ni un en-tête ni une marge
   détruits et rattrape un `_configure` qui échoue ; `_drop_head` aussi : un en-tête qui échoue n'empêche pas
   `release_all` de rendre les autres.
-- Suites, non faites : le gel ne suit pas `set_busy` pendant la session ; une marge tenue par deux en-têtes
-  (ping-pong, injoignable aujourd'hui) ; un onglet détruit sans `take` ; un en-tête détruit par Qt sans `_drop_head`
-  (la marge resterait son enfant) ; la page qui sort de la vue (Relations, fenêtre cachée) n'appelle pas
-  `PanelActions.place`, la marge du duo ne passe à la moitié du dock qu'au changement suivant.
+- Suites : le gel qui ne suivait pas `set_busy` pendant la session et la page qui sortait de la vue sans
+  `PanelActions.place` sont faits (#173). Non faites : une marge tenue par deux en-têtes (ping-pong, injoignable
+  aujourd'hui) ; un onglet détruit sans `take` ; un en-tête détruit par Qt sans `_drop_head` (la marge resterait son
+  enfant).
 - **Gardé par Simon le 23/12/2026** : un outil tenu (Choisir sur la carte, une zone) quand l'édition commence est rangé ;
   « Terminé » ne le rend pas, il faut le reprendre.
 
@@ -699,6 +700,27 @@ l'archive validée, fusionnées au fur et à mesure.
   ci-dessous. **À confirmer par Simon** (pris par défaut en autopilot) : un outil à part plutôt qu'un `create_widget`
   étendu (1 999 caractères sur 2 000) ; « titre seul = renommer, sinon le widget entier » plutôt qu'un changement
   partiel ; le titre gardé seulement quand le widget montre la même chose.
+- **#173** (les quatre suites du 6f, et le contrôle rouge de `check_panels_window`) : sous le nom d'un en-tête trop
+  étroit, les boutons de la marge passent sur autant de lignes qu'il faut (`ActionMargin.wrap`, une rangée de la page
+  chacune, 22 + 2 px ; sur une ligne, son layout comme avant, sinon placés à la main, en miroir à droite à gauche) ;
+  aucun n'est plus coupé. La page qui sort de la vue ou y revient (Relations, la fenêtre cachée, réduite, rendue) place
+  les marges aussitôt (`PanelsWindow._seen`, `ModulesController.view_changed`), avant la remise en page, et non plus au
+  tour suivant du statut, qui attend la fin d'une opération ; `PanelActions.holder` donne aussi la marge d'un duo à la
+  moitié du dock quand c'est la moitié du haut qui explore et que la fenêtre la tient sans la montrer
+  (`ModuleTab.hidden_by_window`, sur la page comme en colonnes, jamais à une moitié sans widget). Une opération
+  commencée pendant l'édition de la page garde la marge grisée après « Terminé » (`ActionMargin.set_busy` / `busy`,
+  `LayoutEditor._release` : le gel ne voyait pas un `setEnabled(False)` sur ce qu'il avait déjà grisé). Le banc : le
+  contrôle rouge (« (4, []) », rouge aussi avant le 6g) comptait les marges cachées des panneaux qui n'en tiennent pas
+  (chaque en-tête garde celle de son panneau) ; il ne compte plus que celles qu'un panneau tient, et la session de la
+  page est éprouvée là où des panneaux du haut en tiennent (les duos de `blocks_checks` : grisées, en vue, l'en-tête
+  aussi haut, puis actives après « Terminé ») ; `cut()` voit les boutons d'un en-tête hors de ses bords. Aucune chaîne
+  nouvelle. Trois relectures Opus : un layout réactivé sur une ligne qui ne replaçait rien (More hors de la marge),
+  `_fit` non réentrant, `holder` à sens unique et pas en colonnes, `wrap(0)`, l'ordre des minuteries au retour d'une
+  fenêtre réduite, corrigés ; le reste ci-dessous. **À confirmer par Simon** (pris par défaut en autopilot) : plusieurs
+  lignes sous le nom plutôt que des boutons repliés dans More ou plus petits, ou une largeur minimale d'en-tête dans
+  les règles de la grille ; la marge qui passe au dock quand la moitié du haut est cachée par la fenêtre, comme celle
+  du bas le faisait déjà ; la session de la page éprouvée sur la page des duos plutôt qu'un panneau du haut ajouté à
+  la page de la grille du banc (il en aurait changé la plupart des contrôles).
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -709,11 +731,6 @@ l'archive validée, fusionnées au fur et à mesure.
 
 Suites encore à faire :
 
-- 6f : le gel de la session ne suit pas un `set_busy` arrivé pendant elle ; rien n'appelle `PanelActions.place`
-  quand la page sort de la vue ; un en-tête plus étroit que la rangée la coupe à droite ; la page du banc n'a aucun
-  panneau du haut ;
-- le banc `check_panels_window` échoue à un contrôle sur 323 (« edited, the buttons of any margin in the heads
-  greyed… (4, []) ») sur `main` d'avant le 6g aussi (2b9864987) : à regarder ;
 - relevés par les relectures de la #162, laissés : l'outil `split_module` de l'agent
   (`adapters/agent/modules_tools.py`) ne demande aucune passe, ni le retrait d'un widget qui choisit
   (`widget_command("remove")`, l'outil `remove_widget`) : leur condition reste sur les couches ; l'ordre des deux
@@ -738,6 +755,17 @@ Suites encore à faire :
   perdre le style (`create_widget` et `set_widget` offerts ensemble) ; marges serrées : `set_widget` pèse 1 997 caractères sur 2 000 (ses propriétés sont celles
   de `create_widget` : un mot de plus dans l'un pèse dans l'autre), le skill modules 8 978 sur 9 000, l'index des
   outils 5 721 sur 5 750.
+- relevés par les relectures de la #173, laissés : ce qui est attaché à l'id du panneau qui tient l'outil se perd
+  quand l'outil passe à l'autre moitié (la réponse de SAM qui arrive après ne retire plus le point cliqué, `_unmark` ;
+  un objet d'un nuage distant lu pendant le passage est jeté, `stale` ; un clic fait pendant cette lecture est perdu) ;
+  la règle 1 de `holder` (le bas voulu, sans place) donne la marge à une moitié du haut sans vérifier qu'elle a des
+  widgets, la nouvelle le vérifie ; en colonnes, une fenêtre réduite reste « visible » pour `margin_room` (la règle 1
+  ne la voit pas ; `hidden_by_window` oui) ; `_seen` n'est pas appelé quand la marge change de place pendant que la
+  page est hors de vue (`Board._enter` / `_leave`, `add` / `take`) : le tour du statut la place, une fois l'opération
+  finie ; les mesures transitoires (`need()` à la largeur supposée d'un en-tête jamais placé, caches des layouts
+  imbriqués ; invalider dans `need()` relancerait la page, qui se refait à chaque LayoutRequest d'un en-tête) ; le RTL
+  changé à chaud sur plusieurs lignes ; le tiroir ouvert en édition rétrécit les en-têtes, dont la rangée peut alors
+  gagner une ligne ; `_seen_now` rattrape toute exception en debug (une régression de `place` y serait muette).
 
 ## Hors de ce lot
 

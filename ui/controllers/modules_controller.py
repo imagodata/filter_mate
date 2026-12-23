@@ -398,6 +398,12 @@ class ModulesController(QObject):
             self._margin.place()
             self._show_turns()
 
+    def view_changed(self):
+        """The panels of the panels window came into view or left it (PanelsWindow._seen): the margin of a duo with a
+        half there is placed again (PanelActions.place: in the half of the dock while the other one is out of view)."""
+        if not self._closed and not self._loading:
+            self._margin.place()
+
     def section_opened(self, key):
         if self._closed or self._loading:
             return

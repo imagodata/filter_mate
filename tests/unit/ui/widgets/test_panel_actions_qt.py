@@ -401,6 +401,43 @@ def test_on_the_page_of_the_panels_window_the_margin_of_the_half_that_explores_i
         head.deleteLater()
 
 
+def test_the_half_above_that_explores_on_the_page_gives_the_margin_to_the_half_in_the_dock_out_of_view(world):
+    """The page under the relations, the window hidden or minimized: the head of the half above has no room for the
+    margin, the half in the dock shows it; back in view, the head holds it again (whichever half explores)."""
+    upper, lower = world.ctrl.tab("m1"), world.ctrl.tab("m2")  # both choose: the margin above
+    lower.isVisible = lambda: True  # the lower one in view in the dock, the upper one on the page
+    upper._rows_elsewhere = lambda: True
+    head = QtWidgets.QWidget()
+    try:
+        upper.actions.seat(head)
+        world.actions.refresh()
+        assert not upper.actions.isHidden() and lower.actions.isHidden() and upper.margin_room()
+        world.actions.act("m1", "pick", True)
+        upper.in_view, upper.hidden_by_window = (lambda: False), (lambda: True)  # ModuleTab.hidden_by_window
+        world.actions.place()  # as the window says it (PanelsWindow._seen)
+        _APP.processEvents()  # shown, its buttons are said (``ActionMargin.shown``)
+        assert upper.actions.isHidden() and not lower.actions.isHidden()
+        assert world.actions._tool[0] == "m2" and lower.actions.buttons["pick"].isChecked()  # the tool with it
+        click_map(world)
+        world.driver.user_selected.emit("L")
+        assert [row["chosen"] for row in kept(world, "m1")] == [[2, 4]] and kept(world, "m2") == []  # for the duo
+        upper.in_view, upper.hidden_by_window = (lambda: True), (lambda: False)
+        world.actions.place()
+        assert not upper.actions.isHidden() and lower.actions.isHidden() and world.actions._tool[0] == "m1"
+        world.actions.act("m1", "pick", False)
+        upper.in_view, upper.hidden_by_window = (lambda: False), (lambda: True)
+        lower.isVisible = lambda: False  # the half in the dock folded too: no room anywhere, above as before
+        world.actions.place()
+        assert upper.holds_margin() and not lower.holds_margin()
+        lower.isVisible = lambda: True
+        lower.has_widgets = lambda: False  # nothing in it to act for: above as before
+        world.actions.place()
+        assert upper.holds_margin() and not lower.holds_margin()
+    finally:
+        upper.actions.seat(None)
+        head.deleteLater()
+
+
 def test_the_buttons_chosen_for_the_margin_follow_it_to_the_other_half(world):
     """Review of 21/12/2026: chosen above in a project of before, they were read in the panel that holds the margin
     now, which had none: a button the user had hidden came back."""

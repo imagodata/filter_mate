@@ -2248,6 +2248,10 @@ class LayoutEditor(QObject):
         for widget in widgets:
             try:
                 self._freeze_guard.release(widget)
+                if hasattr(widget, "seat") and widget.busy():
+                    # The margin of a panel whose operation started during the session and runs still: greyed by
+                    # set_busy unseen (it already was), it is so until the operation is over (ModuleTab.set_busy)
+                    widget.setEnabled(False)
             except RuntimeError:  # deleted meanwhile
                 pass
         self._freeze_guard.forget_idle_groups()
