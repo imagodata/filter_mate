@@ -531,13 +531,21 @@ class PanelCriteria:
         whose parent autovacuum never analyses; an ``EXPLAIN`` not read) says -1, which QGIS does not keep: it would
         ask the server again at each turn of the band. It is not asked again for ``SHOWN_LIFE`` seconds under the same
         filter. Being edited, the layer adds its edits to that -1 (« 2 » for 3 features added), or to the ``reltuples`` 0
-        of a table never analysed (PostgreSQL 13 and before): not known either."""
+        of a table never analysed (PostgreSQL 13 and before): not known either. A GeoPackage table of ``APPROX_FROM``
+        rows or more without its row in ``gpkg_ogr_contents`` says ``MAX(fid) - MIN(fid) + 1``: it is counted, once for
+        its file as it is, or says no number (as the layers to filter, ``ShownCounts``). Not a file of ``/vsimem/``,
+        which has no state to keep a count for: it would be counted at each turn."""
+        from ...adapters.qgis import feature_count
         from ...adapters.qgis.feature_count import estimated_count
         key = (layer.id(), layer.source() or "")
         unknown = self._no_estimate.get(key)
         if unknown is not None and _now() - unknown < SHOWN_LIFE:
             return -1
         count = layer.featureCount()
+        if isinstance(count, int) and count >= feature_count.APPROX_FROM and not (layer.subsetString() or "").strip() \
+                and not (layer.source() or "").startswith("/vsimem/") and feature_count._is_geopackage(layer):
+            whole = feature_count.exact_feature_count(layer)
+            return -1 if whole is None else whole
         if isinstance(count, int) and estimated_count(layer):
             provider = layer.dataProvider() if count >= 0 and layer.isModified() else None
             told = provider.featureCount() if provider is not None else count

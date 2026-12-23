@@ -172,3 +172,26 @@ def test_a_whole_table_has_a_budget_of_its_own_and_tells_how_long_it_took(tmp_pa
     # The budget of the caller is nearly spent: the table is counted all the same, with the budget of tables.
     assert counts.exact_feature_count(_layer(path, 1500), budget=0.001) == 1499
     assert seen == [counts.TABLE_BUDGET] and counts.table_seconds() > before
+
+
+def test_the_row_of_counts_of_gdal_is_kept_for_the_file_as_it_is(tmp_path, monkeypatch):
+    """A table with its row in ``gpkg_ogr_contents``: the file is opened once to see it, not at each call (the panels
+    ask twice a second, review of 23/12/2026)."""
+    path = str(tmp_path / "contents.gpkg")
+    _gpkg(path, 1200, contents=True)
+    counts.APPROX_FROM = 1000
+    counts._CACHE.clear()
+    opened = []
+    real = sqlite3.connect
+    monkeypatch.setattr(counts.sqlite3, "connect", lambda *a, **k: opened.append(1) or real(*a, **k))
+    assert [counts.exact_feature_count(_layer(path, 1234)) for _call in range(3)] == [1234] * 3
+    assert len(opened) == 1
+
+
+def test_a_path_the_system_refuses_gives_no_number(tmp_path, monkeypatch):
+    path = str(tmp_path / "refused.gpkg")
+    _gpkg(path, 1500, holes=[7])
+    counts.APPROX_FROM = 1000
+    counts._CACHE.clear()
+    monkeypatch.setattr(counts, "pathname2url", lambda path: (_ for _ in ()).throw(OSError("Bad path")))
+    assert counts.exact_feature_count(_layer(path, 1500)) is None

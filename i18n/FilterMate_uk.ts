@@ -13165,6 +13165,11 @@ Please restart QGIS to apply the changes.</source>
         <translation>  Приєднуйтесь до нас у Discord</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with a FilterMate Cloud account. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;Смуга перелічує розділи FilterMate, розділ може бути панеллю QGIS, а його налаштування не потребує моделі ШІ.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Налаштувати FilterMate&lt;/b&gt; ставить кілька запитань: які розділи ви використовуєте, ваші дані, вигляд, де розташовані розділи та їхні кнопки. Показує кожне налаштування до і після і нічого нікуди не надсилає.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Смуга розділів&lt;/b&gt; у кожному стосі панелі: клацніть по чипу, щоб відкрити його розділ, перетягніть його, щоб змінити порядок розділів.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Розділи як панелі&lt;/b&gt;, коли ви цього просите (типово всі залишаються в панелі FilterMate): клацніть правою кнопкою по чипу AGENT, FILTERING, EXPORTING або CONFIGURATION, щоб відкрити його розділ в окремій панелі QGIS. Клацніть правою кнопкою по заголовку панелі, щоб згрупувати її з іншою, вкладками, або повернути назад у FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Кнопки під кожним розділом&lt;/b&gt; та вимкнені FILTERING або EXPORTING, коли вони вам не потрібні.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; фільтрує, оформлює стилі та додає дані за одним реченням, з обліковим записом FilterMate Cloud. &lt;b&gt;Як працює FilterMate&lt;/b&gt; у його меню знову розповість про кожен розділ.&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
         <location filename="../filter_mate.py" line="1730"/>
         <source>Don&apos;t show this again</source>
         <translation>Більше не показувати</translation>
@@ -25504,6 +25509,11 @@ Folder: {6}</source>
         <location filename="../../ui/controllers/welcome_tour.py" line="41"/>
         <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a model you connect: your own API key, or Ollama on this computer. Each request can be undone.</source>
         <translation>AGENT робить те саме за одним реченням, і не лише це (стилі, підписи, дані для додавання) з моделлю, яку ви підключаєте: власним ключем API або Ollama на цьому комп'ютері. Кожен запит можна скасувати.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="48"/>
+        <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a FilterMate Cloud account. Each request can be undone.</source>
+        <translation>AGENT робить те саме за одним реченням, і не лише це (стилі, підписи, дані для додавання) з обліковим записом FilterMate Cloud. Кожен запит можна скасувати.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="43"/>

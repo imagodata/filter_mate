@@ -13165,6 +13165,11 @@ Vui lòng khởi động lại QGIS để áp dụng các thay đổi.</translat
         <translation>  Tham gia Discord</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with a FilterMate Cloud account. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;Một thanh liệt kê các phần của FilterMate, một phần có thể trở thành bảng điều khiển của QGIS, và việc thiết lập không cần mô hình AI.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Thiết lập FilterMate&lt;/b&gt; hỏi vài lựa chọn: các phần bạn dùng, dữ liệu của bạn, giao diện, vị trí các phần và nút của chúng. Nó hiển thị từng cài đặt trước và sau, và không gửi gì đi đâu cả.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Một thanh các phần&lt;/b&gt; trong mỗi chồng của bảng điều khiển: nhấp vào một chip để mở phần của nó, kéo chip để sắp xếp các phần theo thứ tự khác.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Phần dạng bảng điều khiển&lt;/b&gt;, khi bạn yêu cầu (theo mặc định tất cả đều nằm trong bảng điều khiển FilterMate): nhấp chuột phải vào chip của AGENT, FILTERING, EXPORTING hoặc CONFIGURATION để mở nó trong bảng điều khiển riêng của QGIS. Nhấp chuột phải vào tiêu đề của một bảng điều khiển để nhóm nó với bảng khác dạng tab, hoặc gộp trở lại FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Nút bên dưới từng phần&lt;/b&gt;, và tắt FILTERING hoặc EXPORTING khi bạn không dùng.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; lọc, tạo kiểu và đưa dữ liệu vào từ một câu, với một tài khoản FilterMate Cloud. &lt;b&gt;Cách FilterMate hoạt động&lt;/b&gt;, trong menu của nó, nói lại về từng phần.&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
         <location filename="../filter_mate.py" line="1730"/>
         <source>Don&apos;t show this again</source>
         <translation>Khong hien thi lai</translation>
@@ -25504,6 +25509,11 @@ Thư mục: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="41"/>
         <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a model you connect: your own API key, or Ollama on this computer. Each request can be undone.</source>
         <translation>AGENT làm điều tương tự từ một câu, và hơn thế nữa (kiểu dáng, nhãn, dữ liệu cần đưa vào), với mô hình bạn kết nối: khóa API của riêng bạn, hoặc Ollama trên máy tính này. Mỗi yêu cầu đều có thể hoàn tác.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="48"/>
+        <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a FilterMate Cloud account. Each request can be undone.</source>
+        <translation>AGENT làm điều tương tự từ một câu, và hơn thế nữa (kiểu dáng, nhãn, dữ liệu cần đưa vào), với một tài khoản FilterMate Cloud. Mỗi yêu cầu đều có thể hoàn tác.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="43"/>

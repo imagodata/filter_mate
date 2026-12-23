@@ -234,6 +234,8 @@ def test_segments_say_what_the_user_chose_and_not_what_the_dock_set():
 
 def test_the_band_of_exporting_names_the_layers_and_their_features():
     assert export_band.words([]) == "No layer to export"
+    estimate = type("Estimate", (int,), {"estimated": True})  # feature_count.Estimate: what PostgreSQL estimates
+    assert export_band.words([("Zones", estimate(1200))]).startswith("To export: ≈\u00a01")
     assert export_band.words([("Arbres", 1500), ("Pente", None)]).endswith("Arbres, Pente")
     assert "1\u202f500" in export_band.words([("Arbres", 1500)]) or "1 500" in export_band.words([("Arbres", 1500)])
 
@@ -396,6 +398,27 @@ def test_what_filter_would_leave_is_said_for_each_layer():
     assert len(outcomes.said()) == 4 and outcomes.more.isHidden()
     outcomes.show_lines([])
     assert outcomes.isHidden() and outcomes.said() == []
+
+
+def test_what_postgresql_estimates_is_said_so_in_the_layers_to_filter(monkeypatch):
+    """The ``reltuples`` of a table without a filter (``feature_count.Estimate``): « ≈ 1 200 → 12 », « ≈ 1 212 kept »
+    (23/12/2026). What the choice keeps, counted, is not."""
+    estimate = importlib.import_module(f"{_PKG}.adapters.qgis.feature_count").Estimate
+    assert native_filtering.number(estimate(1200)) == "≈\u00a01\u202f200" and native_filtering.number(1200) == "1\u202f200"
+    card = QtWidgets.QWidget()  # kept: the lines are its children
+    outcomes = native_filtering.Outcomes(card)
+    outcomes.show_lines([("Zones", estimate(1200), 12), ("Arbres", estimate(1200), estimate(1188))])
+    assert outcomes.said() == [("Zones", "≈\u00a01\u202f200 → 12"), ("Arbres", "≈\u00a01\u202f200 → ≈\u00a01\u202f188")]
+    targets = importlib.import_module(f"{_PKG}.ui.controllers.target_counts")
+    monkeypatch.setattr(targets, "_tr", lambda text: text)
+    layers = {"a": types.SimpleNamespace(id=lambda: "a"), "b": types.SimpleNamespace(id=lambda: "b")}
+    monkeypatch.setattr(targets, "QgsProject", types.SimpleNamespace(
+        instance=lambda: types.SimpleNamespace(mapLayer=layers.get)))
+    for shown, said in (({"a": estimate(1200), "b": 12}, "≈\u00a01\u202f212 kept"), ({"a": 1200, "b": 12}, "1\u202f212 kept")):
+        counts = types.SimpleNamespace(_key="k", _found={key: types.SimpleNamespace(count=1) for key in layers}, pending=lambda: False,
+                                       _native=types.SimpleNamespace(shown=types.SimpleNamespace(
+                                           of=lambda found, shown=shown: {layer.id(): shown[layer.id()] for layer in found})))
+        assert targets.TargetCounts.total(counts) == said
 
 
 def test_a_word_says_what_it_does_to_the_filter_there_is():

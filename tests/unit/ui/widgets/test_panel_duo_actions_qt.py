@@ -779,6 +779,28 @@ def test_a_table_postgresql_cannot_estimate_is_not_asked_again_at_each_turn(serv
     assert len(asked) == 4
 
 
+def test_a_geopackage_table_qgis_does_not_count_is_counted_or_says_no_number(told, places, monkeypatch):
+    """A GeoPackage table of 100 000 rows or more without its row in ``gpkg_ogr_contents``: QGIS says ``MAX(fid) -
+    MIN(fid) + 1`` (150 000 for 120 000 features, fids with holes). Counted by ``exact_feature_count``, as the layers
+    to filter count it (``ShownCounts``), or no number (review of #163). Not a file of ``/vsimem/``."""
+    feature_count = importlib.import_module(PKG + ".adapters.qgis.feature_count")
+    criteria = importlib.import_module(PKG + ".ui.controllers.panel_criteria")
+    table = {"count": 120_000}
+    monkeypatch.setattr(feature_count, "_is_geopackage", lambda layer: True)
+    monkeypatch.setattr(feature_count, "exact_feature_count",
+                        lambda layer, budget=None: layer.shown if layer.subsetString() else table["count"])
+    places.every = 150_000
+    assert told.counted([places])[0][2:4] == (criteria._number(120_000), "")
+    places.filter('"type" = 1', 57)
+    assert told.counted([places])[0][2:4] == ("57", criteria._number(120_000)), "the whole noted is the count"
+    places.filter("", 150_000)
+    told._wholes.clear()
+    table["count"] = None  # past its budget: no number rather than MAX(fid) - MIN(fid) + 1
+    assert told.counted([places]) == [] and told._wholes == {}
+    places.path = "/vsimem/places.gpkg"  # no state of its file: what QGIS says, not counted at each turn
+    assert told.counted([places])[0][2] == criteria._number(150_000)
+
+
 def test_another_project_forgets_what_was_counted(duo, told, places):
     """The same layer id on a file that changed: « 57 of 300 » would be said of 100 places."""
     places.filter('"type" = 1', 57)

@@ -13165,6 +13165,11 @@ Kérjük, indítsa újra a QGIS-t a módosítások alkalmazásához.</translatio
         <translation>  Csatlakozz hozzánk a Discordon</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with a FilterMate Cloud account. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;Egy sáv felsorolja a FilterMate szakaszait, egy szakasz QGIS-panel is lehet, és a beállításához nincs szükség MI-modellre.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;A FilterMate beállítása&lt;/b&gt; néhány dolgot megkérdez: a használt szakaszokat, az adatait, a megjelenést, a szakaszok és gombjaik helyét. Minden beállítást előtte és utána mutat, és semmit sem küld el sehova.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Szakaszok sávja&lt;/b&gt; a panel minden kötegében: kattintson egy chipre a szakasza megnyitásához, húzza a szakaszok sorrendjének megváltoztatásához.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Szakaszok panelként&lt;/b&gt;, ha kéri (alapértelmezés szerint mind a FilterMate panelben marad): kattintson jobb gombbal az AGENT, a FILTERING, az EXPORTING vagy a CONFIGURATION chipjére, hogy saját QGIS-panelben nyissa meg. Egy panel címén jobb gombbal kattintva csoportosíthatja egy másikkal, lapokként, vagy visszaolvaszthatja a FilterMate-be.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Gombok minden szakasz alatt&lt;/b&gt;, és a FILTERING vagy az EXPORTING kikapcsolva, ha nem használja őket.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; egy mondatból szűr, stílust ad és adatokat hoz be, FilterMate Cloud-fiókkal. &lt;b&gt;Hogyan működik a FilterMate&lt;/b&gt; a menüjében újra elmondja az egyes szakaszokat.&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
         <location filename="../filter_mate.py" line="1730"/>
         <source>Don&apos;t show this again</source>
         <translation>Ne mutassa újra</translation>
@@ -25504,6 +25509,11 @@ Mappa: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="41"/>
         <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a model you connect: your own API key, or Ollama on this computer. Each request can be undone.</source>
         <translation>Az AGENT ugyanezt megteszi egy mondatból, és még többet (stílusok, címkék, behozandó adatok), egy Ön által csatlakoztatott modellel: a saját API-kulcsával vagy az ezen a számítógépen futó Ollamával. Minden kérés visszavonható.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="48"/>
+        <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a FilterMate Cloud account. Each request can be undone.</source>
+        <translation>Az AGENT ugyanezt megteszi egy mondatból, és még többet (stílusok, címkék, behozandó adatok), FilterMate Cloud-fiókkal. Minden kérés visszavonható.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="43"/>

@@ -25,7 +25,8 @@ def words(layers: List[Tuple[str, Any]]) -> str:
     """``[(name, features shown, or None when it has none or they are not known)]``."""
     if not layers:
         return _tr("No layer to export")
-    named = [name if count is None else f"{count:,} ".replace(",", " ") + name for name, count in layers]
+    named = [name if count is None else ("≈\u00a0" if getattr(count, "estimated", False) else "")  # an estimate
+             + f"{count:,} ".replace(",", " ") + name for name, count in layers]
     return _tr("To export: {layers}").format(layers=", ".join(named))
 
 

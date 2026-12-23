@@ -752,6 +752,21 @@ l'archive validée, fusionnées au fur et à mesure.
   contrôle court : corrigés ou laissés ci-dessous. **À confirmer par Simon** (pris par défaut en autopilot) : garder
   le `reltuples` noté plutôt que le plus grand nombre vu (« 57 of ≈ 300 » après un filtre qui en a montré 310) ;
   30 s sans redemander une table non estimée.
+- **#180** (ce que les relectures de la #163 avaient laissé, deuxième partie : le « ≈ » ailleurs) :
+  `feature_count.Estimate`, un entier marqué, que donne `exact_feature_count` pour le `reltuples` d'une table en
+  estimatedmetadata sans filtre (aucun nombre pour un `reltuples` 0, ni pour des éditions ajoutées au -1 ou au 0 du
+  fournisseur). « ≈ » devant lui dans les couches à filtrer de FILTERING (« ≈ 1 200 shown », « ≈ 1 200 → 12 », le
+  total), la bande et la liste d'EXPORTING, le message après Défiltrer ou Rétablir ; `target_matches.left` ne compare
+  rien à une estimation (la ligne d'un choix qui garde plus que des statistiques périmées était jetée) et marque ce
+  qu'il en tire. Les panneaux comptent un GeoPackage de 100 000 lignes ou plus sans `gpkg_ogr_contents`, ou ne disent
+  rien, comme les couches à filtrer (pas un fichier `/vsimem/`) ; la ligne de `gpkg_ogr_contents` est gardée avec le
+  fichier, plus relue à chaque compte. Banc `check_pg_estimated_count` 12/12 sous LTR. Aucune chaîne nouvelle. Une
+  relecture Opus : le message écrit dans du code mort (`_show_task_completion_message` de l'application n'a pas
+  d'appelant ; c'est `FilterResultHandler._count_text`), la bande d'EXPORTING, le fichier rouvert deux fois par
+  seconde, `/vsimem/`, une `OSError` corrigés ; le reste ci-dessous. **À confirmer par Simon** (pris par défaut en
+  autopilot) : un entier marqué plutôt qu'un drapeau à côté de chaque nombre ; un GeoPackage compté ou sans nombre
+  plutôt que « ≈ » devant `MAX(fid) - MIN(fid) + 1` ; un `reltuples` 0 sans nombre partout, comme les panneaux, même
+  si depuis PostgreSQL 14 il dit une table analysée et vide.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -772,10 +787,23 @@ Suites encore à faire :
   et le formulaire ne demandent pas de passe ; le garde `"applied_settings" not in module` d'`ask_moved` ne sert
   plus ; `remove_widget` tire le panneau du préfixe de l'id ; faux négatifs de `follows` / `_filtered` sur les couches
   liées.
-- relevés par les relectures de la #163, laissés : d'autres affichages montrent encore une estimation sans « ≈ » (les
-  cibles de FILTERING, `TargetCounts` ; l'agent et l'API publique ; Oracle et MSSQL en métadonnées estimées ; un
-  GeoPackage de plus de 100 000 lignes sans `gpkg_ogr_contents`). Faits par la #178 : la requête filtrée lue trop
-  tard, le total noté perdu, `reltuples` -1 redemandé à chaque tour.
+- relevés par les relectures de la #163, laissés : l'agent et l'API publique écrivent encore une estimation sans « ≈ »
+  (le widget « count » de l'agent, `_cheap_count` ; la carte du chat après `apply_filter`, « 12 / 1,200 » ; ce que
+  lit le modèle : `project_summary._layer_line`, `introspection._vector_details`, `project_control._summary`, la
+  liste de `accessors/qgis.py`, où la marque se perd en JSON ; le message d'erreur de `public_api/charts.py`) ; Oracle
+  et MSSQL en métadonnées estimées (pas de serveur pour vérifier ce que QGIS en dit). Faits par la #178 : la requête
+  filtrée lue trop tard, le total noté perdu, `reltuples` -1 redemandé à chaque tour ; par la #180 : les cibles de
+  FILTERING, EXPORTING, le message après Défiltrer, le GeoPackage sans `gpkg_ogr_contents`.
+- relevés par les relectures de la #180, laissés : depuis PostgreSQL 14, un `reltuples` 0 dit une table analysée et
+  vide, que les panneaux et les cibles laissent sans nombre (avant : « 0 shown ») ; un `reltuples` 0 suivi d'ajouts
+  enregistrés donne « ≈ 3 » (QGIS ajoute les entités enregistrées à son compte) ; un GeoPackage en édition redit
+  `MAX(fid) - MIN(fid) + 1` (comme avant dans les cibles) ; un premier comptage raté sur un disque froid est gardé
+  jusqu'à ce que le fichier change (la couche sort du bandeau et de la carte) ; une entrée de `_wholes` d'un état
+  antérieur du fichier reste quand le nouveau comptage échoue ; « Exclure » quand le choix garde plus que `reltuples`
+  ne dit rien, et peut écrire « ≈ 5 → 400 » avec un `rest` exact ; sous PyQt5, un `Estimate` dans un `QVariant` est
+  un `PyQt_PyObject` (un futur `setData` l'afficherait vide) ; la branche « Ajouter avec filtre » de `left` qui rend
+  une estimation n'est pas testée (atteignable seulement par un filtre fait d'espaces) ; `ShownCounts.of` lit
+  `featureCount()` à chaque appel, donc redemande `pg_class` pour une table à -1.
 - relevés par les relectures de la #178, laissés : la carte lance maintenant elle aussi le `count(*)` sans budget
   d'une requête filtrée lue trop tard, une fois par filtre (QGIS le garde), et `_estimated_postgres` lit les ids d'une
   requête dont `featureCount()` est exact ; jusqu'à 30 s après un `ANALYZE`, un filtre posé entre-temps ne dit pas

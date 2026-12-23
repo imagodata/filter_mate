@@ -14,6 +14,15 @@ All notable changes to FilterMate will be documented in this file.
   disabled and reads « Connect to FilterMate Cloud to start ». On a project without a layer the layer chooser reads
   « Add a layer to the project to start », and the relation and the distance of FILTERING no longer stand alone under
   its cards before the band of EXPLORING is there.
+- « ≈ » in front of what PostgreSQL estimates in the layers to filter of FILTERING too (« ≈ 1 200 shown »,
+  « ≈ 1 200 → 12 », « ≈ 1 212 kept »), in the band and the list of the layers to export and in the message after
+  Unfilter or Reset: the
+  count of a table opened with estimated metadata, without a filter (`feature_count.Estimate`). Its outcome is no
+  longer dropped when the choice keeps more than that estimate (statistics older than the rows), and a table never
+  analysed says no number rather than 0. A GeoPackage table of 100 000 rows or more without `gpkg_ogr_contents` is
+  counted in the band of the panels and on the map of the relations, or says no number, as in the layers to filter:
+  no longer `MAX(fid) - MIN(fid) + 1` (but while it is edited); its row in `gpkg_ogr_contents`, when it has one, is
+  read once for the file as it is, not at each count.
 - The counts of a PostgreSQL layer opened with estimated metadata, in the band of the panels and on the map of the
   relations: a filtered SQL query read too late says what it keeps on the map too, as in the band (its `count(*)` is
   exact, not a guess of the planner); the `reltuples` noted of a table stays when a filter shows more than it
@@ -33,6 +42,11 @@ All notable changes to FilterMate will be documented in this file.
   (`OUT_OF_CLOUD` of `scripts/served_stubs.py`), and nothing it keeps imports them. What a fuller copy saved (another
   provider and its key, the MCP server turned on) stays in the settings for it; the agent can no longer turn the MCP
   server on there. The zip of every other build is unchanged.
+- The texts say what the published plugin does: its agent works with a FilterMate Cloud account. The listing
+  (`metadata.txt`), the README, « How FilterMate works », « What's new in FilterMate » (34 languages) and
+  `docs/AI_AND_DATA.md` no longer promise a personal API key, a local Ollama model, the MCP server of the plugin or
+  the REST API; `docs/AI_AND_DATA.md` also tells the dictation as it is now (system, Whisper, FilterMate Cloud) and what
+  the service keeps of a recording (nothing). The developer documents say which parts stay in the repository.
 - The buttons of a panel in its head on the page of the panels window: in a head too narrow for them in a row, they
   go on as many lines under its name as they need, a row of the page each; before, those past its edge were cut off.
   Out of view (the window hidden or minimized, the Relations tab shown), the buttons of a duo with a half in the dock

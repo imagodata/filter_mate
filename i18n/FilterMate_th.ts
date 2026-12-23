@@ -13165,6 +13165,11 @@ Please restart QGIS to apply the changes.</source>
         <translation>  เข้าร่วมกับเราบน Discord</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with a FilterMate Cloud account. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;แถบแสดงรายการส่วนของ FilterMate ส่วนหนึ่งเป็นแผงของ QGIS ได้ และการตั้งค่าไม่ต้องใช้โมเดล AI&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;ตั้งค่า FilterMate&lt;/b&gt; จะถามตัวเลือกไม่กี่ข้อ ได้แก่ ส่วนที่คุณใช้ ข้อมูลของคุณ รูปลักษณ์ และตำแหน่งของส่วนต่าง ๆ กับปุ่มของแต่ละส่วน โดยแสดงทุกการตั้งค่าก่อนและหลัง และไม่ส่งสิ่งใดไปที่ใด&lt;/li&gt;&lt;li&gt;&lt;b&gt;แถบของส่วน&lt;/b&gt; ในแต่ละสแต็กของแผง คลิกชิปเพื่อเปิดส่วนของชิปนั้น ลากชิปเพื่อเรียงลำดับส่วนใหม่&lt;/li&gt;&lt;li&gt;&lt;b&gt;ส่วนในรูปแบบแผง&lt;/b&gt; เมื่อคุณสั่ง (โดยค่าเริ่มต้นทุกส่วนอยู่ในแผง FilterMate) คลิกขวาที่ชิปของ AGENT, FILTERING, EXPORTING หรือ CONFIGURATION เพื่อเปิดในแผงของ QGIS ของตัวเอง คลิกขวาที่ชื่อแผงเพื่อจัดกลุ่มกับแผงอื่นเป็นแท็บ หรือรวมกลับเข้า FilterMate&lt;/li&gt;&lt;li&gt;&lt;b&gt;ปุ่มใต้แต่ละส่วน&lt;/b&gt; และปิด FILTERING หรือ EXPORTING ได้เมื่อคุณไม่ได้ใช้&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; กรอง จัดสไตล์ และนำข้อมูลเข้ามาจากประโยคเดียว ด้วยบัญชี FilterMate Cloud &lt;b&gt;FilterMate ทำงานอย่างไร&lt;/b&gt; ในเมนูของมัน จะบอกแต่ละส่วนอีกครั้ง&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
         <location filename="../filter_mate.py" line="1730"/>
         <source>Don&apos;t show this again</source>
         <translation>ไม่ต้องแสดงอีก</translation>
@@ -25504,6 +25509,11 @@ Folder: {6}</source>
         <location filename="../../ui/controllers/welcome_tour.py" line="41"/>
         <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a model you connect: your own API key, or Ollama on this computer. Each request can be undone.</source>
         <translation>AGENT ทำสิ่งเดียวกันจากประโยคเดียว และทำได้มากกว่านั้น (สไตล์ ป้ายชื่อ ข้อมูลที่จะนำเข้า) โดยใช้โมเดลที่คุณเชื่อมต่อ คือคีย์ API ของคุณเอง หรือ Ollama บนคอมพิวเตอร์เครื่องนี้ ทุกคำขอสามารถเลิกทำได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="48"/>
+        <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a FilterMate Cloud account. Each request can be undone.</source>
+        <translation>AGENT ทำสิ่งเดียวกันจากประโยคเดียว และทำได้มากกว่านั้น (สไตล์ ป้ายชื่อ ข้อมูลที่จะนำเข้า) โดยใช้บัญชี FilterMate Cloud ทุกคำขอสามารถเลิกทำได้</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="43"/>

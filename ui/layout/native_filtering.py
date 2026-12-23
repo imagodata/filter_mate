@@ -370,8 +370,13 @@ class Outcomes(QWidget):
         return [(name._whole, figure.text()) for name, figure in self._lines if not name.isHidden()]
 
 
+ABOUT = "≈\u00a0"  # before what PostgreSQL estimates, never cut from its number (as panel_criteria.ABOUT)
+
+
 def number(value: int) -> str:
-    return f"{int(value):,}".replace(",", "\u202f")
+    """« 12 345 », « ≈ 12 345 » for what PostgreSQL estimates (``feature_count.Estimate``)."""
+    from ...adapters.qgis.feature_count import Estimate
+    return f"{ABOUT if isinstance(value, Estimate) else ''}{int(value):,}".replace(",", "\u202f")
 
 
 def _figure(before: int, after: int) -> str:

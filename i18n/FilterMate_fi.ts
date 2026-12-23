@@ -13165,6 +13165,11 @@ Käynnistä QGIS uudelleen ottaaksesi muutokset käyttöön.</translation>
         <translation>  Liity Discordiin</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with a FilterMate Cloud account. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;Palkki luettelee FilterMaten osiot, osio voi olla QGIS-paneeli, eikä määritys tarvitse tekoälymallia.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Määritä FilterMate&lt;/b&gt; kysyy muutaman valinnan: käyttämäsi osiot, tietosi, ulkoasun, osioiden ja niiden painikkeiden paikan. Se näyttää jokaisen asetuksen ennen ja jälkeen eikä lähetä mitään minnekään.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Osioiden palkki&lt;/b&gt; paneelin jokaisessa pinossa: avaa osio napsauttamalla kapselia, muuta osioiden järjestystä vetämällä sitä.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Osiot paneeleina&lt;/b&gt;, kun pyydät sitä (oletuksena ne kaikki pysyvät FilterMate-paneelissa): napsauta AGENT-, FILTERING-, EXPORTING- tai CONFIGURATION-osion kapselia hiiren kakkospainikkeella avataksesi sen omaan QGIS-paneeliin. Napsauta paneelin otsikkoa hiiren kakkospainikkeella ryhmitelläksesi sen toisen kanssa välilehtinä tai yhdistääksesi sen takaisin FilterMateen.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Painikkeet kunkin osion alla&lt;/b&gt;, ja FILTERING tai EXPORTING pois käytöstä, kun et käytä niitä.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; suodattaa, tyylittää ja tuo tietoja yhdestä lauseesta, FilterMate Cloud -tilillä. &lt;b&gt;Miten FilterMate toimii&lt;/b&gt; valikossaan kertoo jokaisen osion uudelleen.&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
         <location filename="../filter_mate.py" line="1730"/>
         <source>Don&apos;t show this again</source>
         <translation>Ala nayta tata uudelleen</translation>
@@ -25504,6 +25509,11 @@ Kansio: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="41"/>
         <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a model you connect: your own API key, or Ollama on this computer. Each request can be undone.</source>
         <translation>AGENT tekee saman yhdestä lauseesta, ja enemmänkin (tyylit, nimiöt, tuotavat tiedot) liittämäsi mallin kanssa: oma API-avaimesi tai Ollama tällä tietokoneella. Jokaisen pyynnön voi kumota.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="48"/>
+        <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a FilterMate Cloud account. Each request can be undone.</source>
+        <translation>AGENT tekee saman yhdestä lauseesta, ja enemmänkin (tyylit, nimiöt, tuotavat tiedot) FilterMate Cloud -tilillä. Jokaisen pyynnön voi kumota.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="43"/>

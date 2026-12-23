@@ -13165,6 +13165,11 @@ Please restart QGIS to apply the changes.</source>
         <translation>  Ελάτε στο Discord</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with a FilterMate Cloud account. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;Μια ράγα απαριθμεί τις ενότητες του FilterMate, μια ενότητα μπορεί να γίνει πίνακας του QGIS και η ρύθμισή του δεν χρειάζεται μοντέλο ΤΝ.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Ρύθμιση του FilterMate&lt;/b&gt; ρωτά μερικές επιλογές: τις ενότητες που χρησιμοποιείτε, τα δεδομένα σας, την εμφάνιση, πού μπαίνουν οι ενότητες και τα κουμπιά τους. Δείχνει κάθε ρύθμιση πριν και μετά και δεν στέλνει τίποτα πουθενά.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Μια ράγα ενοτήτων&lt;/b&gt; σε κάθε στοίβα του πίνακα: κάντε κλικ σε ένα τσιπ για να ανοίξει η ενότητά του, σύρετέ το για να βάλετε τις ενότητες σε άλλη σειρά.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Ενότητες ως πίνακες&lt;/b&gt;, όταν το ζητήσετε (από προεπιλογή μένουν όλες στον πίνακα του FilterMate): κάντε δεξί κλικ στο τσιπ του AGENT, του FILTERING, του EXPORTING ή του CONFIGURATION για να το ανοίξετε σε δικό του πίνακα του QGIS. Κάντε δεξί κλικ στον τίτλο ενός πίνακα για να τον ομαδοποιήσετε με άλλον, ως καρτέλες, ή να τον συγχωνεύσετε πίσω στο FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Κουμπιά κάτω από κάθε ενότητα&lt;/b&gt; και απενεργοποιημένα το FILTERING ή το EXPORTING όταν δεν τα χρησιμοποιείτε.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; φιλτράρει, ορίζει στυλ και φέρνει δεδομένα από μια πρόταση, με λογαριασμό FilterMate Cloud. &lt;b&gt;Πώς λειτουργεί το FilterMate&lt;/b&gt;, στο μενού του, ξαναλέει κάθε ενότητα.&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
         <location filename="../filter_mate.py" line="1730"/>
         <source>Don&apos;t show this again</source>
         <translation>Να μην εμφανιστεί ξανά</translation>
@@ -25504,6 +25509,11 @@ Folder: {6}</source>
         <location filename="../../ui/controllers/welcome_tour.py" line="41"/>
         <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a model you connect: your own API key, or Ollama on this computer. Each request can be undone.</source>
         <translation>Ο AGENT κάνει το ίδιο από μια πρόταση, και περισσότερα (στυλ, ετικέτες, δεδομένα προς προσθήκη), με ένα μοντέλο που συνδέετε: το δικό σας κλειδί API ή το Ollama σε αυτόν τον υπολογιστή. Κάθε αίτημα μπορεί να αναιρεθεί.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="48"/>
+        <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a FilterMate Cloud account. Each request can be undone.</source>
+        <translation>Ο AGENT κάνει το ίδιο από μια πρόταση, και περισσότερα (στυλ, ετικέτες, δεδομένα προς προσθήκη), με λογαριασμό FilterMate Cloud. Κάθε αίτημα μπορεί να αναιρεθεί.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="43"/>

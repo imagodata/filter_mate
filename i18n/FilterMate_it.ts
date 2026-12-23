@@ -13165,6 +13165,11 @@ Riavvia QGIS per applicare le modifiche.</translation>
         <translation>  Unisciti a noi su Discord</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with a FilterMate Cloud account. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;Una barra elenca le sezioni di FilterMate, una sezione può diventare un pannello di QGIS, e la configurazione non richiede alcun modello di IA.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Configura FilterMate&lt;/b&gt; pone qualche scelta: le sezioni che usi, i tuoi dati, l'aspetto, dove vanno le sezioni e i loro pulsanti. Mostra ogni impostazione prima e dopo e non invia nulla da nessuna parte.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Una barra di sezioni&lt;/b&gt; in ogni pila del pannello: fai clic su un chip per aprire la sua sezione, trascinalo per mettere le sezioni in un altro ordine.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sezioni come pannelli&lt;/b&gt;, quando lo chiedi (per impostazione predefinita restano tutte nel pannello FilterMate): fai clic destro sul chip di AGENT, FILTERING, EXPORTING o CONFIGURATION per aprirla nel proprio pannello di QGIS. Fai clic destro sul titolo di un pannello per raggrupparlo con un altro, in schede, o per riunirlo in FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Pulsanti sotto ogni sezione&lt;/b&gt;, e FILTERING o EXPORTING disattivati quando non li usi.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filtra, applica stili e porta dati a partire da una frase, con un account FilterMate Cloud. &lt;b&gt;Come funziona FilterMate&lt;/b&gt;, nel suo menu, rispiega ogni sezione.&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
         <location filename="../filter_mate.py" line="1730"/>
         <source>Don&apos;t show this again</source>
         <translation>Non mostrare più</translation>
@@ -25504,6 +25509,11 @@ Cartella: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="41"/>
         <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a model you connect: your own API key, or Ollama on this computer. Each request can be undone.</source>
         <translation>AGENT fa lo stesso a partire da una frase, e di più (stili, etichette, dati da importare), con un modello che colleghi tu: la tua chiave API, oppure Ollama su questo computer. Ogni richiesta può essere annullata.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="48"/>
+        <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a FilterMate Cloud account. Each request can be undone.</source>
+        <translation>AGENT fa lo stesso a partire da una frase, e di più (stili, etichette, dati da importare), con un account FilterMate Cloud. Ogni richiesta può essere annullata.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="43"/>

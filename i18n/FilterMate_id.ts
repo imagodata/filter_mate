@@ -13165,6 +13165,11 @@ Silakan mulai ulang QGIS untuk menerapkan perubahan.</translation>
         <translation>  Bergabung di Discord</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with a FilterMate Cloud account. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;Sebuah bilah mendaftar bagian-bagian FilterMate, sebuah bagian dapat menjadi panel QGIS, dan pengaturan awalnya tidak perlu model AI.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Atur FilterMate&lt;/b&gt; menanyakan beberapa pilihan: bagian yang Anda pakai, data Anda, tampilan, posisi bagian dan tombolnya. Ia menampilkan setiap pengaturan sebelum dan sesudah, dan tidak mengirim apa pun ke mana pun.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Bilah bagian&lt;/b&gt; di setiap tumpukan panel: klik sebuah chip untuk membuka bagiannya, seret untuk mengatur bagian dalam urutan lain.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Bagian sebagai panel&lt;/b&gt;, saat Anda memintanya (secara bawaan semuanya tetap di panel FilterMate): klik kanan chip AGENT, FILTERING, EXPORTING, atau CONFIGURATION untuk membukanya di panel QGIS sendiri. Klik kanan judul panel untuk mengelompokkannya dengan panel lain sebagai tab, atau untuk menggabungkannya kembali ke FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Tombol di bawah setiap bagian&lt;/b&gt;, dan FILTERING atau EXPORTING dimatikan saat Anda tidak memakainya.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; memfilter, menata gaya, dan mendatangkan data dari sebuah kalimat, dengan akun FilterMate Cloud. &lt;b&gt;Cara kerja FilterMate&lt;/b&gt;, di menunya, menjelaskan setiap bagian lagi.&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
         <location filename="../filter_mate.py" line="1730"/>
         <source>Don&apos;t show this again</source>
         <translation>Jangan tampilkan lagi</translation>
@@ -25504,6 +25509,11 @@ Folder: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="41"/>
         <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a model you connect: your own API key, or Ollama on this computer. Each request can be undone.</source>
         <translation>AGENT melakukan hal yang sama dari sebuah kalimat, dan lebih banyak lagi (gaya, label, data yang didatangkan), dengan model yang Anda hubungkan: kunci API Anda sendiri, atau Ollama di komputer ini. Setiap permintaan dapat diurungkan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="48"/>
+        <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a FilterMate Cloud account. Each request can be undone.</source>
+        <translation>AGENT melakukan hal yang sama dari sebuah kalimat, dan lebih banyak lagi (gaya, label, data yang didatangkan), dengan akun FilterMate Cloud. Setiap permintaan dapat diurungkan.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="43"/>

@@ -13165,6 +13165,11 @@ Please restart QGIS to apply the changes.</translation>
         <translation>  Pridružite se nam na Discord</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with a FilterMate Cloud account. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;Trak našteva razdelke FilterMate, razdelek je lahko plošča QGIS, njegova nastavitev pa ne potrebuje nobenega modela UI.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Nastavi FilterMate&lt;/b&gt; vpraša po nekaj izbirah: razdelki, ki jih uporabljate, vaši podatki, videz, mesto razdelkov in njihovih gumbov. Prikaže vsako nastavitev pred in po ter ne pošlje nič nikamor.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Trak razdelkov&lt;/b&gt; v vsakem skladu plošče: kliknite čip, da odprete njegov razdelek, povlecite ga, da razdelke razporedite v drugačnem vrstnem redu.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Razdelki kot plošče&lt;/b&gt;, kadar to zahtevate (privzeto vsi ostanejo v plošči FilterMate): z desnim klikom na čip razdelka AGENT, FILTERING, EXPORTING ali CONFIGURATION ga odprite v lastni plošči QGIS. Z desnim klikom na naslov plošče jo združite v skupino z drugo, kot zavihke, ali jo združite nazaj v FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Gumbi pod vsakim razdelkom&lt;/b&gt; in izklopljena FILTERING ali EXPORTING, kadar ju ne uporabljate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filtrira, oblikuje sloge in dodaja podatke iz ene povedi, z računom FilterMate Cloud. &lt;b&gt;Kako deluje FilterMate&lt;/b&gt; v njegovem meniju znova opiše vsak razdelek.&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
         <location filename="../filter_mate.py" line="1730"/>
         <source>Don&apos;t show this again</source>
         <translation>Ne prikaži več</translation>
@@ -25504,6 +25509,11 @@ Mapa: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="41"/>
         <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a model you connect: your own API key, or Ollama on this computer. Each request can be undone.</source>
         <translation>AGENT naredi isto iz ene povedi, in več (sloge, oznake, podatke za dodajanje), z modelom, ki ga povežete: z lastnim ključem API ali z Ollamo v tem računalniku. Vsako zahtevo je mogoče razveljaviti.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="48"/>
+        <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a FilterMate Cloud account. Each request can be undone.</source>
+        <translation>AGENT naredi isto iz ene povedi, in več (sloge, oznake, podatke za dodajanje), z računom FilterMate Cloud. Vsako zahtevo je mogoče razveljaviti.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="43"/>

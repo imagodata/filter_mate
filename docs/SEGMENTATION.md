@@ -74,7 +74,7 @@ proposal kept or rejected on, the proposals left that look more like the rejecte
 
 The objects are polygons in the CRS of the raster, stored with the filter like any other raster selection.
 Processing (the `SEGMENTS` parameter of *Filter layers of any type by the pixels of a raster*, a polygon layer),
-the REST API and the MCP tools (`segments` in `raster_selection`) accept them too: see `docs/AUTOMATION.md`.
+the REST API and the MCP tools of the repository (`segments` in `raster_selection`) accept them too: see `docs/AUTOMATION.md`.
 *To layer* turns them into a memory layer of the project, numbered, with their area in m²: the layer to give
 Processing, to export or to edit. It is not saved with the project: *Make Permanent* in QGIS keeps it.
 
@@ -201,7 +201,7 @@ The Agent finds it (`find_algorithms`) and runs it (`run_algorithm`) like any al
 
 ## With the agent
 
-The AGENT section, the REST API and the MCP servers reach these objects too (`docs/AUTOMATION.md`):
+The AGENT section, and in the repository the REST API and the MCP servers, reach these objects too (`docs/AUTOMATION.md`):
 
 - **Objects drawn in the dock.** `map_context` lists the rasters that have some (`drawn_objects`: count, area, extent),
   and the project summary sent with each request says so. "The buildings under what I drew" becomes a `cross_filter`
