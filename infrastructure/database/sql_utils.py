@@ -625,13 +625,18 @@ def create_temp_spatialite_table(
 
         # Load Spatialite extension
         try:
-            conn.load_extension('mod_spatialite')
-        except sqlite3.OperationalError:
             try:
-                conn.load_extension('mod_spatialite.dll')  # Windows fallback
-            except Exception as e:
-                logger.error(f"Failed to load Spatialite extension: {e}")
-                return False
+                conn.load_extension('mod_spatialite')
+            except sqlite3.OperationalError:
+                try:
+                    conn.load_extension('mod_spatialite.dll')  # Windows fallback
+                except Exception as e:
+                    logger.error(f"Failed to load Spatialite extension: {e}")
+                    return False
+        finally:
+            # Shut again at once (2026-12-23): ``sql_query`` below is the filter of a layer, it must not be able to
+            # load a library with load_extension().
+            conn.enable_load_extension(False)
 
         cursor = conn.cursor()
 

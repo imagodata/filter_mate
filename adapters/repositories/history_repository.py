@@ -89,12 +89,20 @@ class HistoryEntry:
         )
 
 
+def _mark(connection) -> str:
+    """The placeholder of the driver of ``connection``: ``?`` (sqlite3, where the table lives), ``%s`` (psycopg2)."""
+    return '%s' if type(connection).__module__.split('.')[0].startswith('psycopg') else '?'
+
+
 class HistoryRepository:
     """
     Repository for filter history operations.
 
     Provides centralized data access for fm_subset_history table,
     replacing duplicated SQL across backends.
+
+    Every value is bound, never written in the SQL: the id of a layer is whatever its project file says (2026-12-23),
+    not a UUID FilterMate made. Reset deleted by that id on a connection that could load extensions.
 
     Usage:
         repo = HistoryRepository(connection, cursor)
@@ -114,6 +122,7 @@ class HistoryRepository:
         self._conn = connection
         self._cursor = cursor if cursor else connection.cursor()
         self._is_external_cursor = cursor is not None
+        self._mark = _mark(connection)
 
     def insert(
         self,
@@ -137,15 +146,14 @@ class HistoryRepository:
             str: The generated entry UUID, or None on failure
         """
         entry_id = str(uuid.uuid4())
-
-        # Escape single quotes in subset string
-        safe_subset = subset_string.replace("'", "''") if subset_string else ''
+        m = self._mark
 
         try:
             self._cursor.execute(
                 f"""INSERT INTO fm_subset_history
-                    VALUES('{entry_id}', datetime(), '{project_uuid}', '{layer_id}',
-                           '{source_layer_id}', {seq_order}, '{safe_subset}');"""  # nosec B608 - values escaped above, ids are UUIDs, local SQLite file
+                    VALUES({m}, datetime(), {m}, {m}, {m}, {m}, {m});""",  # nosec B608 - placeholders only
+                (entry_id, str(project_uuid), str(layer_id), str(source_layer_id), int(seq_order),
+                 str(subset_string) if subset_string else '')
             )
             self._conn.commit()
             note_history_insert(entry_id)
@@ -176,7 +184,8 @@ class HistoryRepository:
         try:
             self._cursor.execute(
                 f"""DELETE FROM fm_subset_history
-                    WHERE fk_project = '{project_uuid}' AND layer_id = '{layer_id}';"""  # nosec B608 - values escaped above, ids are UUIDs, local SQLite file
+                    WHERE fk_project = {self._mark} AND layer_id = {self._mark};""",  # nosec B608 - placeholders only
+                (str(project_uuid), str(layer_id))
             )
             self._conn.commit()
             deleted = self._cursor.rowcount
@@ -209,9 +218,10 @@ class HistoryRepository:
         try:
             self._cursor.execute(
                 f"""DELETE FROM fm_subset_history
-                    WHERE fk_project = '{project_uuid}'
-                      AND layer_id = '{layer_id}'
-                      AND id = '{entry_id}';"""  # nosec B608 - values escaped above, ids are UUIDs, local SQLite file
+                    WHERE fk_project = {self._mark}
+                      AND layer_id = {self._mark}
+                      AND id = {self._mark};""",  # nosec B608 - placeholders only
+                (str(project_uuid), str(layer_id), str(entry_id))
             )
             self._conn.commit()
             deleted = self._cursor.rowcount > 0
@@ -241,8 +251,9 @@ class HistoryRepository:
         try:
             self._cursor.execute(
                 f"""SELECT * FROM fm_subset_history
-                    WHERE fk_project = '{project_uuid}' AND layer_id = '{layer_id}'
-                    ORDER BY seq_order DESC LIMIT 1;"""  # nosec B608 - values escaped above, ids are UUIDs, local SQLite file
+                    WHERE fk_project = {self._mark} AND layer_id = {self._mark}
+                    ORDER BY seq_order DESC LIMIT 1;""",  # nosec B608 - placeholders only
+                (str(project_uuid), str(layer_id))
             )
             row = self._cursor.fetchone()
 
@@ -297,8 +308,9 @@ class HistoryRepository:
         try:
             self._cursor.execute(
                 f"""SELECT * FROM fm_subset_history
-                    WHERE fk_project = '{project_uuid}' AND layer_id = '{layer_id}'
-                    ORDER BY seq_order DESC LIMIT {limit};"""  # nosec B608 - values escaped above, ids are UUIDs, local SQLite file
+                    WHERE fk_project = {self._mark} AND layer_id = {self._mark}
+                    ORDER BY seq_order DESC LIMIT {self._mark};""",  # nosec B608 - placeholders only
+                (str(project_uuid), str(layer_id), int(limit))
             )
             rows = self._cursor.fetchall()
             return [HistoryEntry.from_row(row) for row in rows]
@@ -325,7 +337,8 @@ class HistoryRepository:
         try:
             self._cursor.execute(
                 f"""SELECT COUNT(*) FROM fm_subset_history
-                    WHERE fk_project = '{project_uuid}' AND layer_id = '{layer_id}';"""  # nosec B608 - values escaped above, ids are UUIDs, local SQLite file
+                    WHERE fk_project = {self._mark} AND layer_id = {self._mark};""",  # nosec B608 - placeholders only
+                (str(project_uuid), str(layer_id))
             )
             result = self._cursor.fetchone()
             return result[0] if result else 0

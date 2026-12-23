@@ -75,6 +75,8 @@ except ImportError:
                 break
             except Exception:  # nosec B112 - extension load best-effort, try next candidate name/path
                 continue
+        # Shut again at once (2026-12-23): left open, any SQL run on this connection could load a library.
+        conn.enable_load_extension(False)
 
         if not loaded:
             logger.warning("[Spatialite] Extension Not Loaded - mod_spatialite unavailable - Spatial functions may be limited")

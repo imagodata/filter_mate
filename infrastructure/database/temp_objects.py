@@ -206,13 +206,20 @@ def _load_spatialite(conn) -> bool:
         conn.enable_load_extension(True)
     except (AttributeError, sqlite3.Error):
         return False
-    for name in ('mod_spatialite', 'mod_spatialite.so', 'mod_spatialite.dll'):
+    try:
+        for name in ('mod_spatialite', 'mod_spatialite.so', 'mod_spatialite.dll'):
+            try:
+                conn.load_extension(name)
+                return True
+            except sqlite3.Error:
+                continue
+        return False
+    finally:
+        # Shut again at once (2026-12-23): left open, any SQL run on this connection could load a library.
         try:
-            conn.load_extension(name)
-            return True
-        except sqlite3.Error:
-            continue
-    return False
+            conn.enable_load_extension(False)
+        except sqlite3.Error:  # a connection closed meanwhile has nothing left to shut
+            pass
 
 
 def _drop_one(cur, table: str, native: bool, spatialite_loaded: bool) -> None:
