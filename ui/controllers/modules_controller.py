@@ -84,6 +84,9 @@ class ModulesController(QObject):
         # The passes a split, a merge or a move asked in an editing session, by panel: the panels one of which must
         # still be there for it to be asked (those the split made; the panel itself)
         self._deferred = {}
+        # panel id -> the panel as it was when deleted in that session while its pass waited there: its Undo gives it
+        # back with its pass in its place; another panel given its id asks nothing of it (``_sync_modules``)
+        self._gone = {}
         # The panels whose pass a move or a split asked out of a session (``ask_moved``): a session opened before it
         # starts makes it wait for its end, where the pass of a choice is dropped (``_auto_apply``)
         self._owed = set()
@@ -622,13 +625,18 @@ class ModulesController(QObject):
             return
         present = {module["id"]: module for module in self.modules()}
         released, behind = [], False
+        editor = getattr(self._dock, "_fm_layout_editor", None)
         for module_id, made in list(self._deferred.items()):
             module = present.get(module_id)
+            if module is None and module_id in self._gone and editor is not None and editor.editing:
+                behind = True
+                continue  # deleted in the session, which its Undo may give back: those after it wait for its end
             if module is not None and (behind or any(self._panel_editing(host) for host in {
                     model.section_key(module_id)} | {self._widget_host(module_id, row["id"]) for row in module["rows"]})):
                 behind = True
                 continue  # still edited, or after one that is: at the end of its session
             del self._deferred[module_id]
+            self._gone.pop(module_id, None)
             if (module is not None and any(item in present for item in made)
                     and module.get("applied_settings") != settings(module)):
                 released.append(module_id)
@@ -671,10 +679,13 @@ class ModulesController(QObject):
             self._needs_select = True
             if not self._loading:
                 self._action_timer.start()
+        if module_id in self._deferred:
+            # Deleted while a session holds its pass (one of every panel: its own would have ended first): the Undo of
+            # the session may give it back, its pass with it, in its place; still gone at its end, it asks nothing
+            self._gone[module_id] = self._rendered.get(module_id)
         self._rendered.pop(module_id, None)
         self._stages.pop(module_id, None)
         self._auto.pop(module_id, None)
-        self._deferred.pop(module_id, None)
         self._owed.discard(module_id)
         self._held.pop(module_id, None)
         self._held_picks.pop(module_id, None)
@@ -699,6 +710,7 @@ class ModulesController(QObject):
         self._auto.clear()
         self._following.clear()
         self._deferred.clear()
+        self._gone.clear()
         self._owed.clear()
         self._owed_run = None
         self._held.clear()
@@ -812,6 +824,8 @@ class ModulesController(QObject):
             module_id, key = module["id"], model.section_key(module["id"])
             tab = self._tabs.get(module_id)
             if tab is None:
+                if module_id in self._gone and self._gone.pop(module_id) != module:
+                    self._deferred.pop(module_id, None)  # another panel given the id of one deleted: not its pass
                 tab = ModuleTab(module, self._dock._icon_manager, self._dock)
                 tab.bind_actions({key: getattr(self._dock, name) for key, name in MODULE_ACTIONS.items()
                                   if getattr(self._dock, name, None) is not None})

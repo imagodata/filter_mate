@@ -295,6 +295,67 @@ def test_a_split_after_a_move_in_the_session_keeps_the_pass_the_move_asked(appli
     assert [call[0] for call in applied.ran] == ["m1", upper]
 
 
+def _moved_then_deleted(applied):
+    """In a session of every panel, m1.w2 given to Other (« Move to ▸ »), then Other deleted (it filters nothing
+    yet)."""
+    editor, ctrl, state, other = applied.editor, applied.ctrl, applied.state, applied.other
+    assert editor.begin()
+    ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(other), "m1.w2", 0)
+    assert list(ctrl._deferred) == ["m1", other]
+    ctrl.delete(other)
+    assert other not in {module["id"] for module in state.data} and editor.editing
+    ctrl._resume_auto()  # a widget moved meanwhile: the panel gone may come back, m1 waits all the same
+    assert list(ctrl._deferred) == ["m1", other] and not ctrl._auto
+    return editor, ctrl, state, other
+
+
+def test_a_panel_deleted_in_a_session_and_given_back_by_undo_keeps_its_pass_in_its_place(applied):
+    """Dropped with the panel, its Undo gave it back without its pass: the widget it got wrote nothing (follow-up of
+    #162)."""
+    editor, ctrl, state, other = _moved_then_deleted(applied)
+    editor.undo()
+    assert _rows_of(state, other) == ["range"]
+    editor.finish()
+    assert list(ctrl._auto) == ["m1", other] and not ctrl._gone
+    ctrl._auto_apply()
+    assert [call[0] for call in applied.ran] == ["m1", other]
+
+
+def test_a_panel_deleted_in_a_session_and_still_gone_at_its_end_asks_nothing(applied):
+    editor, ctrl, _state, _other = _moved_then_deleted(applied)
+    editor.finish()
+    assert list(ctrl._auto) == ["m1"] and not ctrl._deferred and not ctrl._gone
+
+
+def test_another_panel_given_the_id_of_one_deleted_in_the_session_does_not_take_its_pass(applied):
+    """The ids of panels are reused: a panel made in the session with that id is not the one deleted."""
+    editor, ctrl, state, other = _moved_then_deleted(applied)
+    made = model.make_module(ctrl.modules(), "New")
+    assert made["id"] == other
+    row = dict(next(module for module in ctrl.modules() if module["id"] == "m1")["rows"][0], id=other + ".w1")
+    ctrl.save(model.with_module(ctrl.modules(), dict(made, rows=[row], auto=True,
+                                                     applied_settings=apply_plan.settings(made))))
+    assert ctrl.tab(other) is not None and other not in ctrl._deferred and not ctrl._gone
+    editor.finish()
+    assert list(ctrl._auto) == ["m1"]
+
+
+def test_a_panel_a_split_made_deleted_in_the_session_and_given_back_by_undo_keeps_its_pass(applied):
+    """True of a split as of a move (follow-up of #162)."""
+    editor, ctrl, state = applied.editor, applied.ctrl, applied.state
+    for module in state.data:
+        if module["id"] == "m1":
+            module["rows"].append(dict(module["rows"][0], id="m1.w3", title="stat 2"))
+    _apply_all(ctrl, state)
+    assert editor.begin()
+    created = ctrl.split("m1", parts=[{"title": "Apart", "widgets": ["m1.w2"]}])
+    assert list(ctrl._deferred) == ["m1", created[0]]
+    ctrl.delete(created[0])
+    editor.undo()
+    editor.finish()
+    assert list(ctrl._auto) == ["m1", created[0]]
+
+
 def test_a_pass_of_the_panel_left_asked_again_stays_first_and_owed(applied):
     """Not ready (a layer FilterMate has not read yet): asked again, before the panel it went to, and still owed
     (second review of lot 6)."""
