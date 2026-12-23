@@ -2068,9 +2068,10 @@ def test_the_drawer_is_as_wide_as_its_settings_need_and_never_wider_than_its_lim
     wide = ctrl._inline._make(ctrl.tab("m1"), summary, "", drawer)
     drawer.hold(wide, "Summary", None)
     _flush()
-    assert wide.minimumSizeHint().width() > room.DRAWER_WIDTH
-    assert room.DRAWER_WIDTH < drawer.width() <= room.DRAWER_MAX_WIDTH
-    assert drawer.area.viewport().width() >= wide.minimumSizeHint().width()
+    assert drawer.area.viewport().width() >= wide.minimumSizeHint().width()  # whole, whatever the fonts
+    wide.setMinimumWidth(450)  # as it needs with the fonts of QGIS: wider than 360 px
+    _flush()
+    assert room.DRAWER_WIDTH < drawer.width() <= room.DRAWER_MAX_WIDTH and drawer.area.viewport().width() >= 450
     assert window.drawer_room() == drawer.width() + window._drawer_row.spacing()
     assert board.shown_columns == grid.COLUMNS  # the page keeps its columns beside it, its tiles narrower
     # Settings that ask more once shown (a fold opened, a kind changed): wider, never past its limit
