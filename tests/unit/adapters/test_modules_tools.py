@@ -657,8 +657,9 @@ def test_a_title_given_with_the_widget_is_the_one_it_takes(dock, rows, monkeypat
     assert calls[0][1]["title"] == "People" and answer["widget"]["title"] == "People"
 
 
-def test_a_widget_refused_by_the_form_is_a_failure_of_the_tool(dock, rows):  # noqa: F811
+def test_a_widget_refused_by_the_form_is_a_failure_of_the_tool(dock, rows, monkeypatch):  # noqa: F811
     run(dock, "create_widget", module="m1", **RANGE)
+    monkeypatch.setattr(modules_tools.store, "layer_of", lambda target, project=None: None)
     dock._fm_modules.save_widget.side_effect = modules_tools.WidgetError("No field 'nope' in 'communes'")
     with pytest.raises(ToolFailure, match="No field 'nope'"):
         run(dock, "set_widget", widget_id="m1.w1", kind="range", layer="communes", field="nope")

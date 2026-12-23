@@ -714,9 +714,9 @@ CHAT_ONLY = (
         # 23/12/2026: what its form changes, in its place (lot 6 of the panels). A title alone renames it; anything
         # else remakes it from all create_widget takes, through the form's own saving.
         name=SET_WIDGET, title="Change a widget",
-        description=("Change a widget of a custom panel in its place: title alone renames it; else give kind, layer "
-                     "and its settings, as create_widget. Its place, size and, on the same field, what is chosen "
-                     "stay. A filter it set stays until the panel filters again. Returns widget, module."),
+        description=("Change a widget of a custom panel in place: title alone renames it; else give kind, layer and "
+                     "settings as create_widget. Its place, size and, on the same field, its choice stay. A filter "
+                     "it set stays until the panel filters again. Returns widget, module."),
         input_schema={"type": "object", "properties": _SET_WIDGET_PROPERTIES,
                       "required": ["widget_id"], "additionalProperties": False},
         chat_only=True),
