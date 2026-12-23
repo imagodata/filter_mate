@@ -6,7 +6,7 @@
 name=FilterMate
 qgisMinimumVersion=3.22
 qgisMaximumVersion=4.99
-description=Filter several QGIS layers at once by location, buffer or expression, or ask an AI agent in one sentence. Vector, raster and LiDAR. Free, open source, no account.
+description=Filter several QGIS layers at once by location, buffer or expression, or ask an AI agent in one sentence. Vector, raster and LiDAR. Free and open source, no account to filter; the agent works with a FilterMate Cloud account.
 version=5.1.5
 author=imagodata
 email=simon.ducournau+filter_mate@gmail.com
@@ -17,7 +17,7 @@ about=Select something on one layer and the other layers keep only what relates 
     🔍 FILTERING: keep what intersects, touches or lies within a distance of the selection. Layers are filtered by their own definition query: nothing is copied, styles stay.
     📦 EXPORTING: save the filtered layers (GeoPackage, Shapefile, GeoTIFF, LAZ...). Undo and redo every filter, keep favorites, compare before and after.
 
-    🤖 AGENT (experimental, optional): type or dictate "buildings above 1200 m in the selected commune". It filters, styles, brings data in (OpenStreetMap, cadastre, elevation, open data, WFS, WMS), draws charts, makes print layouts and exports, step by step and undoable. Answer, Propose, Act or Auto decide what it may change without asking. Your own key for Claude, Mistral or OpenAI, or a local Ollama model. No telemetry. What is sent and when: https://github.com/imagodata/filter_mate/blob/main/docs/AI_AND_DATA.md
+    🤖 AGENT (experimental, optional): type or dictate "buildings above 1200 m in the selected commune". It filters, styles, brings data in (OpenStreetMap, cadastre, elevation, open data, WFS, WMS), draws charts, makes print layouts and exports, step by step and undoable. Answer, Propose, Act or Auto decide what it may change without asking. It works with a FilterMate Cloud account, signed in from its settings: https://www.filtermate.cloud/cloud.html. No telemetry. What is sent and when: https://github.com/imagodata/filter_mate/blob/main/docs/AI_AND_DATA.md
 
     PostGIS, GeoPackage, Spatialite, files, WFS, WMS and tile basemaps. QGIS 3.22 to 4.x, Qt5 and Qt6, 34 languages. Processing algorithms and a Python API.
     Optional, installed only if you agree: psycopg2 for PostgreSQL, PDAL for heights above the ground, onnxruntime to draw objects on images with SAM.

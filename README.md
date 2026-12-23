@@ -56,8 +56,8 @@ exports from a typed or dictated request, with the model you choose.
 - **Panel editing by drag.** The layout button of the title bar, or **Ctrl+Shift+E**, edits the panel in use and
   leaves the others live. Rows, rail buttons and EXPLORING tools move by their drag handles, their context menus or
   **Alt+Up / Alt+Down**; the order of the EXPLORING tools is kept per layer kind and per project, and commands of
-  More tools can be pinned to the rail. **Discard** asks before losing changes. Scripts, Processing, REST, MCP and the
-  agent wait while a panel is edited.
+  More tools can be pinned to the rail. **Discard** asks before losing changes. Scripts, Processing and the agent wait
+  while a panel is edited.
 - **A lighter EXPLORING.** Five tools plus More by default for vector, raster and point cloud layers, and one control
   for rectangle selection and selection sync. Multiple stays active when the selection shrinks.
 - **An Unfilter that asks.** When the target is not obvious, Unfilter clears the only filtered layer, or opens a
@@ -70,8 +70,9 @@ exports from a typed or dictated request, with the model you choose.
   *Guide me step by step*. Every change of settings, enabling a source included, is asked with its values. The map
   zooms on the place of the first layer added, and data tools take the area you name.
 - **Dictation without a cloud.** System dictation, or a local Whisper downloaded only on consent.
-- **FilterMate Cloud (optional).** An account tab with browser sign-in, plan, usage and a private library of
-  favorites and recipes. The plugin stays free and open source and works without it.
+- **FilterMate Cloud for the agent.** An account tab with browser sign-in, plan, usage and a private library of
+  favorites and recipes. The agent works with this account; filtering, exploring, exporting and the panels you set
+  up by hand stay free and open source, with no account.
 
 See [the 5.1.5 release notes](CHANGELOG.md#515---2026-12-07) and [the agent documentation](docs/AGENT_MODE.md) for details.
 
@@ -106,8 +107,8 @@ the original source back, and project files are always saved with the original s
   no reload), with an OGR path for everything else. In the [documented Saint-Gaudens run](https://www.filtermate.cloud/stories.html#s1),
   12 layers from a 2.9 GB department-wide GeoPackage were filtered in under a second. Timings depend on the data, hardware and cache.
 - 🌐 **Web services and remote files** (WFS, OGC API Features, ArcGIS, WMS / WMTS / XYZ, WCS, vector tiles, remote COPC / EPT): filtered and explored with bounded, cancellable reads, never on the main thread, and with an explicit refusal rather than a silently partial result. A WMS, a WMTS or a tile basemap can itself be a layer to filter: captured over the area, then cut like a local raster.
-- 🤖 **AGENT** (experimental): a chat in the panel that drives FilterMate and QGIS from a sentence, Processing algorithms included, with Claude, Mistral,
-  OpenAI or any compatible server, a local Ollama model (the settings help to install it and to download a model). Filters apply at once
+- 🤖 **AGENT** (experimental): a chat in the panel that drives FilterMate and QGIS from a sentence, Processing algorithms included, with a FilterMate
+  Cloud account (sign in from its settings). Filters apply at once
   and each step can be undone; exports and added or removed layers are confirmed in the thread, without stopping QGIS, and its history keeps the requests of every project. Choose Answer, Propose, Act or Auto;
   every mode follows the rules per tool and the layers it must never change. Recipes keep a request in the project and run
   it again without any model, or by themselves each time the edits of their source are saved. When a choice is yours
@@ -118,8 +119,7 @@ the original source back, and project files are always saved with the original s
   contours in one sentence), OpenStreetMap features by tags, the population of an area, the natural risks of France. An expert mode, off by default, lets it run Python code in QGIS, shown and confirmed at each run and not undone. Optional sources: web basemaps (OpenStreetMap, Carto, IGN,
   Google Satellite, OpenTopoMap, Esri light/dark grey / imagery / topographic / street maps), a geocoder, the tables of a PostgreSQL connection of QGIS, open data portals, WFS, WMS and WMTS
   services (IGN, Géorisques), Sentinel-2 scenes, Copernicus elevation, OpenStreetMap (Overpass),
-  a population grid, remote MCP connectors. A built-in MCP server lets Claude Code or another client on
-  your computer use the same tools ([docs/AGENT_MODE.md](docs/AGENT_MODE.md)).
+  a population grid, remote MCP connectors ([docs/AGENT_MODE.md](docs/AGENT_MODE.md)).
   CARTO now requires a [personal API key](https://www.carto.com/basemaps/apikey/); use a custom XYZ source with your
   key, or enable an Esri alternative in **Settings > Sources > Basemaps**. Hide an existing CARTO notice layer
   in QGIS's Layers panel before adding another background below it.
@@ -157,8 +157,8 @@ the original source back, and project files are always saved with the original s
   each layer are saved in the project, so they travel with it. Share them with a team through a git
   repository ([docs/favorites_sharing/USER_GUIDE.md](docs/favorites_sharing/USER_GUIDE.md)).
 - ⚙️ **Automation**: ten Processing algorithms and four ready-made models, `qgis_process`, a Python API for scripts and
-  other plugins, an optional REST API, and two MCP servers for AI assistants: one built into the plugin, one over stdio
-  ([docs/AUTOMATION.md](docs/AUTOMATION.md)).
+  other plugins ([docs/AUTOMATION.md](docs/AUTOMATION.md)). The REST API and the MCP servers for AI assistants stay
+  in this repository, out of the published plugin.
 - 🪟 **Sections as panels of QGIS**: one row of tabs lists the sections of the panel (or a rail of chips for each
   stack, or headers one above the other, if you prefer). Any section leaves the panel for a panel of QGIS, alone or grouped with others, by a right-click on its tab
   or by dragging it, and comes back the same way; QGIS puts each panel back where you left it. EXPLORING in its own
@@ -201,9 +201,8 @@ administrator rights (`filtermate setup`). A Docker image serves it in a browser
 | 🟢 QGIS | 3.22 or later, QGIS 4.x included. Point cloud layers need QGIS 3.26+. |
 | 🐘 PostgreSQL / PostGIS (optional) | `psycopg2`, shipped with most QGIS installs; otherwise `pip install psycopg2-binary` in the QGIS Python. |
 | ☁️ PDAL (optional) | PDAL 2.4+ (`pdal` command, shipped with QGIS on Windows) for the height above a DTM and direct COPC writing. Without it, point clouds are clipped by the QGIS exporter. |
-| 🌐 REST API (optional) | `pip install -r requirements-api.txt` (FastAPI, Uvicorn, Pydantic). |
 | 🧩 SAM (optional) | `onnxruntime`, installed into your QGIS profile after one confirmation, and the model (62 MB), downloaded on request. |
-| 🤖 AGENT | An API key of a provider (kept in the QGIS authentication database), or a local Ollama model. No provider SDK is required. |
+| 🤖 AGENT | A FilterMate Cloud account, signed in from the agent settings (its tokens stay in the QGIS authentication database). No provider SDK is required. |
 | 🧩 Agent Processing providers (optional) | The provider and its dependencies must be installed and active in QGIS. Agent runs that require files need QGIS 3.32+ to keep working files in the chosen project-data folder. |
 | 🎙️ Microphone dictation (optional) | The dictation of the system (Windows, macOS), or Qt Multimedia for the Qt version used by QGIS plus Whisper installed from the microphone settings, a FilterMate Cloud account, or a local OpenAI-compatible transcription server. |
 
@@ -217,8 +216,8 @@ api.cross_filter("mnt", ["parcelle", "lhd"], coverage_min=50,
                  raster_selection={"band": 1, "mode": "range", "minimum": 1200, "maximum": 1300})
 ```
 
-The same operation is available as the `filtermate:cross_filter_from_raster` Processing algorithm, from
-`qgis_process`, and as `POST /filters/cross` on the REST API. See [docs/AUTOMATION.md](docs/AUTOMATION.md).
+The same operation is available as the `filtermate:cross_filter_from_raster` Processing algorithm and from
+`qgis_process`. See [docs/AUTOMATION.md](docs/AUTOMATION.md).
 
 ## 📚 Documentation
 
@@ -226,11 +225,11 @@ The same operation is available as the `filtermate:cross_filter_from_raster` Pro
 |---|---|
 | 📖 [User guide](https://www.filtermate.cloud/guide.html) · [Guide utilisateur](https://www.filtermate.cloud/guide.fr.html) | Step by step: first filter, exploring, predicates and buffers, rasters and point clouds, favorites, export, backends, configuration. |
 | 💡 [Use cases](https://www.filtermate.cloud/stories.html) · [Cas d'usage](https://www.filtermate.cloud/stories.fr.html) | Sixteen business questions covering all nine combinations: twelve QGIS recordings and four illustrated recipes, in English and French. |
-| 🤖 [docs/AGENT_MODE.md](docs/AGENT_MODE.md) | The AGENT section: providers, tools, modes and permissions, undo, recipes, widgets, sources, the built-in MCP server. |
-| 🔒 [docs/AI_AND_DATA.md](docs/AI_AND_DATA.md) | AI and data: what the AGENT sends, to whom and when; no account, no telemetry. |
+| 🤖 [docs/AGENT_MODE.md](docs/AGENT_MODE.md) | The AGENT section: the FilterMate Cloud account, tools, modes and permissions, undo, recipes, widgets, sources. |
+| 🔒 [docs/AI_AND_DATA.md](docs/AI_AND_DATA.md) | AI and data: what the AGENT sends, to whom and when; what FilterMate Cloud keeps; no telemetry. |
 | 🧩 [docs/SEGMENTATION.md](docs/SEGMENTATION.md) | Objects drawn by SAM: set up, use, Processing, what it is good at, with measured results. |
 | 🖥️ [docs/STANDALONE.md](docs/STANDALONE.md) | FilterMate without the QGIS application: the `filtermate` command, its engine, the browser image. |
-| ⚙️ [docs/AUTOMATION.md](docs/AUTOMATION.md) | Processing algorithms and models, `qgis_process`, Python API, REST API, MCP servers. |
+| ⚙️ [docs/AUTOMATION.md](docs/AUTOMATION.md) | Processing algorithms and models, `qgis_process`, Python API (and, in this repository only, the REST API and the MCP servers). |
 | ⭐ [docs/favorites_sharing/](docs/favorites_sharing/USER_GUIDE.md) | Sharing favorites through git repositories. |
 | 🏗️ [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [CONTRIBUTING.md](CONTRIBUTING.md) | Source tree, code rules, tests and releases, for contributors. |
 | 📝 [CHANGELOG.md](CHANGELOG.md) | Release notes. |

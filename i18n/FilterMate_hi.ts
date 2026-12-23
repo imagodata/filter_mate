@@ -13155,6 +13155,11 @@ Please restart QGIS to apply the changes.</source>
         <translation>  Discord पर हमसे जुड़ें</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with a FilterMate Cloud account. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;पट्टी FilterMate के अनुभागों की सूची दिखाती है, कोई अनुभाग QGIS का पैनल बन सकता है, और उसके सेटअप में AI मॉडल की ज़रूरत नहीं।&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;FilterMate सेट करें&lt;/b&gt; कुछ विकल्प पूछता है: आप कौन से अनुभाग इस्तेमाल करते हैं, आपका डेटा, रूप-रंग, अनुभागों और उनके बटनों की जगह। यह हर सेटिंग पहले और बाद में दिखाता है और कुछ भी कहीं नहीं भेजता।&lt;/li&gt;&lt;li&gt;&lt;b&gt;अनुभागों की पट्टी&lt;/b&gt; पैनल के हर स्टैक में: किसी अनुभाग को खोलने के लिए चिप पर क्लिक करें, अनुभागों को दूसरे क्रम में रखने के लिए चिप को खींचें।&lt;/li&gt;&lt;li&gt;&lt;b&gt;पैनल के रूप में अनुभाग&lt;/b&gt;, जब आप कहें (डिफ़ॉल्ट रूप से सब FilterMate पैनल में रहते हैं): AGENT, FILTERING, EXPORTING या CONFIGURATION के चिप पर राइट-क्लिक करके उसे QGIS के अपने पैनल में खोलें। किसी पैनल के शीर्षक पर राइट-क्लिक करके उसे किसी दूसरे के साथ टैब में समूहित करें, या वापस FilterMate में मिलाएँ।&lt;/li&gt;&lt;li&gt;&lt;b&gt;हर अनुभाग के नीचे बटन&lt;/b&gt;, और जब आप FILTERING या EXPORTING इस्तेमाल न करें तो उन्हें बंद करने की सुविधा।&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; एक वाक्य से फ़िल्टर करता है, स्टाइल देता है और डेटा लाता है, FilterMate Cloud खाते के साथ। &lt;b&gt;FilterMate कैसे काम करता है&lt;/b&gt;, उसके मेनू में, हर अनुभाग को फिर से समझाता है।&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
         <location filename="../filter_mate.py" line="1730"/>
         <source>Don&apos;t show this again</source>
         <translation>यह फिर न दिखाएं</translation>
@@ -25489,6 +25494,11 @@ Folder: {6}</source>
         <location filename="../../ui/controllers/welcome_tour.py" line="41"/>
         <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a model you connect: your own API key, or Ollama on this computer. Each request can be undone.</source>
         <translation>AGENT एक वाक्य से वही काम करता है, और उससे ज़्यादा भी (स्टाइल, लेबल, लाया जाने वाला डेटा), आपके जोड़े गए मॉडल के साथ: आपकी अपनी API कुंजी, या इस कंप्यूटर पर Ollama। हर अनुरोध को पूर्ववत किया जा सकता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="48"/>
+        <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a FilterMate Cloud account. Each request can be undone.</source>
+        <translation>AGENT एक वाक्य से वही काम करता है, और उससे ज़्यादा भी (स्टाइल, लेबल, लाया जाने वाला डेटा), FilterMate Cloud खाते के साथ। हर अनुरोध को पूर्ववत किया जा सकता है।</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="43"/>

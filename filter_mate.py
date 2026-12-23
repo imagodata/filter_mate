@@ -2123,8 +2123,8 @@ class FilterMate:
             "merge it back into FilterMate.</li>"
             "<li><b>Buttons under each section</b>, and FILTERING or EXPORTING turned off when you do not use "
             "them.</li>"
-            "<li><b>AGENT</b> filters, styles and brings in data from a sentence, with your own API key or a "
-            "local Ollama model. <b>How FilterMate works</b>, in its menu, tells each section again.</li>"
+            "<li><b>AGENT</b> filters, styles and brings in data from a sentence, with a FilterMate Cloud "
+            "account. <b>How FilterMate works</b>, in its menu, tells each section again.</li>"
             "</ul>"
         ))
         text.setWordWrap(True)
