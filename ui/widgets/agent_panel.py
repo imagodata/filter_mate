@@ -15,10 +15,10 @@ from contextlib import contextmanager
 from typing import Callable, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import (
-    QByteArray, QCoreApplication, QEvent, QLocale, QModelIndex, QSettings, QSize, QStringListModel, Qt, QTimer,
+    QByteArray, QCoreApplication, QEvent, QLocale, QModelIndex, QRectF, QSettings, QSize, QStringListModel, Qt, QTimer,
     QUrl, pyqtSignal,
 )
-from qgis.PyQt.QtGui import QColor, QDesktopServices, QFont, QTextCursor, QTextOption
+from qgis.PyQt.QtGui import QColor, QDesktopServices, QFont, QPainter, QPalette, QTextCursor, QTextOption
 try:
     from qgis.PyQt.QtGui import QActionGroup
 except ImportError:  # Qt5 keeps actions in QtWidgets
@@ -405,6 +405,8 @@ class AgentInput(QPlainTextEdit):
         # Designer workspace had four buttons for them (5.1.4).
         self.commands: Sequence[tuple] = ()
         self._completion_kind = ''
+        self._hint = ""  # what the empty line says (placeholderText): drawn by paintEvent, not by Qt
+        self.hint_color: Optional[QColor] = None  # the muted text of the theme, set by the panel; else the palette's
         self.setTabChangesFocus(True)
         self.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -440,6 +442,43 @@ class AgentInput(QPlainTextEdit):
         if not self._history or self._history[-1] != text:
             self._history.append(text)
         self._position = len(self._history)
+
+    # --- the hint of the empty line ----------------------------------------------
+    # Drawn here, not by Qt. Qt 5.15 (QGIS 3) decides whether the placeholder of a QPlainTextEdit shows only when its
+    # text changes: a hint set on a line that had already "changed" while it had none was never drawn, and the line
+    # of the agent stayed blank and mute under QGIS 3.44 (2026-12-23; Qt 6 draws it). Qt is left without a
+    # placeholder, so it is never drawn twice.
+
+    def placeholderText(self) -> str:  # noqa: N802 - Qt name
+        return self._hint
+
+    def setPlaceholderText(self, text: str) -> None:  # noqa: N802 - Qt name
+        text = text or ""
+        if text != self._hint:
+            self._hint = text
+            self.viewport().update()
+
+    def paintEvent(self, event) -> None:  # noqa: N802 - Qt name
+        super().paintEvent(event)
+        if not self._hint or not self.document().isEmpty():
+            return
+        block = self.firstVisibleBlock()
+        if block.isValid() and block.layout() is not None and block.layout().preeditAreaText():
+            return  # an input method is composing: its text is in the line, not yet in the document
+        viewport = self.viewport()
+        margin = int(self.document().documentMargin())
+        room = viewport.rect().adjusted(margin, margin, -margin, 0)
+        painter = QPainter(viewport)
+        try:
+            painter.setPen(self.hint_color if self.hint_color is not None
+                           else self.palette().color(QPalette.ColorRole.PlaceholderText))
+            # One line, cut with "…": the line is as tall as its text, a hint that wrapped would lose its end.
+            where = QTextOption(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+            where.setWrapMode(QTextOption.WrapMode.NoWrap)
+            painter.drawText(QRectF(room), self.fontMetrics().elidedText(
+                self._hint, Qt.TextElideMode.ElideRight, room.width()), where)
+        finally:
+            painter.end()
 
     # --- height ------------------------------------------------------------------
 
@@ -1937,6 +1976,8 @@ class AgentPanel(QFrame):
         palette = self._tokens()
         muted = palette["fm_text_muted"]
         self.destination.setStyleSheet(f"color: {muted};")
+        self.input.hint_color = QColor(muted)  # the hint of the empty line, drawn by AgentInput
+        self.input.viewport().update()
         stopping = self._working and not self.input.text().strip()
         send_color = palette["fm_danger"] if stopping else palette["fm_accent"]
         mic_color = {'recording': palette['fm_danger'], 'transcribing': palette['fm_accent']}.get(
@@ -1954,6 +1995,9 @@ class AgentPanel(QFrame):
             f"QPlainTextEdit#lineEdit_agent_input {{ border: 1px solid {palette['fm_field_border']}; border-radius: 6px;"
             f" padding: 2px 6px; background: {palette['fm_field']}; color: {palette['fm_text']}; }}"
             f"QPlainTextEdit#lineEdit_agent_input:focus {{ border-color: {palette['fm_accent']}; }}"
+            # Without an account the line takes nothing: it looks so, and its hint says what to do.
+            f"QPlainTextEdit#lineEdit_agent_input:disabled {{ background: {palette['fm_header']};"
+            f" border-color: {palette['fm_group_border']}; color: {palette['fm_text_disabled']}; }}"
             f"QFrame#frame_agent_queued {{ background: {palette['fm_group']}; border: 1px dashed"
             f" {palette['fm_group_border']}; border-radius: 6px; }}"
             f"QLabel#label_agent_queued {{ font-size: 12px; color: {muted}; background: transparent; border: none; }}"
@@ -2590,7 +2634,12 @@ class AgentPanel(QFrame):
         if not hasattr(self, "input"):
             return
         if not self._ready:
-            self.input.setPlaceholderText(_tr("Connect a provider to start"))
+            # The welcome above says the same: the agent comes with a FilterMate Cloud account (2026-12-23: the line
+            # read "Connect a provider to start"). The line is disabled; its tooltip and screen readers say why.
+            hint = _tr("Connect to FilterMate Cloud to start")
+            self.input.setPlaceholderText(hint)
+            self.input.setToolTip(hint)
+            self.input.setAccessibleDescription(hint)
             return
         # Propose asks as Act does, and says its name: nothing is planned first since the postures
         # (2026-11-29: the line still read "Describe what to plan…").
