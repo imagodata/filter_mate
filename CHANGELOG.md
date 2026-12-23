@@ -4,6 +4,14 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Security. A project received from someone else can give a layer any id: QGIS keeps the id its file says. The
+  filter history wrote that id between two quotes in the queries of Reset (and in the fallbacks of Filter and
+  Unfilter), on a connection that had left the loading of extensions open. With a PostgreSQL layer as the source
+  of a filter, then Reset, the id ran as SQL on the database of FilterMate and could load a library named there.
+  Every value of the history is bound now, and the six places that open a connection to load Spatialite shut the
+  loading of extensions again at once: no filter, favourite or id run on them can load a library, as with the
+  connection QGIS itself gives. A layer whose id holds a quote also gets its history emptied by Reset, which
+  failed without a word.
 - The drawer of the settings of a widget, beside the page edited, is as wide as the settings need, up to 520 px: those
   of a summary (two columns of statistics) and of a spatial filter (its long boxes) were cut at 360 px. The page keeps
   its columns beside it, its tiles narrower.
