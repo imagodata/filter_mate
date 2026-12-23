@@ -22284,6 +22284,16 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
         <translation>Várja meg, amíg a szűrés befejeződik.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>A panelablak itt nem nyitható meg.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Ezt a panelt nem sikerült a dashboardra tenni: a dokkban marad.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>A panelek átrendezése folyamatban van.</translation>
     </message>
@@ -22379,6 +22389,11 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Egyetlen panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashboard: a panelablak oldalán</translation>
     </message>
     <message>
         <source>Build one by hand</source>

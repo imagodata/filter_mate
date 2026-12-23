@@ -22284,6 +22284,16 @@ Het komt van {1}, wordt gecontroleerd aan de hand van de SHA-256 en komt in uw Q
         <translation>Wacht tot het filteren klaar is.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>Het panelenvenster kan hier niet openen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Dit paneel kon niet op het dashboard worden gezet: het blijft in het dock.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>De panelen worden opnieuw ingedeeld.</translation>
     </message>
@@ -22379,6 +22389,11 @@ Het komt van {1}, wordt gecontroleerd aan de hand van de SHA-256 en komt in uw Q
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Eén paneel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashboard: op de pagina van het panelenvenster</translation>
     </message>
     <message>
         <source>Build one by hand</source>

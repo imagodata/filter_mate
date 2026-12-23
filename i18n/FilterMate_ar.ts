@@ -22284,6 +22284,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>انتظر انتهاء التصفية.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>لا يمكن فتح نافذة اللوحات هنا.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>تعذّر وضع هذه اللوحة في لوحة المعلومات: تبقى في اللوحة المثبتة.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>تتم إعادة ترتيب اللوحات.</translation>
     </message>
@@ -22379,6 +22389,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>لوحة واحدة</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>لوحة المعلومات: في صفحة نافذة اللوحات</translation>
     </message>
     <message>
         <source>Build one by hand</source>

@@ -361,7 +361,8 @@ def panels(modules: Sequence[Dict[str, Any]], duos: Sequence[ready_duos.Duo], wo
     Args:
         form: ``DUO`` (also for a form that is none of them), each pair opens and filters together; ``APART``,
             the same two panels, one above and one below, each chosen on its own; ``SINGLE``, their widgets in one
-            panel, what is chosen first; ``ABOVE``, the upper panel alone, which opens with FILTERING
+            panel, what is chosen first; ``DASHBOARD``, the same single panels, which the caller then puts on the page of
+            the panels window (nothing here knows a window); ``ABOVE``, the upper panel alone, which opens with FILTERING
             (``native_settings`` says what FILTERING is then set to): a duo FILTERING cannot stand for is made a duo.
 
     Raises:
@@ -373,7 +374,7 @@ def panels(modules: Sequence[Dict[str, Any]], duos: Sequence[ready_duos.Duo], wo
     for duo in duos:
         kept, ids, whole = candidates, [], True
         above = form == ready_duos.ABOVE and ready_duos.native_filter(duo) is not None
-        parts = ((("bottom", (duo.above, duo.below)),) if form == ready_duos.SINGLE
+        parts = ((("bottom", (duo.above, duo.below)),) if form in (ready_duos.SINGLE, ready_duos.DASHBOARD)
                  else (("top", (duo.above,)),) if above
                  else (("bottom", (duo.below,)), ("top", (duo.above,))))
         for place, groups in parts:

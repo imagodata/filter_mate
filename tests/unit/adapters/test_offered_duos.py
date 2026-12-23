@@ -255,3 +255,15 @@ def test_filtering_is_set_for_the_panels_made_above_it_and_the_layers_the_projec
         dict(layer="places", filtering=dict(geometric_predicates=["Intersect"], buffer_value=150.0))]
     apart = adapter.panels([], duos[:1], project=project, form=ready_duos.DUO)[0]
     assert adapter.native_settings(duos, apart, project) == [], "made a duo: its lower panel filters, not FILTERING"
+
+
+def test_the_dashboard_form_makes_the_single_panels_and_the_agent_never_offers_it(dock, made):  # noqa: F811
+    """A8 of 23/12/2026: « Dashboard » is made as « Single panel » (the page then moves the panels to the window); the
+    card of the agent has no window to put them in, so a duo is made of it, as of « Above FILTERING »."""
+    offer = ready_duos.Offer(ready_duos.KEYS, ("Places",), (ready_duos.WHY_KEY, "id"), (duo("Places"),))
+    single, firsts = adapter.panels([], [duo("Places")], form=ready_duos.SINGLE, project=MagicMock())
+    board, uppers = adapter.panels([], [duo("Places")], form=ready_duos.DASHBOARD, project=MagicMock())
+    assert [(m["place"], len(m["rows"])) for m in board] == [(m["place"], len(m["rows"])) for m in single]
+    assert len(board) == 1 and len(uppers) == len(firsts) == 1
+    panels, _firsts = tools(dock).create_offered([offer], ("places",), form=ready_duos.DASHBOARD)
+    assert len(panels) == 2, "a duo: two panels"

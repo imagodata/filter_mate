@@ -8,7 +8,7 @@ A link only guessed is written on its duo with a box left unticked: nothing is a
 """
 from __future__ import annotations
 
-from typing import Any, Callable, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton,
@@ -171,6 +171,7 @@ class ReadyDuosPage(QFrame):
         column.addLayout(self._offers)
         # What the panels of the duo chosen are made as (``set_forms``): together, each on its own, or one panel
         self.forms: List[QRadioButton] = []
+        self.unavailable: Dict[str, str] = {}  # a form that cannot be chosen now -> why, said in its tip
         self._forms = QButtonGroup(self)
         self._form_lines = QVBoxLayout()
         self._form_lines.setContentsMargins(0, 0, 0, 0)
@@ -251,13 +252,21 @@ class ReadyDuosPage(QFrame):
         """What FILTERING does under the upper panel of the offer chosen; "" when it cannot stand for its lower one."""
         return next((card.native for card in self.cards if card.radio.isChecked()), "")
 
+    def set_unavailable(self, why: Dict[str, str]) -> None:
+        """``why``: the forms that cannot be chosen now (``{form: the reason}``), greyed with the reason in their tip;
+        those not named are free again."""
+        self.unavailable = dict(why)
+        self._fit_forms()
+
     def _fit_forms(self) -> None:
         """« Above FILTERING » is offered for the offer FILTERING can stand for, and is then the form checked, until
-        the user clicks another one; the first form left otherwise."""
+        the user clicks another one; the first form left otherwise. A form ``unavailable`` is greyed with its reason."""
         native = self._native()
-        free = [radio for radio in self.forms if radio.property("fm_form") != ABOVE or native]
+        free = [radio for radio in self.forms if (radio.property("fm_form") != ABOVE or native)
+                and not self.unavailable.get(str(radio.property("fm_form")))]
         for radio in self.forms:
             radio.setEnabled(radio in free)
+            radio.setToolTip(self.unavailable.get(str(radio.property("fm_form")), ""))
         checked = next((radio for radio in self.forms if radio.isChecked()), None)
         if free and (checked not in free or not self._form_picked):
             free[0].setChecked(True)

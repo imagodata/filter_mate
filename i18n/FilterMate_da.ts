@@ -22284,6 +22284,16 @@ Den kommer fra {1}, kontrolleres mod sin SHA-256 og lægges i din QGIS-profil. D
         <translation>Vent, til filtreringen er færdig.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>Panelvinduet kan ikke åbnes her.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Dette panel kunne ikke sættes på dashboardet: det bliver i dokken.</translation>
+    </message>
+    <message>
         <source>The panels are being rearranged.</source>
         <translation>Panelerne bliver omarrangeret.</translation>
     </message>
@@ -22379,6 +22389,11 @@ Den kommer fra {1}, kontrolleres mod sin SHA-256 og lægges i din QGIS-profil. D
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Enkelt panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashboard: på siden i panelvinduet</translation>
     </message>
     <message>
         <source>Build one by hand</source>
