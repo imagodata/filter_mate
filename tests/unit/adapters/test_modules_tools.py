@@ -133,6 +133,18 @@ def test_a_dock_that_cannot_say_keeps_the_default(dock):  # noqa: F811
     assert run(dock, "create_module", title="Network")["module"]["duo"] == "filtering"
 
 
+def test_a_widget_removed_asks_the_pass_of_its_panel(dock, rows):  # noqa: F811
+    """Follow-up of lot 6 (#162): as the same removal in the dock, a panel that applies by itself takes back the
+    condition of the widget removed (ModulesController.ask_moved); it stayed on the layers before."""
+    run(dock, "create_widget", module="m1", **RANGE)
+    before = [dict(tab) for tab in dock.saved["modules"]]
+    dock._fm_modules.ask_moved.assert_not_called()
+    run(dock, "remove_widget", widget_id="m1.w1")
+    ask = dock._fm_modules.ask_moved
+    ask.assert_called_once()
+    assert ask.call_args.args == (before, "m1") and dock.saved["modules"][0]["rows"] == []
+
+
 @pytest.fixture
 def lists(monkeypatch):
     """create_row of a spatial list: a spatial filter of the layers named in ``targets``, which it filters by itself;

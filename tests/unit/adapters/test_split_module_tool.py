@@ -77,6 +77,23 @@ def test_a_panel_of_many_widgets_is_split_as_filtermate_proposes(project):
     project._fm_modules.save.assert_called_once()
 
 
+def test_the_panel_split_then_those_it_made_are_asked_their_passes(project):
+    """Follow-up of lot 6 (#162): as a split in the dock (ModulesController.split), the panels that apply by themselves
+    take back what went away, then write it where it went; the agent's split asked nothing, and the condition of the
+    widgets it moved stayed on the layers of the panel split."""
+    before = copy.deepcopy(project.saved["modules"])
+    answer = split(project)
+    ask = project._fm_modules.ask_moved
+    ask.assert_called_once()
+    assert ask.call_args.args[0] == before and ask.call_args.args[1:] == ("m1", *answer["created"])
+
+
+def test_a_split_refused_asks_no_pass(project):
+    with pytest.raises(ToolFailure):
+        split(project, parts=[["m1.w9"]])
+    project._fm_modules.ask_moved.assert_not_called()
+
+
 def test_a_panel_is_named_by_its_title_too(project):
     assert split(project, module_id="explore")["created"] == ["m2"]
 

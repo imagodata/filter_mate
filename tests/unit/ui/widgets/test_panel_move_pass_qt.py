@@ -74,6 +74,33 @@ def test_a_move_refused_asks_no_pass(applied):
     assert _rows_of(state, "m1") == ["stat", "range"] and not ctrl._auto
 
 
+def test_a_widget_that_chooses_removed_asks_the_pass_of_its_panel(applied):
+    """Its condition went with it: the panel takes it back from its layers (asked nothing, it stayed there)."""
+    ctrl = applied.ctrl
+    ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w2")
+    assert _rows_of(applied.state, "m1") == ["stat"] and list(ctrl._auto) == ["m1"] and ctrl._auto_timer.isActive()
+    ctrl._auto_apply()
+    assert applied.ran == [("m1", "filter", True)]
+
+
+def test_a_widget_that_chooses_nothing_removed_asks_no_pass(applied):
+    ctrl = applied.ctrl
+    ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w1")  # the count
+    assert _rows_of(applied.state, "m1") == ["range"] and not ctrl._auto and not ctrl._deferred
+
+
+def test_a_widget_removed_in_a_session_asks_the_pass_at_its_end_and_nothing_once_discarded(applied):
+    editor, ctrl, state = applied.editor, applied.ctrl, applied.state
+    for ended in (editor.abandon, editor.finish):
+        assert editor.begin_panel("module_m1")
+        ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w2")
+        assert _rows_of(state, "m1") == ["stat"] and not ctrl._auto and list(ctrl._deferred) == ["m1"]
+        ended()
+    assert not ctrl._deferred and list(ctrl._auto) == ["m1"]  # Discard asked nothing, Done asks it
+    ctrl._auto_apply()
+    assert applied.ran == [("m1", "filter", True)]
+
+
 def _duo(applied):
     """« Above », empty, in a duo with m1 below it; both apply by themselves and hold what they applied."""
     ctrl, state = applied.ctrl, applied.state
