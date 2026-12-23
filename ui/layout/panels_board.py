@@ -77,6 +77,7 @@ RIGHT, BOTTOM = 1, 2  # the edges a gesture sizes
 MOVE, SIZE = "move", "size"
 DRAG_SCROLL = 40  # px: a tile dragged this near the top or the bottom of the view scrolls the page
 DRAWER_WIDTH = 360  # px: the drawer of the settings of a widget, at the right of the page
+DRAWER_MAX_WIDTH = 520  # px: wider for settings that need it (a spatial filter, a summary), never more
 NAME_ROOM = 120  # px: the name of a panel keeps this much beside the buttons of its margin, else they go under it
 BELOW_GAP = 2  # px: between the line of the name of a panel and the buttons of its margin under it
 KEYS = {Qt.Key.Key_Left: (-1, 0), Qt.Key.Key_Right: (1, 0), Qt.Key.Key_Up: (0, -1), Qt.Key.Key_Down: (0, 1)}
@@ -617,7 +618,8 @@ class Drawer(QFrame):
     (ui/controllers/module_editors.py), scrolling when they are higher than the window. The page keeps its columns
     beside it (``Board.place``), the tile of the widget showing it drawn again as they are saved. Its button, and
     Escape out of a field one types in, close it (``hold``: what was typed and is valid is kept first), as Done and the
-    end of the edit do; never the edit of the page: Escape in it does not reach the window."""
+    end of the edit do; never the edit of the page: Escape in it does not reach the window. As wide as its settings
+    need (``fit``), from DRAWER_WIDTH to DRAWER_MAX_WIDTH: a spatial filter, a summary, were cut at 360 px."""
 
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
@@ -656,7 +658,27 @@ class Drawer(QFrame):
         self._column.addStretch(1)  # settings lower than the window: the room left under them
         self.area.setWidget(self.body)
         column.addWidget(self.area, 1)
+        self.body.installEventFilter(self)  # the settings ask another width (a kind changed, a fold opened): ``fit``
         self.hide()
+
+    def fit(self) -> None:
+        """As wide as the settings shown need, their scroll bar and margins with them, from DRAWER_WIDTH to
+        DRAWER_MAX_WIDTH; DRAWER_WIDTH without any. The page keeps its columns beside it (``drawer_room``)."""
+        wide = DRAWER_WIDTH
+        form = self.form
+        if form is not None and _alive(form):
+            outer, inner = self.layout().contentsMargins(), self._column.contentsMargins()
+            needed = max(form.minimumSizeHint().width(), form.minimumWidth())
+            wide = max(wide, needed + outer.left() + outer.right() + inner.left() + inner.right()
+                       + self.area.verticalScrollBar().sizeHint().width() + 2 * self.area.frameWidth())
+        wide = min(wide, DRAWER_MAX_WIDTH)
+        if wide != self.maximumWidth():
+            self.setFixedWidth(wide)
+
+    def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
+        if watched is self.body and event.type() == QEvent.Type.LayoutRequest and self.form is not None:
+            QTimer.singleShot(0, self.fit)  # once the settings are laid out again
+        return False
 
     def hold(self, form: QWidget, title: str, closing: Any) -> None:
         """``form`` shown under ``title``; ``closing``: what its button and Escape call (the form kept, then let go)."""
@@ -670,6 +692,7 @@ class Drawer(QFrame):
             self._column.insertWidget(0, form)
             guard_input_wheel(form, lists=True)  # the wheel over a list scrolls the drawer, it does not change it
         form.show()
+        self.fit()
         self.show()
 
     def release(self, form: QWidget, home: Optional[QWidget] = None) -> None:
@@ -684,6 +707,7 @@ class Drawer(QFrame):
             self._column.removeWidget(form)
             form.hide()
             form.setParent(home)
+        self.fit()
         self.hide()
         if had_focus:  # the keyboard back on the tile it came from, not on a tab of the banner Escape would leave by
             grip = getattr(getattr(self.window(), "board", None), "_grips", {}).get(row_id)
