@@ -315,3 +315,42 @@ def test_another_provider_that_answers_not_found_still_points_at_its_address():
 def test_a_sentence_of_the_provider_wins_over_a_bare_code():
     body = b'{"error": {"code": "x"}, "message": "A sentence for a person."}'
     assert base.error_from_response(400, body).message == "A sentence for a person."
+
+
+@pytest.mark.parametrize("status, code, title, action", (
+    (403, "subscription_required", "FilterMate Cloud needs a subscription or a trial for the agent.", texts.SETTINGS),
+    (402, "trial_exhausted", "The trial credit of this account is used up.", texts.SETTINGS),
+    (503, "trial_paused", "The trials of FilterMate Cloud are paused until next month; your credit is kept.",
+     texts.SETTINGS),
+    (402, "quota_exhausted", "The units of this period of your subscription are used up.", texts.SETTINGS),
+    (403, "model_not_in_plan", "The model chosen is not in your plan.", texts.SETTINGS),
+    (503, "service_budget_exhausted", "FilterMate Cloud has reached its limit for this month.", texts.RETRY),
+    (403, "account_suspended", "This FilterMate Cloud account is suspended.", texts.SETTINGS)))
+def test_a_refusal_of_the_cloud_for_the_account_or_the_month_says_which(status, code, title, action):
+    """The body FilterMate Cloud sends (app.py: ``{"error": {"code": ...}}``, no sentence): before, a refusal for the
+    plan read « check your session », and the monthly limit of the service « a problem on its side, send again »."""
+    answer = words(base.error_from_response(status, ('{"error": {"code": "%s"}}' % code).encode()), cloud=True)
+    assert (answer.title, answer.action) == (title, action)
+    assert "{" not in answer.title and code not in answer.title
+
+
+def test_a_refusal_of_the_cloud_is_known_by_its_code_even_with_a_sentence_beside_it():
+    error = base.error_from_response(402, b'{"error": {"code": "quota_exhausted", "message": "Quota reached"}}')
+    assert (error.message, error.code) == ("Quota reached", "quota_exhausted")
+    assert words(error, cloud=True).title == "The units of this period of your subscription are used up."
+    mismatch = base.error_from_response(410, b'{"error": {"code": "plugin_update_required", "message": "Too old"}}')
+    assert words(mismatch, cloud=True).title == "FilterMate Cloud and this version of FilterMate do not match."
+
+
+def test_a_code_of_another_provider_keeps_the_words_of_its_kind():
+    """OpenAI answers ``insufficient_quota`` and Anthropic ``overloaded_error``: not codes of FilterMate Cloud."""
+    error = base.error_from_response(429, b'{"error": {"code": "insufficient_quota", "message": "You exceeded your current quota"}}')
+    assert error.code == "insufficient_quota"
+    assert words(error).title == "The credit or quota of this account is used up."
+    assert words(base.error_from_response(403, b'{"error": {"code": "quota_exhausted"}}')).title.startswith(
+        "The provider refused the API key")
+
+
+@pytest.mark.parametrize("body", (b"", b"not json", b"[1, 2]", b'{"error": "a sentence"}', b'{"error": {"code": 7}}'))
+def test_a_body_without_a_code_gives_none(body):
+    assert base.error_from_response(400, body).code == ""
