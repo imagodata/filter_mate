@@ -77,9 +77,11 @@ SAID = {"pick": "choice", "stat": "figures", "compare": "comparison", "record": 
 # that open and filter together, the same two each chosen on its own, or their widgets in one panel. And the upper
 # panel alone above FILTERING, which filters the layers around in the place of the lower one (asked on 20/12/2026:
 # « filtering doit venir souvent avec des pannels optimisé spé widgets (mode exploring en haut), donc faciliter duo
-# avec filtering en bas »): only for a duo FILTERING can stand for (``native_filter``).
-DUO, APART, SINGLE, ABOVE = "duo", "apart", "single", "above"
-FORMS = (DUO, APART, SINGLE, ABOVE)
+# avec filtering en bas »): only for a duo FILTERING can stand for (``native_filter``). And the dashboard (A8 of
+# 23/12/2026, once the grid of the panels window was there): the panels of ``SINGLE`` put on its page, as
+# « Placement ▸ Dashboard » does for a panel that exists.
+DUO, APART, SINGLE, ABOVE, DASHBOARD = "duo", "apart", "single", "above", "dashboard"
+FORMS = (DUO, APART, SINGLE, ABOVE, DASHBOARD)
 
 Widget = Dict[str, Any]
 Words = Callable[[str], str]
@@ -128,9 +130,9 @@ def native_filter(duo: Duo) -> Optional[Dict[str, Any]]:
 
 def panel_count(duos: Sequence[Duo], form: str) -> int:
     """How many panels Add makes of ``duos`` in the form ``form``, read in the duos alone (the button of the page,
-    22/12/2026): one for each in a single panel, one above FILTERING for a duo it can stand for, two otherwise. A duo
+    22/12/2026): one for each in a single panel (on the dashboard too), one above FILTERING for a duo it can stand for, two otherwise. A duo
     whose layers turn out to hold no widget makes none: what was made is said after (``ReadyDuos.made``)."""
-    if form == SINGLE:
+    if form in (SINGLE, DASHBOARD):
         return len(duos)
     return sum(1 if form == ABOVE and native_filter(duo) is not None else 2 for duo in duos)
 
