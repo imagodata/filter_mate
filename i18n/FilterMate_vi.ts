@@ -22874,6 +22874,11 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
         <translation>Kéo nó sang một bảng khác, hoặc vào một chỗ trống trên bản đồ để tạo bảng riêng cho nó.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>Kéo nó sang một bảng khác.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>1 trường khác</translation>

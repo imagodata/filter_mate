@@ -22874,6 +22874,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>다른 패널로 끌어 놓거나, 지도의 빈 곳으로 끌어 놓아 전용 패널을 만드세요.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>다른 패널로 끌어 놓으세요.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>다른 필드 1개</translation>

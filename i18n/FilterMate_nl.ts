@@ -22874,6 +22874,11 @@ Het komt van {1}, wordt gecontroleerd aan de hand van de SHA-256 en komt in uw Q
         <translation>Sleep het naar een ander paneel, of naar een vrije plek op de kaart om er een eigen paneel van te maken.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>Sleep het naar een ander paneel.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>1 ander veld</translation>

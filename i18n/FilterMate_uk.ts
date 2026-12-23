@@ -22874,6 +22874,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Перетягніть його на іншу панель або на вільне місце мапи, щоб створити для нього окрему панель.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>Перетягніть його на іншу панель.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>Ще 1 поле</translation>

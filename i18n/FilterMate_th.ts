@@ -22874,6 +22874,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>ลากไปยังแผงอื่น หรือไปยังที่ว่างบนแผนที่เพื่อสร้างแผงของมันเอง</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>ลากไปยังแผงอื่น</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>อีก 1 ฟิลด์</translation>

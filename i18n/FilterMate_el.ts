@@ -22874,6 +22874,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Σύρετέ το σε άλλο πάνελ ή σε ελεύθερο σημείο του χάρτη για να έχει δικό του πάνελ.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>Σύρετέ το σε άλλο πάνελ.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>1 ακόμη πεδίο</translation>

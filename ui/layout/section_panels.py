@@ -3167,6 +3167,11 @@ class SectionPanels:
         """Whether a command of the chip of a custom panel can succeed now (it is shown greyed otherwise)."""
         from ...core.modules import model
         panels = modules.modules()
+        if command == "rename":
+            # What a double click on its tab refuses (``rename_from_tab``): a panel with no page here, or gone
+            tab = getattr(modules, "tab", None)
+            module_id = key[len("module_"):]
+            return (tab is None or tab(module_id) is not None) and any(panel["id"] == module_id for panel in panels)
         if command == "duplicate":
             return len(panels) < model.MAX_MODULES
         if command == "delete" and editor is not None and editor.editing:
@@ -3214,6 +3219,12 @@ class SectionPanels:
                 commands += ["rename", "duplicate", "delete"] if copies else ["rename", "delete"]
                 entries += [(command, key) for command in commands]
             elif modules is not None:
+                # Renaming a panel was a double click on its tab alone (22/12/2026, « Autour »): not found by whoever
+                # right clicks the tab, so it is in this menu too (23/12/2026), the same form. Not in the session of
+                # the panel itself, whose bar has it.
+                if not (editor is not None and editor.is_editing(key)):
+                    commands.append("rename")
+                    entries.append(("rename", key))
                 # Deleting a panel is one right click away, as moving it (16/12/2026): only in the menu of the bar
                 # of its session, it was not found. Asked to confirm, as from that bar.
                 commands.append("delete")

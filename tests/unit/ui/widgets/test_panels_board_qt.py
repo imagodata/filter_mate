@@ -3121,6 +3121,32 @@ def test_a_widget_of_the_dock_dropped_on_a_free_place_of_the_map_makes_a_panel_o
     assert relations.map.focus() is not None and relations.map.focus().panel == made[0]["id"]
 
 
+def test_the_tooltip_of_a_widget_promises_a_free_place_only_where_it_makes_a_panel(paged, monkeypatch):
+    """23/12/2026 (point 13): the drop of a widget of a panel of the window on a free place is refused (``can_drop``),
+    so its tooltip no longer says it; that of a widget of a panel of the dock does, and follows the same predicate."""
+    monkeypatch.setattr(type(paged.editor), "_numeric", staticmethod(lambda row: None))
+    relations = _relations(paged, with_dock=True)
+    key = ("m3", _rows_of(paged.state, "m3")[0])
+    assert relations.drops_free(*key) and not relations.drops_free("m1", "m1.w1")
+    assert relations.can_drop(("widget", *key), ("new", "", 0))
+    assert not relations.can_drop(("widget", "m1", "m1.w1"), ("new", "", 0))
+    both = "Drag it to another panel, or to a free place of the map to make a panel of its own."
+    inside = relations.map.node_buttons["m1", "m1.w1"].toolTip()
+    assert inside.endswith("\nDrag it to another panel.") and "free place" not in inside
+    outside = relations.map.node_buttons[key].toolTip()
+    assert outside.endswith("\n" + both)
+    # Drawn again as it was: the tooltips are kept; a panel that goes to the dock says it at the next drawing
+    relations.refresh()
+    _flush()
+    assert relations.map.node_buttons["m1", "m1.w1"].toolTip() == inside
+    assert relations.map.node_buttons[key].toolTip() == outside
+    monkeypatch.setattr(relations, "in_window", lambda panel, row: panel == "m3")
+    relations.refresh()
+    _flush()
+    assert "free place" in relations.map.node_buttons["m1", "m1.w1"].toolTip()
+    assert "free place" not in relations.map.node_buttons[key].toolTip()
+
+
 def test_a_field_dropped_on_a_panel_or_on_a_free_place_makes_the_widget_it_suits(drawn, monkeypatch):
     editor, ctrl, state = drawn.editor, drawn.ctrl, drawn.state
     _labels_in_second(ctrl)
