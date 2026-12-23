@@ -16,7 +16,7 @@ The code follows a hexagonal layout: `core/` holds the logic and the ports (abst
 | `infrastructure/` | Cross-cutting code: caches, database helpers, logging, DI container, constants, utilities. |
 | `ui/` | Controllers, managers, widgets, dialogs, styles and layout of the dock widget. |
 | `processing/` | Processing provider, algorithms and shipped models. |
-| `filtermate_api/` | FastAPI REST server, the tools of the chat (`agent_tools.py`) and the stdio MCP server (`mcp/`). |
+| `filtermate_api/` | FastAPI REST server, the tools of the chat (`agent_tools.py`) and the stdio MCP server (`mcp/`); the REST server and `mcp/` stay out of the zip of FilterMate Cloud. |
 | `extensions/` | Optional modules discovered at startup (QFieldCloud, favorites sharing). |
 | `config/` | Default configuration and configuration helpers. |
 | `resources/` | Fonts and QSS style sheets. |

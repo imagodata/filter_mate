@@ -13155,6 +13155,11 @@ Değişiklikleri uygulamak için lütfen QGIS'i yeniden başlatın.</translation
         <translation>  Discord'da bize katılın</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with a FilterMate Cloud account. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;Bir şerit FilterMate bölümlerini listeler, bir bölüm QGIS paneli olabilir ve kurulum yapay zekâ modeli gerektirmez.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;FilterMate'i kur&lt;/b&gt; birkaç seçim sorar: kullandığınız bölümler, verileriniz, görünüm, bölümlerin ve düğmelerinin yeri. Her ayarı öncesi ve sonrasıyla gösterir ve hiçbir yere hiçbir şey göndermez.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Bölümlerin şeridi&lt;/b&gt; panelin her yığınında: bir bölümü açmak için çipine tıklayın, bölümleri başka bir sıraya koymak için çipi sürükleyin.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Panel olarak bölümler&lt;/b&gt;, siz istediğinizde (varsayılan olarak hepsi FilterMate panelinde kalır): AGENT, FILTERING, EXPORTING veya CONFIGURATION bölümünün çipine sağ tıklayarak onu kendi QGIS panelinde açın. Bir panelin başlığına sağ tıklayarak onu başka bir panelle sekmeler halinde gruplayın ya da FilterMate'e geri birleştirin.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Her bölümün altında düğmeler&lt;/b&gt;, ayrıca kullanmadığınızda FILTERING veya EXPORTING kapatılabilir.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; bir cümleden filtreler, stil verir ve veri getirir; FilterMate Cloud hesabıyla. &lt;b&gt;FilterMate nasıl çalışır&lt;/b&gt;, menüsünde her bölümü yeniden anlatır.&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
         <location filename="../filter_mate.py" line="1730"/>
         <source>Don&apos;t show this again</source>
         <translation>Bunu bir daha gösterme</translation>
@@ -25489,6 +25494,11 @@ Klasör: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="41"/>
         <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a model you connect: your own API key, or Ollama on this computer. Each request can be undone.</source>
         <translation>AGENT aynı işi bir cümleden yapar, ayrıca daha fazlasını da (stiller, etiketler, getirilecek veriler); bağladığınız bir modelle: kendi API anahtarınız ya da bu bilgisayardaki Ollama. Her istek geri alınabilir.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="48"/>
+        <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a FilterMate Cloud account. Each request can be undone.</source>
+        <translation>AGENT aynı işi bir cümleden yapar, ayrıca daha fazlasını da (stiller, etiketler, getirilecek veriler); FilterMate Cloud hesabıyla. Her istek geri alınabilir.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="43"/>

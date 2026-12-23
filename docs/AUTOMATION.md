@@ -10,6 +10,10 @@ through three surfaces, which share one implementation (`adapters/public_api/ope
 | Python API | other plugins, console scripts | `plugins['filter_mate'].get_public_api()` |
 | REST API | web clients, notebooks, other programs | `filtermate_api` (FastAPI), `X-API-Key` |
 
+The REST API and both MCP servers are in this repository only: the published plugin, the zip of FilterMate Cloud
+(`scripts/prepare_plugin_zip.sh --cloud`), leaves them out (`OUT_OF_CLOUD` of `scripts/served_stubs.py`). Processing
+and the Python API are in it.
+
 Shared rules:
 
 - **In place.** Filters change the project layers, like the dock: a subset string for vector and point cloud layers,
@@ -216,6 +220,8 @@ communes.removeSelection()
 
 ## REST API
 
+**In the repository only.** The published plugin is the zip of FilterMate Cloud (`scripts/prepare_plugin_zip.sh --cloud`): it leaves out what `OUT_OF_CLOUD` of `scripts/served_stubs.py` lists: `filtermate_api/server`, `run_api.py` and `__main__.py` are not in it.
+
 Start the API from QGIS with a `QGISFilterMateAccessor(plugin.get_public_api(), plugin)` (see
 `filtermate_api/accessors/qgis.py`; `plugin` is `qgis.utils.plugins["filter_mate"]`). FilterMate 5 routes:
 
@@ -285,6 +291,8 @@ curl -s -X POST localhost:8000/export -H "X-API-Key: $KEY" -H "Content-Type: app
 ```
 
 ## MCP server
+
+**In the repository only.** The published plugin is the zip of FilterMate Cloud (`scripts/prepare_plugin_zip.sh --cloud`): it leaves out what `OUT_OF_CLOUD` of `scripts/served_stubs.py` lists: neither MCP server is in it.
 
 FilterMate has two MCP servers, with the same tool names:
 

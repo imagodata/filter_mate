@@ -13155,6 +13155,11 @@ O'zgarishlarni qo'llash uchun QGIS ni qayta ishga tushiring.</translation>
         <translation>  Discord da bizga qo'shiling</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with a FilterMate Cloud account. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;Lenta FilterMate bo'limlarini sanab beradi, bo'lim QGIS paneli bo'lishi mumkin, uni sozlash uchun esa AI modeli kerak emas.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;FilterMate'ni sozlash&lt;/b&gt; bir necha tanlov so'raydi: foydalanadigan bo'limlaringiz, ma'lumotlaringiz, ko'rinish, bo'limlar va ularning tugmalari qayerda turishi. U har bir sozlamani oldin va keyin ko'rsatadi va hech qayerga hech narsa yubormaydi.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Bo'limlar lentasi&lt;/b&gt; panelning har bir stekida: bo'limni ochish uchun chipni bosing, bo'limlar tartibini o'zgartirish uchun uni sudrang.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Panel sifatida bo'limlar&lt;/b&gt;, siz so'raganingizda (odatda hammasi FilterMate panelida qoladi): AGENT, FILTERING, EXPORTING yoki CONFIGURATION bo'limining chipini o'ng tugma bilan bosib, uni QGIS'ning alohida panelida oching. Panel sarlavhasini o'ng tugma bilan bossangiz, uni boshqa panel bilan yorliqlar sifatida guruhlash yoki FilterMate'ga qayta birlashtirish mumkin.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Har bir bo'lim ostidagi tugmalar&lt;/b&gt;, ishlatmasangiz FILTERING yoki EXPORTING'ni o'chirib qo'yish mumkin.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; bitta gapdan filtrlaydi, uslub beradi va ma'lumot olib kiradi; FilterMate Cloud hisobi bilan ishlaydi. &lt;b&gt;FilterMate qanday ishlaydi&lt;/b&gt;, menyusida, har bir bo'limni yana tushuntiradi.&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
         <location filename="../filter_mate.py" line="1730"/>
         <source>Don&apos;t show this again</source>
         <translation>Buni boshqa ko'rsatmang</translation>
@@ -25489,6 +25494,11 @@ Papka: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="41"/>
         <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a model you connect: your own API key, or Ollama on this computer. Each request can be undone.</source>
         <translation>AGENT xuddi shuni bitta gapdan bajaradi, va undan ko'proq ham (uslublar, yozuvlar, olib kiriladigan ma'lumotlar), siz ulagan model bilan: o'zingizning API kalitingiz yoki shu kompyuterdagi Ollama. Har bir so'rovni bekor qilish mumkin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="48"/>
+        <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a FilterMate Cloud account. Each request can be undone.</source>
+        <translation>AGENT xuddi shuni bitta gapdan bajaradi, va undan ko'proq ham (uslublar, yozuvlar, olib kiriladigan ma'lumotlar), FilterMate Cloud hisobi bilan. Har bir so'rovni bekor qilish mumkin.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="43"/>
