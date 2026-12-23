@@ -436,8 +436,6 @@ class AgentChatController(QObject):
         self._memory_proposed = 0
         self._memory_request = 0
         self._memory_generation = 0
-        self._setup_offer = ""  # the version whose setup offer nobody has seen yet
-        self._setup_card = None  # its card, while it waits for an answer
         from .setup_wizard import SetupWizard
         self._wizard = SetupWizard(self)  # the setup asked with cards, no model
         from .welcome_tour import WelcomeTour
@@ -835,7 +833,6 @@ class AgentChatController(QObject):
             welcome.stop()  # « Try it on this project » was for the project before
         self.panel.hold_examples()  # its active layer is set after it is read: the requests wait for it
         self._restore_transcript()
-        self._offer_setup_again()
         self._wizard.offer_back_again()  # the settings are those of every project: what puts them back stays
         self._refresh_history()
         self._charts.forget()
@@ -989,7 +986,7 @@ class AgentChatController(QObject):
         self.panel.clear_thread()
         self._action_cards = []  # the cards went with the thread
         self._outputs.clear()
-        self._setup_card = self._starter_card = None  # they went with the thread
+        self._starter_card = None  # it went with the thread
         self._wizard.forget()
         if not self._transcript:
             return
@@ -1324,7 +1321,6 @@ class AgentChatController(QObject):
         store = getattr(self, '_conversations', None)
         if store is not None:
             self._conversation_project = store.project()
-        self._offer_setup_again()
         self._wizard.offer_back_again()  # a new project has no thread to read: the link stays within reach
         self._refresh_history()
 
@@ -1341,15 +1337,8 @@ class AgentChatController(QObject):
         from ...core.agent.skills import shown
         return bool(self._ask_code(_tr("A skill for the agent"), text, shown(skill)))
 
-    SETUP_OFFERED_KEY = "FilterMate/agent/setup_offered_version"
-
-    @staticmethod
-    def setup_offer_due(offered: str, version: str) -> bool:
-        """The setup is offered once for each version installed: not again for the version it was offered for."""
-        return bool(version) and offered != version
-
     def plugin_version(self) -> str:
-        """The version of metadata.txt of the plugin, "" when it cannot be read."""
+        """The version of metadata.txt of the plugin, "" when it cannot be read (the takes of scripts/ log it)."""
         import configparser
         import os
         folder = getattr(self._plugin, "plugin_dir", "") or os.path.dirname(os.path.dirname(os.path.dirname(
@@ -1360,49 +1349,6 @@ class AgentChatController(QObject):
             return parser.get("general", "version", fallback="").strip()
         except (configparser.Error, OSError):
             return ""
-
-    def offer_setup_once(self, version: str = "") -> bool:
-        """The first time this version opens: a card in the thread offers to set FilterMate up (no model needed).
-
-        Kept as offered once the card was in view (the AGENT section open), whatever the answer: never offered
-        again for this version (the menu entries start it at any time). The section is folded when the plugin
-        opens: until it is opened the card comes back when another project empties the thread. True when offered."""
-        from qgis.core import QgsSettings
-        version = version or self.plugin_version()
-        if self._setup_offer == version or not self.setup_offer_due(
-                str(QgsSettings().value(self.SETUP_OFFERED_KEY, "") or ""), version):
-            return False  # its card already waits in the thread, or it was offered before
-        self._setup_offer = version
-        self._show_setup_offer()
-        if self._agent_apart():
-            # Its panel was just put back where QGIS kept it: until Qt has laid the tabs out, a panel behind
-            # another one still reads as in view. Asked again a moment later, and when its tab comes forward.
-            QTimer.singleShot(250, self._on_panel_shown)
-        elif self._agent_shown():
-            self._keep_setup_offered()
-        return True
-
-    def _show_setup_offer(self) -> None:
-        texts = {"heading": _tr("Set up FilterMate?"),
-                 "note": _tr("A few choices, then the settings shown before and after: no AI model needed, nothing "
-                             "changes until you apply. Later: menu Vector > FilterMate > Set up FilterMate; How "
-                             "FilterMate works is there too."),
-                 "apply": _tr("Start"), "cancel": _tr("Not now"),
-                 "accepted": _tr("Setup started."), "declined": _tr("Not now: the menu starts it when you want.")}
-        lines = [_tr("Sections: FILTERING, EXPORTING, AGENT, only those you use"),
-                 _tr("Your data: rasters, point clouds, PostgreSQL, web services, their size"),
-                 _tr("Look: theme, size of the panel, language"),
-                 _tr("Layout: the sections in this panel or in panels of QGIS, where the buttons go")]
-        card = self.panel.add_settings_card(texts, lines, "", offer=True)
-        card.apply_requested.connect(self.start_setup)  # closed by start_setup, once the setup really starts
-        card.cancel_requested.connect(self._decline_setup)
-        self._setup_card = card
-        self._settings_cards.append(card)
-
-    def _offer_setup_again(self) -> None:
-        """The thread was emptied for another project before anyone saw the offer: its card comes back."""
-        if self._setup_offer:
-            self._show_setup_offer()
 
     def _agent_shown(self) -> bool:
         """Whether the AGENT section is open and on screen: not folded, not in a panel (its own, or the dock)
@@ -1464,12 +1410,13 @@ class AgentChatController(QObject):
             self._speech.cancel()
 
     def _on_panel_shown(self) -> None:
-        """The AGENT section opens, or its panel comes forward: an offer that waited in it is in view. Not when
-        the panel is shown behind another tab (as QGIS restores it): nobody saw the offer yet."""
-        if self._setup_card is not None and self._agent_shown():
-            self._keep_setup_offered()
-        elif self._setup_card is None and not self._setup_offer and self._agent_shown():
-            self.offer_starter_sources_once()  # after the offer of the setup, never beside it
+        """The AGENT section opens, or its panel comes forward: the sources to start with are offered, once. Not
+        when the panel is shown behind another tab (as QGIS restores it): nobody would see the offer.
+
+        The section opens on its welcome, which has the link of the setup: no card offers the setup in front of it
+        any more (2026-12-23; it was offered once for each version installed, since 2026-11-13)."""
+        if self._agent_shown():
+            self.offer_starter_sources_once()
 
     STARTER_OFFERED_KEY = "FilterMate/agent/starter_sources_offered"
     STARTER_SOURCES = ("overpass_fr", "osm_tiles", "photon")  # OpenStreetMap data, a basemap without a key, place search
@@ -1480,8 +1427,9 @@ class AgentChatController(QObject):
         network. Nothing is ticked without the click; the offer is not made again, whatever the answer. True when made."""
         from qgis.core import QgsSettings
         values = load_settings()
-        if (not values.ready or values.enabled_sources or self._transcript or self._setup_card is not None
-                or self.chat_busy() or getattr(self, "_starter_card", None) is not None):
+        # Never beside a card of the setup that waits for its answer: one thing asked at a time.
+        if (not values.ready or values.enabled_sources or self._transcript or self.chat_busy()
+                or self._wizard.running or getattr(self, "_starter_card", None) is not None):
             return False
         if str(QgsSettings().value(self.STARTER_OFFERED_KEY, "") or "") == "1":
             return False
@@ -1523,30 +1471,9 @@ class AgentChatController(QObject):
         if said:
             self._say(said)
 
-    def _keep_setup_offered(self) -> None:
-        """The offer was seen or answered, or the setup started: not offered again for this version."""
-        if self._setup_offer:
-            from qgis.core import QgsSettings
-            QgsSettings().setValue(self.SETUP_OFFERED_KEY, self._setup_offer)
-            self._setup_offer = ""
-
-    def _decline_setup(self) -> None:
-        """"Not now" on the offer. Without a provider and with nothing else in the thread, the welcome comes back:
-        it has the button that connects a provider, and the thread would show a closed card above an input that
-        takes nothing."""
-        card, self._setup_card = self._setup_card, None
-        self._keep_setup_offered()
-        if card is None or card.done:
-            return
-        card.finish(False)
-        if not self._transcript and not load_settings().ready:
-            self.panel.clear_thread()
-            self._say(_tr("Not now: the menu starts it when you want."))
-
     def start_setup(self) -> bool:
         """Set FilterMate up: the AGENT section opened, and the cards of the setup in its thread (setup_wizard.py),
-        with or without a model: no request is sent. True when it started; an offer waiting in the thread is closed
-        then, not before."""
+        with or without a model: no request is sent. True when it started."""
         self._open_agent()  # first: what is said below must be in view
         if self.chat_busy():
             self._say(_tr("Wait for the end of the request, then start the setup again."), error=True)
@@ -1554,10 +1481,6 @@ class AgentChatController(QObject):
         if self._mcp.busy:
             self._say(_tr("Another application is changing the project: try again in a moment."))
             return False
-        self._keep_setup_offered()
-        card, self._setup_card = self._setup_card, None
-        if card is not None and not card.done:
-            card.finish(True)
         self._wizard.start()  # cards of choices: no model, nothing sent
         return True
 
@@ -4333,13 +4256,12 @@ class AgentChatController(QObject):
         self.panel.clear_thread()
         self._action_cards = []
         self._links, self._settings_cards, self._settings_outcomes = [], [], []
-        self._setup_card = self._starter_card = None  # they went with the thread
+        self._starter_card = None  # it went with the thread
         self._wizard.forget()
 
     def new_conversation(self) -> None:
         """Archive this conversation and start an empty one, including for an unsaved project."""
         self._save_transcript()
-        self._keep_setup_offered()  # an empty thread was asked for: the offer does not come back in it
         if self._reset_view() is False:
             return
         self._transcript = []

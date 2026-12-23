@@ -730,23 +730,17 @@ def s_agent_skill_from_profile_check():
 
 
 def s_agent_setup_offer_check():
-    """The setup: offered once per version (a card of the thread), an entry of both menus; no model in its name."""
+    """The setup: an entry of both menus, no model in its name. No card offers it in the thread any more (2026-12-23:
+    the AGENT section opens on its welcome, which has its link; tests/qgis_headless/check_first_launch.py)."""
     import qgis.utils
     chat = agent_chat()
-    before = len(chat._settings_cards)
-    first = chat.offer_setup_once('smoke-9.9.9')
-    second = chat.offer_setup_once('smoke-9.9.9')
-    cards = len(chat._settings_cards)
-    controller = importlib.import_module(f'{PACKAGE}.ui.controllers.agent_chat_controller')
-    shown = cards >= 1 and controller._tr('Set up FilterMate?') in chat.panel.thread.toPlainText()
     plugin = qgis.utils.plugins[PACKAGE]
     entries = [action.text() for action in plugin.actions]
-    check('setup: offered once per version, in the QGIS menu and the Help of the panel menu',
-          first is True and second is False and bool(shown) and len(chat._settings_cards) == before + 1 and plugin.tr('Set up FilterMate') in entries
+    check('setup: in the QGIS menu and the Help of the panel menu, offered by no card',
+          not hasattr(chat, 'offer_setup_once') and plugin.tr('Set up FilterMate') in entries
           and chat.panel.setup_action is not None and 'agent' not in chat.panel.setup_action.text().lower()
           and chat.panel.setup_action in chat.panel.help_menu.actions(),
-          f"first={first} second={second} entries={entries}")
-    chat.new_conversation()  # the checks of the AGENT section that follow expect its welcome
+          f"entries={entries}")
     return waits(0.2)
 
 
@@ -2155,7 +2149,7 @@ def capture_boards(d, chat, folder):
     panel.show_history()
     shot('History')
     panel.show_thread()
-    # The cards of the thread: the questions of ask_user, then the offer to set FilterMate up.
+    # The cards of the thread: the questions of ask_user.
     controller = importlib.import_module(f'{PACKAGE}.ui.controllers.agent_chat_controller')
     parse_questions = importlib.import_module(f'{PACKAGE}.core.agent.questions').parse_questions
     panel.clear_thread()
@@ -2165,16 +2159,6 @@ def capture_boards(d, chat, folder):
                              'close': controller._tr('Close without answering')}, parse_questions(t['questions']))
     panel.show_thread()
     shot('Question')
-    panel.clear_thread()
-    chat._show_setup_offer()
-    panel.show_thread()
-    QApplication.processEvents()
-    bar = panel.thread.verticalScrollBar() if hasattr(panel.thread, 'verticalScrollBar') else None
-    if bar is not None:
-        bar.setValue(bar.minimum())  # from its heading
-    shot('Setup')
-    chat._settings_cards.clear()
-    chat._setup_card = None
     panel.clear_thread()
     settings = importlib.import_module(f'{PACKAGE}.adapters.agent.settings')
     load_settings, target_of = settings.load_settings, settings.target_of
@@ -4436,19 +4420,14 @@ def s_audit_tab_behind_check():
     check('audit: AGENT behind the tab of another panel is not counted as open, though Qt calls its page visible',
           AUDIT['behind'] and page.isVisible() and not on_screen(page) and not d._fm_sections.is_open('agent'),
           f"visible={page.isVisible()} on screen={on_screen(page)} open={d._fm_sections.is_open('agent')}")
-    QSettings().remove(chat.SETUP_OFFERED_KEY)
-    AUDIT['offered'] = chat.offer_setup_once('audit-1.0')
-    AUDIT['kept_behind'] = QSettings().value(chat.SETUP_OFFERED_KEY)
     d._fm_panels.raise_panel('agent')  # the user clicks its tab
     return waits(0.6)
 
 
 def s_audit_offer_check():
     chat = agent_chat()
-    kept = QSettings().value(chat.SETUP_OFFERED_KEY)
-    check('audit: an offer of the setup behind a tab is kept as made only once its tab comes forward',
-          AUDIT['offered'] is True and not AUDIT['kept_behind'] and kept == 'audit-1.0',
-          f"offered={AUDIT['offered']} kept behind={AUDIT['kept_behind']!r} kept in front={kept!r}")
+    check('audit: AGENT is in view once its tab comes forward', chat._agent_shown() is True
+          and on_screen(chat.panel), f"shown={chat._agent_shown()} on screen={on_screen(chat.panel)}")
     put_behind_layers('agent')
     chat._show_agent()  # what a question of the agent does
     return waits(0.6)

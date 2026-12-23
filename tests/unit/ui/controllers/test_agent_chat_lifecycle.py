@@ -1455,14 +1455,16 @@ def offer(ctrl_module, controller, dock, monkeypatch):
     """A controller whose dock has the AGENT section folded, as it is when the plugin opens."""
     FakeSettings.values = {}
     monkeypatch.setattr(sys.modules["qgis.core"], "QgsSettings", FakeSettings, raising=False)
-    state = types.SimpleNamespace(cards=[], opened=[], sent=[], agent_open=False, key=controller.SETUP_OFFERED_KEY)
+    state = types.SimpleNamespace(cards=[], opened=[], sent=[], agent_open=False,
+                                  key=controller.STARTER_OFFERED_KEY)
     controller.panel.add_settings_card = lambda texts, lines, reason, offer=False: state.cards.append(FakeCard()) or state.cards[-1]
     dock._fm_sections = types.SimpleNamespace(is_open=lambda key: state.agent_open,
                                               open_top=lambda key: state.opened.append(key))
     controller._on_send = state.sent.append
     # The setup asks with cards, no request (ui/controllers/setup_wizard.py): its start counts as what was sent.
     controller._wizard = types.SimpleNamespace(start=lambda: state.sent.append("setup"), forget=lambda: None,
-                                               offer_back_again=lambda: state.sent.append("back link"))
+                                               offer_back_again=lambda: state.sent.append("back link"),
+                                               running=False)
     return state
 
 
@@ -1476,41 +1478,43 @@ def test_refining_the_setup_asks_the_model(controller, offer):
     assert len(offer.sent) == 1 and offer.sent[0] != "setup"
 
 
-def test_an_offer_nobody_saw_is_not_kept_as_made(controller, offer):
-    """2026-11-13: the card went in the folded AGENT section and the version was kept as offered at once."""
-    assert controller.offer_setup_once("9.9.9") is True
-    assert len(offer.cards) == 1 and offer.key not in FakeSettings.values
-    assert controller.offer_setup_once("9.9.9") is False and len(offer.cards) == 1  # one card, not one per call
+def test_no_card_offers_the_setup_in_front_of_the_welcome(ctrl_module, controller, offer, monkeypatch):
+    """2026-12-23: the AGENT section opens on its welcome, which has the link of the setup. A card « Set up
+    FilterMate? » stood in front of it once for each version installed (since 2026-11-13)."""
+    monkeypatch.setattr(ctrl_module, "load_settings", lambda: types.SimpleNamespace(**{**vars(SETTINGS), "ready": False}))
+    assert not hasattr(controller, "offer_setup_once")
+    offer.agent_open = True
+    controller._on_panel_shown()  # the user opens AGENT, without an account
+    assert offer.cards == [] and FakeSettings.values == {}
 
-    controller._on_panel_shown()  # shown behind another tab, as QGIS restores a panel: nobody saw the card
-    assert offer.key not in FakeSettings.values
+    FakeQgsProject.project.cleared.emit()  # another project: nothing comes back in its thread either
+    FakeQgsProject.project.readProject.emit()
+    assert offer.cards == []
+    assert "back link" in offer.sent  # what puts the settings of the setup back returns with the thread
+
+
+def test_the_sources_to_start_with_are_offered_once_the_section_is_in_view(controller, offer):
+    """With an account and no source ticked. Not behind another tab, as QGIS restores a panel: nobody would see it."""
+    controller._on_panel_shown()
+    assert offer.cards == [] and offer.key not in FakeSettings.values
 
     offer.agent_open = True
-    controller._on_panel_shown()  # the user opens AGENT: the card is in view
-    assert FakeSettings.values[offer.key] == "9.9.9"
-    assert controller.offer_setup_once("9.9.9") is False
+    controller._on_panel_shown()
+    assert len(offer.cards) == 1 and FakeSettings.values[offer.key] == "1"
+    controller._on_panel_shown()
+    assert len(offer.cards) == 1  # once
 
 
-def test_an_offer_made_in_the_open_section_is_kept_at_once(controller, offer):
+def test_the_sources_are_not_offered_beside_a_card_of_the_setup(controller, offer):
+    """One thing asked at a time: a card of the setup waits for its answer in the thread."""
     offer.agent_open = True
-    assert controller.offer_setup_once("9.9.9") is True
-    assert FakeSettings.values[offer.key] == "9.9.9"
-
-
-def test_an_offer_in_a_panel_just_put_back_waits_for_the_tabs_to_be_laid_out(controller, offer, dock):
-    """2026-11-16, review: AGENT in its own panel, put back behind the tab of the dock when QGIS starts. Qt had
-    not laid the tabs out yet: the panel read as in view and the offer was kept as seen."""
-    dock._fm_sections.detached = {"agent"}
-    offer.agent_open = True  # what Qt says before the layout
-    assert controller.offer_setup_once("9.9.9") is True
-    assert offer.key not in FakeSettings.values  # asked again a moment later (QTimer), and when its tab comes
-
-    offer.agent_open = False  # laid out: behind the tab of the dock
+    controller._wizard.running = True
     controller._on_panel_shown()
-    assert offer.key not in FakeSettings.values
-    offer.agent_open = True  # the user clicks its tab
+    assert offer.cards == [] and offer.key not in FakeSettings.values
+
+    controller._wizard.running = False
     controller._on_panel_shown()
-    assert FakeSettings.values[offer.key] == "9.9.9"
+    assert len(offer.cards) == 1
 
 
 def test_in_view_is_asked_of_a_dock_that_knows_it(controller, offer, dock):
@@ -1523,85 +1527,11 @@ def test_in_view_is_asked_of_a_dock_that_knows_it(controller, offer, dock):
     assert offer.opened == [("in view", "agent")]
 
 
-def test_an_offer_nobody_saw_comes_back_in_the_thread_of_another_project(controller, offer):
-    """Opening a project empties the thread: the card went with it, for good."""
-    controller.offer_setup_once("9.9.9")
-    project = FakeQgsProject.project
-    project.cleared.emit()
-    project.readProject.emit()
-    assert len(offer.cards) >= 2 and not offer.cards[-1].done and offer.key not in FakeSettings.values
-    assert "back link" in offer.sent  # what puts the settings of the setup back returns with the thread
-
-    offer.agent_open = True
-    controller._on_panel_shown()
-    shown = len(offer.cards)
-    project.cleared.emit()
-    project.readProject.emit()
-    assert len(offer.cards) == shown  # seen once: it does not come back
-
-
-def test_start_during_a_request_leaves_the_offer_open(controller, offer):
-    """The card read "Setup started." while the panel said to wait: nothing to start it again from."""
-    controller.offer_setup_once("9.9.9")
-    card = offer.cards[0]
-    controller._building = True
-    card.apply_requested.emit()
-    assert not card.done and offer.sent == []
-    assert "Wait" in controller.panel.set_status.call_args.args[0]
-
-    controller._building = False
-    card.apply_requested.emit()
-    assert card.done and card.accepted is True and len(offer.sent) == 1
-    assert FakeSettings.values[offer.key] == "9.9.9"
-
-
 def test_the_agent_section_opens_before_the_setup_says_to_wait(controller, offer):
     """Started from the QGIS menu during a request: the message was said in the folded section."""
     controller._building = True
     assert controller.start_setup() is False
     assert offer.opened == ["agent"] and offer.sent == []
-
-
-def test_a_setup_started_from_a_menu_closes_the_offer(controller, offer):
-    """The first opening of a version from the menu entry left a card to start what was already running."""
-    controller.offer_setup_once("9.9.9")
-    assert controller.start_setup() is True
-    card = offer.cards[0]
-    assert card.done and card.accepted is True and len(offer.sent) == 1
-    assert FakeSettings.values[offer.key] == "9.9.9"
-
-
-def test_not_now_without_a_provider_gives_the_welcome_back(ctrl_module, controller, offer, monkeypatch):
-    """The card replaced the welcome and its "Connect a provider" button: after "Not now" the panel showed a closed
-    card above an input that takes nothing."""
-    monkeypatch.setattr(ctrl_module, "load_settings", lambda: types.SimpleNamespace(**{**vars(SETTINGS), "ready": False}))
-    controller.offer_setup_once("9.9.9")
-    controller.panel.clear_thread.reset_mock()
-    offer.cards[0].cancel_requested.emit()
-    controller.panel.clear_thread.assert_called_once_with()
-    assert "Not now" in controller.panel.set_status.call_args.args[0]
-    assert FakeSettings.values[offer.key] == "9.9.9"
-
-
-def test_not_now_with_a_provider_keeps_the_card_and_what_it_says(controller, offer):
-    controller.offer_setup_once("9.9.9")
-    controller.panel.clear_thread.reset_mock()
-    card = offer.cards[0]
-    card.cancel_requested.emit()
-    assert card.done and card.accepted is False
-    controller.panel.clear_thread.assert_not_called()
-    assert FakeSettings.values[offer.key] == "9.9.9"
-
-
-def test_a_new_conversation_does_not_bring_the_offer_back(controller, offer):
-    """The user asked for an empty thread: the offer is not put in it again at the next project."""
-    controller.offer_setup_once("9.9.9")
-    controller.new_conversation()
-    assert FakeSettings.values[offer.key] == "9.9.9"
-    shown = len(offer.cards)
-    FakeQgsProject.project.cleared.emit()
-    FakeQgsProject.project.readProject.emit()
-    assert len(offer.cards) == shown
 
 
 def test_other_tools_under_the_same_provider_keep_the_thread(controller):

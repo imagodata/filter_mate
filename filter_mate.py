@@ -1993,16 +1993,6 @@ class FilterMate:
         if cb.isChecked():
             settings.setValue('FilterMate/discord_welcome_dismissed', True)
 
-    def _offer_agent_setup(self) -> None:
-        """The first opening of a version: the AGENT panel offers the setup (cards of choices, no model), once."""
-        chat = getattr(getattr(self.app, 'dockwidget', None), '_agent_chat', None) if self.app else None
-        if chat is None:
-            return
-        try:
-            chat.offer_setup_once()
-        except Exception:
-            logger.exception("FilterMate: the setup could not be offered")
-
     def _chat_of_agent(self):
         """The chat of the AGENT section, the panel opened first; None, said in the message bar, when the section
         is turned off: the setup and the tour are told in its thread."""
@@ -2083,6 +2073,27 @@ class FilterMate:
             return True
 
     WHATS_NEW_VERSION = 6
+
+    def _first_install(self) -> bool:
+        """Whether this profile of QGIS never had FilterMate: no configuration file yet, and neither of the two
+        dialogs shown once ever recorded. To ask before the app is made: it writes config.json. False when it
+        cannot be told (the dialogs are then shown as they always were)."""
+        try:
+            from .config.config import get_config_json_path
+            settings = QSettings()
+            if settings.contains('FilterMate/whats_new_seen') or settings.contains(
+                    'FilterMate/discord_welcome_dismissed'):
+                return False
+            return not os.path.exists(get_config_json_path())
+        except Exception:
+            logger.debug("FilterMate: a first install could not be told", exc_info=True)
+            return False
+
+    def _skip_whats_new(self) -> None:
+        """A first install: nothing is new for someone who arrives (2026-12-23). What changed up to this version
+        is kept as seen, so the dialog comes with the next update only, and no dialog stands before the panel."""
+        self._setup_asked = False
+        QSettings().setValue('FilterMate/whats_new_seen', self.WHATS_NEW_VERSION)
 
     def _show_whats_new(self) -> bool:
         """Present once what changed in how FilterMate is set up and laid out (the setup with no model, the
@@ -2187,22 +2198,26 @@ class FilterMate:
                 #    first run of plugin
                 #    removed on close (see self.onClosePlugin method)
                 if not self.app:
+                    newcomer = self._first_install()  # before the app: it writes the configuration
                     # Create app WITHOUT calling run() automatically
                     self.app = FilterMateApp(self.plugin_dir)
                     # NOW call run() after QGIS is stable and user clicked the button
                     self.app.run()
                     if self.app.dockwidget:
                         self.app.dockwidget.closingPlugin.connect(self.onClosePlugin)
-                        # One dialog per opening: the Discord invitation waits for the next one.
-                        if not self._show_whats_new():
+                        # One dialog per opening, none at the very first one: what is new is for an update, and
+                        # the Discord invitation waits for the next opening.
+                        if newcomer:
+                            self._skip_whats_new()
+                        elif not self._show_whats_new():
                             self._show_discord_welcome()
                         self._init_extensions_dockwidget_ui()
                         self.app.dockwidget.install_agent_panel(self)
-                        if not getattr(self, '_setup_asked', False):
-                            self._offer_agent_setup()
-                        elif not getattr(self, '_from_menu', False):  # asked in the dialog of what is new
+                        # The AGENT section opens on its welcome, which has the link of the setup: no card offers
+                        # it in front any more (2026-12-23). Asked in the dialog of what is new, it starts here;
+                        # from an entry of the menu, that entry starts it, once (setup_with_agent).
+                        if getattr(self, '_setup_asked', False) and not getattr(self, '_from_menu', False):
                             self.setup_with_agent()
-                        # from an entry of the menu: that entry starts it, once (setup_with_agent)
                 else:
                     # App already exists, call run() which will show the dockwidget
                     # and refresh layers if needed
