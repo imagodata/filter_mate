@@ -1219,7 +1219,9 @@ class ModulesController(QObject):
                                      show_title=bool(description.get("show_title", False)))
         candidates = model.without_row(modules, row_id) if old else modules
         row = create_row(candidates, module_id, project=self._project, worth=worth, **description)
+        # What the agent gave, and what it left out of the row it made (« One », a list without an expression)
         given = {name: model._copy(row[name]) for name in said if name in row}
+        unsaid = [name for name in said if name not in row]
         if old is not None:
             # The icon somebody chose stays; the one of its kind goes with the kind (a range made a chart kept
             # the funnel, taken from then on for a choice: its button no longer showed the shape of the chart).
@@ -1252,8 +1254,11 @@ class ModulesController(QObject):
                 elif row["kind"] in choosers.CHOOSE_ONE and old.get("key") == row["key"]:
                     # With what its other view keeps beside it (« List · Card »): the form does not hold it
                     # and its mode, One or Several, clicked on the widget
+                    # A list by an expression keeps it with its mode (model._CHOICE_MODE): the form says neither
                     row.update({name: model._copy(old[name]) for name in ("chosen", "name", "mode",
                                                                           choosers.OTHER_VIEW) if name in old})
+                    if row["kind"] == choosers.PICK and "expression" in old:
+                        row["expression"] = old["expression"]
                 elif row["kind"] == choosers.PERIOD:
                     row.update({name: old[name] for name in ("low", "high", "preset") if name in old})
             elif old["kind"] != row["kind"] and choosers.same_choice(old, row):
@@ -1262,6 +1267,8 @@ class ModulesController(QObject):
                 row.update({name: model._copy(old[name]) for name in ("chosen", "name") if name in old})
                 row[choosers.OTHER_VIEW] = model._copy(choosers.own(old))  # found again when it is turned back
             row.update(given)  # what the agent said (set_widget), never taken back by what the widget kept
+            for name in unsaid:
+                row.pop(name, None)
             if old.get("applied_pick") and pick_criterion(old) == pick_criterion(row):
                 # The same condition (its shape, its labels changed): the choice it applied stays its own. Else the
                 # condition left on the layer is the panel's change to apply: the next Filter takes it back.

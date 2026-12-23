@@ -570,11 +570,11 @@ def _remade(dock, layer_id="L"):  # noqa: F811 - the fixture
 
     def save_widget(module_id, description, row_id="", worth=False, said=()):
         calls.append((module_id, dict(description), row_id, worth, set(said)))
-        modules = [dict(tab, rows=[dict(row) for row in tab["rows"]]) for tab in dock.saved["modules"]]
-        old = model.find_row(modules, row_id)[1]
-        row = dict(old, field=description["field"], title=description.get("title") or description["field"],
+        field = description.get("field", "")
+        old = model.find_row(dock.saved["modules"], row_id)[1]
+        row = dict(old, field=field, title=description.get("title") or field,
                    **{key: description[key] for key in ("card", "show_title") if key in description}, **others)
-        dock.saved["modules"] = model.with_row(modules, module_id, row)
+        _stored(dock, row)
         return row
     dock._fm_modules.save_widget.side_effect = save_widget
     return calls
@@ -590,10 +590,14 @@ def _layer(monkeypatch, field="pop", layer_id="L"):
     return layer
 
 
+def _stored(dock, row):  # noqa: F811 - the fixture
+    """``row`` in the place of the one of its id, as a project holds it (unchecked: a row of no field, say)."""
+    dock.saved["modules"] = [dict(tab, rows=[dict(row) if item["id"] == row["id"] else item for item in tab["rows"]])
+                             for tab in dock.saved["modules"]]
+
+
 def _named(dock, row_id="m1.w1", **changes):  # noqa: F811 - the fixture
-    modules = dock.saved["modules"]
-    dock.saved["modules"] = model.with_row(modules, row_id.split(".")[0],
-                                           dict(model.find_row(modules, row_id)[1], **changes))
+    _stored(dock, dict(model.find_row(dock.saved["modules"], row_id)[1], **changes))
 
 
 def test_set_widget_says_what_it_takes_and_fills_in_nothing():
@@ -710,6 +714,56 @@ def test_a_widget_stored_without_show_title_keeps_its_name_shown(dock, rows, mon
     calls = _remade(dock)
     run(dock, "set_widget", widget_id="m1.w1", **RANGE)
     assert calls[0][1]["show_title"] is True  # as its form reads it
+
+
+def test_a_widget_of_no_field_is_refused_what_create_widget_refuses(dock, rows, monkeypatch):  # noqa: F811
+    """Second review: two empty fields were « the same field », and a spatial filter was taken as worth one."""
+    run(dock, "create_widget", module="m1", **RANGE)
+    _named(dock, field="", title="Zones")
+    _layer(monkeypatch)
+    calls = _remade(dock)
+    run(dock, "set_widget", widget_id="m1.w1", kind="range", layer="communes")
+    assert calls[0][3] is True and calls[0][1]["title"] == "Zones"  # shown the same way: its title stays
+
+
+@pytest.mark.parametrize("expression, kept", [("$area / 1e6", True), ("$length", False)])
+def test_the_title_of_a_widget_of_an_expression_stays_while_it_shows_the_same(
+        dock, rows, monkeypatch, expression, kept):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    _named(dock, field="", data_expression="$area / 1e6", title="Area (km2)")
+    _layer(monkeypatch)
+    calls = _remade(dock)
+    run(dock, "set_widget", widget_id="m1.w1", kind="range", layer="communes", data_expression=expression)
+    assert ("title" in calls[0][1]) is kept
+
+
+def test_a_field_of_a_point_cloud_is_the_same_in_another_case(dock, rows, monkeypatch):  # noqa: F811
+    """A cloud has no fields to look a name up: its attribute is the same in any case (cloud_rows.spelled)."""
+    run(dock, "create_widget", module="m1", **RANGE)
+    _named(dock, field="Classification", title="Ground")
+    cloud = MagicMock(spec=["id"])
+    cloud.id.return_value = "L"
+    monkeypatch.setattr(modules_tools.store, "layer_of", lambda target, project=None: cloud)
+    calls = _remade(dock)
+    run(dock, "set_widget", widget_id="m1.w1", kind="range", layer="communes", field="classification")
+    assert calls[0][3] is False and calls[0][1]["title"] == "Ground"
+
+
+def test_the_mode_of_a_list_goes_with_its_expression(dock, rows, monkeypatch):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    monkeypatch.setattr(modules_tools.store, "layer_of", lambda target, project=None: None)
+    calls = _remade(dock)
+    run(dock, "set_widget", widget_id="m1.w1", kind="pick", layer="communes", field="pop",
+        options={"mode": "single_selection"})
+    assert {"mode", "expression"} <= calls[0][4]  # « One » takes the expression of the list away
+
+
+def test_another_error_of_the_dock_is_not_taken_for_a_dock_gone(dock, rows, monkeypatch):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    monkeypatch.setattr(modules_tools.store, "layer_of", lambda target, project=None: None)
+    dock._fm_modules.save_widget.side_effect = RecursionError("maximum recursion depth exceeded")
+    with pytest.raises(RecursionError):
+        run(dock, "set_widget", widget_id="m1.w1", **RANGE)
 
 
 def test_a_title_given_with_the_widget_is_the_one_it_takes(dock, rows, monkeypatch):  # noqa: F811

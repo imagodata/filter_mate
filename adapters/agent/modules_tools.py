@@ -452,22 +452,29 @@ class ModuleTools:
         same_field, same_reading = self._reading(old, given)
         if "title" not in given and same_reading:
             description["title"] = old.get("title", "")  # a name given to it, still true of what it shows
-        # What the agent said wins over what the widget kept (its targets aside: the form keeps their place)
+        # What the agent said wins over what the widget kept (its targets aside: the form keeps their place); the
+        # mode of a list goes with its expression (model._CHOICE_MODE): « One » takes the expression away too
         said = (set(options) | set(given)) - {"options", "worth", "targets", "centroid_targets"}
+        if given["kind"] == choosers.PICK and said & {"mode", "expression"}:
+            said |= {"mode", "expression"}
         try:
             # The field the widget reads already was chosen (by the user, often): not asked again whether it is worth one
             controller.save_widget(module_id, description, widget_id, worth=not same_field, said=said)
-        except RuntimeError:
-            raise ToolFailure("The custom tabs of the dock are unavailable.") from None
+        except RuntimeError as exc:
+            if type(exc) is not RuntimeError or "deleted" not in str(exc):
+                raise
+            raise ToolFailure("The custom tabs of the dock are unavailable.") from None  # its objects of Qt are gone
         modules = store.read_modules()
         model.find_row(modules, widget_id)  # saved: a refusal of the project is said
         return modules, True, True
 
     @staticmethod
     def _reading(old, given):
-        """``(same field, same reading)``: whether the widget remade from ``given`` reads the layer and the field ``old``
-        reads, the field as its layer spells it (an alias, another case); and whether it shows them as ``old`` does,
-        of the same kind and aggregate: its title stays then."""
+        """``(same field, same reading)``: whether the widget remade from ``given`` reads the field ``old`` reads, of
+        the same layer, the field as its layer spells it (an alias, another case); and whether it shows what ``old``
+        shows, the same way: the same field or none, kind, aggregate and expressions, values among and no count per
+        another layer. Its title stays then. A widget of no field (a spatial filter, a count) reads no field the user
+        chose: what create_widget refuses is refused (review of 23/12/2026)."""
         reference = given.get("layer")
         field = str(given.get("field") or "")
         try:
@@ -480,9 +487,16 @@ class ModuleTools:
                 field = fields.at(index).name()
         except (AttributeError, RuntimeError, TypeError):
             return False, False
-        same = field == str(old.get("field") or "")
-        return same, same and given.get("kind") == old.get("kind") and (
-            (given.get("aggregate") or "count") == (old.get("aggregate") or "count"))
+        was = str(old.get("field") or "")
+        same = field == was if fields is not None else field.lower() == was.lower()  # a cloud spells its own
+        options = given.get("options") or {}
+        shown = (given.get("kind") == old.get("kind")
+                 and (given.get("aggregate") or "count") == (old.get("aggregate") or "count")
+                 and all(str(given.get(name) or "") == str(old.get(name) or "")
+                         for name in ("data_expression", "label_expression"))
+                 and (options.get("among") or None) == (old.get("among") or None)
+                 and "per" not in options and not old.get("per"))
+        return bool(field) and same, same and shown
 
     def _open_panel(self, modules):
         """The id of the custom panel open in the dock, None when none is: a section of FilterMate is never one. A

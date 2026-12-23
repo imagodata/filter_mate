@@ -116,6 +116,13 @@ _LAYOUT = r"\b(?:mises? en page|layouts?|composeur|composer|atlas|planches?)\b"
 _PANEL = (r"(?:panneau|panel)\b(?! (?:agent|filtering|exploring|exporting|configuration|des? couches|couches|layers|"
           r"navigateur|browser|de droite|de gauche|du bas|du haut))")
 _IN_PANEL = r"\b(?:(?:dans|sur|in|into|to|on|of|du|de) (?:le |mon |ce |the |my |this )?|au )" + _PANEL
+# A widget there changed (set_widget, 23/12/2026), not made: « change mon widget », « change le titre du widget »,
+# « turn this widget into a pie chart »; « into a widget » makes one, « turn on » shows it.
+_CHANGE_VERB = r"\b(?:chang|modifi|renomm|renam|transform|edit|updat|remplac|replac|turn|met\w* a jour)\w*"
+_WIDGET_CHANGE = _CHANGE_VERB + r"(?: [\w.']+){0,5}? widgets?\b"
+_WIDGET_NOUNS = (r"(?:graphiques?|charts?|curseurs?|sliders?|listes?|lists?|histogrammes?|histograms?|camemberts?|"
+                 r"compteurs?|counts?|chiffres?|figures?)\b")
+_NEW_WIDGET = r"\b(?:into|en) (?:a |an |un |une )?(?:new |nouveau |nouvel )?widgets?\b|\bturn (?:on|off)\b"
 # What a request that only asks to look, compare or advise says: a skill is not joined to it (what a skill brings is
 # for doing the task), except the skills that advise.
 # A question, not an order: only tools that read are offered for it ("Quelle couleur ont les routes ?").
@@ -161,7 +168,7 @@ RULES: Tuple[Rule, ...] = (
        r"first position|premiere position|(?:above|below|on top of|underneath) the|arbre des couches|layer tree|"
        r"deplace\w* .{0,30}couche|move .{0,30}layer)\b", "group_layers",
        not_words=r"\b(?:au[- ]dessus|au[- ]dessous|en dessous|above|below|over|under) (?:de |d'|of )?\d|\bne change rien\b"),
-    _r("rename", r"\b(?:renomm\w*|rename)\b", "rename_layer"),
+    _r("rename", r"\b(?:renomm\w*|rename)\b", "rename_layer", not_words=r"\bwidgets?\b"),
     _r("bookmark", r"\b(?:signets?|bookmarks?)\b", "bookmark"),
     _r("theme", r"\b(?:themes? (?:de (?:la )?carte|d'affichage)|map themes?|(?:garde|enregistre|sauvegarde|save|keep) (?:la |cette |this |the )?(?:vue|view)\b)",
        "map_theme"),
@@ -254,12 +261,13 @@ RULES: Tuple[Rule, ...] = (
     _r("infographic", r"\b(?:infograph\w*)", "show_chart show_infographic export_infographic", skill="charts", needs="vector"),
     _r("widget", r"\b(?:widgets?|curseurs?|sliders?|tableau de bord|dashboard|bouton par|button for each|fenetre qt|"
        r"qu'elle suive mes filtres|follow my filters)", "create_widget", skill="modules", needs="vector",
-       not_words=_IN_PANEL),
+       not_words=_IN_PANEL + "|" + _WIDGET_CHANGE),  # a widget changed is not made: set_widget, lighter alone
     _r("widget_remove", r"\b(?:retire|supprime|remove|delete)\w* (?:le |the )?widget", "remove_widget"),
     # 23/12/2026: a widget changed in its place (set_widget), as its form changes it
-    # (its own rule, not in panel_widget: a tool of its weight there pushed out the style of a request to create)
-    _r("widget_change", r"\b(?:chang|modifi|renomm|renam|transform|edit|updat|remplac|replac|turn|met\w* a jour)\w*"
-       r"(?: [\w.']+){0,3}? widgets?\b", "set_widget", skill="modules", needs="vector"),
+    # (rules of its own, not in panel_widget: a tool of its weight there pushed out the style of a request to create)
+    _r("widget_change", _WIDGET_CHANGE, "set_widget", skill="modules", needs="vector", not_words=_NEW_WIDGET),
+    _r("widget_change_in_panel", _CHANGE_VERB + r"(?: [\w.']+){0,4}? " + _WIDGET_NOUNS, "set_widget",
+       skill="modules", needs="vector", also=_IN_PANEL, not_words=_NEW_WIDGET),
     # --- bringing data in
     _r("add_file", r"(?:https?://|\.(?:gpkg|shp|geojson|tiff?|csv|kml|gml|zip|parquet|fgb)\b|\b(?:mon|ma|my) (?:fichier|file)\b|"
        r"\b(?:fichier|file) (?:local|de mon)\b|/home/|[a-z]:\\)", "add_layer", not_words=r"\b(?:wfs|getcapabilities)\b"),
@@ -335,7 +343,7 @@ RULES: Tuple[Rule, ...] = (
        needs="vector", not_words=r"\bformulaire a verifier|\bform to (?:check|review)"),
     _r("edit_values", r"\b(?:(?:mets|met|change|modifie|corrige|set|update|edit|fix)\w* .{0,40}(?:champ|field|valeur|value|attribut)|"
        r"(?:champ|field) \w+ (?:a|to)\s)", "update_features", skill="editing", needs="vector",
-       not_words=r"\b(?:filtre|filter|style|couleur|color|etiquet|label|ajoute aux? \w+ un champ)\b"),
+       not_words=r"\b(?:filtre|filter|style|couleur|color|etiquet|label|ajoute aux? \w+ un champ|widgets?)\b"),
     _r("edit_delete", r"\b(?:supprim\w*|efface\w*|delete|erase|remove)\w* .{0,40}\b(?:donnees|data|entites?|features?|troncons?|lignes?|records?|rows?)\b|"
        r"\bdisparaiss\w*|\bdoivent disparaitre|\befface\w* \w+ (?:des|du|de la|from)\b", "delete_features", skill="editing", needs="vector",
        not_words=r"\b(?:supprim|retir|efface|remove|delete|clear|erase)\w* (?:\w+ ){0,2}(?:filtres?|filters?|selections?|favoris?|favorites?|styles?|labels?|etiquettes?)\b"),

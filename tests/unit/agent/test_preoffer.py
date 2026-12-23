@@ -76,12 +76,31 @@ def test_the_words_of_one_action_offer_its_tool(text, tool):
 
 @pytest.mark.parametrize("text", ["Change mon widget de population en histogramme.",
                                   "Change le titre du widget m1.w2 en Habitants.",
+                                  "Change le titre du dernier widget en Habitants.",
+                                  "Change the title of the population widget to Inhabitants.",
                                   "Renomme le widget m1.w2 en Habitants.",
                                   "Turn this widget into a pie chart.",
-                                  "Mets à jour le widget des types pour n'en garder que trois."])
+                                  "Mets à jour le widget des types pour n'en garder que trois.",
+                                  "Change le graphique du panneau Zones en camembert.",
+                                  "Change the chart in the panel Zones to a pie chart.",
+                                  "Modifie la liste des types dans le panneau Zones pour en choisir plusieurs."])
 def test_a_widget_changed_offers_set_widget(text):
     """23/12/2026: a widget is changed in its place, not removed then made again."""
     assert "set_widget" in decide(text).tools
+
+
+@pytest.mark.parametrize("text", ["Turn population into a widget in a new panel.",
+                                  "Transforme la population en widget dans un nouveau panneau.",
+                                  "Turn on the widget of population.",
+                                  "Crée un widget de population."])
+def test_a_widget_made_or_shown_does_not_offer_set_widget(text):
+    assert "set_widget" not in decide(text).tools
+
+
+@pytest.mark.parametrize("text, other", [("Renomme le widget m1.w2 en Habitants.", "rename_layer"),
+                                         ("Change le widget m1.w2 pour le champ population.", "update_features")])
+def test_a_widget_changed_is_no_layer_renamed_nor_values_edited(text, other):
+    assert other not in decide(text).tools
 
 
 def test_a_request_to_create_in_a_panel_does_not_carry_set_widget_and_keeps_its_style():
@@ -89,6 +108,12 @@ def test_a_request_to_create_in_a_panel_does_not_carry_set_widget_and_keeps_its_
     offer = decide("Crée un panneau pour les communes, ajoute un curseur de population dans le panneau et colore les "
                    "communes par population.")
     assert "set_widget" not in offer.tools and "set_layer_style" in offer.tools
+
+
+def test_a_widget_changed_is_not_made_too_and_the_style_asked_stays():
+    """Second review: create_widget offered beside set_widget pushed the style out of a request to change."""
+    offer = decide("Change mon widget de population en histogramme et colore les communes par population.")
+    assert "set_widget" in offer.tools and "create_widget" not in offer.tools and "set_layer_style" in offer.tools
 
 
 def test_plotting_a_curve_does_not_offer_processing_history():

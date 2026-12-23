@@ -572,12 +572,19 @@ none; the strip of widgets under the conversation, its dashboard, is gone). A wi
   edited refuses the call.
 - `remove_widget` takes a scoped id (`m1.w1`); an id without its panel is refused. The filter a widget applied stays on
   its layer until its panel filters again (or Unfilter).
-- `set_widget` (2026-12-23) changes a widget in its place, as its form does: a `title` alone renames it; anything else
-  remakes it from all `create_widget` takes, `kind` and `layer` included (a refusal names what is missing), through the
-  saving of its form (`ModulesController.save_widget`, a field worth no widget refused as for `create_widget`). Its id,
-  place, size, fold, icon, card and title shown or not stay, its title too while it reads the same layer and field,
-  and, on the same field, what it chose. No `module` nor `position`: `set_module` and the layout session move panels
-  and widgets.
+- `set_widget` (2026-12-23) changes a widget in its place, as its form does: a `title` alone renames it (nothing is
+  read again, nothing more said of it); anything else remakes it from all `create_widget` takes, `kind` and `layer`
+  included (a refusal names what is missing), through the saving of its form (`ModulesController.save_widget`). An
+  argument given empty (`""`, `[]`, `{}`) is taken as not given. Its id, place, size, fold and icon stay, and, on the
+  same field, what it chose; what the agent gives wins over what the widget kept (`said`: a mode and the expression
+  of a list together, a likeness, where a cut stands). Its card stays unless `options.card` names another (`""` takes
+  it out of its card), its title shown or not too (shown when it was stored without it, as its form reads it). Its
+  title stays while it shows the same field (as its layer spells it), or none, of the same layer the same way (kind,
+  aggregate, expressions, values among); else it takes the title given, or the one of its kind. A field the widget
+  already read is not asked again whether it is worth a widget (often chosen by the user); another one, or a widget
+  of no field, is refused what `create_widget` refuses. The choice drawn on the map of a panel is no widget to change;
+  a dock that would not save (closed, loading, its objects gone) fails the call. No `module` nor `position`:
+  `set_module` and the layout session move panels and widgets.
 - The model chooses the kind, the layer, the field, the aggregate and the title, nothing else: the panel builds the
   filter of a widget from the field and values it holds, and applies it through its Filter (by itself for a panel that
   applies automatically), as a step of the history of FilterMate.
