@@ -6,7 +6,6 @@ Common utility functions and helper classes:
 - validation_utils: Layer and expression validation
 - layer_utils: Layer data source connection and metadata
 - task_utils: Database connection and CRS utilities for tasks
-- complexity_estimator: Query complexity estimation and strategy recommendation
 - sql_utils: SQL sanitization and safety functions
 - field_utils: Field and value utilities
 
@@ -92,14 +91,6 @@ from .task_utils import (  # noqa: F401
     SQLITE_RETRY_DELAY,
     SQLITE_MAX_RETRY_TIME,
     MESSAGE_TASKS_CATEGORIES,
-)
-from .complexity_estimator import (  # noqa: F401
-    QueryComplexity,
-    ComplexityBreakdown,
-    OperationCosts,
-    QueryComplexityEstimator,
-    get_complexity_estimator,
-    estimate_query_complexity,
 )
 from .signal_utils import (  # noqa: F401
     is_layer_in_project,
@@ -390,12 +381,6 @@ __all__ = [
     'SQLITE_MAX_RETRY_TIME',
     'MESSAGE_TASKS_CATEGORIES',
     # Complexity estimator (EPIC-1 migration)
-    'QueryComplexity',
-    'ComplexityBreakdown',
-    'OperationCosts',
-    'QueryComplexityEstimator',
-    'get_complexity_estimator',
-    'estimate_query_complexity',
     # SQL utilities (from infrastructure.database)
     'safe_set_subset_string',
     'sanitize_sql_identifier',

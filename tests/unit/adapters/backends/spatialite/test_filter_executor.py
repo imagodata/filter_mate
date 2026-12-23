@@ -5,9 +5,7 @@ Unit tests for Spatialite Filter Executor source-mode resolution.
 Regression coverage for the "custom selection with an always-true expression
 (e.g. '1')" bug: ``determine_spatialite_source_mode()`` must prefer
 FIELD_BASED mode (= use ALL current features of the source layer, respecting
-whatever subset it currently has) over a stale/unrelated layer *selection*,
-mirroring the guard already present in
-``adapters/qgis/source_feature_resolver.SourceFeatureResolver``.
+whatever subset it currently has) over a stale/unrelated layer *selection*.
 
 All QGIS dependencies are mocked.
 """

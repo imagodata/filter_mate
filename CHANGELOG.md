@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Housekeeping, nothing a user sees: 24 modules that nothing imported are removed (8,900 lines), with their names in
+  the `__init__.py` of their packages: the filter chain, the base executor and the hexagonal configuration of the
+  backends, three ports, the QGIS filter optimizer and its port, the source feature resolver, the spatial, layer and
+  multi-step tasks, the signal debouncer and migration helper, the flag and state managers, the WKT cache, the
+  complexity estimator, the style filter fixer, the configuration editor widget, the PostgreSQL information dialog,
+  the history widget and two demonstration files of the JSON view. `infrastructure/state`, left empty, goes with them.
 - The drawer of the settings of a widget, beside the page edited, is as wide as the settings need, up to 520 px: those
   of a summary (two columns of statistics) and of a spatial filter (its long boxes) were cut at 360 px. The page keeps
   its columns beside it, its tiles narrower.

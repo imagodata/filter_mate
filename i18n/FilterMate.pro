@@ -192,17 +192,14 @@ SOURCES = \
     ../ui/controllers/coverage_dock_extras.py \
     ../ui/controllers/stream_copy_actions.py \
     ../ui/controllers/centroid_targets_sync.py \
-    ../ui/dialogs/config_editor_widget.py \
     ../ui/dialogs/export_group_recap_dialog.py \
     ../ui/dialogs/favorites_manager.py \
     ../ui/dialogs/layer_settings_dialog.py \
     ../ui/dialogs/optimization_dialog.py \
-    ../ui/dialogs/postgres_info_dialog.py \
     ../ui/managers/combobox_population_manager.py \
     ../ui/managers/export_dialog_manager.py \
     ../ui/widgets/backend_indicator.py \
     ../ui/widgets/custom_widgets.py \
-    ../ui/widgets/history_widget.py \
     ../ui/widgets/json_view/datatypes.py \
     ../ui/widgets/json_view/model.py \
     ../ui/widgets/json_view/searchable_view.py \
