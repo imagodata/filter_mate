@@ -22789,6 +22789,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>ፓነሉ በዶክ ውስጥ እየተስተካከለ ነው፤ ተጠናቋል፣ ቀልብስ እና አስወግድ እዚያ ይገኛሉ።</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="2021"/>
+        <source>This panel explores now: its new widget chooses features.</source>
+        <translation>ይህ ፓነል አሁን ያስሳል፦ አዲሱ መግብሩ ነገሮችን ይመርጣል።</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="368"/>
         <source>Add a widget on {field}</source>
         <translation>በ{field} ላይ መቆጣጠሪያ ጨምር</translation>

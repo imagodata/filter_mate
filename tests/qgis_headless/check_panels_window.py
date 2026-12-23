@@ -1999,6 +1999,38 @@ def relations_checks(scope):
     settle(500)
     check("the map comes back with the widget that was clicked", holder.tab() == "relations"
           and drawn.focus() is not None and drawn.focus().row == chosen[1], drawn.focus())
+    # The « + » of a field on the count, which only reads: it explores from then on, which the map says; put back
+    from filter_mate.core.modules import roles
+    editor = scope["dock"]._fm_layout_editor
+
+    def counted():
+        return next(module for module in modules.modules() if module["id"] == counter)
+    before = [row["id"] for row in counted()["rows"]]
+    role_said = QCoreApplication.translate("SectionPanels", "This panel explores now: its new widget chooses features.")
+    QTest.mouseClick(drawn.node_buttons[shown], Qt.MouseButton.LeftButton)
+    settle(300)
+    now = drawn.cards.get(layer.id())  # the card as the map draws it now
+    plus = now.adds.get("type") if now is not None else None  # several types shown: one to choose
+    check("the count only reads before", roles.role(counted()) == roles.READ and plus is not None,
+          (roles.role(counted()), now and sorted(now.adds)))
+    if plus is not None:
+        QTest.mouseClick(plus, Qt.MouseButton.LeftButton)
+        settle(800)
+        check("its « + » on a field: a widget that chooses, and the map says the count explores now",
+              roles.role(counted()) == roles.EXPLORE and page.words.text().endswith(role_said),
+              (roles.role(counted()), page.title.text(), page.words.text()))
+        while editor.editing and editor.history.undo_stack:
+            editor.undo()
+            settle(200)
+        if editor.editing:
+            editor.finish()
+        settle(800)
+        check("undone, the count reads again with its widgets as they were", roles.role(counted()) == roles.READ
+              and [row["id"] for row in counted()["rows"]] == before and not editor.editing,
+              ([row["id"] for row in counted()["rows"]], before, editor.editing))
+        if holder.tab() != "relations":
+            QTest.mouseClick(holder.tab_buttons["relations"], Qt.MouseButton.LeftButton)
+            settle(500)
     drawn.click(None)
     QTest.mouseClick(holder.tab_buttons["dashboard"], Qt.MouseButton.LeftButton)
     settle(800)

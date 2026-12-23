@@ -22789,6 +22789,11 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
         <translation>Uning paneli dokda tahrirlanmoqda: Tayyor, Bekor qilish va Rad etish o'sha yerda.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="2021"/>
+        <source>This panel explores now: its new widget chooses features.</source>
+        <translation>Bu panel endi o'rganadi: uning yangi vidjeti obyektlarni tanlaydi.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="368"/>
         <source>Add a widget on {field}</source>
         <translation>{field} uchun vidjet qo‘shish</translation>

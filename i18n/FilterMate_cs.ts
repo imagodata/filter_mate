@@ -22782,6 +22782,11 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <translation>Jeho panel se upravuje v doku: Hotovo, Zpět a Zahodit jsou tam.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="2021"/>
+        <source>This panel explores now: its new widget chooses features.</source>
+        <translation>Tento panel nyní zkoumá: jeho nový widget vybírá prvky.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="368"/>
         <source>Add a widget on {field}</source>
         <translation>Přidat widget pro {field}</translation>

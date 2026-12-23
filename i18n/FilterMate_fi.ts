@@ -22789,6 +22789,11 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <translation>Sen paneelia muokataan telakassa: Valmis, Kumoa ja Hylkää ovat siellä.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="2021"/>
+        <source>This panel explores now: its new widget chooses features.</source>
+        <translation>Tämä paneeli tutkii nyt: sen uusi widget valitsee kohteita.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="368"/>
         <source>Add a widget on {field}</source>
         <translation>Lisää widget kentälle {field}</translation>

@@ -22789,6 +22789,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Ο πίνακάς του επεξεργάζεται στο dock: Τέλος, Αναίρεση και Απόρριψη βρίσκονται εκεί.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="2021"/>
+        <source>This panel explores now: its new widget chooses features.</source>
+        <translation>Αυτός ο πίνακας εξερευνά πλέον: το νέο γραφικό του στοιχείο επιλέγει οντότητες.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="368"/>
         <source>Add a widget on {field}</source>
         <translation>Προσθήκη στοιχείου για το {field}</translation>

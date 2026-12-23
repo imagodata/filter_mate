@@ -2610,6 +2610,7 @@ def test_the_plus_of_a_field_on_the_relations_makes_the_widget_its_field_suits_i
     assert editor.edits_window() and board.editing and window.tab() == "relations"
     assert len(editor.history.undo_stack) == 1 and board.tile("m2.w3") is not None
     assert relations.map.focus().row == "m2.w3"  # the widget made, in view
+    assert ROLE_SAID not in relations.words.text()  # Second explored already: nothing said of its role
     window.edit_actions["undo"].click()
     _flush()
     assert _rows_of(state, "m2") == ["m2.w1", "m2.w2"] and ("m2", "m2.w3") not in relations.map.node_buttons
@@ -2661,6 +2662,64 @@ def test_the_plus_of_a_field_makes_a_widget_of_a_panel_of_the_dock_in_its_sessio
     editor.undo()
     _flush()
     assert _rows_of(state, "m3") == ["m3.w1", "m3.w2"]
+    editor.finish()
+
+
+ROLE_SAID = "This panel explores now: its new widget chooses features."
+
+
+def test_the_plus_of_a_field_says_that_a_panel_which_only_read_explores_now(drawn):
+    editor, ctrl = drawn.editor, drawn.ctrl
+    roles = importlib.import_module(PKG + ".core.modules.roles")
+    _labels_in_second(ctrl)
+    ctrl.save(model.without_row(ctrl.modules(), "m1.w2"))  # First keeps its count only: it reads
+    _flush()
+    relations = _relations(drawn)
+    assert roles.role(next(item for item in ctrl.modules() if item["id"] == "m1")) == roles.READ
+    relations.map.click(("m1", "m1.w1"))
+    relations.map.cards["Zones"].adds["label"].click()  # a list of labels: it chooses
+    _flush()
+    assert roles.role(next(item for item in ctrl.modules() if item["id"] == "m1")) == roles.EXPLORE
+    assert relations.map.focus().row == "m1.w2", "the widget made, in view"
+    title, words = relations.title.text(), relations.words.text()
+    assert title == "Values chooses in Zones"  # its own title, and what the map says of it before the role
+    assert words.endswith(" " + ROLE_SAID) and len(words) > len(ROLE_SAID) + 1
+    editor.undo()  # put back: it reads again, and the map read again no longer says it explores
+    _flush()
+    assert roles.role(next(item for item in ctrl.modules() if item["id"] == "m1")) == roles.READ
+    importlib.import_module(BINDING + ".QtTest").QTest.qWait(400)  # the map read again once the panels settled
+    assert ROLE_SAID not in relations.words.text()
+    editor.finish()
+
+
+def test_the_plus_of_a_field_says_the_new_role_under_the_name_of_its_panel_when_the_widget_is_not_drawn(
+        drawn, monkeypatch):
+    editor, ctrl = drawn.editor, drawn.ctrl
+    _labels_in_second(ctrl)
+    ctrl.save(model.without_row(ctrl.modules(), "m1.w2"))  # First reads
+    _flush()
+    relations = _relations(drawn)
+    relations.map.click(("m2", "m2.w1"))  # a widget of Second in view; the « + » made for First from its menu
+    monkeypatch.setattr(relations, "refresh", lambda: None)  # the map not read again: the widget made not drawn
+    relations.add_on_field("Zones", "label", "m1")
+    _flush()
+    assert model.find_row(ctrl.modules(), "m1.w2")[1]["field"] == "label"
+    assert (relations.title.text(), relations.words.text()) == ("Zones", ROLE_SAID)  # the name of First
+    editor.finish()
+
+
+def test_the_plus_of_a_field_on_a_panel_of_the_dock_says_its_session_there_and_its_new_role(drawn):
+    editor, ctrl = drawn.editor, drawn.ctrl
+    _labels_in_second(ctrl)
+    relations = _relations(drawn, with_dock=True)
+    ctrl.save(model.without_row(ctrl.modules(), "m3.w2"))  # Third keeps its count only: it reads
+    _flush()
+    relations.refresh()
+    relations.map.click(("m3", "m3.w1"))
+    relations.map.cards["Zones"].adds["label"].click()
+    _flush()
+    assert editor.editing_host == "module_m3"
+    assert (relations.title.text(), relations.words.text()) == ("Third", DOCK_SAID + " " + ROLE_SAID)
     editor.finish()
 
 
