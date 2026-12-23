@@ -24100,6 +24100,51 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>ตำแหน่งของแต่ละส่วน</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="56"/>
+        <source>Where the sections and their buttons go (Filter, Export...)</source>
+        <translation>ตำแหน่งของแต่ละส่วนและปุ่มของส่วนเหล่านั้น (กรอง ส่งออก...)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>Classic</source>
+        <translation>คลาสสิก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>The default: one panel, where a click on a tab opens two sections; the buttons in one bar under them.</source>
+        <translation>ค่าเริ่มต้น: มีแผงเดียว และการคลิกแท็บจะเปิดสองส่วน โดยปุ่มอยู่ในแถบเดียวด้านล่าง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>Hybrid</source>
+        <translation>ไฮบริด</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>The same panel; each section has its own buttons in its margin, as EXPLORING.</source>
+        <translation>แผงเดียวกัน แต่แต่ละส่วนมีปุ่มของตัวเองที่ขอบ เหมือนส่วน EXPLORING</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="112"/>
+        <source>Separate panels</source>
+        <translation>แยกแผง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="113"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate.</source>
+        <translation>AGENT อยู่ในแผงของตัวเอง ส่วน FILTERING, EXPORTING และ CONFIGURATION อยู่รวมกันในอีกแผงหนึ่ง ข้างแผนที่หรือแบบลอย โดยแต่ละส่วนมีปุ่มของตัวเอง ส่วน EXPLORING ยังอยู่ใน FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Keep my layout</source>
+        <translation>คงการจัดวางของฉัน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Yours is none of these three: it stays as it is.</source>
+        <translation>การจัดวางของคุณไม่ตรงกับทั้งสามแบบนี้ จึงจะคงไว้ตามเดิม</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="40"/>
         <source>Headers</source>
         <translation>ส่วนหัว</translation>

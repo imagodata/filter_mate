@@ -3731,6 +3731,11 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 panels.restore()
         except Exception:
             logger.exception("The panels of the sections could not be restored")
+        try:  # the layout named as the panels of the last time and the configuration make it
+            from .ui.layout.layout_preset import refresh_soon
+            refresh_soon(self)
+        except Exception as e:
+            logger.debug(f"Layout not named: {e}")
 
     def _connect_groupbox_signals_directly(self):
         """v4.0 S18: Connect groupbox signals for exclusive behavior.

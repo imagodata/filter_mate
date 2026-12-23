@@ -3899,7 +3899,8 @@ def s_tour_merged_check():
 
 
 def s_setup_layout():
-    """The setup asks where the sections go, with the buttons: in panels of QGIS, the buttons under them."""
+    """The setup asks the layout by name (23/12/2026): Separate panels, the sections in panels of QGIS, each with its
+    own buttons."""
     d, chat = dock(), agent_chat()
     chat.new_conversation()
     WELCOME['position'] = d._action_bar_manager.get_position()
@@ -3908,12 +3909,13 @@ def s_setup_layout():
     while _wizard_card() is not None and len(asked) < 30:  # every card, however many steps the setup has
         card = _wizard_card()
         asked.append([chip.text() for chip in card._chips])
-        if asked[-1] == ['Layout', 'Headers', 'Rows', 'Heights', 'Buttons']:
+        if asked[-1] == ['Layout']:
+            WELCOME['layouts'] = [label for buttons, _other, _field in card._groups for _button, label in buttons]
             QApplication.processEvents()
             agent_chat().panel.thread.ensureWidgetVisible(card)
             QApplication.processEvents()
             grab('setup_layout_step')
-        _answer_card(tick=('In panels of QGIS', 'Under each section'))
+        _answer_card(tick=('Separate panels',))
     WELCOME['asked'] = asked
     card = chat._settings_cards[-1] if chat._settings_cards else None
     WELCOME['card'] = card
@@ -3929,16 +3931,23 @@ def s_setup_layout():
 def s_setup_layout_check():
     d = dock()
     panels, manager = d._fm_panels, d._action_bar_manager
-    check('setup: the layout is a step of its own, the sections asked with the buttons',
-          WELCOME['started'] is True and ['Layout', 'Headers', 'Rows', 'Heights', 'Buttons'] in WELCOME['asked']
+    check('setup: the layout is a step of its own, one question by name',
+          WELCOME['started'] is True and ['Layout'] in WELCOME['asked']
+          and (WELCOME.get('layouts') or [])[:3] == ['Classic', 'Hybrid', 'Separate panels']  # Keep my layout: FM_ACTION_BAR
           and any(chips[:1] == ['Vector tools'] for chips in WELCOME['asked']) and _wizard_card() is None,
-          str(WELCOME['asked']))
-    check('setup: the sections and the buttons on the card of the changes, nothing moved before Apply',
-          len(WELCOME['rows']) == 2 and any('in panels of QGIS' in row for row in WELCOME['rows'])
-          and WELCOME['apart_before_apply'] == (), f"rows={WELCOME['rows']} apart={WELCOME['apart_before_apply']}")
+          f"{WELCOME['asked']} {WELCOME.get('layouts')}")
+    rows = WELCOME['rows']
+    others = [row for row in rows if 'SECTION_HEADERS' not in row]  # the bench starts on the two rails (FM_HEADERS):
+    check('setup: the buttons and the sections on the card of the changes, nothing moved before Apply',  # a layout has one
+          len(others) == 2 and any('in panels of QGIS' in row for row in others)
+          and all('→ "rail"' in row for row in rows if 'SECTION_HEADERS' in row)
+          and WELCOME['apart_before_apply'] == (), f"rows={rows} apart={WELCOME['apart_before_apply']}")
     check('setup: Apply takes every section out of FilterMate and puts the buttons under their section',
           WELCOME['card'] is not None and WELCOME['card'].done and panels.detached() == present_sections()
           and manager.get_position() == 'sections', f"apart={panels.detached()} position={manager.get_position()}")
+    layout = importlib.import_module(f'{PACKAGE}.core.agent.settings_reference').leaf_values(
+        d.CONFIG_DATA, ['APP.DOCKWIDGET.LAYOUT_PRESET']).get('APP.DOCKWIDGET.LAYOUT_PRESET')
+    check('setup: the layout is named Separate panels once its sections are out', layout == 'panels', layout)
     check('setup: AGENT moved with the others, its thread is still in view', d._fm_sections.is_open('agent')
           and on_screen(agent_chat().panel))
     text = agent_chat().panel.thread.toPlainText()

@@ -353,6 +353,8 @@ class ConfigModelManager:
         if toolbox is not None and page is not None and toolbox.indexOf(page) >= 0:
             toolbox.setCurrentWidget(page)
         index = item.index().siblingAtColumn(0)  # the search only highlights rows: the user's search stays
+        if view.isRowHidden(index.row(), index.parent()):  # a setting of the layout while it has a name
+            return False
         parent = index.parent()
         while parent.isValid():
             view.expand(parent)
@@ -750,6 +752,13 @@ class ConfigModelManager:
                     dw._refresh_config_view_theme()  # plugin theme, not the QGIS palette
                 except Exception as e:
                     logger.debug(f"Config view theme not refreshed: {e}")
+
+            # The settings of the layout shown only with a custom one, in this model and in those that follow
+            try:
+                from ..layout import layout_preset
+                layout_preset.install(dw)
+            except Exception as e:
+                logger.debug(f"Rows of the layout not hidden: {e}")
 
             # Connect signal using centralized method
             self.connect_config_model_signal()

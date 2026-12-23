@@ -495,6 +495,16 @@ def _saved() -> Groups:
         return ()
 
 
+def _layout_moved(dock: Any) -> None:
+    """Where the sections are changed: the name of the layout follows (Classic, Hybrid, Separate panels, or
+    custom: ui/layout/layout_preset.py)."""
+    try:
+        from .layout_preset import refresh_soon
+        refresh_soon(dock)
+    except Exception:
+        logger.debug("Layout not named after a move", exc_info=True)
+
+
 def _save(groups: Iterable[Sequence[str]]) -> None:
     try:
         from qgis.PyQt.QtCore import QSettings
@@ -780,6 +790,7 @@ class SectionPanels:
         """Keep exactly ``groups`` for the next time (the setup puts back what it found, a section turned off
         included). A name alone is a panel of its own."""
         _save(remembered(groups, (), self._present()))
+        _layout_moved(self._dock)
 
     def panel(self, key: str) -> Any:
         """The panel of QGIS that holds the section ``key``, None when it is in the dock or in the panels window."""
@@ -1139,6 +1150,7 @@ class SectionPanels:
                 self.attach(key, remember)
         if remember:
             _save(())
+            _layout_moved(self._dock)
 
     # --- the panels window ------------------------------------------------------------
 
@@ -1730,6 +1742,7 @@ class SectionPanels:
         finally:
             self._restoring = False
             self._arm_soon()  # the start is over once the window has settled
+            _layout_moved(self._dock)  # the configuration may name another layout than the panels of the last time
 
     def _restore(self, restored: List[str]) -> List[str]:
         for group in _saved():
@@ -2805,6 +2818,7 @@ class SectionPanels:
         session had left them (M6).
         """
         _save(remembered(self.groups(), _saved(), self._present()))
+        _layout_moved(self._dock)
 
     def _bars(self) -> Any:
         manager = getattr(self._dock, "_action_bar_manager", None)

@@ -124,6 +124,16 @@
         ],
         "description": "Position of the FilterMate dockwidget in QGIS: 'left' (left side), 'right' (right side), 'top' (top area), 'bottom' (bottom area)"
       },
+      "LAYOUT_PRESET": {
+        "value": "classic",
+        "choices": [
+          "classic",
+          "hybrid",
+          "panels",
+          "custom"
+        ],
+        "description": "Layout of the panel: 'classic' (every section in the FilterMate dock, one row of tabs, one bar of buttons under them), 'hybrid' (the same dock, each section with its own buttons in its margin, as EXPLORING), 'panels' (every section that can leave the dock in a panel of QGIS, each with its own buttons; EXPLORING stays in the dock), 'custom' (any other layout: a section taken out by hand, the bar at the top or on a side, the headers one above the other...). FilterMate names the layout there is after every change: choosing 'custom' changes nothing, and ACTION_BAR_POSITION, SECTION_HEADERS, SECTION_HEIGHT and PANEL_SIZING show in this tree only with it. Choosing a layout sets them and moves the sections"
+      },
       "ACTION_BAR_POSITION": {
         "value": "bottom",
         "choices": [

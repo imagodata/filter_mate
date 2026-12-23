@@ -25,8 +25,7 @@ def test_every_path_is_a_setting(values):
 def test_the_choices_are_those_of_the_settings(settings):
     by_path = {row.path: row for row in settings}
     for path, keys in ((wizard.THEME, wizard.THEMES), (wizard.UI_PROFILE, wizard.PROFILES),
-                       (wizard.LANGUAGE, wizard.LANGUAGES), (wizard.ACTION_BAR, wizard.ACTION_BARS),
-                       (wizard.SECTION_HEADERS, wizard.HEADERS), (wizard.SECTION_HEIGHT, wizard.HEIGHTS),
+                       (wizard.LANGUAGE, wizard.LANGUAGES),
                        (wizard.RASTER_FORMAT, wizard.RASTER_FORMATS),
                        (wizard.POINT_CLOUD_FORMAT, wizard.POINT_CLOUD_FORMATS)):
         assert set(keys) <= set(by_path[path].choices), path
@@ -164,81 +163,101 @@ def test_a_section_written_as_false_text_is_off(values):
     assert wizard.changes(values, _answer_as_ticked(values)) == []
 
 
-# --- where the sections go: asked with the buttons, moved by the panel, never a setting ------------------------------
+# --- the layout, asked by name (Classic, Hybrid, Separate panels: 23/12/2026) ---------------------------------------
 
 
-def test_the_layout_step_asks_the_panels_and_the_buttons(values):
+def _layout(values, facts):
+    """The choices of the layout question, and those ticked."""
+    (ask,) = wizard.step_questions(wizard.LAYOUT, values, facts, wizard.Answers())
+    assert ask.key == "layout" and not ask.multi
+    return [choice.key for choice in ask.choices], [choice.key for choice in ask.choices if choice.selected]
+
+
+def _chosen(name):
+    answers = wizard.Answers()
+    answers.record(wizard.LAYOUT, {"layout": [name]})
+    return answers
+
+
+def test_the_layout_step_asks_the_layout_by_name(values):
     facts = wizard.ProjectFacts(layout=wizard.IN_DOCK)
     look = wizard.step_questions(wizard.LOOK, values, facts, wizard.Answers())
     assert [ask.key for ask in look] == ["theme", "profile", "language"]
-    layout = wizard.step_questions(wizard.LAYOUT, values, facts, wizard.Answers())
-    assert [ask.key for ask in layout] == ["panels", "headers", "height", "sizing", "action_bar"]
-    panels = layout[0]
-    assert [choice.key for choice in panels.choices] == list(wizard.LAYOUTS) and not panels.multi
-    assert [choice.key for choice in panels.choices if choice.selected] == [wizard.IN_DOCK]
+    assert _layout(values, facts) == ([wizard.CLASSIC, wizard.HYBRID, wizard.PANELS], [wizard.CLASSIC])
 
 
-def test_sections_that_cannot_move_are_not_asked(values):
-    """A panel without sections to move (a dock of an older layout): the buttons alone."""
-    layout = wizard.step_questions(wizard.LAYOUT, values, wizard.ProjectFacts(), wizard.Answers())
-    assert [ask.key for ask in layout] == ["headers", "height", "action_bar"]
+def test_separate_panels_is_offered_only_where_sections_can_move(values):
+    """A panel without sections to move (a dock of an older layout): the layouts in the dock alone."""
+    assert _layout(values, wizard.ProjectFacts()) == ([wizard.CLASSIC, wizard.HYBRID], [wizard.CLASSIC])
 
 
-def test_some_sections_apart_is_a_choice_of_its_own_ticked(values):
-    facts = wizard.ProjectFacts(layout=wizard.AS_NOW)
-    panels = wizard.step_questions(wizard.LAYOUT, values, facts, wizard.Answers())[0]
-    assert [choice.key for choice in panels.choices] == [wizard.IN_DOCK, wizard.IN_PANELS, wizard.AS_NOW]
-    assert [choice.key for choice in panels.choices if choice.selected] == [wizard.AS_NOW]
+def test_the_layout_of_now_is_ticked(values):
+    hybrid = dict(values, **{wizard.ACTION_BAR: "sections"})
+    assert _layout(hybrid, wizard.ProjectFacts(layout=wizard.IN_DOCK))[1] == [wizard.HYBRID]
+    assert _layout(hybrid, wizard.ProjectFacts(layout=wizard.IN_PANELS))[1] == [wizard.PANELS]
+
+
+@pytest.mark.parametrize("change, now", [
+    ({wizard.ACTION_BAR: "top"}, wizard.IN_DOCK),
+    ({wizard.ACTION_BAR: "left"}, wizard.IN_DOCK),
+    ({wizard.SECTION_HEADERS: "stacked"}, wizard.IN_DOCK),
+    ({wizard.SECTION_HEADERS: "rails"}, wizard.IN_DOCK),
+    ({wizard.SECTION_HEIGHT: "fit"}, wizard.IN_DOCK),
+    ({}, wizard.AS_NOW),  # a section taken out by hand
+    ({}, wizard.IN_PANELS),  # every section apart, one bar for all
+])
+def test_a_layout_that_is_none_of_them_is_kept_ticked(values, change, now):
+    custom = dict(values, **change)
+    assert _layout(custom, wizard.ProjectFacts(layout=now)) == (
+        [wizard.CLASSIC, wizard.HYBRID, wizard.PANELS, wizard.CUSTOM], [wizard.CUSTOM])
+    assert wizard.changes(custom, _chosen(wizard.CUSTOM)) == []
+    assert wizard.layout_wanted(wizard.ProjectFacts(layout=now), _chosen(wizard.CUSTOM)) is None
+
+
+def test_a_layout_sets_its_settings_and_never_its_name(values):
+    """The panel names the layout once the settings and the sections are in place; the heights left as set stay
+    with a layout in the dock."""
+    custom = dict(values, **{wizard.ACTION_BAR: "top", wizard.SECTION_HEADERS: "stacked",
+                             wizard.SECTION_HEIGHT: "fit", wizard.PANEL_SIZING: "manual"})
+    in_dock = {wizard.SECTION_HEADERS: "rail", wizard.SECTION_HEIGHT: "fill"}
+
+    def changed(name):
+        return {change["path"]: change["value"] for change in wizard.changes(custom, _chosen(name))}
+
+    assert changed(wizard.CLASSIC) == {wizard.ACTION_BAR: "bottom", **in_dock}
+    assert changed(wizard.HYBRID) == {wizard.ACTION_BAR: "sections", **in_dock}
+    assert changed(wizard.PANELS) == {wizard.ACTION_BAR: "sections", **in_dock, wizard.PANEL_SIZING: "auto"}
+    assert wizard.changes(values, _chosen(wizard.HYBRID)) == [{"path": wizard.ACTION_BAR, "value": "sections"}]
+
+
+def test_the_settings_of_every_layout_can_be_applied(settings):
+    from core.agent.settings_reference import EFFECT_NOW
+    from core.domain import layout_presets
+    for name in layout_presets.PRESETS:
+        rows = plan(settings, [{"path": path, "value": value}
+                               for path, value in layout_presets.SETTINGS[name].items()], by_user=True)
+        assert rows and {row["effect"] for row in rows} == {EFFECT_NOW}, name
 
 
 @pytest.mark.parametrize("now, chosen, wanted", [
-    (wizard.IN_DOCK, wizard.IN_DOCK, None),  # as it is
-    (wizard.IN_DOCK, wizard.IN_PANELS, wizard.IN_PANELS),
-    (wizard.IN_PANELS, wizard.IN_DOCK, wizard.IN_DOCK),
-    (wizard.AS_NOW, wizard.AS_NOW, None),  # left as they are
-    (wizard.AS_NOW, wizard.IN_PANELS, wizard.IN_PANELS),
-    (wizard.AS_NOW, wizard.IN_DOCK, wizard.IN_DOCK),
+    (wizard.IN_DOCK, wizard.CLASSIC, None),  # as it is
+    (wizard.IN_DOCK, wizard.HYBRID, None),
+    (wizard.IN_DOCK, wizard.PANELS, wizard.IN_PANELS),
+    (wizard.IN_PANELS, wizard.CLASSIC, wizard.IN_DOCK),
+    (wizard.IN_PANELS, wizard.HYBRID, wizard.IN_DOCK),
+    (wizard.IN_PANELS, wizard.PANELS, None),
+    (wizard.AS_NOW, wizard.CUSTOM, None),  # left as they are
+    (wizard.AS_NOW, wizard.PANELS, wizard.IN_PANELS),
+    (wizard.AS_NOW, wizard.CLASSIC, wizard.IN_DOCK),
+    ("", wizard.CLASSIC, None),  # none can move
 ])
-def test_the_sections_move_only_when_the_answer_is_another_layout(now, chosen, wanted):
-    answers = wizard.Answers()
-    answers.record(wizard.LAYOUT, {"panels": [chosen], "action_bar": ["bottom"]})
-    assert wizard.layout_wanted(wizard.ProjectFacts(layout=now), answers) == wanted
+def test_the_sections_move_only_when_the_layout_has_them_elsewhere(now, chosen, wanted):
+    assert wizard.layout_wanted(wizard.ProjectFacts(layout=now), _chosen(chosen)) == wanted
 
 
-def test_a_layout_not_asked_moves_nothing():
-    answers = wizard.Answers()
-    assert wizard.layout_wanted(wizard.ProjectFacts(layout=wizard.IN_DOCK), answers) is None
-    answers.record(wizard.LAYOUT, {"action_bar": ["sections"]})
-    assert wizard.layout_wanted(wizard.ProjectFacts(), answers) is None
-
-
-def test_the_layout_is_never_a_setting(values):
-    """QGIS keeps the place of its panels: the answer changes no setting, the buttons asked with it do."""
-    answers = wizard.Answers()
-    answers.record(wizard.LAYOUT, {"panels": [wizard.IN_PANELS], "action_bar": ["sections"]})
-    assert wizard.changes(values, answers) == [{"path": wizard.ACTION_BAR, "value": "sections"}]
-
-
-# --- how the panel lists its sections: the rails (the default) or the headers stacked ------------------------------
-
-
-def test_the_rails_are_ticked_and_the_headers_stacked_are_a_choice(values):
-    headers = [ask for ask in wizard.step_questions(wizard.LAYOUT, values, wizard.ProjectFacts(), wizard.Answers())
-               if ask.key == "headers"][0]
-    assert [choice.key for choice in headers.choices] == ["rail", "rails", "stacked"] and not headers.multi
-    assert [choice.key for choice in headers.choices if choice.selected] == ["rail"]
-    answers = wizard.Answers()
-    answers.record(wizard.LAYOUT, {"headers": ["stacked"], "action_bar": ["bottom"]})
-    assert wizard.changes(values, answers) == [{"path": wizard.SECTION_HEADERS, "value": "stacked"}]
-    answers.record(wizard.LAYOUT, {"headers": ["rail"], "action_bar": ["bottom"]})
-    assert wizard.changes(values, answers) == []  # the default: nothing changes
-
-
-def test_a_configuration_without_the_setting_is_not_asked(values):
-    older = {path: value for path, value in values.items() if path not in (wizard.SECTION_HEADERS,
-                                                                           wizard.SECTION_HEIGHT)}
-    layout = wizard.step_questions(wizard.LAYOUT, older, wizard.ProjectFacts(), wizard.Answers())
-    assert [ask.key for ask in layout] == ["action_bar"]
+def test_a_layout_not_asked_moves_nothing(values):
+    assert wizard.layout_wanted(wizard.ProjectFacts(layout=wizard.IN_DOCK), wizard.Answers()) is None
+    assert wizard.changes(values, wizard.Answers()) == []
 
 
 def test_answering_without_touching_changes_nothing_when_config_json_holds_no_switch(values):
@@ -247,66 +266,19 @@ def test_answering_without_touching_changes_nothing_when_config_json_holds_no_sw
     assert wizard.changes(values, _answer_as_ticked(values)) == []
 
 
-# --- how the rows of FILTERING / EXPORTING use the height: packed at the top (the default) or spread ---------------
+def test_a_configuration_without_the_layout_settings_reads_as_classic(values):
+    """A configuration from before the rails, the height of the rows or the sizing has no such setting."""
+    older = {path: value for path, value in values.items()
+             if path not in (wizard.SECTION_HEADERS, wizard.SECTION_HEIGHT, wizard.PANEL_SIZING)}
+    assert _layout(older, wizard.ProjectFacts(layout=wizard.IN_DOCK))[1] == [wizard.CLASSIC]
+    assert wizard.changes(older, _answer_as_ticked(older)) == []
 
 
-def test_the_rows_fill_by_default_and_fit_is_a_choice(values):
-    height = [ask for ask in wizard.step_questions(wizard.LAYOUT, values, wizard.ProjectFacts(), wizard.Answers())
-              if ask.key == "height"][0]
-    assert [choice.key for choice in height.choices] == ["fill", "fit"] and not height.multi
-    assert [choice.key for choice in height.choices if choice.selected] == ["fill"]  # as until 5.1.1
-    answers = wizard.Answers()
-    answers.record(wizard.LAYOUT, {"height": ["fit"], "action_bar": ["bottom"]})
-    assert wizard.changes(values, answers) == [{"path": wizard.SECTION_HEIGHT, "value": "fit"}]
-    answers.record(wizard.LAYOUT, {"height": ["fill"], "action_bar": ["bottom"]})
-    assert wizard.changes(values, answers) == []  # the default: nothing changes
-
-
-def test_the_height_of_the_rows_is_applied_at_once(settings):
+def test_the_rows_and_the_heights_are_applied_at_once(settings):
     from core.agent.settings_reference import EFFECT_NOW, LIVE
-    assert wizard.SECTION_HEIGHT in LIVE
-    rows = plan(settings, [{"path": wizard.SECTION_HEIGHT, "value": "fill"}], by_user=True)
-    assert rows and rows[0]["effect"] == EFFECT_NOW
-
-
-# --- the heights of the panels of the sections taken out of the dock (PANEL_SIZING, from 5.1.2) ---------------------
-
-
-def _sizing(values, facts):
-    return [ask for ask in wizard.step_questions(wizard.LAYOUT, values, facts, wizard.Answers())
-            if ask.key == "sizing"]
-
-
-def test_the_sizing_of_the_panels_is_applied_at_once(settings):
-    from core.agent.settings_reference import EFFECT_NOW
+    assert {wizard.SECTION_HEIGHT, wizard.PANEL_SIZING, wizard.SECTION_HEADERS, wizard.ACTION_BAR} <= LIVE
     rows = plan(settings, [{"path": wizard.PANEL_SIZING, "value": "manual"}], by_user=True)
     assert rows and rows[0]["effect"] == EFFECT_NOW
-
-
-def test_the_sizing_is_auto_by_default_and_manual_is_a_choice(values, settings):
-    (sizing,) = _sizing(values, wizard.ProjectFacts(layout=wizard.IN_DOCK))
-    assert [choice.key for choice in sizing.choices] == ["auto", "manual"] and not sizing.multi
-    assert [choice.key for choice in sizing.choices if choice.selected] == ["auto"]
-    assert set(wizard.SIZINGS) == set({row.path: row for row in settings}[wizard.PANEL_SIZING].choices)
-    answers = wizard.Answers()
-    answers.record(wizard.LAYOUT, {"sizing": ["manual"], "action_bar": ["bottom"]})
-    assert wizard.changes(values, answers) == [{"path": wizard.PANEL_SIZING, "value": "manual"}]
-    answers.record(wizard.LAYOUT, {"sizing": ["auto"], "action_bar": ["bottom"]})
-    assert wizard.changes(values, answers) == []  # the default: nothing changes
-
-
-def test_a_sizing_set_elsewhere_is_offered_ticked(values):
-    (sizing,) = _sizing(dict(values, **{wizard.PANEL_SIZING: "manual"}), wizard.ProjectFacts(layout=wizard.AS_NOW))
-    assert [choice.key for choice in sizing.choices if choice.selected] == ["manual"]
-
-
-def test_sections_that_cannot_leave_the_dock_have_no_panels_to_size(values):
-    assert _sizing(values, wizard.ProjectFacts()) == []
-
-
-def test_a_configuration_without_the_sizing_is_not_asked(values):
-    older = {path: value for path, value in values.items() if path != wizard.PANEL_SIZING}
-    assert _sizing(older, wizard.ProjectFacts(layout=wizard.IN_DOCK)) == []
 
 
 # --- the answers kept for a project (LAYER_SETTINGS.remember_answers, from 5.1.2) ----------------------------------------

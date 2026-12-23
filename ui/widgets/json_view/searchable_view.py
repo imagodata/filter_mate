@@ -245,6 +245,8 @@ class SearchableJsonView(QtWidgets.QWidget):
             parent = QtCore.QModelIndex()
 
         for row in range(model.rowCount(parent)):
+            if self._json_view.isRowHidden(row, parent):  # a row the panel hides (the settings of the layout)
+                continue
             # Check key column (0)
             key_index = model.index(row, 0, parent)
             key_text = model.data(key_index, QtCore.Qt.ItemDataRole.DisplayRole)
