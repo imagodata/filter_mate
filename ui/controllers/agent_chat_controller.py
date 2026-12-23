@@ -45,7 +45,7 @@ from ...core.agent.families import CORE
 from ...core.agent.chat_engine import OUTCOME_CANCELLED, OUTCOME_DONE, OUTCOME_FAILED, OUTCOME_STOPPED, ChatEngine, ChatOutcome
 from ...core.agent.connectors import PREFIX as CONNECTOR_PREFIX, ConnectorLoader, connector_entries, shown_title
 from ...core.agent.mcp_client import McpError
-from ...core.agent.mcp_server import EXTERNAL_MARK, one_line
+from ...core.agent.mcp_shared import EXTERNAL_MARK, NO_UNDO_POINT, one_line
 from ...core.agent.basemaps import shown as basemap_shown
 from ...core.agent.elevation import known as elevation_known
 from ...core.agent.osm import SERVERS as OVERPASS_SERVERS
@@ -87,7 +87,6 @@ from ...core.agent.providers import KIND_OLLAMA, PRESETS, create_provider
 from ...core.agent.providers.effort import effort_levels
 from ...adapters.agent.settings import read_effort, write_effort
 from ...core.agent.providers.base import HttpRequest, encode_json, error_from_response, without_credentials, without_key
-from ...core.agent.providers.model_list import listing_url, models_from_listing
 from ...core.agent.project_summary import project_state, project_summary, project_update
 from ...core.agent.request_context import (
     ContextMemory, ContextParts, compose, decided_part, modules_part, protected_part,
@@ -128,7 +127,6 @@ from ...filtermate_api.accessors import FilterRejected
 from ...filtermate_api.config import _default_export_root
 from ...filtermate_api.accessors.main_thread import QGISBusy
 from ...filtermate_api.accessors.qgis import QGISFilterMateAccessor
-from .agent_mcp_bridge import NO_UNDO_POINT, AgentMcpBridge
 from .agent_charts import AgentCharts, file_stem
 from . import agent_card_texts as card_texts
 from ...adapters.agent import card_facts
@@ -348,6 +346,32 @@ def _holds_web_service_layers() -> bool:
         return False
 
 
+class _NoMcpServer:
+    """What the chat reads of the MCP server, in the copy that works with FilterMate Cloud only: it never listens."""
+
+    listening = False
+    busy = False
+    error = ""
+
+    def sync(self) -> None:
+        pass
+
+    def close(self) -> None:
+        pass
+
+    def forget_change(self, *_args, **_kwargs) -> None:
+        pass
+
+
+def _mcp_bridge(controller):
+    """The bridge that lets another application drive QGIS, or, in the Cloud copy, one that never listens."""
+    from ...core.agent.served import CLOUD_ONLY
+    if CLOUD_ONLY:
+        return _NoMcpServer()
+    from .agent_mcp_bridge import AgentMcpBridge  # not in the Cloud zip
+    return AgentMcpBridge(controller, controller)
+
+
 class AgentChatController(QObject):
     """One panel and its conversation. Also the listener of the conversation."""
 
@@ -523,7 +547,7 @@ class AgentChatController(QObject):
         self.panel.thread.on_code = self._code_of_answer  # Copy and Save as of a code block of an answer
         self._restore_transcript()
         self._refresh_history()
-        self._mcp = AgentMcpBridge(self, self)
+        self._mcp = _mcp_bridge(self)
         self._journal_later = []
         trailer = add_page(self.panel)  # last: a failure before leaves the accordion untouched
         self._header_label = trailer if hasattr(trailer, "setText") else None
@@ -1984,8 +2008,7 @@ class AgentChatController(QObject):
                                         custom_sources=dialog.chosen_custom_sources(),
                                         authcfg=authcfg,
                                         consent_target=target, key_target=key_target,
-                                        mcp_enabled=dialog.mcp_enabled.isChecked(), mcp_port=dialog.mcp_port.value(),
-                                        mcp_token=dialog.chosen_mcp_token(),
+                                        **dict(zip(("mcp_enabled", "mcp_port", "mcp_token"), dialog.chosen_mcp(values))),
                                         expert_python=dialog.expert_python.isChecked(),
                                         local_filtering_only=dialog.local_filtering_only.isChecked(),
                                         tool_families=dialog.tool_families.isChecked(),
@@ -4210,6 +4233,7 @@ class AgentChatController(QObject):
         headers = {name: value for name, value in chat.headers.items()
                    if name.lower() not in ("content-type", "accept", "anthropic-beta")}
         headers["accept"] = "application/json"
+        from ...core.agent.providers.model_list import listing_url, models_from_listing  # not in the Cloud zip
         listing_error, content = AgentChatController._call_provider(
             HttpRequest(listing_url(kind, address), headers), post=False,
             wait_ms=PROVIDER_TEST_OLLAMA_LIST_WAIT_MS if error is not None and kind == KIND_OLLAMA else PROVIDER_TEST_WAIT_MS)

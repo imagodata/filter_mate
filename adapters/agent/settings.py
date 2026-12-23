@@ -16,13 +16,13 @@ from qgis.PyQt.QtCore import QCoreApplication
 
 from ...core.agent.agent_options import ProviderEntry
 from ...core.agent.cloud_session import service_url
-from ...core.agent.mcp_server import DEFAULT_PORT
+from ...core.agent.mcp_shared import DEFAULT_PORT
 from ...core.agent.permissions import clean_rules, clean_standing
-from ...core.agent.providers import PRESETS
-from ...core.agent.providers.ollama_chat import native_base
-from ...core.agent.providers.base import ProviderConfig
+from ...core.agent.providers import ALL_PRESETS, PRESETS
+from ...core.agent.providers.base import ProviderConfig, native_base
 from ...core.agent.providers.effort import effective_effort, valid_effort
 from ...core.agent import haiku_optimization
+from ...core.agent.served import CLOUD_ONLY
 
 logger = logging.getLogger("FilterMate.agent")
 
@@ -31,7 +31,8 @@ _METHOD = "Basic"
 _KEY_FIELD = "password"
 _AUTH_NAME = "FilterMate agent key"
 _KEY_USER = "filtermate-agent"  # the user name FilterMate sets on the configurations it makes
-DEFAULT_PRESET = "anthropic"
+# The plugin of FilterMate Cloud has its service alone (core/agent/served.py).
+DEFAULT_PRESET = "filtermate_cloud" if CLOUD_ONLY else "anthropic"
 MAX_TOKENS = 16000
 
 
@@ -49,7 +50,8 @@ CLOUD_PRESET = "filtermate_cloud"
 
 def target_of(preset: str, base_url: str) -> str:
     """The server a key and a consent are for."""
-    target = base_url.strip().rstrip("/") or PRESETS[preset][1]
+    # Known for every preset, those this copy does not offer included: a saved entry still names its server.
+    target = base_url.strip().rstrip("/") or ALL_PRESETS[preset][1]
     # The same Ollama server, through its own API or its OpenAI-compatible one (the usual address up to 5.1).
     return native_base(target) if preset == OLLAMA_PRESET else target
 
@@ -217,7 +219,8 @@ def load_settings() -> AgentSettings:
     known = preset in PRESETS
     values = AgentSettings(
         preset=preset if known else DEFAULT_PRESET,
-        model=str(settings.value(_PREFIX + "model", "") or ""),
+        # The model of a provider the Cloud copy does not offer is not one of the Cloud's.
+        model=str(settings.value(_PREFIX + "model", "") or "") if known or not CLOUD_ONLY else "",
         # The address saved under a preset that is gone (the relay of the free quota) is not the one of Anthropic.
         base_url=str(settings.value(_PREFIX + "base_url", "") or "") if known else "",
         consent=settings.value(_PREFIX + "consent", False, type=bool),
@@ -227,7 +230,8 @@ def load_settings() -> AgentSettings:
         authcfg=str(settings.value(_PREFIX + "authcfg", "") or ""),
         consent_target=str(settings.value(_PREFIX + "consent_target", "") or ""),
         key_target=str(settings.value(_PREFIX + "key_target", "") or ""),
-        mcp_enabled=settings.value(_PREFIX + "mcp_enabled", False, type=bool),
+        # The plugin of FilterMate Cloud has no MCP server of its own: what a fuller copy saved stays, unused.
+        mcp_enabled=settings.value(_PREFIX + "mcp_enabled", False, type=bool) and not CLOUD_ONLY,
         mcp_port=_port(settings.value(_PREFIX + "mcp_port", DEFAULT_PORT)),
         mcp_token=str(settings.value(_PREFIX + "mcp_token", "") or ""),
         expert_python=settings.value(_PREFIX + "expert_python", False, type=bool),
@@ -269,9 +273,10 @@ def save_settings(values: AgentSettings) -> None:
     settings.setValue(_PREFIX + "authcfg", values.authcfg)
     settings.setValue(_PREFIX + "consent_target", values.consent_target)
     settings.setValue(_PREFIX + "key_target", values.key_target)
-    settings.setValue(_PREFIX + "mcp_enabled", values.mcp_enabled)
-    settings.setValue(_PREFIX + "mcp_port", values.mcp_port)
-    settings.setValue(_PREFIX + "mcp_token", values.mcp_token)
+    if not CLOUD_ONLY:  # the Cloud copy has no MCP server: what a fuller copy saved stays for it
+        settings.setValue(_PREFIX + "mcp_enabled", values.mcp_enabled)
+        settings.setValue(_PREFIX + "mcp_port", values.mcp_port)
+        settings.setValue(_PREFIX + "mcp_token", values.mcp_token)
     settings.setValue(_PREFIX + "tool_rules", json.dumps(values.rules, sort_keys=True))
     settings.setValue(_PREFIX + "standing", json.dumps(values.standing_keys))
     settings.setValue(_PREFIX + "memory", values.memory)
@@ -427,9 +432,17 @@ def _stored_providers() -> Tuple[ProviderEntry, ...]:
         return ()
 
 
+def _not_offered(preset: str) -> bool:
+    """A provider this copy knows and does not offer (the plugin of FilterMate Cloud offers its service alone): its entry
+    is kept, not shown. One no copy knows any more (the relay of the free quota) is shown as before."""
+    return preset in ALL_PRESETS and preset not in PRESETS
+
+
 def read_providers() -> Tuple[ProviderEntry, ...]:
     entries = []
     for entry in _stored_providers():
+        if _not_offered(entry.preset):
+            continue
         if entry.preset == CLOUD_PRESET:
             target = target_of(CLOUD_PRESET, entry.base_url)
             cfg = cloud_ref(target)
@@ -439,12 +452,15 @@ def read_providers() -> Tuple[ProviderEntry, ...]:
 
 
 def write_providers(entries) -> None:
-    for row in _stored_providers():
+    stored = _stored_providers()
+    for row in stored:
         if row.preset == CLOUD_PRESET and row.authcfg:
             origin = target_of(CLOUD_PRESET, row.base_url)
             ref = cloud_ref(origin)
             if ref:
                 set_cloud_ref(origin, ref)
+    # Those this copy does not show (read_providers) stay after the others: a fuller copy finds them again.
+    entries = tuple(entries) + tuple(row for row in stored if _not_offered(row.preset))
     QgsSettings().setValue(_PREFIX + "providers", json.dumps(
         [{"preset": entry.preset, "model": entry.model, "base_url": entry.base_url,
           "authcfg": '' if entry.preset == CLOUD_PRESET else entry.authcfg, "consent_target": entry.consent_target,

@@ -128,6 +128,9 @@ def plan_on(sources: Sequence[Source], enabled_ids: Sequence[str], ids: Sequence
     those set up to switch to (``provider_label``)."""
     if mcp_server not in (None, True):
         raise ValueError("mcp_server: true to start the MCP server here; turn_off_agent_options stops it.")
+    from .served import CLOUD_ONLY
+    if mcp_server is True and CLOUD_ONLY:
+        raise ValueError("This version of FilterMate has no MCP server: it works with a FilterMate Cloud account.")
     wanted = _known(sources, ids)
     on = tuple(source_id for source_id in wanted if source_id not in enabled_ids)
     answer: Dict[str, Any] = {"turned_on": list(on), "already": [source_id for source_id in wanted if source_id not in on]}

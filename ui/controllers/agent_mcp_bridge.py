@@ -17,6 +17,7 @@ from ...adapters.agent.settings import load_settings
 from ...adapters.agent.turn_checkpoint import TurnCheckpoint
 from ...adapters.public_api.map_images import handlers as image_handlers
 from ...core.agent.json_schema import validate
+from ...core.agent.mcp_shared import NO_UNDO_POINT
 from ...core.agent.mcp_server import EXTERNAL_MARK, HttpResponse, McpPrompt, McpProtocol, McpResource, RequestHead
 from ...core.agent.messages import ToolCallPart, ToolResultPart
 from ...core.agent.permissions import ASK, AUTONOMOUS, REFUSE, RULE_ALLOW, STANDARD, TURNED_OFF, PermissionPolicy
@@ -64,7 +65,6 @@ CHAT_IS_WORKING = "The FilterMate chat is working on the project. Nothing was ch
 DIALOG_OPEN = "A dialog is open in QGIS. Nothing was changed: try again once the user has closed it."
 CLIENT_GONE = "The client left before the user answered. Nothing was done."
 DECLINED_AGAIN = "The user just declined this action. Nothing was done; do not try again unless they ask."
-NO_UNDO_POINT = "The undo point could not be made, so nothing was done."
 QUIET_AFTER_DECLINE_S = 20  # a client that retries in a loop must not reopen a dialog each time
 
 

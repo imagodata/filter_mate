@@ -64,6 +64,9 @@ FORMAT = 1
 SIZES_PATH = Path(__file__).with_name("served_sizes.json")
 # The plugin as published: the texts are references, their sizes written beside them.
 STUBBED = SIZES_PATH.exists()
+# The plugin of FilterMate Cloud (decided on 18/12/2026): its agent answers through the service alone. No other provider,
+# no key of the user, no MCP server of its own; their code stays in the repository, out of its zip (scripts/served_stubs.py).
+CLOUD_ONLY = STUBBED
 LOAD_SKILL = "load_skill"
 
 

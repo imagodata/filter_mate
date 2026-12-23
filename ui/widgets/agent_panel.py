@@ -51,19 +51,15 @@ from ...core.agent.memory import (
     ADD, EDIT, MAX_NOTES, MAX_SOURCE_NOTES, MAX_USER_NOTES, REMOVE, SCOPE_SOURCE, SCOPE_USER, Memory, Note,
     chosen as memory_chosen,
 )
-from ...core.agent.mcp_server import EXTERNAL_MARK, claude_code_command, claude_desktop_config, client_config, new_token, server_url
+from ...core.agent.mcp_shared import EXTERNAL_MARK
 from ...core.agent.open_data import (
     KIND_CKAN, KIND_GEOCODER, KIND_OPENDATASOFT, KIND_OVERPASS, KIND_WFS, KIND_WMS,
     KIND_WMTS, KIND_XYZ,
 )
 from ...core.agent.project_notes import MAX_NOTE_CHARS
-from ...core.agent.providers import PRESETS
+from ...core.agent.providers import ALL_PRESETS, PRESETS
 from ...core.agent.providers.base import check_base_url, without_credentials, without_key
-from ...core.agent.providers.model_list import KEY_PAGES
-from ...core.agent.providers.ollama_chat import (
-    OLLAMA_DOWNLOAD_PAGE, RECOMMENDED_LOCAL_MODEL, PullError, canonical_model, installed_models, pull_body, pull_progress, pull_url,
-    tags_url,
-)
+from ...core.agent.served import CLOUD_ONLY
 from ...core.agent.sources import (
     KIND_MCP, KIND_STAC, MAX_CUSTOM, ORIGIN_COMMUNITY, ORIGIN_LOCAL, ORIGIN_OFFICIAL, ORIGIN_USER, SOURCE_GROUPS, all_sources,
     custom_from_json, source_group,
@@ -2340,7 +2336,7 @@ class AgentPanel(QFrame):
         self.welcome_icon.setVisible(not ready)
         self.try_button.setVisible(not ready)
         self.cloud_note.setVisible(not ready)
-        self.configure_button.setVisible(not ready)
+        self.configure_button.setVisible(not ready and not CLOUD_ONLY)  # the Cloud copy has no other way
         self.setup_button.setVisible(not ready)
         self._say_cloud()
         self._say_by_hand()
@@ -2863,8 +2859,11 @@ class AgentPanel(QFrame):
         processing = (_tr("Processing catalogue"), "", self.processing_catalogue_requested.emit)
         library = (_tr("Agent library"), "", self.library_requested.emit)
         if not self._ready:
-            return [(_tr("Connect a provider"), _tr("It needs an AI provider: your own API key, or a local model with "
-                                                    "Ollama. Nothing is sent before you agree."),
+            # The Cloud copy has no key of the user nor Ollama to offer.
+            return [(_tr("Connect a provider"),
+                     QCoreApplication.translate("AgentChat", 'Connect to FilterMate in the agent settings.') if CLOUD_ONLY
+                     else _tr("It needs an AI provider: your own API key, or a local model with "
+                              "Ollama. Nothing is sent before you agree."),
                      self.settings_requested.emit),
                     (_tr("Set up FilterMate, no model needed"), "", self.setup_requested.emit),
                     (_tr("How FilterMate works"), "", self.tour_requested.emit), processing, library]
@@ -3220,6 +3219,16 @@ class AgentPanel(QFrame):
         self.thread.clear_steps()
 
 
+def _key_page(preset: str) -> Optional[str]:
+    """Where the user makes a key for ``preset``; None for none (FilterMate Cloud, Ollama), and in the plugin of
+    FilterMate Cloud, which has no other provider (model_list.py stays in the repository)."""
+    try:
+        from ...core.agent.providers.model_list import KEY_PAGES
+    except ImportError:
+        return None
+    return KEY_PAGES.get(preset)
+
+
 class AgentSettingsDialog(QDialog):
     """Provider, model, key and what may leave this machine."""
 
@@ -3510,7 +3519,7 @@ class AgentSettingsDialog(QDialog):
         self._tab_pages["integrations"] = self._build_applications(values)
         self.tabs.addTab(self._tab_pages["integrations"], _tr("Integrations"))
         self.tabs.currentChanged.connect(self._settings_tab_changed)
-        if mcp_error:
+        if mcp_error and self.mcp_enabled is not None:
             self.mcp_result.setText(_tr("The MCP server could not start: {}").format(mcp_error))
         layout = QVBoxLayout(self)
         layout.addWidget(self.tabs)
@@ -4002,9 +4011,33 @@ class AgentSettingsDialog(QDialog):
         return self.tabs.tabText(self.tabs.indexOf(page)) if page is not None else ""
 
     def _build_applications(self, values) -> QWidget:
-        """The MCP server of the plugin: off by default, and only ever reachable from this computer."""
+        """The MCP server of the plugin (off by default, and only ever reachable from this computer), then the
+        microphone. The plugin of FilterMate Cloud has no MCP server of its own: the microphone alone."""
         self._mcp_token = self._mcp_token_start = values.mcp_token
         page = QWidget(self)
+        layout = QVBoxLayout(page)
+        self.mcp_enabled = None
+        if not CLOUD_ONLY:
+            self._build_mcp(page, layout, values)
+        mic_title = QLabel(_tr("MICROPHONE"), page)
+        mic_title.setObjectName("label_agent_settings_heading")
+        mic_note = QLabel(_tr("Dictate a request instead of typing it: the service that transcribes it, and its key."),
+                          page)
+        mic_note.setObjectName("label_agent_settings_sub")
+        mic_note.setWordWrap(True)
+        self.microphone_button = QPushButton(_tr("Set up the microphone\u2026"), page)
+        self.microphone_button.setObjectName("pushButton_agent_microphone_setup")
+        self.microphone_button.setEnabled(self._microphone_setup is not None)
+        self.microphone_button.clicked.connect(lambda: self._microphone_setup() if self._microphone_setup else None)
+        layout.addWidget(mic_title)
+        layout.addWidget(mic_note)
+        layout.addWidget(self.microphone_button, 0, Qt.AlignmentFlag.AlignLeft)
+        layout.addStretch(1)
+        return page
+
+    def _build_mcp(self, page, layout, values) -> None:
+        """The MCP server of the plugin, above the microphone (core/agent/mcp_server.py, in the repository only)."""
+        from ...core.agent.mcp_server import claude_code_command, claude_desktop_config, client_config
         hint = QLabel(_tr("Claude Code or another MCP client on this computer can then filter your layers, once FilterMate "
                           "has been opened, under the rules of this panel: the same sources, the same confirmations, and "
                           "filters can be undone here. That application sends what it reads to its own AI provider."), page)
@@ -4047,20 +4080,9 @@ class AgentSettingsDialog(QDialog):
         row.addWidget(self.copy_command_button)
         row.addWidget(self.new_token_button)
         row.addStretch(1)
-        mic_title = QLabel(_tr("MICROPHONE"), page)
-        mic_title.setObjectName("label_agent_settings_heading")
-        mic_note = QLabel(_tr("Dictate a request instead of typing it: the service that transcribes it, and its key."),
-                          page)
-        mic_note.setObjectName("label_agent_settings_sub")
-        mic_note.setWordWrap(True)
-        self.microphone_button = QPushButton(_tr("Set up the microphone\u2026"), page)
-        self.microphone_button.setObjectName("pushButton_agent_microphone_setup")
-        self.microphone_button.setEnabled(self._microphone_setup is not None)
-        self.microphone_button.clicked.connect(lambda: self._microphone_setup() if self._microphone_setup else None)
         line = QFrame(page)
         line.setObjectName("frame_agent_settings_line")
         line.setFixedHeight(1)
-        layout = QVBoxLayout(page)
         layout.addWidget(hint)
         layout.addWidget(self.mcp_enabled)
         layout.addLayout(form)
@@ -4068,15 +4090,11 @@ class AgentSettingsDialog(QDialog):
         layout.addWidget(self.mcp_result)
         layout.addSpacing(10)
         layout.addWidget(line)
-        layout.addWidget(mic_title)
-        layout.addWidget(mic_note)
-        layout.addWidget(self.microphone_button, 0, Qt.AlignmentFlag.AlignLeft)
-        layout.addStretch(1)
         self._refresh_mcp_address()
         self._on_mcp_toggled(values.mcp_enabled)
-        return page
 
     def _refresh_mcp_address(self, _value: int = 0) -> None:
+        from ...core.agent.mcp_server import server_url
         self.mcp_address.setText(server_url(self.mcp_port.value()))
 
     def _confirm_mcp(self, on: bool) -> None:
@@ -4090,6 +4108,7 @@ class AgentSettingsDialog(QDialog):
             self._mcp_token = self._mcp_token_start  # the token the click made is not kept
 
     def _on_mcp_toggled(self, on: bool) -> None:
+        from ...core.agent.mcp_server import new_token
         if on and not self._mcp_token:
             self._mcp_token = new_token()
         for widget in (self.mcp_port, self.copy_config_button, self.copy_desktop_button, self.copy_command_button,
@@ -4097,6 +4116,7 @@ class AgentSettingsDialog(QDialog):
             widget.setEnabled(on)
 
     def _on_new_mcp_token(self) -> None:
+        from ...core.agent.mcp_server import new_token
         self._mcp_token = new_token()
         self.mcp_result.setText(_tr("New token: it applies once these settings are saved."))
 
@@ -4106,6 +4126,13 @@ class AgentSettingsDialog(QDialog):
 
     def chosen_mcp_token(self) -> str:
         return self._mcp_token
+
+    def chosen_mcp(self, values) -> Tuple[bool, int, str]:
+        """The MCP server as set here (on, its port, its token); as ``values`` holds it in the plugin of FilterMate
+        Cloud, which shows no such setting."""
+        if self.mcp_enabled is None:
+            return values.mcp_enabled, values.mcp_port, values.mcp_token
+        return self.mcp_enabled.isChecked(), self.mcp_port.value(), self._mcp_token
 
     def chosen_designer(self) -> bool:
         return self.designer_workspace.isChecked()
@@ -4491,7 +4518,7 @@ class AgentSettingsDialog(QDialog):
         self.key_label.setVisible(not no_key)
         self.key.setVisible(not no_key)
         self.key_note.setVisible(not no_key)
-        link = KEY_PAGES.get(name)
+        link = _key_page(name)
         self.key_link.setVisible(link is not None)
         if link is not None:
             # The text is translated, so it is escaped; the address is ours (KEY_PAGES).
@@ -4523,7 +4550,8 @@ class AgentSettingsDialog(QDialog):
             return
         from qgis.core import QgsNetworkAccessManager
         from qgis.PyQt.QtNetwork import QNetworkRequest
-        url = tags_url(self.base_url.text().strip() or PRESETS["ollama"][1])
+        from ...core.agent.providers.ollama_chat import tags_url
+        url = tags_url(self._ollama_address())
         try:
             check_base_url(url, None)  # http(s) only: a file:// address typed here was read as it was
         except ValueError:
@@ -4546,7 +4574,7 @@ class AgentSettingsDialog(QDialog):
 
     def _ollama_address(self) -> str:
         """The address of Ollama as typed in the dialog (its default when empty), not the URL of one of its routes."""
-        return self.base_url.text().strip().rstrip("/") or PRESETS["ollama"][1]
+        return self.base_url.text().strip().rstrip("/") or ALL_PRESETS["ollama"][1]
 
     def _show_provider_result(self, text: str) -> None:
         self.provider_result.setText(text)
@@ -4629,6 +4657,7 @@ class AgentSettingsDialog(QDialog):
         names, every_name, answers = [], [], False
         try:
             import json
+            from ...core.agent.providers.ollama_chat import installed_models
             payload = json.loads(bytes(reply.read(OLLAMA_TAGS_MAX_BYTES) or b"").decode("utf-8", "replace") or "{}")
             names = installed_models(payload)
             every_name = installed_models(payload, limit=None)  # the list shown is cut; "is it installed?" is not
@@ -4643,6 +4672,7 @@ class AgentSettingsDialog(QDialog):
         if not names:
             self._forget_listed_models()
             if answers:  # Ollama is there and has no chat model: the one that fits a small GPU is proposed
+                from ...core.agent.providers.ollama_chat import RECOMMENDED_LOCAL_MODEL
                 self.model.setToolTip(_tr("Ollama has no chat model yet: download one."))
                 if not self.model.currentText().strip():
                     self.model.setEditText(RECOMMENDED_LOCAL_MODEL)
@@ -4658,6 +4688,7 @@ class AgentSettingsDialog(QDialog):
 
     def _set_ollama_state(self, answers: bool, names, address: str) -> None:
         """What the last list said: Ollama answers or not, and which models it has. The note shows the address."""
+        from ...core.agent.providers.ollama_chat import OLLAMA_DOWNLOAD_PAGE
         self._ollama_up, self._ollama_installed = bool(answers), tuple(names)
         text = html.escape(_tr("Ollama does not answer at {}: install it, start it, then Refresh.").format(
             without_credentials(address)))
@@ -4670,9 +4701,11 @@ class AgentSettingsDialog(QDialog):
         ollama = self.preset.currentData() == "ollama"
         pulling = self._pull_reply is not None
         wanted = self.model.currentText().strip()
-        installed = {canonical_model(name) for name in self._ollama_installed}  # "llama3" is "llama3:latest"
-        offer = (ollama and self._ollama_up is True and bool(wanted) and canonical_model(wanted) not in installed
-                 and not pulling)
+        offer = False
+        if ollama and self._ollama_up is True and wanted and not pulling:
+            from ...core.agent.providers.ollama_chat import canonical_model
+            installed = {canonical_model(name) for name in self._ollama_installed}  # "llama3" is "llama3:latest"
+            offer = canonical_model(wanted) not in installed
         self.ollama_install_row.setVisible(ollama and self._ollama_up is False and not pulling)
         self.ollama_download_button.setVisible(offer)
         self.ollama_progress.setVisible(ollama and pulling)
@@ -4683,11 +4716,12 @@ class AgentSettingsDialog(QDialog):
 
     def _on_download_model(self) -> None:
         """Download: ask first (several GB), then post to the Ollama of this dialog and follow the lines it streams."""
+        from ...core.agent.providers.ollama_chat import pull_body, pull_url
         model = self.model.currentText().strip()
         if (self._pull_reply is not None or self._testing or self._closing or self.preset.currentData() != "ollama"
                 or not model):
             return  # a Test spins the event loop: a click let through must not start a download beside it
-        url = pull_url(self.base_url.text().strip() or PRESETS["ollama"][1])
+        url = pull_url(self._ollama_address())
         try:
             check_base_url(url, None)  # the same address as the list, http(s) only
         except ValueError:
@@ -4752,6 +4786,7 @@ class AgentSettingsDialog(QDialog):
         if last and rest.strip():
             lines.append(rest)
             self._pull_buffer = bytearray()
+        from ...core.agent.providers.ollama_chat import PullError, pull_progress
         for line in lines:
             if self._pull_end is not None:
                 return
