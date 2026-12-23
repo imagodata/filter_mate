@@ -6,18 +6,18 @@ pour ses suites : « … et reprends les suites du lot 6 » (voir sa section : l
 Un lot par session, sauf si Simon demande d'enchaîner (il l'a fait pour les lots 1 et 2) ; le mettre à jour à la
 fin de chaque lot (section « État »).
 
-**Prompt de reprise des suites du lot 6 (au 23/12/2026, après la #159 et « rester sur Relations »)**, à coller tel
+**Prompt de reprise des suites du lot 6 (au 23/12/2026, après la #162)**, à coller tel
 quel dans une session neuve :
 
 ```
 Lis docs/superpowers/plans/2026-12-21-suite-des-developpements-prompt.md et reprends les suites du lot 6.
 
-Le lot 6 est fait (6a à 6g, #117 à #151) et ses suites sont fusionnées de la #153 à la #159, puis « rester sur
-Relations ». Il reste les suites listées à la fin du plan du lot 6,
+Le lot 6 est fait (6a à 6g, #117 à #151) et ses suites sont fusionnées de la #153 à la #160, puis la #162 (un
+widget déplacé relance les passes). Il reste les suites listées à la fin du plan du lot 6,
 docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md, section « Suites du lot 6 », sous « Suites
-encore à faire ». Une petite PR par suite, dans l'ordre de la liste, en commençant par « déplacer hors session depuis
-un panneau qui s'applique seul ne relance pas de passe ». Le total PostgreSQL est tranché (« ≈ », sans requête de
-plus). Si un autre choix produit n'est pas tranché par le plan, pose-moi la question avant de coder.
+encore à faire ». Une petite PR par suite, dans l'ordre de la liste, en commençant par le total PostgreSQL, tranché
+(« ≈ », sans requête de plus). Si un autre choix produit n'est pas tranché par le plan, pose-moi la question avant
+de coder.
 
 Ensuite, applique les règles de travail du prompt :
 - ton propre worktree, depuis private/main, sur le dépôt privé uniquement ;
@@ -82,8 +82,8 @@ Fait et fusionné :
 - Lot 6 de la proposition, le tableau de bord en grille : 6a à 6e fusionnés, puis Relations palier A en deux PR
   (#117, #125, #128, #131, #135, #138, #140, #143), puis le 6f (#146), puis le 6g, Relations palier B, au glisser,
   en deux PR : la carte mise à jour sur signal, par différence (#150), puis le glisser lui-même (#151). Suites en
-  petites PR : #153 à #159, puis « rester sur Relations » (voir la section du lot 6) ; les suivantes sont listées
-  dans le plan du lot 6.
+  petites PR : #153 à #160, puis la #162 (un widget déplacé relance les passes des panneaux qui s'appliquent seuls)
+  (voir la section du lot 6) ; les suivantes sont listées dans le plan du lot 6.
 - Lot 4 du rapport (création simplifiée), mené dans une autre session : conception (#136, #137), PR 0, la recherche
   dans une couche trop grosse pour être lue (#139), PR 1, le « + » qui ouvre un menu de ce qu'on peut faire de la
   couche active (#141), PR 2 (#144), PR 3, la page des duos « Add panels » (#149), PR 4, « Autour » (#152). La
@@ -295,12 +295,13 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     bords. Le palier C (fils cliquables, recâblage, clés des liens) est hors lot.
   - Suites, une petite PR chacune : menus de la carte et ère du projet, refus dits sous la carte, « + » d'un en-tête
     plein (#153) ; une saisie incomplète gardée dans le tiroir (#154) ; relecture de la #153 (#155) ; le tiroir aussi
-    large que ses réglages, jusqu'à 520 px (#156) ; plus de poignées sur la page cachée sous Relations (#157).
-- **Suites encore à faire** : la liste, avec l'analyse de la première, est à la fin du plan du lot 6 (section
-  « Suites du lot 6 », sous « Suites encore à faire ») : un panneau « Lire » devenu « Explorer » après un « + »
-  sans le dire (la suivante) ; la session d'un duo dock / fenêtre qui ramène au tableau de bord ; un déplacement
-  hors session qui ne relance pas de passe ; `reltuples` ; `set_widget` de l'agent ; quatre points du 6f ; le
-  contrôle rouge de `check_panels_window` (rouge sur `main` d'avant le 6g aussi).
+    large que ses réglages, jusqu'à 520 px (#156) ; plus de poignées sur la page cachée sous Relations (#157) ; un
+    panneau « Lire » qui explore après un « + » le dit (#159) ; une session ouverte depuis la carte la laisse en vue
+    (#160) ; un widget déplacé relance les passes des panneaux qui s'appliquent seuls, dans l'ordre (#162).
+- **Suites encore à faire** : la liste est à la fin du plan du lot 6 (section « Suites du lot 6 », sous « Suites
+  encore à faire ») : `reltuples` marqué « ≈ » (la suivante, tranché) ; `set_widget` de l'agent ; quatre points du
+  6f ; le contrôle rouge de `check_panels_window` (rouge sur `main` d'avant le 6g aussi) ; ce que les relectures de
+  la #162 ont laissé (scission et retrait d'un widget par l'agent sans passe, ordre des passes et filtre spatial).
 - **À confirmer par Simon** (le détail et le pourquoi sont dans le plan) :
   - « Modifier » est dans le ⋯ de la fenêtre et non un bouton ; la première modification fige toute la page ; la carte
     cachée revient en haut à droite ; les changements de la page ne marquent pas le projet modifié ;
@@ -322,9 +323,10 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     refuse tout pendant un filtre, « Déplacer vers ▸ » restant actif ; les champs calculés restent dans le repli ; la
     clé n'est écartée des « autres champs » que si c'est un nombre ;
   - suites : le tiroir reste sur une saisie incomplète (#154) ; un widget déplacé ne reste en vue que s'il l'était
-    (#155) ; le tiroir s'élargit plutôt que les formulaires changent (#156).
+    (#155) ; le tiroir s'élargit plutôt que les formulaires changent (#156) ; les passes relâchées ensemble à la fin
+    d'une session font un seul pas d'Annuler, scission comprise, et une passe due applique le panneau entier (#162).
 - **Vérifier un changement du lot 6.**
-  - Banc : `check_panels_window.py` sous QGIS LTR, environ 12 minutes, 316 contrôles après la #151 (un rouge, déjà
+  - Banc : `check_panels_window.py` sous QGIS LTR, environ 12 minutes, 323 contrôles après la #162 (un rouge, déjà
     rouge avant le 6g) ; `check_relations_guess.py` pour Relations (40 contrôles après la #151) ; seul sur la machine (sous la charge d'autres tests, il dépasse son délai de 12
     minutes) (commande dans le
     skill `qgis-headless-bench`). Sous `qgis/qgis:4.4.0-trixie`, ajouter `-e QTWEBENGINE_DISABLE_SANDBOX=1 -e

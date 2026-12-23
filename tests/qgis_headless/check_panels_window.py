@@ -2040,6 +2040,61 @@ def relations_checks(scope):
     check("with the actions of the banner and the choice of the layout", not holder.legend.isVisible()
           and all(button.isVisible() for button in banner.values()) and holder.notes.isVisible()
           and all(button.isVisible() for button in holder.layout_buttons.values()) and holder.more_button.isVisible())
+    moved_checks(scope, layer)
+
+
+def moved_checks(scope, layer):
+    """Follow-up of lot 6 (23/12/2026): a widget that chooses, moved from the map out of any session between two
+    panels of the dock that apply by themselves. The one it left takes its condition back, the one it went to writes
+    it; before, the condition stayed with the panel it left, and nothing there took it back. Both panels go after;
+    a step that cannot be had is said and the bench goes on."""
+    modules, holder, tick, done, stored, row_id, control = (
+        scope[name] for name in ("modules", "holder", "tick", "done", "stored", "row_id", "control"))
+    page = holder.relations
+    was, before = modules.direct()[1], layer.subsetString()  # (its panels, whether it is on)
+    modules.set_direct(True)  # every panel applies by itself
+    giver = modules.create("Giver", widget=dict(kind="stat", layer=layer.id(), aggregate="count", title="All"))
+    # Not « old » nor « type »: the other panels keep one value of each on the layer by now
+    modules.save_widget(giver, dict(kind="values", layer=layer.id(), field="stars", title="Stars"))
+    taker = modules.create("Taker", widget=dict(kind="stat", layer=layer.id(), aggregate="count", title="Some"))
+    settle(1500)
+
+    def holds(module_id):
+        """A condition on « stars » among those the panel applied (not in what the other panels left, its base)."""
+        applied = (stored(module_id) or {}).get("applied") or {}
+        return any('"stars"' in condition for held in applied.values() for condition in held.get("conditions", ()))
+    try:
+        off = tuple(control(giver, "Stars").widget["values"][:2])
+        tick(giver, "Stars", off, False)  # two of the places put aside: the panel filters by itself
+        if not check("the panel that gives filters by itself", until(lambda: done() and holds(giver), 30),
+                     (layer.subsetString()[:300], stored(giver).get("applied"))):
+            return
+        QTest.mouseClick(holder.tab_buttons["relations"], Qt.MouseButton.LeftButton)
+        settle(800)
+        page.refresh()
+        settle(500)
+        key = (giver, row_id(giver, "Stars"))
+        if not check("the widget that gives is on the map", key in page.map.node_buttons,
+                     sorted(page.map.node_buttons)):
+            return
+        page.move(key, taker)  # « Move to ▸ » from the map, out of any session: both panels are in the dock
+        settle(300)
+        check("moved out of any session, the panel it left takes its condition back and the other writes it",
+              until(lambda: done() and not holds(giver) and holds(taker), 30) and '"stars"' in layer.subsetString(),
+              (stored(giver).get("applied"), stored(taker).get("applied"), layer.subsetString()[:300]))
+        if any(row["title"] == "Stars" for row in stored(taker)["rows"]):
+            tick(taker, "Stars", off, True)  # everything kept again
+            until(lambda: done() and not holds(taker), 30)
+    finally:
+        for module_id in (giver, taker):
+            modules.delete(module_id)
+            settle(500)
+        modules.set_direct(was)
+        until(done, 30)
+        QTest.mouseClick(holder.tab_buttons["dashboard"], Qt.MouseButton.LeftButton)
+        settle(800)
+    check("the two panels gone, the layer has its filter of before", layer.subsetString() == before,
+          (layer.subsetString()[:300], before[:300]))
 
 
 def review_checks(scope):

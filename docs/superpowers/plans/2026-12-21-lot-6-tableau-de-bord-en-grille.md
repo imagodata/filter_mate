@@ -640,7 +640,7 @@ l'archive validée, fusionnées au fur et à mesure.
   dans la fenêtre, sous le nom de son panneau quand le widget n'est pas dessiné. Contrôle ajouté au banc
   `check_panels_window` (le « + » de `type` sur le compte) : rouge sur `main`, vert avec la PR. Laissé : « Déplacer
   vers ▸ » change aussi les rôles des deux panneaux sans le dire.
-- **PR suivante** (« rester sur Relations », décision de Simon du 23/12/2026) : un widget d'un panneau du dock en duo
+- **#160** (« rester sur Relations », décision de Simon du 23/12/2026) : un widget d'un panneau du dock en duo
   avec un panneau de la fenêtre, modifié depuis la carte (Modifier, Retirer, Ajouter un widget, « + », lâcher dans
   son panneau), ouvre la session du duo sans quitter Relations (`PanelsWindow.show_session`,
   `RelationsPage.keeps_map`) ; la carte dit « Its panel is edited with the other one of its duo: Done, Undo and
@@ -649,20 +649,38 @@ l'archive validée, fusionnées au fur et à mesure.
   détruite). Une session d'un panneau de la fenêtre seul (un widget du dock qui lui est prêté) ou ouverte ailleurs
   ramène toujours au tableau de bord. Pas de contrôle de banc pour ce cas (aucun duo dock / fenêtre dans le banc) :
   tests unitaires seulement.
+- **#162** : avec « Filtrer directement », un widget qui choisit donné à un autre panneau (« Déplacer vers ▸ » de la
+  carte, lâché dans le vide de la carte, donné à l'autre moitié d'un duo en session) laissait sa condition sur les
+  couches du panneau quitté. Comme après une scission, celui-ci la reprend, puis celui d'arrivée l'écrit
+  (`ModulesController.ask_moved`), en un pas d'Annuler, et seulement si le déplacement a changé ce qu'il écrit. En
+  session, les deux attendent sa fin, dans cet ordre, même quand un autre panneau est en session (un widget prêté) ou
+  qu'un choix est fait entre-temps dans le panneau d'arrivée ; annulé ou abandonné, rien n'est réécrit. Les passes
+  dues (`_owed`) attendent une session ouverte avant elles ; une passe refusée « pas prête » repart en tête. Corrigé
+  au passage : une `KeyError` quand une passe est refusée tout de suite (couche en édition) avec un suiveur déjà
+  demandé (sur `main` aussi) ; une scission ou une fusion de jumeaux en session n'efface plus ce qu'un déplacement
+  a demandé. Contrôle ajouté au banc `check_panels_window` (une liste de « stars » déplacée entre deux panneaux du
+  dock) : rouge sur `main`, vert avec la PR. Deux relectures Opus, seize constats prouvés par sonde, corrigés.
+  **À confirmer par Simon** : les passes relâchées ensemble à la fin d'une session (celles d'une scission comprises)
+  font un seul pas d'Annuler ; une passe due applique le panneau entier, valeurs changées dans sa session comprises.
 - Décision de Simon du 23/12/2026 pour une suite à venir : le total d'une table PostgreSQL non filtrée en
   estimatedmetadata reste l'estimation (`reltuples`), marquée « ≈ », sans requête de plus sur la base.
 
 Suites encore à faire :
 
-- déplacer hors session depuis un panneau qui s'applique seul ne relance pas de passe ;
 - le total d'une table PostgreSQL non filtrée en estimatedmetadata vient de `reltuples` : le marquer « ≈ » (décision
   de Simon du 23/12/2026), sans requête de plus ;
 - l'outil `set_widget` de l'agent retire puis recrée (`core/agent/tool_catalog.py`) ;
 - 6f : le gel de la session ne suit pas un `set_busy` arrivé pendant elle ; rien n'appelle `PanelActions.place`
   quand la page sort de la vue ; un en-tête plus étroit que la rangée la coupe à droite ; la page du banc n'a aucun
   panneau du haut ;
-- le banc `check_panels_window` échoue à un contrôle sur 316 (« edited, the buttons of any margin in the heads
-  greyed… (4, []) ») sur `main` d'avant le 6g aussi (2b9864987) : à regarder.
+- le banc `check_panels_window` échoue à un contrôle sur 323 (« edited, the buttons of any margin in the heads
+  greyed… (4, []) ») sur `main` d'avant le 6g aussi (2b9864987) : à regarder ;
+- relevés par les relectures de la #162, laissés : l'outil `split_module` de l'agent
+  (`adapters/agent/modules_tools.py`) ne demande aucune passe, ni le retrait d'un widget qui choisit
+  (`widget_command("remove")`, l'outil `remove_widget`) : leur condition reste sur les couches ; l'ordre des deux
+  passes d'un déplacement ignore `apply_plan.pass_order` (un filtre spatial qui reprend ses cibles) ; deux
+  déplacements croisés dans une même session ; un panneau supprimé en session puis rendu par Annuler perd sa passe
+  due (vrai aussi pour une scission).
 
 ## Hors de ce lot
 

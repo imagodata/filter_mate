@@ -2632,6 +2632,7 @@ class LayoutEditor(QObject):
         if target is None:
             return False  # the panel went meanwhile: the session ends with it (``modules_changed``)
         new_id = module_model.new_row_id(target)
+        source_id = next((module["id"] for module in current if any(row["id"] == row_id for row in module["rows"])), "")
         before = [name for name in self.positions().get(destination, ()) if name != row_id][:max(0, index)]
         position = sum(1 for name in before if name in self.rows and self.rows[name].owner == destination)
         self._pending_place = (new_id, destination, index)
@@ -2644,6 +2645,8 @@ class LayoutEditor(QObject):
             self._pending_place = None
         if new_id not in self.rows:
             return False  # the project loads or closes: nothing was saved
+        # The panels that apply by themselves write again what moved, at the end of the session (``ask_moved``)
+        modules.ask_moved(current, source_id, target_id)
         self._selected = new_id
         self._update_inspector()
         self.dock._fm_sections.open_section(destination)

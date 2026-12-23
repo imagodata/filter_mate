@@ -454,10 +454,12 @@ class PanelTwins(QObject):
                     hosts = {model.section_key(module_id)} | {
                         panels._widget_host(module_id, row["id"]) for row in module["rows"]}
                     if any(panels._panel_editing(host) for host in hosts):
-                        panels._deferred[module_id] = (module_id,)
+                        # With what a move or a split of the session asked first, in its place
+                        panels._deferred[module_id] = (*panels._deferred.get(module_id, ()), module_id)
                         continue
                     panels._tries.pop(module_id, None)
-                    panels._auto[module_id] = None
+                    panels._auto.setdefault(module_id, None)  # a pass waiting keeps its place and its gesture
+                    panels._owed.add(module_id)  # a session opened before it: at its end (``_auto_apply``)
                     queued = True
                 if queued:
                     panels._auto_timer.start(APPLY_DELAY_MS)
@@ -498,6 +500,7 @@ class PanelTwins(QObject):
                 return said
             for name, _gone in offer.merges:
                 panels._auto.pop(name, None)  # a pass asked by the merge, not started yet
+                panels._owed.discard(name)
             try:
                 saved = panels.save(wanted, exact=True)  # as they were: no stamp of what they applied added
             except (ValueError, RuntimeError) as exc:
