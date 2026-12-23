@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A PostgreSQL table opened with estimated metadata says « ≈ » before the number its database only estimates: on the
+  Relations tab (« 57 of ≈ 300 ») and in the band over the panels (« 57 of ≈ 300 places kept »), what it has without a
+  filter, and in the band what a filter shows when it could not be read in time. Nothing more is asked of the
+  database; what a filter keeps, read on the server, keeps its exact number. A SQL query opened as a layer is counted
+  exactly by QGIS and says no « ≈ ».
 - With « Filter directly », a widget that chooses moved to another panel (« Move to ▸ » on the Relations tab, dropped on
   a free place of the map, or given to the other half of a duo) no longer leaves its condition on the layers of the
   panel it left: that panel filters again without it, then the panel it went to filters with it. In a layout session,
