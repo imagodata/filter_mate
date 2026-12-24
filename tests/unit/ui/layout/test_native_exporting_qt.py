@@ -156,9 +156,12 @@ def test_the_titles_follow_the_language(form, monkeypatch):
     form.cards.set_on(True)
     filtering = sys.modules[_PKG + ".ui.layout.native_filtering"]
     monkeypatch.setattr(filtering, "_tr", lambda text: {"Format": "Formato"}.get(text, text))
-    for card in form.cards.cards:
-        _APP.sendEvent(card, QtCore.QEvent(QtCore.QEvent.Type.LanguageChange))
+    monkeypatch.setattr(native_exporting, "_row_tr", lambda text: {"Styles": "Stili"}.get(text, text))
+    for widget in [*form.cards.cards, *form.cards.lines.values()]:
+        _APP.sendEvent(widget, QtCore.QEvent(QtCore.QEvent.Type.LanguageChange))
     assert [card.title() for card in form.cards.cards] == ["Formato", "Destination"]
+    line = form.cards.lines["exporting.styles"]
+    assert line.label.text() == line.box.accessibleName() == "Stili"
 
 
 @pytest.mark.parametrize("rows", [

@@ -149,3 +149,25 @@ def test_a_panel_that_is_not_ready_says_that_nothing_changed(dock):
     dock.widgets_initialized, dock._config_model_manager = True, None
     choose(dock, "theme", "dark")
     assert len(dock.refused) == 2
+
+
+def test_a_change_that_fails_gives_the_language_back(dock, monkeypatch):
+    """All or none: the language asked with it was applied at the next tick, and the tree said the one of before."""
+    manager = dock._config_model_manager
+    for name in ("_realign_layer_kinds", "_realign_target_options", "_realign_sections"):
+        monkeypatch.setattr(manager, name, lambda *_args: None)
+    with pytest.raises(RuntimeError):
+        manager.apply_settings({wizard.LANGUAGE: "de", "APP.DOCKWIDGET.NOT_THERE.AT_ALL": 1})
+    settled()
+    assert language(dock) == ("auto", "auto", "auto") and dock.plugin.shown == []
+    choose(dock, "language", "es")
+    assert language(dock) == ("es", "es", "es")
+
+
+def test_a_configuration_without_a_language_shows_the_one_chosen(dock):
+    del dock.CONFIG_DATA["APP"]["DOCKWIDGET"]["LANGUAGE"]
+    dock.config_model = model.JsonModel(data=dock.CONFIG_DATA, editable_values=True)
+    dock._config_model_manager.connect_config_model_signal()
+    dock._config_model_manager.apply_settings({wizard.LANGUAGE: "de"})
+    settled()
+    assert language(dock) == ("de", "de", "de") and dock.plugin.shown == ["de"]

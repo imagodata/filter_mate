@@ -164,19 +164,20 @@ class ConfigModelManager:
                 return
             if new_locale == chosen:
                 return
-
-            self._language_change_pending = True
-            self._pending_locale = new_locale
             logger.info(f"Live language change: {chosen} -> {new_locale}")
-
-            # Defer everything to next event loop tick
-            # (setModelData is still in progress — retranslateUi during it can cause issues)
-            from qgis.PyQt.QtCore import QTimer
-            QTimer.singleShot(0, self._deferred_language_apply)
+            self._ask_language(new_locale)
 
         except Exception as e:
             self._language_change_pending = False
             logger.warning(f"_try_live_language_change failed: {e}")
+
+    def _ask_language(self, locale):
+        """Show ``locale`` and save it, once the event under way is over: the editor still sets the row, and the panel
+        cannot take its new words meanwhile."""
+        from qgis.PyQt.QtCore import QTimer
+        self._language_change_pending = True
+        self._pending_locale = locale
+        QTimer.singleShot(0, self._deferred_language_apply)
 
     def _chosen_language(self):
         """The language of the configuration in use (« auto »: the one of QGIS), None when it holds none."""
@@ -384,12 +385,16 @@ class ConfigModelManager:
                     raise RuntimeError(f"{path} is not in the configuration tree")
                 if path in missing:
                     self.data_changed_configuration_model(item)  # already holds its value: run the handlers
+                    if path == 'APP.DOCKWIDGET.LANGUAGE':
+                        self._ask_language(value)  # the configuration holds it as well: it would pass for no change
                 else:
                     self._edit_leaf(item, value)  # itemChanged: the handlers of an edit in the tree
                 applied.append(path)
             return applied
         except Exception as exc:  # all or none: the configuration in use goes back to what it was
             logger.warning(f"Settings of the agent not applied: {exc}")
+            if 'APP.DOCKWIDGET.LANGUAGE' in values:
+                self._pending_locale = None  # it goes back with the rest: not applied at the next tick
             kinds_before, targets_before = self._layer_kind_flags(), self._target_option_flags()
             dw.CONFIG_DATA.clear()
             dw.CONFIG_DATA.update(saved)

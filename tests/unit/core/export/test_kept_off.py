@@ -21,7 +21,7 @@ def test_a_key_turned_off_is_told_from_one_never_touched():
     assert kept_off.is_kept_off(exporting, CRS) and not kept_off.is_kept_off(exporting, STYLES)
     assert exporting[kept_off.KEPT_OFF] == [CRS]
     kept_off.note(exporting, CRS, True)
-    assert not kept_off.is_kept_off(exporting, CRS)
+    assert not kept_off.is_kept_off(exporting, CRS) and kept_off.KEPT_OFF not in exporting
 
 
 def test_the_agent_that_turns_it_on_is_heard():

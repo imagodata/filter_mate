@@ -514,23 +514,30 @@ def wants_filtered_zip(text: str) -> bool:
 # A request in French or in English that calls for no rule is read here too: verbs in the forms of an order, never their
 # stem (« crea » is in « create », « import » in « importantes », « mach » in « machine »), and a noun is no verb
 # (« puntos de carga »).
-_ADD_ELSEWHERE = (r"\b(?:hinzufug(?:en|e)|fuge?|lade|laden|herunterladen|importiere?n?|hole?n? (?:mir|uns|die|den|das|bitte)|"
-                  r"anad(?:e|a|ir|eme|enos)|agreg(?:a|ar|ue|ame)|(?<!de )(?<!la )(?<!una )(?:carga|descarga)(?:r|me)?|"
-                  r"(?:car|descar)gue|importa(?:r|re|me|mi)?|importe (?:o|a|os|as)|"
+_ADD_ELSEWHERE = (r"\b(?:hinzufug(?:en|e)|fuge?|lade|laden|herunterladen|importiere?n?|^hol(?:en)?|hole?n? (?:mir|uns|sie|die|den|das|alle|bitte)|"
+                  r"anad(?:e|a|ir|eme|enos)|agreg(?:a|ar|ue|ame)|(?<!de )(?<!la )(?<!una )(?<!carga [yeo] )(?:carga|descarga)(?:r|me)?|"
+                  r"(?:car|descar)gue|(?<!no )(?<!non )(?<!nao )importa(?:r|re|me|mi)?|importe (?:o|a|os|as)|"
                   r"aggiung(?:i|ere|imi|a)|(?<!di )(?<!la )(?<!una )(?:carica|scarica)(?:re|mi)?|"
-                  r"adicion(?:e|a|ar)|carreg(?:a|ar|ue)|baix(?:e|ar)|acrescent(?:e|a|ar))\b.{0,60}")
+                  r"adicion(?:e|a|ar)|(?:des)?carreg(?:a|ar|ue)|baix(?:e|ar|a (?:o|a|os|as))|acrescent(?:e|a|ar))\b.{0,60}")
 # The panel is what is made: only what may stand between a verb and its object (not « una capa con un panel »).
 _MAKE_ELSEWHERE = (r"\b(?:erstell(?:e|en)?|mach(?:e|en)?|baue?n?|crea(?:r|re|me|mi|nos)?|cree|cria(?:r)?|crie|prepar(?:a|ar|are|e|ame|ami)|haz(?:me)?|"
-                   r"hacer|fai|fammi|fare|faca|fazer|monta(?:r|re|me)?)"
+                   r"hacer|fai|fammi|fare|faca|fazer|monta(?:r|re|me)?|mochte|brauche|will|quiero|quisiera|necesito|vorrei|voglio|quero|queria|preciso de)"
                    r"(?: (?:mir|uns|bitte|doch|me|ein\w*|das|den|un|uno|una|um|uma|el|il|o|neue\w*|nuev[oa]|nuovo|novo|otro|altro|outro|weitere\w*|"
                    r"kleine\w*|pequeno|piccolo))* ")
+
+
+def _brought(named: str) -> str:
+    """Something ``named`` is asked for; a German verb may come after it (« den Kataster als WFS hinzufügen »)."""
+    return _ADD_ELSEWHERE + named + "|" + named + r".{0,60}\b(?:hinzufugen|herunterladen|importieren|einfugen)\b"
+
+
 ELSEWHERE: Mapping[str, str] = {
     "crs_advice": (r"\b(?:welche\w*|beste\w*|passende\w*) (?:projektion|kbs)\b|"
                    r"\b(?:que|(?:cual (?:es |seria )?)?(?:la |el )?mejor|cual(?: es)?(?: la| el)?) (?:proyeccion|src)\b|"
-                   r"\b(?:che|(?:quale (?:e |sarebbe )?)?(?:la |il )?migliore?|quale(?: e)?(?: la| il)?) (?:proiezione|src)\b|"
+                   r"\bche proiezione\b|\b(?:(?:quale (?:e |sarebbe )?)?(?:la |il )?migliore?|quale(?: e)?(?: la| il)?) (?:proiezione|src)\b|"
                    r"\b(?:que|(?:qual (?:e |seria )?)?(?:a |o )?melhor|qual(?: e)?(?: a| o)?) (?:projecao|src)\b"),
-    "style": (r"\beinfarb(?:en|e|t|ung)\b|\bfarben? (?:die|den|das|alle|jede\w*|mir)\b|\bfarbig dar\w*|\bsymbolisier\w*|"
-              r"\bsimbologi[ae]\w*|\bsimboliza(?:r|cion)?\b|\b(?:pinta|pinte|colora) (?:los|las|el|la|os|as|o|a|i|gli|le|il)\b|"
+    "style": (r"\beinfarb(?:en|e|t|ung)\b|\bfarben? (?:die|den|das|alle|jede\w*|mir)\b|\bfarbe .{2,80}\bein\W*$|\bfarbig dar\w*|\bsymbolisier\w*|"
+              r"\bsimbologi[ae]\w*|\bsimboliza(?:r|cion)?\b|\b(?:pinta|pinte|colora) (?:los|las|el|la|os|as|o|a|i|gli|le|il|de|di|en|em|com|con)\b|"
               r"\b(?:colorea(?:r)?|coloree|colorare|colorir|pintar)\b"),
     "cartogram": r"\b(?:kartogramm|cartogramm|anamorfosi|anamorfosis|sechseck(?:karte|raster|gitter))\w*",
     "contours": r"\b(?:hohenlinien|curvas de nivel|curve di livello|isolinee)\b",
@@ -543,19 +550,20 @@ ELSEWHERE: Mapping[str, str] = {
     "panel_make": _MAKE_ELSEWHERE + r"(?:panel|pannello|painel|bedienfeld)\b(?! (?:solar|fotovolt)\w*)",
     "dashboard_asked": r"\b(?:tablero de (?:mando|control)|cuadro de mandos?|cruscotto|painel de controle)\b",
     "infographic": r"\binfogra[fp]\w*",
-    "service": _ADD_ELSEWHERE + r"\b(?:wfs|wms|wmts|inspire|kataster\w*|catastr\w*|catasto|catastal\w*|cadastr\w*)\b",
+    "service": _brought(r"\b(?:wfs|wms|wmts|inspire|kataster\w*|catastr\w*|catasto|catastal\w*|cadastr\w*)\b"),
     "imagery": r"\b(?:satellitenbild\w*|imagen(?:es)? (?:de )?satelit\w*|immagin[ei] satellitar[ei]|image(?:m|ns) (?:de )?satelite)\b",
-    "elevation": (_ADD_ELSEWHERE + r"\b(?:dgm|mdt|mde|dtm|gelandemodell|hohenmodell|modelo digital|modello digitale)\b"),
-    "osm": _ADD_ELSEWHERE + r"\b(?:openstreetmap|osm)\b",
+    "elevation": _brought(r"\b(?:dgm|mdt|mde|dtm|gelandemodell|hohenmodell|modelo digital|modello digitale)\b"),
+    "osm": _brought(r"\b(?:openstreetmap|osm)\b"),
     "processing": (r"\b(?:puffer|pufferzone\w*|zona de influencia|area de influencia|zona cuscinetto|verschneid\w*|disolver|"
                    r"dissolver|dissolvi|zonenstatistik\w*|estadisticas? zonal\w*|statistic\w* zonal\w*|estatisticas? zona\w*)\b"),
     "field_calc": r"\b(?:neues feld|berechnetes feld|nuevo campo|campo calculado|nuovo campo|campo calcolato|novo campo)\b",
     "form": (r"\b(?:formulare?s?|formularios?|pflichtfeld\w*|auswahlliste|campo obligatorio|lista desplegable|"
              r"campo obbligatorio|menu a tendina|scheda di inserimento|campo obrigatorio|lista suspensa)\b"),
     "model": r"\b(?:verarbeitungsmodell\w*|modelo de procesamiento|modello di processing|modelo de processamento)\b",
-    "deliver": (r"\b(?:an|fur) (?:(?:einen|den|die|meinen?|unseren?|unsere) )?(?:kunden|kundin|kollegen|kollegin)\b|"
-                r"\b(?:a|al|ao|aos|para) (?:(?:un|una|um|uma|el|la|los|mi|mis|o|os|meus?|minha|nuestros?) )?(?:cliente|colega)s?\b|"
-                r"\b(?:a|al|ai|per) (?:(?:un|una|il|i|la|mio|miei|il mio|i miei) )?(?:cliente|clienti|collega|colleghi)\b"),
+    "deliver": (r"\b(?:schicke?n?|verschicke?n?|sende|senden|manda(?:r|re|me|mi)?|envia(?:r|me)?|envie|entregar|entregue|comparte|compartir|"
+                r"invia(?:re|mi)?|consegnare|condividi|condividere|partilhar?|compartilhar?)\b.{0,80}"
+                r"\b(?:kunden?|kundin|kolleg(?:en|in)|clientes?|clienti|colegas?|collega|colleghi)\b|"
+                r"\b(?:fur (?:einen|den|meinen|unseren)|para (?:un|el|mi|um|o|meu|o meu)|per (?:un|il|il mio)) (?:kunden|kollegen|cliente|colega|collega)\b"),
     "electric": r"\b(?:stromnetz\w*|umspannwerk\w*|red electrica|rete elettrica|rede eletrica|subestacion\w*|subestac\w*|sottostazion\w*)\b",
     "fibre": r"\b(?:glasfaser\w*|fibra optica|fibra ottica)\b",
     "water": r"\b(?:wassernetz\w*|trinkwasser\w*|red de agua|rete idrica|rede de agua)\b",

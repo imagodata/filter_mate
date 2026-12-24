@@ -816,7 +816,7 @@ def test_under_a_panel_the_layers_to_filter_are_counted_and_its_choice_is_not_th
     counts = types.SimpleNamespace(figures=lambda: {}, outcomes=lambda: {}, follow_select=lambda: None,
                                    schedule=lambda: asked.append("counted"))
     duo = types.SimpleNamespace(choice=types.SimpleNamespace(sync=lambda: None), _dock=types.SimpleNamespace(),
-                                _sync_export=lambda: None, filtering=cards, counts=counts)
+                                sync_export_keys=lambda: None, filtering=cards, counts=counts)
     native_duo.NativeDuo.sync(duo)
     assert asked == ["counted"], "the relation in the band of the panels: what the panel chose is counted"
     cards.holder = lambda: None

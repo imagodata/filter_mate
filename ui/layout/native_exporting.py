@@ -14,7 +14,7 @@ from qgis.PyQt.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QSizePolicy, QVB
 
 from ...core.modules import panel_layout
 from .native_filtering import FilterCard, Loan
-from .widget_rows import NATIVE_KEYS
+from .widget_rows import NATIVE_KEYS, NATIVE_TITLES, tr as _row_tr
 
 LAYERS = "exporting.layers"
 BESIDE_WIDTH = 110  # px: a list of a few words, at the right of its name (as the options of FILTERING)
@@ -38,14 +38,20 @@ def _catalog() -> None:  # pragma: no cover - never called
     _tr("Destination")
 
 
-class KeyLine(QWidget):
-    """A setting: a box to check for its key (``original``, which stays the one that is read), its name, that wraps, and
-    its field, beside the name or under it."""
+def _name(key: str) -> str:
+    """The name of the row ``exporting.<key>``, in the language of now."""
+    return _row_tr(NATIVE_TITLES["exporting"][NATIVE_KEYS["exporting"].index(key.split(".")[1])])
 
-    def __init__(self, original: Any, text: str, beside: bool, parent: Any) -> None:
+
+class KeyLine(QWidget):
+    """A setting (the row ``key``): a box to check for its key (``original``, which stays the one that is read), its name,
+    that wraps, and its field, beside the name or under it."""
+
+    def __init__(self, original: Any, key: str, beside: bool, parent: Any) -> None:
         super().__init__(parent)
         self.setObjectName("widget_exporting_line")
-        self._original = original
+        self._original, self._key = original, key
+        text = _name(key)
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(4)
@@ -84,6 +90,12 @@ class KeyLine(QWidget):
         for part in (self.box, self.label):
             part.setEnabled(ready)
             part.setToolTip(self._original.toolTip())
+
+    def changeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.LanguageChange and hasattr(self, "label"):
+            self.label.setText(_name(self._key))
+            self.box.setAccessibleName(self.label.text())
 
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
         kind = event.type()
@@ -130,7 +142,7 @@ class ExportingCards:
         for title, name, lines in CARDS:
             card = FilterCard(title, name, page)
             for key, beside in lines:
-                line = self.lines[key] = KeyLine(rows[key].button, rows[key].title, beside, card)
+                line = self.lines[key] = KeyLine(rows[key].button, key, beside, card)
                 card.body.addWidget(line)
             self.cards.append(card)
 

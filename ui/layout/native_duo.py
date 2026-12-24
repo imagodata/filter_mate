@@ -694,6 +694,7 @@ class NativeDuo(QObject):
 
     def sync_export_keys(self) -> None:
         """The boxes of EXPORTING say what its keys hold: Export and the agent set them without their signals."""
+        self._sync_export()  # the layers to export: in use, or not
         if getattr(self, "exporting", None) is not None:
             self.exporting.sync()
 
@@ -883,8 +884,7 @@ class NativeDuo(QObject):
         whole = getattr(self._dock, "_fm_whole", None)
         if whole is not None:
             whole.schedule()
-        self._sync_export()
-        NativeDuo.sync_export_keys(self)
+        self.sync_export_keys()
         if self.filtering is not None:
             self.filtering.sync()
             self.filtering.list.set_figures(self.counts.figures())

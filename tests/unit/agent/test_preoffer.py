@@ -303,7 +303,10 @@ def test_a_question_in_another_language_joins_no_skill_nor_a_tool_that_changes(t
     "Ladestationen im Kataster auswählen", "Holzgebäude aus OSM auswählen", "Zeige nur Ladestationen aus OpenStreetMap",
     "Seleziona i colleghi della zona nord", "Filtra le strade più importanti del catasto",
     "Mostra solo le particelle importate dal catasto", "Seleziona le colonnine di carica del catasto",
-    "Filtra os edifícios importantes do cadastro", "Seleciona os bairros com cadastro", "Mostre as zonas de baixa densidade do cadastro",
+    "No importa, filtra las parcelas del catastro", "Non importa, filtra le particelle del catasto",
+    "Muestra las zonas de carga y descarga en la capa OSM", "Filtra gli ordini per cliente", "Zeige alle OSM Läden",
+    "Seleziona i lotti venduti a clienti privati", "Selecciona las parcelas que pertenecen a los clientes",
+    "Filtere die Lieferungen an Kunden im Norden", "Filtra os edifícios importantes do cadastro", "Seleciona os bairros com cadastro", "Mostre as zonas de baixa densidade do cadastro",
     # and other languages
     "Laske kuntien pinta-ala uuteen kenttään", "Suodata kunnat joiden pinta-ala on yli 100", "Välj holmarna i OSM lagret",
     "Vraag het aan mijn collega voor deze kaart", "Selecteer de belangrijkste wegen van OSM", "Pilih bangunan import dari OSM sahaja",
@@ -325,7 +328,12 @@ def test_words_that_look_like_an_order_of_the_four_languages_call_for_nothing(te
     ("Scarica le particelle del catasto di Torino", "service"), ("Carregue o cadastro de Lisboa", "service"),
     ("Importa el MDT de la provincia", "elevation"), ("Aggiungi il DTM della regione", "elevation"),
     ("Manda la carta a un colega", "deliver"), ("Bereite die Karte für einen Kunden vor", "deliver"),
-    ("Prepara la consegna per il cliente", "deliver"),
+    ("Prepara la consegna per il cliente", "deliver"), ("Schicke die Karte meinem Kunden", "deliver"),
+    ("Hol Gebäude aus OSM", "osm"), ("Holen Sie die Gebäude aus OSM", "osm"), ("Baixa os edifícios do OSM", "osm"),
+    ("Descarregar as ruas do OSM", "osm"), ("Kannst du die Straßen aus OpenStreetMap hinzufügen?", "osm"),
+    ("Den Kataster als WFS einfügen", "service"), ("Färbe Gemeinden nach Einwohnerzahl ein", "style"),
+    ("Pinta de rojo los municipios", "style"), ("Quiero un panel con las escuelas", "panel_make"),
+    ("Vorrei un pannello per i comuni", "panel_make"), ("Ich möchte ein Panel mit den Schulen", "panel_make"),
 ])
 def test_the_forms_of_an_order_are_read(text, key):
     assert key in [rule.key for _place, rule in po._elsewhere(po.plain(text))]
