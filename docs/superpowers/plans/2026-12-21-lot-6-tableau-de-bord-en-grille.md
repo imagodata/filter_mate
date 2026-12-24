@@ -739,7 +739,7 @@ l'archive validée, fusionnées au fur et à mesure.
   retiré ici). **À confirmer par Simon** (pris par défaut en autopilot) : l'agent passe par `ask_moved`, ses passes
   partent donc pendant son tour ; le panneau quitté d'abord plutôt que l'ordre du Filtrer de la barre ; la passe d'un
   panneau supprimé puis rendu n'est gardée que dans une session de tous les panneaux. **Tranché par Simon le
-  24/12/2026** : les passes de l'agent attendent la fin de son tour (#PRNUM) ; le reste gardé.
+  24/12/2026** : les passes de l'agent attendent la fin de son tour (#188) ; le reste gardé.
 - **#178** (ce que les relectures de la #163 avaient laissé, première partie : les comptes de PostgreSQL du bandeau et de
   la carte de Relations, `PanelCriteria`) : une requête SQL filtrée lue trop tard dit son nombre sur la carte comme
   dans le bandeau (son `count(*)` est exact, pas la supposition du planificateur). Le `reltuples` noté d'une table en
@@ -798,7 +798,7 @@ l'archive validée, fusionnées au fur et à mesure.
   passe muette (une condition périmée qui reste sans rien dire, pire qu'une passe en trop). **À confirmer par Simon**
   (pris par défaut en autopilot) : `set_widget` de l'agent sans passe pour l'instant ; la passe en trop laissée plutôt
   que les empreintes. **Tranché par Simon le 24/12/2026** : `set_widget` demande sa passe, retenue jusqu'à la fin du
-  tour (#PRNUM) ; la passe en trop gardée.
+  tour (#188) ; la passe en trop gardée.
 - **#185** (ce que les relectures de la #180 avaient laissé : un premier comptage raté sur un disque froid) : un
   GeoPackage de 100 000 lignes ou plus sans `gpkg_ogr_contents` dont le premier comptage dépasse son budget est compté
   une fois de plus 60 s plus tard (`RETRY_AFTER`, `_Failed(at, tries)`), puis plus tant que le fichier est le même ;
@@ -820,7 +820,7 @@ l'archive validée, fusionnées au fur et à mesure.
   sont lues sans la casse, comme QGIS. Vérifié dans QGIS 3.28, 3.44 et 4.4 (`check_gpkg_feature_count.py`, 62 sur
   62 : en édition QGIS dit 150 001, 130 001 entités ; une table mélangée filtrée, 25 et 25). Deux relectures Opus.
   Aucune chaîne nouvelle.
-- **#PRNUM** (le choix de Simon du 24/12/2026 sur les passes de l'agent, la voie 1) : avec « Filtrer directement », les
+- **#188** (le choix de Simon du 24/12/2026 sur les passes de l'agent, la voie 1) : avec « Filtrer directement », les
   passes que demandent les outils de l'agent attendent la fin de son tour : un widget retiré, déplacé ou scindé
   (`_ask_passes`), un widget changé à sa place (`set_widget`, qui demande maintenant sa passe), « Filtrer directement »
   allumé (`set_direct`). Le contrôleur les garde dans sa file (`ModulesController._turn_held`) tant qu'un tour est
@@ -854,7 +854,7 @@ Suites encore à faire :
   session dont un panneau créé est supprimé et reste absent ne demande pas la passe du panneau scindé ;
   `_found_again` compare au panneau tel qu'il était rendu à la suppression (modifié, supprimé puis Abandonner : passe
   perdue ; un id repris remet l'entrée en fin de file) ; les passes de l'agent qui partaient pendant son tour et
-  `set_widget` sans passe (faits par la #PRNUM, la voie choisie par Simon le 24/12/2026) ; le garde
+  `set_widget` sans passe (faits par la #188, la voie choisie par Simon le 24/12/2026) ; le garde
   `"applied_settings" not in module` d'`ask_moved` ne sert plus ; `remove_widget` tire le panneau du préfixe de l'id (sans défaut : `model._row` refuse un id qui ne commence
   pas par celui de son panneau, et `moved_row` en donne un nouveau, relu le 24/12/2026) ; faux négatifs de `follows` / `_filtered` sur les couches
   liées.
@@ -933,7 +933,7 @@ Suites encore à faire :
   leur essai ensemble 60 s plus tard (N × 0,25 s, sans budget partagé dans `_provider_count`) ; un `_Failed` évincé du
   cache (64 places partagées) repart à un essai ; `_CACHE` et `_table_seconds` ne sont pas protégés pour plusieurs
   fils (aucun appelant hors du fil principal trouvé) ; `ShownCounts.BUDGET` peut être dépassé d'un `TABLE_BUDGET`.
-- relevés par la relecture de la #PRNUM, laissés : dans un tour de plusieurs pas, les filtres des passes comptent pour le
+- relevés par la relecture de la #188, laissés : dans un tour de plusieurs pas, les filtres des passes comptent pour le
   dernier pas : « revenir avant le pas j » défait la passe sur les couches sans rendre le widget qu'un pas d'avant a
   retiré (l'Annuler du tour entier est juste) ; l'agent lit et annonce l'état d'avant ses passes, et un filtre qu'il pose
   après la demande passe maintenant avant la passe (suite de la décision) ; un Stop, ou la minute écoulée, pendant qu'une
