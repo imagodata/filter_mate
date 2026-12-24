@@ -663,7 +663,7 @@ l'archive validée, fusionnées au fur et à mesure.
   a demandé. Contrôle ajouté au banc `check_panels_window` (une liste de « stars » déplacée entre deux panneaux du
   dock) : rouge sur `main`, vert avec la PR. Deux relectures Opus, seize constats prouvés par sonde, corrigés.
   **À confirmer par Simon** : les passes relâchées ensemble à la fin d'une session (celles d'une scission comprises)
-  font un seul pas d'Annuler ; une passe due applique le panneau entier, valeurs changées dans sa session comprises.
+  font un seul pas d'Annuler ; une passe due applique le panneau entier, valeurs changées dans sa session comprises. **Gardé par Simon le 24/12/2026.**
 - **#163** (décision de Simon du 23/12/2026 : le total d'une table PostgreSQL non filtrée en estimatedmetadata reste
   l'estimation, marquée « ≈ », sans requête de plus sur la base) : la carte de Relations (« 57 of ≈ 300 ») et le
   bandeau des panneaux (« 57 of ≈ 300 places kept ») mettent « ≈ » et une espace insécable devant tout nombre qui vient
@@ -699,7 +699,7 @@ l'archive validée, fusionnées au fur et à mesure.
   rien) ; des valeurs relues perdaient « segments ». Trois relectures Opus, leurs constats corrigés ou laissés
   ci-dessous. **À confirmer par Simon** (pris par défaut en autopilot) : un outil à part plutôt qu'un `create_widget`
   étendu (1 999 caractères sur 2 000) ; « titre seul = renommer, sinon le widget entier » plutôt qu'un changement
-  partiel ; le titre gardé seulement quand le widget montre la même chose.
+  partiel ; le titre gardé seulement quand le widget montre la même chose. **Gardé par Simon le 24/12/2026.**
 - **#173** (les quatre suites du 6f, et le contrôle rouge de `check_panels_window`) : sous le nom d'un en-tête trop
   étroit, les boutons de la marge passent sur autant de lignes qu'il faut (`ActionMargin.wrap`, une rangée de la page
   chacune, 22 + 2 px ; sur une ligne, son layout comme avant, sinon placés à la main, en miroir à droite à gauche) ;
@@ -720,7 +720,7 @@ l'archive validée, fusionnées au fur et à mesure.
   lignes sous le nom plutôt que des boutons repliés dans More ou plus petits, ou une largeur minimale d'en-tête dans
   les règles de la grille ; la marge qui passe au dock quand la moitié du haut est cachée par la fenêtre, comme celle
   du bas le faisait déjà ; la session de la page éprouvée sur la page des duos plutôt qu'un panneau du haut ajouté à
-  la page de la grille du banc (il en aurait changé la plupart des contrôles).
+  la page de la grille du banc (il en aurait changé la plupart des contrôles). **Gardé par Simon le 24/12/2026.**
 - **#176** (ce que les relectures de la #162 avaient laissé) : avec « Filtrer directement », un widget qui choisit
   retiré de son panneau (au dock, ou par l'outil `remove_widget` de l'agent) et une scission faite par l'agent
   (`split_module`) passent par `ask_moved`, comme un déplacement : le panneau qui perd le widget reprend sa condition
@@ -738,7 +738,8 @@ l'archive validée, fusionnées au fur et à mesure.
   description d'outil changée. Trois relectures Opus ; une validation de l'archive (E501, et un F401 de la #174
   retiré ici). **À confirmer par Simon** (pris par défaut en autopilot) : l'agent passe par `ask_moved`, ses passes
   partent donc pendant son tour ; le panneau quitté d'abord plutôt que l'ordre du Filtrer de la barre ; la passe d'un
-  panneau supprimé puis rendu n'est gardée que dans une session de tous les panneaux.
+  panneau supprimé puis rendu n'est gardée que dans une session de tous les panneaux. **Tranché par Simon le
+  24/12/2026** : les passes de l'agent attendent la fin de son tour (#188) ; le reste gardé.
 - **#178** (ce que les relectures de la #163 avaient laissé, première partie : les comptes de PostgreSQL du bandeau et de
   la carte de Relations, `PanelCriteria`) : une requête SQL filtrée lue trop tard dit son nombre sur la carte comme
   dans le bandeau (son `count(*)` est exact, pas la supposition du planificateur). Le `reltuples` noté d'une table en
@@ -751,7 +752,7 @@ l'archive validée, fusionnées au fur et à mesure.
   rend -1 deux fois, puis 20 après un `ANALYZE` : il redemande). Aucune chaîne nouvelle. Une relecture Opus et un
   contrôle court : corrigés ou laissés ci-dessous. **À confirmer par Simon** (pris par défaut en autopilot) : garder
   le `reltuples` noté plutôt que le plus grand nombre vu (« 57 of ≈ 300 » après un filtre qui en a montré 310) ;
-  30 s sans redemander une table non estimée.
+  30 s sans redemander une table non estimée. **Gardé par Simon le 24/12/2026.**
 - **#180** (ce que les relectures de la #163 avaient laissé, deuxième partie : le « ≈ » ailleurs) :
   `feature_count.Estimate`, un entier marqué, que donne `exact_feature_count` pour le `reltuples` d'une table en
   estimatedmetadata sans filtre (aucun nombre pour un `reltuples` 0, ni pour des éditions ajoutées au -1 ou au 0 du
@@ -766,7 +767,8 @@ l'archive validée, fusionnées au fur et à mesure.
   seconde, `/vsimem/`, une `OSError` corrigés ; le reste ci-dessous. **À confirmer par Simon** (pris par défaut en
   autopilot) : un entier marqué plutôt qu'un drapeau à côté de chaque nombre ; un GeoPackage compté ou sans nombre
   plutôt que « ≈ » devant `MAX(fid) - MIN(fid) + 1` ; un `reltuples` 0 sans nombre partout, comme les panneaux, même
-  si depuis PostgreSQL 14 il dit une table analysée et vide.
+  si depuis PostgreSQL 14 il dit une table analysée et vide. **Gardé par Simon le 24/12/2026.** Le `reltuples` 0 de PostgreSQL 14 seulement si
+  des bases le montrent.
 - **#181** (ce que les relectures de la #163 avaient laissé, troisième partie : le « ≈ » dans ce que lit l'agent) :
   JSON écrit un `Estimate` comme un nombre ; `tool_executor.bounded_json`, par où passe tout résultat d'outil, met
   `"<clé>_estimated": true` à côté de toute clé finissant par `count` qui en tient un (`feature_count`, `count`…),
@@ -778,7 +780,8 @@ l'archive validée, fusionnées au fur et à mesure.
   chaque résultat, la profondeur, la branche morte de `project_summary` corrigés ; le reste ci-dessous. **À confirmer
   par Simon** (pris par défaut en autopilot) : une clé sœur `<clé>_estimated` plutôt qu'un texte « ≈ 1200 » à la
   place du nombre (le modèle compare et additionne des nombres) ; l'API publique REST et MCP laissée (son contrat
-  pydantic changerait pour des clients extérieurs).
+  pydantic changerait pour des clients extérieurs). **Gardé par Simon le 24/12/2026.** L'API publique reste ainsi tant que son avenir n'est
+  pas fixé.
 - **#184** (ce que les relectures de la #176 avaient laissé : `set_widget` et le formulaire ne demandaient pas de
   passe) : avec « Filtrer directement », un widget changé à sa place par son formulaire (`module_editors.commit`) ou
   par les réglages de sa tuile (`save_widget`, `retype_row`) demande la passe de son panneau par `ask_moved`, à la fin
@@ -794,7 +797,8 @@ l'archive validée, fusionnées au fur et à mesure.
   session suivie dans un autre panneau et un id repris devaient chacun les tenir à jour, et chaque oubli rendait une
   passe muette (une condition périmée qui reste sans rien dire, pire qu'une passe en trop). **À confirmer par Simon**
   (pris par défaut en autopilot) : `set_widget` de l'agent sans passe pour l'instant ; la passe en trop laissée plutôt
-  que les empreintes.
+  que les empreintes. **Tranché par Simon le 24/12/2026** : `set_widget` demande sa passe, retenue jusqu'à la fin du
+  tour (#188) ; la passe en trop gardée.
 - **#185** (ce que les relectures de la #180 avaient laissé : un premier comptage raté sur un disque froid) : un
   GeoPackage de 100 000 lignes ou plus sans `gpkg_ogr_contents` dont le premier comptage dépasse son budget est compté
   une fois de plus 60 s plus tard (`RETRY_AFTER`, `_Failed(at, tries)`), puis plus tant que le fichier est le même ;
@@ -816,6 +820,24 @@ l'archive validée, fusionnées au fur et à mesure.
   sont lues sans la casse, comme QGIS. Vérifié dans QGIS 3.28, 3.44 et 4.4 (`check_gpkg_feature_count.py`, 62 sur
   62 : en édition QGIS dit 150 001, 130 001 entités ; une table mélangée filtrée, 25 et 25). Deux relectures Opus.
   Aucune chaîne nouvelle.
+- **#188** (le choix de Simon du 24/12/2026 sur les passes de l'agent, la voie 1) : avec « Filtrer directement », les
+  passes que demandent les outils de l'agent attendent la fin de son tour : un widget retiré, déplacé ou scindé
+  (`_ask_passes`), un widget changé à sa place (`set_widget`, qui demande maintenant sa passe), « Filtrer directement »
+  allumé (`set_direct`). Le contrôleur les garde dans sa file (`ModulesController._turn_held`) tant qu'un tour est
+  ouvert (`begin_turn`, appelé par `TurnCheckpoint.begin` ; hors tour, un banc ou un script qui lance les outils seuls,
+  elles partent aussitôt) ; à la fin de la réponse, le moteur ne commite pas tout de suite
+  (`ChatEngine._finish` → `TurnCheckpoint.settle`) : les passes partent (`release_turn`), une minuterie regarde
+  `passes_pending()` toutes les 100 ms, puis le tour est enregistré avec elles, une minute au plus ; une requête arrêtée
+  (Stop, extension déchargée) est enregistrée aussitôt, ses passes partent après. Son Annuler reprend donc leurs filtres et ce que les panneaux ont appliqué. Pendant l'attente le moteur
+  reste occupé : un message tapé va dans la file du panneau (`ChatEngine.settling`) et part ensuite. Une passe que
+  demande l'utilisateur (un choix, un geste, « Filtrer directement » au dock) part aussitôt, même retenue par l'agent,
+  avec celles retenues qui la précèdent dans la file (`_let_go` : l'ordre « le panneau quitté d'abord » tient) ; annuler
+  une passe laisse celles de l'agent ; les suiveuses d'une passe qui part partent avec elle. Les recettes, les panneaux proposés, le pont MCP et la carte des
+  réglages commitent sans attendre : `commit` relâche ce qui reste (filet), comme avant ; `discard` (le projet se
+  ferme) le jette. Scénario ajouté au banc `check_panel_spatial_filter` (`FM_ONLY=turn`, de vraies passes : retenues entre
+  deux appels, jouées à la fin, reprises par l'Annuler du tour, rendues par son Rétablir, pour un widget retiré et un
+  widget changé). Une relecture Opus, dix-sept constats, corrigés ou laissés ci-dessous. Aucune chaîne nouvelle, aucune
+  description d'outil, aucun skill changé.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -831,22 +853,15 @@ Suites encore à faire :
   « — ») ; un geste annulé en session puis une valeur changée relâche la passe (sonde A1 du lot 6) ; une scission en
   session dont un panneau créé est supprimé et reste absent ne demande pas la passe du panneau scindé ;
   `_found_again` compare au panneau tel qu'il était rendu à la suppression (modifié, supprimé puis Abandonner : passe
-  perdue ; un id repris remet l'entrée en fin de file) ; les passes de l'agent partent pendant son tour (l'outil
-  suivant est refusé « Wait for the filtering operation… », l'Annuler du tour voit « changé depuis ») : une passe
-  écrit `applied` et `applied_settings` sur le panneau à sa fin (`ModulesController`, après `report`), et le tour
-  photographie les panneaux à la sienne (`TurnEffects.finish`) ; partie pendant le tour, elle bloque l'outil
-  suivant (`save` refuse tant que `_feedback` tient) ; finie après, l'Annuler compare le panneau à la photo
-  (`_without_auto` n'ôte que `auto`) et le laisse comme changé par l'utilisateur. Deux voies, **à trancher par
-  Simon** (relevé du 24/12/2026, rien codé) : retenir les passes de l'agent jusqu'à la fin du tour, puis les faire
-  entrer dans le tour (son Annuler les reprend) ; ou comparer les panneaux sans `applied` ni `applied_settings`
-  (l'Annuler rendrait alors un `applied` qui ne dit plus ce que tiennent les couches) ; `set_widget`
-  de l'agent ne demande pas de passe (le formulaire et la tuile, si, depuis la #184), en attendant ce choix ; le garde `"applied_settings" not in module` d'`ask_moved` ne sert
-  plus ; `remove_widget` tire le panneau du préfixe de l'id (sans défaut : `model._row` refuse un id qui ne commence
+  perdue ; un id repris remet l'entrée en fin de file) ; les passes de l'agent qui partaient pendant son tour et
+  `set_widget` sans passe (faits par la #188, la voie choisie par Simon le 24/12/2026) ; le garde
+  `"applied_settings" not in module` d'`ask_moved` ne sert plus ; `remove_widget` tire le panneau du préfixe de l'id (sans défaut : `model._row` refuse un id qui ne commence
   pas par celui de son panneau, et `moved_row` en donne un nouveau, relu le 24/12/2026) ; faux négatifs de `follows` / `_filtered` sur les couches
   liées.
 - relevés par les relectures de la #163, laissés : l'API publique REST et MCP écrit encore une estimation sans « ≈ »
   (contrat pydantic) ; Oracle et MSSQL en métadonnées estimées (pas de serveur pour vérifier ce que QGIS en dit).
   Pris par défaut en autopilot le 24/12/2026, rien codé, **à confirmer par Simon** : l'API publique reste ainsi.
+  **Gardé par Simon le 24/12/2026**, tant que son avenir n'est pas fixé ; Oracle et MSSQL laissés sauf signalement.
   `LayerSummary` et `LayerDetails` (`filtermate_api/accessors/results.py`) sont aussi ce que lit l'agent (`asdict`) :
   un champ `feature_count_estimated` y mettrait une clé de plus sur chaque couche de chaque liste, contre le régime
   de tokens, et un champ posé seulement quand il est vrai changerait le contrat des clients REST et MCP (le serveur
@@ -918,6 +933,14 @@ Suites encore à faire :
   leur essai ensemble 60 s plus tard (N × 0,25 s, sans budget partagé dans `_provider_count`) ; un `_Failed` évincé du
   cache (64 places partagées) repart à un essai ; `_CACHE` et `_table_seconds` ne sont pas protégés pour plusieurs
   fils (aucun appelant hors du fil principal trouvé) ; `ShownCounts.BUDGET` peut être dépassé d'un `TABLE_BUDGET`.
+- relevés par la relecture de la #188, laissés : dans un tour de plusieurs pas, les filtres des passes comptent pour le
+  dernier pas : « revenir avant le pas j » défait la passe sur les couches sans rendre le widget qu'un pas d'avant a
+  retiré (l'Annuler du tour entier est juste) ; l'agent lit et annonce l'état d'avant ses passes, et un filtre qu'il pose
+  après la demande passe maintenant avant la passe (suite de la décision) ; un Stop, ou la minute écoulée, pendant qu'une
+  passe tourne enregistre le tour au milieu d'elle (son Annuler dit alors « changé depuis ») ; un Stop pendant l'attente
+  finit la requête comme faite (suggestions et dialogues prévus compris) ; une passe que l'utilisateur demande pendant
+  l'attente la prolonge et entre dans le tour ; rien ne dit l'attente (l'état du chat reste celui de la réponse) ; un seul
+  `_turn_open` pour tous les `TurnCheckpoint` (jamais deux à la fois aujourd'hui : `chat_busy`, `_mcp.busy`).
 - relevés par les relectures de la #187, laissés : après une lecture coupée puis un fichier réécrit, un GeoPackage
   filtré avec `gpkg_ogr_contents` et moins de 100 000 lignes ne dit plus rien, alors que son `featureCount()` serait
   sans doute juste ; toute écriture du fichier (un filtre posé sur une autre table du même GeoPackage, QGIS 3.28 et

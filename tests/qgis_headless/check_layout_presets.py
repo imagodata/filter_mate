@@ -268,11 +268,11 @@ def main():
           and all(not entry.icon().isNull() and len(entry.toolTip()) > 30 for entry in entries),
           [(entry.text(), entry.isChecked(), entry.toolTip()) for entry in entries])
     if entries:
-        entries[0].parentWidget().popup(dock.mapToGlobal(dock.rect().center()))
+        entries[0].parent().popup(dock.mapToGlobal(dock.rect().center()))
         settle(300)
         SHOTS.mkdir(parents=True, exist_ok=True)
-        entries[0].parentWidget().grab().save(str(SHOTS / "layout_menu.png"))
-        entries[0].parentWidget().close()
+        entries[0].parent().grab().save(str(SHOTS / "layout_menu.png"))
+        entries[0].parent().close()
     menu.deleteLater()
     choose("panels")
     check("Separate panels chosen there, on a window of 1 000 pixels: AGENT is a tab of the panel of FILTERING",
