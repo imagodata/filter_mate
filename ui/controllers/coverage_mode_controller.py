@@ -2734,7 +2734,7 @@ class CoverageModeController(BaseController):
             if previewed:
                 message = labelled(message, hidden)
         elif previewed and extend and code in panel.checked_class_codes():
-            message = self.tr("Class {0} is already checked").format(code) + f": {hidden}"
+            message = labelled(self.tr("Class {0} is already checked").format(code), hidden)
         elif not panel.select_class(code, extend):
             message = self.tr("Class {0} is not in the class list of the layer").format(code)
         else:

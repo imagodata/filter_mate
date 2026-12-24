@@ -4857,8 +4857,8 @@ class AgentChatController(QObject):
                                               args.get("title", "")),
             "set_module": lambda: labelled(QCoreApplication.translate("Modules", "Custom panels"),
                                            args.get("title") or args.get("module_id", "")),
-            "remove_module": lambda: QCoreApplication.translate("Modules", "Delete this panel") + ": "
-            + args.get("module_id", ""),
+            "remove_module": lambda: labelled(QCoreApplication.translate("Modules", "Delete this panel"),
+                                              args.get("module_id", "")),
             "split_module": lambda: _tr("Panel {} split").format(args.get("module_id", "")),
             PROPOSE_PANELS: lambda: _tr("Proposing panels for the project"),
             SAVE_RECIPE: lambda: _tr("Recipe kept: {}").format(args.get("name", "")),

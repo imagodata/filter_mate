@@ -2,6 +2,7 @@
 """A label and what it says are joined by one sentence of the catalogue: « Places : Défiltrer » in French, where
 the code wrote « Places: Défiltrer » (audit of 23/12/2026, A9)."""
 import ast
+import re
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -115,3 +116,7 @@ def test_the_interface_joins_no_label_with_a_glued_colon():
         if count:
             found[path.relative_to(ROOT).as_posix()] = count
     assert found == _LEFT
+    glued = [f"{path.relative_to(ROOT).as_posix()}:{number}" for path in sorted((ROOT / "ui").rglob("*.py"))
+             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+             if re.search(r"""\+ f?["']: ["'{]""", line)]
+    assert not glued, glued  # « tr("…") + ": " + name », the same colon by another road
