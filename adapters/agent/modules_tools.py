@@ -428,7 +428,9 @@ class ModuleTools:
         ``arguments["widget_id"]`` of ``module_id`` is changed in its place. A title alone renames it, as its form
         does; anything else remakes it from the whole of what create_widget takes, through the form's own saving
         (``ModulesController.save_widget``): its id, place, size, fold and icon stay, and what it chose when it reads
-        the same layer and field. An argument given empty ("", [], {}) is taken as not given."""
+        the same layer and field. An argument given empty ("", [], {}) is taken as not given. A panel that applies by
+        itself is not asked its pass: the condition of the widget as it was stays on its layers until the next choice,
+        until the passes of the agent wait for the end of its turn (to be decided by Simon, plan of lot 6)."""
         widget_id = arguments["widget_id"]
         given = {key: value for key, value in arguments.items()
                  if key != "widget_id" and value is not None and value != "" and value != [] and value != {}}
@@ -470,7 +472,8 @@ class ModuleTools:
             said |= {"mode", "expression"}
         try:
             # The field the widget reads already was chosen (by the user, often): not asked again whether it is worth one
-            controller.save_widget(module_id, description, widget_id, worth=not same_field, said=said)
+            # No pass asked (``ask``): one would start between two calls of the turn and refuse the next one
+            controller.save_widget(module_id, description, widget_id, worth=not same_field, said=said, ask=False)
         except RuntimeError as exc:
             if type(exc) is not RuntimeError or "deleted" not in str(exc):
                 raise
