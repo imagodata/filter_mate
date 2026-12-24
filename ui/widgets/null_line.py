@@ -8,7 +8,9 @@ the dock owns, with an invitation in grey, and a name is typed at once, with not
 
 Only the text of the line changes, by program: the entry of the list, the feature of the picker and what is searched
 stay as QGIS has them (the picker listens to what the user types, ``textEdited``, not to this). A text the user is
-typing is never touched, « NULL » included.
+typing is never touched, « NULL » included: what they wrote is remembered while the keyboard is in the line (the
+picker writes the line again each time its list is read, which tells nothing of who wrote it). And a feature whose
+name is that very word keeps it, once chosen.
 """
 from typing import Any, Optional
 
@@ -32,6 +34,8 @@ class NullLine(QObject):
 
     def __init__(self, picker: Any, invitation: str = "") -> None:
         super().__init__(picker)
+        self._picker = picker
+        self._typed: Optional[str] = None  # what the user wrote in the line, while the keyboard is in it
         combo = picker.findChild(QComboBox)
         self._edit = combo.lineEdit() if combo is not None else None
         self._later = QTimer(self)  # once QGIS is done writing: it puts the text back after it read its list
@@ -43,21 +47,44 @@ class NullLine(QObject):
         if invitation:
             self._edit.setPlaceholderText(invitation)
         self._edit.textChanged.connect(self._written)
+        self._edit.textEdited.connect(self._typing)
+        self._edit.editingFinished.connect(self._typing_done)
         self.blank()
 
     def _written(self, text: str) -> None:
         if text and text == _null():
             self._later.start()
 
+    def _typing(self, text: str) -> None:
+        self._typed = text
+
+    def _typing_done(self) -> None:
+        self._typed = None
+        try:
+            self._written(self._edit.text())
+        except RuntimeError:  # the picker went with its dock
+            pass
+
+    def _chosen(self) -> bool:
+        """A feature is chosen: its name may be the very word of QGIS for no value."""
+        try:
+            return bool(self._picker.feature().isValid())
+        except (AttributeError, RuntimeError, TypeError):
+            return False
+
     def blank(self) -> None:
-        """The line empty when it reads the word of QGIS for no value and the user is not typing it."""
+        """The line empty when it reads the word of QGIS for no value, the user did not type it and it names no
+        feature chosen."""
         edit = self._edit
         try:
-            if edit is None or (edit.hasFocus() and edit.isModified()):
+            if edit is None:
                 return
             null = _null()
-            if null is not None and edit.text() == null:
-                edit.clear()
+            if null is None or edit.text() != null:
+                return
+            if (edit.hasFocus() and self._typed == null) or self._chosen():
+                return
+            edit.clear()
         except RuntimeError:  # the picker went with its dock
             pass
 

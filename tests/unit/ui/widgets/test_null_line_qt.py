@@ -15,7 +15,7 @@ pytestmark = pytest.mark.unit
 
 BINDING = os.environ.get("FILTERMATE_TEST_QT_BINDING", "PyQt5")
 QtWidgets = pytest.importorskip(BINDING + ".QtWidgets")
-QtCore, QtGui = (importlib.import_module(BINDING + "." + name) for name in ("QtCore", "QtGui"))
+QtCore, QtGui, QtTest = (importlib.import_module(BINDING + "." + name) for name in ("QtCore", "QtGui", "QtTest"))
 
 _ROOT = pathlib.Path(__file__).resolve().parents[4]
 _PKG = "fm_null_line_qt_test"
@@ -84,11 +84,35 @@ def test_what_the_user_types_is_never_touched(picker):
     holder, combo, edit = picker
     guard = null_line.keep_empty(holder)
     edit.hasFocus = lambda: True
-    edit.setText("NULL")
-    edit.setModified(True)
+    QtTest.QTest.keyClicks(edit, "NULL")
     APP.processEvents()
     assert edit.text() == "NULL"
-    edit.setModified(False)  # written by program while the keyboard is in the line: emptied
+    edit.setText("NULL")  # the picker writes the line again once its list is read: still what the user typed
+    assert not edit.isModified()
+    guard.blank()
+    APP.processEvents()
+    assert edit.text() == "NULL"
+    edit.editingFinished.emit()  # the keyboard left: the word of QGIS on the empty entry is emptied again
+    APP.processEvents()
+    assert edit.text() == ""
+    QtTest.QTest.keyClicks(edit, "Bak")
+    combo.setCurrentIndex(0)  # the empty entry chosen while « Bak » was typed: QGIS writes its word, emptied
+    edit.setText("NULL")
+    APP.processEvents()
+    assert edit.text() == ""
+
+
+def test_a_feature_named_as_the_word_of_qgis_keeps_its_name(picker):
+    holder, combo, edit = picker
+    chosen = [False]
+    holder.feature = lambda: types.SimpleNamespace(isValid=lambda: chosen[0])
+    guard = null_line.keep_empty(holder)
+    assert edit.text() == ""
+    chosen[0] = True
+    edit.setText("NULL")
+    APP.processEvents()
+    assert edit.text() == "NULL"
+    chosen[0] = False
     guard.blank()
     assert edit.text() == ""
 

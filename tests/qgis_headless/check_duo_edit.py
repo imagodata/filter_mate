@@ -32,6 +32,7 @@ from qgis.core import (
     Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorFileWriter, QgsVectorLayer,
 )
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSettings, Qt, QTimer
+from qgis.PyQt.QtGui import QKeySequence
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QMenu
 import qgis.utils
@@ -392,8 +393,9 @@ def main():
     window = panels._panels_window
     column = window.column(b)
     pencil = getattr(column, "pencil", None)
-    check("its column has a pencil beside ⧉", pencil is not None and pencil.isVisible()
-          and pencil.toolTip() == tr("Edit panel layout"))
+    keys = QKeySequence("Ctrl+Shift+E").toString(QKeySequence.SequenceFormat.NativeText)
+    check("its column has a pencil beside ⧉, which says its keys", pencil is not None and pencil.isVisible()
+          and pencil.toolTip() == tr("Edit panel layout") + " (" + keys + ")", pencil.toolTip() if pencil else None)
     sections.open_section(a)
     settle(600)
     pencil.click()
