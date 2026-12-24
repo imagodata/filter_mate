@@ -87,6 +87,22 @@ def test_no_buffer_is_born_with_five_segments():
     assert '"buffer_segments":8,' in new_layer
 
 
+def test_the_dock_writes_the_end_of_a_buffer_by_a_signal_of_its_own():
+    """The signal manager connects the slot of the dock only where the signal has no listener yet
+    (``isSignalConnected``). The row of the buffer and the cards of the duo listen to ``currentIndexChanged``: moved
+    there, the write of the end was never connected and the layer kept « Round » under a combo that said « Square »
+    (bench ``check_native_duo``, 24/12/2026). And it is the key of the entry that is written, not its word."""
+    declared = (PLUGIN_ROOT / "ui" / "managers" / "configuration_manager.py").read_text(encoding="utf-8")
+    block = declared.split('"BUFFER_TYPE": {', 1)[1].split('"BUFFER_SEGMENTS": {', 1)[0]
+    assert '"currentTextChanged"' in block and '"currentIndexChanged"' not in block
+    assert "combo_keys.chosen_key(d.comboBox_filtering_buffer_type)" in block
+    for path, listened in (("ui/layout/mockup_layout.py", "combo.currentIndexChanged.connect(type_changed)"),
+                           ("ui/layout/native_filtering.py", "self._of(ENDS).currentIndexChanged.connect(")):
+        source = (PLUGIN_ROOT / path).read_text(encoding="utf-8")
+        assert listened in source, path
+        assert "currentTextChanged.connect(type_changed)" not in source
+
+
 def test_the_task_hands_the_end_cap_to_the_backends():
     source = (PLUGIN_ROOT / "core" / "tasks" / "filter_task.py").read_text(encoding="utf-8")
     assert "self.task_parameters['buffer_endcap_style'] = BUFFER_ENDCAP_STYLES.get(self.param_buffer_type, 'round')" in source

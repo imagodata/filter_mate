@@ -498,9 +498,12 @@ class ConfigurationManager(QObject):
             "BUFFER_TYPE": {
                 "TYPE": "ComboBox",
                 "WIDGET": d.comboBox_filtering_buffer_type,
-                "SIGNALS": [(  # the key of the entry, not the word it shows (``keyed_combo``)
-                    "currentIndexChanged",
-                    lambda _index, x='buffer_type': d.layer_property_changed(
+                # The key of the entry, not the word it shows (``combo_keys``). And this signal, not
+                # ``currentIndexChanged``: the row of the buffer and the cards of the duo listen to that one, and the
+                # signal manager takes a signal somebody listens to for one already connected (it would connect nothing).
+                "SIGNALS": [(
+                    "currentTextChanged",
+                    lambda _text, x='buffer_type': d.layer_property_changed(
                         x, combo_keys.chosen_key(d.comboBox_filtering_buffer_type))
                 )]
             },
