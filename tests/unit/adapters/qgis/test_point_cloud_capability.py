@@ -904,9 +904,13 @@ class TestTargetListsFollowTheOptions:
             def __exit__(self, *exc):
                 return False
 
-        for name in ("ui", "ui.controllers", "ui.controllers.mixins", "ui.managers", "infrastructure",
+        for name in ("ui", "ui.controllers", "ui.controllers.mixins", "ui.managers", "ui.widgets", "infrastructure",
                      "adapters.qgis.coverage_layers"):
             module(name)
+        # The two the manager imports as it is loaded; not what these tests read
+        module("infrastructure.combo_keys")
+        sys.modules[f"{_PKG}.infrastructure"].combo_keys = sys.modules[f"{_PKG}.infrastructure.combo_keys"]
+        module("ui.widgets.end_caps", end_cap_word=lambda key: key)
         module("ui.controllers.base_controller", BaseController=BaseController)
         module("ui.controllers.mixins.layer_selection_mixin", LayerSelectionMixin=type("LayerSelectionMixin", (), {}))
         module("infrastructure.signal_utils", SignalBlocker=SignalBlocker)
