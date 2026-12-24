@@ -4,6 +4,14 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A filtered GeoPackage never says the count QGIS gives it, which can leave the filter out (the whole table said as
+  what the filter keeps): when what it shows could not be read in time, the band of the panels and the map of the
+  relations say the count made for its file as it is (by that reading, or by the layers to filter), else no number;
+  being edited, it says none, and is read again once saved. A GeoPackage table of 100 000 rows or more without
+  `gpkg_ogr_contents` that is being edited says the features of its file plus its edits, everywhere it is counted
+  (the panels, the layers to filter, what the agent reads): no longer `MAX(fid) - MIN(fid) + 1`; none in a transaction.
+  A filtered layer of one geometry type out of a mixed GeoPackage table keeps the count QGIS reads, its filter
+  included, in the layers to filter and in what the agent reads too (it had no number there).
 - A GeoPackage table of 100 000 rows or more whose first count ran out of its budget (a cold disk) is counted once
   more a minute later, in the panels and in the layers to filter of FILTERING: it stayed without a number, out of the
   band and the map of the panels, for the whole session. A table a second try cannot count either gets one try only in
