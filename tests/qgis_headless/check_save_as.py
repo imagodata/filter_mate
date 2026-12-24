@@ -1,0 +1,457 @@
+"""« Save as », in the complete plugin, run by QGIS with --code: the copy goes on with what the project held.
+
+Same harness as check_native_duo.py (a disposable --profiles-path, FM_LAYOUT_GUI_WORK, FM_LAYOUT_GUI_SOURCE).
+
+What it holds (asked by the user on 24/12/2026: « corrige « Enregistrer sous » »):
+
+- the copy has, at once and when it is opened again, the lines of EXPORTING, the settings of the layers, the favorites
+  with their usage of the project it was made from, and a filter set before is taken off after;
+- what is set in the copy is the copy's: the first file opens as it was left;
+- a project just saved stays without a change to save, and nothing is asked at its next opening;
+- also when it is closed at once, when it is written over a project known, when QGIS cannot write it (the project that
+  was to be written over keeps what it had), and when it is stored in a GeoPackage.
+"""
+import faulthandler
+import json
+import os
+from pathlib import Path
+import sqlite3
+import sys
+import time
+import traceback
+
+from qgis.core import (
+    Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsProject, QgsVectorFileWriter, QgsVectorLayer,
+)
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer
+from qgis.PyQt.QtTest import QTest
+import qgis.utils
+
+faulthandler.enable()
+faulthandler.dump_traceback_later(45, repeat=True)
+sys.dont_write_bytecode = True
+WORK = Path(os.environ["FM_LAYOUT_GUI_WORK"])
+SOURCE = Path(os.environ["FM_LAYOUT_GUI_SOURCE"])
+SHOTS = WORK / "shots"
+RESULTS, ERRORS = [], []
+START = time.monotonic()
+
+
+def save_report():
+    report = {"qgis": Qgis.QGIS_VERSION, "scope": "a project saved as another",
+              "results": RESULTS, "exceptions": ERRORS, "elapsed_seconds": round(time.monotonic() - START, 2)}
+    (WORK / "results.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def check(label, condition, detail=""):
+    RESULTS.append({"label": label, "passed": bool(condition), "detail": str(detail)[:800]})
+    with (WORK / "checks.log").open("a", encoding="utf-8") as stream:
+        stream.write(f"{'PASS' if condition else 'FAIL'} {label}" + (f": {str(detail)[:800]}" if not condition else "")
+                     + "\n")
+    save_report()
+    return bool(condition)
+
+
+def require(label, condition, detail=""):
+    if not check(label, condition, detail):
+        raise RuntimeError(label)
+
+
+def exception(kind, value, tb, *_args, **_kwargs):
+    ERRORS.append("".join(traceback.format_exception(kind, value, tb)))
+    save_report()
+
+
+def until(condition, seconds=60):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        QCoreApplication.processEvents()
+        if condition():
+            return True
+        QTest.qWait(50)
+    return False
+
+
+def idle():
+    return not [task for task in QgsApplication.taskManager().activeTasks()
+                if task.description().startswith("FilterMate")]
+
+
+def settle(wait=150):
+    QTest.qWait(wait)
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    QCoreApplication.processEvents()
+
+
+def make(name, geometry, fields, rows):
+    memory = QgsVectorLayer(f"{geometry}?crs=EPSG:2154&" + "&".join("field=" + f for f in fields), name, "memory")
+    features = []
+    for wkt, values in rows:
+        item = QgsFeature(memory.fields())
+        item.setAttributes(list(values))
+        item.setGeometry(QgsGeometry.fromWkt(wkt))
+        features.append(item)
+    memory.dataProvider().addFeatures(features)
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName, options.fileEncoding = "GPKG", "UTF-8"
+    path = str(WORK / f"{name}.gpkg")
+    result = QgsVectorFileWriter.writeAsVectorFormatV3(memory, path, QgsProject.instance().transformContext(), options)
+    assert result[0] == QgsVectorFileWriter.WriterError.NoError, result
+    layer = QgsVectorLayer(path + "|layername=" + name, name, "ogr")
+    assert layer.isValid(), layer.error().message()
+    return layer
+
+
+NAMES = ("Centre", "Port", "Gare", "Sainte-Anne", "Plateau", "Universit\u00e9")
+
+
+def city():
+    import random
+    rng = random.Random(5)
+    quarters, points = [], {"Lieux": [], "Arbres": [], "Arrets": []}
+    for index, name in enumerate(NAMES):
+        x, y = 650000 + (index % 3) * 1000, 6860000 - (index // 3) * 1000
+        ring = ",".join(f"{x + dx} {y + dy}" for dx, dy in ((0, 0), (900, 0), (900, 900), (0, 900), (0, 0)))
+        quarters.append((f"POLYGON(({ring}))", (index + 1, name)))
+        for layer, count in (("Lieux", 12), ("Arbres", 15), ("Arrets", 6)):
+            for _ in range(count if index == 0 else count // 2 + index):
+                points[layer].append((f"POINT({x + rng.uniform(20, 880)} {y + rng.uniform(20, 880)})",
+                                      (len(points[layer]) + 1, rng.choice(("cafe", "bar", "museum")))))
+    layers = [make("Quartiers", "Polygon", ("id:integer", "nom:string(30)"), quarters)]
+    for name, rows in points.items():
+        layers.append(make(name, "Point", ("id:integer", "type:string(20)"), rows))
+    return layers
+
+
+def pick(field, *names):
+    """The rows of these names, in the list the field opens, by clicks; then Escape."""
+    QTest.mouseClick(field, Qt.MouseButton.LeftButton)
+    settle(250)
+    opened = field.popup.isVisible() and field.list.isVisible()
+    model = field.list.model()
+    for name in names:
+        row = next(row for row in range(model.rowCount()) if str(model.index(row, 0).data()).startswith(name))
+        QTest.mouseClick(field.list.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                         field.list.visualRect(model.index(row, 0)).center())
+        settle(250)
+        opened = opened and field.popup.isVisible()
+    field.popup.grab().save(str(SHOTS / (field.objectName() + ".png")))
+    QTest.keyClick(field.list, Qt.Key.Key_Escape)
+    settle(200)
+    return opened and not field.popup.isVisible()
+
+
+KEYS = ("HAS_PROJECTION_TO_EXPORT", "HAS_STYLES_TO_EXPORT", "HAS_DATATYPE_TO_EXPORT", "HAS_OUTPUT_FOLDER_TO_EXPORT",
+        "HAS_ZIP_TO_EXPORT")
+LINES = dict(zip(KEYS, ("projection", "styles", "format", "folder", "zip")))
+
+
+def steps(plugin, dock, layers, shot):
+    from unittest import mock
+    from qgis.PyQt.QtWidgets import QFileDialog
+    native, project, parts, app = dock._fm_native, QgsProject.instance(), dock.widgets["EXPORTING"], plugin.app
+    quarters, places, favorites = layers[0].id(), layers[1].id(), app.favorites_manager
+    buffer, distance = dock.pushButton_checkable_filtering_buffer_value, dock.mQgsDoubleSpinBox_filtering_buffer_value
+
+    def ticked():
+        options = dock.project_props["EXPORTING"]
+        found = {name: (native.exporting.lines["exporting." + name].box.isChecked(), bool(options.get(key)))
+                 for key, name in LINES.items()}
+        return [name if all(said) else f"{name} {said}" for name, said in found.items() if any(said)]
+
+    def tick(name, path=None):
+        with mock.patch.object(QFileDialog, "getExistingDirectory", return_value=str(path or "")), \
+                mock.patch.object(QFileDialog, "getSaveFileName", return_value=(str(path or ""), "")):
+            native.exporting.lines["exporting." + name].box.click()
+            settle(300)
+
+    def show(section, sign):
+        if not sign.isVisible():
+            dock._fm_sections.open_section(section)
+        settle(500)
+
+    def set_distance(metres):
+        show("filtering", distance)
+        if not buffer.isChecked():
+            buffer.click()
+        distance.setFocus()
+        distance.lineEdit().selectAll()
+        QTest.keyClicks(distance.lineEdit(), str(metres))
+        QTest.keyClick(distance.lineEdit(), Qt.Key.Key_Return)
+        settle(700)
+
+    def held():
+        """What FilterMate shows of the project on screen."""
+        return {"lines": ticked(), "folder": parts["OUTPUT_FOLDER_TO_EXPORT"]["WIDGET"].text(),
+                "layers": native.exported.names(),
+                "distance": float(dock.PROJECT_LAYERS[quarters]["filtering"].get("buffer_value") or 0),
+                "favorites": {item.name: item.use_count for item in favorites.get_all_favorites()}}
+
+    def add_favorite(name):
+        return favorites.add_favorite(name, '"id" > 1', layer_name="Lieux", layer_id=places)
+
+    def rows(query, *values):
+        connection = sqlite3.connect(app.db_file_path)
+        try:
+            return connection.execute(query, values).fetchall()
+        finally:
+            connection.close()
+
+    def known(path):
+        """The projects the database has for this file."""
+        return [row[0] for row in rows("SELECT project_id FROM fm_projects WHERE project_name = ? AND project_path = ?",
+                                       Path(path).name, str(Path(path).parent))]
+
+    def saves(path=None):
+        done = project.write(str(path)) if path else project.write()
+        settle(500)
+        return done
+
+    def asked():
+        question = getattr(app, "_layer_settings_question", None)
+        return question is not None and question._dialog is not None
+
+    def opens(path):
+        require(f"{Path(str(path)).name[-24:]} opens", project.read(str(path)), project.error())
+        until(lambda: dock.current_layer is not None and idle(), 60)
+        settle(2500)
+        qgis.utils.iface.setActiveLayer(project.mapLayer(quarters))
+        settle(800)
+        check("nothing is asked about its settings", not asked())
+        show("exporting", native.exporting.layers)
+
+    # --- a project, saved for the first time ------------------------------------------------------------------------
+    first, copy, folder = WORK / "town.qgz", WORK / "copy.qgz", WORK / "written"
+    folder.mkdir()
+    show("exporting", native.exporting.layers)
+    tick("format")
+    kinds = parts["DATATYPE_TO_EXPORT"]["WIDGET"]
+    kinds.setCurrentIndex(next(row for row in range(kinds.count()) if kinds.itemText(row).lower() == "geojson"))
+    require("saved for the first time", saves(first), project.error())
+    check("its row has the name of the file", known(first) == [app.project_uuid], (known(first), app.project_uuid))
+    check("the name and the folder Export offers are its own", (dock.output_name, dock.current_project_path)
+          == ("export_town", str(WORK)), (dock.output_name, dock.current_project_path))
+    require("two layers are chosen", pick(native.exported, "Lieux", "Arbres"))
+    tick("folder", folder)
+    set_distance(25)
+    favorites.mark_favorite_used(add_favorite("of both"))
+    dock.mFeaturePickerWidget_exploring_single_selection.setFeature(1)
+    settle(800)
+    require("a layer to filter", pick(native.filtering.field, "Arbres"))
+    QTest.mouseClick(dock.pushButton_action_filter, Qt.MouseButton.LeftButton)
+    require("filtered", until(lambda: project.mapLayersByName("Arbres")[0].subsetString() != "" and idle(), 60))
+    settle(1200)
+    show("exporting", native.exporting.layers)
+    require("saved with that", saves(), project.error())
+    before, of_first = held(), app.project_uuid
+    check("the project to copy", before == {"lines": ["format", "folder"], "folder": str(folder),
+                                            "layers": ["Arbres", "Lieux"], "distance": 25.0,
+                                            "favorites": {"of both": 1}}, before)
+    check("one project for this file", known(first) == [of_first], known(first))
+    shot("01_first.png")
+
+    # --- « Save as » ------------------------------------------------------------------------------------------------
+    require("saved as another", saves(copy), project.error())
+    of_copy = app.project_uuid
+    check("the copy is bound, in a row of its own", of_copy != of_first and known(copy) == [of_copy]
+          and favorites.favorites_manager._project_uuid == of_copy, (of_first, of_copy, known(copy)))
+    check("it holds what the project held", held() == before, held())
+    check("nothing to save", not project.isDirty())
+    check("Export offers the name of the copy", dock.output_name == "export_copy", dock.output_name)
+    show("filtering", native.filtering.field)
+    dock._unfilter_menu._unfilter([layer.id() for layer in layers], None, whole=True)
+    check("the filter set before is taken off after", until(
+        lambda: not any(layer.subsetString() for layer in project.mapLayers().values()) and idle(), 60),
+        [layer.subsetString() for layer in project.mapLayers().values()])
+    settle(800)
+    show("exporting", native.exporting.layers)
+    tick("styles")
+    set_distance(40)
+    add_favorite("of the copy")
+    show("exporting", native.exporting.layers)
+    after = held()
+    check("more is set in the copy", after == dict(before, lines=["styles", "format", "folder"], distance=40.0,
+                                                   favorites={"of both": 1, "of the copy": 0}), after)
+    require("the copy is saved", saves(), project.error())
+    shot("02_copy.png")
+
+    opens(first)
+    check("the first file opens as it was left", held() == before and app.project_uuid == of_first,
+          (held(), app.project_uuid == of_first))
+    check("its filter too", project.mapLayersByName("Arbres")[0].subsetString() != "")
+    shot("03_first_again.png")
+    opens(copy)
+    check("the copy opens with what was set in it", held() == after and app.project_uuid == of_copy,
+          (held(), app.project_uuid == of_copy))
+    check("nothing to save there", not project.isDirty())
+    shot("04_copy_again.png")
+
+    # --- closed at once, with no turn of the event loop --------------------------------------------------------------
+    quick = WORK / "quick.qgz"
+    tick("styles")
+    require("saved as a third", project.write(str(quick)), project.error())
+    project.clear()
+    settle(800)
+    opens(quick)
+    third = dict(after, lines=["format", "folder"])
+    check("closed at once, it has all the same what the project held", held() == third, held())
+    check("not saved since, it opens without a change to save", not project.isDirty())
+    tick("projection")
+    opens(copy)
+    check("the copy keeps its own", ticked() == ["format", "folder"], ticked())
+
+    # --- the layers reloaded (F5) at once, then twice ----------------------------------------------------------------
+    again = WORK / "again.qgz"
+    require("saved, the layers reloaded at once", project.write(str(again)), project.error())
+    app.force_reload_layers()
+    until(idle, 60)
+    settle(2500)
+    of_again = app.project_uuid
+    check("the copy is bound, with what the project held", of_again != of_copy and known(again) == [of_again]
+          and held() == third, (of_again == of_copy, known(again), held()))
+    app.force_reload_layers()
+    until(idle, 60)
+    settle(2500)
+    check("reloaded again, nothing moves", app.project_uuid == of_again and held() == third, held())
+    opens(copy)
+    check("nor in the project it was made from", held() == third and app.project_uuid == of_copy, held())
+
+    # --- written over a project known --------------------------------------------------------------------------------
+    opens(first)
+    require("saved over the copy", saves(copy), project.error())
+    check("one row for the file written over", len(known(copy)) == 1 and known(copy) != [of_copy], known(copy))
+    opens(copy)
+    check("it opens as the project written there", held() == before, held())
+
+    # --- a file QGIS cannot write ------------------------------------------------------------------------------------
+    bound = app.project_uuid
+    check("QGIS cannot write there", saves(WORK / "no such folder" / "lost.qgz") is False)
+    check("the project stays where it was", app.project_uuid == bound and not known(WORK / "no such folder/lost.qgz"))
+    tick("styles")
+    require("saved elsewhere then", saves(WORK / "found.qgz"), project.error())
+    opens(WORK / "found.qgz")
+    check("with what was set since", ticked() == ["styles", "format", "folder"], ticked())
+
+    # --- a file that is there, and that QGIS cannot write over -------------------------------------------------------
+    locked = WORK / "locked"
+    locked.mkdir()
+    old, here = locked / "old.qgz", app.project_uuid
+    require("a project in a folder", saves(old), project.error())
+    of_old = app.project_uuid
+    tick("projection")
+    there = held()
+    opens(WORK / "found.qgz")
+    old.chmod(0o444)
+    locked.chmod(0o555)
+    # Asked by another user when QGIS runs as root, who writes anywhere: the profile is open to that one meanwhile
+    profile = Path(QgsApplication.qgisSettingsDirPath())
+    within = [place for place in profile.parents if place.is_relative_to(WORK)]
+    modes = {place: place.stat().st_mode for place in (*within, profile, *profile.rglob("*"))
+             if place.is_dir() or place.is_file()}
+    for place in modes:
+        place.chmod(0o777)
+    root = os.geteuid() == 0
+    if root:
+        os.seteuid(65534)
+    try:
+        written = project.write(str(old))
+    finally:
+        if root:
+            os.seteuid(0)
+        for place, mode in modes.items():
+            place.chmod(mode)
+        locked.chmod(0o755)
+    settle(800)
+    check("QGIS cannot write over a file locked", written is False)
+    check("the project stays where it was, and the other keeps its row", app.project_uuid == here
+          and known(old) == [of_old], (app.project_uuid == here, known(old), of_old))
+    opens(old)
+    check("the project that was not written over opens as it was left", held() == there and app.project_uuid == of_old,
+          (held(), there))
+    opens(WORK / "found.qgz")
+
+    # --- stored in a GeoPackage, under two names, and back -----------------------------------------------------------
+    stored, village = (f"geopackage:{WORK / 'Quartiers.gpkg'}?projectName={name}" for name in ("town", "village"))
+    favorites_of = held()["favorites"]
+    require("stored in a GeoPackage", saves(stored), project.error())
+    in_database = app.project_uuid
+    check("a row of its own", in_database != here and held()["lines"] == ["styles", "format", "folder"], held())
+    check("Export offers its name there", dock.output_name == "export_town", dock.output_name)
+    check("nothing to save there either", not project.isDirty())
+    tick("styles")  # kept at the click, and not saved again
+    require("under another name", saves(village), project.error())
+    in_village = app.project_uuid
+    tick("projection")
+    require("and as a file", saves(WORK / "back.qgz"), project.error())
+    tick("folder")
+    opens(stored)
+    check("stored in a GeoPackage, it opens with its lines", held()["lines"] == ["format", "folder"]
+          and held()["favorites"] == favorites_of and app.project_uuid == in_database,
+          (held(), app.project_uuid == in_database))
+    opens(village)
+    check("the other one too", ticked() == ["projection", "format", "folder"] and app.project_uuid == in_village,
+          (ticked(), app.project_uuid == in_village))
+    opens(WORK / "back.qgz")
+    check("and the file made from it with its own", ticked() == ["projection", "format"], ticked())
+    shot("05_back.png")
+
+
+def main():
+    require("disposable QGIS profile", Path(QgsApplication.qgisSettingsDirPath()).is_relative_to(WORK))
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    settings = QSettings()
+    settings.setValue("FilterMate/discord_welcome_dismissed", True)
+    settings.setValue("FilterMate/whats_new_seen", 99)
+    settings.setValue("FilterMate/agent/starter_sources_offered", "1")
+    profile_config = Path(QgsApplication.qgisSettingsDirPath()) / "FilterMate" / "config.json"
+    profile_config.parent.mkdir(parents=True, exist_ok=True)
+    config = json.loads((SOURCE / "filter_mate/config/config.default.json").read_text(encoding="utf-8"))
+    config["APP"]["OPTIONS"]["AGENT"]["enabled"]["value"] = True
+    profile_config.write_text(json.dumps(config), encoding="utf-8")
+    sys.path.insert(0, str(SOURCE))
+    qgis.utils.plugin_paths.insert(0, str(SOURCE))
+    qgis.utils.showException = exception
+    sys.excepthook = exception
+    project = QgsProject.instance()
+    layers = city()
+    for layer in reversed(layers):
+        project.addMapLayer(layer)
+    qgis.utils.iface.setActiveLayer(layers[0])
+    qgis.utils.updateAvailablePlugins()
+    require("complete plugin loads", qgis.utils.loadPlugin("filter_mate") and qgis.utils.startPlugin("filter_mate"))
+    plugin = qgis.utils.plugins["filter_mate"]
+    plugin.run()
+    require("complete dock initializes", until(lambda: plugin.app is not None and plugin.app.dockwidget is not None
+                                                 and plugin.app.dockwidget.widgets_initialized and idle()))
+    dock = plugin.app.dockwidget
+    QTest.qWait(2500)
+    qgis.utils.iface.mainWindow().resize(1580, 960)
+    settle(600)
+
+    def shot(name):
+        settle(300)
+        dock.grab().save(str(SHOTS / name))
+
+    steps(plugin, dock, layers, shot)
+    check("no exception", not ERRORS, ERRORS[:2])
+
+
+def run():
+    try:
+        main()
+    except Exception:
+        exception(*sys.exc_info())
+        check("recipe completed", False, ERRORS[-1])
+    save_report()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(0 if RESULTS and all(item["passed"] for item in RESULTS) and not ERRORS else 1)
+
+
+def watchdog():
+    check("watchdog", False, "The recipe exceeded seven minutes")
+    os._exit(2)
+
+
+QTimer.singleShot(7 * 60 * 1000, watchdog)
+QTimer.singleShot(0, run)

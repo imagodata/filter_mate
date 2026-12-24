@@ -22,6 +22,7 @@ try:
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.exceptions import FavoritePersistenceError, FavoritesNotInitialized
 from .layer_signature import LayerSignatureIndex
+from .project_favorites import own_id
 try:
     from ...filtermate_core.domain.remote_layers_normalizer import RemoteLayersNormalizer
     from ...filtermate_core.domain.schema_constants import GLOBAL_PROJECT_UUID
@@ -970,7 +971,7 @@ class FavoritesManager:
                     taken = conn.execute("SELECT 1 FROM fm_favorites WHERE id = ? AND project_uuid != ?",
                                          (favorite.id, self._project_uuid)).fetchone()
                     if taken:
-                        favorite.id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{self._project_uuid}/{favorite.id}"))
+                        favorite.id = own_id(self._project_uuid, favorite.id)
                     # Two rows for the same id (an unsaved edit of a copy: the stored row derives the id the
                     # edited local one carries): the first one wins, the saved version of the file. Without this
                     # the sync failed (UNIQUE constraint failed: fm_favorites.id) and never healed (audit of

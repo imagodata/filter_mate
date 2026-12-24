@@ -361,6 +361,27 @@ class TestQuestion:
         env.run()
         assert len(env.dialogs) == 2
 
+    def test_a_project_saved_as_another_keeps_the_answers_it_was_given(self, env):
+        """2026-12-24: the copy has the settings of the first file on both sides; it is not asked about again."""
+        env.question.receive(_copy(ASKS))
+        env.run()
+        env.dialogs[0].answer(["filtering"], remember=True)
+        env.question.follow_saved_file(question_module.project_key(env.project), "/data/copy.qgz")
+        env.question.follow_saved_file("/data/never asked.qgz", "/data/other.qgz")
+        env.project.readProject.emit(None)
+        env.project.path = "/data/copy.qgz"
+        env.question.receive(_copy(ASKS))
+        env.run()
+        assert len(env.dialogs) == 1 and env.question.remembered("/data/other.qgz") == {}
+
+    def test_the_answers_given_for_a_project_written_over_go(self, env):
+        env.question.remember("/data/old.qgz", {"filtering": True, "exploring": False})
+        env.question.remember("/data/first.qgz", {"filtering": False})
+        env.question.follow_saved_file("/data/first.qgz", "/data/old.qgz")
+        assert env.question.remembered("/data/old.qgz") == {"filtering": False}
+        env.question.follow_saved_file("", "/data/old.qgz")  # a first save: nothing was asked yet
+        assert env.question.remembered("/data/old.qgz") == {}
+
     def test_the_option_off_forgets_the_answers_and_does_not_offer_to_remember(self, env):
         env.question.receive(_copy(ASKS))
         env.run()
