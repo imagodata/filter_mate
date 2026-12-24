@@ -5110,6 +5110,11 @@ Activați serverul MCP?</translation>
         <translation>Întrebați agentul…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>Conectați-vă la FilterMate Cloud pentru a începe</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>Descrieți ce trebuie planificat…</translation>
@@ -11734,6 +11739,11 @@ Activați serverul MCP?</translation>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>Extensia {0} este dezactivată deoarece lipsește {1}: {2}, apoi reporniți QGIS.</translation>
     </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>Dezactivată: lipsește {0}</translation>
+    </message>
 </context>
 <context>
     <name>FavoritesController</name>
@@ -14381,6 +14391,11 @@ Eliminați oricum?</translation>
         <location filename="../ui/managers/configuration_manager.py" line="870"/>
         <source>Type to find a layer</source>
         <translation>Tastați pentru a găsi un strat</translation>
+    </message>
+    <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>Adăugați un strat în proiect pentru a începe</translation>
     </message>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>

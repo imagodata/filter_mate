@@ -5110,6 +5110,11 @@ Aktifkan server MCP?</translation>
         <translation>Tanya agen…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>Hubungkan ke FilterMate Cloud untuk memulai</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>Jelaskan apa yang akan direncanakan…</translation>
@@ -11734,6 +11739,11 @@ Aktifkan server MCP?</translation>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>Ekstensi {0} nonaktif karena {1} tidak ada: {2}, lalu mulai ulang QGIS.</translation>
     </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>Nonaktif: {0} tidak ada</translation>
+    </message>
 </context>
 <context>
     <name>FavoritesController</name>
@@ -14381,6 +14391,11 @@ Tetap hapus?</translation>
         <location filename="../ui/managers/configuration_manager.py" line="870"/>
         <source>Type to find a layer</source>
         <translation>Ketik untuk mencari lapisan</translation>
+    </message>
+    <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>Tambahkan lapisan ke proyek untuk memulai</translation>
     </message>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>

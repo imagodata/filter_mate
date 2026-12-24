@@ -5110,6 +5110,11 @@ I-on ang MCP server?</translation>
         <translation>Tanungin ang agent…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>Kumonekta sa FilterMate Cloud para magsimula</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>Ilarawan ang dapat planuhin…</translation>
@@ -11734,6 +11739,11 @@ I-on ang MCP server?</translation>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>Naka-off ang extension na {0} dahil wala ang {1}: {2}, pagkatapos ay i-restart ang QGIS.</translation>
     </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>Naka-off: wala ang {0}</translation>
+    </message>
 </context>
 <context>
     <name>FavoritesController</name>
@@ -14381,6 +14391,11 @@ I-drop pa rin?</translation>
         <location filename="../ui/managers/configuration_manager.py" line="870"/>
         <source>Type to find a layer</source>
         <translation>Mag-type para maghanap ng layer</translation>
+    </message>
+    <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>Magdagdag ng layer sa proyekto para magsimula</translation>
     </message>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>

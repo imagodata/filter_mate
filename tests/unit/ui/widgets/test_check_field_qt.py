@@ -286,6 +286,55 @@ def test_a_live_field_turns_its_key_on_with_its_first_use(form):
     assert not field.isEnabled()
 
 
+# --- the rows of FILTERING lent to a band (NativeDuo.lent_rows); in QGIS: check_first_launch.py ----------------------
+
+def _duo_of_rows(holder=None, cards=True, joined=True, strip=None, moved=()):
+    """What ``lent_rows`` reads: who holds the fields of the relation and of the distance, the band of EXPLORING
+    (None: not built yet, as in a project without a layer), the rows the project shows in another panel."""
+    synced = []
+    duo = types.SimpleNamespace(
+        filtering=types.SimpleNamespace(holder=lambda: duo.holder), holder=holder, cards=cards, joined=joined,
+        extras=lambda: types.SimpleNamespace(_strip=duo.strip), strip=strip, _moved=lambda row: row in duo.moved,
+        moved=moved, _lent_placed=(), _synced=False, synced=synced,
+        _editor=lambda: types.SimpleNamespace(sync=lambda: synced.append(duo.lent_rows())))
+    duo._band_to_come = lambda: native_duo.NativeDuo._band_to_come(duo)
+    duo.lent_rows = lambda: native_duo.NativeDuo.lent_rows(duo)
+    return duo
+
+
+@pytest.mark.parametrize("state, lent", [
+    ({}, True),  # no layer yet: the band comes with the first one, its two rows do not stand alone under the cards
+    ({"strip": object(), "holder": object()}, True),  # the band has their fields
+    ({"strip": object()}, False),  # a band that gave them back
+    ({"joined": False}, False),  # the rows of FILTERING edited, or the sections apart: no band to come
+    ({"cards": False}, False),  # the sections stacked, as in 5.1.1
+    ({"moved": ("filtering.buffer",)}, False)])  # the project shows one of them in another panel
+def test_the_rows_of_the_band_are_lent_to_the_band_to_come_as_well(state, lent):
+    duo = _duo_of_rows(**state)
+    assert native_duo.NativeDuo.lent_rows(duo) == (native_duo.BAND_ROWS if lent else ())
+    duo.filtering = None  # FILTERING not built
+    assert native_duo.NativeDuo.lent_rows(duo) == ()
+
+
+def test_the_rows_are_placed_again_when_what_is_lent_changes_with_nothing_else():
+    """The band to come is awaited no longer (the rows of FILTERING edited in a project without a layer, the row of
+    the source layer shown in another panel): nothing else asked the editor to place the rows, and the relation and
+    the distance stayed out of sight (review of 2026-12-23)."""
+    duo = _duo_of_rows()
+    native_duo.NativeDuo._place_lent(duo)
+    assert duo.synced == [native_duo.BAND_ROWS] and duo._lent_placed == native_duo.BAND_ROWS
+    native_duo.NativeDuo._place_lent(duo)
+    assert len(duo.synced) == 1  # the same rows: nothing to place
+
+    duo.joined = False  # the rows of FILTERING are edited
+    native_duo.NativeDuo._place_lent(duo)
+    assert duo.synced == [native_duo.BAND_ROWS, ()]
+
+    duo.joined, duo._synced = True, True  # back, in a refresh that placed the rows already
+    native_duo.NativeDuo._place_lent(duo)
+    assert len(duo.synced) == 2 and duo._lent_placed == native_duo.BAND_ROWS
+
+
 # --- whose choice is on the map (NativeDuo.selects); in QGIS: check_native_duo.py -----------------------------------
 
 @pytest.mark.parametrize("tabs, used, panel, in_view, selects", [
@@ -751,7 +800,7 @@ def test_a_refresh_says_the_band_of_the_panels_again_once_over():
     def place_filtering():
         assert duo._busy
         duo._criteria_wanted = duo._criteria_wanted or moved.pop() if moved else duo._criteria_wanted
-    for name in ("place_coverage", "_place_source", "_tell_exploring", "_place_export"):
+    for name in ("place_coverage", "_place_source", "_tell_exploring", "_place_export", "_place_lent"):
         setattr(duo, name, lambda: None)
     duo._place_filtering = place_filtering
     native_duo.NativeDuo.refresh(duo)

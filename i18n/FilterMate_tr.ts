@@ -5110,6 +5110,11 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Aracıya sorun…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>Başlamak için FilterMate Cloud'a bağlanın</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>Neyin planlanacağını açıklayın…</translation>
@@ -11734,6 +11739,11 @@ MCP sunucusu açılsın mı?</translation>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>{1} eksik olduğu için {0} uzantısı kapalı: {2}, ardından QGIS'i yeniden başlatın.</translation>
     </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>Kapalı: {0} eksik</translation>
+    </message>
 </context>
 <context>
     <name>FavoritesController</name>
@@ -14381,6 +14391,11 @@ Yine de silinsin mi?</translation>
         <location filename="../ui/managers/configuration_manager.py" line="870"/>
         <source>Type to find a layer</source>
         <translation>Katman bulmak için yazın</translation>
+    </message>
+    <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>Başlamak için projeye bir katman ekleyin</translation>
     </message>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>

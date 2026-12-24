@@ -5110,6 +5110,11 @@ Bật máy chủ MCP?</translation>
         <translation>Hỏi tác tử…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>Kết nối với FilterMate Cloud để bắt đầu</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>Mô tả những gì cần lên kế hoạch…</translation>
@@ -11734,6 +11739,11 @@ Bật máy chủ MCP?</translation>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>Tiện ích mở rộng {0} đang tắt vì thiếu {1}: {2}, sau đó khởi động lại QGIS.</translation>
     </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>Đang tắt: thiếu {0}</translation>
+    </message>
 </context>
 <context>
     <name>FavoritesController</name>
@@ -14381,6 +14391,11 @@ Van xoa?</translation>
         <location filename="../ui/managers/configuration_manager.py" line="870"/>
         <source>Type to find a layer</source>
         <translation>Nhập để tìm lớp</translation>
+    </message>
+    <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>Thêm một lớp vào dự án để bắt đầu</translation>
     </message>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>

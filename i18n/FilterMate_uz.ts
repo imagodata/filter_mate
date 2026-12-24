@@ -5110,6 +5110,11 @@ MCP serveri yoqilsinmi?</translation>
         <translation>Agentdan so'rang…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>Boshlash uchun FilterMate Cloud'ga ulaning</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>Nimani rejalashtirish kerakligini tasvirlang…</translation>
@@ -11734,6 +11739,11 @@ MCP serveri yoqilsinmi?</translation>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>{0} kengaytmasi o'chirilgan, chunki {1} yo'q: {2}, so'ng QGIS'ni qayta ishga tushiring.</translation>
     </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>O'chirilgan: {0} yo'q</translation>
+    </message>
 </context>
 <context>
     <name>FavoritesController</name>
@@ -14381,6 +14391,11 @@ Baribir o'chirilsinmi?</translation>
         <location filename="../ui/managers/configuration_manager.py" line="870"/>
         <source>Type to find a layer</source>
         <translation>Qatlam topish uchun yozing</translation>
+    </message>
+    <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>Boshlash uchun loyihaga qatlam qo'shing</translation>
     </message>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>

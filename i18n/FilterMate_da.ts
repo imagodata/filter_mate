@@ -5110,6 +5110,11 @@ Slå MCP-serveren til?</translation>
         <translation>Spørg agenten…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>Forbind til FilterMate Cloud for at starte</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>Beskriv, hvad der skal planlægges…</translation>
@@ -11734,6 +11739,11 @@ Slå MCP-serveren til?</translation>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>Udvidelsen {0} er slået fra, fordi {1} mangler: {2}, og genstart derefter QGIS.</translation>
     </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>Slået fra: {0} mangler</translation>
+    </message>
 </context>
 <context>
     <name>FavoritesController</name>
@@ -14381,6 +14391,11 @@ Fjern alligevel?</translation>
         <location filename="../ui/managers/configuration_manager.py" line="870"/>
         <source>Type to find a layer</source>
         <translation>Skriv for at finde et lag</translation>
+    </message>
+    <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>Føj et lag til projektet for at starte</translation>
     </message>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>

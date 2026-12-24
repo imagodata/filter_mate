@@ -394,6 +394,8 @@ class NativeDuo(QObject):
         self._busy = False
         self._criteria_wanted = False  # the band of the panels to say again once a refresh is over
         self.cards = self.joined = False
+        self._lent_placed: tuple = ()  # the rows lent when the rows were last placed from here (``_place_lent``)
+        self._synced = False
         self._told: Any = None  # what EXPLORING was last told of ``cards``
         self._chosen_here = False  # the last choice of the user was made in EXPLORING
         self._follows_targets = False
@@ -447,8 +449,9 @@ class NativeDuo(QObject):
         try:
             self.cards = self._sections._has_tabs()
             self.joined = self.cards and self._sections.together() and not self._rows_edited()
+            self._synced = False  # the editor placed the rows in this refresh (``_place_lent``)
             for step in (lambda: self.choice.set_on(self.cards), self.choice.sync, self.place_coverage, self._place_source,
-                         self._tell_exploring, self._place_filtering, self._place_export):
+                         self._tell_exploring, self._place_filtering, self._place_export, self._place_lent):
                 try:
                     step()
                 except RuntimeError:  # the dock went away
@@ -655,6 +658,7 @@ class NativeDuo(QObject):
         self._sections.view.show_slot()
         if changed:
             editor.sync()
+            self._synced = True
             if extras is not None:
                 extras.schedule_strip()  # what it says is not the same on both sides
             # The band of the panels holds them, or no longer: it is seen at rest or not. Said once this refresh is
@@ -796,8 +800,34 @@ class NativeDuo(QObject):
             logger.debug("The distance proposed was not set", exc_info=True)
 
     def lent_rows(self) -> tuple:
-        """The rows of FILTERING whose field is in a band: the one of EXPLORING or the one of the panels."""
-        return BAND_ROWS if self.filtering is not None and self.filtering.holder() is not None else ()
+        """The rows of FILTERING whose field is in a band: the one of EXPLORING or the one of the panels. Those the
+        band of EXPLORING waits for as well (``_band_to_come``)."""
+        if self.filtering is None:
+            return ()
+        return BAND_ROWS if self.filtering.holder() is not None or self._band_to_come() else ()
+
+    def _band_to_come(self) -> bool:
+        """The relation and the distance go to the band of EXPLORING, and it is not built yet: it comes with the
+        first layer. Until then their two rows stood alone under the cards of FILTERING, greyed, in a project
+        without a layer (2026-12-23): they stay out of sight, as once the band has their fields."""
+        extras = self.extras()
+        return bool(self.cards and self.joined and extras is not None and extras._strip is None
+                    and not any(self._moved(name) for name in BAND_ROWS))
+
+    def _place_lent(self) -> None:
+        """The rows lent are no longer those of the last refresh: the editor places the rows again.
+
+        ``_place_filtering`` and ``_place_source`` ask for it when a band takes or gives back the fields, or the
+        source layer its row. The band to come (``_band_to_come``) can be awaited no longer, or again, with neither:
+        in a project without a layer whose row of the source layer is shown in another panel, the rows of
+        FILTERING edited or its section apart left the relation and the distance out of sight (2026-12-23)."""
+        lent = self.lent_rows()
+        if lent == self._lent_placed:
+            return
+        self._lent_placed = lent
+        editor = self._editor()
+        if editor is not None and not self._synced:
+            editor.sync()
 
     def _place_strip(self, extras: Any) -> None:
         """The band over the splitter, under EXPLORING or what stands in its place; else at the foot of EXPLORING."""
@@ -1336,6 +1366,7 @@ class NativeDuo(QObject):
             follow.setVisible(not self.holds_source())  # it is in the menu of EXPLORING
         if lent != (row is not None) and editor is not None:
             editor.sync()
+            self._synced = True
         sections._place_layer_mirror()
 
     def add_to_menu(self, menu: Any) -> None:

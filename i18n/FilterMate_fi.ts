@@ -5110,6 +5110,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <translation>Kysy agentilta…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>Yhdistä FilterMate Cloudiin aloittaaksesi</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>Kuvaile, mitä suunnitellaan…</translation>
@@ -11734,6 +11739,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>Laajennus {0} on pois käytöstä, koska {1} puuttuu: {2} ja käynnistä QGIS uudelleen.</translation>
     </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>Pois käytöstä: {0} puuttuu</translation>
+    </message>
 </context>
 <context>
     <name>FavoritesController</name>
@@ -14381,6 +14391,11 @@ Poista silti?</translation>
         <location filename="../ui/managers/configuration_manager.py" line="870"/>
         <source>Type to find a layer</source>
         <translation>Kirjoita löytääksesi tason</translation>
+    </message>
+    <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>Lisää projektiin taso aloittaaksesi</translation>
     </message>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>

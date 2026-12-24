@@ -18,7 +18,7 @@ Usage:
 import importlib
 import logging
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExtension, ExtensionState
 from .config_io import write_config_json
@@ -366,50 +366,52 @@ class ExtensionRegistry:
         # file then swapped in: a failure is a warning and leaves the previous file.
         return write_config_json(config_path, live_data)
 
-    def _show_missing_deps_message(self, ext: BaseExtension, iface: Any) -> None:
-        """Say once, in the message bar, that an extension waits for its dependencies.
+    def missing_deps_text(self, ext: BaseExtension) -> str:
+        """Why ``ext`` is off and what installs its dependency, in one sentence of the language of QGIS.
 
-        Never a modal dialog: the extensions start with QGIS, and an optional one that most users
-        have no dependency for (Favorites Sharing needs the Resource Sharing plugin) must not block
-        the start. The notice is shown once, then dismissed; ``config.json → EXTENSIONS → <id> →
-        enabled`` turns the extension off for good.
+        Written in CONFIGURATION, on the row of the extension (``waiting``), and in the log. Never pushed to the
+        message bar nor shown in a dialog: the extensions start with QGIS, and a new user asked nothing of an
+        optional one (Favorites Sharing needs the Resource Sharing plugin, QFieldCloud needs QFieldSync).
         """
-        ext_id = ext.metadata.id
+        from qgis.PyQt.QtCore import QCoreApplication
 
-        if ext.is_warning_dismissed():
-            return
-
+        deps = ", ".join(ext.metadata.dependencies) if ext.metadata.dependencies else "?"
+        # Per-extension install hint: a QGIS plugin is installed from the Plugin Manager, not with pip.
         try:
-            from qgis.PyQt.QtCore import QCoreApplication
+            hint = ext.missing_deps_hint() or {}
+        except Exception as hint_err:
+            logger.debug("missing_deps_hint() failed for %s: %s", ext.metadata.id, hint_err)
+            hint = {}
+        method = (hint.get("method") or "pip").lower()
+        install_cmd = hint.get("install_command") or f"pip install {deps}"
 
-            deps = ", ".join(ext.metadata.dependencies) if ext.metadata.dependencies else "?"
-
-            # FIX 2026-04-23: per-extension install hint (a QGIS plugin is installed from the
-            # Plugin Manager, not with pip).
-            try:
-                hint = ext.missing_deps_hint() or {}
-            except Exception as hint_err:
-                logger.debug("missing_deps_hint() failed for %s: %s", ext_id, hint_err)
-                hint = {}
-            method = (hint.get("method") or "pip").lower()
-            install_cmd = hint.get("install_command") or f"pip install {deps}"
-
-            if method == "qgis_plugin":
-                step = QCoreApplication.translate("ExtensionRegistry", "install the QGIS plugin {0}").format(install_cmd)
-            elif method == "manual":
-                step = install_cmd
-            else:
-                step = QCoreApplication.translate("ExtensionRegistry", "install {0}").format(install_cmd)
-            text = QCoreApplication.translate("ExtensionRegistry", "The {0} extension is off because {1} is missing: {2}, then restart QGIS.").format(
+        if method == "qgis_plugin":
+            step = QCoreApplication.translate("ExtensionRegistry", "install the QGIS plugin {0}").format(install_cmd)
+        elif method == "manual":
+            step = install_cmd
+        else:
+            step = QCoreApplication.translate("ExtensionRegistry", "install {0}").format(install_cmd)
+        return QCoreApplication.translate(
+            "ExtensionRegistry", "The {0} extension is off because {1} is missing: {2}, then restart QGIS.").format(
                 ext.metadata.name, deps, step)
-            from qgis.core import Qgis
-            # Duration 0: pushed while QGIS starts, it stays until closed instead of the usual 5 s.
-            iface.messageBar().pushMessage("FilterMate", text, Qgis.MessageLevel.Info, 0)
-            ext.dismiss_warning()  # once: not at every QGIS start
-            logger.info("Extension '%s': %s", ext_id, text)
 
-        except Exception as e:
-            logger.debug("Could not show missing deps message: %s", e)
+    def waiting(self) -> Dict[str, Tuple[str, str]]:
+        """The extensions left on in the configuration that wait for a dependency: ``id -> (a few words, the whole
+        sentence)``. An extension turned off, or one that failed for another reason, is not in it."""
+        from qgis.PyQt.QtCore import QCoreApplication
+
+        found: Dict[str, Tuple[str, str]] = {}
+        for ext_id in self._load_order:
+            ext = self._extensions.get(ext_id)
+            try:
+                if ext is None or ext.state != ExtensionState.UNLOADED or not ext.is_enabled() or ext.is_available():
+                    continue
+                deps = ", ".join(ext.metadata.dependencies) if ext.metadata.dependencies else "?"
+                found[ext_id] = (QCoreApplication.translate("ExtensionRegistry", "Off: {0} is missing").format(deps),
+                                 self.missing_deps_text(ext))
+            except Exception as error:  # noqa: BLE001 - a note less, never a tree that fails
+                logger.debug("Extension '%s': its state could not be read: %s", ext_id, error)
+        return found
 
     def _initialize_extension(self, ext: BaseExtension, iface: Any) -> bool:
         """Initialize a single extension."""
@@ -433,7 +435,11 @@ class ExtensionRegistry:
                 # extension auto-resume on the next session once the dep
                 # is available. is_available() remains the single source
                 # of truth per session.
-                self._show_missing_deps_message(ext, iface)
+                # Silent while QGIS starts (2026-12-23): the reason is written in CONFIGURATION, on its row.
+                try:
+                    logger.info("Extension '%s': %s", ext_id, self.missing_deps_text(ext))
+                except Exception as error:  # noqa: BLE001 - the sentence is for the log only here
+                    logger.debug("Extension '%s': no sentence for its missing dependency: %s", ext_id, error)
                 return False
 
             ext.initialize(iface)

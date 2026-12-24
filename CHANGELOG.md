@@ -4,6 +4,16 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The first launch, in a profile of QGIS that never had FilterMate: no dialog stands before the panel (« What's new »
+  is for an update and is kept as seen; the Discord invitation waits for the next session of QGIS), and no card « Set up
+  FilterMate? » stands in front of the welcome of AGENT, which has the link of the setup (the menus start it too; the
+  card was offered once for each version installed). An optional extension that waits for a dependency (QFieldCloud,
+  Favorites Sharing) says nothing in the message bar while QGIS starts: its row of CONFIGURATION says « Off: … is
+  missing », with what to install as its tooltip, and the setting `dismiss_missing_deps_warning` is gone. The line of
+  the agent draws its hint under QGIS 3 too (Qt 5 never drew it: the line stayed blank); without an account it looks
+  disabled and reads « Connect to FilterMate Cloud to start ». On a project without a layer the layer chooser reads
+  « Add a layer to the project to start », and the relation and the distance of FILTERING no longer stand alone under
+  its cards before the band of EXPLORING is there.
 - The agent says « ≈ » of what PostgreSQL only estimates: the answers of its tools carry
   `"feature_count_estimated": true` beside a count that is the `reltuples` of a table opened with estimated metadata
   (JSON writes the number alone), the summary of the project writes « ≈ 1200 features », the card of the chat

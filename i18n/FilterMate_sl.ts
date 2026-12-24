@@ -5110,6 +5110,11 @@ Vklopiti strežnik MCP?</translation>
         <translation>Vprašajte agenta…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>Za začetek se povežite s FilterMate Cloud</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>Opišite, kaj naj se načrtuje…</translation>
@@ -11734,6 +11739,11 @@ Vklopiti strežnik MCP?</translation>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>Razširitev {0} je izklopljena, ker manjka {1}: {2}, nato znova zaženite QGIS.</translation>
     </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>Izklopljeno: manjka {0}</translation>
+    </message>
 </context>
 <context>
     <name>FavoritesController</name>
@@ -14381,6 +14391,11 @@ Vseeno izbrisati?</translation>
         <location filename="../ui/managers/configuration_manager.py" line="870"/>
         <source>Type to find a layer</source>
         <translation>Vnesite besedilo za iskanje plasti</translation>
+    </message>
+    <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>Za začetek dodajte v projekt plast</translation>
     </message>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>

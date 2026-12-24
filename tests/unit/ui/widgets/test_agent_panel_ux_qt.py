@@ -231,7 +231,102 @@ def test_the_line_to_ask_says_the_mode():
     panel.set_mode("propose")
     assert panel.input.placeholderText() == "Propose · Ask the agent…"
     panel.set_ready(False)
-    assert panel.input.placeholderText() == "Connect a provider to start"
+    assert panel.input.placeholderText() == "Connect to FilterMate Cloud to start"
+
+
+def test_the_line_without_an_account_looks_off_and_says_what_to_do():
+    """2026-12-23: disabled, it kept the look of a line that takes text, and read « Connect a provider to start »
+    while the welcome above it speaks of a FilterMate Cloud account."""
+    panel = _ready_panel()
+    panel.set_ready(False)
+    hint = "Connect to FilterMate Cloud to start"
+    assert not panel.input.isEnabled()
+    assert panel.input.toolTip() == hint and panel.input.accessibleDescription() == hint
+    assert "QPlainTextEdit#lineEdit_agent_input:disabled" in panel.styleSheet()
+    assert panel.input.hint_color == QtGui.QColor(panel._tokens()["fm_text_muted"])
+    panel.set_ready(True, "Claude")
+    assert panel.input.isEnabled() and "/" in panel.input.toolTip()  # the hint of « / » and « @ » is back
+    panel.close()
+
+
+def _drawn_in(widget, colour):
+    """How many pixels of ``widget`` are drawn close to ``colour``."""
+    image = widget.grab().toImage()
+    wanted = QtGui.QColor(colour)
+    count = 0
+    for x in range(image.width()):
+        for y in range(image.height()):
+            pixel = image.pixelColor(x, y)
+            if (abs(pixel.red() - wanted.red()) < 60 and abs(pixel.green() - wanted.green()) < 110
+                    and abs(pixel.blue() - wanted.blue()) < 110):
+                count += 1
+    return count
+
+
+def test_the_hint_of_the_empty_line_is_drawn_by_the_line_itself():
+    """Qt 5.15 decides whether the placeholder of a QPlainTextEdit shows only when its text changes: set on a line
+    that had changed while it had none, it was never drawn, and the line of the agent stayed blank under QGIS 3.44
+    (2026-12-23). The line draws it, and leaves Qt without a placeholder so that it is never drawn twice."""
+    line = panel_module.AgentInput()
+    line.setStyleSheet("QPlainTextEdit { background: #ffffff; color: #000000; border: none; }")
+    line.resize(320, 34)
+    line.hint_color = QtGui.QColor("#ff0000")
+    line.setPlainText("x")
+    line.setPlainText("")  # its text changed without a hint: what hid the placeholder of Qt 5 for good
+    assert _drawn_in(line, "#ff0000") == 0
+    line.setPlaceholderText("Ask the agent")
+    assert line.placeholderText() == "Ask the agent"
+    assert QtWidgets.QPlainTextEdit.placeholderText(line) == ""
+    assert _drawn_in(line, "#ff0000") > 10
+    line.setPlainText("typed")
+    assert _drawn_in(line, "#ff0000") == 0  # no hint over what is typed
+    line.setPlainText("")
+    assert _drawn_in(line, "#ff0000") > 10
+    line.hint_color = None  # without the colour of the theme: the placeholder colour of the palette
+    palette = line.palette()
+    palette.setColor(QtGui.QPalette.ColorRole.PlaceholderText, QtGui.QColor("#ff0000"))
+    line.setPalette(palette)
+    assert _drawn_in(line, "#ff0000") > 10
+    line.close()
+
+
+def test_a_hint_longer_than_the_line_is_cut_not_wrapped():
+    """The line is as tall as its text: a hint that wrapped would lose its second line."""
+    line = panel_module.AgentInput()
+    line.setStyleSheet("QPlainTextEdit { background: #ffffff; color: #000000; border: none; }")
+    line.hint_color = QtGui.QColor("#ff0000")
+    line.setPlaceholderText("Propose · Ask the agent what it should do with the layers of this project " * 3)
+    line.resize(160, 34)
+    height = line.height()
+    assert _drawn_in(line, "#ff0000") > 10 and line.height() == height
+    image = line.grab().toImage()
+    lowest = max((y for x in range(image.width()) for y in range(image.height())
+                  if image.pixelColor(x, y).red() > 200 and image.pixelColor(x, y).green() < 110), default=0)
+    assert lowest < 2 * line.fontMetrics().lineSpacing()  # one line of text, no second one under it
+    line.close()
+
+
+def test_the_hint_starts_where_the_text_is_typed_in_a_language_read_from_the_right():
+    """QGIS in Arabic: the line is typed from its right edge. A QTextOption is read from the left unless told, and
+    the hint stood at the other end of the line (review of 2026-12-23)."""
+    def middle_of_the_hint(direction):
+        line = panel_module.AgentInput()
+        line.setLayoutDirection(direction)
+        line.setStyleSheet("QPlainTextEdit { background: #ffffff; color: #000000; border: none; }")
+        line.hint_color = QtGui.QColor("#ff0000")
+        line.setPlaceholderText("Ask")
+        line.resize(320, 34)
+        image = line.grab().toImage()
+        red = [x for x in range(image.width()) for y in range(image.height())
+               if image.pixelColor(x, y).red() > 200 and image.pixelColor(x, y).green() < 110]
+        line.close()
+        assert red
+        return sum(red) / len(red), image.width()
+
+    at, width = middle_of_the_hint(QtCore.Qt.LayoutDirection.LeftToRight)
+    assert at < width / 3
+    at, width = middle_of_the_hint(QtCore.Qt.LayoutDirection.RightToLeft)
+    assert at > 2 * width / 3
 
 
 @pytest.mark.parametrize('dark', [False, True])

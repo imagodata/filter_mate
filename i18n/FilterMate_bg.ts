@@ -5110,6 +5110,11 @@ Turn the MCP server on?</source>
         <translation>Попитайте агента…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>Свържете се с FilterMate Cloud, за да започнете</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>Опишете какво да се планира…</translation>
@@ -11734,6 +11739,11 @@ Turn the MCP server on?</source>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>Разширението {0} е изключено, защото липсва {1}: {2}, след това рестартирайте QGIS.</translation>
     </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>Изключено: липсва {0}</translation>
+    </message>
 </context>
 <context>
     <name>FavoritesController</name>
@@ -14381,6 +14391,11 @@ Drop anyway?</source>
         <location filename="../ui/managers/configuration_manager.py" line="870"/>
         <source>Type to find a layer</source>
         <translation>Въведете за търсене на слой</translation>
+    </message>
+    <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>Добавете слой към проекта, за да започнете</translation>
     </message>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>

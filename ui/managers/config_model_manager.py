@@ -29,6 +29,53 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def note_extensions(view) -> None:
+    """Write, on the row of each extension left on that waits for a dependency, why it is off: a few words in the
+    value column, the whole sentence (what to install) as the tooltip of the row.
+
+    The start of QGIS says nothing of it any more (2026-12-23: two sticky notices of the message bar met every new
+    user, about extensions nobody had asked for). The note is of the tree only: the file never holds it, a section
+    is serialized from its children."""
+    from qgis.PyQt.QtCore import Qt
+    from qgis.PyQt.QtWidgets import QTreeView
+
+    model = QTreeView.model(view)  # the view keeps an attribute ``model`` that hides the method
+    if model is None or not hasattr(model, "invisibleRootItem"):
+        return
+    try:
+        from ...extensions import get_extension_registry
+        waiting = get_extension_registry().waiting()
+    except Exception as error:  # noqa: BLE001 - the tree without its notes
+        logger.debug(f"Extensions: what waits could not be read: {error}")
+        return
+    if not waiting:
+        return
+
+    def json_key(item):
+        original = item.data(Qt.ItemDataRole.UserRole)  # a section shown under its _display_name keeps its key here
+        return original if isinstance(original, str) and original else str(item.data(Qt.ItemDataRole.DisplayRole) or "")
+
+    root = model.invisibleRootItem()
+    section = next((root.child(row, 0) for row in range(root.rowCount())
+                    if root.child(row, 0) is not None and json_key(root.child(row, 0)) == "EXTENSIONS"), None)
+    if section is None:
+        return
+    blocked = model.blockSignals(True)  # a note is no edit: nothing to save, no handler of the tree to run
+    try:
+        for row in range(section.rowCount()):
+            key_item, value_item = section.child(row, 0), section.child(row, 1)
+            note = waiting.get(json_key(key_item)) if key_item is not None else None
+            if note is None or value_item is None:
+                continue
+            short, sentence = note
+            value_item.setData(short, Qt.ItemDataRole.DisplayRole)
+            value_item.setData(sentence, Qt.ItemDataRole.ToolTipRole)
+            key_item.setData(sentence, Qt.ItemDataRole.ToolTipRole)
+    finally:
+        model.blockSignals(blocked)
+    view.viewport().update()
+
+
 class ConfigModelManager:
     """
     Manages the configuration model, view, and persistence for FilterMate.
@@ -759,6 +806,13 @@ class ConfigModelManager:
                 layout_preset.install(dw)
             except Exception as e:
                 logger.debug(f"Rows of the layout not hidden: {e}")
+
+            # Why an extension left on is off, on its row, in this model and in those that follow
+            try:
+                dw.config_view.row_noter = note_extensions
+                dw.config_view.note_rows()
+            except Exception as e:
+                logger.debug(f"Extensions not noted in the tree: {e}")
 
             # Connect signal using centralized method
             self.connect_config_model_signal()

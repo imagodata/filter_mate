@@ -113,7 +113,7 @@ the original source back, and project files are always saved with the original s
   every mode follows the rules per tool and the layers it must never change. Recipes keep a request in the project and run
   it again without any model, or by themselves each time the edits of their source are saved. When a choice is yours
   it asks with choices to click; *Set up FilterMate* asks the main settings with a few choices, with no model at all
-  (offered once per version, and from the menu Vector > FilterMate), and *How FilterMate works* tells the panel
+  (from the welcome of the AGENT section, and from the menu Vector > FilterMate), and *How FilterMate works* tells the panel
   section by section; a team can give it its own skills, a `SKILL.md` you read and allow first. When the
   project has no such layer, it brings in what a request needs: the elevation of an area (a relief map with its
   contours in one sentence), OpenStreetMap features by tags, the population of an area, the natural risks of France. An expert mode, off by default, lets it run Python code in QGIS, shown and confirmed at each run and not undone. Optional sources: web basemaps (OpenStreetMap, Carto, IGN,

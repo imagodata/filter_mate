@@ -864,8 +864,23 @@ class ConfigurationManager(QObject):
             completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
             line_edit = combo.lineEdit()
             if line_edit is not None:
-                line_edit.setPlaceholderText(QCoreApplication.translate("FilterMateDockWidget", "Type to find a layer"))
+                def say_hint(*_args, c=combo, edit=line_edit):
+                    """What the empty field says: how to find a layer; in a project without one, what to do first
+                    (2026-12-23: the panel opened greyed on an empty project, without a word)."""
+                    try:
+                        some = any(c.layer(at) is not None for at in range(c.count()))
+                        edit.setPlaceholderText(
+                            QCoreApplication.translate("FilterMateDockWidget", "Type to find a layer") if some
+                            else QCoreApplication.translate("FilterMateDockWidget",
+                                                            "Add a layer to the project to start"))
+                    except RuntimeError:  # the field went away with the dock
+                        pass
+
                 line_edit.editingFinished.connect(lambda c=combo: c.setEditText(c.currentText()))
+                say_hint()
+                model = combo.model()
+                for changed in (model.rowsInserted, model.rowsRemoved, model.modelReset):
+                    changed.connect(say_hint)
             logger.info("comboBox_filtering_current_layer: layer search enabled (editable + completer)")
         except Exception as e:
             logger.warning(f"Layer search not enabled on the current-layer combo box: {e}")
