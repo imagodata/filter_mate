@@ -31,6 +31,9 @@ them), BAT (the targets of check_native_entry.py and buildings in the MRO):
 Then, once: a spatial filter beside the list of its layer starts from what the list chooses, and shows no selector
 of its own (``FM_ONLY=reads`` runs it alone).
 
+Then the passes a turn of the agent asks, with « Filter directly »: they wait for its end, run in it, and its Undo
+takes them back (``FM_ONLY=turn`` runs it alone).
+
 On the GeoPackage store only: the use-time row with real widgets (a pick in the single picker with the mouse and
 the keyboard, a clear, a refill, typing; the ticks of the list; a typed expression), the list of a memory source
 after a pass, the agent's panel, what the runner checks of check_modules_workflow.py became (one step of Undo, a
@@ -1181,6 +1184,70 @@ def s_agent_panel():
     yield settled(1.0)
 
 
+def s_agent_turn_passes():
+    """« Filter directly »: the pass a call of the agent asks waits for the end of its turn, runs in it, and the Undo
+    of the turn takes it back with the call (decision of Simon of 24/12/2026). The real passes, on a real dock."""
+    mro, bat = 'mro_gpkg', 'bat_gpkg'
+    for name in ('pop_gpkg', mro, bat):
+        layer(name).setSubsetString('')
+    store = module('adapters.modules.store')
+    ToolCallPart = module('core.agent.messages').ToolCallPart
+    tools = module('adapters.agent.modules_tools').ModuleTools(
+        dock(), type('Protection', (), {'name_of': staticmethod(lambda key: None)})())
+    was = store.direct() is True
+    panel_id = panel('Turn', [('range', bat, dict(field='n'), dict(low=4))])
+    yield settled(1.0)
+    if not was:
+        controller().set_direct(True)
+    yield settled(1.5, lambda: over() and bool(layer(bat).subsetString()))
+    row_id, filtered, held = row_of(panel_id)['id'], subsets(mro, bat), stored(panel_id)
+    check('turn: control, the panel applies by itself', bool(filtered[bat]) and held['applied'], (filtered, held))
+    count = dict(kind='stat', layer=mro, module=panel_id)
+    turns = (('a widget removed', 'remove_widget', dict(widget_id=row_id)),
+             ('a widget changed in its place', 'set_widget', dict(widget_id=row_id, kind='range', layer=mro, field='n')))
+    for said, tool, arguments in turns:
+        checkpoint = module('adapters.agent.turn_checkpoint').TurnCheckpoint()
+        checkpoint.label = said
+        refused = ''
+        for number, (name, given) in enumerate(((tool, arguments), ('create_widget', count))):
+            call = ToolCallPart(f'turn{number}', name, given)
+            checkpoint.begin(call)
+            try:
+                tools.run(name, given)
+            except Exception as exc:  # noqa: BLE001 - what the check says
+                refused = f'{name}: {exc}'
+            checkpoint.end()
+            yield later(1.5)  # the model thinks: a pass not held would run now
+            check(f'turn, {said}: no pass between two calls ({name})', over() and subsets(mro, bat) == filtered
+                  and not refused, (refused, subsets(mro, bat)))
+        ended = []
+        checkpoint.settle(lambda: ended.append(subsets(mro, bat)))
+        check(f'turn, {said}: its end waits for the pass', not ended)
+        yield lambda: bool(ended)
+        check(f'turn, {said}: over once the pass took the condition back', ended == [{mro: '', bat: ''}] and over(), ended)
+        changed_names = checkpoint.commit()
+        check(f'turn, {said}: the turn records it', bat in changed_names, changed_names)
+        after = stored(panel_id)
+        _names, left = checkpoint.undo()
+        yield settled(1.5, over)
+        now = stored(panel_id)
+        check(f'turn, {said}: its Undo gives back the widget, what the panel applied and its filter', not left
+              and subsets(mro, bat) == filtered and now['rows'] == held['rows'] and now['applied'] == held['applied']
+              and now['applied_settings'] == held['applied_settings'], (left, subsets(mro, bat), now, held))
+        _names, left = checkpoint.redo()
+        yield settled(1.5, over)
+        now = stored(panel_id)
+        check(f'turn, {said}: its Redo takes them away again', not left and subsets(mro, bat) == {mro: '', bat: ''}
+              and now['rows'] == after['rows'] and now['applied'] == after['applied'], (left, subsets(mro, bat), now))
+        checkpoint.undo()
+        yield settled(1.5, over)
+    if not was:
+        controller().set_direct(False)
+    remove(panel_id)
+    yield settled(1.0)
+    check('turn: the panel removed leaves no filter', subsets(mro, bat) == {mro: '', bat: ''}, subsets(mro, bat))
+
+
 def s_runner_checks():
     """What the runner checks of check_modules_workflow.py (test_runner) became with the pass."""
     pop, mro, bat = 'pop_gpkg', 'mro_gpkg', 'bat_gpkg'
@@ -1405,13 +1472,13 @@ def s_open_plugin():
 def s_plan():
     only = {'editor': [s_editor_height], 'switch': [s_project_changed_during_pass],
             'switch-filtering': [s_filtering_changed_during_task], 'targets': [s_targets_ticked],
-            'reads': [s_reads_the_list]}
+            'reads': [s_reads_the_list], 'turn': [s_agent_turn_passes]}
     steps = only.get(ONLY, [])
     if not ONLY:
         for label, (pop, mro, bat) in STATE['stores'].items():
             steps += store_steps(label, pop, mro, bat)
         steps += [s_single_picker, s_list_and_expression, s_memory_source, s_targets_ticked, s_reads_the_list,
-                  s_agent_panel, s_runner_checks, s_editor_height]
+                  s_agent_panel, s_agent_turn_passes, s_runner_checks, s_editor_height]
         if not CRASHES_833 or os.environ.get('FM_SWITCH'):
             steps.append(s_project_changed_during_pass)
         else:
