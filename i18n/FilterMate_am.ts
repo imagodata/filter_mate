@@ -7804,6 +7804,11 @@ Turn the MCP server on?</source>
         <translation>የመገለጫ ክህሎት</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="413"/>
+        <source>{} (left out)</source>
+        <translation>{} (የተተወ)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="331"/>
         <source>Project model</source>
         <translation>የፕሮጀክት ሞዴል</translation>
@@ -8507,6 +8512,289 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>ይህን ፕሮጀክት አንብብ እና የሚስማሙትን ዳሽቦርዶች አቅርብ</translation>
+    </message>
+</context>
+<context>
+    <name>AgentSkills</name>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="39"/>
+        <source>Analyse with Processing, fields and joins</source>
+        <translation>ትንተና፦ ማቀናበር፣ መስኮች እና ማያያዣዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="40"/>
+        <source>Infrastructure assets and maintenance</source>
+        <translation>የመሠረተ ልማት ንብረቶች እና ጥገና</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="41"/>
+        <source>Find a basemap for this place</source>
+        <translation>ለዚህ ቦታ መነሻ ካርታ ፈልግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="42"/>
+        <source>Find and compare bathymetry</source>
+        <translation>የውሃ ጥልቀት መረጃ ፈልግና አወዳድር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="43"/>
+        <source>Explore and refine a solution together</source>
+        <translation>መፍትሔን አብሮ መፈተሽና ማሻሻል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="44"/>
+        <source>Cartograms and maps out of the ordinary</source>
+        <translation>ካርቶግራሞች እና ያልተለመዱ ካርታዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="45"/>
+        <source>Color, label and order the layers</source>
+        <translation>ንብርብሮችን ማቅለም፣ መሰየምና ማደራጀት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="46"/>
+        <source>Draw charts and infographics</source>
+        <translation>ገበታዎችንና ኢንፎግራፊክ መሳል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="47"/>
+        <source>Configure FilterMate</source>
+        <translation>FilterMate ማዋቀር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
+        <source>Find datasets and suitable sources</source>
+        <translation>የውሂብ ስብስቦችንና ተስማሚ ምንጮችን ፈልግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="49"/>
+        <source>Deliver data as files</source>
+        <translation>ውሂብን እንደ ፋይል ማስረከብ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="50"/>
+        <source>Coordinate styles, themes and print layouts</source>
+        <translation>ቅጦችን፣ ገጽታዎችንና የህትመት አቀማመጦችን ማስተባበር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Edit the data of a layer</source>
+        <translation>የንብርብር ውሂብ ማርትዕ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="52"/>
+        <source>Electricity distribution networks</source>
+        <translation>የኤሌክትሪክ ማከፋፈያ መረቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
+        <source>Find GIS, dataviz and related skills</source>
+        <translation>የGIS፣ የዳታቪዝና ተዛማጅ ክህሎቶችን ፈልግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="54"/>
+        <source>Forms and relations for data entry</source>
+        <translation>ለውሂብ ማስገቢያ ቅጾችና ግንኙነቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
+        <source>Prepare satellite imagery and NDVI</source>
+        <translation>የሳተላይት ምስልና NDVI ማዘጋጀት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
+        <source>Print layouts and atlases</source>
+        <translation>የህትመት አቀማመጦችና አትላሶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Create custom panels and their widgets</source>
+        <translation>ብጁ ፓነሎችንና ዊጀቶቻቸውን መፍጠር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
+        <source>Prepare travel-time service areas</source>
+        <translation>በጉዞ ጊዜ የሚደረስባቸውን አካባቢዎች ማዘጋጀት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="59"/>
+        <source>Bring data in: files, services, imagery</source>
+        <translation>ውሂብ ማስገባት፦ ፋይሎች፣ አገልግሎቶች፣ ምስሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Bring in what OpenStreetMap maps</source>
+        <translation>OpenStreetMap የሚያካትተውን ማስገባት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Arrange or split your custom panels</source>
+        <translation>ብጁ ፓነሎችዎን ማደራጀት ወይም መክፈል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Widgets for images, point clouds and statistics</source>
+        <translation>ለምስሎች፣ ለነጥብ ደመናዎችና ለስታቲስቲክስ ዊጀቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="63"/>
+        <source>Set up EXPLORING, FILTERING and EXPORTING</source>
+        <translation>EXPLORING፣ FILTERING እና EXPORTING ማስተካከል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="64"/>
+        <source>Diagnose QGIS Processing and discover extensions</source>
+        <translation>የQGIS ማቀናበርን መመርመርና ቅጥያዎችን ማግኘት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Processing models and designer</source>
+        <translation>የማቀናበር ሞዴሎችና ንድፍ አውጪ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="66"/>
+        <source>Choose the projection of the map</source>
+        <translation>የካርታውን ፕሮጀክሽን መምረጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Write PyQGIS for the expert mode</source>
+        <translation>ለባለሙያ ሁነታ PyQGIS መጻፍ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Use the QGIS window</source>
+        <translation>የQGIS መስኮትን መጠቀም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
+        <source>Objects on a raster, SAM and FLAIR</source>
+        <translation>በራስተር ላይ ያሉ ነገሮች፣ SAM እና FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Compose a finished style: palette, look, icons</source>
+        <translation>የተሟላ ቅጥ ማዘጋጀት፦ ቀለማት፣ መልክ፣ አዶዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="71"/>
+        <source>Telecom and fibre networks</source>
+        <translation>የቴሌኮምና የፋይበር መረቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
+        <source>Draw the relief</source>
+        <translation>የመሬት አቀማመጥን መሳል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
+        <source>Drinking water networks</source>
+        <translation>የመጠጥ ውሃ መረቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="74"/>
+        <source>Chain the steps of a request</source>
+        <translation>የጥያቄን ደረጃዎች ማያያዝ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="89"/>
+        <source>Data</source>
+        <translation>ውሂብ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="90"/>
+        <source>Map and styles</source>
+        <translation>ካርታና ቅጦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="91"/>
+        <source>Panels</source>
+        <translation>ፓነሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="92"/>
+        <source>Analysis</source>
+        <translation>ትንተና</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
+        <source>Networks</source>
+        <translation>መረቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="94"/>
+        <source>FilterMate and QGIS</source>
+        <translation>FilterMate እና QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="95"/>
+        <source>Your skills</source>
+        <translation>የእርስዎ ክህሎቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="96"/>
+        <source>Connectors</source>
+        <translation>ማገናኛዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="110"/>
+        <source>Its instructions hold {size} characters: {limit} at most. Cut it in two.</source>
+        <translation>መመሪያዎቹ {size} ቁምፊዎች ናቸው፦ ቢበዛ {limit}። ለሁለት ይክፈሉት።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="111"/>
+        <source>Its file {file} is over {limit} KB.</source>
+        <translation>ፋይሉ {file} ከ{limit} KB ይበልጣል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="112"/>
+        <source>It is written for FilterMate {version} or later.</source>
+        <translation>ለFilterMate {version} ወይም ከዚያ በኋላ የተጻፈ ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="113"/>
+        <source>Its SKILL.md is named “{given}”: the folder and the name must be the same.</source>
+        <translation>የSKILL.md ስሙ “{given}” ነው፦ አቃፊውና ስሙ አንድ መሆን አለባቸው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="114"/>
+        <source>A skill of FilterMate has that name: rename its folder and its name.</source>
+        <translation>የFilterMate ክህሎት ይህ ስም አለው፦ አቃፊውንና ስሙን ይቀይሩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="115"/>
+        <source>A skill of your QGIS profile has that name: the one of the project is left out.</source>
+        <translation>በQGIS መገለጫዎ ያለ ክህሎት ይህ ስም አለው፦ የፕሮጀክቱ ተትቷል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="116"/>
+        <source>Names that start with “connector-” are kept for the connectors.</source>
+        <translation>በ“connector-” የሚጀምሩ ስሞች ለማገናኛዎች የተያዙ ናቸው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="117"/>
+        <source>It is a link: a skill is a folder of its own, with its own SKILL.md.</source>
+        <translation>ይህ አገናኝ ነው፦ ክህሎት የራሱ SKILL.md ያለው የራሱ አቃፊ ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="118"/>
+        <source>It holds a character that does not show on screen ({where}).</source>
+        <translation>በማያ ገጹ ላይ የማይታይ ቁምፊ ይዟል ({where})።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="119"/>
+        <source>There are too many of them: {limit} at most are read.</source>
+        <translation>በጣም ብዙ ናቸው፦ ቢበዛ {limit} ይነበባሉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="120"/>
+        <source>It cannot be read ({error}).</source>
+        <translation>ሊነበብ አይችልም ({error})።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
+        <source>Its header does not follow the standard: {}</source>
+        <translation>ራስጌው መስፈርቱን አይከተልም፦ {}</translation>
     </message>
 </context>
 <context>

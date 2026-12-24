@@ -1,13 +1,12 @@
 ---
 name: forms
 title: Forms and relations for data entry
-description: data entry: attribute forms, constraints, relations
+description: attribute forms, constraints, relations
 metadata:
   version: 1
   plugin_min: 5.1.2
   audience: chat, mcp
   tools: describe_layer, field_values, list_layers, set_form, relations, add_field
-  risk: change
   trust: builtin
 ---
 

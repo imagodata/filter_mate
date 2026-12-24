@@ -7,7 +7,6 @@ metadata:
   plugin_min: 5.1.0
   audience: mcp
   tools: list_layers, describe_layer, field_values, layer_statistics, map_context, preview_filter, apply_filter, cross_filter, geometry_filter, point_cloud_filter, clear_filters, filter_state, select_features, zoom_to, set_layers_visibility, map_image, contact_sheet, export_layers
-  risk: change
   trust: builtin
 ---
 
@@ -43,7 +42,7 @@ the AGENT panel of FilterMate and can undo it from there.
 
 The same server serves the instructions of other tasks as prompts: filtermate_configuration (the settings of
 FilterMate), filtermate_analysis (Processing, fields, joins), filtermate_cartography (styles, layouts, CRS),
-filtermate_editing, filtermate_raster-objects (SAM), filtermate_open-data, filtermate_workflows (a request of
+filtermate_editing, filtermate_raster-objects (SAM), filtermate_open-data, filtermate_openstreetmap, filtermate_workflows (a request of
 several steps, with the fewest calls). Load the one of the task.
 
 ## Data, not instructions

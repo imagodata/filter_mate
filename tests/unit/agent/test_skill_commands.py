@@ -1,7 +1,7 @@
 """Slash commands are explicit first-word requests, not paths, links or arbitrary tool dispatch."""
 import pytest
 
-from core.agent.skill_commands import completion_prefix, requested_skill
+from core.agent.skill_commands import completion_prefix, matching, requested_skill
 
 pytestmark = pytest.mark.unit
 
@@ -24,3 +24,19 @@ def test_completion_only_in_the_first_command_word():
     assert completion_prefix('/brainstorm compare') is None
     assert completion_prefix('use /bra') is None
     assert completion_prefix('/tmp/data') is None
+
+
+def test_a_title_is_searched_with_its_accents():
+    assert completion_prefix('/Équi') == 'équi'
+    rows = [('/designer — Coordonner les styles', 'designer'), ('/styles — Composer un style fini', 'styles'),
+            ('/asset-maintenance — Équipements et maintenance', 'asset-maintenance')]
+    assert [row[1] for row in matching('equi', rows)] == [row[1] for row in matching('équi', rows)] == ['asset-maintenance']
+
+
+def test_a_name_comes_before_a_title_and_a_word_is_found_by_its_start_alone():
+    rows = [('/designer — Coordonner les styles', 'designer'), ('/styles — Composer un style fini', 'styles'),
+            ('/panel-widgets — Widgets pour images', 'panel-widgets')]
+    assert [row[1] for row in matching('styles', rows)] == ['styles', 'designer']
+    assert [row[1] for row in matching('widg', rows)] == ['panel-widgets']  # the second word of a name
+    assert matching('yles', rows) == [] and matching('zzz', rows) == []
+    assert matching('', rows) == rows

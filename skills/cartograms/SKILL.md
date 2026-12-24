@@ -7,7 +7,6 @@ metadata:
   plugin_min: 5.1.2
   audience: chat, mcp
   tools: make_cartogram, describe_layer, layer_statistics, apply_filter, preview_filter, set_layer_style, set_labels, find_algorithms, describe_algorithm, run_algorithm, suggest_crs, set_project_crs, list_layers
-  risk: change
   trust: builtin
 ---
 

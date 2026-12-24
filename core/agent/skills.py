@@ -26,7 +26,7 @@ from collections import OrderedDict
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
-from typing import TYPE_CHECKING, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from . import skill_resources
 
@@ -39,10 +39,12 @@ EXPORT_DIR = "export"
 NAME = re.compile(r"[a-z][a-z0-9-]{1,39}")
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 AUDIENCES = ("chat", "mcp")
-RISKS = ("read", "change")
 TRUSTS = ("builtin", "user", "project")
 TOP_KEYS = ("name", "title", "description")
-META_KEYS = ("version", "plugin_min", "audience", "tools", "risk", "trust", "requires")
+META_KEYS = ("version", "plugin_min", "audience", "tools", "trust", "requires")
+# Read by nothing (the levels of autonomy ask by the tool, never by the skill) and out of the standard since
+# 24/12/2026: a skill of a profile or of a project written before keeps working.
+FORMER_KEYS = ("risk",)
 MAX_TITLE = 100  # what the question to the user shows of it, and what the model receives: the same
 MAX_DESCRIPTION = 300
 CONNECTOR_PREFIX = "connector-"  # the names of the entries of load_skill for the MCP connectors (core/agent/connectors.py)
@@ -116,8 +118,37 @@ def loaded_skills(messages: Sequence[Message]) -> Dict[str, Tuple[Tuple[int, int
     return found
 
 
+# Why a skill is left out, for a screen to say it in the language of the user (ui/controllers/agent_skill_names.py);
+# HEADER is any other fault of the standard, whose words are the message itself.
+HEADER, TOO_LONG, TOO_BIG, LATER, OTHER_NAME, TAKEN, IN_PROFILE, KEPT_NAME, LINK, HIDDEN, TOO_MANY, UNREADABLE = (
+    "header", "too_long", "too_big", "later", "other_name", "taken", "in_profile", "kept_name", "link", "hidden",
+    "too_many", "unreadable")
+
+
 class SkillError(ValueError):
-    """A skill that does not follow the standard."""
+    """A skill that does not follow the standard: ``code`` among the reasons above, ``values`` its figures and names."""
+
+    def __init__(self, message: str, code: str = HEADER, **values: Any) -> None:
+        super().__init__(message)
+        self.code, self.values = code, values
+
+
+class LeftOut(str):
+    """The line the log says of a skill or a folder left out, with what a screen says it from.
+
+    ``name`` is that of the folder as ``safe_name`` writes it, ``trust`` where it is, ``reason`` the line without
+    its name."""
+
+    name: str
+    code: str
+    trust: str
+    reason: str
+    values: Dict[str, Any]
+
+    def __new__(cls, name: str, reason: str, code: str = HEADER, trust: str = "", **values: Any) -> "LeftOut":
+        line = super().__new__(cls, f"{name}: {reason}")
+        line.name, line.reason, line.code, line.trust, line.values = name, reason, code, trust, values
+        return line
 
 
 @dataclass(frozen=True)
@@ -131,7 +162,6 @@ class Skill:
     plugin_min: str = "5.1.0"
     audience: Tuple[str, ...] = AUDIENCES
     tools: Tuple[str, ...] = ()
-    risk: str = "read"
     trust: str = "builtin"
     # Tools that must be offered for the skill to be offered (run_pyqgis: the expert mode).
     requires: Tuple[str, ...] = ()
@@ -184,7 +214,7 @@ def parse(text: str, folder: Optional[Path] = None, trust: Optional[str] = None)
                 raise SkillError(f"the header has {key!r} twice")
             top[key] = value
         elif in_meta:
-            if key not in META_KEYS:
+            if key not in META_KEYS + FORMER_KEYS:
                 raise SkillError(f"unknown metadata key {safe_name(key)!r}")
             if key in meta:
                 raise SkillError(f"metadata has {key!r} twice")
@@ -206,7 +236,8 @@ def parse(text: str, folder: Optional[Path] = None, trust: Optional[str] = None)
         raise SkillError(f"description: {MAX_DESCRIPTION} characters at most")
     body = "\n".join(lines[end + 1:]).strip() + "\n"
     if len(body) > MAX_BODY:
-        raise SkillError(f"the instructions are {len(body)} characters: {MAX_BODY} at most")
+        raise SkillError(f"the instructions are {len(body)} characters: {MAX_BODY} at most", TOO_LONG,
+                         size=len(body), limit=MAX_BODY)
     try:
         version = int(meta.get("version", "1"))
     except ValueError:
@@ -217,15 +248,12 @@ def parse(text: str, folder: Optional[Path] = None, trust: Optional[str] = None)
     audience = _list(meta.get("audience", "chat, mcp"))
     if not audience or set(audience) - set(AUDIENCES):
         raise SkillError(f"audience is among {', '.join(AUDIENCES)}")
-    risk = meta.get("risk", "read")
-    if risk not in RISKS:
-        raise SkillError(f"risk is {' or '.join(RISKS)}")
     declared = meta.get("trust", "builtin")
     if declared not in TRUSTS:
         raise SkillError(f"trust is among {', '.join(TRUSTS)}")
     # Where a skill comes from decides its trust, never its own header: a skill of a project cannot say it is built in.
     return Skill(name=name, title=top["title"], summary=top["description"], body=body, version=version,
-                 plugin_min=plugin_min, audience=audience, tools=_list(meta.get("tools", "")), risk=risk,
+                 plugin_min=plugin_min, audience=audience, tools=_list(meta.get("tools", "")),
                  trust=trust or declared, requires=_list(meta.get("requires", "")), folder=folder)
 
 
@@ -357,12 +385,12 @@ def _read_skill_file(source: str, elsewhere: bool, label: str = "SKILL.md", maxi
     except FileNotFoundError:
         return None
     if stat.S_ISLNK(info.st_mode) or _is_junction(source):
-        raise SkillError(f"{label} is a link: a skill is a folder of its own")
+        raise SkillError(f"{label} is a link: a skill is a folder of its own", LINK)
     if not stat.S_ISREG(info.st_mode):
         return None
     revision = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
     if info.st_size > maximum:
-        raise SkillError(f"{label} is over {maximum // 1024} KB")
+        raise SkillError(f"{label} is over {maximum // 1024} KB", TOO_BIG, file=label, limit=maximum // 1024)
     cached = _file_cache.get(source) if elsewhere else None
     if cached is not None and cached[0] == revision:
         _file_cache.move_to_end(source)
@@ -377,7 +405,7 @@ def _read_skill_file(source: str, elsewhere: bool, label: str = "SKILL.md", maxi
         data = stream.read(maximum + 1)
         finished = os.fstat(stream.fileno())
     if len(data) > maximum:
-        raise SkillError(f"{label} is over {maximum // 1024} KB")
+        raise SkillError(f"{label} is over {maximum // 1024} KB", TOO_BIG, file=label, limit=maximum // 1024)
     text = data.decode("utf-8")
     # Recheck the open file: a replacement or an edit during the read never creates a reusable cache entry.
     if elsewhere and all((item.st_dev, item.st_ino, item.st_size, item.st_mtime_ns, item.st_ctime_ns) == revision
@@ -396,12 +424,17 @@ def _checked_skill(text: str, folder: Path, trust: str) -> Skill:
         text = readable(text.lstrip("\ufeff").replace("\r\n", "\n"))
         hidden = hidden_character(text)
         if hidden:
-            raise SkillError(f"SKILL.md holds a character that does not show ({hidden})")
+            raise SkillError(f"SKILL.md holds a character that does not show ({hidden})", HIDDEN, where=hidden)
     return parse(text, folder, trust)
 
 
+def _numbers(version: str) -> Tuple[int, ...]:
+    return tuple(int(part) for part in re.findall(r"\d+", version)[:3])
+
+
 def read_folder(folder: Path, trust: str = "builtin", errors: Optional[List[str]] = None,
-                limit: Optional[int] = None, reserved: frozenset = frozenset()) -> Dict[str, Skill]:
+                limit: Optional[int] = None, reserved: frozenset = frozenset(),
+                running: str = "") -> Dict[str, Skill]:
     """The skills of ``folder`` (one sub-folder each, holding SKILL.md), by name; ``export`` and ``_x`` left out.
 
     Without ``errors``, a skill that does not follow the standard raises ``SkillError`` (``OSError`` for a folder
@@ -410,9 +443,10 @@ def read_folder(folder: Path, trust: str = "builtin", errors: Optional[List[str]
     a copy made by hand, or one that cannot be read).
 
     A skill from elsewhere (``trust`` other than builtin) is data someone else may have written: a link, a text
-    holding a character that does not show, a name in ``reserved`` (the skills of FilterMate) and what comes after
-    ``limit`` skills are left out, each with its reason, and a folder of more than ``MAX_ENTRIES`` entries is not
-    read. A message never quotes its words (``safe_name``): it is logged, and the log may reach the model."""
+    holding a character that does not show, a name in ``reserved`` (the skills of FilterMate), a ``plugin_min`` later
+    than ``running`` (the version of FilterMate, "" when unknown) and what comes after ``limit`` skills are left out,
+    each with its reason, and a folder of more than ``MAX_ENTRIES`` entries is not read. A message never quotes its
+    words (``safe_name``): it is logged, and the log may reach the model. ``errors`` gets ``LeftOut`` lines."""
     found: Dict[str, Skill] = {}
     elsewhere = trust != "builtin"
     try:
@@ -422,11 +456,13 @@ def read_folder(folder: Path, trust: str = "builtin", errors: Optional[List[str]
     except OSError as exc:
         if errors is None:
             raise
-        errors.append(f"{safe_name(folder.name)}: cannot be read ({type(exc).__name__})")
+        errors.append(LeftOut(safe_name(folder.name), f"cannot be read ({type(exc).__name__})", UNREADABLE, trust,
+                              error=type(exc).__name__))
         return found
     if entries is None:
         if errors is not None:
-            errors.append(f"{safe_name(folder.name)}: more than {MAX_ENTRIES} entries, not read")
+            errors.append(LeftOut(safe_name(folder.name), f"more than {MAX_ENTRIES} entries, not read", TOO_MANY, trust,
+                                  limit=MAX_ENTRIES))
         return found
     for entry in entries:
         name = entry.name
@@ -435,14 +471,14 @@ def read_folder(folder: Path, trust: str = "builtin", errors: Optional[List[str]
         try:
             if entry.is_symlink() or _is_junction(entry.path):
                 if elsewhere:
-                    raise SkillError("a link: a skill is a folder of its own, with its own SKILL.md")
+                    raise SkillError("a link: a skill is a folder of its own, with its own SKILL.md", LINK)
                 continue
             if not entry.is_dir(follow_symlinks=False):
                 continue
             if elsewhere and limit is not None and len(found) >= limit:
                 if errors is not None:
-                    errors.append(f"{safe_name(folder.name)}: the folders after {safe_name(name)} are not read "
-                                  f"({limit} skills at most)")
+                    errors.append(LeftOut(safe_name(folder.name), f"the folders after {safe_name(name)} are not read "
+                                          f"({limit} skills at most)", TOO_MANY, trust, limit=limit))
                 break
             text = _read_skill_file(os.path.join(entry.path, "SKILL.md"), elsewhere)
             if text is None:
@@ -457,23 +493,29 @@ def read_folder(folder: Path, trust: str = "builtin", errors: Optional[List[str]
                     raise SkillError(str(exc)) from None
                 displayed = skill_resources.shown(resources)
                 if hidden_character(displayed):
-                    raise SkillError("requirements.json contains a character that does not show")
+                    raise SkillError("requirements.json contains a character that does not show", HIDDEN,
+                                     where="requirements.json")
                 if len(skill.body) + len(displayed) > MAX_BODY:
-                    raise SkillError("instructions and requirements together exceed the skill limit")
+                    raise SkillError("instructions and requirements together exceed the skill limit", TOO_LONG,
+                                     size=len(skill.body) + len(displayed), limit=MAX_BODY)
                 skill = replace(skill, resources=resources)
             if skill.name != name:
-                raise SkillError(f"its SKILL.md is named {skill.name!r}: the folder and the name are the same")
+                raise SkillError(f"its SKILL.md is named {skill.name!r}: the folder and the name are the same",
+                                 OTHER_NAME, given=skill.name)
             if elsewhere and skill.name in reserved:
-                raise SkillError("a skill of FilterMate has that name")
+                raise SkillError("a skill of FilterMate has that name", TAKEN)
+            if elsewhere and running and _numbers(skill.plugin_min) > _numbers(running):
+                raise SkillError(f"written for FilterMate {skill.plugin_min} or later", LATER, version=skill.plugin_min)
         except SkillError as exc:
             if errors is None:
                 raise
-            errors.append(f"{safe_name(name)}: {exc}")
+            errors.append(LeftOut(safe_name(name), str(exc), exc.code, trust, **exc.values))
             continue
         except (OSError, UnicodeDecodeError) as exc:
             if errors is None:
                 raise
-            errors.append(f"{safe_name(name)}: SKILL.md cannot be read ({type(exc).__name__})")
+            errors.append(LeftOut(safe_name(name), f"SKILL.md cannot be read ({type(exc).__name__})", UNREADABLE, trust,
+                                  error=type(exc).__name__))
             continue
         found[skill.name] = skill
     return found
@@ -507,13 +549,14 @@ def set_extra(skills: Dict[str, Skill]) -> List[str]:
     left_out = []
     for name, skill in skills.items():
         if name.startswith(CONNECTOR_PREFIX):
-            left_out.append(f"{name}: a name kept for the connectors")
+            left_out.append(LeftOut(name, "a name kept for the connectors", KEPT_NAME, skill.trust))
             continue
         if name in RESERVED or skill.trust == "builtin":
-            left_out.append(f"{name}: a skill of FilterMate has that name")
+            left_out.append(LeftOut(name, "a skill of FilterMate has that name", TAKEN, skill.trust))
             continue
         if len(EXTRA) >= MAX_EXTRA:
-            left_out.append(f"{name}: more than {MAX_EXTRA} skills from elsewhere, this one is left out")
+            left_out.append(LeftOut(name, f"more than {MAX_EXTRA} skills from elsewhere, this one is left out",
+                                    TOO_MANY, skill.trust, limit=MAX_EXTRA))
             continue
         # Never served to other applications, never a requirement it could not meet: a skill from elsewhere guides
         # the chat only, and gives no tool.

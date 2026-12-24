@@ -9,9 +9,11 @@ tool (``core/agent/skills.set_extra``).
 """
 from __future__ import annotations
 
+import configparser
 import json
 import logging
 import os
+from functools import lru_cache
 from pathlib import Path
 from typing import List, Optional
 
@@ -59,8 +61,19 @@ def project_folder() -> Optional[Path]:
     return Path(home) / PROJECT_FOLDER if home else None
 
 
+@lru_cache(maxsize=1)
+def running_version() -> str:
+    """The version of ``metadata.txt`` of the plugin; "" when it cannot be read."""
+    parser = configparser.ConfigParser(interpolation=None)
+    try:
+        parser.read(str(Path(__file__).resolve().parents[2] / "metadata.txt"), encoding="utf-8")
+        return parser.get("general", "version", fallback="").strip()
+    except (configparser.Error, OSError, UnicodeDecodeError):
+        return ""
+
+
 def refresh() -> List[str]:
-    """Read both folders again (the project may have changed); the reasons of the skills left out."""
+    """Read both folders again (the project may have changed); the reasons of the skills left out (``skills.LeftOut``)."""
     errors: List[str] = []
     found = {}
     for folder, trust in ((user_folder(), "user"), (project_folder(), "project")):
@@ -69,16 +82,18 @@ def refresh() -> List[str]:
         try:
             # A link is told before it is followed: one to a share would be reached at each request (2026-11-13).
             if folder.is_symlink() or skills._is_junction(str(folder)):
-                errors.append(f"{folder.name}: a link, the skills are in a folder of their own")
+                errors.append(skills.LeftOut(folder.name, "a link, the skills are in a folder of their own", skills.LINK,
+                                             trust))
                 continue
             for name, skill in skills.read_folder(folder, trust=trust, errors=errors, limit=skills.MAX_EXTRA,
-                                                  reserved=skills.RESERVED).items():
+                                                  reserved=skills.RESERVED, running=running_version()).items():
                 if name in found:  # the profile first: a project cannot replace a skill the user keeps
-                    errors.append(f"{name}: a skill of the profile has that name")
+                    errors.append(skills.LeftOut(name, "a skill of the profile has that name", skills.IN_PROFILE, trust))
                     continue
                 found[name] = skill
         except Exception as exc:  # whatever happens, the skills of a folder read before are not kept by mistake
-            errors.append(f"{folder.name}: not read ({type(exc).__name__})")
+            errors.append(skills.LeftOut(folder.name, f"not read ({type(exc).__name__})", skills.UNREADABLE, trust,
+                                         error=type(exc).__name__))
     errors += skills.set_extra(found)
     for error in errors:
         logger.info("Agent skill left out: %s", error)

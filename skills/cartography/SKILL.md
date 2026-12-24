@@ -1,17 +1,19 @@
 ---
 name: cartography
-title: Make the map look right
+title: Color, label and order the layers
 description: Map styles, labels, CRS, themes, tree
 metadata:
-  version: 10
+  version: 11
   plugin_min: 5.1.0
   audience: chat, mcp
   tools: set_layer_style, set_labels, list_style_presets, apply_style_preset, describe_layer, field_values, layer_statistics, create_layout, export_layout, set_project_crs, suggest_crs, group_layers, rename_layer, map_theme, bookmark, zoom_to, map_context, view_map, flash_features, set_active_layer, show_message, ask_user, duplicate_layer
-  risk: change
   trust: builtin
 ---
 
 # Cartography
+
+This skill does not compose a look from a palette and icons (see styles), nor styles, themes and layouts together (see
+designer).
 
 Styles and layouts change how the project shows, never its data, and are undone with the turn. The view tools
 below only change what the window shows and are not undone.

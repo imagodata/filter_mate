@@ -19,6 +19,7 @@ from ...adapters.public_api.processing_proposals import available_layout_name, l
 from ...core.agent import library, library_products, skills
 from ...core.agent.open_data import KIND_STAC, extent_note
 from ...core.agent.sources import BUILT_IN as SOURCES
+from . import agent_skill_names
 from .agent_processing import (_grid_details, _show_proposal, _vector_details, open_catalogue, plugin_state_label,
                                reference_status, skill_resource_states)
 
@@ -64,7 +65,8 @@ def _detail(row, origin, project, processing=None):
     lines = [_tr(row["title"]), origin, _tr("Collection revision · {}").format(library.revision(row)[:12]),
              "", _tr(row["description"]), "", _tr(row["prompt"])]
     if row["skills"]:
-        lines += ["", _tr("Skills"), ", ".join(row["skills"])]
+        lines += ["", _tr("Skills"), *[f"/{name} \u2014 {agent_skill_names.title(name)}".rstrip(" \u2014")
+                                       for name in row["skills"]]]
     if row["sources"]:
         lines += ["", _tr("Sources"), *[source_titles.get(key, key) for key in row["sources"]]]
     for product in row["products"]:
@@ -116,8 +118,12 @@ def _model_detail(model, origin):
     return "\n".join(lines)
 
 
+def _skill_title(skill):
+    return agent_skill_names.title(skill.name) or skill.title if skill.trust == "builtin" else skill.title
+
+
 def _skill_detail(skill, origin):
-    lines = [skill.title, origin, "", f"/{skill.name}", skill.summary]
+    lines = [_skill_title(skill), origin, "", f"/{skill.name}", skill.summary]
     resources = skill_resource_states(skill)
     if resources:
         lines += ["", _tr("Processing requirements")]
@@ -323,7 +329,7 @@ class LibraryDialog(QDialog):
         super().__init__(chat.panel)
         self.chat = chat
         self.project = QgsProject.instance()
-        skill_sources.refresh()
+        self.left_out = skill_sources.refresh()  # the skills of the user that do not follow the standard, and why
         self.generation = chat._memory_generation
         self.chosen = None
         self.setWindowTitle(_tr("Agent library"))
@@ -402,13 +408,18 @@ class LibraryDialog(QDialog):
                 description += "\n" + _tr("Source collection · {} · {}").format(collection["id"], collection["revision"])
             append("recipe", recipe["name"], origin, "", ({"saved_recipe": recipe["id"], "title": recipe["name"],
                    "description": description}, origin))
+        origins = {"project": _tr("Project skill"), "user": _tr("Profile skill")}
+        for line in self.left_out:  # first of the skills: a skill that does not come was only a line of the log
+            append("skill", _tr("{} (left out)").format(line.name), origins.get(line.trust, ""), "",
+                   ({"left_out": line}, origins.get(line.trust, "")))
         self.skills = skills.all_skills()
-        for skill in self.skills.values():
+        for skill in sorted(self.skills.values(), key=lambda skill: agent_skill_names.rank(skill.name)):
             if "chat" in skill.audience:
-                origin = {"project": _tr("Project skill"), "user": _tr("Profile skill")}.get(skill.trust, _tr("FilterMate"))
+                origin = origins.get(skill.trust, _tr("FilterMate"))
                 keywords = " ".join((f"/{skill.name}", skill.summary, *(_tr(item.capability) for item in skill.resources),
                                      *(algorithm for item in skill.resources for algorithm in item.algorithms)))
-                append("skill", skill.title, origin, keywords, ({"skill": skill.name}, origin))
+                append("skill", _skill_title(skill), origin, f"{keywords} {agent_skill_names.family(skill.name)}",
+                       ({"skill": skill.name}, origin))
         if not kind or kind == "model":
             origins = {"project": _tr("Project model"), "model": _tr("Profile model"),
                        "filtermate_models": _tr("Session model")}
@@ -436,7 +447,7 @@ class LibraryDialog(QDialog):
         primary_label = {"saved_recipe": _tr("Open recipe"), "model": _tr("Open model draft"),
                          "product": _tr("Check this product in chat"), "project_reference": _tr("Review reference…")}
         self.draft.setText(next((label for key, label in primary_label.items() if row and key in row), _tr("Use in chat")))
-        self.draft.setEnabled(row is not None)
+        self.draft.setEnabled(row is not None and "left_out" not in row)
         self.recipe.setEnabled(bool(recipe))
         self.recipe.setText(_tr("Processing catalogue") if processing and processing["status"] != "eligible"
                             else _tr("Prepare treatment"))
@@ -452,13 +463,16 @@ class LibraryDialog(QDialog):
                 detail = _product_detail(row["product"], self.project)
             elif "skill" in row:
                 detail = _skill_detail(self.skills[row["skill"]], origin)
+            elif "left_out" in row:
+                line = row["left_out"]
+                detail = "\n".join((_tr("{} (left out)").format(line.name), origin, "", agent_skill_names.left_out(line)))
             else:
                 detail = "\n".join((row["title"], origin, "", row["description"]))
         self.details.setPlainText(detail)
 
     def _choose_draft(self):
         row, _origin = self._entry()
-        if row is None or self.generation != self.chat._memory_generation:
+        if row is None or "left_out" in row or self.generation != self.chat._memory_generation:
             return
         if "project_reference" in row:
             self._review_reference(row["project_reference"], pinned=True)

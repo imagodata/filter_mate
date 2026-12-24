@@ -7,7 +7,6 @@ metadata:
   plugin_min: 5.1.2
   audience: chat, mcp
   tools: suggest_crs, set_project_crs, map_context, describe_layer, list_layers, export_layers
-  risk: change
   trust: builtin
 ---
 

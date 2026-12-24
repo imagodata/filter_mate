@@ -15,10 +15,12 @@ from contextlib import contextmanager
 from typing import Callable, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import (
-    QByteArray, QCoreApplication, QEvent, QLocale, QModelIndex, QRectF, QSettings, QSize, QStringListModel, Qt, QTimer,
+    QByteArray, QCoreApplication, QEvent, QLocale, QModelIndex, QRectF, QSettings, QSize, Qt, QTimer,
     QUrl, pyqtSignal,
 )
-from qgis.PyQt.QtGui import QColor, QDesktopServices, QFont, QPainter, QPalette, QTextCursor, QTextOption
+from qgis.PyQt.QtGui import (
+    QColor, QDesktopServices, QFont, QPainter, QPalette, QStandardItem, QStandardItemModel, QTextCursor, QTextOption,
+)
 try:
     from qgis.PyQt.QtGui import QActionGroup
 except ImportError:  # Qt5 keeps actions in QtWidgets
@@ -41,7 +43,7 @@ from ...core.agent.example_prompts import (
 from ...core.agent.example_places import Place, draw_places
 from ...infrastructure.wording import labelled
 from ...core.agent.mentions import mention_rows
-from ...core.agent.skill_commands import completion_prefix
+from ...core.agent.skill_commands import completion_prefix, matching
 from ...core.agent.tool_catalog import SETTINGS_TAB_ALIASES
 from ...core.agent.modes import ACT, ASK, PLAN  # noqa: F401 - ASK and PLAN: a legacy mode set_mode takes
 from ...core.agent.postures import ACT as POSTURE_ACT
@@ -392,6 +394,7 @@ class AgentInput(QPlainTextEdit):
     push_pressed = pyqtSignal()
     alternate_send_pressed = pyqtSignal()
     MAX_LINES = 5
+    MOST_LAYERS, MOST_SKILLS = 7, 12  # rows shown at once: 7 is the default of Qt; the skills come with their headings
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -402,6 +405,7 @@ class AgentInput(QPlainTextEdit):
         # (id, name, qualifier) of the layers, for "@" rows that tell homonyms apart; the panel sets it.
         self.layer_rows: Callable[[], Sequence[tuple]] = lambda: ()
         self.skill_rows: Callable[[], Sequence[tuple]] = lambda: ()
+        self.skill_family: Callable[[str], str] = lambda name: ""  # the heading a skill is listed under after a lone "/"
         # (name, what it does, the editable request it writes): the commands of the panel, offered with the skills. The
         # Designer workspace had four buttons for them (5.1.4).
         self.commands: Sequence[tuple] = ()
@@ -413,7 +417,7 @@ class AgentInput(QPlainTextEdit):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.document().setDocumentMargin(2)
-        self._names_model = QStringListModel(self)
+        self._names_model = QStandardItemModel(self)
         self.completer = QCompleter(self._names_model, self)
         self.completer.setWidget(self)
         self.completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
@@ -520,8 +524,8 @@ class AgentInput(QPlainTextEdit):
         if popup.isVisible() and self._completion_kind == 'skill':
             if key in (Qt.Key.Key_Enter, Qt.Key.Key_Return, Qt.Key.Key_Tab):
                 index = popup.currentIndex()
-                if not index.isValid():
-                    index = self.completer.completionModel().index(0, 0)
+                if not index.isValid() or not index.flags() & Qt.ItemFlag.ItemIsEnabled:
+                    index = self._first_choice()
                 self._insert_row(index)
                 popup.hide()
                 event.accept()
@@ -593,11 +597,13 @@ class AgentInput(QPlainTextEdit):
         if not rows:
             self.completer.popup().hide()
             return
+        if skill is not None and typed:
+            rows = matching(typed, rows)  # by the names, then by the words of the titles: the completer filters nothing
         self._mention_rows = rows
         self._completion_kind = 'skill' if skill is not None else 'layer'
-        self._names_model.setStringList([label for label, _insert in rows])
-        self.completer.setFilterMode(Qt.MatchFlag.MatchStartsWith if skill is not None else Qt.MatchFlag.MatchContains)
-        self.completer.setCompletionPrefix('/' + typed if skill is not None else typed)
+        self._fill_names(rows, self.skill_family if skill is not None and not typed else None)
+        self.completer.setMaxVisibleItems(self.MOST_SKILLS if skill is not None else self.MOST_LAYERS)
+        self.completer.setCompletionPrefix(typed if skill is None else "")
         if self.completer.completionCount() == 0:
             self.completer.popup().hide()
             return
@@ -608,7 +614,32 @@ class AgentInput(QPlainTextEdit):
             rect.setWidth(min(rect.width(), max(160, self.viewport().width())))
         self.completer.complete(rect)
         if skill is not None:
-            self.completer.popup().setCurrentIndex(self.completer.completionModel().index(0, 0))
+            self.completer.popup().setCurrentIndex(self._first_choice())
+
+    def _fill_names(self, rows: Sequence[tuple], heading: Optional[Callable[[str], str]] = None) -> None:
+        """The labels of ``rows``, under the headings ``heading`` gives the skills (a row no one can choose)."""
+        self._names_model.clear()
+        last = ""
+        for label, chosen in rows:
+            family = heading(chosen) if heading is not None and isinstance(chosen, str) else ""
+            if family and family != last:
+                title = QStandardItem(family)
+                font = QFont(self.completer.popup().font())
+                font.setBold(True)
+                title.setFont(font)
+                title.setFlags(Qt.ItemFlag.NoItemFlags)
+                self._names_model.appendRow(title)
+                last = family
+            item = QStandardItem(label)
+            item.setEditable(False)
+            item.setToolTip(plain_tooltip(label))
+            self._names_model.appendRow(item)
+
+    def _first_choice(self) -> QModelIndex:
+        """The first row of the list that can be chosen, a heading being none."""
+        model = self.completer.completionModel()
+        found = (model.index(row, 0) for row in range(model.rowCount()))
+        return next((index for index in found if index.flags() & Qt.ItemFlag.ItemIsEnabled), QModelIndex())
 
     def _insert_row(self, index: QModelIndex) -> None:
         """The "@..." typed becomes the row chosen: a name, or the id of one layer among homonyms."""

@@ -155,8 +155,8 @@ def test_catalogue_keywords_and_resource_checks_offer_different_tools():
 # --- a task of several steps joins its skill ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("text, skill, tools", [
-    ("Ajoute les bâtiments de Toulouse.", "open-data", {"find_place", "add_osm_features"}),
-    ("Add the hospitals of Pune from OpenStreetMap.", "open-data", {"add_osm_features"}),
+    ("Ajoute les bâtiments de Toulouse.", "openstreetmap", {"find_place", "add_osm_features"}),
+    ("Add the hospitals of Pune from OpenStreetMap.", "openstreetmap", {"add_osm_features"}),
     ("Colore les communes par population.", "cartography", {"set_layer_style"}),
     ("Fais une mise en page A3 et exporte le PDF.", "layouts", {"create_layout", "export_layout"}),
     ("Generate a print layout in A4 landscape with a title and export it as PNG", "layouts", {"create_layout", "export_layout"}),
@@ -544,7 +544,8 @@ def test_taking_a_filter_or_a_selection_away_offers_nothing_that_deletes(text):
                                   "Get the statistics of Population field"])
 def test_a_name_with_a_capital_is_not_a_place_to_bring_data_from(text):
     offer = decide(text)
-    assert "open-data" not in offer.skills and "add_osm_features" not in offer.tools and "find_place" not in offer.tools
+    assert not {"open-data", "openstreetmap"} & set(offer.skills)
+    assert "add_osm_features" not in offer.tools and "find_place" not in offer.tools
 
 
 @pytest.mark.parametrize("text", ["Quelle couleur ont les routes ?", "Pourquoi les communes sont en rouge ?",

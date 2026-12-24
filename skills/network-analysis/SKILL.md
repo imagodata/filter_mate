@@ -8,7 +8,6 @@ metadata:
   audience: chat
   tools: propose_service_area, processing_catalogue, diagnose_processing, describe_algorithm, describe_layer, agent_options, show_settings_link, ask_user, processing_history
   requires: propose_service_area, processing_catalogue
-  risk: read
   trust: builtin
 ---
 

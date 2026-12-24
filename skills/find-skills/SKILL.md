@@ -7,7 +7,6 @@ metadata:
   plugin_min: 5.1.3
   audience: chat
   tools: agent_options, show_settings_link, search_skills, ask_user
-  risk: read
   trust: builtin
 ---
 

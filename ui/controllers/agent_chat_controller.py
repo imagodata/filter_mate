@@ -130,6 +130,7 @@ from ...filtermate_api.accessors.main_thread import QGISBusy
 from ...filtermate_api.accessors.qgis import QGISFilterMateAccessor
 from .agent_charts import AgentCharts, file_stem
 from . import agent_card_texts as card_texts
+from . import agent_skill_names
 from ...adapters.agent import card_facts
 from ...adapters.agent.call_checks import CallChecks
 from .agent_error_texts import DOWNLOAD, SETTINGS, error_words
@@ -482,6 +483,7 @@ class AgentChatController(QObject):
         self.panel.thread.layer_references = self._linked_layers
         self.panel.mention_source = self._layers_in_tree_order
         self.panel.input.skill_rows = self._skill_command_rows
+        self.panel.input.skill_family = agent_skill_names.family
         self.panel.layer_link_clicked.connect(self._on_layer_link)
         self.panel.refresh_examples()  # drawn for an unknown state in the panel: now for the project
         self.panel.activity_proposals = self._map_proposals  # the improvements of the map, in the menu of the mark
@@ -4342,7 +4344,8 @@ class AgentChatController(QObject):
             self.panel.restore_queued(text, posture)
 
     def _skill_command_rows(self):
-        """Use the actual load_skill schema, without building a model or connecting to an external service."""
+        """The skills load_skill offers now, by family, each with its title in the language of the user (its summary is
+        written for the model, in English); without building a model or connecting to an external service."""
         from ...core.agent import skills as skill_registry
         try:
             tools, _handlers, _active = self.tools_and_handlers(load_settings())
@@ -4355,13 +4358,13 @@ class AgentChatController(QObject):
             for name in names:
                 skill = registry.get(name)
                 if skill is not None and skill.trust == 'builtin':
-                    detail = skill.summary
+                    detail = agent_skill_names.title(name) or skill.title
                 elif skill is not None:
                     detail = _tr('Custom skill; review and permissions still apply')
                 else:
                     detail = _tr('External connector; permissions still apply')
                 rows.append((f'/{name} — {one_line(detail, 180)}', name))
-            return sorted(rows, key=lambda row: row[1])
+            return sorted(rows, key=lambda row: agent_skill_names.rank(row[1]))
         except Exception:
             logger.debug('Agent: skill command list unavailable', exc_info=True)
             return []
@@ -4808,7 +4811,8 @@ class AgentChatController(QObject):
             "describe_algorithm": lambda: _tr("Reading the algorithm {}").format(args.get("algorithm_id", "")),
             "run_algorithm": lambda: _tr("Processing: {}").format(args.get("algorithm_id", "")),
             "open_model": lambda: _tr("Opening the Processing model designer"),
-            LOAD_SKILL: lambda: _tr("Skill: {}").format(one_line(str(args.get("name", "")), 60)),
+            LOAD_SKILL: lambda: _tr("Skill: {}").format(
+                one_line(agent_skill_names.title(str(args.get("name", ""))) or str(args.get("name", "")), 60)),
             "set_layer_style": lambda: _tr("Style of {}").format(layer),
             "set_labels": lambda: _tr("Labels of {}").format(layer),
             "list_style_presets": lambda: _tr("Looking for an official style"),

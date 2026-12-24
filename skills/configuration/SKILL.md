@@ -7,7 +7,6 @@ metadata:
   plugin_min: 5.1.0
   audience: chat, mcp
   tools: describe_settings, get_setting, change_settings, list_layers, map_context, diagnose_performance, show_settings_link, export_settings_profile, apply_settings_profile, ask_user, agent_options, turn_off_agent_options, turn_on_agent_options
-  risk: change
   trust: builtin
 ---
 

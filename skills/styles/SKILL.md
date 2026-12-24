@@ -1,17 +1,19 @@
 ---
 name: styles
-title: Design a modern style
-description: finished styles: palettes, looks, icons
+title: Compose a finished style: palette, look, icons
+description: finished styles from a palette, icons
 metadata:
-  version: 2
+  version: 3
   plugin_min: 5.1.2
   audience: chat, mcp
   tools: design_style, list_palettes, describe_layer, field_values, layer_statistics, set_labels, set_layer_style, map_context
-  risk: change
   trust: builtin
 ---
 
 # Design a modern style
+
+This skill does not set labels alone, the CRS, the themes nor the tree of layers (see cartography), nor a page to print
+(see layouts).
 
 design_style composes a finished style: the colours of a palette chosen by the job they do and checked for the
 readers who see colours differently, one symbol or categories or classes, a look made for the geometry, SVG icons in

@@ -232,6 +232,12 @@ RULES: Tuple[Rule, ...] = (
        r"(?:de|from|of|with) (?:celui-ci|ce panneau|this one|this panel|it)\b|\btrop de widgets\b|\btoo many widgets\b|"
        + _PANEL + r".{0,30}\b(?:trop (?:long|charge|plein|grand)|too (?:long|crowded|full|busy|big))\b",
        "split_module", skill="panel-design", needs="vector"),
+    # 24/12/2026: what reads a raster, a point cloud or a photo in a panel, and the table of one field, have a skill of
+    # their own. Read from the start of the request (a look ahead), so that it comes before the rule of panels below.
+    _r("panel_coverage", r"^(?=.*\b(?:widgets?|curseurs?|sliders?|" + _PANEL + r"))(?=.*\b(?:rasters?|mnt|dem|orthophotos?|"
+       r"nuages? de points|point clouds?|lidar|pixels?|resume statistique|statistical summary|quartiles?|"
+       r"tableau de statistiques|table of statistics))", "create_widget", skill="panel-widgets", needs="layer",
+       not_words=_WIDGET_CHANGE),
     _r("custom_tabs", r"\b(?:onglet\w*|custom tabs?|panneaux? personnalis\w*|custom panels?|module\w*)", "create_module set_module remove_module create_widget",
        skill="modules", needs="vector"),
     # 2026-12-08: "panneau" alone offered nothing; since 2026-12-13 every widget is a row of a custom panel
@@ -296,12 +302,12 @@ RULES: Tuple[Rule, ...] = (
     _r("population", r"\b(?:habitants? vivent|combien d'habitants|how many (?:people|inhabitants)|people live|inhabitants (?:of|in|living)|"
        r"population (?:de chaque|of each)|worldpop|ghsl)", "add_population"),
     _r("population_place", raw=r"\b(?:vivent|live|living|habitants|inhabitants|people)\b.{0,15}\b(?i:a|à|in|de|of)\s+[A-ZÉÈÀ]", tools="find_place"),
-    _r("osm", r"\b(?:openstreetmap|osm\b|overpass)", "add_osm_features", skill="open-data", needs="source", also=_ADD,
+    _r("osm", r"\b(?:openstreetmap|osm\b|overpass)", "add_osm_features", skill="openstreetmap", needs="source", also=_ADD,
        not_words=r"\bfonds? |\bbasemap|\btuiles|\bcoupe|\bdesactiv|\bconnecteur|\bconnector"),
     _r("data_of_place", raw=r"(?i:\b(?:ajout\w*|charg\w*|telecharg\w*|import\w*|recuper\w*|add|load|download|import|fetch|get|"
        r"affich\w*|show|voudrais|veux|want|would like|give me|donne(?:-moi)?|trouve\w*|find|need|besoin de)\s+)(?:\S+\s+){1,8}"
        r"(?i:(?:de|du|des|d'|of|in|for|autour de|around|near))\s*['\"]?[A-ZÉÈÀ]", tools="find_place add_osm_features",
-       skill="open-data", needs="source", not_words=r"https?://|\.gpkg|\bfichier|\bfile\b|\btable\b|\bsentinel|\bimage\b|\bmnt\b|\bdem\b|\bbase\b|\bgeoplateforme\b|\bwfs\b|"
+       skill="openstreetmap", needs="source", not_words=r"https?://|\.gpkg|\bfichier|\bfile\b|\btable\b|\bsentinel|\bimage\b|\bmnt\b|\bdem\b|\bbase\b|\bgeoplateforme\b|\bwfs\b|"
        r"\b(?:couche|layer|champ|field|valeurs?|values?|statistiques?|statistics|colonne|column|attribut\w*)\b"),
     _r("local_copy", r"\b(?:copie locale|local copy|copie en local|copy (?:it |them )?locally|copie-les en local|ne depend plus|no longer depend)", "local_copy"),
     _r("remove", r"\b(?:retir\w*|supprim\w*|enleve\w*|efface\w*|ferme\w*|remove|delete|close|drop)\b (?:\S+ ){0,2}(?:couches?|layers?)\b(?! (?:de|d'))",
@@ -592,6 +598,11 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
             if rule.key == "processing_map_review" and not mapped_review:
                 continue
             skill = rule.skill
+            # The user prefers an official source, or the request names one (« Ajoute les parcelles cadastrales de Toulouse »):
+            # its services and their filters, not the tags of OpenStreetMap
+            if rule.key == "data_of_place" and (not facts.prefers_osm or any(
+                    other.key in ("service", "service_parcels") for _place, other in spoken)):
+                skill = "open-data"
             if asking and skill not in ADVISING and rule not in asked:
                 continue
             if (not skill or skill in joined or skill in loaded or skill not in skills or len(joined) >= MAX_SKILLS

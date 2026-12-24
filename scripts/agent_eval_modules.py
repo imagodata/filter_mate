@@ -8,6 +8,7 @@ explicitly: sample values alone cannot prove that a field uniquely identifies ev
 from agent.tool_executor import ToolFailure
 from modules import duos, kinds, model, roles, split
 from modules.errors import WidgetError
+from modules.widget_types import CLOUD_KINDS, NO_FEATURES, RASTER_KINDS
 
 
 class SimulatedPanels:
@@ -29,12 +30,15 @@ class SimulatedPanels:
 
     def _row(self, args, panel):
         name, layer = self.project._layer(args["layer"])
-        if layer["kind"] != "vector":
-            raise ToolFailure("A widget needs a vector layer.")
         kind = args["kind"]
         descriptor = kinds.get(kind)
         if descriptor is None:
             raise ToolFailure("Unknown row kind.")
+        taken = {"raster": RASTER_KINDS, "point_cloud": CLOUD_KINDS}.get(layer["kind"])
+        if kind not in taken if taken is not None else kind in NO_FEATURES:
+            raise ToolFailure(f"The layer {name!r} takes no widget of kind {kind}.")
+        if taken is not None:
+            return self._coverage_row(args, panel, name, layer, descriptor)
         requested = args.get("field") or ""
         fields = layer.get("fields", {})
         field = next((field for field in fields if field.casefold() == requested.casefold()), "")
@@ -50,7 +54,8 @@ class SimulatedPanels:
             raise ToolFailure("This row needs a field.")
         options = dict(aggregate=args.get("aggregate", ""), values=values, numeric=numeric,
                        minimum=min(numbers) if numbers else None, maximum=max(numbers) if numbers else None,
-                       integer=bool(numbers) and all(isinstance(value, int) for value in numbers))
+                       integer=bool(numbers) and all(isinstance(value, int) for value in numbers),
+                       **{key: args[key] for key in ("shape", "statistics") if args.get(key)})
         if descriptor.role == kinds.FIELD and any(row["layer_id"] == layer["id"] and row["field"] == field
                                                   and kinds.get(row["kind"]) is not None
                                                   and kinds.get(row["kind"]).role == kinds.FIELD
@@ -84,6 +89,20 @@ class SimulatedPanels:
         base = dict(id=model.new_row_id(panel), kind=kind, layer_id=layer["id"], layer_name=name,
                     field=field, title=args.get("title", ""),
                     show_title=bool(args.get("show_title", kinds.named_when_new(kind))))  # as rows.create_row
+        return descriptor.make(base, **options)
+
+    @staticmethod
+    def _coverage_row(args, panel, name, layer, descriptor):
+        """A widget of a raster or of a point cloud, as rows.create_row makes one: its band (the first by default) or its
+        attribute, and what its options say. The bounds are made up: the simulated layers hold no pixel."""
+        kind, options = args["kind"], dict(args.get("options") or {})
+        field = args.get("field") or ("@1" if layer["kind"] == "raster" else "")  # core/modules/raster_filter.band_field
+        if layer["kind"] == "point_cloud" and kind in ("range", "values") and field not in layer.get("attributes", ()):
+            raise ToolFailure(f"No attribute {field!r} in {name!r}: see describe_layer.")
+        classes = next((band["classes"] for band in layer.get("bands", ()) if band.get("classes")), ())
+        options.update(minimum=0.0, maximum=100.0, integer=False, values=[item["value"] for item in classes] or [2, 5, 6])
+        base = dict(id=model.new_row_id(panel), kind=kind, layer_id=layer["id"], layer_name=name, field=field,
+                    title=args.get("title", ""), show_title=bool(args.get("show_title", kinds.named_when_new(kind))))
         return descriptor.make(base, **options)
 
     def summary(self):

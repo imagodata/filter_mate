@@ -197,6 +197,53 @@ def test_slash_keyboard_accepts_the_first_suggestion_without_sending(key):
     panel.close()
 
 
+def _labels(completer):
+    model = completer.completionModel()
+    return [(model.index(row, 0).data(), bool(model.index(row, 0).flags() & Qt.ItemIsEnabled))
+            for row in range(model.rowCount())]
+
+
+def test_a_lone_slash_lists_the_skills_under_their_families_and_never_chooses_a_heading():
+    panel = _panel()
+    panel.input.commands = ()
+    panel.input.skill_rows = lambda: [('/open-data — Bring data in', 'open-data'), ('/datasets — Find datasets', 'datasets'),
+                                     ('/styles — Compose a style', 'styles')]
+    panel.input.skill_family = lambda name: "Map" if name == "styles" else "Data"
+    panel.input.setFocus()
+    QtTest.QTest.keyClicks(panel.input, '/')
+    _run()
+    completer = panel.input.completer
+    assert _labels(completer) == [("Data", False), ('/open-data — Bring data in', True), ('/datasets — Find datasets', True),
+                                  ("Map", False), ('/styles — Compose a style', True)]
+    assert completer.popup().currentIndex().data() == '/open-data — Bring data in'
+    for _step in range(2):  # past the heading of the second family
+        QtTest.QTest.keyClick(completer.popup(), Qt.Key_Down)
+    assert completer.popup().currentIndex().data() == '/styles — Compose a style'
+    panel.input._insert_row(completer.completionModel().index(0, 0))
+    assert panel.input.text() == '/'  # a heading is no skill
+    QtTest.QTest.keyClick(panel.input, Qt.Key_Return)
+    assert panel.input.text() == '/styles '
+    panel.close()
+
+
+def test_letters_after_the_slash_find_a_word_of_a_title_without_headings():
+    panel = _panel()
+    panel.input.commands = ()
+    panel.input.skill_rows = lambda: [('/designer — Coordonner les styles', 'designer'), ('/styles — Composer', 'styles'),
+                                     ('/asset-maintenance — Équipements', 'asset-maintenance')]
+    panel.input.skill_family = lambda name: "Famille"
+    panel.input.setFocus()
+    for typed, found in (('/sty', ['/styles — Composer', '/designer — Coordonner les styles']),
+                         ('/equ', ['/asset-maintenance — Équipements'])):
+        panel.input.setText('')
+        QtTest.QTest.keyClicks(panel.input, typed)
+        _run()
+        assert _labels(panel.input.completer) == [(label, True) for label in found]
+    QtTest.QTest.keyClick(panel.input, Qt.Key_Tab)
+    assert panel.input.text() == '/asset-maintenance '
+    panel.close()
+
+
 def test_at_offers_homonyms_apart_and_writes_the_id():
     panel = _panel()
     panel.input.layer_rows = lambda: [("id_est", "communes", "Est"), ("id_ouest", "communes", "Ouest")]

@@ -1416,7 +1416,7 @@ The table of words is `RULES`; `tests/unit/agent/test_preoffer.py` holds a phras
 ambiguous ones that bring nothing, and the held-out phrases written before the table was tuned on the bench.
 A skill that the words of the request joined and that the model loads again answers short, with the names of the tools
 left to add, and brings no family of tools (`_joined_skills` in the controller, `skill_loader` in the bench). The list that
-load_skill sends is one line of at most 66 characters for each skill (`open-data` apart), the words one skill owns in its line only
+load_skill sends is one line of at most 66 characters for each skill, the words one skill owns in its line only
 (`tests/unit/agent/test_skill_economy.py`). `scripts/agent_eval.py --no-preoffer` plays the cases as before (the A/B). Measured on the 317 cases of `--families`
 (scripted model): 900 requests to the model before, 734 after (-18 %); 22.26 M characters sent before, 19.82 M after (-11 %).
 
