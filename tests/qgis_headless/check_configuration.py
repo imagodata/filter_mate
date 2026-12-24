@@ -25,7 +25,7 @@ import traceback
 from qgis.core import (
     Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorFileWriter, QgsVectorLayer,
 )
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, QTimer
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QApplication, QDialog, QTreeView
 import qgis.utils
@@ -313,6 +313,7 @@ def main():
           and card.later.isVisible() and card.later.height() >= card.later.heightForWidth(card.later.width()) - 1,
           (deep(config_of(profile), *agent), card.later.text(), card.later.isVisible()))
     shot("07_agent_off.png")
+    QSettings().setValue("FilterMate/discord_welcome_dismissed", True)  # said at the second opening, which comes now
     qgis.utils.unloadPlugin("filter_mate")
     settle(1500)
     require("the plugin is loaded again", qgis.utils.loadPlugin("filter_mate") and qgis.utils.startPlugin("filter_mate"))
