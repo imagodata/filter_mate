@@ -862,11 +862,11 @@ l'archive validée, fusionnées au fur et à mesure.
   filtrer Abandonner quand le panneau tenait une valeur non appliquée ; reconnaître le widget à son id, son genre, sa
   couche et son champ prenait un widget neuf semblable pour celui qui était parti ; comparer toujours aux réglages du
   début perdait la passe d'un choix effacé dans une session d'avant. **Laissés** : un widget déplacé ou rendu à la
-  main, puis Abandonner, applique une valeur qu'une session d'avant avait laissée non appliquée (comme sur `main`,
-  `ask_moved`, #162 : à reprendre, la comparaison au début de la session y servirait, sans perdre les passes dues
-  avant elle) ; après une scission, un widget neuf avec le même id, tout annulé, puis une valeur changée dans la même
-  session : elle est appliquée. Le garde `"applied_settings" not in module` d'`ask_moved`, qui ne servait plus, est
-  retiré. Aucune chaîne nouvelle, aucune description d'outil changée.
+  main, puis Abandonner, applique une valeur qu'une session d'avant avait laissée non appliquée (comme avant,
+  `ask_moved` : la passe en trop gardée par Simon le 24/12/2026, #184) ; après une scission, un widget neuf avec le
+  même id, tout annulé, puis une valeur changée dans la même session : elle est appliquée. Le garde
+  `"applied_settings" not in module` d'`ask_moved`, qui ne servait plus, est retiré. Aucune chaîne nouvelle, aucune
+  description d'outil changée.
 - **#199** (ce que les relectures de la #180 avaient laissé) : le total noté d'un gros GeoPackage est oublié quand son
   fichier, réécrit depuis, n'est plus compté dans son budget (« 57 of 120 000 » pour un fichier qui en tient plus) ;
   pas le `reltuples` noté d'une table PostgreSQL, dit « ≈ ». La branche « Ajouter » de `target_matches.left` sur une
@@ -910,11 +910,13 @@ Suites encore à faire :
   d'EXPORTING), sauf sous un panneau au-dessus de FILTERING quand une couche à filtrer l'est déjà et qu'une autre, à -1,
   ne l'est pas : deux fois par seconde (`total`), une requête légère. Faits ailleurs : le disque froid (#185), le
   GeoPackage en édition (#187).
-- relevé par les relectures de la #197, **à faire** : un widget déplacé ou rendu à la main en session, puis Abandonner
-  ou tout annulé, applique une valeur qu'une session d'avant avait laissée non appliquée (`ask_moved`, comme sur `main`
-  depuis la #162) ; la règle de `split` (rien n'est dû si le panneau finit avec les réglages du début) y servirait, sans
-  perdre une passe due avant la session. Le tirage de gestes au hasard : `~/dev/fm-finish-2026-12-23/q1bench/`
-  (`review_176`, `compare.py`).
+- relevés par les relectures de la #197, laissés : un widget déplacé ou rendu à la main en session, puis Abandonner ou
+  tout annulé, applique une valeur qu'une session d'avant avait laissée non appliquée (`ask_moved` ; **gardé par Simon
+  le 24/12/2026**, #184 : une passe en trop plutôt qu'une passe muette) ; un choix effacé dans une session d'avant,
+  son widget scindé puis un neuf semblable ajouté avec le même id : le panneau reste non appliqué, comme il l'était,
+  jusqu'à sa prochaine passe. La règle de `split` qui compare aux réglages du début ne vaut que pour un id repris : ne
+  pas l'étendre aux déplacements sans rejouer le tirage de gestes au hasard et les passes dues avant la session
+  (`~/dev/fm-finish-2026-12-23/q1bench/`, `review_176` et `compare.py`).
 - relevés par la relecture de la #199, laissés : l'oubli n'a lieu que si le bandeau voit la couche sans filtre ; un
   fichier réécrit pendant qu'elle est filtrée, ou filtré avant le regard suivant, garde l'ancien total (le lier à
   l'état du fichier le ferait recompter à chaque filtre posé, qui réécrit l'en-tête du GeoPackage) ; pour la même
