@@ -234,6 +234,10 @@ def ctrl_module(monkeypatch):
     _module(monkeypatch, ".ui.widgets.agent_panel", ANSWER_CONVERSATION="conversation", ANSWER_NO="no",
             ANSWER_ONCE="once", AgentPanel=lambda parent: MagicMock(), level_short=str, preset_label=str)
     bounded_http = _load(monkeypatch, "adapters.agent.bounded_http", "adapters/agent/bounded_http.py")
+    # What joins a label to its text and writes the keys of a tooltip: the real module, it imports Qt alone.
+    _module(monkeypatch, ".infrastructure")
+    wording = _load(monkeypatch, "infrastructure.wording", "infrastructure/wording.py")
+    monkeypatch.setattr(sys.modules[f"{_PKG}.infrastructure"], "wording", wording, raising=False)
     _load(monkeypatch, "ui.controllers.history_tips", "ui/controllers/history_tips.py")
     _load(monkeypatch, "ui.controllers.agent_error_texts", "ui/controllers/agent_error_texts.py")
     # The words of the cards and the facts they read are the real modules: a stub package would answer a mock.

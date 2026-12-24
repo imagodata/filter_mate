@@ -36,6 +36,12 @@ def controller_class(monkeypatch):
     signal_utils = types.ModuleType(f"{_PKG}.infrastructure.signal_utils")
     signal_utils.SignalBlocker = MagicMock()
     monkeypatch.setitem(sys.modules, signal_utils.__name__, signal_utils)
+    keys = importlib.util.spec_from_file_location(f"{_PKG}.infrastructure.combo_keys",
+                                                  _ROOT / "infrastructure" / "combo_keys.py")
+    combo_keys = importlib.util.module_from_spec(keys)  # the real one: it reads a combo, imports nothing
+    monkeypatch.setitem(sys.modules, keys.name, combo_keys)
+    keys.loader.exec_module(combo_keys)
+    monkeypatch.setattr(sys.modules[f"{_PKG}.infrastructure"], "combo_keys", combo_keys, raising=False)
     spec = importlib.util.spec_from_file_location(f"{_PKG}.ui.controllers.property_controller",
                                                   _ROOT / "ui" / "controllers" / "property_controller.py")
     module = importlib.util.module_from_spec(spec)

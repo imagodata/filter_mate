@@ -129,3 +129,19 @@ def test_a_translation_with_other_braces_says_it_in_english():
     modules = [{"id": "m1", "title": "Zones"}]
     for words in ("{} ({copie})", "{}{", "{0} (copie)", "}{} (copie)", "{} (une copie de ce panneau-là)"):
         assert creation.copy_title(modules, "Zones", words) == "Zones (copy)", words
+
+
+def test_filter_by_lists_what_one_reads_before_the_keys():
+    """« fid, id, quartier_id » came before « Nom, Type, Note » (audit of 23/12/2026, B6): the keys last."""
+    names = ["fid", "id", "quartier_id", "Nom", "Type", "Note"]
+    order, keys_at = creation.readable_first(names)
+    assert [names[index] for index in order] == ["Nom", "Type", "Note", "fid", "id", "quartier_id"] and keys_at == 3
+    # nothing named like a key: the order of the layer, no line
+    assert creation.readable_first(["nom", "type"]) == ([0, 1], 2)
+    # keys alone (a table of links): the order of the layer, no line above its first field
+    assert creation.readable_first(["id", "rue_id", "gid"]) == ([0, 1, 2], 0)
+    assert creation.readable_first([]) == ([], 0)
+    # « identite » and « idee » are read: only what is named like a key goes last
+    mixed = ["id_troncon", "identite", "uuid", "idee"]
+    order, keys_at = creation.readable_first(mixed)
+    assert [mixed[index] for index in order] == ["identite", "idee", "id_troncon", "uuid"] and keys_at == 2
