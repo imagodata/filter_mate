@@ -7,14 +7,15 @@ All notable changes to FilterMate will be documented in this file.
 - The panels window, how it opens and what heads its panels. The first time it opens on its page (« Grid »), it
   takes 70 % of the screen of QGIS and at least 1 140 px, the width at which the page has its twelve columns (it
   opened as wide as one column, about 480 px); in « Columns » it still opens a column per panel, and a size kept is
-  kept. Columns, Grid, Map and Done are drawn when their word lacks the room, their word and what they do as a
-  tooltip, where they read « … ». While the page is edited, how it is edited is never cut: a line of its own under
+  kept. Columns, Grid and Map (the three together) and Done are drawn when their word lacks the room, their word
+  and what they do as a tooltip, where they read « … ». While the page is edited, how it is edited is never cut: a line of its own under
   the buttons, two in a narrow window; « Done » is the one button in the plain accent, « Grid » keeps the look of a
   state. At rest a panel is headed by its name alone, on one line: the band « No criterion — Nothing chosen:
   everything is shown » comes with a choice, a relation to set or a count that waits. A panel other panels filter
   names them in a chip beside its name (« filtered by « Filters » », the whole sentence as its tooltip), and what
   they keep is said once, in the banner of the window (« 12 places kept out of 48 by « Filters » »), no longer in a
-  band under each of them.
+  band under each of them. The « × » of the chip is the « Unfilter » that band had: it asks first, the filter being
+  of another panel. The chip takes what the name leaves, never the room of the buttons of the head.
 - Relations: a panel placed in the panels window is named « Places, dashboard » on the map (it read « Places,
   bottom », the half of the dock it would open in). With panels on one side only, the layers stand at the other
   edge of the map and no longer in the middle of a room left 40 % empty at 1 600 px, shifted by what the keys of
