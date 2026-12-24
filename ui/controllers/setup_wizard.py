@@ -450,7 +450,8 @@ class SetupWizard:
         from ...adapters.agent import plugin_settings
         from ...core.agent.settings_reference import get
         try:
-            return str(get(plugin_settings.settings_rows(), path)["where"])
+            from ..widgets.json_view.labels import where
+            return where(str(get(plugin_settings.settings_rows(), path)["where"]))
         except Exception:
             return path
 

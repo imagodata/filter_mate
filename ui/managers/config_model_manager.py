@@ -108,6 +108,16 @@ class ConfigModelManager:
         # Live-apply language change immediately (don't wait for OK)
         if input_data is not None:
             self._try_live_language_change(input_data)
+        self._sync_common()
+
+    def _sync_common(self):
+        """« Common settings » says what the configuration holds now, once this change is over."""
+        card = getattr(self.dockwidget, 'config_common', None)
+        if card is not None:
+            try:
+                card.schedule()
+            except RuntimeError:  # the dock is going away
+                pass
 
     def _try_live_language_change(self, item):
         """Apply language change live: reload translator, retranslate, save.
@@ -329,6 +339,7 @@ class ConfigModelManager:
                 'CONFIG_JSON_PATH', dw.plugin_dir + '/config/config.json'
             )
             atomic_json_write(config_path, self._sanitize_for_json(dw.CONFIG_DATA), indent=4)
+            self._sync_common()
         except Exception as e:
             logger.error(f"Error reloading configuration model: {e}")
 
@@ -813,6 +824,13 @@ class ConfigModelManager:
                 dw.config_view.note_rows()
             except Exception as e:
                 logger.debug(f"Extensions not noted in the tree: {e}")
+
+            # The settings most people look for, over the tree, in the words of the setup (audit of 23/12/2026, A8)
+            try:
+                from ..widgets import common_settings
+                common_settings.install(dw, dw.CONFIGURATION.layout())
+            except Exception as e:
+                logger.warning(f"Common settings not shown over the tree: {e}")
 
             # Connect signal using centralized method
             self.connect_config_model_signal()
